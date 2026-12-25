@@ -3,15 +3,16 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart3, Copy, Delete, Upload, Users, WandStars } from "@icons";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Button as DsButton,
+  Checkbox,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetLabRunsQuery, useDeleteLabRunMutation } from "@api";
 import { ActionConfirmationPopup, Button, EmptyState, ListToolbar } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -232,11 +233,11 @@ export const RunsTab: React.FC = () => {
                 </div>
               </div>
             )}
-            <div className="border border-border-light rounded-md overflow-hidden">
-              <Table className="w-full text-left font-primary text-base">
+            <div>
+              <TableFrame aria-label={en.aiLab.runs.columnSkill}>
                 <TableHead>
-                  <TableRow className="bg-background-secondary text-typography-700 text-sm">
-                    <TableHeader className="px-4 py-3 w-[36px]">
+                  <TableRow header>
+                    <TableHeader width="shrink">
                       {headerEligibleRuns.length > 0 && (
                         <Checkbox
                           label={<span className="sr-only">{en.common.select}</span>}
@@ -249,22 +250,12 @@ export const RunsTab: React.FC = () => {
                         />
                       )}
                     </TableHeader>
-                    <TableHeader className="px-4 py-3 font-medium w-[20%]">
-                      {en.aiLab.runs.columnSkill}
-                    </TableHeader>
-                    <TableHeader className="px-4 py-3 font-medium w-[16%]">
-                      {en.aiLab.runs.columnVariables}
-                    </TableHeader>
-                    <TableHeader className="px-4 py-3 font-medium w-[12%]">
-                      {en.aiLab.runs.columnStatus}
-                    </TableHeader>
-                    <TableHeader className="px-4 py-3 font-medium">
-                      {en.aiLab.runs.columnOutput}
-                    </TableHeader>
-                    <TableHeader className="px-4 py-3 font-medium w-[130px]">
-                      {en.aiLab.runs.columnCreated}
-                    </TableHeader>
-                    <TableHeader className="px-4 py-3 font-medium text-right w-[70px]">
+                    <TableHeader>{en.aiLab.runs.columnSkill}</TableHeader>
+                    <TableHeader>{en.aiLab.runs.columnVariables}</TableHeader>
+                    <TableHeader>{en.aiLab.runs.columnStatus}</TableHeader>
+                    <TableHeader>{en.aiLab.runs.columnOutput}</TableHeader>
+                    <TableHeader>{en.aiLab.runs.columnCreated}</TableHeader>
+                    <TableHeader align="right" width="shrink">
                       Actions
                     </TableHeader>
                   </TableRow>
@@ -275,15 +266,8 @@ export const RunsTab: React.FC = () => {
                     const checkboxDisabled =
                       !kind || (selectedKind !== null && selectedKind !== kind);
                     return (
-                      <TableRow
-                        key={run.id}
-                        onClick={() => setDetailRun(run)}
-                        className="border-t border-border-light hover:bg-background-secondary/50 transition-colors cursor-pointer"
-                      >
-                        <TableCell
-                          className="px-4 py-3 align-top"
-                          onClick={e => e.stopPropagation()}
-                        >
+                      <TableRow key={run.id} onClick={() => setDetailRun(run)}>
+                        <TableCell top width="shrink" onClick={e => e.stopPropagation()}>
                           {kind && (
                             <Checkbox
                               label={<span className="sr-only">{en.common.select}</span>}
@@ -293,13 +277,11 @@ export const RunsTab: React.FC = () => {
                             />
                           )}
                         </TableCell>
-                        <TableCell className="px-4 py-3 align-top font-medium text-typography-900">
-                          {run.skillName}
-                        </TableCell>
-                        <TableCell className="px-4 py-3 align-top">
+                        <TableCell top>{run.skillName}</TableCell>
+                        <TableCell top>
                           <VariableSummary run={run} />
                         </TableCell>
-                        <TableCell className="px-4 py-3 align-top">
+                        <TableCell top>
                           <div className="flex flex-col items-start gap-1">
                             <RunStatusBadge status={run.status} />
                             {run.publishedAt && (
@@ -317,15 +299,15 @@ export const RunsTab: React.FC = () => {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="px-4 py-3 align-top text-typography-700">
+                        <TableCell top muted>
                           <span className="line-clamp-2">
                             {run.status === "FAILED" ? run.error : run.output}
                           </span>
                         </TableCell>
-                        <TableCell className="px-4 py-3 align-top text-typography-500 text-sm">
+                        <TableCell top muted>
                           {new Date(run.createdAt).toLocaleString()}
                         </TableCell>
-                        <TableCell className="px-4 py-3 align-top">
+                        <TableCell top>
                           <div className="flex items-center justify-end gap-1 text-typography-600 md:gap-3">
                             {!!run.batchId && (batchCounts.get(run.batchId) ?? 0) > 1 && (
                               <DsButton
@@ -415,7 +397,7 @@ export const RunsTab: React.FC = () => {
                     );
                   })}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
             {(canPrev || canNext) && (
               <div className="flex flex-wrap items-center justify-between gap-2 mt-4">

@@ -1,14 +1,13 @@
 import { useMemo } from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
-  TableContainer,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { OrgHealthResponse } from "@types";
 
 import { asOfStamp } from "./analyticsFilters";
@@ -92,66 +91,64 @@ export const OrgHealthCard = ({
       height="auto"
       chartId="AAQ-153"
     >
-      <TableContainer>
-        <Table size="sm">
-          <TableHead>
-            <TableRow>
-              <TableHeader>Organisation</TableHeader>
-              <TableHeader>Status</TableHeader>
-              <TableHeader>Last 12 weeks</TableHeader>
-              <TableHeader>Learners</TableHeader>
-              <TableHeader>Active (28d)</TableHeader>
-              <TableHeader>Sims (28d)</TableHeader>
-              <TableHeader>Sims (all time)</TableHeader>
-              <TableHeader>Last session</TableHeader>
-              <TableHeader>Credits used</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map(row => {
-              const status = orgStatus(row);
-              return (
-                <TableRow key={row.tenantId}>
-                  <TableCell>
-                    <span className="font-medium">{row.tenantName}</span>
-                    {row.code && <span className="text-typography-500"> · {row.code}</span>}
-                  </TableCell>
-                  <TableCell>
-                    {/* The word carries the meaning; the colour only reinforces
+      <TableFrame aria-label="Organisation health" dense bare>
+        <TableHead>
+          <TableRow>
+            <TableHeader>Organisation</TableHeader>
+            <TableHeader>Status</TableHeader>
+            <TableHeader>Last 12 weeks</TableHeader>
+            <TableHeader>Learners</TableHeader>
+            <TableHeader>Active (28d)</TableHeader>
+            <TableHeader>Sims (28d)</TableHeader>
+            <TableHeader>Sims (all time)</TableHeader>
+            <TableHeader>Last session</TableHeader>
+            <TableHeader>Credits used</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map(row => {
+            const status = orgStatus(row);
+            return (
+              <TableRow key={row.tenantId}>
+                <TableCell>
+                  <span className="font-medium">{row.tenantName}</span>
+                  {row.code && <span className="text-typography-500"> · {row.code}</span>}
+                </TableCell>
+                <TableCell>
+                  {/* The word carries the meaning; the colour only reinforces
                         it, so the cell survives greyscale and colour-blindness. */}
-                    <span style={{ color: ORG_STATUS_COLOR[status] }}>{status}</span>
-                  </TableCell>
-                  <TableCell>
-                    <Sparkline
-                      values={row.trend}
-                      color={status === "dormant" ? CONTEXT.line : PALETTE.blue}
-                      label={`${row.tenantName} weekly completed simulations`}
-                    />
-                  </TableCell>
-                  <TableCell>{formatCount(row.learners)}</TableCell>
-                  <TableCell>
-                    {row.belowFloor ? (
-                      <span className="text-typography-500">n = {row.learners} · suppressed</span>
-                    ) : (
-                      formatCount(row.activeLearners28d)
-                    )}
-                  </TableCell>
-                  <TableCell>{formatCount(row.completedLast28d)}</TableCell>
-                  <TableCell>{formatCount(row.completedSimulations)}</TableCell>
-                  <TableCell>{formatDay(row.lastCompletedAt)}</TableCell>
-                  <TableCell>
-                    {row.belowFloor ? (
-                      <span className="text-typography-500">suppressed</span>
-                    ) : (
-                      creditUtilisationLabel(row)
-                    )}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </TableContainer>
+                  <span style={{ color: ORG_STATUS_COLOR[status] }}>{status}</span>
+                </TableCell>
+                <TableCell>
+                  <Sparkline
+                    values={row.trend}
+                    color={status === "dormant" ? CONTEXT.line : PALETTE.blue}
+                    label={`${row.tenantName} weekly completed simulations`}
+                  />
+                </TableCell>
+                <TableCell>{formatCount(row.learners)}</TableCell>
+                <TableCell>
+                  {row.belowFloor ? (
+                    <span className="text-typography-500">n = {row.learners} · suppressed</span>
+                  ) : (
+                    formatCount(row.activeLearners28d)
+                  )}
+                </TableCell>
+                <TableCell>{formatCount(row.completedLast28d)}</TableCell>
+                <TableCell>{formatCount(row.completedSimulations)}</TableCell>
+                <TableCell>{formatDay(row.lastCompletedAt)}</TableCell>
+                <TableCell>
+                  {row.belowFloor ? (
+                    <span className="text-typography-500">suppressed</span>
+                  ) : (
+                    creditUtilisationLabel(row)
+                  )}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </TableFrame>
     </ChartCard>
   );
 };

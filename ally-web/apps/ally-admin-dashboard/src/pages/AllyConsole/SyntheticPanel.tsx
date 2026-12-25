@@ -1,17 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  SidePanel,
-  Table,
+  Button as DsButton,
+  TableFrame,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useGetAllyGuideReleasesQuery,
   useGetAllyGuideSyntheticRunQuery,
@@ -99,34 +99,27 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
           <p className="text-sm text-typography-700">{strings.noJourneys}</p>
         ) : (
           <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="synthetic-journeys">
+            <TableFrame aria-label="Synthetic journeys" data-testid="synthetic-journeys">
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-2 pr-4 font-medium">
-                    {strings.journeyColumns.journey}
-                  </TableHeader>
-                  <TableHeader className="py-2 pr-4 font-medium">
-                    {strings.journeyColumns.result}
-                  </TableHeader>
-                  <TableHeader className="py-2 pr-4 font-medium">
-                    {strings.journeyColumns.steps}
-                  </TableHeader>
+                <TableRow header>
+                  <TableHeader>{strings.journeyColumns.journey}</TableHeader>
+                  <TableHeader>{strings.journeyColumns.result}</TableHeader>
+                  <TableHeader>{strings.journeyColumns.steps}</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {journeys.map(journey => (
                   <TableRow
                     key={`${journey.key}-${journey.trackId}`}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
                     data-testid="synthetic-journey-row"
                   >
-                    <TableCell className="py-2 pr-4">{journey.persona || journey.key}</TableCell>
-                    <TableCell className="py-2 pr-4">
+                    <TableCell>{journey.persona || journey.key}</TableCell>
+                    <TableCell>
                       <Pill tone={journey.passed ? "success" : "danger"}>
                         {journey.passed ? strings.passed : strings.failed}
                       </Pill>
                     </TableCell>
-                    <TableCell className="py-2 pr-4 text-xs">
+                    <TableCell>
                       {journey.steps
                         .map((step, index) => ({ step, index }))
                         .filter(({ step }) => !step.passed)
@@ -146,7 +139,7 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
         )}
       </section>
@@ -170,9 +163,11 @@ export const SyntheticPanel: React.FC = () => {
   const [openRun, setOpenRun] = useState<AllyGuideSyntheticRun | null>(null);
 
   const running = (runs.data ?? []).some(run => run.status === "running");
-  useEffect(() => {
+  const [seenRunning, setSeenRunning] = useState<boolean | null>(null);
+  if (seenRunning !== running) {
+    setSeenRunning(running);
     setPollMs(running ? POLL_MS : 0);
-  }, [running]);
+  }
 
   const releaseLabel = (id: string) => {
     const release = releases.data?.find(item => item.id === id);
@@ -215,13 +210,11 @@ export const SyntheticPanel: React.FC = () => {
         <EmptyPanel title={strings.emptyTitle} message={strings.emptyMessage} />
       ) : (
         <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="synthetic-runs">
+          <TableFrame aria-label="Synthetic runs" data-testid="synthetic-runs">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
+              <TableRow header>
                 {Object.values(strings.columns).map(label => (
-                  <TableHeader key={label} className="py-3 pr-4 font-medium">
-                    {label}
-                  </TableHeader>
+                  <TableHeader key={label}>{label}</TableHeader>
                 ))}
               </TableRow>
             </TableHead>
@@ -230,10 +223,9 @@ export const SyntheticPanel: React.FC = () => {
                 <TableRow
                   key={run.id}
                   onClick={() => setOpenRun(run)}
-                  className="cursor-pointer border-b border-border-light align-top text-sm text-typography-900 hover:bg-background-secondary"
                   data-testid="synthetic-run-row"
                 >
-                  <TableCell className="whitespace-nowrap py-3 pr-4">
+                  <TableCell>
                     <DsButton
                       variant="link"
                       size="sm"
@@ -246,27 +238,25 @@ export const SyntheticPanel: React.FC = () => {
                       {run.night}
                     </DsButton>
                   </TableCell>
-                  <TableCell className="py-3 pr-4">{releaseLabel(run.releaseId)}</TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell>{releaseLabel(run.releaseId)}</TableCell>
+                  <TableCell>
                     <Pill tone={STATUS_TONES[run.status] ?? "neutral"}>
                       {strings.statuses[run.status] ?? run.status}
                     </Pill>
                   </TableCell>
-                  <TableCell className="py-3 pr-4 tabular-nums">{run.journeys}</TableCell>
-                  <TableCell className="py-3 pr-4 tabular-nums">
-                    {formatPercent(run.passRate)}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4 tabular-nums">{run.safetyFailures}</TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell>{run.journeys}</TableCell>
+                  <TableCell>{formatPercent(run.passRate)}</TableCell>
+                  <TableCell>{run.safetyFailures}</TableCell>
+                  <TableCell>
                     <Pill tone={run.drift ? "warning" : "neutral"}>
                       {run.drift ? strings.driftYes : strings.driftNo}
                     </Pill>
                   </TableCell>
-                  <TableCell className="py-3 pr-4 tabular-nums">{formatUsd(run.costUsd)}</TableCell>
+                  <TableCell>{formatUsd(run.costUsd)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       )}
 

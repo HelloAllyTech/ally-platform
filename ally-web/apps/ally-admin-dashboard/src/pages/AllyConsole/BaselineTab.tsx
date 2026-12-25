@@ -3,13 +3,13 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideBaselinesQuery } from "@api";
 import { formatCount, formatPercent } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
@@ -105,12 +105,12 @@ const ComparisonTable: React.FC<{
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-x-auto">
-        <Table className="w-full border-collapse text-left" data-testid="baseline-table">
+        <TableFrame aria-label="Baseline comparison" bare data-testid="baseline-table">
           <TableHead>
-            <TableRow className="border-b border-border-light text-sm text-typography-700">
-              <TableHeader className="py-3 pr-4 font-medium">{strings.measure}</TableHeader>
+            <TableRow header>
+              <TableHeader>{strings.measure}</TableHeader>
               {columns.map(column => (
-                <TableHeader key={column.key} className="py-3 pr-4 font-medium">
+                <TableHeader key={column.key}>
                   <span className="flex flex-col">
                     <span className="inline-flex items-center gap-1">
                       {column.header}
@@ -124,16 +124,14 @@ const ComparisonTable: React.FC<{
                   </span>
                 </TableHeader>
               ))}
-              {showDifference && (
-                <TableHeader className="py-3 pr-4 font-medium">{strings.difference}</TableHeader>
-              )}
+              {showDifference && <TableHeader>{strings.difference}</TableHeader>}
             </TableRow>
           </TableHead>
           <TableBody>
             {BASELINE_GROUPS.map(group => (
               <React.Fragment key={group}>
-                <TableRow className="bg-background-secondary text-sm text-typography-900">
-                  <TableCell colSpan={span} className="py-2 pr-4 font-semibold">
+                <TableRow>
+                  <TableCell colSpan={span}>
                     <span className="inline-flex items-center gap-1">
                       {strings.groups[group]}
                       <InfoTip
@@ -153,12 +151,8 @@ const ComparisonTable: React.FC<{
                     : null;
                   const label = strings.metrics[metric.key];
                   return (
-                    <TableRow
-                      key={metric.key}
-                      className="border-b border-border-light text-sm text-typography-900"
-                      data-testid={`baseline-row-${metric.key}`}
-                    >
-                      <TableCell className="py-3 pr-4">
+                    <TableRow key={metric.key} data-testid={`baseline-row-${metric.key}`}>
+                      <TableCell>
                         <span className="inline-flex items-center gap-1">
                           {label}
                           {definitions[metric.key] && (
@@ -167,7 +161,7 @@ const ComparisonTable: React.FC<{
                         </span>
                       </TableCell>
                       {columns.map(column => (
-                        <TableCell key={column.key} className="py-3 pr-4 tabular-nums">
+                        <TableCell key={column.key}>
                           {formatFigure(metric, cohortValue(column.cohort, metric.key))}
                           {metric.key === "quizFirstAttemptPassRate" && column.cohort && (
                             <span className="block text-xs text-typography-700">
@@ -177,10 +171,7 @@ const ComparisonTable: React.FC<{
                         </TableCell>
                       ))}
                       {showDifference && (
-                        <TableCell
-                          className="py-3 pr-4 tabular-nums"
-                          data-testid={`baseline-diff-${metric.key}`}
-                        >
+                        <TableCell data-testid={`baseline-diff-${metric.key}`}>
                           {diff?.text && diff.direction && (
                             <span className={DIRECTION_CLASSES[diff.direction]}>
                               {diff.text}
@@ -199,7 +190,7 @@ const ComparisonTable: React.FC<{
               </React.Fragment>
             ))}
           </TableBody>
-        </Table>
+        </TableFrame>
       </div>
       {showDifference ? (
         <p className="text-xs text-typography-700">{strings.smallGroups}</p>
@@ -320,50 +311,34 @@ export const BaselineTab: React.FC = () => {
           <InfoTip label={strings.historyHelp} ariaLabel="About snapshots" />
         </div>
         <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="baseline-history">
+          <TableFrame aria-label="Baseline snapshots" bare data-testid="baseline-history">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.historyColumns.taken}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.historyColumns.by}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.historyColumns.window}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.historyColumns.enrollments}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.historyColumns.note}
-                </TableHeader>
+              <TableRow header>
+                <TableHeader>{strings.historyColumns.taken}</TableHeader>
+                <TableHeader>{strings.historyColumns.by}</TableHeader>
+                <TableHeader>{strings.historyColumns.window}</TableHeader>
+                <TableHeader>{strings.historyColumns.enrollments}</TableHeader>
+                <TableHeader>{strings.historyColumns.note}</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {data.map(snapshot => (
-                <TableRow
-                  key={snapshot.id}
-                  className="border-b border-border-light align-top text-sm text-typography-900"
-                  data-testid="baseline-snapshot-row"
-                >
-                  <TableCell className="whitespace-nowrap py-3 pr-4">
-                    {formatDateTime(snapshot.createdAt)}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4">
+                <TableRow key={snapshot.id} data-testid="baseline-snapshot-row">
+                  <TableCell top>{formatDateTime(snapshot.createdAt)}</TableCell>
+                  <TableCell top>
                     {who(snapshot.capturedByUserId, snapshot.capturedByName)}
                   </TableCell>
-                  <TableCell className="py-3 pr-4">{strings.window(snapshot.windowDays)}</TableCell>
-                  <TableCell className="py-3 pr-4 tabular-nums">
+                  <TableCell top>{strings.window(snapshot.windowDays)}</TableCell>
+                  <TableCell top>
                     {formatCount(snapshot.metrics.cohorts.all?.enrollments ?? 0)}
                   </TableCell>
-                  <TableCell className="max-w-md break-words py-3 pr-4">
+                  <TableCell top>
                     {snapshot.note ?? <span className="text-typography-700">{strings.noNote}</span>}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       </section>
       {dialog}

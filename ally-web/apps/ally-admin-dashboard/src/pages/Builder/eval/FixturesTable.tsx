@@ -1,14 +1,14 @@
 import React from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Button as DsButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ToggleSwitch } from "@components/toggle-switch";
@@ -41,73 +41,71 @@ export const FixturesTable: React.FC<FixturesTableProps> = ({
   const strings = en.builder.eval.fixtures;
 
   return (
-    <div className="overflow-x-auto rounded border border-neutral-200">
-      <Table size="md">
-        <TableHead>
-          <TableRow>
-            <TableHeader>{strings.columnName}</TableHeader>
-            <TableHeader>{strings.columnKind}</TableHeader>
-            <TableHeader>{strings.columnChecklist}</TableHeader>
-            <TableHeader>{strings.columnActive}</TableHeader>
-            <TableHeader>{strings.columnNote}</TableHeader>
-            <TableHeader />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map(row => (
-            <TableRow key={row.id}>
-              <TableCell>
-                <DsButton variant="link" size="sm" title={row.name} onClick={() => onOpen(row.id)}>
-                  {row.name}
-                </DsButton>
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-wrap items-center gap-1">
-                  <Tag type={row.kind === "interview" ? "blue" : "purple"} size="sm">
-                    {en.builder.eval.kind[row.kind] ?? row.kind}
+    <TableFrame aria-label="Eval fixtures">
+      <TableHead>
+        <TableRow header>
+          <TableHeader>{strings.columnName}</TableHeader>
+          <TableHeader>{strings.columnKind}</TableHeader>
+          <TableHeader>{strings.columnChecklist}</TableHeader>
+          <TableHeader>{strings.columnActive}</TableHeader>
+          <TableHeader>{strings.columnNote}</TableHeader>
+          <TableHeader />
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map(row => (
+          <TableRow key={row.id}>
+            <TableCell>
+              <DsButton variant="link" size="sm" title={row.name} onClick={() => onOpen(row.id)}>
+                {row.name}
+              </DsButton>
+            </TableCell>
+            <TableCell>
+              <div className="flex flex-wrap items-center gap-1">
+                <Tag type={row.kind === "interview" ? "blue" : "purple"} size="sm">
+                  {en.builder.eval.kind[row.kind] ?? row.kind}
+                </Tag>
+                {row.expectsNothingToBuild && (
+                  <Tag type="cool-gray" size="sm">
+                    {strings.expectsNothingToBuild}
                   </Tag>
-                  {row.expectsNothingToBuild && (
-                    <Tag type="cool-gray" size="sm">
-                      {strings.expectsNothingToBuild}
-                    </Tag>
-                  )}
-                </div>
-              </TableCell>
-              <TableCell>
-                {row.checklistSize === null ? (
-                  <span className="text-xs text-typography-500">
-                    {strings.checklistNotApplicable}
-                  </span>
-                ) : row.checklistSize === 0 ? (
-                  <span className="text-xs text-warning-text">{strings.checklistEmpty}</span>
-                ) : (
-                  <span className="tabular-nums">{row.checklistSize}</span>
                 )}
-              </TableCell>
-              <TableCell>
-                <ToggleSwitch
-                  enabled={row.active}
-                  disabled={pendingId === row.id}
-                  label={strings.activeLabel(row.name)}
-                  onChange={next => onToggleActive(row.id, next)}
-                />
-              </TableCell>
-              <TableCell>
-                <span className="block max-w-[320px] truncate text-xs text-typography-600">
-                  {row.note || strings.noNote}
+              </div>
+            </TableCell>
+            <TableCell>
+              {row.checklistSize === null ? (
+                <span className="text-xs text-typography-500">
+                  {strings.checklistNotApplicable}
                 </span>
-              </TableCell>
-              <TableCell>
-                <div className="flex justify-end">
-                  <Button kind="ghost" size="sm" onClick={() => onOpen(row.id)}>
-                    {strings.edit}
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+              ) : row.checklistSize === 0 ? (
+                <span className="text-xs text-warning-text">{strings.checklistEmpty}</span>
+              ) : (
+                <span className="tabular-nums">{row.checklistSize}</span>
+              )}
+            </TableCell>
+            <TableCell>
+              <ToggleSwitch
+                enabled={row.active}
+                disabled={pendingId === row.id}
+                label={strings.activeLabel(row.name)}
+                onChange={next => onToggleActive(row.id, next)}
+              />
+            </TableCell>
+            <TableCell>
+              <span className="block max-w-[320px] truncate text-xs text-typography-600">
+                {row.note || strings.noNote}
+              </span>
+            </TableCell>
+            <TableCell>
+              <div className="flex justify-end">
+                <Button kind="ghost" size="sm" onClick={() => onOpen(row.id)}>
+                  {strings.edit}
+                </Button>
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </TableFrame>
   );
 };

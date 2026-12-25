@@ -2,15 +2,14 @@ import React, { useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetBuilderScoreboardQuery } from "@api";
 import { LineChart } from "@components/charts";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -50,23 +49,11 @@ const SortableHeader: React.FC<{
   activeKey: ScoreboardSortKey;
   direction: ScoreboardSortDirection;
   onSort: (key: ScoreboardSortKey) => void;
-  className?: string;
-}> = ({ sortKey, label, activeKey, direction, onSort, className }) => {
-  const active = sortKey === activeKey;
-  return (
-    <TableHeader className={className}>
-      <DsButton
-        variant="ghost"
-        size="sm"
-        onClick={() => onSort(sortKey)}
-        aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
-      >
-        <span>{label}</span>
-        {active && <span className="text-ds-muted">{direction === "asc" ? "▲" : "▼"}</span>}
-      </DsButton>
-    </TableHeader>
-  );
-};
+}> = ({ sortKey, label, activeKey, direction, onSort }) => (
+  <TableHeader sort={sortKey === activeKey ? direction : "none"} onSort={() => onSort(sortKey)}>
+    {label}
+  </TableHeader>
+);
 
 /**
  * How builds are actually going, not just what one build did — cost, review
@@ -283,8 +270,8 @@ export const BuilderScoreboard: React.FC = () => {
             </h2>
             {/* Scrolls inside its own box — never the page body — once the
                 column count outgrows the card width. */}
-            <div className="overflow-x-auto rounded border border-neutral-200">
-              <Table size="md">
+            <div>
+              <TableFrame aria-label={strings.table.heading}>
                 <TableHead>
                   <TableRow>
                     <SortableHeader
@@ -365,7 +352,6 @@ export const BuilderScoreboard: React.FC = () => {
                   {sortedBuilds.map(build => (
                     <TableRow
                       key={build.sessionId}
-                      className="cursor-pointer hover:bg-neutral-50"
                       onClick={() => navigate(ROUTES.BUILDER_SESSION(build.sessionId))}
                     >
                       <TableCell>
@@ -409,7 +395,7 @@ export const BuilderScoreboard: React.FC = () => {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           </section>
         </>

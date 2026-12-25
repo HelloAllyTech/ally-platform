@@ -2,15 +2,17 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import {
-  Table,
-  TableHead,
+  Button as DsButton,
+  Input,
+  RadioGroup,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
-} from "@ally-ui-mono/ui-shared";
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   useAssignPlatformAdminMutation,
   useListClinicalAdvisorsQuery,
@@ -176,14 +178,14 @@ export const SuperAdmins: React.FC = () => {
     }
 
     return (
-      <Table className="w-full text-left text-sm text-typography-900">
+      <TableFrame aria-label="Platform admins">
         <TableHead>
-          <TableRow className="border-b border-border-dark text-typography-600">
-            <TableHeader className="py-3 pr-4 font-medium">{strings.name}</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">{strings.email}</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">{strings.status}</TableHeader>
+          <TableRow>
+            <TableHeader>{strings.name}</TableHeader>
+            <TableHeader>{strings.email}</TableHeader>
+            <TableHeader>{strings.status}</TableHeader>
             {showRoadmapRoles && (
-              <TableHeader className="py-3 pr-4 font-medium">
+              <TableHeader>
                 <span className="inline-flex items-center gap-1">
                   {en.roadmapV2Tools.roles.column}
                   <Tooltip label={en.roadmapV2Tools.roles.columnHelp} align="top">
@@ -198,7 +200,7 @@ export const SuperAdmins: React.FC = () => {
                 </span>
               </TableHeader>
             )}
-            <TableHeader className="py-3 pr-4 font-medium">
+            <TableHeader>
               {/* The date is the role grant, not the account — worth spelling
                   out, since the two are years apart for long-time users and
                   this column is what people read when auditing grants. */}
@@ -215,18 +217,13 @@ export const SuperAdmins: React.FC = () => {
                 </Tooltip>
               </span>
             </TableHeader>
-            <TableHeader className="py-3" />
+            <TableHeader />
           </TableRow>
         </TableHead>
         <TableBody>
           {admins.map(admin => (
-            <TableRow
-              key={admin.id}
-              className="border-b border-border-light cursor-pointer hover:bg-background-secondary"
-              data-testid="sa-row"
-              onClick={() => setSelectedAdmin(admin)}
-            >
-              <TableCell className="py-3 pr-4">
+            <TableRow key={admin.id} data-testid="sa-row" onClick={() => setSelectedAdmin(admin)}>
+              <TableCell>
                 <div className="flex min-w-0 flex-nowrap items-center gap-2">
                   <span className="truncate">{admin.name || admin.email}</span>
                   {(debriefRoles.get(admin.id) ?? []).map(role => (
@@ -240,17 +237,15 @@ export const SuperAdmins: React.FC = () => {
                   ))}
                 </div>
               </TableCell>
-              <TableCell className="py-3 pr-4">{admin.email}</TableCell>
-              <TableCell className="py-3 pr-4">
+              <TableCell>{admin.email}</TableCell>
+              <TableCell>
                 <StatusBadge status={admin.status} />
               </TableCell>
               {showRoadmapRoles && (
-                <TableCell className="py-3 pr-4" data-testid="sa-roadmap-role">
-                  {roadmapRoleLabel(admin.id)}
-                </TableCell>
+                <TableCell data-testid="sa-roadmap-role">{roadmapRoleLabel(admin.id)}</TableCell>
               )}
-              <TableCell className="py-3 pr-4">{formatDate(admin.roleGrantedAt)}</TableCell>
-              <TableCell className="py-3 text-right whitespace-nowrap">
+              <TableCell>{formatDate(admin.roleGrantedAt)}</TableCell>
+              <TableCell align="right">
                 <CustomLoginButton
                   variant={ButtonVariant.TERTIARY}
                   onClick={event => {
@@ -276,7 +271,7 @@ export const SuperAdmins: React.FC = () => {
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+      </TableFrame>
     );
   };
 

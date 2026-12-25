@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 
 import {
-  SelectItem,
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetAllyGuideAnalyticsCoursesQuery,
   useGetAllyGuideAnalyticsSummaryQuery,
@@ -22,7 +22,6 @@ import { en } from "@constants";
 import { AllyRate, AllyWeek } from "@types";
 
 import {
-  FLAGGED,
   flaggedWeeks,
   formatFigure,
   formatPercentValue,
@@ -383,54 +382,28 @@ export const AllyGuideTab = ({ query }: AnalyticsTabFilters) => {
               </ul>
             )}
           </div>
-          <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="ally-paired-table">
-              <TableHead>
-                <TableRow className="border-b border-border-light text-xs text-typography-700">
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.paired.columns.week}
-                  </TableHeader>
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.paired.columns.items}
-                  </TableHeader>
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.paired.columns.thumbs}
-                  </TableHeader>
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.paired.columns.pass}
-                  </TableHeader>
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.paired.columns.guard}
-                  </TableHeader>
+          <TableFrame bare aria-label="Weekly paired metrics" data-testid="ally-paired-table">
+            <TableHead>
+              <TableRow header>
+                <TableHeader>{strings.paired.columns.week}</TableHeader>
+                <TableHeader>{strings.paired.columns.items}</TableHeader>
+                <TableHeader>{strings.paired.columns.thumbs}</TableHeader>
+                <TableHeader>{strings.paired.columns.pass}</TableHeader>
+                <TableHeader>{strings.paired.columns.guard}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {(paired.data?.weeks ?? []).map(week => (
+                <TableRow key={week.week}>
+                  <TableCell>{week.week}</TableCell>
+                  <TableCell>{formatFigure(week.itemsPerLearningDay, 2)}</TableCell>
+                  <TableCell>{formatPercentValue(toPercent(week.thumbsUpShare))}</TableCell>
+                  <TableCell>{formatPercentValue(toPercent(week.quizFirstAttemptPass))}</TableCell>
+                  <TableCell>{strings.paired.flagWords[week.guard]}</TableCell>
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {(paired.data?.weeks ?? []).map(week => (
-                  <TableRow key={week.week} className="border-b border-border-light text-sm">
-                    <TableCell className="py-1 pr-4 font-mono text-xs">{week.week}</TableCell>
-                    <TableCell className="py-1 pr-4 tabular-nums">
-                      {formatFigure(week.itemsPerLearningDay, 2)}
-                    </TableCell>
-                    <TableCell className="py-1 pr-4 tabular-nums">
-                      {formatPercentValue(toPercent(week.thumbsUpShare))}
-                    </TableCell>
-                    <TableCell className="py-1 pr-4 tabular-nums">
-                      {formatPercentValue(toPercent(week.quizFirstAttemptPass))}
-                    </TableCell>
-                    <TableCell className="py-1 pr-4">
-                      {FLAGGED.includes(week.guard) ? (
-                        <span className="font-medium text-destructive-600">
-                          {strings.paired.flagWords[week.guard]}
-                        </span>
-                      ) : (
-                        strings.paired.flagWords[week.guard]
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </TableFrame>
         </div>
       </ChartCard>
 
@@ -593,52 +566,34 @@ export const AllyGuideTab = ({ query }: AnalyticsTabFilters) => {
         emptyText={strings.states.empty}
         height="auto"
       >
-        <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="ally-courses-table">
-            <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.courses.columns.course}
-                </TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.courses.columns.learners}
-                </TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.courses.columns.turns}
-                </TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.courses.columns.cost}
-                </TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.courses.columns.perLearner}
-                </TableHeader>
+        <TableFrame bare aria-label="Cost by course" data-testid="ally-courses-table">
+          <TableHead>
+            <TableRow header>
+              <TableHeader>{strings.courses.columns.course}</TableHeader>
+              <TableHeader>{strings.courses.columns.learners}</TableHeader>
+              <TableHeader>{strings.courses.columns.turns}</TableHeader>
+              <TableHeader>{strings.courses.columns.cost}</TableHeader>
+              <TableHeader>{strings.courses.columns.perLearner}</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {(courses.data?.courses ?? []).map(course => (
+              <TableRow key={course.trackId ?? "other"} data-testid="ally-course-row">
+                <TableCell>
+                  {course.trackId === null ? strings.courses.folded(course.folded) : course.title}
+                </TableCell>
+                <TableCell>{course.learners}</TableCell>
+                <TableCell>{course.turns}</TableCell>
+                <TableCell>${course.costUsd.toFixed(2)}</TableCell>
+                <TableCell>
+                  {course.costPerLearnerUsd === null
+                    ? "—"
+                    : `$${course.costPerLearnerUsd.toFixed(2)}`}
+                </TableCell>
               </TableRow>
-            </TableHead>
-            <TableBody>
-              {(courses.data?.courses ?? []).map(course => (
-                <TableRow
-                  key={course.trackId ?? "other"}
-                  className="border-b border-border-light text-sm text-typography-900"
-                  data-testid="ally-course-row"
-                >
-                  <TableCell className="py-2 pr-4">
-                    {course.trackId === null ? strings.courses.folded(course.folded) : course.title}
-                  </TableCell>
-                  <TableCell className="py-2 pr-4 tabular-nums">{course.learners}</TableCell>
-                  <TableCell className="py-2 pr-4 tabular-nums">{course.turns}</TableCell>
-                  <TableCell className="py-2 pr-4 tabular-nums">
-                    ${course.costUsd.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="py-2 pr-4 tabular-nums">
-                    {course.costPerLearnerUsd === null
-                      ? "—"
-                      : `$${course.costPerLearnerUsd.toFixed(2)}`}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </TableFrame>
       </ChartCard>
     </div>
   );

@@ -1,14 +1,14 @@
 import React, { useMemo } from "react";
 
 import {
-  SidePanel,
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SidePanel } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideReleaseQuery } from "@api";
 import {
   flattenToRows,
@@ -30,28 +30,29 @@ import { ReleaseStatusPill } from "./ReleaseStatusPill";
 const PRE_CLASSES =
   "max-h-80 overflow-auto whitespace-pre-wrap break-words bg-background-secondary p-3 font-mono text-xs text-typography-900";
 
-const KeyValueTable: React.FC<{ rows: KeyValueRow[]; testId: string }> = ({ rows, testId }) => {
+const KeyValueTable: React.FC<{ rows: KeyValueRow[]; testId: string; label: string }> = ({
+  rows,
+  testId,
+  label,
+}) => {
   const strings = en.allyConsole.releases.detail;
   return (
-    <Table className="w-full border-collapse text-left" data-testid={testId}>
+    <TableFrame aria-label={label} dense bare data-testid={testId}>
       <TableHead>
-        <TableRow className="border-b border-border-light text-xs text-typography-700">
-          <TableHeader className="py-2 pr-4 font-medium">{strings.key}</TableHeader>
-          <TableHeader className="py-2 font-medium">{strings.value}</TableHeader>
+        <TableRow header>
+          <TableHeader>{strings.key}</TableHeader>
+          <TableHeader>{strings.value}</TableHeader>
         </TableRow>
       </TableHead>
       <TableBody>
         {rows.map(row => (
-          <TableRow
-            key={row.key}
-            className="border-b border-border-light text-sm text-typography-900"
-          >
-            <TableCell className="py-2 pr-4 font-mono text-xs">{row.key}</TableCell>
-            <TableCell className="py-2 break-words tabular-nums">{row.value}</TableCell>
+          <TableRow key={row.key}>
+            <TableCell>{row.key}</TableCell>
+            <TableCell>{row.value}</TableCell>
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </TableFrame>
   );
 };
 
@@ -217,19 +218,31 @@ const DrawerBody: React.FC<{
         {policyRows.length === 0 ? (
           <p className="text-sm text-typography-700">{strings.policyNone}</p>
         ) : (
-          <KeyValueTable rows={policyRows} testId="release-policy-table" />
+          <KeyValueTable
+            rows={policyRows}
+            testId="release-policy-table"
+            label={strings.policyHeading}
+          />
         )}
       </Section>
 
       {routingRows.length > 0 && (
         <Section heading={strings.routingHeading} help={strings.routingHelp}>
-          <KeyValueTable rows={routingRows} testId="release-routing-table" />
+          <KeyValueTable
+            rows={routingRows}
+            testId="release-routing-table"
+            label={strings.routingHeading}
+          />
         </Section>
       )}
 
       {capabilityRows.length > 0 && (
         <Section heading={strings.capabilitiesHeading} help={strings.capabilitiesHelp}>
-          <KeyValueTable rows={capabilityRows} testId="release-capabilities-table" />
+          <KeyValueTable
+            rows={capabilityRows}
+            testId="release-capabilities-table"
+            label={strings.capabilitiesHeading}
+          />
         </Section>
       )}
     </div>

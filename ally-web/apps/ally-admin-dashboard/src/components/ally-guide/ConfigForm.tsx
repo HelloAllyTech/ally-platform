@@ -3,14 +3,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  SelectItem,
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, Select, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
@@ -388,52 +388,34 @@ export const ConfigAuditTable: React.FC<{
   const show = (entry: { value: unknown } | null) =>
     entry === null ? strings.unset : describe(entry.value);
   return (
-    <div className="overflow-x-auto">
-      <Table className="w-full border-collapse text-left" data-testid="config-audit-table">
-        <TableHead>
-          <TableRow className="border-b border-border-light text-sm text-typography-700">
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.when}</TableHeader>
+    <TableFrame aria-label={strings.auditColumns.when} dense data-testid="config-audit-table">
+      <TableHead>
+        <TableRow header>
+          <TableHeader>{strings.auditColumns.when}</TableHeader>
+          {showScope && <TableHeader>{strings.auditColumns.appliesTo}</TableHeader>}
+          <TableHeader>{strings.auditColumns.scope}</TableHeader>
+          <TableHeader>{strings.auditColumns.from}</TableHeader>
+          <TableHeader>{strings.auditColumns.to}</TableHeader>
+          <TableHeader>{strings.auditColumns.by}</TableHeader>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((row, index) => (
+          <TableRow key={`${row.key}-${row.version}-${index}`} data-testid="config-audit-row">
+            <TableCell width="shrink">{formatDateTime(row.createdAt)}</TableCell>
             {showScope && (
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.auditColumns.appliesTo}
-              </TableHeader>
-            )}
-            <TableHeader className="py-2 pr-4 font-medium">
-              {strings.auditColumns.scope}
-            </TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.from}</TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.to}</TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.by}</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row, index) => (
-            <TableRow
-              key={`${row.key}-${row.version}-${index}`}
-              className="border-b border-border-light text-sm text-typography-900"
-              data-testid="config-audit-row"
-            >
-              <TableCell className="whitespace-nowrap py-2 pr-4">
-                {formatDateTime(row.createdAt)}
+              <TableCell data-testid="config-audit-scope">
+                {row.scopeName ?? <span>{strings.scopeGone}</span>}
+                <span className="block">{strings.layers[row.layer] ?? row.layer}</span>
               </TableCell>
-              {showScope && (
-                <TableCell className="py-2 pr-4" data-testid="config-audit-scope">
-                  {row.scopeName ?? (
-                    <span className="text-typography-700">{strings.scopeGone}</span>
-                  )}
-                  <span className="block text-xs text-typography-700">
-                    {strings.layers[row.layer] ?? row.layer}
-                  </span>
-                </TableCell>
-              )}
-              <TableCell className="py-2 pr-4 font-mono text-xs">{row.key}</TableCell>
-              <TableCell className="py-2 pr-4">{show(row.oldValue)}</TableCell>
-              <TableCell className="py-2 pr-4">{show(row.newValue)}</TableCell>
-              <TableCell className="py-2 pr-4">{row.actor ?? "—"}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+            )}
+            <TableCell>{row.key}</TableCell>
+            <TableCell>{show(row.oldValue)}</TableCell>
+            <TableCell>{show(row.newValue)}</TableCell>
+            <TableCell>{row.actor ?? "—"}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </TableFrame>
   );
 };

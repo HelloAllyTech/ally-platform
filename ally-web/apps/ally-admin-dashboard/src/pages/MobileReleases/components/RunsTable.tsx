@@ -2,15 +2,15 @@ import { FC } from "react";
 
 import { Link as LinkIcon } from "@icons";
 
-import { Button } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Button,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { EmptyState } from "@components";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { MobileReleaseRun } from "@types";
@@ -53,16 +53,16 @@ export const RunsTable: FC<RunsTableProps> = ({
 
   return (
     <>
-      <Table className="w-full text-left border-collapse">
+      <TableFrame aria-label="Workflow runs" bare>
         <TableHead>
-          <TableRow className="border-b border-border-light text-sm text-typography-700">
-            <TableHeader className="py-3 pr-4 font-medium">Workflow</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Status</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Triggered by</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Commit</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Started</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Duration</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium" />
+          <TableRow header>
+            <TableHeader>Workflow</TableHeader>
+            <TableHeader>Status</TableHeader>
+            <TableHeader>Triggered by</TableHeader>
+            <TableHeader>Commit</TableHeader>
+            <TableHeader>Started</TableHeader>
+            <TableHeader>Duration</TableHeader>
+            <TableHeader width="shrink" />
           </TableRow>
         </TableHead>
         <TableBody>
@@ -70,34 +70,27 @@ export const RunsTable: FC<RunsTableProps> = ({
             const statusDisplay = getMobileReleaseRunStatusDisplay(run.status, run.conclusion);
             const isActive = run.status === "queued" || run.status === "in_progress";
             return (
-              <TableRow
-                key={run.id}
-                className={`border-b border-border-light text-sm text-typography-900 align-top ${
-                  isActive ? "bg-primary-50" : ""
-                }`}
-              >
-                <TableCell className="py-3 pr-4 whitespace-nowrap">{run.workflowName}</TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
+              <TableRow key={run.id} selected={isActive || undefined}>
+                <TableCell top>{run.workflowName}</TableCell>
+                <TableCell top>
                   <Tag type={statusDisplay.type} size="sm">
                     {statusDisplay.label}
                   </Tag>
                 </TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">{run.actor}</TableCell>
-                <TableCell className="py-3 pr-4 max-w-[320px]">
+                <TableCell top>{run.actor}</TableCell>
+                <TableCell top>
                   <span
                     title={run.headCommitMessage ?? undefined}
-                    className="font-mono text-xs truncate block"
+                    className="font-mono text-xs truncate block max-w-[320px]"
                   >
                     {shortSha(run.headSha)} — {run.headCommitMessage}
                   </span>
                 </TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
+                <TableCell top>
                   {run.runStartedAt ? formatDateTime(run.runStartedAt) : "Queued"}
                 </TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
-                  {runDisplayDuration(run)}
-                </TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
+                <TableCell top>{runDisplayDuration(run)}</TableCell>
+                <TableCell top width="shrink">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -112,7 +105,7 @@ export const RunsTable: FC<RunsTableProps> = ({
             );
           })}
         </TableBody>
-      </Table>
+      </TableFrame>
       {isFetching !== undefined && (
         <div className="flex items-center justify-end pt-2">
           <span className="text-sm text-typography-700">{isFetching ? "Updating…" : ""}</span>

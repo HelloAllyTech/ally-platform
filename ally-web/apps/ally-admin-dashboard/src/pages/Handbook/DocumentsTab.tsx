@@ -2,19 +2,17 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  OverflowMenuItem,
-  ProgressBar,
-  Table,
+  Button as DsButton,
+  Checkbox,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  TableSelectAll,
-  TableSelectRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { OverflowMenuItem, ProgressBar } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookVersionsQuery,
   useRemoveHandbookSourceMutation,
@@ -207,66 +205,59 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
             </div>
           )}
 
-          <div className="overflow-x-auto">
-            <Table
-              aria-label={copy.tableLabel}
-              size="lg"
-              className="min-w-[56rem]"
-              data-testid="handbook-table"
-            >
-              <TableHead>
-                <TableRow>
-                  <TableSelectAll
-                    id="handbook-select-all"
-                    name="handbook-select-all"
-                    ariaLabel={copy.selectAll}
+          <TableFrame aria-label={copy.tableLabel} data-testid="handbook-table">
+            <TableHead>
+              <TableRow header>
+                <TableHeader width="shrink">
+                  <Checkbox
+                    aria-label={copy.selectAll}
                     checked={allSelected}
                     indeterminate={chosen.length > 0 && !allSelected}
                     disabled={selectable.length === 0}
-                    onSelect={() =>
+                    onCheckedChange={() =>
                       setSelected(allSelected ? new Set() : new Set(selectable.map(s => s.id)))
                     }
                   />
-                  <TableHeader className="min-w-[16rem]">{copy.columns.document}</TableHeader>
-                  <TableHeader>{copy.columns.type}</TableHeader>
-                  <TableHeader>{copy.columns.pages}</TableHeader>
-                  <TableHeader>{copy.columns.added}</TableHeader>
-                  <TableHeader>{copy.columns.status}</TableHeader>
-                  <TableHeader>{copy.columns.keyPoints}</TableHeader>
-                  <TableHeader className="min-w-[11rem]">{copy.columns.inVersion}</TableHeader>
-                  <TableHeader>
-                    <span className="sr-only">{copy.columns.actions}</span>
-                  </TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map(row => (
-                  <DocumentRow
-                    key={row.key}
-                    row={row}
-                    isSelected={Boolean(row.source && selected.has(row.source.id))}
-                    onSelect={on => row.source && toggle(row.source.id, on)}
-                    onEditAlias={() => {
-                      setAliasFailed(false);
-                      setAliasTarget(row.source ?? null);
-                    }}
-                    onRetry={() => row.source && void retryMany([row.source])}
-                    onRemove={() => {
-                      setRemoveFailed(false);
-                      setRemoveTargets(row.source ? [row.source] : []);
-                    }}
-                    onRetryUpload={() => row.entry && uploads.retry(row.entry.key)}
-                    onDismissUpload={() => row.entry && uploads.dismiss(row.entry.key)}
-                    versionNumber={
-                      row.source?.includedInVersion
-                        ? (versionNumbers.get(row.source.includedInVersion) ?? null)
-                        : null
-                    }
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableHeader>{copy.columns.document}</TableHeader>
+                <TableHeader>{copy.columns.type}</TableHeader>
+                <TableHeader>{copy.columns.pages}</TableHeader>
+                <TableHeader>{copy.columns.added}</TableHeader>
+                <TableHeader>{copy.columns.status}</TableHeader>
+                <TableHeader>{copy.columns.keyPoints}</TableHeader>
+                <TableHeader>{copy.columns.inVersion}</TableHeader>
+                <TableHeader>
+                  <span className="sr-only">{copy.columns.actions}</span>
+                </TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map(row => (
+                <DocumentRow
+                  key={row.key}
+                  row={row}
+                  isSelected={Boolean(row.source && selected.has(row.source.id))}
+                  onSelect={on => row.source && toggle(row.source.id, on)}
+                  onEditAlias={() => {
+                    setAliasFailed(false);
+                    setAliasTarget(row.source ?? null);
+                  }}
+                  onRetry={() => row.source && void retryMany([row.source])}
+                  onRemove={() => {
+                    setRemoveFailed(false);
+                    setRemoveTargets(row.source ? [row.source] : []);
+                  }}
+                  onRetryUpload={() => row.entry && uploads.retry(row.entry.key)}
+                  onDismissUpload={() => row.entry && uploads.dismiss(row.entry.key)}
+                  versionNumber={
+                    row.source?.includedInVersion
+                      ? (versionNumbers.get(row.source.includedInVersion) ?? null)
+                      : null
+                  }
+                />
+              ))}
+            </TableBody>
+          </TableFrame>
         </>
       )}
 
@@ -344,13 +335,13 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
   return (
     <TableRow data-testid="handbook-row" data-status={word}>
       {source ? (
-        <TableSelectRow
-          id={`handbook-select-${source.id}`}
-          name={`handbook-select-${source.id}`}
-          ariaLabel={copy.selectRow(label)}
-          checked={isSelected}
-          onSelect={() => onSelect(!isSelected)}
-        />
+        <TableCell width="shrink">
+          <Checkbox
+            aria-label={copy.selectRow(label)}
+            checked={isSelected}
+            onCheckedChange={() => onSelect(!isSelected)}
+          />
+        </TableCell>
       ) : (
         <TableCell />
       )}
@@ -399,7 +390,9 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
           )}
         </div>
       </TableCell>
-      <TableCell className="uppercase">{source?.fileType ?? entry?.fileType ?? ""}</TableCell>
+      <TableCell>
+        <span className="uppercase">{source?.fileType ?? entry?.fileType ?? ""}</span>
+      </TableCell>
       <TableCell>{source?.pages ?? copy.pagesUnknown}</TableCell>
       <TableCell>{source ? formatAdded(source.createdAt) : ""}</TableCell>
       <TableCell>

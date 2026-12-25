@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import {
   formatCount,
   formatMs,
@@ -157,17 +157,13 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
           )}
 
           <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="canary-table">
+            <TableFrame aria-label={strings.measure} dense data-testid="canary-table">
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-3 pr-4 font-medium">{strings.measure}</TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.gaColumn(liveLabel)}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.canaryColumn(canaryLabel)}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">{strings.difference}</TableHeader>
+                <TableRow>
+                  <TableHeader>{strings.measure}</TableHeader>
+                  <TableHeader>{strings.gaColumn(liveLabel)}</TableHeader>
+                  <TableHeader>{strings.canaryColumn(canaryLabel)}</TableHeader>
+                  <TableHeader>{strings.difference}</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -177,27 +173,16 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
                   const canaryValue = armValue(canaryArm, metric);
                   const difference = compare(metric, gaValue, canaryValue);
                   return (
-                    <TableRow
-                      key={metric.key}
-                      className="border-b border-border-light text-sm text-typography-900"
-                      data-testid={`canary-row-${metric.key}`}
-                    >
-                      <TableCell className="py-3 pr-4">
+                    <TableRow key={metric.key} data-testid={`canary-row-${metric.key}`}>
+                      <TableCell>
                         <span className="inline-flex items-center gap-1">
                           {copy.label}
                           <InfoTip label={copy.help} ariaLabel={`About ${copy.label}`} />
                         </span>
                       </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
-                        {formatFigure(metric, gaValue)}
-                      </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
-                        {formatFigure(metric, canaryValue)}
-                      </TableCell>
-                      <TableCell
-                        className="py-3 pr-4 tabular-nums"
-                        data-testid={`canary-diff-${metric.key}`}
-                      >
+                      <TableCell>{formatFigure(metric, gaValue)}</TableCell>
+                      <TableCell>{formatFigure(metric, canaryValue)}</TableCell>
+                      <TableCell data-testid={`canary-diff-${metric.key}`}>
                         {difference.text && difference.direction && (
                           <span
                             className={enough ? DIRECTION_CLASSES[difference.direction] : undefined}
@@ -215,7 +200,7 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
                   );
                 })}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
 
           <p className="max-w-3xl text-xs text-typography-700">{strings.scope}</p>

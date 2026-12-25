@@ -3,17 +3,16 @@ import { FC, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  Search,
-  SelectItem,
-  Table,
+  Button as DsButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Search, SelectItem } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Modal, Select, Tag } from "@components/design-system-v2/adapters/Controls";
 
@@ -134,7 +133,7 @@ export const LandingPages: FC = () => {
         </div>
       ) : (
         <>
-          <Table aria-label="Landing pages">
+          <TableFrame aria-label="Landing pages">
             <TableHead>
               <TableRow>
                 <TableHeader>Page</TableHeader>
@@ -199,7 +198,7 @@ export const LandingPages: FC = () => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
           {pages.length < total && (
             <div className="text-center">
               <Button kind="tertiary" size="sm" onClick={() => setLimit(limit + PAGE_SIZE)}>

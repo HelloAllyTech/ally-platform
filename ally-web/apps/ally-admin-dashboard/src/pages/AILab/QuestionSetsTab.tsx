@@ -3,15 +3,15 @@ import React, { useCallback, useMemo, useState } from "react";
 import { Archive, Delete, Edit, Eye, Unarchive } from "@icons";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Button,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import {
   useGetQuestionSetsQuery,
   useArchiveQuestionSetMutation,
@@ -122,136 +122,118 @@ export const QuestionSetsTab: React.FC = () => {
             onAction={openCreate}
           />
         ) : (
-          <div className="border border-border-light rounded-md overflow-hidden">
-            <Table className="w-full text-left font-primary text-base">
-              <TableHead>
-                <TableRow className="bg-background-secondary text-typography-700 text-sm">
-                  <TableHeader className="px-4 py-3 font-medium w-[26%]">
-                    {en.aiLab.questionSets.columnName}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium">
-                    {en.aiLab.questionSets.columnQuestions}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium w-[14%]">
-                    {en.aiLab.questionSets.columnStatus}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium w-[130px]">
-                    {en.aiLab.questionSets.columnCreated}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium text-right w-[100px]">
-                    Actions
-                  </TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {sets.map(set => {
-                  const isBusy = busyId === set.id;
-                  return (
-                    <TableRow
-                      key={set.id}
-                      onClick={() => openRow(set)}
-                      className={`border-t border-border-light hover:bg-background-secondary/50 transition-colors cursor-pointer ${
-                        set.isArchived ? "opacity-60" : ""
-                      }`}
-                    >
-                      <TableCell className="px-4 py-3 align-top">
-                        <div className="font-medium text-typography-900">{set.name}</div>
-                        {set.description && (
-                          <div className="text-xs text-typography-500 line-clamp-2 mt-0.5">
-                            {set.description}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-4 py-3 align-top text-typography-700">
-                        {en.aiLab.questionSets.questionCount(set.questionCount)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3 align-top">
-                        <div className="flex flex-col items-start gap-1">
-                          <span
-                            className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${
-                              set.isPublished
-                                ? "bg-primary-50 text-primary-700 border-primary-200"
-                                : "bg-background-secondary text-typography-600 border-border-light"
-                            }`}
-                          >
-                            {set.isPublished
-                              ? en.aiLab.questionSets.statusPublished
-                              : en.aiLab.questionSets.statusDraft}
-                          </span>
-                          {set.isArchived && (
-                            <span
-                              title={en.aiLab.questionSets.archivedHelp}
-                              className="text-xs font-medium tracking-wide text-typography-600 border border-border-light rounded px-1.5 py-0.5"
-                            >
-                              {en.aiLab.questionSets.archivedBadge}
-                            </span>
-                          )}
+          <TableFrame aria-label={en.aiLab.questionSets.columnName}>
+            <TableHead>
+              <TableRow header>
+                <TableHeader>{en.aiLab.questionSets.columnName}</TableHeader>
+                <TableHeader>{en.aiLab.questionSets.columnQuestions}</TableHeader>
+                <TableHeader>{en.aiLab.questionSets.columnStatus}</TableHeader>
+                <TableHeader>{en.aiLab.questionSets.columnCreated}</TableHeader>
+                <TableHeader align="right" width="shrink">
+                  Actions
+                </TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {sets.map(set => {
+                const isBusy = busyId === set.id;
+                return (
+                  <TableRow key={set.id} onClick={() => openRow(set)}>
+                    <TableCell top>
+                      <div className="font-medium text-typography-900">{set.name}</div>
+                      {set.description && (
+                        <div className="text-xs text-typography-500 line-clamp-2 mt-0.5">
+                          {set.description}
                         </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-3 align-top text-typography-500 text-sm">
-                        {new Date(set.createdAt).toLocaleString()}
-                      </TableCell>
-                      <TableCell className="px-4 py-3 align-top">
-                        <div className="flex items-center justify-end gap-1 text-typography-600 md:gap-3">
+                      )}
+                    </TableCell>
+                    <TableCell top>
+                      {en.aiLab.questionSets.questionCount(set.questionCount)}
+                    </TableCell>
+                    <TableCell top>
+                      <div className="flex flex-col items-start gap-1">
+                        <span
+                          className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${
+                            set.isPublished
+                              ? "bg-primary-50 text-primary-700 border-primary-200"
+                              : "bg-background-secondary text-typography-600 border-border-light"
+                          }`}
+                        >
+                          {set.isPublished
+                            ? en.aiLab.questionSets.statusPublished
+                            : en.aiLab.questionSets.statusDraft}
+                        </span>
+                        {set.isArchived && (
+                          <span
+                            title={en.aiLab.questionSets.archivedHelp}
+                            className="text-xs font-medium tracking-wide text-typography-600 border border-border-light rounded px-1.5 py-0.5"
+                          >
+                            {en.aiLab.questionSets.archivedBadge}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell top muted>
+                      {new Date(set.createdAt).toLocaleString()}
+                    </TableCell>
+                    <TableCell top>
+                      <div className="flex items-center justify-end gap-1 text-typography-600 md:gap-3">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          icon={set.isPublished ? <Eye size={18} /> : <Edit size={18} />}
+                          onClick={e => {
+                            e.stopPropagation();
+                            openRow(set);
+                          }}
+                          aria-label={set.isPublished ? en.common.view : en.common.edit}
+                          title={set.isPublished ? en.common.view : en.common.edit}
+                        />
+                        {set.isPublished && (
                           <Button
                             variant="ghost"
                             size="sm"
                             iconOnly
-                            icon={set.isPublished ? <Eye size={18} /> : <Edit size={18} />}
+                            icon={set.isArchived ? <Unarchive size={18} /> : <Archive size={18} />}
                             onClick={e => {
                               e.stopPropagation();
-                              openRow(set);
+                              handleToggleArchive(set);
                             }}
-                            aria-label={set.isPublished ? en.common.view : en.common.edit}
-                            title={set.isPublished ? en.common.view : en.common.edit}
+                            disabled={isBusy}
+                            aria-label={
+                              set.isArchived
+                                ? en.aiLab.questionSets.unarchive
+                                : en.aiLab.questionSets.archive
+                            }
+                            title={
+                              set.isArchived
+                                ? en.aiLab.questionSets.unarchive
+                                : en.aiLab.questionSets.archive
+                            }
                           />
-                          {set.isPublished && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              iconOnly
-                              icon={
-                                set.isArchived ? <Unarchive size={18} /> : <Archive size={18} />
-                              }
-                              onClick={e => {
-                                e.stopPropagation();
-                                handleToggleArchive(set);
-                              }}
-                              disabled={isBusy}
-                              aria-label={
-                                set.isArchived
-                                  ? en.aiLab.questionSets.unarchive
-                                  : en.aiLab.questionSets.archive
-                              }
-                              title={
-                                set.isArchived
-                                  ? en.aiLab.questionSets.unarchive
-                                  : en.aiLab.questionSets.archive
-                              }
-                            />
-                          )}
-                          {!set.isPublished && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              iconOnly
-                              icon={<Delete size={18} />}
-                              onClick={e => {
-                                e.stopPropagation();
-                                setDeleteTarget(set);
-                              }}
-                              aria-label={en.common.delete}
-                              title={en.common.delete}
-                            />
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                        )}
+                        {!set.isPublished && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconOnly
+                            icon={<Delete size={18} />}
+                            onClick={e => {
+                              e.stopPropagation();
+                              setDeleteTarget(set);
+                            }}
+                            aria-label={en.common.delete}
+                            title={en.common.delete}
+                          />
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </TableFrame>
         )}
       </div>
 

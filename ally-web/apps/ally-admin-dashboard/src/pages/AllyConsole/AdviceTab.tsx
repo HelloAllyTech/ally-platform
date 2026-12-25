@@ -3,14 +3,14 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Switch,
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideAdviceQuery, useModerateAllyGuideAdviceMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
@@ -110,32 +110,20 @@ export const AdviceTab: React.FC = () => {
         <EmptyPanel title={strings.emptyTitles[status]} message={strings.emptyMessage} />
       ) : (
         <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="ally-advice-table">
+          <TableFrame aria-label="Advice" bare data-testid="ally-advice-table">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.advice}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.course}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.organisation}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{strings.columns.left}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.decision}
-                </TableHeader>
+              <TableRow header>
+                <TableHeader>{strings.columns.advice}</TableHeader>
+                <TableHeader>{strings.columns.course}</TableHeader>
+                <TableHeader>{strings.columns.organisation}</TableHeader>
+                <TableHeader>{strings.columns.left}</TableHeader>
+                <TableHeader>{strings.columns.decision}</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {currentData.map(line => (
-                <TableRow
-                  key={line.id}
-                  className="border-b border-border-light align-top text-sm text-typography-900"
-                  data-testid="advice-row"
-                >
-                  <TableCell className="max-w-md py-3 pr-4">
+                <TableRow key={line.id} data-testid="advice-row">
+                  <TableCell top>
                     <p className="whitespace-pre-wrap break-words" data-testid="advice-text">
                       {line.text}
                     </p>
@@ -150,14 +138,10 @@ export const AdviceTab: React.FC = () => {
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="py-3 pr-4">{line.trackTitle ?? strings.noCourse}</TableCell>
-                  <TableCell className="py-3 pr-4">
-                    {line.organisationName ?? strings.noOrganisation}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap py-3 pr-4">
-                    {formatDateTime(line.createdAt)}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>{line.trackTitle ?? strings.noCourse}</TableCell>
+                  <TableCell top>{line.organisationName ?? strings.noOrganisation}</TableCell>
+                  <TableCell top>{formatDateTime(line.createdAt)}</TableCell>
+                  <TableCell top>
                     <div className="flex flex-col items-start gap-2">
                       {line.moderatedAt && (
                         <span className="text-xs text-typography-700">
@@ -200,7 +184,7 @@ export const AdviceTab: React.FC = () => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       )}
 

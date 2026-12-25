@@ -3,18 +3,14 @@ import { ReactNode, useState } from "react";
 import { Download } from "@icons";
 
 import {
-  ComposedModal,
-  ModalBody,
-  ModalHeader,
-  Switch,
-  Table,
   TableBody,
   TableCell,
-  TableContainer,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { ComposedModal, ModalBody, ModalHeader, Switch } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
@@ -180,30 +176,28 @@ export const ChartDetailModal = ({
         )}
 
         {showTable && table ? (
-          <TableContainer>
-            <Table size="sm">
-              <TableHead>
-                <TableRow>
-                  {table.columns.map(c => (
-                    <TableHeader key={c}>{c}</TableHeader>
+          <TableFrame aria-label={title} dense>
+            <TableHead>
+              <TableRow header>
+                {table.columns.map(c => (
+                  <TableHeader key={c}>{c}</TableHeader>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {table.rows.map((row, i) => (
+                // Row order is the series order; index is the only stable key
+                // available for an arbitrary pivoted table.
+                <TableRow key={i}>
+                  {row.map((cell, j) => (
+                    <TableCell key={table.columns[j] ?? j}>
+                      {cell === null || cell === undefined ? "—" : cell}
+                    </TableCell>
                   ))}
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {table.rows.map((row, i) => (
-                  // Row order is the series order; index is the only stable key
-                  // available for an arbitrary pivoted table.
-                  <TableRow key={i}>
-                    {row.map((cell, j) => (
-                      <TableCell key={table.columns[j] ?? j}>
-                        {cell === null || cell === undefined ? "—" : cell}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              ))}
+            </TableBody>
+          </TableFrame>
         ) : (
           render({ height: CHART_HEIGHT_EXPANDED, zoomed })
         )}

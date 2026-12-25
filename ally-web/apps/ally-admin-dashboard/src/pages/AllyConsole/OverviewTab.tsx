@@ -1,16 +1,14 @@
 import React, { useState } from "react";
 
 import {
-  SkeletonPlaceholder,
-  Switch,
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SkeletonPlaceholder, Switch, Tile } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideAlertCountsQuery, useGetAllyGuideOverviewQuery } from "@api";
 import {
   formatCount,
@@ -186,40 +184,32 @@ const OverviewBody: React.FC<{
                 {strings.ttft.empty}
               </p>
             ) : (
-              <Table className="w-full border-collapse text-left" data-testid="ally-ttft-table">
+              <TableFrame aria-label={strings.ttft.title} bare data-testid="ally-ttft-table">
                 <TableHead>
-                  <TableRow className="border-b border-border-light text-sm text-typography-700">
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.ttft.channel}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.ttft.turns}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.ttft.median}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">{strings.ttft.p95}</TableHeader>
+                  <TableRow header>
+                    <TableHeader>{strings.ttft.channel}</TableHeader>
+                    <TableHeader align="right">{strings.ttft.turns}</TableHeader>
+                    <TableHeader align="right">{strings.ttft.median}</TableHeader>
+                    <TableHeader align="right">{strings.ttft.p95}</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {data.timeToFirstTokenMs.map(row => (
-                    <TableRow
-                      key={row.channel}
-                      className="border-b border-border-light text-sm text-typography-900"
-                      data-testid={`ttft-row-${row.channel}`}
-                    >
-                      <TableCell className="py-3 pr-4">
-                        {en.allyConsole.channels[row.channel] ?? row.channel}
+                    <TableRow key={row.channel} data-testid={`ttft-row-${row.channel}`}>
+                      <TableCell>{en.allyConsole.channels[row.channel] ?? row.channel}</TableCell>
+                      <TableCell align="right">
+                        <span className="tabular-nums">{formatCount(row.turns)}</span>
                       </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
-                        {formatCount(row.turns)}
+                      <TableCell align="right">
+                        <span className="tabular-nums">{formatMs(row.p50)}</span>
                       </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">{formatMs(row.p50)}</TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">{formatMs(row.p95)}</TableCell>
+                      <TableCell align="right">
+                        <span className="tabular-nums">{formatMs(row.p95)}</span>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             )}
           </section>
 

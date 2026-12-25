@@ -2,15 +2,15 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  Table,
-  TableHead,
+  Button as DsButton,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
-} from "@ally-ui-mono/ui-shared";
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   BlogPost,
   BlogStatus,
@@ -191,28 +191,22 @@ export const BlogManagement: React.FC = () => {
         ))}
       </div>
 
-      <div className="mt-5 border border-border-light rounded-md overflow-hidden">
-        <Table className="w-full text-left text-sm">
-          <TableHead className="bg-background-secondary text-typography-600">
-            <TableRow>
-              <TableHeader className="px-4 py-3 font-medium">Title</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium">Tags</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium">Status</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium">Published</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium">Updated</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium text-right">Actions</TableHeader>
+      <div className="mt-5">
+        <TableFrame aria-label="Blog posts">
+          <TableHead>
+            <TableRow header>
+              <TableHeader>Title</TableHeader>
+              <TableHeader>Tags</TableHeader>
+              <TableHeader>Status</TableHeader>
+              <TableHeader>Published</TableHeader>
+              <TableHeader>Updated</TableHeader>
+              <TableHeader align="right">Actions</TableHeader>
             </TableRow>
           </TableHead>
           <TableBody>
             {blogs.map(blog => (
-              <TableRow
-                key={blog.id}
-                className="border-t border-border-light hover:bg-background-secondary/50"
-              >
-                <TableCell
-                  className="px-4 py-3 text-typography-900 cursor-pointer"
-                  onClick={() => openEdit(blog)}
-                >
+              <TableRow key={blog.id}>
+                <TableCell onClick={() => openEdit(blog)}>
                   <div className="font-medium">{blog.title}</div>
                   {blog.tldr && (
                     <div className="text-xs text-typography-500 line-clamp-1 max-w-md">
@@ -220,10 +214,10 @@ export const BlogManagement: React.FC = () => {
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-typography-700">
+                <TableCell muted>
                   <div className="line-clamp-1 max-w-xs">{blog.tags?.join(", ") || "—"}</div>
                 </TableCell>
-                <TableCell className="px-4 py-3">
+                <TableCell>
                   <span
                     className={`text-xs px-2 py-1 rounded-full ${
                       blog.status === "PUBLISHED"
@@ -234,13 +228,9 @@ export const BlogManagement: React.FC = () => {
                     {blog.status === "PUBLISHED" ? "Published" : "Draft"}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3 text-typography-600">
-                  {formatDate(blog.publishedAt)}
-                </TableCell>
-                <TableCell className="px-4 py-3 text-typography-600">
-                  {formatDate(blog.updatedAt)}
-                </TableCell>
-                <TableCell className="px-4 py-3">
+                <TableCell muted>{formatDate(blog.publishedAt)}</TableCell>
+                <TableCell muted>{formatDate(blog.updatedAt)}</TableCell>
+                <TableCell>
                   <div className="flex items-center justify-end gap-3 whitespace-nowrap">
                     <DsButton variant="link" size="sm" onClick={() => openEdit(blog)}>
                       Edit
@@ -263,20 +253,20 @@ export const BlogManagement: React.FC = () => {
             ))}
             {!isFetching && blogs.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-typography-500">
+                <TableCell colSpan={6} align="center" muted>
                   No posts yet. Create your first post to get started.
                 </TableCell>
               </TableRow>
             )}
             {isFetching && blogs.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-typography-500">
+                <TableCell colSpan={6} align="center" muted>
                   Loading...
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
-        </Table>
+        </TableFrame>
       </div>
 
       {data && data.count > blogs.length && limit < 100 && (

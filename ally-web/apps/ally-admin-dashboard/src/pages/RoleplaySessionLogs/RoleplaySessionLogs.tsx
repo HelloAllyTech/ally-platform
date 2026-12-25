@@ -3,16 +3,18 @@ import { FC, useState } from "react";
 import { X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { Button as DsButton, Field, Input } from "@ally-ui-mono/design-system";
 import {
-  SelectItem,
-  Table,
+  Button as DsButton,
+  Field,
+  Input,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useGetScenarioLanguagesQuery } from "@api";
 import { Button, EmptyState } from "@components";
 import { Select } from "@components/design-system-v2/adapters/Controls";
@@ -260,46 +262,36 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
             hideActionButton
           />
         ) : (
-          <Table className="w-full text-left border-collapse">
+          <TableFrame aria-label="Roleplay session logs">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">User</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Organization</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Scenario</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Status</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Language</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Started</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Duration</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Tokens</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Cost</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Score</TableHeader>
-                <TableHeader
-                  className="py-3 pr-4 font-medium"
-                  title="Scoring v2 trial: a second judge's percentage for the same session. Never shown to the learner."
-                >
+              <TableRow header>
+                <TableHeader>User</TableHeader>
+                <TableHeader>Organization</TableHeader>
+                <TableHeader>Scenario</TableHeader>
+                <TableHeader>Status</TableHeader>
+                <TableHeader>Language</TableHeader>
+                <TableHeader>Started</TableHeader>
+                <TableHeader>Duration</TableHeader>
+                <TableHeader>Tokens</TableHeader>
+                <TableHeader>Cost</TableHeader>
+                <TableHeader>Score</TableHeader>
+                <TableHeader title="Scoring v2 trial: a second judge's percentage for the same session. Never shown to the learner.">
                   v2 (trial)
                 </TableHeader>
-                <TableHeader
-                  className="py-3 pr-4 font-medium"
-                  title="Did the learner answer for themselves? Checked after the session, for review only."
-                >
+                <TableHeader title="Did the learner answer for themselves? Checked after the session, for review only.">
                   Integrity
                 </TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {rows.map(row => (
-                <TableRow
-                  key={row.id}
-                  onClick={() => openDetail(row)}
-                  className="border-b border-border-light text-sm text-typography-900 align-top cursor-pointer hover:bg-background-secondary"
-                >
-                  <TableCell className="py-3 pr-4">
+                <TableRow key={row.id} onClick={() => openDetail(row)}>
+                  <TableCell top>
                     <div className="font-medium">{row.counselorName || "—"}</div>
                     <div className="text-typography-700 text-xs">{row.counselorEmail || ""}</div>
                   </TableCell>
-                  <TableCell className="py-3 pr-4">{row.orgName || "—"}</TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>{row.orgName || "—"}</TableCell>
+                  <TableCell top>
                     <div className="flex items-center gap-2">
                       <span>{row.scenarioTitle || "—"}</span>
                       {row.isV2VTest && (
@@ -309,29 +301,25 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     <StatusPill status={row.status} />
                   </TableCell>
-                  <TableCell className="py-3 pr-4">{row.language || "—"}</TableCell>
-                  <TableCell className="py-3 pr-4">
-                    {row.startedAt ? formatDate(row.startedAt) : "—"}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4">{formatDuration(row.durationSeconds)}</TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
-                    {formatTokens(row.totalTokens)}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
+                  <TableCell top>{row.language || "—"}</TableCell>
+                  <TableCell top>{row.startedAt ? formatDate(row.startedAt) : "—"}</TableCell>
+                  <TableCell top>{formatDuration(row.durationSeconds)}</TableCell>
+                  <TableCell width="shrink">{formatTokens(row.totalTokens)}</TableCell>
+                  <TableCell width="shrink">
                     {formatCost(row.estimatedCostUsd, row.costPriced)}
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     {row.score === null ? "—" : Math.min(100, Math.round(row.score))}
                   </TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap" data-testid="v2-percent">
+                  <TableCell width="shrink" data-testid="v2-percent">
                     {row.v2Percent === null || row.v2Percent === undefined
                       ? "—"
                       : `${row.v2Percent}%`}
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     {row.isLabRoleplay ? (
                       <span
                         className="text-xs text-typography-700"
@@ -346,7 +334,7 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         )}
       </div>
 
