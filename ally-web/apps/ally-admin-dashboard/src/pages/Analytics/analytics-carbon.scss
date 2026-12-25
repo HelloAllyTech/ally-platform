@@ -55,16 +55,6 @@
   overflow-y: auto;
 }
 
-// Phones: the page sets its secondary lines (sublabels, legends, provenance,
-// chart ids) at 10–11px, which only reads at desktop distance. Below `md` they
-// are lifted to the 12px floor; desktop keeps the denser setting. One scoped
-// rule here rather than a breakpoint on each of the ~80 places that use them.
-@media (max-width: 767.98px) {
-  .analytics-page :is(.text-\[10px\], .text-\[11px\]) {
-    font-size: 0.75rem;
-  }
-}
-
 // Carbon gives every inline notification a 288px minimum width, wider than a
 // KPI tile in a two-up phone row (and than a narrow desktop tile), so a tile's
 // error state ran out of its card. Letting it shrink only changes anything

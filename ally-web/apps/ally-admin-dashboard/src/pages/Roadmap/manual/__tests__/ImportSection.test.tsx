@@ -23,7 +23,7 @@ const fileOf = (pages: unknown, name = "bundle.json") =>
   });
 
 const pickFile = (file: File) => {
-  const input = screen.getByLabelText(copy.importChoose, { selector: "input" });
+  const input = screen.getByTestId("manual-import-file");
   fireEvent.change(input, { target: { files: [file] } });
 };
 

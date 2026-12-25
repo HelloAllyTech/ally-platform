@@ -204,31 +204,41 @@ describe("SkillGrowthSubTab pagination repro", () => {
   beforeEach(() => {
     growthMock.mockReset().mockReturnValue({ ...idleQuery(), data: growth });
     competencyMock.mockReset().mockReturnValue({ ...idleQuery(), data: competencyMap });
-    learnersMock.mockReset().mockImplementation(({ tenantId, offset }: { tenantId?: string; offset: number }) => {
-      if (tenantId === "org-2") {
+    learnersMock
+      .mockReset()
+      .mockImplementation(({ tenantId, offset }: { tenantId?: string; offset: number }) => {
+        if (tenantId === "org-2") {
+          return {
+            ...idleQuery(),
+            data: offset === 0 ? smallerOrgFirstPage : smallerOrgOutOfRange,
+          };
+        }
+
         return {
           ...idleQuery(),
-          data: offset === 0 ? smallerOrgFirstPage : smallerOrgOutOfRange,
+          data: offset === 0 ? pageOne : laterPage,
         };
-      }
-
-      return {
-        ...idleQuery(),
-        data: offset === 0 ? pageOne : laterPage,
-      };
-    });
+      });
   });
 
   it("resets to the first page when the organisation changes", () => {
     const { rerender } = render(
-      <SkillGrowthSubTab query={{ range: "all", tenantId: "org-1" }} language="" onSelectLanguage={vi.fn()} />,
+      <SkillGrowthSubTab
+        query={{ range: "all", tenantId: "org-1" }}
+        language=""
+        onSelectLanguage={vi.fn()}
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("21–40 of 45")).toBeInTheDocument();
 
     rerender(
-      <SkillGrowthSubTab query={{ range: "all", tenantId: "org-2" }} language="" onSelectLanguage={vi.fn()} />,
+      <SkillGrowthSubTab
+        query={{ range: "all", tenantId: "org-2" }}
+        language=""
+        onSelectLanguage={vi.fn()}
+      />,
     );
 
     expect(learnersMock).toHaveBeenLastCalledWith(

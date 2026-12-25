@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AnimatePresence, PanInfo, motion, useAnimationControls } from "framer-motion";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
@@ -221,103 +222,112 @@ export const QueueRow: React.FC<QueueRowProps> = ({
           </AnimatePresence>
         </span>
 
-        <button
-          type="button"
-          aria-label={openLabel}
-          aria-current={selected ? "true" : undefined}
-          onClick={() => {
-            if (longPressed.current) {
-              longPressed.current = false;
-              return;
-            }
-            if (revealed !== "none") {
-              snapTo("none");
-              return;
-            }
-            onOpen(row.code);
-          }}
-          onFocus={schedulePrefetch}
-          onBlur={cancelPrefetch}
-          onPointerEnter={event => {
-            if (event.pointerType !== "touch" && event.pointerType !== "pen") schedulePrefetch();
-          }}
-          onPointerLeave={cancelPrefetch}
-          onTouchStart={startLongPress}
-          onTouchEnd={cancelLongPress}
-          onTouchMove={cancelLongPress}
-          // The text asks for 14rem before it will share the line: in a narrow list (the reading pane
-          // is open) the stage menu drops under the text instead of squeezing the title to a sliver.
-          className="relative min-w-0 flex-[1_1_14rem] py-3 pr-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
-        >
-          {/* Line 1: where it stands. Line 2: the title, in full up to two lines. Line 3: what it is
-              about and who has it, so a row can be read before it is opened. */}
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            {typeof row.queueRank === "number" && showsRank(row) && (
-              <span
-                className="shrink-0 text-xs font-semibold tabular-nums text-primary-700"
-                title={copy.row.rankHelp(row.queueRank)}
-                data-testid="queue-rank"
-              >
-                <span aria-hidden>#{row.queueRank}</span>
-                <span className="sr-only">{copy.row.rankLabel(row.queueRank)}</span>
-              </span>
-            )}
-            <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
-              {displayCode(row.code)}
-            </span>
-            {typeof row.score === "number" && (
-              <span
-                className="shrink-0 rounded-sm bg-primary-50 px-1.5 text-xs font-semibold tabular-nums text-primary-700"
-                title={copy.card.scoreHelp}
-              >
-                {copy.card.score(row.score)}
-              </span>
-            )}
-            {/* The stage shows in one place: the stage menu on the right, or this tag without it. */}
-            {!canEditStage && (
-              <Tag type={STAGE_TAG[ideaStageOf(row)] ?? "gray"} size="sm" className="!m-0 shrink-0">
-                {stageWord(ideaStageOf(row))}
-              </Tag>
-            )}
-            {/* The lead shows in one place too: the lead control beside the stage menu, or this
-                tag without it. */}
-            {!canEditStage && <LeadChip row={row} />}
-            {(row.source === "pm_agent" || row.source === "debrief") && (
-              <Tag
-                type="cyan"
-                size="sm"
-                className="!m-0 shrink-0"
-                title={en.roadmapV2.origin.sourceLabel}
-              >
-                {row.source === "pm_agent"
-                  ? en.roadmapV2.origin.pmAgent
-                  : en.roadmapV2.origin.debrief}
-              </Tag>
-            )}
-          </span>
-          <span
-            // No `block` here: it overrides line-clamp's own display and the title never truncated.
-            className={`mt-1 line-clamp-2 break-words text-base leading-snug ${
-              row.unread ? "font-semibold text-typography-primary" : "text-typography-primary"
-            }`}
-            title={row.title}
+        {/* The text asks for 14rem before it will share the line: in a narrow list (the reading pane
+            is open) the stage menu drops under the text instead of squeezing the title to a sliver. */}
+        <div className="relative min-w-0 flex-[1_1_14rem]">
+          <RowButton
+            aria-label={openLabel}
+            aria-current={selected ? "true" : undefined}
+            onClick={() => {
+              if (longPressed.current) {
+                longPressed.current = false;
+                return;
+              }
+              if (revealed !== "none") {
+                snapTo("none");
+                return;
+              }
+              onOpen(row.code);
+            }}
+            onFocus={schedulePrefetch}
+            onBlur={cancelPrefetch}
+            onPointerEnter={event => {
+              if (event.pointerType !== "touch" && event.pointerType !== "pen") schedulePrefetch();
+            }}
+            onPointerLeave={cancelPrefetch}
+            onTouchStart={startLongPress}
+            onTouchEnd={cancelLongPress}
+            onTouchMove={cancelLongPress}
           >
-            {row.title}
-          </span>
-          {facts.length > 0 && (
-            <span
-              className="mt-1 block truncate text-xs text-typography-secondary"
-              title={facts.join(" · ")}
-            >
-              {facts.join(" · ")}
+            <span className="block min-w-0 flex-1">
+              {/* Line 1: where it stands. Line 2: the title, in full up to two lines. Line 3: what it is
+              about and who has it, so a row can be read before it is opened. */}
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                {typeof row.queueRank === "number" && showsRank(row) && (
+                  <span
+                    className="shrink-0 text-xs font-semibold tabular-nums text-primary-700"
+                    title={copy.row.rankHelp(row.queueRank)}
+                    data-testid="queue-rank"
+                  >
+                    <span aria-hidden>#{row.queueRank}</span>
+                    <span className="sr-only">{copy.row.rankLabel(row.queueRank)}</span>
+                  </span>
+                )}
+                <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
+                  {displayCode(row.code)}
+                </span>
+                {typeof row.score === "number" && (
+                  <span
+                    className="shrink-0 rounded-sm bg-primary-50 px-1.5 text-xs font-semibold tabular-nums text-primary-700"
+                    title={copy.card.scoreHelp}
+                  >
+                    {copy.card.score(row.score)}
+                  </span>
+                )}
+                {/* The stage shows in one place: the stage menu on the right, or this tag without it. */}
+                {!canEditStage && (
+                  <Tag
+                    type={STAGE_TAG[ideaStageOf(row)] ?? "gray"}
+                    size="sm"
+                    className="!m-0 shrink-0"
+                  >
+                    {stageWord(ideaStageOf(row))}
+                  </Tag>
+                )}
+                {/* The lead shows in one place too: the lead control beside the stage menu, or this
+                tag without it. */}
+                {!canEditStage && <LeadChip row={row} />}
+                {(row.source === "pm_agent" || row.source === "debrief") && (
+                  <Tag
+                    type="cyan"
+                    size="sm"
+                    className="!m-0 shrink-0"
+                    title={en.roadmapV2.origin.sourceLabel}
+                  >
+                    {row.source === "pm_agent"
+                      ? en.roadmapV2.origin.pmAgent
+                      : en.roadmapV2.origin.debrief}
+                  </Tag>
+                )}
+              </span>
+              <span
+                // No `block` here: it overrides line-clamp's own display and the title never truncated.
+                className={`mt-1 line-clamp-2 break-words text-base leading-snug ${
+                  row.unread ? "font-semibold text-typography-primary" : "text-typography-primary"
+                }`}
+                title={row.title}
+              >
+                {row.title}
+              </span>
+              {facts.length > 0 && (
+                <span
+                  className="mt-1 block truncate text-xs text-typography-secondary"
+                  title={facts.join(" · ")}
+                >
+                  {facts.join(" · ")}
+                </span>
+              )}
+              {why && (
+                <span
+                  className="mt-0.5 block truncate text-xs text-typography-secondary"
+                  title={why}
+                >
+                  {why}
+                </span>
+              )}
             </span>
-          )}
-          {why && (
-            <span className="mt-0.5 block truncate text-xs text-typography-secondary" title={why}>
-              {why}
-            </span>
-          )}
-        </button>
+          </RowButton>
+        </div>
         {/* A sibling of the open button, never inside it: a menu inside a button can't be used. */}
         {canEditStage && (
           <div

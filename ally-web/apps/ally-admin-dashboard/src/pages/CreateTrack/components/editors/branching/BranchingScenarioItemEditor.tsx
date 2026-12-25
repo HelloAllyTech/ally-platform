@@ -9,6 +9,7 @@ import {
   Field,
   Input,
   RadioGroup,
+  RowButton,
 } from "@ally-ui-mono/design-system";
 import { TooltipIcon, Trash } from "@assets";
 import { Button } from "@components";
@@ -519,42 +520,46 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
                 const isStart = node.id === content.startNodeId;
                 const nodeEnding = isEnding(node);
                 return (
-                  <button
+                  <div
                     key={node.id}
-                    type="button"
-                    onClick={() => setSelectedId(node.id)}
-                    aria-current={node.id === selected.id}
-                    className={`text-left rounded-md border px-3 py-2 transition-colors ${
+                    className={`rounded-ds-control border ${
                       node.id === selected.id
-                        ? "border-primary-400 bg-primary-50"
-                        : "border-border-light hover:bg-secondary-50"
+                        ? "border-ds-accent bg-ds-accent-soft"
+                        : "border-ds-line"
                     }`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium text-typography-900">
-                        {sceneLabel(node)}
+                    <RowButton
+                      onClick={() => setSelectedId(node.id)}
+                      aria-current={node.id === selected.id}
+                    >
+                      <span className="block min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-ds-ink">
+                            {sceneLabel(node)}
+                          </span>
+                          {problemNodeIds.has(node.id) && (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full bg-destructive-500"
+                              role="img"
+                              aria-label="Needs attention"
+                            />
+                          )}
+                        </span>
+                        <span className="block text-xs text-ds-muted">
+                          {isStart ? "Start · " : ""}
+                          {nodeEnding
+                            ? `Ending · ${
+                                node.outcome
+                                  ? OUTCOME_OPTIONS.find(o => o.value === node.outcome)?.label
+                                  : "No outcome"
+                              } · ${endingScore(node)}`
+                            : node.choices?.length === 1
+                              ? "Scene · 1 button"
+                              : `Scene · ${node.choices?.length ?? 0} choices`}
+                        </span>
                       </span>
-                      {problemNodeIds.has(node.id) && (
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full bg-destructive-500"
-                          role="img"
-                          aria-label="Needs attention"
-                        />
-                      )}
-                    </span>
-                    <span className="block text-xs text-typography-500">
-                      {isStart ? "Start · " : ""}
-                      {nodeEnding
-                        ? `Ending · ${
-                            node.outcome
-                              ? OUTCOME_OPTIONS.find(o => o.value === node.outcome)?.label
-                              : "No outcome"
-                          } · ${endingScore(node)}`
-                        : node.choices?.length === 1
-                          ? "Scene · 1 button"
-                          : `Scene · ${node.choices?.length ?? 0} choices`}
-                    </span>
-                  </button>
+                    </RowButton>
+                  </div>
                 );
               })}
             </div>

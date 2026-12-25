@@ -672,20 +672,16 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           ["reply", copy.dockReply],
         ] as const
       ).map(([key, label]) => (
-        <button
+        <DsButton
           key={key}
-          type="button"
           role="tab"
+          size="xs"
+          variant={dockMode === key ? "primary" : "secondary"}
           aria-selected={dockMode === key}
           onClick={() => setDockMode(key)}
-          className={`rounded-full px-3 py-1 text-xs ${
-            dockMode === key
-              ? "bg-primary-600 font-semibold text-white"
-              : "bg-neutral-100 text-typography-secondary hover:bg-neutral-200"
-          }`}
         >
           {label}
-        </button>
+        </DsButton>
       ))}
     </div>
   ) : null;

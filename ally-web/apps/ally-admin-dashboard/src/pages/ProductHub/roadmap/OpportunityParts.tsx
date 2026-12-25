@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadmap";
 
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
@@ -111,12 +111,7 @@ export const FoldedCard: React.FC<{
       className="flex flex-col border border-solid border-border-light bg-white"
       data-testid={testId}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(v => !v)}
-        className="flex w-full cursor-pointer items-start gap-2 border-0 bg-transparent px-5 py-3 text-left hover:bg-background-secondary"
-      >
+      <RowButton aria-expanded={open} onClick={() => setOpen(v => !v)}>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold text-typography-900">{title}</span>
           {summary ? (
@@ -128,7 +123,7 @@ export const FoldedCard: React.FC<{
         <span aria-hidden className="text-sm text-typography-700">
           {open ? "▴" : "▾"}
         </span>
-      </button>
+      </RowButton>
       {open && <div className="flex flex-col px-5 pb-4">{children}</div>}
     </section>
   );

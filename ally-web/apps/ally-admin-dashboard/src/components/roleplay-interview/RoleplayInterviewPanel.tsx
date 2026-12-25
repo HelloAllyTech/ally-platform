@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Tag } from "@ally-ui-mono/design-system";
+import { Button, Tabs, Tag } from "@ally-ui-mono/design-system";
 import {
   useAbandonRoleplayInterviewMutation,
   useApproveRoleplayInterviewMutation,
@@ -103,8 +103,6 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
   }, [brief.languages, languagesTouched]);
   // The brief changed while the trainer was in the chat: a dot on the Brief tab.
   const [briefUnseen, setBriefUnseen] = useState(false);
-  const tabRefs = useRef<Partial<Record<PanelTab, HTMLButtonElement | null>>>({});
-  const idPrefix = useId();
   const selectTab = (next: PanelTab) => {
     setTab(next);
     if (next === "brief") setBriefUnseen(false);
@@ -449,58 +447,55 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
     </div>
   );
 
-  const tabIds = (tab: PanelTab) => ({
-    tab: `${idPrefix}-tab-${tab}`,
-    panel: `${idPrefix}-panel-${tab}`,
-  });
-  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const index = PANEL_TABS.indexOf(tab);
-    const next =
-      event.key === "Home"
-        ? PANEL_TABS[0]
-        : event.key === "End"
-          ? PANEL_TABS[PANEL_TABS.length - 1]
-          : PANEL_TABS[
-              (index + (event.key === "ArrowRight" ? 1 : -1) + PANEL_TABS.length) %
-                PANEL_TABS.length
-            ];
-    selectTab(next);
-    tabRefs.current[next]?.focus();
+  const panelFor = (name: PanelTab) => {
+    if (name === "build") return <div className="flex h-full min-h-0 flex-col">{chat}</div>;
+    if (name === "stages") {
+      return session ? (
+        <RoleplayStagesPanel sessionId={session.id} busy={isStreaming} />
+      ) : (
+        <p className="text-sm text-typography-600">{strings.stagesTab.noSession}</p>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-4 pb-4">
+        <RoleplayBriefPanel brief={brief} stillNeeded={stillNeeded} />
+        <LanguageVoicePicker
+          value={languageVoices}
+          disabled={approved}
+          onChange={next => {
+            setLanguagesTouched(true);
+            setLanguageVoices(next);
+          }}
+        />
+        {plan ? (
+          <RoleplayPlanCard
+            plan={plan.plan}
+            onApprove={approved ? undefined : handleApprove}
+            approving={approving}
+            approved={approved}
+            outOfDate={plan.stale}
+            onSaveStates={approved || isStreaming ? undefined : handleSaveStates}
+          />
+        ) : (
+          <p className="text-sm text-typography-600">{strings.tabs.noPlanYet}</p>
+        )}
+      </div>
+    );
   };
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="roleplay-interview">
       {/* Course Copilot's two panes for one roleplay: Build is the chat, Brief what it has
           gathered and the plan to approve. A dot marks the pane that changed out of sight. */}
-      <div
-        role="tablist"
-        aria-label={strings.tabs.label}
-        onKeyDown={handleTabKeyDown}
-        className="flex shrink-0 gap-1 border-b border-neutral-200"
-      >
-        {PANEL_TABS.map(name => {
-          const isActive = name === tab;
-          return (
-            <button
-              key={name}
-              ref={node => {
-                tabRefs.current[name] = node;
-              }}
-              id={tabIds(name).tab}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={tabIds(name).panel}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => selectTab(name)}
-              className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 ${
-                isActive
-                  ? "border-primary-500 font-medium text-primary-700"
-                  : "border-transparent text-typography-800 hover:text-typography-900"
-              }`}
-            >
+      <Tabs
+        fill
+        label={strings.tabs.label}
+        value={tab}
+        onValueChange={next => selectTab(next as PanelTab)}
+        items={PANEL_TABS.map(name => ({
+          value: name,
+          label: (
+            <span className="inline-flex items-center gap-1.5">
               {strings.tabs[name]}
               {name === "brief" && briefUnseen && (
                 <span
@@ -513,50 +508,11 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
               {name === "brief" && stillNeeded.length > 0 && (
                 <Tag tone="warning">{strings.tabs.neededCount(stillNeeded.length)}</Tag>
               )}
-            </button>
-          );
-        })}
-      </div>
-      <div
-        role="tabpanel"
-        id={tabIds(tab).panel}
-        aria-labelledby={tabIds(tab).tab}
-        className={`flex min-h-0 flex-1 flex-col pt-3 ${tab !== "build" ? "overflow-y-auto custom-scrollbar" : ""}`}
-      >
-        {tab === "build" ? (
-          chat
-        ) : tab === "stages" && isPlatformAdmin ? (
-          session ? (
-            <RoleplayStagesPanel sessionId={session.id} busy={isStreaming} />
-          ) : (
-            <p className="text-sm text-typography-600">{strings.stagesTab.noSession}</p>
-          )
-        ) : (
-          <div className="flex flex-col gap-4 pb-4">
-            <RoleplayBriefPanel brief={brief} stillNeeded={stillNeeded} />
-            <LanguageVoicePicker
-              value={languageVoices}
-              disabled={approved}
-              onChange={next => {
-                setLanguagesTouched(true);
-                setLanguageVoices(next);
-              }}
-            />
-            {plan ? (
-              <RoleplayPlanCard
-                plan={plan.plan}
-                onApprove={approved ? undefined : handleApprove}
-                approving={approving}
-                approved={approved}
-                outOfDate={plan.stale}
-                onSaveStates={approved || isStreaming ? undefined : handleSaveStates}
-              />
-            ) : (
-              <p className="text-sm text-typography-600">{strings.tabs.noPlanYet}</p>
-            )}
-          </div>
-        )}
-      </div>
+            </span>
+          ),
+          content: panelFor(name),
+        }))}
+      />
     </div>
   );
 };

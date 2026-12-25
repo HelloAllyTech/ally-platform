@@ -4,7 +4,11 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Tooltip as DsTooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS, useAnalytics } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -367,25 +371,26 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
             {/* top bar */}
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-[0.18em] text-white/50">New idea</span>
-              <button
-                type="button"
+              <DsButton
+                variant="secondary"
+                iconOnly
                 onClick={requestClose}
                 aria-label="Close idea capture"
-                className="-mr-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
+                icon={
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                }
+              />
             </div>
 
             {/* orb + status */}
@@ -493,22 +498,16 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
 
             {/* save — the orb above is the only mic control */}
             <div className="mt-4 flex items-center justify-end gap-3">
-              <Tooltip
-                label="Saves a private draft and opens it. Nothing is published."
-                align="top"
-              >
-                <button
-                  type="button"
-                  onClick={() => void save()}
-                  disabled={!canSave}
-                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-ds-immersive-ink px-6 text-sm font-medium text-ds-immersive-bg shadow-ds-float transition hover:scale-[1.03] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  {finishing ? "Finishing…" : isSaving ? "Saving…" : "Save idea"}
-                  <kbd className="hidden rounded bg-black/10 px-1.5 py-0.5 ds-type-caption font-normal md:inline">
-                    ⌘↵
-                  </kbd>
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <DsTooltip label="Saves a private draft and opens it. Nothing is published.">
+                  <DsButton onClick={() => void save()} disabled={!canSave}>
+                    {finishing ? "Finishing…" : isSaving ? "Saving…" : "Save idea"}
+                    <kbd className="hidden rounded-ds-sm bg-ds-sunken px-ds-1 ds-type-caption md:inline">
+                      ⌘↵
+                    </kbd>
+                  </DsButton>
+                </DsTooltip>
+              </TooltipProvider>
             </div>
 
             {/* leave-with-words confirmation */}
@@ -520,23 +519,14 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                     You've said {wordCount(text)} words. Save them so they don't evaporate.
                   </p>
                   <div className="mt-4 flex flex-col gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void save()}
-                      disabled={isSaving || finishing}
-                      className="h-11 cursor-pointer rounded-full bg-ds-immersive-ink text-sm font-medium text-ds-immersive-bg disabled:cursor-not-allowed disabled:opacity-60"
-                    >
+                    <DsButton onClick={() => void save()} disabled={isSaving || finishing}>
                       {finishing ? "Finishing…" : isSaving ? "Saving…" : "Save idea"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingClose(false)}
-                      className="h-11 cursor-pointer rounded-full border border-white/15 text-sm text-white/80 hover:bg-white/10"
-                    >
+                    </DsButton>
+                    <DsButton variant="secondary" onClick={() => setConfirmingClose(false)}>
                       Keep editing
-                    </button>
-                    <button
-                      type="button"
+                    </DsButton>
+                    <DsButton
+                      variant="danger"
                       onClick={() => {
                         if (textRef.current.trim()) {
                           track(ANALYTICS_EVENTS.IDEA_CAPTURE_SESSION_ABANDONED, {
@@ -547,10 +537,9 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                         setConfirmingClose(false);
                         finishClose();
                       }}
-                      className="h-11 cursor-pointer rounded-full text-sm text-white/50 hover:text-white"
                     >
                       Discard
-                    </button>
+                    </DsButton>
                   </div>
                 </div>
               </div>

@@ -4,9 +4,10 @@ import { toast } from "sonner";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { FilterableMultiSelect, SelectItem } from "@ally-ui-mono/ui-shared";
-import { Close, TooltipIcon, Trash } from "@assets";
+import { Close, Trash } from "@assets";
 import { Button, NotionTable } from "@components";
-import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import {
   BEHAVIOURS_AND_STATES_INSTRUCTION_TABLE_COLUMNS,
   BEHAVIOURS_INSTRUCTION_CATEGORIES,
@@ -498,11 +499,7 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
               <>
                 <span aria-hidden>·</span>
                 {en.countedBehaviours.rubricColumn}
-                <Tooltip label={en.countedBehaviours.rubricTooltip} align="top">
-                  <button type="button" className="cursor-pointer inline-flex items-center">
-                    <TooltipIcon />
-                  </button>
-                </Tooltip>
+                <InfoTip label={en.countedBehaviours.rubricTooltip} />
               </>
             )}
           </div>

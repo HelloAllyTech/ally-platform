@@ -5,7 +5,7 @@ import { Library } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import {
   useAnswerBuilderDecisionMutation,
   useAskBuilderSessionMutation,
@@ -1135,19 +1135,18 @@ export const BuilderRoom: React.FC = () => {
         <>
           {summary}
           {!wide && (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => openSheet("progress")}
-              className="flex w-full items-center gap-2 border-b border-border-light bg-white px-4 py-2.5 text-left text-sm sm:px-6"
-            >
-              <span>
-                {strings.strip(
-                  stripParts.length ? stripParts : [strings.summary.idle.split(".")[0]],
-                )}
-              </span>
-              <ArrowDown className="ml-auto h-4 w-4" aria-hidden />
-            </button>
+            <div className="border-b border-ds-line bg-ds-surface">
+              <RowButton aria-haspopup="dialog" onClick={() => openSheet("progress")}>
+                <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                  <span>
+                    {strings.strip(
+                      stripParts.length ? stripParts : [strings.summary.idle.split(".")[0]],
+                    )}
+                  </span>
+                  <ArrowDown className="ml-auto h-4 w-4" aria-hidden />
+                </span>
+              </RowButton>
+            </div>
           )}
           <div
             className={

@@ -4,6 +4,7 @@ import { Chat, Idea } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { createPortal } from "react-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { motionTransition, popVariants, useReducedMotionPreference } from "../../../../motion";
@@ -51,8 +52,6 @@ export const SelectionMenu: React.FC<{
   const position = selection
     ? menuPosition(selection.rect, window.innerWidth || 1024)
     : { top: 0, left: 0 };
-  const button =
-    "flex h-8 items-center gap-1.5 px-3 text-sm text-white hover:bg-white/10 focus-visible:bg-white/10";
 
   return createPortal(
     <AnimatePresence>
@@ -61,7 +60,7 @@ export const SelectionMenu: React.FC<{
           key="manual-selection-menu"
           role="toolbar"
           aria-label={copy.label}
-          className="ally-v2 fixed z-[9200] flex items-center bg-neutral-900 shadow-lg"
+          className="ally-v2 fixed z-[9200] flex items-center rounded-ds-control border border-ds-line bg-ds-surface shadow-ds-float"
           style={{ top: position.top, left: position.left }}
           variants={popVariants(reduced)}
           initial="initial"
@@ -71,15 +70,13 @@ export const SelectionMenu: React.FC<{
           // Keep the selection: a mousedown here would otherwise collapse it before the click lands.
           onMouseDown={event => event.preventDefault()}
         >
-          <button type="button" className={button} onClick={onAsk}>
-            <Chat size={14} aria-hidden />
+          <Button variant="ghost" size="sm" icon={<Chat size={14} aria-hidden />} onClick={onAsk}>
             {copy.ask}
-          </button>
-          <span className="h-5 w-px bg-white/20" aria-hidden />
-          <button type="button" className={button} onClick={onDraft}>
-            <Idea size={14} aria-hidden />
+          </Button>
+          <span className="h-5 w-px bg-ds-line" aria-hidden />
+          <Button variant="ghost" size="sm" icon={<Idea size={14} aria-hidden />} onClick={onDraft}>
             {copy.draft}
-          </button>
+          </Button>
         </motion.div>
       )}
     </AnimatePresence>,

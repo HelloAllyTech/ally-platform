@@ -2,7 +2,7 @@ import { FC, Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableHead,
@@ -120,21 +120,14 @@ const RailItem: FC<{
   isActive: boolean;
   onClick: () => void;
 }> = ({ label, count, isActive, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-current={isActive}
-    className={`flex items-center justify-between gap-2 rounded px-3 py-2.5 md:py-2 text-left text-sm transition-colors ${
-      isActive
-        ? "bg-primary-50 text-primary font-medium"
-        : "text-typography-900 hover:bg-background-secondary"
-    }`}
-  >
-    <span className="truncate">{label}</span>
-    <span className={`shrink-0 text-xs ${isActive ? "text-primary" : "text-typography-600"}`}>
-      {count}
+  <RowButton selected={isActive} onClick={onClick} aria-current={isActive}>
+    <span className="flex w-full items-center justify-between gap-2">
+      <span className="truncate">{label}</span>
+      <span className={`shrink-0 text-xs ${isActive ? "text-ds-accent" : "text-ds-muted"}`}>
+        {count}
+      </span>
     </span>
-  </button>
+  </RowButton>
 );
 
 /** Shown inside the Learning hub: no page title, the hub's section header stands in. */

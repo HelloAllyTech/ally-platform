@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import type { PmCard, PmQuestionPayload } from "@types";
@@ -74,27 +75,26 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       <ul className="flex flex-col gap-2" aria-label={p.title}>
         {p.options.map((option, i) => (
           <li key={`${i}-${option.label}`}>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onPickOption(i)}
-              className="flex min-h-11 w-full cursor-pointer flex-col items-start gap-1 rounded border border-neutral-500 bg-white p-3 text-left hover:border-primary-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span className="flex flex-wrap items-center gap-2 text-base font-medium text-typography-900">
-                <kbd className="rounded border border-neutral-500 px-1.5 text-xs text-typography-700">
-                  {i + 1}
-                </kbd>
-                {option.label}
-                {option.suggested && (
-                  <span className="rounded bg-primary-50 px-1.5 py-0.5 text-xs font-semibold text-primary-700">
-                    {copy.suggested}
+            <div className="rounded-ds-control border border-ds-line-strong bg-ds-surface hover:border-ds-accent">
+              <RowButton disabled={disabled} onClick={() => onPickOption(i)}>
+                <span className="flex min-h-11 min-w-0 flex-1 flex-col items-start gap-1">
+                  <span className="flex flex-wrap items-center gap-2 text-base font-medium text-typography-900">
+                    <kbd className="rounded border border-neutral-500 px-1.5 text-xs text-typography-700">
+                      {i + 1}
+                    </kbd>
+                    {option.label}
+                    {option.suggested && (
+                      <span className="rounded bg-primary-50 px-1.5 py-0.5 text-xs font-semibold text-primary-700">
+                        {copy.suggested}
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-              {option.consequence && (
-                <span className="text-sm text-typography-700">{option.consequence}</span>
-              )}
-            </button>
+                  {option.consequence && (
+                    <span className="text-sm text-typography-700">{option.consequence}</span>
+                  )}
+                </span>
+              </RowButton>
+            </div>
           </li>
         ))}
       </ul>

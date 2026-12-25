@@ -40,7 +40,6 @@
 .handbook-preview {
   background: var(--cds-background);
   color: var(--cds-text-primary);
-  font-family: var(--ds-font-serif);
   line-height: 1.7;
   max-width: 68ch;
   padding: 1.5rem;
@@ -82,7 +81,7 @@
   color: var(--cds-link-secondary);
 }
 .handbook-preview code {
-  font-family: var(--ds-font-mono);
+  @apply font-ds-mono;
   font-size: 0.9em;
   background: var(--cds-layer-01);
   padding: 0 0.2em;

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { Tile } from "@ally-ui-mono/ui-shared";
 import { useAnswerBuilderDecisionMutation, useGetBuilderDecisionsQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -212,30 +212,33 @@ export const BuilderDecisions: React.FC = () => {
           const isSkipped = skippedIds.includes(decision.id);
           return (
             <li key={decision.id}>
-              <button
-                type="button"
-                onClick={() => setActiveId(decision.id)}
-                aria-current={isActive ? "true" : undefined}
+              <div
                 className={[
-                  "w-full rounded border px-3 py-2 text-left text-xs transition-colors",
-                  "hover:border-primary-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
-                  isActive ? "border-primary-600 bg-primary-50" : "border-border-light",
+                  "rounded-ds-control border",
+                  isActive ? "border-ds-accent bg-ds-accent-soft" : "border-ds-line",
                   isSkipped ? "opacity-60" : "",
                 ].join(" ")}
               >
-                <span className="flex items-center gap-2 text-typography-500">
-                  <span className="tabular-nums">{index + 1}.</span>
-                  <span>{strings.kinds[decision.kind] ?? decision.kind}</span>
-                  {isSkipped && <span>· {strings.queue.skipped}</span>}
-                  <span className="ml-auto whitespace-nowrap tabular-nums">
-                    {formatRelativeTime(decision.waitingSince)}
+                <RowButton
+                  onClick={() => setActiveId(decision.id)}
+                  aria-current={isActive ? "true" : undefined}
+                >
+                  <span className="block min-w-0 flex-1 text-xs">
+                    <span className="flex items-center gap-2 text-ds-muted">
+                      <span className="tabular-nums">{index + 1}.</span>
+                      <span>{strings.kinds[decision.kind] ?? decision.kind}</span>
+                      {isSkipped && <span>· {strings.queue.skipped}</span>}
+                      <span className="ml-auto whitespace-nowrap tabular-nums">
+                        {formatRelativeTime(decision.waitingSince)}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block truncate font-medium text-ds-ink">
+                      {decision.prompt}
+                    </span>
+                    <span className="block truncate text-ds-muted">{decision.sessionTitle}</span>
                   </span>
-                </span>
-                <span className="mt-0.5 block truncate font-medium text-typography-900">
-                  {decision.prompt}
-                </span>
-                <span className="block truncate text-typography-600">{decision.sessionTitle}</span>
-              </button>
+                </RowButton>
+              </div>
             </li>
           );
         })}

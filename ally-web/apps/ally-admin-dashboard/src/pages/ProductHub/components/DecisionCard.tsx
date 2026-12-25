@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 
-import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 
 import { decisionCardCopy as dc } from "../copy";
 import { Button } from "../HubButton";
@@ -92,63 +92,64 @@ export const OptionRow: React.FC<{
   multi: boolean;
   checked: boolean;
   disabled?: boolean;
-  compact?: boolean;
   onToggle: () => void;
-}> = ({ option: o, multi, checked, disabled, compact, onToggle }) => (
-  <button
-    type="button"
-    role={multi ? "checkbox" : "radio"}
-    aria-checked={checked}
-    disabled={disabled}
-    onClick={onToggle}
-    className={`flex w-full cursor-pointer items-start gap-2.5 border border-solid text-left text-typography-900 disabled:cursor-default ${
-      compact ? "px-2.5 py-2" : "px-3 py-2.5"
-    } ${checked ? "border-primary-500 bg-primary-50" : "border-border-medium bg-white hover:bg-background-secondary"}`}
+}> = ({ option: o, multi, checked, disabled, onToggle }) => (
+  <div
+    className={`border border-solid ${
+      checked ? "border-ds-accent bg-ds-accent-soft" : "border-ds-line-strong bg-ds-surface"
+    }`}
   >
-    {multi ? (
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center ${
-          checked ? "bg-primary-500" : "border border-solid border-border-dark bg-white"
-        }`}
-      >
-        {checked && (
-          <svg width="12" height="12" viewBox="0 0 12 12">
-            <path
-              d="M2.5 6.2l2.3 2.3 4.7-5"
-              fill="none"
-              stroke="currentColor"
-              className="text-white"
-              strokeWidth="1.8"
-            />
-          </svg>
-        )}
-      </span>
-    ) : (
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-solid ${
-          checked ? "border-primary-500" : "border-border-dark"
-        } bg-white`}
-      >
-        {checked && <span className="h-2 w-2 rounded-full bg-primary-500" />}
-      </span>
-    )}
-    <span className="min-w-0 flex-1 break-words">
-      <span className="block text-sm">{o.label}</span>
-      {o.description && (
-        <span className="block text-xs leading-[1.4] text-typography-700">{o.description}</span>
-      )}
-      {o.recommended && (
-        <span className="mt-1.5 block text-xs leading-[1.45] text-gray-700">
-          <span className="whitespace-nowrap bg-primary-500 px-1.5 text-xs leading-[18px] text-white">
-            {dc.recommended}
-          </span>
-          {o.reason ? <span> {o.reason}</span> : null} <Chips chips={o.sources} />
+    <RowButton
+      role={multi ? "checkbox" : "radio"}
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onToggle}
+    >
+      {multi ? (
+        <span
+          aria-hidden="true"
+          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center ${
+            checked ? "bg-primary-500" : "border border-solid border-border-dark bg-white"
+          }`}
+        >
+          {checked && (
+            <svg width="12" height="12" viewBox="0 0 12 12">
+              <path
+                d="M2.5 6.2l2.3 2.3 4.7-5"
+                fill="none"
+                stroke="currentColor"
+                className="text-white"
+                strokeWidth="1.8"
+              />
+            </svg>
+          )}
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-solid ${
+            checked ? "border-primary-500" : "border-border-dark"
+          } bg-white`}
+        >
+          {checked && <span className="h-2 w-2 rounded-full bg-primary-500" />}
         </span>
       )}
-    </span>
-  </button>
+      <span className="min-w-0 flex-1 break-words">
+        <span className="block text-sm">{o.label}</span>
+        {o.description && (
+          <span className="block text-xs leading-[1.4] text-typography-700">{o.description}</span>
+        )}
+        {o.recommended && (
+          <span className="mt-1.5 block text-xs leading-[1.45] text-gray-700">
+            <span className="whitespace-nowrap bg-primary-500 px-1.5 text-xs leading-[18px] text-white">
+              {dc.recommended}
+            </span>
+            {o.reason ? <span> {o.reason}</span> : null} <Chips chips={o.sources} />
+          </span>
+        )}
+      </span>
+    </RowButton>
+  </div>
 );
 
 /** The card once answered: "✓ Answered: … · Undo", in place. */
@@ -347,7 +348,6 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
               key={o.key}
               option={o}
               multi={multi}
-              compact={compact}
               checked={draft.picked.includes(o.key)}
               disabled={busy}
               onToggle={() => toggle(o.key)}

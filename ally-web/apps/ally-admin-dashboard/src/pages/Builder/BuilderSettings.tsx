@@ -3,6 +3,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import {
+  Button as DsButton,
+  Tooltip as DsTooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { NumberInput, RadioButton, RadioButtonGroup, SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderRepoMapsQuery,
@@ -13,7 +18,7 @@ import {
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Toggle as CarbonToggle, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Select } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
@@ -99,6 +104,15 @@ const levelOf = (draft: AutonomySwitches): BuilderAutonomyLevel =>
   LEVELS.find(level => SWITCH_KEYS.every(key => LEVEL_SWITCHES[level][key] === draft[key])) ??
   "custom";
 
+/** The "?" beside a label: a bare icon button that shows the hint on hover or focus. */
+const HintIcon: React.FC<{ hint: string }> = ({ hint }) => (
+  <TooltipProvider>
+    <DsTooltip label={hint}>
+      <DsButton variant="ghost" size="xs" iconOnly icon={<TooltipIcon />} aria-label={hint} />
+    </DsTooltip>
+  </TooltipProvider>
+);
+
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({
   label,
   hint,
@@ -107,16 +121,7 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
   <div className="flex flex-col gap-1">
     <div className="flex items-center gap-1.5">
       <span className="text-sm font-medium text-typography-900">{label}</span>
-      {hint && (
-        <Tooltip label={hint} align="top">
-          <button
-            type="button"
-            className="-m-1 inline-flex cursor-pointer items-center p-1 md:m-0 md:p-0"
-          >
-            <TooltipIcon />
-          </button>
-        </Tooltip>
-      )}
+      {hint && <HintIcon hint={hint} />}
     </div>
     {children}
   </div>
@@ -665,14 +670,7 @@ export const BuilderSettings: React.FC = () => {
               <h3 className="text-base font-secondary text-typography-900">
                 {strings.modelsHeading}
               </h3>
-              <Tooltip label={strings.modelsHelp} align="top">
-                <button
-                  type="button"
-                  className="-m-1 inline-flex cursor-pointer items-center p-1 md:m-0 md:p-0"
-                >
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <HintIcon hint={strings.modelsHelp} />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {/* Picked from the catalog rather than typed. A tier is a model
@@ -721,14 +719,7 @@ export const BuilderSettings: React.FC = () => {
               <h3 className="text-base font-secondary text-typography-900">
                 {strings.repoMapsHeading}
               </h3>
-              <Tooltip label={strings.repoMapsHelp} align="top">
-                <button
-                  type="button"
-                  className="-m-1 inline-flex cursor-pointer items-center p-1 md:m-0 md:p-0"
-                >
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <HintIcon hint={strings.repoMapsHelp} />
             </div>
             {repoMaps.length === 0 ? (
               <p className="text-sm text-typography-500">{strings.repoMapNeverGenerated}</p>

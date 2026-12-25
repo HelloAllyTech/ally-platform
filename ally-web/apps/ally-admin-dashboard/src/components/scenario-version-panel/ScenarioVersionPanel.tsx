@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetScenarioVersionsQuery,
   useCreateScenarioVersionMutation,
@@ -295,24 +295,26 @@ export const ScenarioVersionPanel: React.FC<ScenarioVersionPanelProps> = ({
                         />
                       </div>
                     ) : (
-                      <button
-                        className="flex items-center gap-2 text-left min-w-0"
-                        onClick={() => onEditVersion(version)}
-                        title={t.openTooltip}
-                      >
-                        <span className="text-sm font-medium text-typography-900 truncate group-hover:underline">
-                          {formatVersionLabel(version)}
-                        </span>
-                        <StatusPill status={version.status} />
-                        {version.type === ScenarioVersionType.AUTOMATIC && (
-                          <span className="inline-flex items-center px-[6px] py-[1px] rounded-full text-xs font-regular bg-secondary-100 text-typography-700 shrink-0">
-                            {t.autoBadge}
+                      <div className="min-w-0 flex-1">
+                        <RowButton onClick={() => onEditVersion(version)} title={t.openTooltip}>
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="text-sm font-medium text-typography-900 truncate group-hover:underline">
+                              {formatVersionLabel(version)}
+                            </span>
+                            <StatusPill status={version.status} />
+                            {version.type === ScenarioVersionType.AUTOMATIC && (
+                              <span className="inline-flex items-center px-[6px] py-[1px] rounded-full text-xs font-regular bg-secondary-100 text-typography-700 shrink-0">
+                                {t.autoBadge}
+                              </span>
+                            )}
+                            {isActive && (
+                              <span className="text-xs text-typography-500 shrink-0">
+                                {t.editing}
+                              </span>
+                            )}
                           </span>
-                        )}
-                        {isActive && (
-                          <span className="text-xs text-typography-500 shrink-0">{t.editing}</span>
-                        )}
-                      </button>
+                        </RowButton>
+                      </div>
                     )}
                     {!isRenamingThis && (
                       <span className="text-xs text-typography-500 shrink-0">

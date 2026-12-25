@@ -1,9 +1,9 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { Download, Info, Plus, RefreshCw, RotateCcw, UploadCloud } from "@icons";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox, FilePicker, Input } from "@ally-ui-mono/design-system";
 import {
   SelectItem,
   Table,
@@ -149,7 +149,6 @@ export const TranslationManagement: React.FC = () => {
   const [confirmAction, setConfirmAction] = useState<"publish" | "rollback" | null>(null);
   const [importPlanState, setImportPlanState] = useState<ImportPlan | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   const languages = useMemo(() => aggregated?.languages ?? [], [aggregated?.languages]);
   const rows = useMemo(() => aggregated?.rows ?? [], [aggregated?.rows]);
@@ -395,10 +394,7 @@ export const TranslationManagement: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  const onImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
+  const onImportFile = async (file: File) => {
     const plan = planImport(parseCsv(await file.text()), rows, languages);
     if (plan.changes.length === 0) {
       toast.info(
@@ -541,23 +537,14 @@ export const TranslationManagement: React.FC = () => {
               <Download size={16} />
               Export
             </Button>
-            <Button
-              variant={ButtonVariant.TEXT}
-              onClick={() => importInputRef.current?.click()}
-              disabled={!canEdit || isUpdating || isImporting}
-              className="h-9 rounded-md px-3"
-              title="Upload a CSV in the exported format; you review the changes before they are saved as drafts"
-            >
-              <UploadCloud size={16} />
-              Import
-            </Button>
-            <input
-              ref={importInputRef}
-              type="file"
+            <FilePicker
+              variant="ghost"
+              label="Import"
+              icon={<UploadCloud size={16} />}
               accept=".csv,text/csv"
-              className="hidden"
+              disabled={!canEdit || isUpdating || isImporting}
+              onFiles={([file]) => void onImportFile(file)}
               data-testid="i18n-import-input"
-              onChange={onImportFile}
             />
             <Select
               id="i18n-missing-filter"

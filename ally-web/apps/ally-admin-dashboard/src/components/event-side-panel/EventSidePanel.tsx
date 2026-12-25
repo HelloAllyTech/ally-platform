@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect } from "react";
 
 import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
-import { DoubleArrowRight, TooltipIcon, Trash } from "@assets";
+import { DoubleArrowRight, Trash } from "@assets";
 import {
   ActionConfirmationPopup,
   EmojiPickerComponent,
@@ -15,7 +15,7 @@ import {
   TextareaWithTriggerDropdown,
   SimpleTagSelector,
 } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en, EVENT_DETECTION_TYPES } from "@constants";
 import { useDebounce } from "@hooks";
 import { UpdateEventDataParam, isCombinationTriggerCondition, COMBINATION_OPERATOR } from "@types";
@@ -50,13 +50,7 @@ const Field: React.FC<FieldProps> = ({
   >
     <div className={`w-full md:w-[40%] flex items-center gap-2 ${multiline && "md:mt-[8px]"}`}>
       <span className="text-base font-regular text-typography-800">{label}</span>
-      {tooltip && (
-        <Tooltip label={tooltipTitle || label} align="top">
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
-      )}
+      {tooltip && <InfoTip label={tooltipTitle || label} />}
     </div>
     <div className="w-full md:w-[60%] flex text-left justify-start text-neutral-800">
       {children}

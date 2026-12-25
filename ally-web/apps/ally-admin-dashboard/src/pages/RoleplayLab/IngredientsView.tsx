@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabIngredientsQuery,
@@ -183,25 +184,27 @@ const IngredientCard: React.FC<{
 }> = ({ ingredient, onOpen }) => {
   const t = en.roleplayLab.ingredients;
   return (
-    <button
-      type="button"
-      aria-label={t.open(ingredient.code, ingredient.name)}
-      onClick={() => onOpen(ingredient.code)}
-      className="flex h-full w-full cursor-pointer flex-col gap-2 rounded-lg border border-border-light p-3 text-left hover:border-primary-300 hover:bg-gray-50"
-    >
-      <span className="flex items-center justify-between gap-2">
-        <span className="font-mono text-xs text-typography-500">{ingredient.code}</span>
-        <StatusTag status={ingredient.status} />
-      </span>
-      <span className="text-sm text-typography-900">{ingredient.name}</span>
-      <span className="text-xs text-typography-600">{ingredient.summary}</span>
-      <span className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-xs text-typography-500">
-        {ingredient.usedBy.length > 0 ? t.usedByCount(ingredient.usedBy.length) : null}
-        {ingredient.review && ingredient.status !== "ready" ? (
-          <span className="text-amber-700">{t.review}</span>
-        ) : null}
-      </span>
-    </button>
+    <div className="h-full rounded-ds-control border border-ds-line-strong hover:border-ds-accent">
+      <RowButton
+        aria-label={t.open(ingredient.code, ingredient.name)}
+        onClick={() => onOpen(ingredient.code)}
+      >
+        <span className="flex h-full w-full flex-col gap-2 self-stretch">
+          <span className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs text-typography-500">{ingredient.code}</span>
+            <StatusTag status={ingredient.status} />
+          </span>
+          <span className="text-sm text-typography-900">{ingredient.name}</span>
+          <span className="text-xs text-typography-600">{ingredient.summary}</span>
+          <span className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-xs text-typography-500">
+            {ingredient.usedBy.length > 0 ? t.usedByCount(ingredient.usedBy.length) : null}
+            {ingredient.review && ingredient.status !== "ready" ? (
+              <span className="text-amber-700">{t.review}</span>
+            ) : null}
+          </span>
+        </span>
+      </RowButton>
+    </div>
   );
 };
 

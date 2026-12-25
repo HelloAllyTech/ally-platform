@@ -52,7 +52,7 @@ import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useAnalytics, ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@ally-ui-mono/ui-shared";
 import { useGetInboxCountsQuery } from "@api";
@@ -592,45 +592,45 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   const profileSection = (
     <>
       <div ref={containerRef} className="flex-shrink-0 border-t border-border-light py-4">
-        <button
-          type="button"
+        <RowButton
           onClick={handleUserMenuToggle}
           aria-haspopup="menu"
           aria-expanded={isUserMenuOpen}
           aria-label={user?.name ? `${user.name}, account menu` : "Account menu"}
           data-testid="sidebar-profile-trigger"
-          className="flex w-full flex-row justify-between items-center py-0 cursor-pointer rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
         >
-          <div className="flex gap-2 items-center w-full justify-center object-cover">
-            <div className="w-[40px] h-[40px] rounded-full overflow-hidden flex items-center justify-center">
-              {user?.profileImageUrl ? (
-                <CustomImage
-                  src={user?.profileImageUrl}
-                  alt="profile"
-                  containerClassName="w-full h-full"
-                  fallbackClassName="flex items-center justify-center text-typography-600 bg-neutral-100 rounded-full object-cover w-full h-full"
-                  fallbackText="NA"
-                />
-              ) : (
-                <User />
+          <div className="flex w-full flex-row items-center justify-between">
+            <div className="flex gap-2 items-center w-full justify-center object-cover">
+              <div className="w-[40px] h-[40px] rounded-full overflow-hidden flex items-center justify-center">
+                {user?.profileImageUrl ? (
+                  <CustomImage
+                    src={user?.profileImageUrl}
+                    alt="profile"
+                    containerClassName="w-full h-full"
+                    fallbackClassName="flex items-center justify-center text-typography-600 bg-neutral-100 rounded-full object-cover w-full h-full"
+                    fallbackText="NA"
+                  />
+                ) : (
+                  <User />
+                )}
+              </div>
+
+              {showExpanded && (
+                <div className="flex-1 min-w-0 text-left">
+                  <div className="text-lg text-typography-900 truncate">{user?.name}</div>
+                  <div className="text-xs mb-1 text-typography-800 truncate">{user?.email}</div>
+                </div>
               )}
             </div>
-
             {showExpanded && (
-              <div className="flex-1 min-w-0 text-left">
-                <div className="text-lg text-typography-900 truncate">{user?.name}</div>
-                <div className="text-xs mb-1 text-typography-800 truncate">{user?.email}</div>
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${isUserMenuOpen ? "rotate-[-90deg]" : ""}`}
+              >
+                <ArrowDown />
               </div>
             )}
           </div>
-          {showExpanded && (
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${isUserMenuOpen ? "rotate-[-90deg]" : ""}`}
-            >
-              <ArrowDown />
-            </div>
-          )}
-        </button>
+        </RowButton>
 
         {/* User Menu Dropdown */}
         {isUserMenuOpen && (

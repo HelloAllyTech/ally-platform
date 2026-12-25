@@ -17,10 +17,9 @@ import {
 } from "@dnd-kit/sortable";
 import { Plus, TooltipIcon } from "@icons";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type {
   CourseBlueprint,
@@ -416,11 +415,17 @@ export const BlueprintTree: React.FC<BlueprintTreeProps> = ({
             )}
             <div className="shrink-0">{indicator}</div>
             {!readOnly && (
-              <Tooltip label={strings.editHint} align="bottom">
-                <button type="button" className="inline-flex shrink-0 cursor-pointer items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={strings.editHint}>
+                  <DsButton
+                    variant="ghost"
+                    size="xs"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label={strings.editHint}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             )}
           </div>
           {description && <p className="text-xs text-typography-700">{description}</p>}

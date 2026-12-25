@@ -1,6 +1,6 @@
 import { FC, useEffect, useMemo, useState } from "react";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -231,31 +231,31 @@ export const Contacts: FC = () => {
           <ul className="flex flex-col divide-y divide-border-light border-y border-border-light">
             {contacts.map(contact => (
               <li key={contact.id}>
-                <button
-                  type="button"
+                <RowButton
                   onClick={() => setTarget({ id: contact.id })}
                   aria-label={t.filters.openContact(contact.fullName)}
-                  className="flex w-full min-h-[64px] flex-col gap-0.5 px-1 py-3 text-left active:bg-background-secondary"
                   data-testid="contact-card"
                 >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-base font-medium text-typography-900">
-                      {contact.fullName}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-base font-medium text-typography-900">
+                        {contact.fullName}
+                      </span>
+                      <span className="shrink-0 text-xs text-typography-700">
+                        {contact.lastLoggedOn ? formatDay(contact.lastLoggedOn) : t.table.never}
+                      </span>
                     </span>
-                    <span className="shrink-0 text-xs text-typography-700">
-                      {contact.lastLoggedOn ? formatDay(contact.lastLoggedOn) : t.table.never}
+                    <span className="truncate text-sm text-typography-700">
+                      {[contact.organization, contact.jobTitle].filter(Boolean).join(" · ") || "—"}
+                    </span>
+                    <span className="truncate text-xs text-typography-700">
+                      {t.columns.manager}:{" "}
+                      <span className="text-typography-900">
+                        {contact.relationshipManagerName ?? t.table.unassigned}
+                      </span>
                     </span>
                   </span>
-                  <span className="truncate text-sm text-typography-700">
-                    {[contact.organization, contact.jobTitle].filter(Boolean).join(" · ") || "—"}
-                  </span>
-                  <span className="truncate text-xs text-typography-700">
-                    {t.columns.manager}:{" "}
-                    <span className="text-typography-900">
-                      {contact.relationshipManagerName ?? t.table.unassigned}
-                    </span>
-                  </span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>

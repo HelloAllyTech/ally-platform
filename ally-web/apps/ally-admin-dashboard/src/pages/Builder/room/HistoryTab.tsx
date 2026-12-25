@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { Search } from "@icons";
 
-import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import { Button, Input, RowButton, Select } from "@ally-ui-mono/design-system";
 import { useGetBuilderHistoryQuery } from "@api";
 import { en } from "@constants";
 import { BuilderHistoryItem, BuilderHistoryQuery } from "@types";
@@ -187,49 +187,49 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ initial, compact, onMake
                         ? strings.told
                         : "";
                   return (
-                    <li key={entry.id} className="border-b border-border-light bg-white">
-                      <button
-                        type="button"
+                    <li key={entry.id} className="border-b border-ds-line bg-ds-surface">
+                      <RowButton
                         aria-expanded={expanded}
                         onClick={() => setOpen(expanded ? null : entry.id)}
-                        className="grid w-full grid-cols-[48px_minmax(0,1fr)] gap-x-4 gap-y-1 px-3 py-2.5 text-left hover:bg-neutral-100 sm:grid-cols-[56px_150px_minmax(0,1fr)_150px]"
                       >
-                        <span className="text-xs tabular-nums text-typography-500">
-                          {timeOfDay(entry.decidedAt)}
-                        </span>
-                        <span className="col-start-2 min-w-0 truncate text-xs text-typography-600 sm:col-start-auto">
-                          {entry.sessionTitle}
-                        </span>
-                        <span
-                          className={[
-                            "col-start-2 min-w-0 sm:col-start-auto",
-                            entry.undoneAt ? "text-typography-400 line-through" : "",
-                          ].join(" ")}
-                        >
-                          {entry.entryType === "start" || entry.entryType === "putback" ? (
-                            <span className="font-medium">
-                              {highlight(entry.chosenLabel ?? entry.prompt, debounced)}
-                            </span>
-                          ) : (
-                            <>
-                              {prefix && <span className="text-typography-500">{prefix} </span>}
-                              {highlight(entry.prompt, debounced)}
-                              <span className="mt-0.5 block font-medium">
-                                {highlight(
-                                  entry.entryType === "ask"
-                                    ? (entry.answerText ?? "").split("\n")[0]
-                                    : (entry.chosenLabel ?? ""),
-                                  debounced,
-                                )}
-                                {entry.undoneAt ? ` ${strings.undone}` : ""}
+                        <span className="grid min-w-0 flex-1 grid-cols-[48px_minmax(0,1fr)] gap-x-4 gap-y-1 sm:grid-cols-[56px_150px_minmax(0,1fr)_150px]">
+                          <span className="text-xs tabular-nums text-ds-muted">
+                            {timeOfDay(entry.decidedAt)}
+                          </span>
+                          <span className="col-start-2 min-w-0 truncate text-xs text-ds-muted sm:col-start-auto">
+                            {entry.sessionTitle}
+                          </span>
+                          <span
+                            className={[
+                              "col-start-2 min-w-0 sm:col-start-auto",
+                              entry.undoneAt ? "text-ds-muted line-through" : "",
+                            ].join(" ")}
+                          >
+                            {entry.entryType === "start" || entry.entryType === "putback" ? (
+                              <span className="font-medium">
+                                {highlight(entry.chosenLabel ?? entry.prompt, debounced)}
                               </span>
-                            </>
-                          )}
+                            ) : (
+                              <>
+                                {prefix && <span className="text-ds-muted">{prefix} </span>}
+                                {highlight(entry.prompt, debounced)}
+                                <span className="mt-0.5 block font-medium">
+                                  {highlight(
+                                    entry.entryType === "ask"
+                                      ? (entry.answerText ?? "").split("\n")[0]
+                                      : (entry.chosenLabel ?? ""),
+                                    debounced,
+                                  )}
+                                  {entry.undoneAt ? ` ${strings.undone}` : ""}
+                                </span>
+                              </>
+                            )}
+                          </span>
+                          <span className="col-start-2 text-xs text-ds-muted sm:col-start-auto">
+                            {byLine(entry)}
+                          </span>
                         </span>
-                        <span className="col-start-2 text-xs text-typography-600 sm:col-start-auto">
-                          {byLine(entry)}
-                        </span>
-                      </button>
+                      </RowButton>
                       {expanded && (
                         <div className="flex flex-col gap-1.5 px-3 pb-3 ds-type-body-compact text-typography-600 sm:pl-[88px]">
                           {entry.entryType === "ask" && entry.answerText && (

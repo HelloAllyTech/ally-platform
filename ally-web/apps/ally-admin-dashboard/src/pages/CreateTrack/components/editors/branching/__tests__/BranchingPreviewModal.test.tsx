@@ -32,8 +32,7 @@ describe("BranchingPreviewModal", () => {
   it("shows a one-choice scene as a single button that moves on", () => {
     render(<BranchingPreviewModal content={content()} onClose={vi.fn()} />);
     const button = screen.getByRole("button", { name: "Keep listening" });
-    expect(button.className).toContain("rounded-full");
-    expect(button.className).toContain("bg-primary-500");
+    expect(button).toHaveAttribute("data-variant", "primary");
     fireEvent.click(button);
     expect(screen.getByText("She goes quiet.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Wait" })).toBeInTheDocument();

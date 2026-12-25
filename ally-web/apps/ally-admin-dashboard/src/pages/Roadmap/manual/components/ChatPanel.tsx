@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Add, Close, Send, StopFilledAlt, TrashCan } from "@carbon/icons-react";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import {
   useDeleteManualConversationMutation,
@@ -195,13 +195,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {starters.map(prompt => (
                 <li key={prompt}>
-                  <button
-                    type="button"
-                    onClick={() => void send(prompt, pageSlug ? { pageSlug } : undefined)}
-                    className="w-full border border-border-light px-3 py-2 text-left text-sm text-typography-800 transition-colors duration-100 hover:border-primary-500 hover:bg-primary-50"
-                  >
-                    {prompt}
-                  </button>
+                  <div className="rounded-ds-control border border-ds-line">
+                    <RowButton
+                      onClick={() => void send(prompt, pageSlug ? { pageSlug } : undefined)}
+                    >
+                      <span className="ds-type-body-compact">{prompt}</span>
+                    </RowButton>
+                  </div>
                 </li>
               ))}
             </ul>

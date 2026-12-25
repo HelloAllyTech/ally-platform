@@ -1,6 +1,6 @@
 import { FC } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { Locked } from "@assets";
 import { ToggleSwitch } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -61,15 +61,14 @@ export const LandingBlockList: FC<LandingBlockListProps> = ({
           }`}
           data-testid={`landing-block-${key}`}
         >
-          <button
-            type="button"
-            onClick={() => onSelect(key)}
-            aria-current={isSelected ? "true" : undefined}
-            className="flex-1 min-w-0 flex items-center gap-2 px-2 py-2 max-lg:min-h-10 text-left"
-          >
-            <span className="text-sm font-medium truncate">{label}</span>
-            <LandingStatusTag status={statuses[key]} />
-          </button>
+          <div className="min-w-0 flex-1">
+            <RowButton onClick={() => onSelect(key)} aria-current={isSelected ? "true" : undefined}>
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="text-sm font-medium truncate">{label}</span>
+                <LandingStatusTag status={statuses[key]} />
+              </span>
+            </RowButton>
+          </div>
           {hasLandingToggle(key) ? (
             <ToggleSwitch
               enabled={page[key].enabled}

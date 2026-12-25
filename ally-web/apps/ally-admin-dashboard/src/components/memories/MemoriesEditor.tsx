@@ -3,7 +3,8 @@ import { FC, useCallback, useMemo } from "react";
 import { UseFormReturn, useWatch } from "react-hook-form";
 
 import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
-import { Close, TooltipIcon } from "@assets";
+import { Close } from "@assets";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en, FORM_FIELD_IDS, MEMORIES_SIZE_WARNING_CHARS } from "@constants";
 import type { ScenarioMemory } from "@types";
@@ -171,11 +172,7 @@ export const MemoriesEditor: FC<MemoriesEditorProps> = ({
 
             <div className="flex flex-wrap items-center gap-2 text-sm text-typography-700">
               <span data-testid="memory-unlocks-at">{unlocksAt(memory)}</span>
-              <Tooltip label={t.availableFromTooltip} align="top">
-                <button type="button" className="inline-flex cursor-pointer items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <InfoTip label={t.availableFromTooltip} />
               <span className="ml-auto text-xs text-typography-500">
                 {(memory.content ?? "").length}/{MAX_CONTENT_LENGTH}
               </span>

@@ -7,8 +7,8 @@ import { toast } from "sonner";
 
 import { Button, Input } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
-import { CloseRed, DragIndicator, TooltipIcon, Plus } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { CloseRed, DragIndicator, Plus } from "@assets";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en } from "@constants";
 import { SimulationCardItemProps } from "@types";
 import { normalizeScore } from "@utils";
@@ -157,11 +157,7 @@ export const SimulationCardItem: FC<SimulationCardItemProps> = ({
 
           {/* Minimum score section */}
           <div className="flex items-center gap-3 md:self-center">
-            <Tooltip label={en.simulation.minScoreTooltip} align="top">
-              <button type="button" className="inline-flex items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            <InfoTip label={en.simulation.minScoreTooltip} />
 
             <span className="text-sm text-typography-800 font-primary whitespace-nowrap">
               {en.simulation.minScore}

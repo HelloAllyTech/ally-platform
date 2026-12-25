@@ -1,5 +1,6 @@
 import React from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderDecisionOption } from "@types";
 
@@ -39,53 +40,46 @@ export const DecisionOptions: React.FC<DecisionOptionsProps> = ({
         const isPicked = picked.includes(option.id);
         return (
           <li key={option.id}>
-            <button
-              type="button"
-              disabled={disabled}
-              aria-pressed={isPicked}
-              onClick={() => onChoose(option)}
+            <div
               className={[
-                "flex w-full items-start gap-3 rounded border px-3 py-2 text-left transition-colors",
-                "hover:border-primary-500 hover:bg-primary-50",
-                "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
-                "disabled:cursor-not-allowed disabled:opacity-60",
+                "rounded-ds-control border",
                 isPicked
-                  ? "border-primary-600 bg-primary-50 ring-1 ring-primary-600"
+                  ? "border-ds-accent bg-ds-accent-soft"
                   : option.recommended
-                    ? "border-primary-400 bg-primary-50/40"
-                    : "border-neutral-300",
+                    ? "border-ds-accent"
+                    : "border-ds-line-strong",
               ].join(" ")}
             >
-              {/* The key that picks it, as a badge: the shortcut is taught where it is used. */}
-              {keyboard && (
-                <kbd className="mt-0.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded border border-neutral-300 bg-white px-1 font-mono text-xs text-typography-700">
-                  {index + 1}
-                </kbd>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-typography-900">{option.label}</span>
-                  {option.recommended && (
-                    <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700">
-                      {strings.card.recommended}
-                      {keyboard &&
-                        !isMulti &&
-                        ` · ${option.confirm ? strings.card.pressEnterTwice : strings.card.pressEnter}`}
+              <RowButton disabled={disabled} selected={isPicked} onClick={() => onChoose(option)}>
+                {/* The key that picks it, as a badge: the shortcut is taught where it is used. */}
+                {keyboard && (
+                  <kbd className="mt-0.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded border border-ds-line-strong bg-ds-surface px-1 font-mono text-xs text-ds-ink">
+                    {index + 1}
+                  </kbd>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-ds-ink">{option.label}</span>
+                    {option.recommended && (
+                      <span className="rounded-full bg-ds-accent-soft px-2 py-0.5 text-xs font-medium text-ds-accent">
+                        {strings.card.recommended}
+                        {keyboard &&
+                          !isMulti &&
+                          ` · ${option.confirm ? strings.card.pressEnterTwice : strings.card.pressEnter}`}
+                      </span>
+                    )}
+                  </span>
+                  {option.description && (
+                    <span className="mt-0.5 block text-xs text-ds-muted">{option.description}</span>
+                  )}
+                  {keyboard && !isMulti && option.confirm && (
+                    <span className="mt-0.5 block text-xs font-medium text-ds-ink">
+                      {isPicked ? strings.card.confirmPicked : strings.card.hardToUndo}
                     </span>
                   )}
                 </span>
-                {option.description && (
-                  <span className="mt-0.5 block text-xs text-typography-600">
-                    {option.description}
-                  </span>
-                )}
-                {keyboard && !isMulti && option.confirm && (
-                  <span className="mt-0.5 block text-xs font-medium text-typography-700">
-                    {isPicked ? strings.card.confirmPicked : strings.card.hardToUndo}
-                  </span>
-                )}
-              </span>
-            </button>
+              </RowButton>
+            </div>
           </li>
         );
       })}

@@ -13,7 +13,6 @@
 
 .manual-prose {
   max-width: var(--manual-measure);
-  font-family: var(--ds-font-serif);
   line-height: 1.75;
   color: var(--ds-ink);
 }

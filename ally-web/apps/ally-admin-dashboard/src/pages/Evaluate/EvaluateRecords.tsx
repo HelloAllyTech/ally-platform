@@ -2,6 +2,7 @@ import React from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { useGetMyAssignmentsQuery } from "@api";
 import { en, ROUTES } from "@constants";
 
@@ -44,28 +45,28 @@ export const EvaluateRecords: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {items.map(item => (
-            <button
-              key={item.id}
-              onClick={() => navigate(ROUTES.EVALUATE_RECORD(item.id))}
-              className="text-left border border-border-light rounded-md bg-white p-5 hover:border-primary-300 hover:shadow-sm transition-all"
-            >
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <span className="text-lg text-typography-900 font-medium">
-                  {item.run.skillName}
-                </span>
-                <StatusChip submitted={Boolean(item.submittedAt)} />
-              </div>
-              <p className="text-sm text-typography-600 line-clamp-3 whitespace-pre-wrap mb-3">
-                {item.run.output}
-              </p>
-              <div className="flex items-center gap-3 text-xs text-typography-500">
-                <span>{en.evaluate.questionsCount(item.questionCount)}</span>
-                <span>·</span>
-                <span>
-                  {en.evaluate.assignedOn} {new Date(item.assignedAt).toLocaleDateString()}
-                </span>
-              </div>
-            </button>
+            <div key={item.id} className="rounded-ds-control border border-ds-line bg-ds-surface">
+              <RowButton onClick={() => navigate(ROUTES.EVALUATE_RECORD(item.id))}>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <span className="text-lg text-typography-900 font-medium">
+                      {item.run.skillName}
+                    </span>
+                    <StatusChip submitted={Boolean(item.submittedAt)} />
+                  </div>
+                  <p className="text-sm text-typography-600 line-clamp-3 whitespace-pre-wrap mb-3">
+                    {item.run.output}
+                  </p>
+                  <div className="flex items-center gap-3 text-xs text-typography-500">
+                    <span>{en.evaluate.questionsCount(item.questionCount)}</span>
+                    <span>·</span>
+                    <span>
+                      {en.evaluate.assignedOn} {new Date(item.assignedAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+              </RowButton>
+            </div>
           ))}
         </div>
       )}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetGoalsXpQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { GroupedBarChart } from "@components/charts";
@@ -142,13 +143,15 @@ export const GoalsXpCard = () => {
         title={TITLE}
         titleHelp={
           <Tooltip label={help} align="bottom">
-            <button
-              type="button"
-              className="cursor-pointer inline-flex items-center"
-              aria-label="How this chart and XP are calculated"
-            >
-              <TooltipIcon />
-            </button>
+            <span className="inline-flex">
+              <DsButton
+                variant="ghost"
+                size="xs"
+                iconOnly
+                aria-label="How this chart and XP are calculated"
+                icon={<TooltipIcon />}
+              />
+            </span>
           </Tooltip>
         }
         loading={(isLoading || hydrating) && !data}

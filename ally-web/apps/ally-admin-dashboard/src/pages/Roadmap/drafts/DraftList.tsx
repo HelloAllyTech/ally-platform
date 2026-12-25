@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
@@ -83,34 +84,37 @@ export const DraftList: React.FC<DraftListProps> = ({
                   : "border-l-transparent hover:bg-neutral-50"
               } ${touch ? "min-h-[72px]" : "min-h-12"}`}
             >
-              <button
-                type="button"
-                onClick={() => onOpen(row.code)}
-                // Someone else's draft opens read-only, until its author hands it over.
-                aria-label={mine ? copy.continueLabel(title) : copy.openLabel(title)}
-                className="flex min-w-0 flex-1 flex-col gap-0.5 bg-transparent py-2 pl-5 text-left"
-              >
-                <span className="truncate text-sm text-typography-primary" title={title}>
-                  {title}
-                </span>
-                <span className="line-clamp-2 text-xs text-typography-secondary">
-                  {/* The same readiness the draft page reads (US-07): ready, or what is missing. */}
-                  {displayCode(row.code)} ·{" "}
-                  {row.author && (
-                    <>
-                      <span className={mine ? "" : "font-semibold text-typography-primary"}>
-                        {mine ? copy.mineLabel : copy.by(row.author.name)}
-                      </span>{" "}
-                      ·{" "}
-                    </>
-                  )}
-                  {row.blank
-                    ? copy.blankMeta
-                    : (row.readiness?.summary ?? copy.checks(row.checksMet, row.checksTotal))}{" "}
-                  · {copy.edited(agoText(new Date(row.updatedAt).getTime()))}
-                  {row.archivedAt && <> · {copy.archivedOn(shortDate(row.archivedAt))}</>}
-                </span>
-              </button>
+              <div className="min-w-0 flex-1">
+                <RowButton
+                  onClick={() => onOpen(row.code)}
+                  // Someone else's draft opens read-only, until its author hands it over.
+                  aria-label={mine ? copy.continueLabel(title) : copy.openLabel(title)}
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="ds-type-body-compact truncate" title={title}>
+                      {title}
+                    </span>
+                    <span className="line-clamp-2 text-xs text-typography-secondary">
+                      {/* The same readiness the draft page reads (US-07): ready, or what is missing. */}
+                      {displayCode(row.code)} ·{" "}
+                      {row.author && (
+                        <>
+                          <span className={mine ? "" : "font-semibold text-typography-primary"}>
+                            {mine ? copy.mineLabel : copy.by(row.author.name)}
+                          </span>{" "}
+                          ·{" "}
+                        </>
+                      )}
+                      {row.blank
+                        ? copy.blankMeta
+                        : (row.readiness?.summary ??
+                          copy.checks(row.checksMet, row.checksTotal))}{" "}
+                      · {copy.edited(agoText(new Date(row.updatedAt).getTime()))}
+                      {row.archivedAt && <> · {copy.archivedOn(shortDate(row.archivedAt))}</>}
+                    </span>
+                  </span>
+                </RowButton>
+              </div>
               {row.archivedAt && mine && (
                 <Button
                   kind="tertiary"
