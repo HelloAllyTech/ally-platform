@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { TrashRed } from "@assets";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, FORM_FIELD_IDS } from "@constants";
@@ -61,26 +62,28 @@ export const CustomFieldGroup: FC<CustomFieldGroupProps> = ({ formMethods }) => 
         return (
           <div key={field.id} className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <input
-                type="text"
-                value={field.name}
-                onChange={e => handleNameChange(field.id, e.target.value)}
-                className="text-typography-900 text-base bg-transparent border-none outline-none focus:ring-0 p-0 cursor-text flex-1"
-              />
+              <div className="flex-1">
+                <Input
+                  type="text"
+                  aria-label={field.name || "Custom field"}
+                  value={field.name}
+                  onChange={e => handleNameChange(field.id, e.target.value)}
+                />
+              </div>
               <div className="flex items-center gap-2">
                 <ToggleSwitch
                   enabled={useInDefaultPrompt}
                   onChange={value => handleToggleField(field.id, value)}
                   label={`${useInDefaultPrompt ? "Disable" : "Enable"} ${field.name}`}
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
                   onClick={() => handleDeleteField(field.id)}
-                  className="p-1 hover:bg-surface-100 rounded transition-colors"
                   aria-label={`${en.common.delete} ${field.name}`}
-                >
-                  <TrashRed className="w-4 h-4 text-destructive-500" />
-                </button>
+                  icon={<TrashRed className="w-4 h-4 text-ds-danger" />}
+                />
               </div>
             </div>
             <TextArea
@@ -96,15 +99,13 @@ export const CustomFieldGroup: FC<CustomFieldGroupProps> = ({ formMethods }) => 
       })}
 
       {customFields.length < 3 ? (
-        <button
-          type="button"
-          onClick={() => handleAddField()}
-          className="self-start text-sm text-primary hover:text-primary-700"
-        >
-          + {en.simulation.newField}
-        </button>
+        <div className="self-start">
+          <Button variant="link" size="sm" onClick={() => handleAddField()}>
+            + {en.simulation.newField}
+          </Button>
+        </div>
       ) : (
-        <span className="text-destructive-500 text-xs">* {en.simulation.customFieldLimit}</span>
+        <span className="text-ds-danger ds-type-caption">* {en.simulation.customFieldLimit}</span>
       )}
     </div>
   );

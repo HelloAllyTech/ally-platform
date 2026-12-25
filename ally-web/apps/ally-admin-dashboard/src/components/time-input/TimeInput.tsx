@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { SESSION_TIMER_CONFIG } from "@constants";
 import { validateTime, validateTimeRange } from "@utils";
 
@@ -148,8 +149,8 @@ export const TimeInput: React.FC<TimeInputProps> = ({
   const hasError = showError && errorMessage;
 
   return (
-    <div className="relative">
-      <input
+    <div className={`relative ${className}`}>
+      <Input
         ref={inputRef}
         type="text"
         value={displayValue}
@@ -160,12 +161,10 @@ export const TimeInput: React.FC<TimeInputProps> = ({
         disabled={disabled}
         maxLength={8}
         pattern="^([0-1][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$"
-        className={`w-full bg-transparent rounded-sm text-sm placeholder:text-typography-placeholder focus:outline-none px-2 py-1 h-6 disabled:cursor-not-allowed disabled:opacity-50 ${
-          hasError ? "border border-destructive-500" : ""
-        } ${className}`}
+        aria-invalid={hasError ? true : undefined}
       />
       {hasError && (
-        <p className="absolute bottom-[-25px] text-destructive-500 text-sm">{errorMessage}</p>
+        <p className="absolute bottom-[-25px] text-ds-danger ds-type-caption">{errorMessage}</p>
       )}
     </div>
   );

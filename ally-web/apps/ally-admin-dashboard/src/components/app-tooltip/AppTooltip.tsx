@@ -1,5 +1,6 @@
 import { ReactElement } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetActiveTooltipsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -27,9 +28,7 @@ export const TooltipHint = ({ location }: { location?: string }) => {
   if (!title) return null;
   return (
     <Tooltip label={title} align="top">
-      <button type="button" className="cursor-pointer inline-flex items-center">
-        <TooltipIcon />
-      </button>
+      <Button variant="ghost" size="xs" iconOnly aria-label={title} icon={<TooltipIcon />} />
     </Tooltip>
   );
 };

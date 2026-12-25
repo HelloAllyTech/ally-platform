@@ -168,7 +168,7 @@ describe("InputField", () => {
       </TestWrapper>,
     );
     const textarea = screen.getByRole("textbox");
-    expect(textarea.style.minHeight).toBe("300px");
+    expect(textarea).toHaveAttribute("rows", "15");
   });
 
   it("uses default minHeight of 200 for textarea", () => {
@@ -185,7 +185,7 @@ describe("InputField", () => {
       </TestWrapper>,
     );
     const textarea = screen.getByRole("textbox");
-    expect(textarea.style.minHeight).toBe("200px");
+    expect(textarea).toHaveAttribute("rows", "10");
   });
 
   it("enforces maxLength on input", () => {
@@ -225,28 +225,7 @@ describe("InputField", () => {
       </TestWrapper>,
     );
     const input = screen.getByRole("textbox");
-    expect(input.className).toContain("border");
-  });
-
-  it("has correct focus styling", () => {
-    render(
-      <TestWrapper>
-        {formMethods => <InputField label="Username" id="username" formMethods={formMethods} />}
-      </TestWrapper>,
-    );
-    const input = screen.getByRole("textbox");
-    expect(input.className).toContain("focus:border-primary-500");
-  });
-
-  it("has correct padding", () => {
-    render(
-      <TestWrapper>
-        {formMethods => <InputField label="Username" id="username" formMethods={formMethods} />}
-      </TestWrapper>,
-    );
-    const input = screen.getByRole("textbox");
-    expect(input.className).toContain("px-2");
-    expect(input.className).toContain("py-1");
+    expect(input.className).toContain("border-ds-line-strong");
   });
 
   it("has rounded corners", () => {
@@ -256,7 +235,7 @@ describe("InputField", () => {
       </TestWrapper>,
     );
     const input = screen.getByRole("textbox");
-    expect(input.className).toContain("rounded");
+    expect(input.className).toContain("rounded-ds-control");
   });
 
   it("character counter has correct positioning for input", () => {
@@ -318,24 +297,6 @@ describe("InputField", () => {
     );
     const input = screen.getByRole("textbox");
     expect(input.className).toContain("w-full");
-  });
-
-  it("textarea has additional right padding for character counter", () => {
-    render(
-      <TestWrapper>
-        {formMethods => (
-          <InputField
-            label="Description"
-            id="description"
-            formMethods={formMethods}
-            multiline={true}
-            maxLength={100}
-          />
-        )}
-      </TestWrapper>,
-    );
-    const textarea = screen.getByRole("textbox");
-    expect(textarea.className).toContain("pr-16");
   });
 
   it("input does not have extra right padding when no maxLength", () => {

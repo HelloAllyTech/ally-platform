@@ -85,10 +85,10 @@ export const FileUpload = ({
   const generatedUrlsRef = useRef(new Set<string>());
 
   const uploadedFileUrl = watch(id);
-  const initialFileUrlRef = useRef("");
+  const [initialFileUrl, setInitialFileUrl] = useState("");
   // Set the initial file URL only once
-  if (isNonEmptyString(uploadedFileUrl) && !isNonEmptyString(initialFileUrlRef.current)) {
-    initialFileUrlRef.current = uploadedFileUrl;
+  if (isNonEmptyString(uploadedFileUrl) && !isNonEmptyString(initialFileUrl)) {
+    setInitialFileUrl(uploadedFileUrl);
   }
 
   // Helper functions
@@ -318,10 +318,7 @@ export const FileUpload = ({
     if (!isNonEmptyString(uploadedFileUrl)) return;
 
     try {
-      if (
-        uploadedFileUrl !== initialFileUrlRef.current &&
-        !generatedUrlsRef.current.has(uploadedFileUrl)
-      ) {
+      if (uploadedFileUrl !== initialFileUrl && !generatedUrlsRef.current.has(uploadedFileUrl)) {
         const isVideo = uploadedFile?.type.startsWith("video/");
         if (isVideo) {
           await deleteCoverVideo({ coverVideoUrl: uploadedFileUrl }).unwrap();

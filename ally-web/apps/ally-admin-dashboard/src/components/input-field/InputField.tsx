@@ -1,11 +1,15 @@
 import { useEffect } from "react";
 
+import { Input, Textarea } from "@ally-ui-mono/design-system";
 import { InfoIcon } from "@assets";
 import { InputFieldProps } from "@components/types";
 import { FORM_FIELD_TYPES } from "@constants";
 import { isNonEmptyString } from "@utils";
 
 import { TooltipHint } from "../app-tooltip";
+
+// The library textarea sizes by rows, not pixels: one row for about this many pixels of the old minHeight.
+const TEXTAREA_ROW_HEIGHT = 20;
 
 export const InputField: React.FC<InputFieldProps> = ({
   label,
@@ -96,10 +100,10 @@ export const InputField: React.FC<InputFieldProps> = ({
           {label ? (
             <label
               htmlFor="title"
-              className="text-typography-900 text-base cursor-pointer flex items-center gap-1"
+              className="ds-type-label text-ds-ink cursor-pointer flex items-center gap-1"
             >
               {label}
-              {isMandatory && <span className="text-destructive-500">*</span>}
+              {isMandatory && <span className="text-ds-danger">*</span>}
               {infoIconContent && <InfoIcon />}
               {tooltipLocation && <TooltipHint location={tooltipLocation} />}
             </label>
@@ -112,25 +116,26 @@ export const InputField: React.FC<InputFieldProps> = ({
           </div>
         </div>
       )}
-      <div className="relative mb-[15px]">
+      <div className="relative mb-4">
         {multiline ? (
-          <textarea
+          <Textarea
             {...registerResult}
             id={id}
             maxLength={maxLength}
             placeholder={placeholder}
             disabled={disabled}
-            style={{ minHeight: `${minHeight}px`, fontSize: "14px" }}
-            className={`w-full rounded-none custom-scrollbar bg-secondary-50 border-0 border-b border-border-dark text-md placeholder:text-typography-placeholder focus:outline-none focus:border-b-2 focus:border-primary-500 px-2 py-1 pr-16`}
+            rows={Math.max(4, Math.round(Number(minHeight) / TEXTAREA_ROW_HEIGHT))}
+            aria-invalid={errors[id] ? true : undefined}
           />
         ) : (
-          <input
+          <Input
             {...registerResult}
             id={id}
             type={type}
             {...(maxLength && { maxLength })}
             placeholder={placeholder}
             disabled={disabled}
+            aria-invalid={errors[id] ? true : undefined}
             {...(isAgeField
               ? {
                   inputMode: "numeric",
@@ -141,14 +146,12 @@ export const InputField: React.FC<InputFieldProps> = ({
                   onInput: handleAgeInput,
                 }
               : {})}
-            style={{ fontSize: "14px" }}
             onChange={handleFieldChange}
-            className={`w-full rounded-none bg-secondary-50 border-0 border-b text-md border-border-dark placeholder:text-typography-placeholder focus:border-b-2 focus:border-primary-500 focus:outline-none px-2 py-1 ${type === FORM_FIELD_TYPES.NUMBER ? "pr-[8px]" : "pr-[50px]"}`}
           />
         )}
         {maxLength && type === FORM_FIELD_TYPES.TEXT && (
           <span
-            className={`absolute right-2 text-sm text-typography-600 ${
+            className={`absolute right-2 ds-type-caption text-ds-muted ${
               multiline ? "bottom-0 -translate-y-1/2" : "top-1/2 -translate-y-1/2"
             }`}
           >
@@ -157,7 +160,7 @@ export const InputField: React.FC<InputFieldProps> = ({
         )}
         {errors[id] && (
           <p
-            className={`absolute ${multiline ? "bottom-[-20px]" : "bottom-[-25px]"} text-destructive-500 text-sm`}
+            className={`absolute ${multiline ? "bottom-[-20px]" : "bottom-[-25px]"} text-ds-danger ds-type-caption`}
           >
             {errors[id].message}
           </p>
