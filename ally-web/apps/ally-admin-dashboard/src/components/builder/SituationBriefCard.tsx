@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -229,67 +229,69 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
   };
 
   return (
-    <Tile className="w-full max-w-[92%]" aria-label={strings.label}>
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-medium text-typography-900">{strings.heading}</p>
-          {answered && (
-            <Tag type="green" size="sm">
-              {strings.answered}
-            </Tag>
+    <div className="w-full max-w-[92%]">
+      <Card aria-label={strings.label}>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-medium text-typography-900">{strings.heading}</p>
+            {answered && (
+              <Tag type="green" size="sm">
+                {strings.answered}
+              </Tag>
+            )}
+          </div>
+          {!answered && <p className="text-xs text-typography-600">{strings.instructions}</p>}
+
+          {SECTION_ORDER.map(kind => {
+            const lines = brief.lines.filter(line => line.kind === kind);
+            if (!lines.length) return null;
+            return (
+              <section key={kind} className="flex flex-col gap-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-typography-500">
+                  {strings.sections[kind]}
+                </p>
+                <ul className="flex flex-col gap-2">{lines.map(renderLine)}</ul>
+              </section>
+            );
+          })}
+
+          {answered?.note && (
+            <p className="text-sm text-typography-700">{strings.note(answered.note)}</p>
+          )}
+
+          {!answered && (
+            <>
+              <TextArea
+                id={`brief-note-${brief.id}`}
+                labelText={strings.noteLabel}
+                rows={2}
+                value={note}
+                disabled={disabled}
+                onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                  setNote(event.target.value)
+                }
+              />
+              {missingCorrection && (
+                <p className="text-xs text-destructive-600">{strings.needsCorrection}</p>
+              )}
+              <div className="flex justify-end">
+                <Button
+                  kind="primary"
+                  size="sm"
+                  disabled={disabled || missingCorrection}
+                  onClick={submit}
+                >
+                  {undecided === 0
+                    ? strings.send
+                    : undecided === confirmable
+                      ? strings.confirmAllAndSend
+                      : strings.sendConfirmingRest(undecided)}
+                </Button>
+              </div>
+            </>
           )}
         </div>
-        {!answered && <p className="text-xs text-typography-600">{strings.instructions}</p>}
-
-        {SECTION_ORDER.map(kind => {
-          const lines = brief.lines.filter(line => line.kind === kind);
-          if (!lines.length) return null;
-          return (
-            <section key={kind} className="flex flex-col gap-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-typography-500">
-                {strings.sections[kind]}
-              </p>
-              <ul className="flex flex-col gap-2">{lines.map(renderLine)}</ul>
-            </section>
-          );
-        })}
-
-        {answered?.note && (
-          <p className="text-sm text-typography-700">{strings.note(answered.note)}</p>
-        )}
-
-        {!answered && (
-          <>
-            <TextArea
-              id={`brief-note-${brief.id}`}
-              labelText={strings.noteLabel}
-              rows={2}
-              value={note}
-              disabled={disabled}
-              onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-                setNote(event.target.value)
-              }
-            />
-            {missingCorrection && (
-              <p className="text-xs text-destructive-600">{strings.needsCorrection}</p>
-            )}
-            <div className="flex justify-end">
-              <Button
-                kind="primary"
-                size="sm"
-                disabled={disabled || missingCorrection}
-                onClick={submit}
-              >
-                {undecided === 0
-                  ? strings.send
-                  : undecided === confirmable
-                    ? strings.confirmAllAndSend
-                    : strings.sendConfirmingRest(undecided)}
-              </Button>
-            </div>
-          </>
-        )}
-      </div>
-    </Tile>
+      </Card>
+    </div>
   );
 };

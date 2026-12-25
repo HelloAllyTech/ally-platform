@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useRef } from "react";
 
 import { ArrowLeft, ArrowRight } from "@carbon/icons-react";
 import { motion } from "framer-motion";
+import { MoreVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Menu } from "@ally-ui-mono/design-system";
 import { useGetManualPageQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualPageDetail } from "@types";
@@ -223,23 +224,31 @@ export const PageView: React.FC<PageViewProps> = ({
             <Button kind="ghost" size="sm" onClick={() => onOpenChanges(page.slug)}>
               {copy.whatChanged}
             </Button>
-            <OverflowMenu
-              aria-label={copy.moreActions}
-              iconDescription={copy.moreActions}
-              flipped
-              size="sm"
-            >
-              <OverflowMenuItem
-                itemText={copy.askAboutSelection}
-                disabled={!last}
-                onClick={() => act("ask", last)}
-              />
-              <OverflowMenuItem
-                itemText={copy.draftFromSelection}
-                disabled={!last}
-                onClick={() => act("draft", last)}
-              />
-            </OverflowMenu>
+            <Menu
+              trigger={
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label={copy.moreActions}
+                  icon={<MoreVertical aria-hidden />}
+                />
+              }
+              items={[
+                {
+                  id: "ask",
+                  label: copy.askAboutSelection,
+                  disabled: !last,
+                  onSelect: () => act("ask", last),
+                },
+                {
+                  id: "draft",
+                  label: copy.draftFromSelection,
+                  disabled: !last,
+                  onSelect: () => act("draft", last),
+                },
+              ]}
+            />
           </div>
         </motion.header>
         <motion.div className="mt-4" {...stagger(2)}>

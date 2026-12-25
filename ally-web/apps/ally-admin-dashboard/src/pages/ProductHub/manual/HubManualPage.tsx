@@ -1,14 +1,13 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { Search } from "@carbon/icons-react";
+import { MoreVertical } from "lucide-react";
 import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { Textarea } from "@ally-ui-mono/design-system";
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Menu, Textarea } from "@ally-ui-mono/design-system";
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
-import { OverflowMenu } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { TAG_TYPES, en } from "@constants";
 import { ChangeLogPanel } from "@pages/Roadmap/manual/components/ChangeLogPanel";
@@ -326,26 +325,41 @@ const PageBody: React.FC<{
           >
             {c.history}
           </Button>
-          <OverflowMenu aria-label={c.more} iconDescription={c.more} flipped size="sm">
-            <OverflowMenuItem
-              itemText={p().askAboutSelection}
-              disabled={!last}
-              onClick={() => act("ask", last)}
-            />
-            <OverflowMenuItem
-              itemText={p().draftFromSelection}
-              disabled={!last}
-              onClick={() => act("draft", last)}
-            />
-            <OverflowMenuItem itemText={c.map} onClick={() => navigate(hubPath.manualMap())} />
-            {state?.canAdminister && (
-              <OverflowMenuItem
-                itemText={c.openSettings}
-                hasDivider
-                onClick={() => navigate(hubPath.settings("manual"))}
+          <Menu
+            trigger={
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={c.more}
+                icon={<MoreVertical aria-hidden />}
               />
-            )}
-          </OverflowMenu>
+            }
+            items={[
+              {
+                id: "ask",
+                label: p().askAboutSelection,
+                disabled: !last,
+                onSelect: () => act("ask", last),
+              },
+              {
+                id: "draft",
+                label: p().draftFromSelection,
+                disabled: !last,
+                onSelect: () => act("draft", last),
+              },
+              { id: "map", label: c.map, onSelect: () => navigate(hubPath.manualMap()) },
+              ...(state?.canAdminister
+                ? [
+                    {
+                      id: "settings",
+                      label: c.openSettings,
+                      onSelect: () => navigate(hubPath.settings("manual")),
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </div>
       </header>
       <div className="flex gap-6 px-6 py-[18px]">

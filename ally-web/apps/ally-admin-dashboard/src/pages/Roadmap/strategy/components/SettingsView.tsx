@@ -2,8 +2,13 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Combobox, Field as DsField, Select, type SelectOption } from "@ally-ui-mono/design-system";
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import {
+  Combobox,
+  Field as DsField,
+  NumberField,
+  Select,
+  type SelectOption,
+} from "@ally-ui-mono/design-system";
 import {
   useGetLlmModelsQuery,
   useGetStrategyAgentBudgetQuery,
@@ -376,19 +381,19 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
     step = 1,
     helper?: string,
   ) => (
-    <NumberInput
-      id={`strategy-${key}`}
-      label={label}
-      helperText={helper}
-      min={min}
-      max={max}
-      step={step}
-      allowEmpty
-      value={current[key]}
-      onChange={(_e: unknown, { value }: { value: number | string }) => set(key, String(value))}
-      invalid={Boolean(errors[key])}
-      invalidText={errors[key] ?? ""}
-    />
+    <DsField id={`strategy-${key}`} label={label} hint={helper} error={errors[key] || undefined}>
+      <NumberField
+        min={min}
+        max={max}
+        step={step}
+        value={
+          current[key] === "" || Number.isNaN(Number(current[key])) ? null : Number(current[key])
+        }
+        decrementLabel={`Decrease ${label}`}
+        incrementLabel={`Increase ${label}`}
+        onValueChange={value => set(key, value === null ? "" : String(value))}
+      />
+    </DsField>
   );
 
   const selectField = (

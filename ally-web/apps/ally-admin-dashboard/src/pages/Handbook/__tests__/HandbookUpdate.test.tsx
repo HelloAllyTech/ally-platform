@@ -287,7 +287,7 @@ describe("Update flow: preview → confirm → run", () => {
     expect(within(panel).getByTestId("handbook-estimate")).toHaveTextContent(
       "Estimated cost $4–7 for writing 2 chapters",
     );
-    expect(within(panel).getByRole("spinbutton")).toHaveValue(10);
+    expect(within(panel).getByRole("spinbutton")).toHaveValue("10");
     // The state's primary steps aside while the panel is the next step.
     expect(screen.queryByTestId("handbook-primary")).toBeNull();
     expect(posts("/updates/run")).toHaveLength(0);
@@ -323,6 +323,7 @@ describe("Update flow: preview → confirm → run", () => {
     const panel = await openPreview();
     const limit = await within(panel).findByRole("spinbutton");
     fireEvent.change(limit, { target: { value: "12" } });
+    fireEvent.blur(limit);
     fireEvent.click(within(panel).getByTestId("handbook-update-confirm"));
     await waitFor(() => expect(posts("/updates/run")).toHaveLength(1));
     expect(JSON.parse(posts("/updates/run")[0].body)).toEqual({
@@ -337,7 +338,9 @@ describe("Update flow: preview → confirm → run", () => {
     open();
     const panel = await openPreview();
     const limit = await within(panel).findByRole("spinbutton");
-    fireEvent.change(limit, { target: { value: "0.1" } });
+    // The field clamps what is typed into 0.50 to 1,000, so an unusable limit is an empty one.
+    fireEvent.change(limit, { target: { value: "" } });
+    fireEvent.blur(limit);
     expect(
       await within(panel).findByText(/Enter an amount from \$0.50 to \$1,000/),
     ).toBeInTheDocument();
@@ -347,7 +350,11 @@ describe("Update flow: preview → confirm → run", () => {
   it("warns, without blocking, when the limit is below the estimate", async () => {
     open();
     const panel = await openPreview();
-    fireEvent.change(await within(panel).findByRole("spinbutton"), { target: { value: "5" } });
+    {
+      const limit = await within(panel).findByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "5" } });
+      fireEvent.blur(limit);
+    }
     expect(await within(panel).findByText(/below the estimate/)).toBeInTheDocument();
     expect(within(panel).getByTestId("handbook-update-confirm")).toBeEnabled();
   });
@@ -576,13 +583,15 @@ describe("Update flow: while running and after it stops", () => {
       "$10.04 spent so far; 15 of 22 chapters are written and kept.",
     );
     const limit = within(dialog).getByRole("spinbutton");
-    expect(limit).toHaveValue(15);
+    expect(limit).toHaveValue("15");
     fireEvent.change(limit, { target: { value: "10" } });
+    fireEvent.blur(limit);
     expect(
       await within(dialog).findByText("Enter more than the $10.04 already spent."),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Continue update" })).toBeDisabled();
     fireEvent.change(limit, { target: { value: "20" } });
+    fireEvent.blur(limit);
     fireEvent.click(within(dialog).getByRole("button", { name: "Continue update" }));
     await waitFor(() => expect(posts("/resume")).toHaveLength(1));
     expect(JSON.parse(posts("/resume")[0].body)).toEqual({ capUsd: 20 });

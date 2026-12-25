@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button as DsButton, Combobox } from "@ally-ui-mono/design-system";
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Combobox, NumberField } from "@ally-ui-mono/design-system";
 import { useCreateDebriefAgentsChangesMutation, useGetDebriefAgentsConfigQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -544,19 +543,17 @@ export const AgentsSection: React.FC = () => {
           <Help label={s.guidance.limitHelp} />
           {canEdit ? (
             <div className="w-32">
-              <NumberInput
+              <NumberField
                 id="agents-guidance-limit"
-                size="md"
-                label={s.guidance.limitLabel}
-                hideLabel
+                aria-label={s.guidance.limitLabel}
+                decrementLabel={`Decrease ${s.guidance.limitLabel}`}
+                incrementLabel={`Increase ${s.guidance.limitLabel}`}
                 min={data.limits.guidanceAgentMaxCalls.min}
                 max={data.limits.guidanceAgentMaxCalls.max}
                 step={1}
-                allowEmpty
                 value={limitValue}
-                onChange={(_e: unknown, { value }: { value: number | string }) => {
-                  const n = Number(value);
-                  if (String(value).trim() === "" || !Number.isFinite(n)) return;
+                onValueChange={n => {
+                  if (n === null) return;
                   touched();
                   setLimit(n);
                 }}

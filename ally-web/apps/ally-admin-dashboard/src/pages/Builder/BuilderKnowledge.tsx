@@ -2,7 +2,7 @@ import React from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
 import { useGetBuilderExemplarsQuery } from "@api";
 import { ContextCollectionLink } from "@components/context-collection-link";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -29,18 +29,7 @@ const ExemplarCard: React.FC<{ exemplar: BuilderExemplar }> = ({ exemplar }) => 
   const failureTags = asAgentTextList(exemplar.failureTags);
 
   return (
-    <Tile
-      className="cursor-pointer hover:border-primary-400"
-      onClick={() => navigate(ROUTES.BUILDER_SESSION(exemplar.sessionId))}
-      role="button"
-      tabIndex={0}
-      onKeyDown={event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          navigate(ROUTES.BUILDER_SESSION(exemplar.sessionId));
-        }
-      }}
-    >
+    <Card interactive onClick={() => navigate(ROUTES.BUILDER_SESSION(exemplar.sessionId))}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-typography-900">{exemplar.title}</p>
@@ -65,7 +54,7 @@ const ExemplarCard: React.FC<{ exemplar: BuilderExemplar }> = ({ exemplar }) => 
       <p className="mt-2 text-xs text-typography-400">
         {failureTags.length ? failureTags.join(", ") : strings.noFailureTags}
       </p>
-    </Tile>
+    </Card>
   );
 };
 

@@ -3,8 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Card, RowButton } from "@ally-ui-mono/design-system";
 import { useAnswerBuilderDecisionMutation, useGetBuilderDecisionsQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
@@ -247,29 +246,33 @@ export const BuilderDecisions: React.FC = () => {
   );
 
   const renderEmpty = () => (
-    <Tile className="flex flex-col items-start gap-2">
-      <p className="text-sm font-semibold text-typography-900">
-        {allDecisions.length ? strings.emptyFiltered : strings.emptyTitle}
-      </p>
-      {!allDecisions.length && <p className="text-sm text-typography-600">{strings.emptyBody}</p>}
-      {!allDecisions.length && (
-        <Button kind="tertiary" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
-          {en.builder.tabLabel}
-        </Button>
-      )}
-    </Tile>
+    <Card>
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm font-semibold text-typography-900">
+          {allDecisions.length ? strings.emptyFiltered : strings.emptyTitle}
+        </p>
+        {!allDecisions.length && <p className="text-sm text-typography-600">{strings.emptyBody}</p>}
+        {!allDecisions.length && (
+          <Button kind="tertiary" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+            {en.builder.tabLabel}
+          </Button>
+        )}
+      </div>
+    </Card>
   );
 
   // A failed read is not an empty queue. Saying "Nothing needs you" over a failure
   // would tell a person with a merge waiting that they are done.
   const renderLoadFailed = () => (
-    <Tile className="flex flex-col items-start gap-2" data-testid="decisions-load-failed">
-      <p className="text-sm font-semibold text-typography-900">{strings.loadFailed}</p>
-      <p className="text-sm text-typography-600">{strings.loadFailedBody}</p>
-      <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
-        {strings.retry}
-      </Button>
-    </Tile>
+    <Card data-testid="decisions-load-failed">
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm font-semibold text-typography-900">{strings.loadFailed}</p>
+        <p className="text-sm text-typography-600">{strings.loadFailedBody}</p>
+        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          {strings.retry}
+        </Button>
+      </div>
+    </Card>
   );
 
   return (
@@ -316,18 +319,22 @@ export const BuilderDecisions: React.FC = () => {
         </div>
 
         {showShortcuts && (
-          <Tile className="mt-3 text-xs text-typography-700">
-            <p className="mb-1 font-semibold">{strings.shortcuts.title}</p>
-            <ul className="grid gap-1 sm:grid-cols-2">
-              <li>{strings.shortcuts.pick}</li>
-              <li>{strings.shortcuts.enter}</li>
-              <li>{strings.shortcuts.custom}</li>
-              <li>{strings.shortcuts.skip}</li>
-              <li>{strings.shortcuts.move}</li>
-              <li>{strings.shortcuts.open}</li>
-              <li>{strings.shortcuts.help}</li>
-            </ul>
-          </Tile>
+          <div className="mt-3">
+            <Card>
+              <div className="text-xs text-typography-700">
+                <p className="mb-1 font-semibold">{strings.shortcuts.title}</p>
+                <ul className="grid gap-1 sm:grid-cols-2">
+                  <li>{strings.shortcuts.pick}</li>
+                  <li>{strings.shortcuts.enter}</li>
+                  <li>{strings.shortcuts.custom}</li>
+                  <li>{strings.shortcuts.skip}</li>
+                  <li>{strings.shortcuts.move}</li>
+                  <li>{strings.shortcuts.open}</li>
+                  <li>{strings.shortcuts.help}</li>
+                </ul>
+              </div>
+            </Card>
+          </div>
         )}
       </header>
 

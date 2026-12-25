@@ -3,8 +3,8 @@ import { Fragment, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button as DsButton, RowButton, Skeleton } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem, Tile } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Card, RowButton, Skeleton } from "@ally-ui-mono/design-system";
+import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
 import {
   useApproveAnalyticsAutomationAgentMutation,
   useGetAnalyticsAutomationRunQuery,
@@ -451,23 +451,25 @@ const DefinitionChangesCard = ({ agent }: { agent: AnalyticsAutomationAgentRun }
   }
 
   return (
-    <Tile className="min-w-0">
-      <CardTitle title={strings.definitionTitle} help={strings.definitionHelp}>
-        {changes && changes.length > 0 && (
-          <>
-            <Tag size="sm" type="gray">
-              {fill(strings.definitionCount, { count: changes.length })}
-            </Tag>
-            {needDbt.length > 0 && (
-              <Tag size="sm" type="purple">
-                {fill(strings.definitionNeedDbtCount, { count: needDbt.length })}
+    <div className="min-w-0">
+      <Card>
+        <CardTitle title={strings.definitionTitle} help={strings.definitionHelp}>
+          {changes && changes.length > 0 && (
+            <>
+              <Tag size="sm" type="gray">
+                {fill(strings.definitionCount, { count: changes.length })}
               </Tag>
-            )}
-          </>
-        )}
-      </CardTitle>
-      {body}
-    </Tile>
+              {needDbt.length > 0 && (
+                <Tag size="sm" type="purple">
+                  {fill(strings.definitionNeedDbtCount, { count: needDbt.length })}
+                </Tag>
+              )}
+            </>
+          )}
+        </CardTitle>
+        {body}
+      </Card>
+    </div>
   );
 };
 
@@ -610,79 +612,87 @@ const AgentCard = ({
   const retry = isDbt && agent.decision === "approved" && agent.canApprove;
 
   return (
-    <Tile className="min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-base font-medium text-typography-900">{title}</h3>
-        <Tooltip label={help} align="top">
-          <span className="inline-flex">
-            <DsButton variant="ghost" size="xs" iconOnly aria-label={help} icon={<TooltipIcon />} />
-          </span>
-        </Tooltip>
-        <Tag type={status.type}>{status.label}</Tag>
-        {agent.decision && (
-          <Tag type="outline">
-            {agent.decision === "approved" ? strings.decisionApproved : strings.decisionRejected}
-          </Tag>
+    <div className="min-w-0">
+      <Card>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-base font-medium text-typography-900">{title}</h3>
+          <Tooltip label={help} align="top">
+            <span className="inline-flex">
+              <DsButton
+                variant="ghost"
+                size="xs"
+                iconOnly
+                aria-label={help}
+                icon={<TooltipIcon />}
+              />
+            </span>
+          </Tooltip>
+          <Tag type={status.type}>{status.label}</Tag>
+          {agent.decision && (
+            <Tag type="outline">
+              {agent.decision === "approved" ? strings.decisionApproved : strings.decisionRejected}
+            </Tag>
+          )}
+        </div>
+
+        {/* Waiting / failed: say why, in the server's own words. */}
+        {agent.note && <p className="mt-2 text-sm text-typography-600">{agent.note}</p>}
+        {retry && <p className="mt-1 text-sm text-typography-600">{strings.retryNote}</p>}
+
+        {agent.summary ? (
+          <div className="mt-3 rounded bg-neutral-50 p-3">
+            <Markdown>{agent.summary}</Markdown>
+          </div>
+        ) : (
+          !agent.note && <p className="mt-2 text-sm text-typography-600">{strings.noSummary}</p>
         )}
-      </div>
 
-      {/* Waiting / failed: say why, in the server's own words. */}
-      {agent.note && <p className="mt-2 text-sm text-typography-600">{agent.note}</p>}
-      {retry && <p className="mt-1 text-sm text-typography-600">{strings.retryNote}</p>}
+        <PullRequestBlock agent={agent} showCi={isDbt} />
 
-      {agent.summary ? (
-        <div className="mt-3 rounded bg-neutral-50 p-3">
-          <Markdown>{agent.summary}</Markdown>
-        </div>
-      ) : (
-        !agent.note && <p className="mt-2 text-sm text-typography-600">{strings.noSummary}</p>
-      )}
+        {isDbt ? (
+          <PlanBlock agent={agent} />
+        ) : (
+          <FindingList title={strings.findingsEvents} findings={agent.findings} />
+        )}
 
-      <PullRequestBlock agent={agent} showCi={isDbt} />
-
-      {isDbt ? (
-        <PlanBlock agent={agent} />
-      ) : (
-        <FindingList title={strings.findingsEvents} findings={agent.findings} />
-      )}
-
-      {isDbt && (agent.canApprove || agent.canReject) && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {agent.canApprove && (
-            <Button
-              kind="primary"
-              size="md"
-              disabled={deciding !== null}
-              onClick={onApprove}
-              title={strings.approveHelp}
-            >
-              {deciding === "approve" ? strings.approving : strings.approve}
-            </Button>
-          )}
-          {agent.canReject && (
-            <Button
-              kind="danger--tertiary"
-              size="md"
-              disabled={deciding !== null}
-              onClick={onReject}
-              title={strings.rejectHelp}
-            >
-              {deciding === "reject" ? strings.rejecting : strings.reject}
-            </Button>
-          )}
-        </div>
-      )}
-      {decideError && (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title=""
-          subtitle={decideError}
-          className="mt-3 max-w-full"
-        />
-      )}
-    </Tile>
+        {isDbt && (agent.canApprove || agent.canReject) && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {agent.canApprove && (
+              <Button
+                kind="primary"
+                size="md"
+                disabled={deciding !== null}
+                onClick={onApprove}
+                title={strings.approveHelp}
+              >
+                {deciding === "approve" ? strings.approving : strings.approve}
+              </Button>
+            )}
+            {agent.canReject && (
+              <Button
+                kind="danger--tertiary"
+                size="md"
+                disabled={deciding !== null}
+                onClick={onReject}
+                title={strings.rejectHelp}
+              >
+                {deciding === "reject" ? strings.rejecting : strings.reject}
+              </Button>
+            )}
+          </div>
+        )}
+        {decideError && (
+          <InlineNotification
+            kind="error"
+            lowContrast
+            hideCloseButton
+            title=""
+            subtitle={decideError}
+            className="mt-3 max-w-full"
+          />
+        )}
+      </Card>
+    </div>
   );
 };
 

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { Field, NumberField } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import type { PmAgentStateResponse, PmSettingsPatch } from "@types";
@@ -227,30 +227,26 @@ export const SetupPanel: React.FC<SetupPanelProps> = ({ state, saving, onSave })
         invalidText={errors.mandate ?? ""}
       />
       <div className="flex flex-wrap gap-4">
-        <NumberInput
-          id="pm-setup-budget"
-          label={copy.setupBudget}
-          min={0}
-          step={10}
-          allowEmpty
-          value={budget}
-          onChange={(_e: unknown, { value }: { value: number | string }) =>
-            setBudget(String(value))
-          }
-          invalid={Boolean(errors.budget)}
-          invalidText={errors.budget ?? ""}
-        />
-        <NumberInput
-          id="pm-setup-cap"
-          label={copy.setupCap}
-          min={1}
-          max={10}
-          allowEmpty
-          value={cap}
-          onChange={(_e: unknown, { value }: { value: number | string }) => setCap(String(value))}
-          invalid={Boolean(errors.cap)}
-          invalidText={errors.cap ?? ""}
-        />
+        <Field id="pm-setup-budget" label={copy.setupBudget} error={errors.budget}>
+          <NumberField
+            min={0}
+            step={10}
+            decrementLabel={`Decrease ${copy.setupBudget}`}
+            incrementLabel={`Increase ${copy.setupBudget}`}
+            value={budget.trim() === "" ? null : Number(budget)}
+            onValueChange={n => setBudget(n === null ? "" : String(n))}
+          />
+        </Field>
+        <Field id="pm-setup-cap" label={copy.setupCap} error={errors.cap}>
+          <NumberField
+            min={1}
+            max={10}
+            decrementLabel={`Decrease ${copy.setupCap}`}
+            incrementLabel={`Increase ${copy.setupCap}`}
+            value={cap.trim() === "" ? null : Number(cap)}
+            onValueChange={n => setCap(n === null ? "" : String(n))}
+          />
+        </Field>
       </div>
       <div>
         <Button size="md" disabled={saving} onClick={submit}>

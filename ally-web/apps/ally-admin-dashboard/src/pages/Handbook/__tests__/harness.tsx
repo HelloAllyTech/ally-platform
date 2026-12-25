@@ -1,7 +1,7 @@
 import React from "react";
 
 import { configureStore } from "@reduxjs/toolkit";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
@@ -283,14 +283,11 @@ export const renderWithStore = (ui: React.ReactElement, route = "/book/ai") => {
 export const pdf = (name: string, bytes = 10) =>
   new File([new Uint8Array(bytes)], name, { type: "application/pdf" });
 
-/**
- * A row's overflow-menu trigger. Carbon names it through `aria-labelledby` to a tooltip it hides
- * from the accessibility tree, which testing-library cannot follow, so find it by that tooltip.
- */
-export const rowMenu = (label: string): HTMLElement => {
-  const tip = screen.getByText(`Actions for ${label}`);
-  const id = tip.closest('[role="tooltip"]')?.id;
-  const trigger = id ? document.querySelector<HTMLElement>(`[aria-labelledby="${id}"]`) : null;
-  if (!trigger) throw new Error(`no actions menu for ${label}`);
-  return trigger;
+/** A row's actions menu trigger, named by its aria-label. */
+export const rowMenu = (label: string): HTMLElement =>
+  screen.getByRole("button", { name: `Actions for ${label}` });
+
+/** Opens a row's actions menu the way a keyboard does (Radix opens on Enter). */
+export const openRowMenu = (label: string): void => {
+  fireEvent.keyDown(rowMenu(label), { key: "Enter" });
 };

@@ -15,17 +15,6 @@ vi.mock("@assets", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  NumberInput: ({ label, value, onChange, id }: any) => (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="number"
-        value={value}
-        onChange={e => onChange(null, { value: Number(e.target.value) })}
-      />
-    </div>
-  ),
   TextInput: ({ labelText, value, onChange, id }: any) => (
     <div>
       <label htmlFor={id}>{labelText}</label>
@@ -80,11 +69,11 @@ describe("BreathingExerciseEditor", () => {
   it("renders all configuration inputs with default values", () => {
     render(<Harness defaultValues={defaultValues} />);
 
-    expect(screen.getByLabelText(/Inhale \(seconds\)/)).toHaveValue(4);
-    expect(screen.getByLabelText(/Hold after inhale \(seconds\)/)).toHaveValue(4);
-    expect(screen.getByLabelText(/Exhale \(seconds\)/)).toHaveValue(4);
-    expect(screen.getByLabelText(/Hold after exhale \(seconds\)/)).toHaveValue(4);
-    expect(screen.getByLabelText(/Total cycles/)).toHaveValue(4);
+    expect(screen.getByLabelText(/Inhale \(seconds\)/)).toHaveValue("4");
+    expect(screen.getByLabelText(/Hold after inhale \(seconds\)/)).toHaveValue("4");
+    expect(screen.getByLabelText(/Exhale \(seconds\)/)).toHaveValue("4");
+    expect(screen.getByLabelText(/Hold after exhale \(seconds\)/)).toHaveValue("4");
+    expect(screen.getByLabelText(/Total cycles/)).toHaveValue("4");
 
     expect(screen.getByLabelText(/Inhale prompt/)).toHaveValue("Inhale");
     expect(screen.getByLabelText(/Hold \(in\) prompt/)).toHaveValue("Hold");
@@ -97,7 +86,8 @@ describe("BreathingExerciseEditor", () => {
 
     const inhaleInput = screen.getByLabelText(/Inhale \(seconds\)/);
     fireEvent.change(inhaleInput, { target: { value: "5" } });
-    expect(inhaleInput).toHaveValue(5);
+    fireEvent.blur(inhaleInput);
+    expect(inhaleInput).toHaveValue("5");
 
     const inhaleTextInput = screen.getByLabelText(/Inhale prompt/);
     fireEvent.change(inhaleTextInput, { target: { value: "Breathe in" } });

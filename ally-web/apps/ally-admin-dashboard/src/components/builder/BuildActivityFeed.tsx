@@ -3,8 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Card, RowButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -431,14 +430,16 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
 
       case "plan":
         return (
-          <Tile key={event.id} style={style} className="text-sm">
-            <p className="mb-1 text-xs font-semibold tracking-wide text-typography-500">
-              {strings.planHeading}
-            </p>
-            <div className="prose prose-sm max-w-none">
-              <Markdown>{String(payload.text ?? "")}</Markdown>
-            </div>
-          </Tile>
+          <div key={event.id} style={style} className="text-sm">
+            <Card>
+              <p className="mb-1 text-xs font-semibold tracking-wide text-typography-500">
+                {strings.planHeading}
+              </p>
+              <div className="prose prose-sm max-w-none">
+                <Markdown>{String(payload.text ?? "")}</Markdown>
+              </div>
+            </Card>
+          </div>
         );
 
       case "test_output":
@@ -464,58 +465,60 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
         const heading = `${asAgentText(payload.repo)} · ${asAgentText(payload.kind)}`;
 
         return (
-          <Tile
+          <div
             key={event.id}
             style={style}
             className={[
-              "border-l-4 text-sm",
-              passed ? "border-l-support-success" : "border-l-support-error",
+              "border-l-4 pl-ds-2 text-sm",
+              passed ? "border-ds-success" : "border-ds-danger",
             ].join(" ")}
           >
-            <div className="mb-1 flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-wide text-typography-500">
-                {heading}
-              </span>
-              <Tag type={passed ? "green" : "red"} size="sm" className="shrink-0">
-                {passed ? strings.gatePassed : strings.gateFailed}
-              </Tag>
-              <span className="text-xs text-typography-400">{strings.gateVerified}</span>
-              <span className="ml-auto">
-                <EventTimestamp createdAt={event.createdAt} />
-              </span>
-            </div>
-            {asAgentText(payload.command) ? (
-              <p className="font-mono text-xs text-typography-500">
-                {asAgentText(payload.command)}
-              </p>
-            ) : null}
-            {newFailures.length ? (
-              <div className="mt-2">
-                <p className="text-xs font-medium text-support-error">
-                  {strings.gateNewFailures(newFailures.length)}
+            <Card>
+              <div className="mb-1 flex items-center gap-2">
+                <span className="text-xs font-semibold tracking-wide text-typography-500">
+                  {heading}
+                </span>
+                <Tag type={passed ? "green" : "red"} size="sm" className="shrink-0">
+                  {passed ? strings.gatePassed : strings.gateFailed}
+                </Tag>
+                <span className="text-xs text-typography-400">{strings.gateVerified}</span>
+                <span className="ml-auto">
+                  <EventTimestamp createdAt={event.createdAt} />
+                </span>
+              </div>
+              {asAgentText(payload.command) ? (
+                <p className="font-mono text-xs text-typography-500">
+                  {asAgentText(payload.command)}
                 </p>
-                <ul className="mt-1 list-inside list-disc font-mono text-xs text-typography-600">
-                  {newFailures.map((failure, failureIndex) => (
-                    <li key={`${event.id}-new-${failureIndex}`}>{failure}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            {preExisting.length ? (
-              <p className="mt-2 text-xs text-typography-400">
-                {strings.gatePreExisting(preExisting.length)}
-              </p>
-            ) : null}
-            {asAgentText(payload.outputTail) ? (
-              <div className="mt-2">
-                <ExpandableRow
-                  icon="⌘"
-                  summary={strings.gateOutput}
-                  detail={asAgentText(payload.outputTail)}
-                />
-              </div>
-            ) : null}
-          </Tile>
+              ) : null}
+              {newFailures.length ? (
+                <div className="mt-2">
+                  <p className="text-xs font-medium text-support-error">
+                    {strings.gateNewFailures(newFailures.length)}
+                  </p>
+                  <ul className="mt-1 list-inside list-disc font-mono text-xs text-typography-600">
+                    {newFailures.map((failure, failureIndex) => (
+                      <li key={`${event.id}-new-${failureIndex}`}>{failure}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {preExisting.length ? (
+                <p className="mt-2 text-xs text-typography-400">
+                  {strings.gatePreExisting(preExisting.length)}
+                </p>
+              ) : null}
+              {asAgentText(payload.outputTail) ? (
+                <div className="mt-2">
+                  <ExpandableRow
+                    icon="⌘"
+                    summary={strings.gateOutput}
+                    detail={asAgentText(payload.outputTail)}
+                  />
+                </div>
+              ) : null}
+            </Card>
+          </div>
         );
       }
 
@@ -532,61 +535,65 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
         const sha = asAgentText(payload.sha);
 
         return (
-          <Tile
+          <div
             key={event.id}
             style={style}
             className={[
-              "border-l-4 text-sm",
+              "border-l-4 pl-ds-2 text-sm",
               state === "success"
-                ? "border-l-support-success"
+                ? "border-ds-success"
                 : state === "failure"
-                  ? "border-l-support-error"
-                  : "border-l-primary-500",
+                  ? "border-ds-danger"
+                  : "border-ds-accent",
             ].join(" ")}
           >
-            <div className="mb-1 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold tracking-wide text-typography-500">
-                {asAgentText(payload.repo)}
-                {prNumber ? ` · ` : ""}
-              </span>
-              {prNumber ? (
-                prUrl ? (
-                  <a
-                    href={prUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs font-semibold text-primary-700 hover:underline"
-                  >
-                    {strings.prLink(Number(prNumber))}
-                  </a>
-                ) : (
-                  <span className="text-xs font-semibold">{strings.prLink(Number(prNumber))}</span>
-                )
-              ) : null}
-              <Tag type={tone} size="sm" className="shrink-0">
-                {strings.ciStatus[state] ?? state}
-              </Tag>
-              <span className="text-xs text-typography-400">{strings.ciResultVerified}</span>
-              <span className="ml-auto">
-                <EventTimestamp createdAt={event.createdAt} />
-              </span>
-            </div>
-            {sha ? (
-              <p className="font-mono text-xs text-typography-500">{sha.slice(0, 7)}</p>
-            ) : null}
-            {failedChecks.length ? (
-              <div className="mt-2">
-                <p className="text-xs font-medium text-support-error">
-                  {strings.ciResultFailedChecks(failedChecks.length)}
-                </p>
-                <ul className="mt-1 list-inside list-disc font-mono text-xs text-typography-600">
-                  {failedChecks.map((check, checkIndex) => (
-                    <li key={`${event.id}-ci-${checkIndex}`}>{check}</li>
-                  ))}
-                </ul>
+            <Card>
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold tracking-wide text-typography-500">
+                  {asAgentText(payload.repo)}
+                  {prNumber ? ` · ` : ""}
+                </span>
+                {prNumber ? (
+                  prUrl ? (
+                    <a
+                      href={prUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-primary-700 hover:underline"
+                    >
+                      {strings.prLink(Number(prNumber))}
+                    </a>
+                  ) : (
+                    <span className="text-xs font-semibold">
+                      {strings.prLink(Number(prNumber))}
+                    </span>
+                  )
+                ) : null}
+                <Tag type={tone} size="sm" className="shrink-0">
+                  {strings.ciStatus[state] ?? state}
+                </Tag>
+                <span className="text-xs text-typography-400">{strings.ciResultVerified}</span>
+                <span className="ml-auto">
+                  <EventTimestamp createdAt={event.createdAt} />
+                </span>
               </div>
-            ) : null}
-          </Tile>
+              {sha ? (
+                <p className="font-mono text-xs text-typography-500">{sha.slice(0, 7)}</p>
+              ) : null}
+              {failedChecks.length ? (
+                <div className="mt-2">
+                  <p className="text-xs font-medium text-support-error">
+                    {strings.ciResultFailedChecks(failedChecks.length)}
+                  </p>
+                  <ul className="mt-1 list-inside list-disc font-mono text-xs text-typography-600">
+                    {failedChecks.map((check, checkIndex) => (
+                      <li key={`${event.id}-ci-${checkIndex}`}>{check}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </Card>
+          </div>
         );
       }
 
@@ -597,76 +604,80 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
         const round = Number(payload.round) || null;
 
         return (
-          <Tile
+          <div
             key={event.id}
             style={style}
             className={[
-              "border-l-4 text-sm",
-              failed ? "border-l-support-warning" : "border-l-primary-500",
+              "border-l-4 pl-ds-2 text-sm",
+              failed ? "border-ds-warning" : "border-ds-accent",
             ].join(" ")}
           >
-            <div className="mb-1 flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-wide text-typography-500">
-                {round ? strings.verificationRoundHeading(round) : strings.verificationHeading}
-              </span>
-              {verdict ? (
-                <Tag type={failed ? "magenta" : "green"} size="sm" className="shrink-0">
-                  {failed ? strings.verificationFailed : strings.verificationPassed}
-                </Tag>
-              ) : null}
-              <span className="ml-auto">
-                <EventTimestamp createdAt={event.createdAt} />
-              </span>
-            </div>
+            <Card>
+              <div className="mb-1 flex items-center gap-2">
+                <span className="text-xs font-semibold tracking-wide text-typography-500">
+                  {round ? strings.verificationRoundHeading(round) : strings.verificationHeading}
+                </span>
+                {verdict ? (
+                  <Tag type={failed ? "magenta" : "green"} size="sm" className="shrink-0">
+                    {failed ? strings.verificationFailed : strings.verificationPassed}
+                  </Tag>
+                ) : null}
+                <span className="ml-auto">
+                  <EventTimestamp createdAt={event.createdAt} />
+                </span>
+              </div>
 
-            {/* A failing verdict is not the end of the run any more — the coder
+              {/* A failing verdict is not the end of the run any more — the coder
                 gets re-invoked with these. Saying so stops a red card reading
                 as a dead build. */}
-            {failed ? (
-              <p className="mb-2 text-xs text-typography-500">{strings.verificationRemediating}</p>
-            ) : null}
+              {failed ? (
+                <p className="mb-2 text-xs text-typography-500">
+                  {strings.verificationRemediating}
+                </p>
+              ) : null}
 
-            {objections.length ? (
-              <ul className="mb-2 space-y-2">
-                {objections.map((raw, objectionIndex) => {
-                  const objection = (raw ?? {}) as Record<string, unknown>;
-                  const where = [asAgentText(objection.repo), asAgentText(objection.file)]
-                    .filter(Boolean)
-                    .join(" · ");
-                  return (
-                    <li key={`${event.id}-objection-${objectionIndex}`} className="text-sm">
-                      <div className="flex items-start gap-2">
-                        <Tag
-                          type={asAgentText(objection.severity) === "blocking" ? "red" : "gray"}
-                          size="sm"
-                          className="mt-0.5 shrink-0"
-                        >
-                          {asAgentText(objection.severity) || "concern"}
-                        </Tag>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium">{asAgentText(objection.summary)}</p>
-                          {where ? (
-                            <p className="font-mono text-xs text-typography-400">{where}</p>
-                          ) : null}
-                          {asAgentText(objection.detail) ? (
-                            <p className="mt-0.5 text-xs text-typography-600">
-                              {asAgentText(objection.detail)}
-                            </p>
-                          ) : null}
+              {objections.length ? (
+                <ul className="mb-2 space-y-2">
+                  {objections.map((raw, objectionIndex) => {
+                    const objection = (raw ?? {}) as Record<string, unknown>;
+                    const where = [asAgentText(objection.repo), asAgentText(objection.file)]
+                      .filter(Boolean)
+                      .join(" · ");
+                    return (
+                      <li key={`${event.id}-objection-${objectionIndex}`} className="text-sm">
+                        <div className="flex items-start gap-2">
+                          <Tag
+                            type={asAgentText(objection.severity) === "blocking" ? "red" : "gray"}
+                            size="sm"
+                            className="mt-0.5 shrink-0"
+                          >
+                            {asAgentText(objection.severity) || "concern"}
+                          </Tag>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium">{asAgentText(objection.summary)}</p>
+                            {where ? (
+                              <p className="font-mono text-xs text-typography-400">{where}</p>
+                            ) : null}
+                            {asAgentText(objection.detail) ? (
+                              <p className="mt-0.5 text-xs text-typography-600">
+                                {asAgentText(objection.detail)}
+                              </p>
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
 
-            {asAgentText(payload.notes) ? (
-              <div className="prose prose-sm max-w-none">
-                <Markdown>{asAgentText(payload.notes)}</Markdown>
-              </div>
-            ) : null}
-          </Tile>
+              {asAgentText(payload.notes) ? (
+                <div className="prose prose-sm max-w-none">
+                  <Markdown>{asAgentText(payload.notes)}</Markdown>
+                </div>
+              ) : null}
+            </Card>
+          </div>
         );
       }
 
@@ -691,28 +702,32 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
 
       case "pr_opened":
         return (
-          <Tile key={event.id} style={style} className="text-sm">
-            <a
-              href={String(payload.prUrl ?? "#")}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-primary-600 hover:underline"
-            >
-              {asAgentText(payload.repo)} #{asAgentText(payload.prNumber)}
-            </a>
-          </Tile>
+          <div key={event.id} style={style} className="text-sm">
+            <Card>
+              <a
+                href={String(payload.prUrl ?? "#")}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-primary-600 hover:underline"
+              >
+                {asAgentText(payload.repo)} #{asAgentText(payload.prNumber)}
+              </a>
+            </Card>
+          </div>
         );
 
       case "report":
         return (
-          <Tile key={event.id} style={style} className="text-sm">
-            <p className="mb-1 text-xs font-semibold tracking-wide text-typography-500">
-              {strings.reportHeading}
-            </p>
-            <div className="prose prose-sm max-w-none">
-              <Markdown>{String(payload.text ?? payload.contentMd ?? "")}</Markdown>
-            </div>
-          </Tile>
+          <div key={event.id} style={style} className="text-sm">
+            <Card>
+              <p className="mb-1 text-xs font-semibold tracking-wide text-typography-500">
+                {strings.reportHeading}
+              </p>
+              <div className="prose prose-sm max-w-none">
+                <Markdown>{String(payload.text ?? payload.contentMd ?? "")}</Markdown>
+              </div>
+            </Card>
+          </div>
         );
 
       // The one event that is neither progress nor failure: the run stopped

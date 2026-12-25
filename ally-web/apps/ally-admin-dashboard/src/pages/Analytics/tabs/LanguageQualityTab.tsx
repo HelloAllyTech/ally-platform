@@ -6,6 +6,7 @@ import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
+  Card,
   TableBody,
   TableCell,
   TableFrame,
@@ -13,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
 import { useGetLanguageQualityQuery, useSetLanguageReferenceMutation } from "@api";
 import { LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -369,12 +369,14 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
         {/* KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           {kpis.map(kpi => (
-            <Tile key={kpi.label} className="analytics-kpi">
-              <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
-              <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
-                {kpi.value}
-              </p>
-            </Tile>
+            <Card key={kpi.label}>
+              <div className="analytics-kpi">
+                <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
+                <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
+                  {kpi.value}
+                </p>
+              </div>
+            </Card>
           ))}
         </div>
 
@@ -484,12 +486,14 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
         {kpis.map(kpi => (
-          <Tile key={kpi.label} className="analytics-kpi">
-            <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
-            <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
-              {kpi.value}
-            </p>
-          </Tile>
+          <Card key={kpi.label}>
+            <div className="analytics-kpi">
+              <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
+              <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
+                {kpi.value}
+              </p>
+            </div>
+          </Card>
         ))}
       </div>
 
@@ -524,26 +528,30 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       {/* FR7 — OBJECTIVE METRICS (carry attribution in the value itself) */}
       <SubHeading>Objective metrics</SubHeading>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Tile className="analytics-kpi">
-          <p className="text-sm text-typography-600 mb-1">Round-trip WER</p>
-          <p className="text-2xl font-medium text-typography-900">
-            {roundTripWer === null ? <UnmeasuredTag /> : `${roundTripWer}%`}
-          </p>
-          <p className="text-xs text-typography-500 mt-1">
-            WER(T, ASR(TTS(T))) — isolates TTS pronunciation. ≤20 good · 20–30 warn · &gt;30
-            critical. Ships with Phase 2.
-          </p>
-        </Tile>
-        <Tile className="analytics-kpi">
-          <p className="text-sm text-typography-600 mb-1">Script fidelity</p>
-          <p className="text-2xl font-medium text-typography-900">
-            {scriptFidelity === null ? <UnmeasuredTag /> : `${scriptFidelity}%`}
-          </p>
-          <p className="text-xs text-typography-500 mt-1">
-            % of turns rendered cleanly in the target script — isolates rendering/encoding, not the
-            model. ≥95 good · 85–95 warn · &lt;85 critical.
-          </p>
-        </Tile>
+        <Card>
+          <div className="analytics-kpi">
+            <p className="text-sm text-typography-600 mb-1">Round-trip WER</p>
+            <p className="text-2xl font-medium text-typography-900">
+              {roundTripWer === null ? <UnmeasuredTag /> : `${roundTripWer}%`}
+            </p>
+            <p className="text-xs text-typography-500 mt-1">
+              WER(T, ASR(TTS(T))) — isolates TTS pronunciation. ≤20 good · 20–30 warn · &gt;30
+              critical. Ships with Phase 2.
+            </p>
+          </div>
+        </Card>
+        <Card>
+          <div className="analytics-kpi">
+            <p className="text-sm text-typography-600 mb-1">Script fidelity</p>
+            <p className="text-2xl font-medium text-typography-900">
+              {scriptFidelity === null ? <UnmeasuredTag /> : `${scriptFidelity}%`}
+            </p>
+            <p className="text-xs text-typography-500 mt-1">
+              % of turns rendered cleanly in the target script — isolates rendering/encoding, not
+              the model. ≥95 good · 85–95 warn · &lt;85 critical.
+            </p>
+          </div>
+        </Card>
       </div>
 
       {/* Round-trip WER by voice — the TTS experiment axis (voice is what
@@ -599,27 +607,32 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       {/* FR8 — ENTANGLEMENT BROKEN */}
       <SubHeading>Entanglement broken</SubHeading>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Tile className="analytics-kpi">
-          <p className="text-sm text-typography-600 mb-1">Adequacy — conditioned</p>
-          <p className="text-2xl font-medium text-typography-900">{adequacyRate}</p>
-          <p className="text-xs text-typography-500 mt-1">
-            Weighted errors / 100 clean-input turns. {data?.turnsGarbled ?? 0} garbled-input turns
-            excluded, so this number is attributable to generation — mishearing cannot be the cause.
-          </p>
-        </Tile>
-        <Tile className="analytics-kpi">
-          <p className="text-sm text-typography-600 mb-1">Dialect — split</p>
-          <p className="text-2xl font-medium text-typography-900">
-            {dialectLexiconRate}
-            <span className="text-sm font-normal text-typography-500"> lexicon (text)</span>
-            <span className="mx-2 text-sm font-normal text-typography-500">·</span>
-            <UnmeasuredTag>accent (audio) — manual listening</UnmeasuredTag>
-          </p>
-          <p className="text-xs text-typography-500 mt-1">
-            Lexicon moves under LLM/prompt experiments; accent moves under TTS-voice experiments.
-            Tracking them separately keeps the attribution clean.
-          </p>
-        </Tile>
+        <Card>
+          <div className="analytics-kpi">
+            <p className="text-sm text-typography-600 mb-1">Adequacy — conditioned</p>
+            <p className="text-2xl font-medium text-typography-900">{adequacyRate}</p>
+            <p className="text-xs text-typography-500 mt-1">
+              Weighted errors / 100 clean-input turns. {data?.turnsGarbled ?? 0} garbled-input turns
+              excluded, so this number is attributable to generation — mishearing cannot be the
+              cause.
+            </p>
+          </div>
+        </Card>
+        <Card>
+          <div className="analytics-kpi">
+            <p className="text-sm text-typography-600 mb-1">Dialect — split</p>
+            <p className="text-2xl font-medium text-typography-900">
+              {dialectLexiconRate}
+              <span className="text-sm font-normal text-typography-500"> lexicon (text)</span>
+              <span className="mx-2 text-sm font-normal text-typography-500">·</span>
+              <UnmeasuredTag>accent (audio) — manual listening</UnmeasuredTag>
+            </p>
+            <p className="text-xs text-typography-500 mt-1">
+              Lexicon moves under LLM/prompt experiments; accent moves under TTS-voice experiments.
+              Tracking them separately keeps the attribution clean.
+            </p>
+          </div>
+        </Card>
       </div>
 
       {/* FR9 — BY DIMENSION */}

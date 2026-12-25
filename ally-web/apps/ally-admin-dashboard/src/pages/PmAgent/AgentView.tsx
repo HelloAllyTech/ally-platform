@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Field, Select } from "@ally-ui-mono/design-system";
-import { NumberInput, Switch } from "@ally-ui-mono/ui-shared";
+import { Field, NumberField, Select } from "@ally-ui-mono/design-system";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import {
   useConfirmPmAgentLessonMutation,
   useDeletePmAgentMemoryMutation,
@@ -80,6 +80,9 @@ export const validateSettings = (input: {
     },
   };
 };
+
+const toNumberOrNull = (text: string): number | null =>
+  text.trim() === "" || Number.isNaN(Number(text)) ? null : Number(text);
 
 const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) => {
   const { settings, budget } = state;
@@ -165,49 +168,40 @@ const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) =
       ) : (
         <>
           <div className="flex flex-wrap gap-4">
-            <NumberInput
-              id="pm-budget"
-              label={a.budget}
-              min={0}
-              step={10}
-              allowEmpty
-              value={budgetText}
-              onChange={(_e: unknown, { value }: { value: number | string }) =>
-                setBudgetText(String(value))
-              }
-              invalid={Boolean(errors.budget)}
-              invalidText={errors.budget ?? ""}
-            />
-            <div>
-              <NumberInput
-                id="pm-cap"
-                label={a.queueCap}
-                min={1}
-                max={10}
-                allowEmpty
-                value={cap}
-                onChange={(_e: unknown, { value }: { value: number | string }) =>
-                  setCap(String(value))
-                }
-                invalid={Boolean(errors.cap)}
-                invalidText={errors.cap ?? ""}
+            <Field id="pm-budget" label={a.budget} error={errors.budget}>
+              <NumberField
+                min={0}
+                step={10}
+                value={toNumberOrNull(budgetText)}
+                decrementLabel={`Decrease ${a.budget}`}
+                incrementLabel={`Increase ${a.budget}`}
+                onValueChange={next => setBudgetText(next === null ? "" : String(next))}
               />
+            </Field>
+            <div>
+              <Field id="pm-cap" label={a.queueCap} error={errors.cap}>
+                <NumberField
+                  min={1}
+                  max={10}
+                  value={toNumberOrNull(cap)}
+                  decrementLabel={`Decrease ${a.queueCap}`}
+                  incrementLabel={`Increase ${a.queueCap}`}
+                  onValueChange={next => setCap(next === null ? "" : String(next))}
+                />
+              </Field>
               <InfoTip label={a.queueCapTip} ariaLabel="About the queue cap" />
             </div>
             <div>
-              <NumberInput
-                id="pm-hour"
-                label={a.runHour}
-                min={0}
-                max={23}
-                allowEmpty
-                value={hour}
-                onChange={(_e: unknown, { value }: { value: number | string }) =>
-                  setHour(String(value))
-                }
-                invalid={Boolean(errors.hour)}
-                invalidText={errors.hour ?? ""}
-              />
+              <Field id="pm-hour" label={a.runHour} error={errors.hour}>
+                <NumberField
+                  min={0}
+                  max={23}
+                  value={toNumberOrNull(hour)}
+                  decrementLabel={`Decrease ${a.runHour}`}
+                  incrementLabel={`Increase ${a.runHour}`}
+                  onValueChange={next => setHour(next === null ? "" : String(next))}
+                />
+              </Field>
               <InfoTip label={a.runHourTip} ariaLabel="About the run hour" />
             </div>
           </div>

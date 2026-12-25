@@ -2,7 +2,7 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
 import { useGetSwitchStatesQuery } from "@api";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
@@ -305,7 +305,7 @@ export const DataPanel: React.FC = () => (
     />
     <div className="aa-jobs">
       {JOBS.map(job => (
-        <Tile key={job.title} className="aa-job">
+        <Card key={job.title}>
           <div className="aa-job__top">
             <h3 className="aa-launch__h ds-type-h4">{job.title}</h3>
             <Tag type={TAGS[job.kind].type} size="sm">
@@ -315,7 +315,7 @@ export const DataPanel: React.FC = () => (
           <p className="aa-job__what ds-type-body-compact">{job.what}</p>
           <Block>{job.run}</Block>
           {job.needs && <p className="aa-job__needs ds-type-caption">{job.needs}</p>}
-        </Tile>
+        </Card>
       ))}
     </div>
   </div>

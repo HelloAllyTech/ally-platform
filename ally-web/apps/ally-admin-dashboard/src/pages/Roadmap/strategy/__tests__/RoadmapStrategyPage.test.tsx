@@ -173,7 +173,7 @@ describe("Roadmap → Strategy views by who is looking (GET /me)", () => {
     expect(await screen.findByText(copy.settings.models)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: copy.settings.save })).toBeInTheDocument();
     // 25% of the $200 monthly limit goes to researching target organisations.
-    expect(screen.getByLabelText(copy.settings.researchShare)).toHaveValue(25);
+    expect(screen.getByLabelText(copy.settings.researchShare)).toHaveValue("25");
     expect(
       screen.getByText(copy.settings.researchShareHelper("$50.00", "$200.00")),
     ).toBeInTheDocument();

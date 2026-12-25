@@ -3,14 +3,8 @@ import { FC, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import {
-  CarbonTabs as Tabs,
-  NumberInput,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-} from "@ally-ui-mono/ui-shared";
+import { Field, NumberField } from "@ally-ui-mono/design-system";
+import { CarbonTabs as Tabs, Tab, TabList, TabPanel, TabPanels } from "@ally-ui-mono/ui-shared";
 import {
   useGetMinimumAndroidVersionQuery,
   useGetMinimumIosVersionQuery,
@@ -708,20 +702,25 @@ export const MobileReleases: FC = () => {
                 rollout percentage.
               </p>
             )}
-            <NumberInput
+            <Field
               id="android-promotion-rollout-percentage"
               label="Rollout percentage"
-              hideSteppers
-              min={MIN_ROLLOUT_PERCENTAGE}
-              max={MAX_ROLLOUT_PERCENTAGE}
-              value={androidRolloutPercentage}
-              invalid={!isAndroidRolloutPercentageValid}
-              invalidText={`Enter a whole number between ${MIN_ROLLOUT_PERCENTAGE} and ${MAX_ROLLOUT_PERCENTAGE}.`}
-              disabled={isPromotingAndroid}
-              onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-                setAndroidRolloutPercentage(state?.value === undefined ? NaN : Number(state.value))
+              error={
+                isAndroidRolloutPercentageValid
+                  ? undefined
+                  : `Enter a whole number between ${MIN_ROLLOUT_PERCENTAGE} and ${MAX_ROLLOUT_PERCENTAGE}.`
               }
-            />
+            >
+              <NumberField
+                min={MIN_ROLLOUT_PERCENTAGE}
+                max={MAX_ROLLOUT_PERCENTAGE}
+                value={Number.isNaN(androidRolloutPercentage) ? null : androidRolloutPercentage}
+                disabled={isPromotingAndroid}
+                decrementLabel="Decrease rollout percentage"
+                incrementLabel="Increase rollout percentage"
+                onValueChange={value => setAndroidRolloutPercentage(value === null ? NaN : value)}
+              />
+            </Field>
             <TextArea
               id="android-promotion-whats-new"
               labelText="What's New (optional)"

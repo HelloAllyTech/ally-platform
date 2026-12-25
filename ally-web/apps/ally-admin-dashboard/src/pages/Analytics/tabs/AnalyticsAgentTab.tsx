@@ -12,6 +12,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import {
+  Card,
   RowButton,
   Skeleton,
   TableBody,
@@ -21,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem, Tile } from "@ally-ui-mono/ui-shared";
+import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
 import {
   useAskAnalyticsAgentMutation,
   useGetAnalyticsAgentCatalogQuery,
@@ -682,23 +683,25 @@ export const AnalyticsAgentTab = () => {
             <Skeleton block />
           </div>
         ) : messages.length === 0 ? (
-          <Tile className="mb-4">
-            <p className="text-base font-medium text-typography-900">{strings.emptyTitle}</p>
-            <p className="text-sm text-typography-600 mt-1">{strings.emptySubtitle}</p>
-            <div className="flex flex-col items-start gap-1 mt-3">
-              {strings.samples.map(sample => (
-                <Button
-                  key={sample}
-                  kind="ghost"
-                  size="sm"
-                  className="max-sm:!max-w-full"
-                  onClick={() => submit(sample)}
-                >
-                  {sample}
-                </Button>
-              ))}
-            </div>
-          </Tile>
+          <div className="mb-4">
+            <Card>
+              <p className="text-base font-medium text-typography-900">{strings.emptyTitle}</p>
+              <p className="text-sm text-typography-600 mt-1">{strings.emptySubtitle}</p>
+              <div className="flex flex-col items-start gap-1 mt-3">
+                {strings.samples.map(sample => (
+                  <Button
+                    key={sample}
+                    kind="ghost"
+                    size="sm"
+                    className="max-sm:!max-w-full"
+                    onClick={() => submit(sample)}
+                  >
+                    {sample}
+                  </Button>
+                ))}
+              </div>
+            </Card>
+          </div>
         ) : (
           <div className="flex flex-col gap-4 mb-4">
             {messages.map(message =>
@@ -709,34 +712,36 @@ export const AnalyticsAgentTab = () => {
                   </div>
                 </div>
               ) : (
-                <Tile key={message.id} className="min-w-0">
-                  {message.status === "pending" && (
-                    <div className="flex flex-col gap-2">
-                      <p className="text-sm text-typography-600">
-                        {slow ? strings.pendingSlow : strings.pendingPlanning}
-                      </p>
-                      <Skeleton block />
-                    </div>
-                  )}
-                  {message.status === "error" && (
-                    <InlineNotification
-                      kind="error"
-                      lowContrast
-                      hideCloseButton
-                      title={strings.failedTitle}
-                      subtitle={message.message}
-                      className="max-w-full"
-                    />
-                  )}
-                  {message.status === "done" && (
-                    <AgentAnswer
-                      response={message.response}
-                      messageId={message.messageId}
-                      feedback={message.feedback}
-                      onFollowUp={submit}
-                    />
-                  )}
-                </Tile>
+                <div key={message.id} className="min-w-0">
+                  <Card>
+                    {message.status === "pending" && (
+                      <div className="flex flex-col gap-2">
+                        <p className="text-sm text-typography-600">
+                          {slow ? strings.pendingSlow : strings.pendingPlanning}
+                        </p>
+                        <Skeleton block />
+                      </div>
+                    )}
+                    {message.status === "error" && (
+                      <InlineNotification
+                        kind="error"
+                        lowContrast
+                        hideCloseButton
+                        title={strings.failedTitle}
+                        subtitle={message.message}
+                        className="max-w-full"
+                      />
+                    )}
+                    {message.status === "done" && (
+                      <AgentAnswer
+                        response={message.response}
+                        messageId={message.messageId}
+                        feedback={message.feedback}
+                        onFollowUp={submit}
+                      />
+                    )}
+                  </Card>
+                </div>
               ),
             )}
             {/* The scroll margin keeps the newest answer clear of the composer,

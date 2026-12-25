@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { NumberField } from "@ally-ui-mono/design-system";
 import {
   useAcceptDebriefBaselineMutation,
   useGetDebriefSettingsQuery,
@@ -209,11 +209,11 @@ export const SettingsGroups: React.FC<{
                         />
                       ) : (
                         <div className="w-36">
-                          <NumberInput
+                          <NumberField
                             id={id}
-                            size="sm"
-                            label={settingName(k)}
-                            hideLabel
+                            aria-label={settingName(k)}
+                            decrementLabel={`Decrease ${settingName(k)}`}
+                            incrementLabel={`Increase ${settingName(k)}`}
                             min={
                               spec.kind === "share" && spec.min != null ? spec.min * 100 : spec.min
                             }
@@ -221,10 +221,10 @@ export const SettingsGroups: React.FC<{
                               spec.kind === "share" && spec.max != null ? spec.max * 100 : spec.max
                             }
                             step={1}
-                            allowEmpty
-                            value={toInput(spec, current as Value)}
-                            onChange={(_e: unknown, { value }: { value: number | string }) => {
-                              const v = fromInput(spec, String(value));
+                            value={Number(toInput(spec, current as Value))}
+                            onValueChange={next => {
+                              if (next === null) return;
+                              const v = fromInput(spec, String(next));
                               if (v !== null) setDraft(d => ({ ...d, [k]: v }));
                             }}
                           />

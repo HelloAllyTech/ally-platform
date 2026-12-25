@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { NumberField as DsNumberField } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookSettingsQuery,
   useUpdateHandbookSettingsMutation,
@@ -187,7 +187,6 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
             tip={copy.newWindowTip}
             value={draft.newWindowDays}
             problem={problems.newWindowDays}
-            range={SETTINGS_LIMITS.newWindowDays}
             onChange={value => set("newWindowDays", number(value))}
           />
           <NumberField
@@ -196,7 +195,6 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
             tip={copy.nudgeTip}
             value={draft.nudgeAfterDocuments}
             problem={problems.nudgeAfterDocuments}
-            range={SETTINGS_LIMITS.nudgeAfterDocuments}
             onChange={value => set("nudgeAfterDocuments", number(value))}
           />
         </div>
@@ -253,26 +251,26 @@ const NumberField: React.FC<{
   tip: string;
   value: number | null;
   problem: string | null;
-  range: readonly [number, number];
   onChange: (value: number | string | undefined) => void;
-}> = ({ id, label, tip, value, problem, range, onChange }) => (
+}> = ({ id, label, tip, value, problem, onChange }) => (
   <div className="flex flex-col gap-1">
     <span className="flex items-center gap-1 text-xs text-typography-600">
       {label}
       <HelpTip text={tip} name={label} />
     </span>
-    <NumberInput
+    <DsNumberField
       id={id}
-      label={label}
-      hideLabel
-      min={range[0]}
-      max={range[1]}
+      aria-label={label}
       step={1}
-      allowEmpty
-      value={value ?? ""}
-      invalid={Boolean(problem)}
-      invalidText={problem ?? undefined}
-      onChange={(_event: unknown, state: { value: number | string }) => onChange(state?.value)}
+      value={value}
+      decrementLabel={`Decrease ${label}`}
+      incrementLabel={`Increase ${label}`}
+      onValueChange={next => onChange(next ?? undefined)}
     />
+    {problem && (
+      <p role="alert" className="ds-type-caption text-ds-danger">
+        {problem}
+      </p>
+    )}
   </div>
 );

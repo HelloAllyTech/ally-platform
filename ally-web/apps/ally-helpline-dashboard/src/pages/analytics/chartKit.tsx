@@ -2,8 +2,7 @@ import { ReactNode } from "react";
 
 import { ScaleTypes } from "@carbon/charts";
 
-import { InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { Button } from "@src/design-system-v2/adapters/Button";
 
 /**
@@ -184,34 +183,36 @@ export const ChartCard = ({
   height = CHART_HEIGHT,
   children,
 }: ChartCardProps) => (
-  <Tile className={wide ? "xl:col-span-2" : undefined}>
-    {title && <p className="text-sm font-medium text-typography-900">{title}</p>}
-    {caption && <p className="text-xs text-typography-500 mb-2">{caption}</p>}
-    {title && !caption && <div className="mb-2" />}
-    {loading ? (
-      <div className="analytics-chart-skeleton">
-        <Skeleton block />
-      </div>
-    ) : error ? (
-      <div className="flex flex-col items-start gap-4">
-        <InlineMessage tone="danger" title={errorTitle}>
-          {errorSubtitle}
-        </InlineMessage>
-        {onRetry && (
-          <Button kind="tertiary" size="sm" onClick={onRetry}>
-            {retryLabel}
-          </Button>
-        )}
-      </div>
-    ) : empty ? (
-      <div
-        className="flex items-center justify-center rounded border border-dashed border-ds-line text-sm text-typography-500"
-        style={{ height }}
-      >
-        {emptyText}
-      </div>
-    ) : (
-      children
-    )}
-  </Tile>
+  <div className={wide ? "xl:col-span-2" : undefined}>
+    <Card>
+      {title && <p className="text-sm font-medium text-typography-900">{title}</p>}
+      {caption && <p className="text-xs text-typography-500 mb-2">{caption}</p>}
+      {title && !caption && <div className="mb-2" />}
+      {loading ? (
+        <div className="analytics-chart-skeleton">
+          <Skeleton block />
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-start gap-4">
+          <InlineMessage tone="danger" title={errorTitle}>
+            {errorSubtitle}
+          </InlineMessage>
+          {onRetry && (
+            <Button kind="tertiary" size="sm" onClick={onRetry}>
+              {retryLabel}
+            </Button>
+          )}
+        </div>
+      ) : empty ? (
+        <div
+          className="flex items-center justify-center rounded border border-dashed border-ds-line text-sm text-typography-500"
+          style={{ height }}
+        >
+          {emptyText}
+        </div>
+      ) : (
+        children
+      )}
+    </Card>
+  </div>
 );

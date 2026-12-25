@@ -660,6 +660,7 @@ describe("BuilderSettings", () => {
       const field = screen.getByLabelText(label);
       expect(field).toHaveValue("10");
       fireEvent.change(field, { target: { value: "15" } });
+      fireEvent.blur(field);
       fireEvent.click(screen.getByText("Save"));
 
       await vi.waitFor(() =>
@@ -677,7 +678,9 @@ describe("BuilderSettings", () => {
       };
       render(<BuilderSettings />);
 
-      fireEvent.change(screen.getByLabelText(label), { target: { value: "" } });
+      const cleared = screen.getByLabelText(label);
+      fireEvent.change(cleared, { target: { value: "" } });
+      fireEvent.blur(cleared);
       fireEvent.click(screen.getByText("Save"));
 
       await vi.waitFor(() =>
