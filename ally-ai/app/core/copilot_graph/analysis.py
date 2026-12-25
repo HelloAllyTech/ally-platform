@@ -132,7 +132,7 @@ def my_bots_outputs(result: Dict[str, Any]) -> Dict[str, Any]:
         for k, v in (result.get("totals") or {}).items()
         if isinstance(v, (int, float)) and not isinstance(v, bool)
     }
-    numbers["total_bots"] = result.get("total_bots") or len(rows)
+    numbers["total_bots"] = result.get("total_bots") or len(result.get("bots") or [])
     if result.get("days"):
         numbers["days"] = result["days"]
     return {"numbers": numbers, "tables": [{"rows": rows}], "charts": []}
