@@ -235,6 +235,11 @@ export interface AgentRunRequest extends KnowledgeAnswerRequest {
    */
   run_timeout_s?: number;
   /**
+   * S-57: today where the business is ("Saturday 14 Nov 2026, 11:58 (Asia/Kolkata, UTC+05:30)"),
+   * on every run, for the agent's instructions. At most 120 characters.
+   */
+  today?: string;
+  /**
    * Q3-fast Part 1: the crisis check found the person upset, not at risk. The agent's reply opens
    * warmly (and, on health and mental-health assistants, gently names the support there is).
    * Absent otherwise.

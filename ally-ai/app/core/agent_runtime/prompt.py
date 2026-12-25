@@ -199,6 +199,7 @@ def build_agent_prompt(
     prompts: Optional[Dict[str, Any]] = None,
     lists: bool = False,
     today: str = "",
+    run_today: str = "",
     memory: str = "",
     history_lead: str = "",
     can_book: bool = False,
@@ -234,6 +235,8 @@ def build_agent_prompt(
         decline_text=(decline_text or "").strip() or "I don't have that information.",
         max_chars=max_chars,
         channel=system_channel(channel),
+        # S-57: the date on every run, so a bot without lists knows it too.
+        today=run_today,
     )
     if not body:
         return body

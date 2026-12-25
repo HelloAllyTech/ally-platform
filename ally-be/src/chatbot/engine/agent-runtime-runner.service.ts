@@ -503,6 +503,15 @@ export class AgentRuntimeRunner {
       ]);
     const contact = contactFromSources(facts, crisisHelplines(turn.settings));
     if (shown) shown.refs = memory.refs;
+    // S-57: today where the business is, on every run, so a bot without lists knows the date
+    // too ("are you open today?"). The list tools' own line keeps reading the same value.
+    const today = todayFor(
+      new Date(),
+      assistantZone({
+        timeZone: turn.chatbot.settings?.timeZone,
+        handover: handoverOf(turn.settings),
+      }),
+    );
     const body: AgentRunRequest = {
       ...buildAgentRunRequest(request, {
         conversationId: run.conversationId,
@@ -522,6 +531,7 @@ export class AgentRuntimeRunner {
         ? { helpers: ['fact_check'] }
         : {}),
       run_timeout_s: run.capS ?? AGENT_RUN_LIMITS.streamedCapS,
+      today,
       ...(run.limits
         ? {
             recipe_limits: {
@@ -616,13 +626,7 @@ export class AgentRuntimeRunner {
         ...(lists.definitions.length
           ? {
               definitions: lists.definitions,
-              today: todayFor(
-                new Date(),
-                assistantZone({
-                  timeZone: turn.chatbot.settings?.timeZone,
-                  handover: handoverOf(turn.settings),
-                }),
-              ),
+              today,
             }
           : {}),
         ...(lists.omitted.length ? { omitted: lists.omitted } : {}),
