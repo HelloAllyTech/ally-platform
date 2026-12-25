@@ -635,6 +635,24 @@ describe("Roadmap feed", () => {
     expect(screen.getByTestId("hub-board-released").textContent).toMatch(/Shipped long ago/);
   });
 
+  it("12-25: the first column shows only while something was moved back into it, whatever the filter", () => {
+    api.me.current = 9;
+    const accepted = row({ stage: "accepted", leader: { userId: 9, name: "Ravi" } });
+    api.roadmap.current = { items: [accepted], counts: { all: 1, needsLeader: 0, revisiting: 0 } };
+    const { unmount } = renderAt("/product-hub/roadmap");
+    const columns = () =>
+      [...screen.getByTestId("hub-board-columns").children].map(e => e.getAttribute("data-testid"));
+    expect(columns()).toEqual(["hub-board-accepted", "hub-board-building", "hub-board-released"]);
+    unmount();
+    api.roadmap.current = {
+      items: [accepted, row({ code: "OPP-0141", title: "Moved back" })],
+      counts: { all: 2, needsLeader: 1, revisiting: 0 },
+    };
+    renderAt("/product-hub/roadmap?leader=me");
+    expect(columns()[0]).toBe("hub-board-to_build");
+    expect(screen.getByText("Moved back, not being built yet")).toBeTruthy();
+  });
+
   it("12-15: Released holds every release, newest release first; Closed only the rest", () => {
     const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
     api.roadmap.current = {

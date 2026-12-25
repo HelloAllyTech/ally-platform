@@ -173,7 +173,13 @@ export const RoadmapBoard: React.FC = () => {
       </div>
     );
 
-  const columns: Column[] = [...OPEN_COLUMNS, ...(showClosed ? (["closed"] as const) : [])];
+  // 12-25: accepting in Decisions goes straight to Accepted for building, so the first column only
+  // holds what someone moved back by hand. With nothing in it, filters aside, it isn't drawn.
+  const movedBack = all.some(i => i.col === "to_build");
+  const columns: Column[] = [
+    ...OPEN_COLUMNS.filter(col => col !== "to_build" || movedBack),
+    ...(showClosed ? (["closed"] as const) : []),
+  ];
   const listed = view === "list" ? rows : [];
   // 12-18 (owner: "options need horizontal scrolling"): on a phone the filters fold under one
   // Filters button and open as a stacked panel; from md they sit on the row as before.
