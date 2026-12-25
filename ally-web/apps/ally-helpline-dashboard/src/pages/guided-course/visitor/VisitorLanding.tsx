@@ -3,6 +3,7 @@ import { FC, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetPublicTrackOutlineQuery } from "@api";
 import { ROUTES } from "@constants";
 
@@ -13,9 +14,6 @@ import type { GuideJourney } from "../hooks/useGuideJourney";
 const MAX_OUTCOMES = 3;
 /** The story waits this long at most; after that the entry chips show (D5). */
 const STORY_WAIT_MS = 1500;
-
-const chip =
-  "min-h-11 rounded-lg border border-[var(--g-line)] bg-[var(--g-card)] px-4 text-left font-primary text-[15px] text-[var(--g-ink)] hover:border-[var(--g-ink-faint)] disabled:opacity-50";
 
 /** The first sentence of a description, for a course with no story line. */
 const firstSentence = (text: string | null | undefined): string | null => {
@@ -83,14 +81,14 @@ export const VisitorLanding: FC<{
             <p className="g-label text-[var(--g-ally-label)]">{t("guide.header.disclosure")}</p>
             {storyLine ? (
               <>
-                <h1 className="mt-1 font-primary text-[28px] font-semibold leading-[34px] text-[var(--g-ink)] [text-wrap:balance] md:text-[36px] md:leading-[42px]">
+                <h1 className="mt-1 font-primary font-semibold text-[var(--g-ink)] [text-wrap:balance] ds-type-h1">
                   {storyLine}
                 </h1>
                 {prompt && <p className="g-prose mt-2 text-[var(--g-ink-soft)]">{prompt}</p>}
               </>
             ) : (
               <>
-                <h1 className="mt-1 font-primary text-[28px] font-semibold leading-[34px] text-[var(--g-ink)] [text-wrap:balance] md:text-[36px] md:leading-[42px]">
+                <h1 className="mt-1 font-primary font-semibold text-[var(--g-ink)] [text-wrap:balance] ds-type-h1">
                   {courseTitle}
                 </h1>
                 <p className="g-prose mt-2 text-[var(--g-ink-soft)]">{greeting}</p>
@@ -101,15 +99,14 @@ export const VisitorLanding: FC<{
           <div className="flex flex-wrap gap-2" data-testid="landing-chips">
             {replies.length >= 2
               ? replies.map((reply, index) => (
-                  <button
+                  <Button
                     key={reply.label}
-                    type="button"
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => send(reply.text, `firstMove${index + 1}`)}
-                    className={chip}
                   >
                     {reply.label}
-                  </button>
+                  </Button>
                 ))
               : (
                   [
@@ -118,15 +115,14 @@ export const VisitorLanding: FC<{
                     ["start", t("guide.welcome.start")],
                   ] as const
                 ).map(([verb, label]) => (
-                  <button
+                  <Button
                     key={verb}
-                    type="button"
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => send(label, verb)}
-                    className={chip}
                   >
                     {label}
-                  </button>
+                  </Button>
                 ))}
           </div>
         </>

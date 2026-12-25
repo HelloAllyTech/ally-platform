@@ -1,6 +1,8 @@
-import { FC, useId, useState } from "react";
+import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
+
+import { Field, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 
 import { MESSAGE_MAX_CHARS } from "../../stage/ComposerArea";
 import { CardFrame } from "../CardFrame";
@@ -165,7 +167,7 @@ export const SideQuestCard: FC<SideQuestCardProps> = ({
           )}
           {result?.note && (
             <div
-              className="rounded-[10px] border border-[var(--g-ally-edge)] bg-[var(--g-ally-wash)] px-4 py-3"
+              className="rounded-ds-control border border-[var(--g-ally-edge)] bg-[var(--g-ally-wash)] px-4 py-3"
               data-testid="coach-note"
             >
               <p className="g-label text-[var(--g-ally-label)]">{t("guide.practice.note")}</p>
@@ -193,62 +195,44 @@ const Question: FC<{
   outcome: { correct: boolean; correctOptionId: string; feedback: string } | null;
 }> = ({ question, chosen, onChoose, locked, outcome }) => {
   const { t } = useTranslation();
-  const name = useId();
   return (
-    <fieldset className="flex flex-col gap-2" data-testid={`question-${question.id}`}>
-      <legend className="mb-2 font-secondary text-base font-semibold text-[var(--g-ink)]">
-        {question.prompt}
-      </legend>
-      {question.options.map(option => {
-        const mine = chosen === option.id;
-        const theirs = outcome?.correctOptionId === option.id;
-        const mark = outcome
-          ? mine && theirs
-            ? t("guide.practice.yoursAndCourse")
-            : theirs
-              ? t("guide.practice.courseAnswer")
-              : mine
-                ? t("guide.practice.yourAnswer")
-                : null
-          : null;
-        return (
-          <label
-            key={option.id}
-            className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] border px-4 py-2 font-secondary text-base text-[var(--g-ink)] ${
-              theirs
-                ? "border-[var(--g-ink)]"
+    <div className="flex flex-col gap-2" data-testid={`question-${question.id}`}>
+      <p className="ds-type-label mb-2 text-[var(--g-ink)]">{question.prompt}</p>
+      <RadioGroup
+        label={question.prompt}
+        value={chosen ?? ""}
+        onValueChange={onChoose}
+        disabled={locked}
+        options={question.options.map(option => {
+          const mine = chosen === option.id;
+          const theirs = outcome?.correctOptionId === option.id;
+          const mark = outcome
+            ? mine && theirs
+              ? t("guide.practice.yoursAndCourse")
+              : theirs
+                ? t("guide.practice.courseAnswer")
                 : mine
-                  ? "border-[var(--g-ally-edge)]"
-                  : "border-[var(--g-line)]"
-            } ${locked ? "cursor-default" : "hover:border-[var(--g-ink-faint)]"}`}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={option.id}
-              checked={mine}
-              disabled={locked}
-              onChange={() => onChoose(option.id)}
-              className="mt-1 h-4 w-4 shrink-0 accent-[var(--g-action)]"
-            />
-            <span className="flex-1">
-              {option.text}
-              {mark && (
-                <span className="g-caption mt-0.5 block" data-testid="option-mark">
-                  {theirs ? "✓ " : ""}
-                  {mark}
-                </span>
-              )}
-            </span>
-          </label>
-        );
-      })}
+                  ? t("guide.practice.yourAnswer")
+                  : null
+            : null;
+          return {
+            value: option.id,
+            label: option.text,
+            description: mark && (
+              <span data-testid="option-mark">
+                {theirs ? "✓ " : ""}
+                {mark}
+              </span>
+            ),
+          };
+        })}
+      />
       {outcome?.feedback && (
         <p className="g-prose mt-1 text-[var(--g-ink-soft)]" data-testid="question-feedback">
           {outcome.feedback}
         </p>
       )}
-    </fieldset>
+    </div>
   );
 };
 
@@ -259,23 +243,19 @@ const WrittenAnswer: FC<{
   locked: boolean;
 }> = ({ activity, text, onChange, locked }) => {
   const { t } = useTranslation();
-  const id = useId();
   const remaining = MESSAGE_MAX_CHARS - text.length;
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="font-secondary text-base font-semibold text-[var(--g-ink)]">
-        {activity.prompt ?? t(`guide.practice.kind.${activity.kind}`)}
-      </label>
-      <textarea
-        id={id}
-        rows={3}
-        value={text}
-        readOnly={locked}
-        onChange={event => onChange(event.target.value)}
-        placeholder={activity.placeholder ?? t("guide.practice.placeholder")}
-        aria-invalid={remaining < 0}
-        className="min-h-24 w-full resize-y rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-3 py-2 font-secondary text-[17px] leading-6 text-[var(--g-ink)] outline-none placeholder:text-[var(--g-ink-faint)] focus:border-[var(--g-ink-faint)]"
-      />
+      <Field label={activity.prompt ?? t(`guide.practice.kind.${activity.kind}`)}>
+        <Textarea
+          rows={3}
+          value={text}
+          readOnly={locked}
+          onChange={event => onChange(event.target.value)}
+          placeholder={activity.placeholder ?? t("guide.practice.placeholder")}
+          aria-invalid={remaining < 0}
+        />
+      </Field>
       {remaining < 200 && (
         <p className="g-caption" aria-live="polite">
           {remaining < 0

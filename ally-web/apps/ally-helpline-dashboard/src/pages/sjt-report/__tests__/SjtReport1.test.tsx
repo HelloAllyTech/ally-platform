@@ -1,12 +1,20 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { SjtReport1 } from "../SjtReport1";
 
 const setup = () => userEvent.setup({ delay: null });
 
 describe("SjtReport1", () => {
+  // jsdom lacks the pointer-capture and scroll APIs Radix Select calls.
+  beforeAll(() => {
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.setPointerCapture ??= () => undefined;
+    Element.prototype.releasePointerCapture ??= () => undefined;
+    Element.prototype.scrollIntoView ??= () => undefined;
+  });
+
   it("opens on the sample cohort with its headline and facts", () => {
     render(<SjtReport1 />);
 
@@ -29,7 +37,8 @@ describe("SjtReport1", () => {
     const user = setup();
     render(<SjtReport1 />);
 
-    await user.selectOptions(screen.getByLabelText("Prior mental health training"), "Yes");
+    await user.click(screen.getByRole("combobox", { name: "Prior mental health training" }));
+    await user.click(await screen.findByRole("option", { name: "Yes" }));
     expect(screen.getByText(/^Showing \d+ of 500 teachers$/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
@@ -40,7 +49,8 @@ describe("SjtReport1", () => {
     const user = setup();
     render(<SjtReport1 />);
 
-    await user.selectOptions(screen.getByLabelText("Gender"), "Prefer not to say");
+    await user.click(screen.getByRole("combobox", { name: "Gender" }));
+    await user.click(await screen.findByRole("option", { name: "Prefer not to say" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Too few teachers match these filters.",
     );
@@ -81,7 +91,7 @@ describe("SjtReport1", () => {
     );
     const file = new File([[header, ...rows].join("\n")], "school.csv", { type: "text/csv" });
 
-    await user.upload(screen.getByLabelText("Choose a CSV file"), file);
+    await user.upload(screen.getByTestId("sjt-csv-input"), file);
 
     expect(await screen.findByText("Loaded 12 teachers.")).toBeInTheDocument();
     expect(screen.getByText("All 12 teachers")).toBeInTheDocument();
@@ -93,7 +103,7 @@ describe("SjtReport1", () => {
     render(<SjtReport1 />);
 
     const file = new File(["teacher_id\nT1"], "bad.csv", { type: "text/csv" });
-    await user.upload(screen.getByLabelText("Choose a CSV file"), file);
+    await user.upload(screen.getByTestId("sjt-csv-input"), file);
 
     expect(await screen.findByText(/^Missing columns:/)).toHaveClass("err");
     expect(screen.getByText("All 500 teachers")).toBeInTheDocument();

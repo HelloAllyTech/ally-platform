@@ -3,6 +3,7 @@ import { FC, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { useSaveJournalDraftMutation, useSubmitJournalMutation } from "@api";
 import { Cloud, RoundCheckmark, CrossRedBackground, TickGreenBackground } from "@assets";
@@ -127,7 +128,7 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
     }
     return (
       <span className="inline-flex items-center gap-1 text-sm text-neutral-500">
-        <RoundCheckmark color="#928b7c" />
+        <RoundCheckmark className="h-4 w-4 text-ds-muted" />
         {t("tracks2.journal.saved")}
       </span>
     );
@@ -141,7 +142,7 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
           {prompts.map((prompt, index) => (
             <div
               key={prompt.id}
-              className="rounded-[16px] border border-border-light bg-white p-4 shadow-sm sm:p-5"
+              className="rounded-ds-card border border-border-light bg-white p-4 shadow-sm sm:p-5"
             >
               <div className="mb-3 flex items-start gap-3">
                 <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary-500 text-sm font-semibold text-white">
@@ -186,13 +187,11 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
             {t("tracks2.journal.submitted")}
           </span>
         ) : (
-          <button
-            onClick={handleSubmit}
-            disabled={!allRequiredAnswered || isSubmitting}
-            className="w-full rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 max-md:min-h-11 sm:w-auto"
-          >
-            {t("tracks2.journal.submit")}
-          </button>
+          <div className="w-full sm:w-auto max-sm:[&>button]:w-full">
+            <Button onClick={handleSubmit} disabled={!allRequiredAnswered || isSubmitting}>
+              {t("tracks2.journal.submit")}
+            </Button>
+          </div>
         )}
       </div>
     </div>

@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { SanitizedQuizQuestion } from "@types";
 
 import { QuizAnswerState } from "../quizAnswerState";
@@ -39,7 +40,7 @@ export const LikertScaleQuestion: FC<LikertScaleQuestionProps> = ({
         {(question.statements ?? []).map(statement => (
           <div
             key={statement.id}
-            className="rounded-[12px] border border-border-light bg-white p-3"
+            className="rounded-ds-control border border-border-light bg-white p-3"
           >
             <p
               id={`likert-${question.id}-${statement.id}`}
@@ -60,20 +61,22 @@ export const LikertScaleQuestion: FC<LikertScaleQuestionProps> = ({
               {scale.map(point => {
                 const isSelected = ratings[statement.id] === point.id;
                 return (
-                  <button
+                  <RowButton
                     key={point.id}
-                    type="button"
                     role="radio"
                     aria-checked={isSelected}
                     onClick={() => rate(statement.id, point.id)}
-                    className={`rounded-[10px] border px-2 py-2 text-center text-sm leading-tight transition-colors max-md:min-h-11 ${
-                      isSelected
-                        ? "border-primary-500 bg-primary-50 font-medium text-primary-700"
-                        : "border-border-light bg-white text-typography-800 hover:border-primary-300"
-                    }`}
                   >
-                    {point.text}
-                  </button>
+                    <span
+                      className={`w-full rounded-ds-control border px-2 py-2 text-center text-sm leading-tight transition-colors ${
+                        isSelected
+                          ? "border-primary-500 bg-primary-50 font-medium text-primary-700"
+                          : "border-border-light bg-white text-typography-800"
+                      }`}
+                    >
+                      {point.text}
+                    </span>
+                  </RowButton>
                 );
               })}
             </div>

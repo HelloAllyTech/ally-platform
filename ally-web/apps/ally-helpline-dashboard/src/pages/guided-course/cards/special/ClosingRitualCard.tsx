@@ -2,6 +2,8 @@ import { FC, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Field, Input } from "@ally-ui-mono/design-system";
+
 import {
   APPOINTMENT_SLOTS,
   AppointmentSlot,
@@ -31,9 +33,6 @@ const payloadText = (card: GuideCard, key: string): string | null => {
   const value = (card.payload as Record<string, unknown> | undefined)?.[key];
   return typeof value === "string" && value.trim() ? value : null;
 };
-
-const chip =
-  "min-h-9 rounded-lg border border-[var(--g-line)] bg-[var(--g-card)] px-3 font-primary text-sm text-[var(--g-ink)] transition-colors hover:border-[var(--g-ink-faint)] max-md:min-h-11";
 
 /**
  * "Before you go" (plan §5.10, card grammar §5.3): today's noticing, one
@@ -120,7 +119,7 @@ export const ClosingRitualCard: FC<ClosingRitualCardProps> = ({
     <section
       aria-labelledby={`closing-${card.cardId}`}
       data-testid="closing-ritual"
-      className="g-rise rounded-2xl border border-[var(--g-ally-edge)] bg-[var(--g-ally-wash)] p-4 sm:p-5"
+      className="g-rise rounded-ds-card border border-[var(--g-ally-edge)] bg-[var(--g-ally-wash)] p-4 sm:p-5"
     >
       <h3 id={`closing-${card.cardId}`} className="g-label text-[var(--g-ally-label)]">
         {t("guide.closing.title")}
@@ -132,9 +131,7 @@ export const ClosingRitualCard: FC<ClosingRitualCardProps> = ({
         </p>
       )}
 
-      <p className="mt-4 font-primary text-[15px] font-semibold text-[var(--g-ink)]">
-        {t("guide.closing.when")}
-      </p>
+      <p className="mt-4 ds-type-label text-[var(--g-ink)]">{t("guide.closing.when")}</p>
 
       {phase === "whenever" ? (
         <p className="mt-2 font-secondary text-base text-[var(--g-ink)]">
@@ -145,20 +142,12 @@ export const ClosingRitualCard: FC<ClosingRitualCardProps> = ({
           <p className="font-secondary text-base text-[var(--g-ink)]">
             {t("guide.closing.saved", { when: formatter.format(chosen.at) })}
           </p>
-          <button
-            type="button"
-            onClick={downloadIcs}
-            className="font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2"
-          >
+          <Button variant="link" size="sm" onClick={downloadIcs}>
             {t("guide.closing.addToCalendar")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPhase("choosing")}
-            className="font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2"
-          >
+          </Button>
+          <Button variant="link" size="sm" onClick={() => setPhase("choosing")}>
             {t("guide.closing.change")}
-          </button>
+          </Button>
         </div>
       ) : phase === "askShift" ? (
         <form
@@ -171,18 +160,16 @@ export const ClosingRitualCard: FC<ClosingRitualCardProps> = ({
             if (when) void save("afterShift", when);
           }}
         >
-          <label className="flex flex-col gap-1 font-primary text-sm text-[var(--g-ink-soft)]">
-            {t("guide.closing.shiftEnds")}
-            <input
+          <Field label={t("guide.closing.shiftEnds")}>
+            <Input
               type="time"
               value={shiftEnd}
               onChange={event => setShiftEnd(event.target.value)}
-              className="min-h-10 rounded-lg border border-[var(--g-line)] bg-[var(--g-card)] px-2 text-[var(--g-ink)]"
             />
-          </label>
-          <button type="submit" className={chip}>
+          </Field>
+          <Button type="submit" variant="secondary">
             {t("guide.closing.save")}
-          </button>
+          </Button>
         </form>
       ) : phase === "custom" ? (
         <form
@@ -193,18 +180,16 @@ export const ClosingRitualCard: FC<ClosingRitualCardProps> = ({
             if (when && !Number.isNaN(when.getTime())) void save("custom", when);
           }}
         >
-          <label className="flex flex-col gap-1 font-primary text-sm text-[var(--g-ink-soft)]">
-            {t("guide.closing.pickTime")}
-            <input
+          <Field label={t("guide.closing.pickTime")}>
+            <Input
               type="datetime-local"
               value={custom}
               onChange={event => setCustom(event.target.value)}
-              className="min-h-10 rounded-lg border border-[var(--g-line)] bg-[var(--g-card)] px-2 text-[var(--g-ink)]"
             />
-          </label>
-          <button type="submit" className={chip}>
+          </Field>
+          <Button type="submit" variant="secondary">
             {t("guide.closing.save")}
-          </button>
+          </Button>
         </form>
       ) : (
         <div
@@ -213,20 +198,19 @@ export const ClosingRitualCard: FC<ClosingRitualCardProps> = ({
           aria-label={t("guide.closing.when")}
         >
           {APPOINTMENT_SLOTS.map(slot => (
-            <button
+            <Button
               key={slot}
-              type="button"
+              variant="secondary"
               onClick={() => pick(slot)}
               disabled={phase === "saving"}
-              className={chip}
             >
               {t(`guide.closing.slot.${slot}`)}
-            </button>
+            </Button>
           ))}
           {careMode && (
-            <button type="button" onClick={() => setPhase("whenever")} className={chip}>
+            <Button variant="secondary" onClick={() => setPhase("whenever")}>
               {t("guide.closing.slot.whenever")}
-            </button>
+            </Button>
           )}
         </div>
       )}

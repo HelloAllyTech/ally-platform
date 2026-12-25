@@ -3,6 +3,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   ArtifactLabelPalette,
   ArtifactMarker,
@@ -178,14 +179,7 @@ export const AnnotationItemPlayer: FC<AnnotationItemPlayerProps> = ({
       <div className="flex flex-shrink-0 flex-wrap items-center justify-center gap-3 border-t border-border-light bg-white px-4 py-3">
         {showingResult ? (
           <>
-            {canRetry && (
-              <button
-                onClick={handleRetry}
-                className="rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-              >
-                {t("tracks2.annotation.tryAgain")}
-              </button>
-            )}
+            {canRetry && <Button onClick={handleRetry}>{t("tracks2.annotation.tryAgain")}</Button>}
             {attemptsLeft !== null && (
               <span className="text-sm text-typography-500">
                 {t("tracks2.annotation.attemptsLeft", { count: attemptsLeft })}
@@ -194,13 +188,12 @@ export const AnnotationItemPlayer: FC<AnnotationItemPlayerProps> = ({
           </>
         ) : (
           <>
-            <button
+            <Button
               onClick={handleSubmit}
               disabled={!marks.length || isSubmitting || alreadyCompleted}
-              className="rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 max-md:min-h-11"
             >
               {t("tracks2.annotation.submit")}
-            </button>
+            </Button>
             {!marks.length && (
               <span className="text-sm text-typography-500">
                 {t("tracks2.annotation.markSomethingFirst")}

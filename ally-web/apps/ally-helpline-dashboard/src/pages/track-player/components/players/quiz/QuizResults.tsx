@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { ArrowDownFilled, TickGreenBackground, CrossRedBackground } from "@assets";
 import { CircularProgress } from "@components";
 import { QuizAttemptResult, QuizQuestionResult, SanitizedQuizQuestion } from "@types";
@@ -71,12 +72,8 @@ const QuestionRow: FC<{
         : t("tracks2.quiz.results.incorrect");
 
   return (
-    <div className="rounded-[12px] border border-border-light bg-white">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="flex w-full items-start gap-3 p-3 text-left"
-      >
+    <div className="rounded-ds-control border border-border-light bg-white">
+      <RowButton onClick={() => setOpen(o => !o)}>
         <span className="mt-0.5">{statusIcon}</span>
         <span className="min-w-0 flex-1 text-sm font-medium text-typography-900">
           {index + 1}. {question?.prompt ?? ""}
@@ -91,7 +88,7 @@ const QuestionRow: FC<{
         <ArrowDownFilled
           className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
         />
-      </button>
+      </RowButton>
       {open && (
         <div className="border-t border-border-light px-3 py-3 text-sm">
           {/* A learner reviewing a wrong answer needs what they were looking
@@ -146,7 +143,7 @@ const QuestionRow: FC<{
             </p>
           )}
           {result.llmFeedback && (
-            <p className="mt-2 rounded-[8px] bg-neutral-50 p-2 text-typography-700">
+            <p className="mt-2 rounded-ds-sm bg-neutral-50 p-2 text-typography-700">
               <span className="font-medium text-typography-800">
                 {t("tracks2.quiz.results.feedback")}:{" "}
               </span>
@@ -205,7 +202,7 @@ export const QuizResults: FC<QuizResultsProps> = ({
               total={100}
               size={96}
               strokeWidth={8}
-              progressColor={result.passed ? "#4e6b54" : "#EF5350"}
+              progressColor={result.passed ? "var(--ds-success)" : "var(--ds-danger)"}
               textColor="text-typography-900"
             />
             <div
@@ -243,31 +240,17 @@ export const QuizResults: FC<QuizResultsProps> = ({
 
         <div className="mt-6 flex w-full flex-col items-center gap-3">
           {hasPending && (
-            <button
-              onClick={onRegrade}
-              disabled={isRegrading}
-              className="rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11 disabled:opacity-50"
-            >
+            <Button onClick={onRegrade} disabled={isRegrading}>
               {isRegrading
                 ? t("tracks2.quiz.results.grading")
                 : t("tracks2.quiz.results.finishGrading")}
-            </button>
+            </Button>
           )}
           {!hasPending && result.passed && (
-            <button
-              onClick={onNext}
-              className="rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-            >
-              {t("tracks2.quiz.results.next")}
-            </button>
+            <Button onClick={onNext}>{t("tracks2.quiz.results.next")}</Button>
           )}
           {!hasPending && !result.passed && canRetry && (
-            <button
-              onClick={onRetry}
-              className="rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-            >
-              {t("tracks2.quiz.results.retry")}
-            </button>
+            <Button onClick={onRetry}>{t("tracks2.quiz.results.retry")}</Button>
           )}
         </div>
       </div>

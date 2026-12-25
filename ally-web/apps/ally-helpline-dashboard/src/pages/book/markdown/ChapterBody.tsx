@@ -5,6 +5,8 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import { Link } from "react-router-dom";
 import remarkGfm from "remark-gfm";
 
+import { RowButton } from "@ally-ui-mono/design-system";
+
 import { Diagram } from "./Diagram";
 import { GlossaryTerm } from "./GlossaryTerm";
 import { slugify } from "./parseBody";
@@ -137,20 +139,14 @@ const Deeper = ({
       aria-labelledby={`${id}-h`}
     >
       <h2 className="book-deeper__heading" id={`${id}-h`}>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={`${id}-b`}
-          className="book-deeper__toggle"
-          onClick={() => setOpen(!open)}
-        >
+        <RowButton aria-expanded={open} aria-controls={`${id}-b`} onClick={() => setOpen(!open)}>
           <ChevronRight className="book-deeper__chevron" aria-hidden="true" size={18} />
           <span className="book-deeper__eyebrow">{C.goingDeeper}</span>
           {label && <span className="book-deeper__label">{label}</span>}
           <span className="book-deeper__meta">
             {C.goingDeeperOptional} · {C.minutes(minutes)}
           </span>
-        </button>
+        </RowButton>
       </h2>
       <div id={`${id}-b`} className="book-deeper__body" hidden={!open}>
         {children}

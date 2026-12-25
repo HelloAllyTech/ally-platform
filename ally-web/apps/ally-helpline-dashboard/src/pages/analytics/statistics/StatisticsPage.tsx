@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button, Tabs } from "@ally-ui-mono/design-system";
 import { SkeletonText, logger } from "@ally-ui-mono/ui-shared";
 import {
   useGetCustomerStatisticsQuery,
@@ -265,28 +266,17 @@ export const StatisticsPage: FunctionComponent<StatisticsPageProps> = ({ library
         <div className="flex flex-col gap-2 py-2" data-testid="statistics-dashboard">
           {/* Tabs on the left; finding a chart and how things are counted on the right. */}
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border-light">
-            <div
-              className="-mb-px flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              role="tablist"
-              aria-label={t("statisticsLibrary.title")}
-            >
-              {tabs.map(id => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => selectTab(id)}
-                  className={`min-h-11 flex-none border-b-[3px] px-4 text-sm max-md:px-2.5 ${
-                    tab === id
-                      ? "border-primary-500 font-semibold text-primary-600"
-                      : "border-transparent text-typography-600 hover:text-typography-900"
-                  }`}
-                  data-testid={`statistics-tab-${id}`}
-                >
-                  {t(`statisticsLibrary.tabs.${id}`)}
-                </button>
-              ))}
+            <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <Tabs
+                label={t("statisticsLibrary.title")}
+                value={tab}
+                onValueChange={id => selectTab(id as TabId)}
+                items={tabs.map(id => ({
+                  value: id,
+                  label: t(`statisticsLibrary.tabs.${id}`),
+                  content: null,
+                }))}
+              />
             </div>
             <div className="flex items-center gap-3 pb-1.5 max-md:w-full">
               <ChartFinder
@@ -294,15 +284,15 @@ export const StatisticsPage: FunctionComponent<StatisticsPageProps> = ({ library
                 views={views}
                 onPick={chartId => openChart({ chartId })}
               />
-              <button
-                type="button"
+              <Button
+                variant="link"
+                size="sm"
                 onClick={() => setGlossary(g => ({ open: !g.open }))}
                 aria-expanded={glossary.open}
-                className="min-h-9 flex-none whitespace-nowrap text-sm text-primary-500 hover:underline"
                 data-testid="statistics-glossary-open"
               >
                 {t("statisticsLibrary.glossary.open")}
-              </button>
+              </Button>
             </div>
           </div>
           {glossary.open && (

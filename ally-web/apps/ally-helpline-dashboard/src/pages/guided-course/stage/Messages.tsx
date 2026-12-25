@@ -2,6 +2,8 @@ import { FC, ReactNode, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
+
 import { formatMoment } from "../cards/AskLayer";
 import { AllyPresence } from "../presence/AllyPresence";
 
@@ -103,22 +105,18 @@ export const MessageFeedback: FC<MessageFeedbackProps> = ({
   const [comment, setComment] = useState("");
   const [askingWhy, setAskingWhy] = useState(false);
   const thumb = (value: 1 | -1, label: string) => (
-    <button
-      type="button"
+    <Button
+      variant={rating === value ? "secondary" : "ghost"}
+      size="sm"
+      iconOnly
       aria-label={label}
       aria-pressed={rating === value}
       onClick={() => {
         onRate(value);
         setAskingWhy(value === -1);
       }}
-      className={`flex h-9 w-9 items-center justify-center rounded-[10px] max-md:h-11 max-md:w-11 ${
-        rating === value
-          ? "bg-[var(--g-learner-bubble)] text-[var(--g-ink)]"
-          : "text-[var(--g-ink-faint)] hover:text-[var(--g-ink-soft)]"
-      }`}
-    >
-      <Thumb down={value === -1} />
-    </button>
+      icon={<Thumb down={value === -1} />}
+    />
   );
   return (
     <div
@@ -150,28 +148,21 @@ export const MessageFeedback: FC<MessageFeedbackProps> = ({
           <label className="sr-only" htmlFor="guide-feedback-why">
             {t("guide.message.whyLabel")}
           </label>
-          <input
-            id="guide-feedback-why"
-            value={comment}
-            maxLength={1000}
-            onChange={event => setComment(event.target.value)}
-            placeholder={t("guide.message.whyPlaceholder")}
-            className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-3 font-secondary text-base text-[var(--g-ink)] outline-none placeholder:text-[var(--g-ink-faint)] focus:border-[var(--g-ink-faint)]"
-          />
-          <button
-            type="submit"
-            disabled={!comment.trim()}
-            className="min-h-11 rounded-[10px] border border-[var(--g-line)] px-3 font-primary text-sm text-[var(--g-ink)] disabled:opacity-50"
-          >
+          <div className="min-w-0 flex-1">
+            <Input
+              id="guide-feedback-why"
+              value={comment}
+              maxLength={1000}
+              onChange={event => setComment(event.target.value)}
+              placeholder={t("guide.message.whyPlaceholder")}
+            />
+          </div>
+          <Button type="submit" variant="secondary" size="sm" disabled={!comment.trim()}>
             {t("guide.message.whySend")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setAskingWhy(false)}
-            className="min-h-11 px-2 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2"
-          >
+          </Button>
+          <Button variant="link" size="sm" onClick={() => setAskingWhy(false)}>
             {t("guide.common.dismiss")}
-          </button>
+          </Button>
         </form>
       )}
     </div>
@@ -206,7 +197,7 @@ export const LearnerBubble: FC<{
         </p>
       ) : null}
       <div
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-[var(--g-learner-edge)] bg-[var(--g-learner-bubble)] px-4 py-2.5 font-secondary text-[17px] leading-[26px] text-[var(--g-ink)] ${
+        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-[var(--g-learner-edge)] bg-[var(--g-learner-bubble)] px-4 py-2.5 ds-type-body text-[var(--g-ink)] ${
           entry.status === "sending" ? "opacity-80" : ""
         }`}
       >
@@ -217,13 +208,9 @@ export const LearnerBubble: FC<{
         <p className="g-caption flex items-center gap-2">
           {t("guide.message.notSent")}
           {onRetry && (
-            <button
-              type="button"
-              onClick={() => onRetry(entry)}
-              className="min-h-6 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 max-md:min-h-11"
-            >
+            <Button variant="link" size="sm" onClick={() => onRetry(entry)}>
               {t("guide.common.retry")}
-            </button>
+            </Button>
           )}
         </p>
       )}

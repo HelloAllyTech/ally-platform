@@ -207,7 +207,7 @@ export const ChartCard = ({
       </div>
     ) : empty ? (
       <div
-        className="flex items-center justify-center rounded border border-dashed border-[#e3dbce] text-sm text-typography-500"
+        className="flex items-center justify-center rounded border border-dashed border-ds-line text-sm text-typography-500"
         style={{ height }}
       >
         {emptyText}

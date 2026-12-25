@@ -789,9 +789,7 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
           // applies. (The @assets/icons MicIcon hardcodes fill="white" and would
           // be invisible on the white drawer header.)
           icon: (
-            <Mic
-              className={`h-5 w-5 ${recorder.isRecording ? "text-[#da1e28]" : "text-[#29261f]"}`}
-            />
+            <Mic className={`h-5 w-5 ${recorder.isRecording ? "text-ds-danger" : "text-ds-ink"}`} />
           ),
           onClick: handleMicClick,
           show: canUseVoice,

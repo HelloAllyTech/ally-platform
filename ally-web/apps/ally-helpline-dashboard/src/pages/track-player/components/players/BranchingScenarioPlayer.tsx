@@ -3,6 +3,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { useRecordBranchingResultMutation, useStartTrackItemMutation } from "@api";
 import {
   BranchingChoice,
@@ -37,16 +38,6 @@ const OUTCOME_STYLES: Record<BranchingOutcomeTone, string> = {
   MIXED: "bg-yellow-100 text-yellow-800",
   NEGATIVE: "bg-red-100 text-red-800",
 };
-
-const PRIMARY_BUTTON =
-  "rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11";
-
-const SECONDARY_BUTTON =
-  "rounded-full border border-border-light px-6 py-2 text-sm font-medium text-typography-700 hover:bg-background-50 max-md:min-h-11";
-
-/** The lone button of a one-choice scene. */
-const CONTINUE_BUTTON =
-  "inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-2.5 text-base font-medium text-white transition-colors hover:bg-primary-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:opacity-50 max-md:min-h-11";
 
 /** When the next round opens and what the learner reached this round. */
 interface PausedRound {
@@ -318,22 +309,13 @@ export const BranchingScenarioPlayer: FC<BranchingScenarioPlayerProps> = ({
 
         <div className="flex flex-shrink-0 flex-wrap items-center justify-center gap-3 border-t border-border-light bg-white px-4 py-3">
           {ready && (
-            <button
-              type="button"
-              onClick={() => void handleStartNewRound()}
-              disabled={isStarting}
-              className={`${PRIMARY_BUTTON} disabled:opacity-50`}
-            >
+            <Button onClick={() => void handleStartNewRound()} disabled={isStarting}>
               {t("tracks2.branching.startNewRound")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={onBackToCourse}
-            className={ready ? SECONDARY_BUTTON : PRIMARY_BUTTON}
-          >
+          <Button variant={ready ? "secondary" : "primary"} onClick={onBackToCourse}>
             {t("tracks2.branching.backToCourse")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -450,54 +432,38 @@ export const BranchingScenarioPlayer: FC<BranchingScenarioPlayerProps> = ({
         </span>
       )}
       {recordFailed && (
-        <button type="button" onClick={() => void submitPath(path)} className={PRIMARY_BUTTON}>
-          {t("tracks2.player.retry")}
-        </button>
+        <Button onClick={() => void submitPath(path)}>{t("tracks2.player.retry")}</Button>
       )}
       {(canContinue || (replayFree && !!result)) && (
-        <button type="button" onClick={onRequestNext} className={PRIMARY_BUTTON}>
-          {t("tracks2.branching.continueCourse")}
-        </button>
+        <Button onClick={onRequestNext}>{t("tracks2.branching.continueCourse")}</Button>
       )}
       {(canRetry || ((canContinue || replayFree) && !!result)) && (
-        <button
-          type="button"
-          onClick={resetRun}
-          className={canRetry ? PRIMARY_BUTTON : SECONDARY_BUTTON}
-        >
+        <Button variant={canRetry ? "primary" : "secondary"} onClick={resetRun}>
           {canRetry ? t("tracks2.branching.tryAgain") : t("tracks2.branching.playAgain")}
-        </button>
+        </Button>
       )}
     </>
   );
 
   /** A scene with one choice is a single "go on" button; pressing it records that choice. */
-  const singleChoiceButton = (extraClass: string) =>
+  const singleChoiceButton = (wrapperClass: string) =>
     singleChoice && (
-      <button
-        type="button"
-        onClick={() => handleChoose(singleChoice)}
-        disabled={isRecording}
-        className={`${CONTINUE_BUTTON} ${extraClass}`}
-      >
-        {singleChoice.text}
-        {/* The @assets arrow has a fixed dark fill; the glyph takes the white text colour. */}
-        <span aria-hidden="true">→</span>
-      </button>
+      <div className={wrapperClass}>
+        <Button size="lg" onClick={() => handleChoose(singleChoice)} disabled={isRecording}>
+          {singleChoice.text}
+          {/* The @assets arrow has a fixed dark fill; the glyph takes the button text colour. */}
+          <span aria-hidden="true">→</span>
+        </Button>
+      </div>
     );
 
-  const choiceList = (buttonClass: string) => (
+  const choiceList = () => (
     <ul className="flex flex-col gap-2" aria-label={t("tracks2.branching.choicesLabel")}>
       {choices.map(choice => (
-        <li key={choice.id}>
-          <button
-            type="button"
-            onClick={() => handleChoose(choice)}
-            disabled={isRecording}
-            className={buttonClass}
-          >
-            {choice.text}
-          </button>
+        <li key={choice.id} className="rounded-ds-control border border-ds-line bg-ds-surface">
+          <RowButton onClick={() => handleChoose(choice)} disabled={isRecording}>
+            <span className="ds-type-body flex-1">{choice.text}</span>
+          </RowButton>
         </li>
       ))}
     </ul>
@@ -530,7 +496,7 @@ export const BranchingScenarioPlayer: FC<BranchingScenarioPlayerProps> = ({
 
         <section
           aria-labelledby="branching-scene-heading"
-          className="relative z-10 -mt-6 flex min-h-0 shrink flex-col gap-4 touch-pan-y overflow-y-auto rounded-t-3xl bg-white px-5 pb-6 pt-6 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:mt-0 md:w-[39%] md:flex-none md:rounded-none md:px-11 md:pb-9 md:pt-11 md:shadow-none"
+          className="relative z-10 -mt-6 flex min-h-0 shrink flex-col gap-4 touch-pan-y overflow-y-auto rounded-t-3xl bg-white px-5 pb-6 pt-6 shadow-ds-float md:mt-0 md:w-[39%] md:flex-none md:rounded-none md:px-11 md:pb-9 md:pt-11 md:shadow-none"
         >
           {startNotes}
 
@@ -554,11 +520,7 @@ export const BranchingScenarioPlayer: FC<BranchingScenarioPlayerProps> = ({
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-6">{endingActions}</div>
           ) : (
             <div className="mt-auto pt-6">
-              {singleChoice
-                ? singleChoiceButton("w-full justify-center")
-                : choiceList(
-                    "w-full rounded-2xl border border-border-light bg-white px-4 py-3 text-left text-base text-typography-900 transition-colors hover:border-primary-500 hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 disabled:opacity-50 max-md:min-h-11",
-                  )}
+              {singleChoice ? singleChoiceButton("w-full [&>button]:w-full") : choiceList()}
             </div>
           )}
         </section>
@@ -598,12 +560,7 @@ export const BranchingScenarioPlayer: FC<BranchingScenarioPlayerProps> = ({
 
             {endingDetails}
 
-            {!ending &&
-              (singleChoice
-                ? singleChoiceButton("self-start")
-                : choiceList(
-                    "w-full rounded-xl border border-border-light bg-white px-4 py-3 text-left text-base text-typography-900 transition-colors hover:border-primary-500 hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 disabled:opacity-50 max-md:min-h-11",
-                  ))}
+            {!ending && (singleChoice ? singleChoiceButton("self-start") : choiceList())}
           </section>
         </div>
       </div>

@@ -73,18 +73,28 @@ beforeEach(() => {
   refetch.mockReset();
 });
 
-const chooseOrg = (id: string) =>
-  fireEvent.change(screen.getByTestId("customers-depth-org"), { target: { value: id } });
+/** The library's Combobox: open it, then pick a name from its list. */
+const choose = (testId: string, label: string) => {
+  fireEvent.focus(within(screen.getByTestId(testId)).getByRole("combobox"));
+  fireEvent.mouseDown(within(screen.getByTestId(testId)).getByRole("option", { name: label }));
+};
+const orgNames: Record<string, string> = { t1: "Acme Health", t2: "Zeta Trust", t3: "Tiny" };
+const chooseOrg = (id: string) => choose("customers-depth-org", orgNames[id]);
+const chooseCourse = (label: string) => choose("customers-depth-course", label);
+const courseBox = () => within(screen.getByTestId("customers-depth-course")).getByRole("combobox");
+const ALL = "statisticsLibrary.customers.depth.allCourses";
 
 describe("one organisation in depth", () => {
   it("lists the organisations by name and reads nothing until one is chosen", () => {
     render(<OrgInDepth orgs={orgs} />);
+    const orgBox = within(screen.getByTestId("customers-depth-org")).getByRole("combobox");
+    fireEvent.focus(orgBox);
     const options = within(screen.getByTestId("customers-depth-org"))
       .getAllByRole("option")
       .map(o => o.textContent);
     expect(options.slice(1)).toEqual(["Acme Health", "Tiny", "Zeta Trust"]);
     expect(screen.getByTestId("customers-depth-prompt")).toBeTruthy();
-    expect((screen.getByTestId("customers-depth-course") as HTMLSelectElement).disabled).toBe(true);
+    expect((courseBox() as HTMLInputElement).disabled).toBe(true);
     expect(coursesArgs).toHaveBeenLastCalledWith("", { skip: true });
   });
 
@@ -105,20 +115,21 @@ describe("one organisation in depth", () => {
   it("puts the courses of that organisation in the course dropdown, under it", () => {
     render(<OrgInDepth orgs={orgs} />);
     chooseOrg("t1");
-    const course = screen.getByTestId("customers-depth-course") as HTMLSelectElement;
+    const course = courseBox() as HTMLInputElement;
     expect(course.disabled).toBe(false);
-    expect(Array.from(course.options).map(o => o.textContent)).toEqual([
-      "statisticsLibrary.customers.depth.allCourses",
-      "Listening",
-      "Safety",
-    ]);
+    fireEvent.focus(course);
+    expect(
+      within(screen.getByTestId("customers-depth-course"))
+        .getAllByRole("option")
+        .map(o => o.textContent),
+    ).toEqual([ALL, "Listening", "Safety"]);
   });
 
   it("shows one course module by module, from the dropdown or a click in the table", () => {
     render(<OrgInDepth orgs={orgs} />);
     chooseOrg("t1");
     fireEvent.click(screen.getByTestId("customers-depth-open-c1"));
-    expect((screen.getByTestId("customers-depth-course") as HTMLSelectElement).value).toBe("c1");
+    expect((courseBox() as HTMLInputElement).value).toBe("Listening");
     expect(courseArgs).toHaveBeenLastCalledWith(
       { tenantId: "t1", courseId: "c1" },
       { skip: false },
@@ -129,7 +140,7 @@ describe("one organisation in depth", () => {
     expect(modules.textContent).toContain("statisticsLibrary.modules.minutes");
     expect(modules.textContent).toMatch(/value\\?":30/);
     expect(modules.textContent).not.toContain("hours");
-    fireEvent.change(screen.getByTestId("customers-depth-course"), { target: { value: "" } });
+    chooseCourse(ALL);
     expect(screen.getByTestId("customers-depth-table")).toBeTruthy();
   });
 
@@ -147,7 +158,7 @@ describe("one organisation in depth", () => {
     };
     render(<OrgInDepth orgs={orgs} />);
     chooseOrg("t1");
-    fireEvent.change(screen.getByTestId("customers-depth-course"), { target: { value: "c1" } });
+    chooseCourse("Listening");
     const text = screen.getByTestId("customers-depth-modules").textContent;
     expect(text).toContain("statisticsLibrary.modules.hours");
     expect(text).toMatch(/value\\?":98\.3/);
@@ -156,9 +167,9 @@ describe("one organisation in depth", () => {
   it("clears the course when the organisation changes", () => {
     render(<OrgInDepth orgs={orgs} />);
     chooseOrg("t1");
-    fireEvent.change(screen.getByTestId("customers-depth-course"), { target: { value: "c1" } });
+    chooseCourse("Listening");
     chooseOrg("t2");
-    expect((screen.getByTestId("customers-depth-course") as HTMLSelectElement).value).toBe("");
+    expect((courseBox() as HTMLInputElement).value).toBe(ALL);
   });
 
   it("keeps the average score back for an organisation under the learner floor", () => {

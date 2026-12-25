@@ -2,11 +2,9 @@ import { FunctionComponent, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Combobox, Field } from "@ally-ui-mono/design-system";
 import { useGetCustomerOrgCourseQuery, useGetCustomerOrgCoursesQuery } from "@api";
 import type { CustomerCourseDetail, CustomerCourseRow, CustomerOrgRow } from "@types";
-
-const selectClass =
-  "min-h-11 min-w-[260px] max-w-full rounded border border-border-light bg-white px-3 text-sm text-typography-900";
 
 const dash = "—";
 
@@ -40,11 +38,21 @@ export const OrgInDepth: FunctionComponent<OrgInDepthProps> = ({ orgs }) => {
   const org = orgs.find(o => o.tenantId === tenantId);
   const sorted = [...orgs].sort((a, b) => a.name.localeCompare(b.name));
 
+  const orgOptions = [
+    { value: "", label: t("statisticsLibrary.customers.depth.orgChoose") },
+    ...sorted.map(o => ({ value: o.tenantId, label: o.name })),
+  ];
+
   const courses = useGetCustomerOrgCoursesQuery(tenantId, { skip: !tenantId });
   const course = useGetCustomerOrgCourseQuery(
     { tenantId, courseId },
     { skip: !tenantId || !courseId },
   );
+
+  const courseOptions = [
+    { value: "", label: t("statisticsLibrary.customers.depth.allCourses") },
+    ...(courses.data?.courses ?? []).map(c => ({ value: c.id, label: c.title })),
+  ];
 
   const chooseOrg = (id: string) => {
     setTenantId(id);
@@ -63,39 +71,27 @@ export const OrgInDepth: FunctionComponent<OrgInDepthProps> = ({ orgs }) => {
       </h2>
 
       <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-xs text-typography-600">
-          {t("statisticsLibrary.customers.depth.orgLabel")}
-          <select
-            className={selectClass}
-            value={tenantId}
-            onChange={e => chooseOrg(e.target.value)}
-            data-testid="customers-depth-org"
-          >
-            <option value="">{t("statisticsLibrary.customers.depth.orgChoose")}</option>
-            {sorted.map(o => (
-              <option key={o.tenantId} value={o.tenantId}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-typography-600">
-          {t("statisticsLibrary.customers.depth.courseLabel")}
-          <select
-            className={selectClass}
-            value={courseId}
-            disabled={!tenantId || !courses.data}
-            onChange={e => setCourseId(e.target.value)}
-            data-testid="customers-depth-course"
-          >
-            <option value="">{t("statisticsLibrary.customers.depth.allCourses")}</option>
-            {courses.data?.courses.map(c => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="w-full max-w-sm" data-testid="customers-depth-org">
+          <Field label={t("statisticsLibrary.customers.depth.orgLabel")}>
+            <Combobox
+              options={orgOptions}
+              value={tenantId}
+              onValueChange={chooseOrg}
+              placeholder={t("statisticsLibrary.customers.depth.orgChoose")}
+            />
+          </Field>
+        </div>
+        <div className="w-full max-w-sm" data-testid="customers-depth-course">
+          <Field label={t("statisticsLibrary.customers.depth.courseLabel")}>
+            <Combobox
+              options={courseOptions}
+              value={courseId}
+              onValueChange={setCourseId}
+              disabled={!tenantId || !courses.data}
+              placeholder={t("statisticsLibrary.customers.depth.allCourses")}
+            />
+          </Field>
+        </div>
       </div>
 
       {!tenantId ? (
@@ -107,14 +103,13 @@ export const OrgInDepth: FunctionComponent<OrgInDepthProps> = ({ orgs }) => {
           <p className="text-sm text-typography-700">
             {t("statisticsLibrary.customers.depth.error")}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => courses.refetch()}
-            className="min-h-11 rounded border border-primary-500 bg-white px-4 text-sm text-primary-500"
             data-testid="customers-depth-retry"
           >
             {t("statisticsLibrary.card.retry")}
-          </button>
+          </Button>
         </div>
       ) : !courses.data ? (
         <p className="text-sm text-typography-600" role="status">
@@ -202,14 +197,14 @@ const CourseTable: FunctionComponent<{
                 data-testid={`customers-depth-row-${r.id}`}
               >
                 <td className="py-2 pr-3">
-                  <button
-                    type="button"
+                  <Button
+                    variant="link"
+                    size="sm"
                     onClick={() => onOpen(r.id)}
-                    className="text-left text-primary-500 underline"
                     data-testid={`customers-depth-open-${r.id}`}
                   >
                     {r.title}
-                  </button>
+                  </Button>
                 </td>
                 <td className="py-2 text-right">{num(r.started)}</td>
                 <td className="py-2 text-right">{num(r.completed)}</td>
@@ -242,14 +237,9 @@ const CourseModules: FunctionComponent<{
         <p className="text-sm text-typography-700">
           {t("statisticsLibrary.customers.depth.error")}
         </p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="min-h-11 rounded border border-primary-500 bg-white px-4 text-sm text-primary-500"
-          data-testid="customers-depth-retry-course"
-        >
+        <Button variant="secondary" onClick={onRetry} data-testid="customers-depth-retry-course">
           {t("statisticsLibrary.card.retry")}
-        </button>
+        </Button>
       </div>
     );
   }

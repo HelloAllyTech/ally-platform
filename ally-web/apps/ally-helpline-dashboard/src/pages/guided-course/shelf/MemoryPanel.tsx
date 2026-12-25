@@ -128,7 +128,7 @@ export const MemoryPanel: FC<{ onForgotten?: (scope: "one" | "all") => void }> =
               return (
                 <li
                   key={memory.id}
-                  className="rounded-[10px] border border-[var(--g-line)] px-3 py-2"
+                  className="rounded-ds-control border border-[var(--g-line)] px-3 py-2"
                   data-testid="memory-item"
                 >
                   <p className="g-label text-[var(--g-ink-faint)]">{kind}</p>

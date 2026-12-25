@@ -11,7 +11,7 @@
 }
 
 // Carbon Charts' precompiled `styles.css` hardcodes
-// `--cds-charts-font-family: 'IBM Plex Sans'` on `.cds--chart-holder`.
+// the charts font variable to IBM Plex Sans on `.cds--chart-holder`.
 // Redefining the var here — same selector, later in source order — keeps
 // chart text on the app's serif face (same fix as the admin dashboard).
 .cds--chart-holder {

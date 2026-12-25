@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { ArrowRight } from "@assets";
 import { ArticleResource } from "@types";
 
@@ -26,17 +27,14 @@ export const ArticleResourceList: FC<ArticleResourceListProps> = ({
       </h2>
       <div className="flex flex-col gap-2">
         {resources.map(resource => (
-          <button
-            key={resource.id}
-            type="button"
-            onClick={() => onOpen(resource)}
-            className="flex items-center justify-between gap-2 rounded-lg border border-border-light px-3 py-2 text-left text-sm font-medium text-primary-500 transition-colors hover:bg-background-secondary"
-          >
-            <span className="truncate">{resource.title}</span>
+          <RowButton key={resource.id} onClick={() => onOpen(resource)}>
+            <span className="ds-type-label min-w-0 flex-1 truncate text-ds-accent">
+              {resource.title}
+            </span>
             <span className="flex-shrink-0">
               <ArrowRight />
             </span>
-          </button>
+          </RowButton>
         ))}
       </div>
     </div>

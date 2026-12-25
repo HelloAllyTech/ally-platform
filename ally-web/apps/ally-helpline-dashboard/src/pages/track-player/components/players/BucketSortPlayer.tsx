@@ -3,6 +3,7 @@ import { DragEvent, FC, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import {
   usePlaceBucketSortItemMutation,
   useRestartBucketSortMutation,
@@ -21,11 +22,6 @@ interface BucketSortPlayerProps {
   onCompleted: (result: TrackItemCompletionResult) => void;
   onRequestNext: () => void;
 }
-
-const PRIMARY_BUTTON =
-  "rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11";
-const SECONDARY_BUTTON =
-  "rounded-full border border-border-light px-6 py-2 text-sm font-medium text-typography-800 transition-colors hover:bg-gray-50 max-md:min-h-11";
 
 /**
  * Bucket sort: one item at a time, dropped into a bucket by dragging it there
@@ -183,8 +179,7 @@ export const BucketSortPlayer: FC<BucketSortPlayerProps> = ({
                       : "border-border-light bg-white"
               }`}
             >
-              <button
-                type="button"
+              <RowButton
                 disabled={!canPlace}
                 onClick={() => current && void place(current.id, bucket.id)}
                 aria-label={
@@ -195,15 +190,16 @@ export const BucketSortPlayer: FC<BucketSortPlayerProps> = ({
                       })
                     : bucket.label
                 }
-                className="text-left disabled:cursor-default max-md:min-h-11"
               >
-                <span className="block text-sm font-semibold text-typography-900">
-                  {bucket.label}
+                <span className="flex flex-col">
+                  <span className="block text-sm font-semibold text-typography-900">
+                    {bucket.label}
+                  </span>
+                  {bucket.description && (
+                    <span className="block text-xs text-typography-600">{bucket.description}</span>
+                  )}
                 </span>
-                {bucket.description && (
-                  <span className="block text-xs text-typography-600">{bucket.description}</span>
-                )}
-              </button>
+              </RowButton>
               <ul className="flex flex-col gap-1">
                 {isReviewTarget && current && (
                   <li className="rounded-md bg-white px-2 py-1 text-xs font-medium text-typography-900">
@@ -251,22 +247,22 @@ export const BucketSortPlayer: FC<BucketSortPlayerProps> = ({
           {reviewingFeedback.explanation && (
             <p className="mt-1 text-sm">{reviewingFeedback.explanation}</p>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              setReviewingId(null);
-              if (pendingCompletion.current) {
-                onCompleted(pendingCompletion.current);
-                pendingCompletion.current = null;
-              }
-            }}
-            className={`${PRIMARY_BUTTON} mt-3`}
-            autoFocus
-          >
-            {placedCount === items.length
-              ? t("tracks2.bucketSort.seeResults")
-              : t("tracks2.bucketSort.next")}
-          </button>
+          <div className="mt-3">
+            <Button
+              onClick={() => {
+                setReviewingId(null);
+                if (pendingCompletion.current) {
+                  onCompleted(pendingCompletion.current);
+                  pendingCompletion.current = null;
+                }
+              }}
+              autoFocus
+            >
+              {placedCount === items.length
+                ? t("tracks2.bucketSort.seeResults")
+                : t("tracks2.bucketSort.next")}
+            </Button>
+          </div>
         </div>
       )}
 
@@ -313,17 +309,10 @@ export const BucketSortPlayer: FC<BucketSortPlayerProps> = ({
             </div>
           )}
           <div className="flex flex-wrap gap-3 pt-1">
-            <button type="button" onClick={onRequestNext} className={PRIMARY_BUTTON}>
-              {t("tracks2.bucketSort.continue")}
-            </button>
-            <button
-              type="button"
-              onClick={handleRestart}
-              disabled={isRestarting}
-              className={SECONDARY_BUTTON}
-            >
+            <Button onClick={onRequestNext}>{t("tracks2.bucketSort.continue")}</Button>
+            <Button variant="secondary" onClick={handleRestart} disabled={isRestarting}>
               {t("tracks2.bucketSort.practiceAgain")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

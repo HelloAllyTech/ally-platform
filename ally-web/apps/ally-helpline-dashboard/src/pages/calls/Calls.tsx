@@ -4,11 +4,13 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Archive, MoreVertIcon, Refresh, StartSession, UploadIcon } from "@assets";
 import { AppTooltip, Button, ButtonVariant, CustomMenu, PermissionGuard } from "@components";
 import { CallType, Permissions, ROUTES, TooltipLocation } from "@constants";
 import { useScribeNoteCreationEnabled, useUser } from "@hooks";
 import { Tabs } from "@src/design-system-v2/adapters/Tabs";
+import { DesignSystemV2Scope } from "@src/design-system-v2/DesignSystemV2Scope";
 import { SessionType } from "@types";
 import { hasPermissions } from "@utils";
 
@@ -108,153 +110,155 @@ export const Calls: FC<CallsProps> = ({ sessionType }) => {
   };
 
   return (
-    <div className="px-4 md:px-6 pb-6 h-full flex flex-col" data-testid="calls-page">
-      <motion.div
-        data-testid="calls-header"
-        layout="position"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
-        className="relative mt-[10px] font-secondary"
-      >
-        <div
-          className="sm:p-4 p-0 rounded-lg flex flex-wrap gap-4 sm:justify-between justify-start bg-transparent items-center"
-          data-testid="calls-header-content"
+    <DesignSystemV2Scope>
+      <div className="px-4 md:px-6 pb-6 h-full flex flex-col" data-testid="calls-page">
+        <motion.div
+          data-testid="calls-header"
+          layout="position"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          className="relative mt-[10px] font-secondary"
         >
           <div
-            className="z-10 text-typography-900 text-2xl font-[500] flex items-center gap-2"
-            data-testid="calls-title"
+            className="sm:p-4 p-0 rounded-lg flex flex-wrap gap-4 sm:justify-between justify-start bg-transparent items-center"
+            data-testid="calls-header-content"
           >
-            {t(isScribe ? "calls.scribeTitle" : "calls.roleplayTitle")}
-            <button
-              type="button"
-              aria-label={t("common.refresh")}
-              onClick={handleRefresh}
-              className="inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-0 md:min-w-0"
-            >
-              <Refresh
-                data-testid="calls-refresh-button"
-                className="w-6 h-6 cursor-pointer border-l-[0.5px] border-border pl-2"
-              />
-            </button>
-          </div>
-          {isScribe && (
             <div
-              className="flex flex-wrap gap-2 items-center font-tertiary"
-              data-testid="calls-action-buttons"
+              className="z-10 text-typography-900 text-2xl font-[500] flex items-center gap-2"
+              data-testid="calls-title"
             >
-              <PermissionGuard requiredPermissions={[Permissions.VIEW_AUDIO_UPLOAD]}>
-                {availableChatTypes?.includes(CallType.AUDIO_UPLOAD) && (
-                  <AppTooltip location={TooltipLocation.UPLOAD_AUDIO_BUTTON}>
-                    <Button
-                      data-testid="calls-upload-audio-button"
-                      variant={
-                        hasPermissions(permissions, Permissions.START_MICROPHONE_CHAT) &&
-                        availableChatTypes?.includes(CallType.MICROPHONE_CHAT)
-                          ? ButtonVariant.SECONDARY
-                          : ButtonVariant.PRIMARY
-                      }
-                      onClick={() => setIsAudioUploadDialogOpen(true)}
-                    >
-                      <UploadIcon
-                        data-testid="calls-upload-icon"
-                        className={
+              {t(isScribe ? "calls.scribeTitle" : "calls.roleplayTitle")}
+              <DsButton
+                variant="ghost"
+                iconOnly
+                aria-label={t("common.refresh")}
+                onClick={handleRefresh}
+                icon={
+                  <Refresh
+                    data-testid="calls-refresh-button"
+                    className="w-6 h-6 cursor-pointer border-l-[0.5px] border-border pl-2"
+                  />
+                }
+              />
+            </div>
+            {isScribe && (
+              <div
+                className="flex flex-wrap gap-2 items-center font-tertiary"
+                data-testid="calls-action-buttons"
+              >
+                <PermissionGuard requiredPermissions={[Permissions.VIEW_AUDIO_UPLOAD]}>
+                  {availableChatTypes?.includes(CallType.AUDIO_UPLOAD) && (
+                    <AppTooltip location={TooltipLocation.UPLOAD_AUDIO_BUTTON}>
+                      <Button
+                        data-testid="calls-upload-audio-button"
+                        variant={
                           hasPermissions(permissions, Permissions.START_MICROPHONE_CHAT) &&
                           availableChatTypes?.includes(CallType.MICROPHONE_CHAT)
-                            ? "text-neutral-500 path-fill-current"
-                            : "text-white path-fill-current"
+                            ? ButtonVariant.SECONDARY
+                            : ButtonVariant.PRIMARY
                         }
-                      />
-                      {t("calls.actions.uploadAudio")}
-                    </Button>
-                  </AppTooltip>
+                        onClick={() => setIsAudioUploadDialogOpen(true)}
+                      >
+                        <UploadIcon
+                          data-testid="calls-upload-icon"
+                          className={
+                            hasPermissions(permissions, Permissions.START_MICROPHONE_CHAT) &&
+                            availableChatTypes?.includes(CallType.MICROPHONE_CHAT)
+                              ? "text-neutral-500 path-fill-current"
+                              : "text-white path-fill-current"
+                          }
+                        />
+                        {t("calls.actions.uploadAudio")}
+                      </Button>
+                    </AppTooltip>
+                  )}
+                </PermissionGuard>
+                {canCreateNote && (
+                  <Button
+                    data-testid="calls-create-note-button"
+                    variant={ButtonVariant.SECONDARY}
+                    onClick={handleCreateNote}
+                  >
+                    {t("calls.dialog.startSession.startDictationMode")}
+                  </Button>
                 )}
-              </PermissionGuard>
-              {canCreateNote && (
-                <Button
-                  data-testid="calls-create-note-button"
-                  variant={ButtonVariant.SECONDARY}
-                  onClick={handleCreateNote}
-                >
-                  {t("calls.dialog.startSession.startDictationMode")}
-                </Button>
-              )}
-              <PermissionGuard requiredPermissions={[Permissions.START_MICROPHONE_CHAT]}>
-                {availableChatTypes?.includes(CallType.MICROPHONE_CHAT) && (
-                  <AppTooltip location={TooltipLocation.START_SESSION_BUTTON}>
-                    <Button data-testid="calls-start-session-button" onClick={handleStartSession}>
-                      <StartSession data-testid="calls-start-session-icon" />
-                      {t("calls.dialog.startSession.startScribeMode")}
-                    </Button>
-                  </AppTooltip>
-                )}
-              </PermissionGuard>
+                <PermissionGuard requiredPermissions={[Permissions.START_MICROPHONE_CHAT]}>
+                  {availableChatTypes?.includes(CallType.MICROPHONE_CHAT) && (
+                    <AppTooltip location={TooltipLocation.START_SESSION_BUTTON}>
+                      <Button data-testid="calls-start-session-button" onClick={handleStartSession}>
+                        <StartSession data-testid="calls-start-session-icon" />
+                        {t("calls.dialog.startSession.startScribeMode")}
+                      </Button>
+                    </AppTooltip>
+                  )}
+                </PermissionGuard>
+              </div>
+            )}
+          </div>
+          {userGroupList?.length > 1 && (
+            <div className="w-full border-b border-border mb-4" data-testid="calls-user-group-tabs">
+              <Tabs
+                items={userGroupList.map(tab => ({ id: tab.id, label: tab.label }))}
+                activeId={sessionUserGroup}
+                onChange={newId => setSelectedUserGroup(newId as SessionUserGroup)}
+                className="border-none w-full normal-case text-base font-primary"
+                showCount={false}
+              />
             </div>
           )}
-        </div>
-        {userGroupList?.length > 1 && (
-          <div className="w-full border-b border-border mb-4" data-testid="calls-user-group-tabs">
-            <Tabs
-              items={userGroupList.map(tab => ({ id: tab.id, label: tab.label }))}
-              activeId={sessionUserGroup}
-              onChange={newId => setSelectedUserGroup(newId as SessionUserGroup)}
-              className="border-none w-full normal-case text-base font-primary"
-              showCount={false}
-            />
-          </div>
-        )}
-        {isScribe && (
-          <div className="flex justify-end items-center gap-2">
-            <button
-              type="button"
-              aria-label={t("helplineTalker.header.moreOptions")}
-              className="cursor-pointer w-10 h-10 md:w-7 md:h-7 flex items-center justify-center rounded-sm hover:bg-[#eae7de] active:bg-[#eae7de] ml-auto"
-              onClick={e => setMenuAnchor(e.currentTarget)}
-            >
-              <MoreVertIcon />
-            </button>
-          </div>
-        )}
-      </motion.div>
-      <div data-testid="calls-content">{getContent()}</div>
-      <StartSessionDialog
-        data-testid="calls-start-session-dialog"
-        isOpen={isStartSessionDialogOpen}
-        onClose={() => setIsStartSessionDialogOpen(false)}
-      />
-      <PermissionGuard requiredPermissions={[Permissions.VIEW_AUDIO_UPLOAD]}>
-        <AudioUploadDialog
-          data-testid="calls-audio-upload-dialog"
-          isOpen={isAudioUploadDialogOpen}
-          onClose={() => setIsAudioUploadDialogOpen(false)}
+          {isScribe && (
+            <div className="flex justify-end items-center gap-2">
+              <DsButton
+                variant="ghost"
+                iconOnly
+                icon={<MoreVertIcon />}
+                aria-label={t("helplineTalker.header.moreOptions")}
+                onClick={e => setMenuAnchor(e.currentTarget)}
+              />
+            </div>
+          )}
+        </motion.div>
+        <div data-testid="calls-content">{getContent()}</div>
+        <StartSessionDialog
+          data-testid="calls-start-session-dialog"
+          isOpen={isStartSessionDialogOpen}
+          onClose={() => setIsStartSessionDialogOpen(false)}
         />
-      </PermissionGuard>
+        <PermissionGuard requiredPermissions={[Permissions.VIEW_AUDIO_UPLOAD]}>
+          <AudioUploadDialog
+            data-testid="calls-audio-upload-dialog"
+            isOpen={isAudioUploadDialogOpen}
+            onClose={() => setIsAudioUploadDialogOpen(false)}
+          />
+        </PermissionGuard>
 
-      {canCreateNote && (
-        <CreateNoteDrawer
-          open={isCreateNoteOpen}
-          onClose={() => setIsCreateNoteOpen(false)}
-          onNoteReady={chatId => {
-            setIsCreateNoteOpen(false);
-            setOpenChatId(chatId);
-          }}
-        />
-      )}
+        {canCreateNote && (
+          <CreateNoteDrawer
+            open={isCreateNoteOpen}
+            onClose={() => setIsCreateNoteOpen(false)}
+            onNoteReady={chatId => {
+              setIsCreateNoteOpen(false);
+              setOpenChatId(chatId);
+            }}
+          />
+        )}
 
-      <CustomMenu
-        anchorElement={menuAnchor}
-        items={[
-          {
-            label: t("calls.menu.archives"),
-            icon: <Archive />,
-            onClick: () => {
-              navigate(ROUTES.ARCHIVES, { state: { sessionUserGroup } });
-              setMenuAnchor(null);
+        <CustomMenu
+          anchorElement={menuAnchor}
+          items={[
+            {
+              label: t("calls.menu.archives"),
+              icon: <Archive />,
+              onClick: () => {
+                navigate(ROUTES.ARCHIVES, { state: { sessionUserGroup } });
+                setMenuAnchor(null);
+              },
             },
-          },
-        ]}
-        onClose={() => setMenuAnchor(null)}
-      />
-    </div>
+          ]}
+          onClose={() => setMenuAnchor(null)}
+        />
+      </div>
+    </DesignSystemV2Scope>
   );
 };

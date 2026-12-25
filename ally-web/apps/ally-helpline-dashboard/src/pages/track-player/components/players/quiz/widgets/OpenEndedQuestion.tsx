@@ -30,7 +30,7 @@ export const OpenEndedQuestion: FC<OpenEndedQuestionProps> = ({ question, state,
         onChange={value => onChange({ text: value })}
         placeholder={t("tracks2.journal.placeholder")}
         minHeight={96}
-        className="rounded-[12px] border border-border-light bg-neutral-50 px-3 py-2 text-base text-typography-900 transition-colors focus:border-primary-400"
+        className="rounded-ds-control border border-border-light bg-neutral-50 px-3 py-2 text-base text-typography-900 transition-colors focus:border-primary-400"
       />
       <div className="mt-2 flex items-center justify-between text-xs text-typography-600">
         <span>{t("tracks2.quiz.question.aiGraded")}</span>

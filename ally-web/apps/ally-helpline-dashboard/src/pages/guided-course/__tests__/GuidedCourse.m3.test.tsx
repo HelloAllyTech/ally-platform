@@ -88,10 +88,16 @@ describe("GuidedCourse M3: side quests, the Shelf utilities and Ask about this",
 
       await waitFor(() => expect(within(card).getAllByTestId("option-mark")).toHaveLength(3));
       const q1 = within(card).getByTestId("question-q1");
-      expect(within(q1).getByText(/Ask if they're still there/)).toHaveTextContent("Your answer");
-      expect(within(q1).getByText(/Wait a little longer/)).toHaveTextContent(
-        "✓ The course's answer",
-      );
+      expect(
+        within(q1)
+          .getByText(/Ask if they're still there/)
+          .closest("label"),
+      ).toHaveTextContent("Your answer");
+      expect(
+        within(q1)
+          .getByText(/Wait a little longer/)
+          .closest("label"),
+      ).toHaveTextContent("✓ The course's answer");
       expect(within(card).getByTestId("question-q2")).toHaveTextContent(
         "Your answer · the course's answer",
       );
@@ -135,10 +141,16 @@ describe("GuidedCourse M3: side quests, the Shelf utilities and Ask about this",
       renderJourney();
       const again = await screen.findByTestId("side-quest", {}, { timeout: 3000 });
       const q1 = within(again).getByTestId("question-q1");
-      expect(within(q1).getByText(/Ask if they're still there/)).toHaveTextContent("Your answer");
-      expect(within(q1).getByText(/Wait a little longer/)).toHaveTextContent(
-        "✓ The course's answer",
-      );
+      expect(
+        within(q1)
+          .getByText(/Ask if they're still there/)
+          .closest("label"),
+      ).toHaveTextContent("Your answer");
+      expect(
+        within(q1)
+          .getByText(/Wait a little longer/)
+          .closest("label"),
+      ).toHaveTextContent("✓ The course's answer");
       expect(within(q1).getAllByRole("radio")[0]).toBeDisabled();
       expect(screen.queryByRole("button", { name: "Check my answer" })).not.toBeInTheDocument();
     });

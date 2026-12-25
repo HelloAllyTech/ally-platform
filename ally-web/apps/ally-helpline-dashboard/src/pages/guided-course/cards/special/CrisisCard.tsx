@@ -1,5 +1,7 @@
 import { FC, useEffect, useRef } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { DEFAULT_CRISIS_LINES, safetyCopyFor, TELE_MANAS_TOLL_FREE } from "../../copy/safetyCopy";
 
 import type { GuideCrisisLine } from "../../contract/wire";
@@ -59,7 +61,7 @@ export const CrisisCard: FC<CrisisCardProps> = ({
     <section
       aria-labelledby="guide-crisis-title"
       data-testid="crisis-card"
-      className="rounded-2xl border-2 border-[var(--g-ink)] bg-[var(--g-card)] p-4 text-[var(--g-ink)] sm:p-5"
+      className="rounded-ds-card border-2 border-[var(--g-ink)] bg-[var(--g-card)] p-4 text-[var(--g-ink)] sm:p-5"
     >
       {message && !reference && (
         <p
@@ -80,7 +82,7 @@ export const CrisisCard: FC<CrisisCardProps> = ({
             <a
               href={telHref(line.phone)}
               aria-label={`${copy.call} ${line.name} ${line.phone}`}
-              className={`flex min-h-[68px] flex-col justify-center rounded-[10px] bg-[var(--g-action)] px-3 py-2 text-[var(--g-on-action)] ${
+              className={`flex min-h-[68px] flex-col justify-center rounded-ds-control bg-[var(--g-action)] px-3 py-2 text-[var(--g-on-action)] ${
                 helpRequested ? "outline outline-[3px] outline-offset-2 outline-[var(--g-ink)]" : ""
               }`}
             >
@@ -88,9 +90,7 @@ export const CrisisCard: FC<CrisisCardProps> = ({
                 {line.name}
                 {line.hours ? ` · ${line.hours}` : ""}
               </span>
-              <span className="font-primary text-[22px] font-semibold tabular-nums leading-7">
-                ☎ {line.phone}
-              </span>
+              <span className="ds-type-h3 tabular-nums">☎ {line.phone}</span>
             </a>
           </li>
         ))}
@@ -103,21 +103,12 @@ export const CrisisCard: FC<CrisisCardProps> = ({
 
       {!reference && (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <button
-            type="button"
-            onClick={onSafe}
-            className="min-h-11 rounded-[10px] border-2 border-[var(--g-ink)] bg-transparent px-4 font-primary text-[15px] font-semibold"
-          >
+          <Button variant="secondary" onClick={onSafe}>
             {copy.safeNow}
-          </button>
-          <button
-            type="button"
-            onClick={onNeedHelp}
-            aria-pressed={helpRequested}
-            className="min-h-11 rounded-[10px] border-2 border-[var(--g-ink)] bg-transparent px-4 font-primary text-[15px] font-semibold"
-          >
+          </Button>
+          <Button variant="secondary" onClick={onNeedHelp} aria-pressed={helpRequested}>
             {copy.needHelpNow}
-          </button>
+          </Button>
         </div>
       )}
 

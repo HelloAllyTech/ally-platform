@@ -94,7 +94,7 @@ export const ChartHost: FunctionComponent<ChartHostProps> = ({
   if (unavailable) {
     return (
       <section
-        className="rounded-xl border border-dashed border-[#cfc9bb] bg-[#f1eee6] p-5 md:px-6"
+        className="rounded-xl border border-dashed border-ds-line bg-ds-sunken p-5 md:px-6"
         data-testid={`statistics-card-${entry.id}-unavailable`}
       >
         <h2 className="text-base font-semibold text-typography-900">{entry.question}</h2>

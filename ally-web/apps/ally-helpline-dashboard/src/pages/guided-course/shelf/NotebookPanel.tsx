@@ -2,20 +2,14 @@ import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useDeleteGuideNotebookEntryMutation,
   useGetGuideNotebookQuery,
   useLazyExportGuideNotebookQuery,
 } from "@api";
 
-import {
-  ConfirmRemove,
-  quietButton,
-  ShelfLoadFailed,
-  ShelfLoading,
-  shortDate,
-  UtilityPage,
-} from "./shelfParts";
+import { ConfirmRemove, ShelfLoadFailed, ShelfLoading, shortDate, UtilityPage } from "./shelfParts";
 
 const KNOWN_KINDS = [
   "first_move",
@@ -81,29 +75,26 @@ export const NotebookPanel: FC<{
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={t("guide.notebook.scope")} className="flex gap-1">
           {(["course", "all"] as const).map(option => (
-            <button
+            <Button
               key={option}
-              type="button"
+              variant={scope === option ? "primary" : "secondary"}
+              size="sm"
               aria-pressed={scope === option}
               onClick={() => setScope(option)}
-              className={`min-h-11 rounded-lg border px-3 font-primary text-sm ${
-                scope === option
-                  ? "border-[var(--g-ink)] font-semibold text-[var(--g-ink)]"
-                  : "border-[var(--g-line)] text-[var(--g-ink-soft)]"
-              }`}
             >
               {t(`guide.notebook.scope_${option}`)}
-            </button>
+            </Button>
           ))}
         </div>
-        <button
-          type="button"
-          className={`${quietButton} ml-auto`}
-          onClick={() => void onExport()}
-          disabled={exporting || !data?.length}
-        >
-          {t("guide.notebook.export")}
-        </button>
+        <span className="ml-auto">
+          <Button
+            variant="secondary"
+            onClick={() => void onExport()}
+            disabled={exporting || !data?.length}
+          >
+            {t("guide.notebook.export")}
+          </Button>
+        </span>
       </div>
       {failed && (
         <p className="font-secondary text-sm text-[var(--g-ink)]" role="status">
@@ -129,7 +120,7 @@ export const NotebookPanel: FC<{
             return (
               <li
                 key={entry.id}
-                className="rounded-[10px] border border-[var(--g-line)] px-3 py-2"
+                className="rounded-ds-control border border-[var(--g-line)] px-3 py-2"
                 data-testid="notebook-entry"
               >
                 <p className="g-label text-[var(--g-ink-faint)]">

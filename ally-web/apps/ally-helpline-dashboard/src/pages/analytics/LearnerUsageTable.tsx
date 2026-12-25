@@ -56,27 +56,27 @@ const getLearnerStatusChipConfig = (
     case "active":
       return {
         label: t("organizationMetrics.learnerUsage.status.active"),
-        dotClassName: "bg-[#4e6b54]", // Green
-        outerDivClassName: "bg-[#dfe7dd]",
+        dotClassName: "bg-ds-success", // Green
+        outerDivClassName: "bg-ds-success-bg",
       };
     case "at_risk":
       return {
         label: t("organizationMetrics.learnerUsage.status.atRisk"),
-        dotClassName: "bg-[#c4901f]", // Yellow
-        outerDivClassName: "bg-[#f3e6c9]",
+        dotClassName: "bg-ds-warning", // Yellow
+        outerDivClassName: "bg-ds-warning-bg",
       };
     case "dormant":
       return {
         label: t("organizationMetrics.learnerUsage.status.dormant"),
-        dotClassName: "bg-[#a03e33]", // Red
-        outerDivClassName: "bg-[#f3ddd9]",
+        dotClassName: "bg-ds-danger", // Red
+        outerDivClassName: "bg-ds-danger-bg",
       };
     case "never_started":
     default:
       return {
         label: t("organizationMetrics.learnerUsage.status.neverStarted"),
-        dotClassName: "bg-[#6e6656]", // Gray
-        outerDivClassName: "bg-[#f0eee7]",
+        dotClassName: "bg-ds-muted", // Gray
+        outerDivClassName: "bg-ds-sunken",
       };
   }
 };
