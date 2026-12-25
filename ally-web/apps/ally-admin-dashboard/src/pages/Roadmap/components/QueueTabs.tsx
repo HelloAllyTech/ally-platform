@@ -18,6 +18,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -106,45 +107,40 @@ export const QueueTabs: React.FC<QueueTabsProps> = ({
   const tabButton = (tab: QueueTab, index: number, fixed = false) => {
     const selected = tab.id === active;
     return (
-      <button
-        type="button"
-        aria-pressed={selected}
-        title={tab.help}
-        onClick={() => onSelect(tab.id)}
-        onKeyDown={
-          onReorder && !fixed
-            ? event => {
-                if (!event.altKey) return;
-                if (event.key === "ArrowLeft") move(index, index - 1);
-                else if (event.key === "ArrowRight") move(index, index + 1);
-                else return;
-                event.preventDefault();
-              }
-            : undefined
-        }
-        className={`relative inline-flex min-h-10 items-center gap-1.5 px-4 text-sm ${
-          selected
-            ? "font-semibold text-typography-primary"
-            : "text-typography-secondary hover:bg-neutral-100 hover:text-typography-primary"
-        }`}
-      >
+      <>
         {selected && (
           <motion.span
             layoutId={reduced ? undefined : "roadmap-view-underline"}
-            className="absolute inset-x-0 bottom-0 h-0.5 bg-primary-500"
+            className="absolute inset-x-0 bottom-0 h-0.5 bg-ds-accent"
             transition={motionTransition("moderate", "productive", reduced)}
             aria-hidden
           />
         )}
-        <span className="relative inline-flex items-center gap-1.5">
+        <DsButton
+          variant={selected ? "secondary" : "ghost"}
+          aria-pressed={selected}
+          title={tab.help}
+          onClick={() => onSelect(tab.id)}
+          onKeyDown={
+            onReorder && !fixed
+              ? event => {
+                  if (!event.altKey) return;
+                  if (event.key === "ArrowLeft") move(index, index - 1);
+                  else if (event.key === "ArrowRight") move(index, index + 1);
+                  else return;
+                  event.preventDefault();
+                }
+              : undefined
+          }
+        >
           {tab.label}
           {tab.badge ? (
             <Tag type={selected ? "blue" : "gray"} size="sm" className="!m-0">
               {tab.badge}
             </Tag>
           ) : null}
-        </span>
-      </button>
+        </DsButton>
+      </>
     );
   };
 

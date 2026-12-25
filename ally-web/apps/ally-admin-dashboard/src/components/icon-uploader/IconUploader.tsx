@@ -3,7 +3,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { UploadImage, Edit } from "@assets";
 import { en } from "@constants";
@@ -24,7 +24,7 @@ export const IconUploader: React.FC<IconUploaderProps> = ({
   onUpload,
   onImageDelete,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string>(imageUrl);
   const [isUploading, setIsUploading] = useState(false);
@@ -115,9 +115,6 @@ export const IconUploader: React.FC<IconUploaderProps> = ({
         URL.revokeObjectURL(objectUrl);
         setPreviewUrl(previousUrl); // Restore previous preview on error
         toast.error(en.badge.iconUploadFailed);
-        if (fileInputRef.current) {
-          fileInputRef.current.value = "";
-        }
       } finally {
         setIsUploading(false);
       }
@@ -145,16 +142,15 @@ export const IconUploader: React.FC<IconUploaderProps> = ({
     setIsDragging(false);
   }, []);
 
-  const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) handleFileSelect(file);
+  const handleFiles = useCallback(
+    (files: File[]) => {
+      if (files[0]) handleFileSelect(files[0]);
     },
     [handleFileSelect],
   );
 
   const handleClick = useCallback(() => {
-    fileInputRef.current?.click();
+    fileInputRef.current?.open();
   }, []);
 
   return (
@@ -196,13 +192,7 @@ export const IconUploader: React.FC<IconUploaderProps> = ({
             <UploadImage width={28} height={28} />
           </div>
         )}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png"
-          onChange={handleInputChange}
-          className="hidden"
-        />
+        <FileInput ref={fileInputRef} accept="image/jpeg,image/png" onFiles={handleFiles} />
       </div>
 
       {/* Label and Upload Button */}

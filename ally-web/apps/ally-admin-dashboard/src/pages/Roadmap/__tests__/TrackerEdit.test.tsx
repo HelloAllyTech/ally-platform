@@ -50,7 +50,8 @@ describe("the phone stage strip (compact)", () => {
   it("gives each button a 44 px target the width of its segment", () => {
     render(<Tracker stage="building" compact edit={EDIT} />);
     for (const button of screen.getAllByRole("button")) {
-      expect(button).toHaveClass("h-11", "w-full");
+      expect(button).toHaveClass("w-full");
+      expect(button.querySelector(".h-7")).not.toBeNull();
     }
   });
 

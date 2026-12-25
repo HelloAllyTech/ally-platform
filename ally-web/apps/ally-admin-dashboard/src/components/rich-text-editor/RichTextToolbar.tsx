@@ -18,7 +18,7 @@ import {
 } from "@icons";
 import { type Editor } from "@tiptap/react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
 
 import { CalloutMenu } from "./CalloutMenu";
 
@@ -70,17 +70,15 @@ export const RichTextToolbar: FC<RichTextToolbarProps> = ({
   onInsertQuestion,
   allowCallouts = false,
 }) => {
-  const imageInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<FileInputHandle>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   if (!editor) return null;
 
   const iconSize = 16;
 
-  const handleImageFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    // Allow re-selecting the same file later
-    event.target.value = "";
+  const handleImageFiles = async (files: File[]) => {
+    const file = files[0];
     if (!file || !onInsertImage) return;
     try {
       setIsUploadingImage(true);
@@ -190,7 +188,7 @@ export const RichTextToolbar: FC<RichTextToolbarProps> = ({
         <>
           <ToolbarDivider />
           <ToolbarButton
-            onClick={() => imageInputRef.current?.click()}
+            onClick={() => imageInputRef.current?.open()}
             disabled={isUploadingImage}
             title={isUploadingImage ? "Uploading image..." : "Insert image"}
           >
@@ -201,12 +199,10 @@ export const RichTextToolbar: FC<RichTextToolbarProps> = ({
               <WandStars width={iconSize} height={iconSize} />
             </ToolbarButton>
           )}
-          <input
+          <FileInput
             ref={imageInputRef}
-            type="file"
             accept="image/png,image/jpeg,image/webp,image/gif"
-            className="hidden"
-            onChange={handleImageFileChange}
+            onFiles={handleImageFiles}
           />
         </>
       )}

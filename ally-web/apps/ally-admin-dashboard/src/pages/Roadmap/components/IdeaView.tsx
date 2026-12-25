@@ -4,7 +4,7 @@ import { Chat, Close, DockToRight, Maximize } from "@icons";
 import { AnimatePresence, PanInfo, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import {
   Accordion,
   AccordionItem,
@@ -409,33 +409,19 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
         transition={motionTransition("moderate", "productive", reduced)}
       >
         {header}
-        <div
-          role="tablist"
-          aria-label={copy.idea.panel}
-          className="flex shrink-0 overflow-x-auto border-b border-border-light px-2"
-        >
-          {(["conversation", ...IDEA_PANEL_TABS] as const).map(key => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={shown === key}
-              onClick={() => {
-                setPaneView(key);
-                if (key !== "conversation") setTab(key);
-              }}
-              className={`relative min-h-10 shrink-0 px-4 text-sm ${
-                shown === key
-                  ? "font-semibold text-typography-primary"
-                  : "text-typography-secondary hover:bg-neutral-100 hover:text-typography-primary"
-              }`}
-            >
-              {key === "conversation" ? copy.idea.conversation : copy.idea.tabs[key]}
-              {shown === key && (
-                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-primary-500" aria-hidden />
-              )}
-            </button>
-          ))}
+        <div className="shrink-0 overflow-x-auto px-ds-2">
+          <TabStrip
+            label={copy.idea.panel}
+            value={shown}
+            onValueChange={key => {
+              setPaneView(key as typeof shown);
+              if (key !== "conversation") setTab(key as IdeaPanelTab);
+            }}
+            items={(["conversation", ...IDEA_PANEL_TABS] as const).map(key => ({
+              value: key,
+              label: key === "conversation" ? copy.idea.conversation : copy.idea.tabs[key],
+            }))}
+          />
         </div>
         {shown === "conversation" ? (
           <div className="flex min-h-0 flex-1 flex-col">{conversation}</div>
@@ -463,34 +449,16 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
           onScroll={event => setCollapsed((event.currentTarget as HTMLDivElement).scrollTop > 40)}
         >
           {header}
-          <div
-            role="tablist"
-            aria-label={copy.idea.panel}
-            className="sticky top-12 z-[2] flex border-b border-border-light bg-white"
-          >
-            {(["conversation", "details"] as const).map(key => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={phoneTab === key}
-                onClick={() => setPhoneTab(key)}
-                className={`relative min-h-11 flex-1 text-sm ${
-                  phoneTab === key
-                    ? "font-semibold text-typography-primary"
-                    : "text-typography-secondary"
-                }`}
-              >
-                {key === "conversation" ? copy.idea.conversation : copy.idea.details}
-                {phoneTab === key && (
-                  <motion.span
-                    layoutId={reduced ? undefined : "roadmap-phone-tab"}
-                    className="absolute inset-x-4 bottom-0 h-0.5 bg-primary-600"
-                    transition={motionTransition("moderate", "productive", reduced)}
-                  />
-                )}
-              </button>
-            ))}
+          <div className="sticky top-12 z-[2] bg-white">
+            <TabStrip
+              label={copy.idea.panel}
+              value={phoneTab}
+              onValueChange={key => setPhoneTab(key as typeof phoneTab)}
+              items={(["conversation", "details"] as const).map(key => ({
+                value: key,
+                label: key === "conversation" ? copy.idea.conversation : copy.idea.details,
+              }))}
+            />
           </div>
           <motion.div
             className="px-4 py-3"

@@ -2,7 +2,7 @@ import { FC, KeyboardEvent, ReactNode, useState } from "react";
 
 import { X } from "lucide-react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 
 import { addTags } from "./todoListView";
 
@@ -75,24 +75,26 @@ export const TagInput: FC<TagInputProps> = ({
             />
           </span>
         ))}
-        <input
-          id={id}
-          type="text"
-          value={draft}
-          list={suggestions.length ? listId : undefined}
-          onChange={e => {
-            // A pasted "a, b, c" becomes three chips at once.
-            if (e.target.value.includes(",")) commit(e.target.value);
-            else setDraft(e.target.value);
-          }}
-          onKeyDown={handleKeyDown}
-          onBlur={() => draft.trim() && commit(draft)}
-          placeholder={tags.length ? "" : placeholder}
-          enterKeyHint="done"
-          autoCapitalize="none"
-          maxLength={40}
-          className="min-w-[8rem] flex-1 bg-transparent text-base md:text-sm outline-none"
-        />
+        <div className="min-w-[8rem] flex-1">
+          <Input
+            bare
+            id={id}
+            type="text"
+            value={draft}
+            list={suggestions.length ? listId : undefined}
+            onChange={e => {
+              // A pasted "a, b, c" becomes three chips at once.
+              if (e.target.value.includes(",")) commit(e.target.value);
+              else setDraft(e.target.value);
+            }}
+            onKeyDown={handleKeyDown}
+            onBlur={() => draft.trim() && commit(draft)}
+            placeholder={tags.length ? "" : placeholder}
+            enterKeyHint="done"
+            autoCapitalize="none"
+            maxLength={40}
+          />
+        </div>
         {suggestions.length > 0 && (
           <datalist id={listId}>
             {suggestions

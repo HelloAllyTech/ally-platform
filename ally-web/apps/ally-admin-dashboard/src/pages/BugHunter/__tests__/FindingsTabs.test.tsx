@@ -36,17 +36,21 @@ describe("FindingsTabs", () => {
     expect(screen.getByRole("tab", { name: /Done/ })).toHaveAttribute("aria-controls", "panel");
   });
 
-  it("walks the strip with the arrow keys, wrapping at the ends", () => {
-    const { onChange } = mount("needs_you");
-    const current = screen.getByRole("tab", { name: /Needs you/ });
+  it.each([
+    ["needs_you", "ArrowRight", "failed"],
+    ["needs_you", "ArrowLeft", "done"],
+    ["needs_you", "End", "done"],
+  ] as const)("from %s, %s selects %s (wrapping at the ends)", (from, key, to) => {
+    const { onChange } = mount(from);
 
-    fireEvent.keyDown(current, { key: "ArrowRight" });
-    expect(onChange).toHaveBeenLastCalledWith("failed");
-    fireEvent.keyDown(current, { key: "ArrowLeft" });
-    expect(onChange).toHaveBeenLastCalledWith("done");
-    fireEvent.keyDown(current, { key: "End" });
-    expect(onChange).toHaveBeenLastCalledWith("done");
-    fireEvent.keyDown(current, { key: "Home" });
+    fireEvent.keyDown(screen.getByRole("tab", { name: /Needs you/ }), { key });
+    expect(onChange).toHaveBeenLastCalledWith(to);
+  });
+
+  it("jumps to the first tab with Home", () => {
+    const { onChange } = mount("done");
+
+    fireEvent.keyDown(screen.getByRole("tab", { name: /Done/ }), { key: "Home" });
     expect(onChange).toHaveBeenLastCalledWith("needs_you");
   });
 
@@ -64,8 +68,8 @@ describe("FindingsTabs", () => {
 
     const pill = (name: RegExp) =>
       screen.getByRole("tab", { name }).querySelector("span") as HTMLElement;
-    expect(pill(/Needs you/).className).toContain("orange");
-    expect(pill(/Failed/).className).toContain("destructive");
-    expect(pill(/Backlog/).className).not.toMatch(/orange|destructive/);
+    expect(pill(/Needs you/).className).toContain("warning");
+    expect(pill(/Failed/).className).toContain("danger");
+    expect(pill(/Backlog/).className).not.toMatch(/warning|danger/);
   });
 });

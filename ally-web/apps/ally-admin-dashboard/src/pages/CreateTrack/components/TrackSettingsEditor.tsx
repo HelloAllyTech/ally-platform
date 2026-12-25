@@ -3,7 +3,12 @@ import { FC, useRef } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  FileInput,
+  type FileInputHandle,
+  Input,
+} from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, ToggleSwitch } from "@components";
@@ -45,7 +50,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
     formState: { dirtyFields },
   } = useFormContext<TrackFormValues>();
   const { upload, isUploading } = useTrackMediaUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
 
   const coverImageUrl = useWatch({ control, name: "coverImageUrl" });
   const title = useWatch({ control, name: "title" });
@@ -63,8 +68,8 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
         ? "live"
         : "draft";
 
-  const handleCoverChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleCoverChange = async (files: File[]) => {
+    const file = files[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       toast.error("Please choose an image file.");
@@ -74,7 +79,6 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
     if (publicUrl) {
       setValue("coverImageUrl", publicUrl, { shouldDirty: true });
     }
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleGeneratedCoverAccepted = (imageUrl: string) => {
@@ -114,13 +118,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
 
       <div className="flex flex-col gap-2">
         <label className={labelClass}>Cover image</label>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleCoverChange}
-        />
+        <FileInput ref={fileInputRef} accept="image/*" onFiles={handleCoverChange} />
         <ImageSourceField
           slotKind="course_cover"
           slotKey={`${courseSlotPrefix(trackId)}:cover`}
@@ -144,7 +142,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
                 <Button
                   variant={ButtonVariant.SECONDARY}
                   className="!h-9 text-sm"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => fileInputRef.current?.open()}
                   disabled={isUploading}
                 >
                   {isUploading ? "Uploading…" : "Replace"}
@@ -164,7 +162,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
               <DsButton
                 variant="secondary"
                 size="lg"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => fileInputRef.current?.open()}
                 disabled={isUploading}
               >
                 {isUploading ? "Uploading…" : "+ Upload cover image"}

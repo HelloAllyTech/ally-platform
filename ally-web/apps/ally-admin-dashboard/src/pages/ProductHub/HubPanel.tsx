@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Scrim } from "@ally-ui-mono/design-system";
 
 import { hubCopy } from "./copy";
 import { HubSections } from "./HubTabs";
@@ -27,12 +27,7 @@ export const HubDrawer: React.FC<{ onClose: () => void; needsYouCount?: number }
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-40 md:hidden" data-testid="hub-drawer">
-      <button
-        type="button"
-        aria-label={p.closeMenu}
-        onClick={onClose}
-        className="absolute inset-0 border-0 bg-black/50"
-      />
+      <Scrim aria-label={p.closeMenu} onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"

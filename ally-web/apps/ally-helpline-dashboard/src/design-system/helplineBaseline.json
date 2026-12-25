@@ -21,11 +21,5 @@
     "hex-colour": 42,
     "pixel-text-size": 77,
     "rgb-hsl-colour": 6
-  },
-  "pages/org-branding/OrgBranding.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 5,
-    "raw-<input>": 5,
-    "raw-<textarea>": 1
   }
 }
