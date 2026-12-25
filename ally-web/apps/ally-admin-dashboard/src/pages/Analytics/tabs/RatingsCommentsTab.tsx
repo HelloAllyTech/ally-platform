@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import {
   Card,
   Input,
+  MultiCombobox,
   RowButton,
   TableFrame,
   TableBody,
@@ -14,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { MultiSelect } from "@ally-ui-mono/ui-shared";
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
@@ -315,19 +315,14 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
           </div>
         )}
         <div className="w-full sm:w-44">
-          <MultiSelect
+          <MultiCombobox
             id="ratings-stars"
-            size="md"
-            titleText="Rating"
-            hideLabel
-            label="All ratings"
-            items={STAR_ITEMS}
-            selectedItems={STAR_ITEMS.filter(i => stars.includes(i.id))}
-            itemToString={item => item?.label ?? ""}
-            sortItems={list => [...list]}
-            onChange={({ selectedItems }) =>
-              setStars((selectedItems ?? []).map(i => i.id).sort((a, b) => a - b))
-            }
+            aria-label="Rating"
+            placeholder="All ratings"
+            removeLabel="Remove rating"
+            options={STAR_ITEMS.map(i => ({ value: String(i.id), label: i.label }))}
+            values={stars.map(String)}
+            onValuesChange={values => setStars(values.map(Number).sort((a, b) => a - b))}
           />
         </div>
         <div className="w-full sm:w-64">

@@ -9,18 +9,6 @@ vi.mock("@hooks", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useUser: () => ({ permissions: mockPermissions }),
 }));
-vi.mock("@ally-ui-mono/ui-shared", async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  Tabs: ({ items, onChange }: any) => (
-    <div role="tablist">
-      {items.map((item: any) => (
-        <button key={item.id} role="tab" onClick={() => onChange(item.id)}>
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
-}));
 vi.mock("../PromptManagement", () => ({
   PromptManagement: ({ header }: any) => (
     <div>

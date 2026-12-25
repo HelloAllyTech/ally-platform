@@ -3,8 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button, Checkbox, Input, Textarea } from "@ally-ui-mono/design-system";
-import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, Input, MultiCombobox, Textarea } from "@ally-ui-mono/design-system";
 import { TrashRed } from "@assets";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en, ENHANCE_TYPE, MEMORIES_PLACEHOLDER } from "@constants";
@@ -15,7 +14,7 @@ import { DropdownField } from "../dropdown-field";
 import { EnhanceButton } from "../enhance-button";
 import { FormLabel } from "../form-label";
 import { cascadeBoundEdit, removeStateAndStitch } from "./cascadeBoundEdit";
-import { CountedBehaviourOption, countedBehaviourOptions } from "./countedBehaviours";
+import { countedBehaviourOptions } from "./countedBehaviours";
 import { seedNextState, startingStateId } from "./stateSeeds";
 import { SimulationStateFormValue } from "./types";
 import {
@@ -457,29 +456,22 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                       <p className="text-sm text-typography-700">{en.countedBehaviours.label}</p>
                       <InfoTip label={en.countedBehaviours.tooltip} />
                     </div>
-                    <FilterableMultiSelect
+                    <MultiCombobox
                       id={`state-counted-behaviours-${state.id}`}
-                      titleText=""
+                      aria-label={en.countedBehaviours.label}
                       placeholder={
                         behaviourOptions.length === 0
                           ? en.countedBehaviours.noBehaviours
                           : en.countedBehaviours.placeholder
                       }
-                      items={behaviourOptions}
-                      itemToString={(item: CountedBehaviourOption | null) => item?.label ?? ""}
-                      initialSelectedItems={selected}
-                      selectedItems={selected}
+                      options={behaviourOptions.map(o => ({ value: o.id, label: o.label }))}
+                      values={selected.map(o => o.id)}
                       disabled={behaviourOptions.length === 0}
-                      onChange={({
-                        selectedItems,
-                      }: {
-                        selectedItems: CountedBehaviourOption[] | null;
-                      }) => {
-                        const ids = (selectedItems ?? []).map(item => item.id);
+                      onValuesChange={ids =>
                         updateState(state.id, {
                           countedBehaviorIds: ids.length ? ids : undefined,
-                        });
-                      }}
+                        })
+                      }
                     />
                   </div>
                 );
@@ -510,25 +502,18 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                       data-testid={`memories-unlock-here-${state.id}`}
                     >
                       <p className="text-sm text-typography-700">{en.memories.unlockHereLabel}</p>
-                      <FilterableMultiSelect
+                      <MultiCombobox
                         id={`state-memories-${state.id}`}
-                        titleText=""
+                        aria-label={en.memories.unlockHereLabel}
                         placeholder={
                           items.length === 0
                             ? en.memories.unlockHereNoMemories
                             : en.memories.unlockHerePlaceholder
                         }
-                        items={items}
-                        itemToString={(item: MemoryOption | null) => item?.label ?? ""}
-                        initialSelectedItems={selected}
-                        selectedItems={selected}
+                        options={items.map(o => ({ value: o.id, label: o.label }))}
+                        values={selected.map(o => o.id)}
                         disabled={items.length === 0}
-                        onChange={({ selectedItems }: { selectedItems: MemoryOption[] | null }) =>
-                          pickMemoriesForState(
-                            state.id,
-                            (selectedItems ?? []).map(item => item.id),
-                          )
-                        }
+                        onValuesChange={ids => pickMemoriesForState(state.id, ids)}
                       />
                     </div>
                   );

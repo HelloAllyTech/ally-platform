@@ -2,8 +2,7 @@ import React, { useMemo } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 
@@ -191,11 +190,12 @@ export const AllyConsole: React.FC = () => {
           );
         })}
       </div>
-      <Tabs
-        items={groupItems}
-        activeId={activeTab}
-        onChange={id => setSearchParams({ tab: id })}
-        showCount={false}
+      <TabStrip
+        label={en.allyConsole.title}
+        idPrefix="tab"
+        items={groupItems.map(item => ({ value: item.id, label: item.label }))}
+        value={activeTab}
+        onValueChange={id => setSearchParams({ tab: id })}
       />
       <div className="pt-6">{renderTab()}</div>
     </div>
