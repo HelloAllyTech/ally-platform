@@ -1888,14 +1888,13 @@ export class HubGeneratorService
 
   async passOptions(userId: number) {
     await this.assertHub(userId);
-    const ids = await this.toggles
-      .listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
-      .catch(() => [] as number[]);
-    const holders: number[] = [];
-    for (const id of ids)
-      if (id !== userId && (await this.hasHub(id))) holders.push(id);
-    const names = await this.store.names(holders);
-    return holders.map((id) => ({ userId: id, name: names.get(id) ?? null }));
+    return (await this.access.people())
+      .filter((p) => p.id !== userId)
+      .map((p) => ({ userId: p.id, name: p.name?.trim() || null }))
+      .sort(
+        (a, b) =>
+          (a.name ?? '').localeCompare(b.name ?? '') || a.userId - b.userId,
+      );
   }
 
   async pass(
@@ -1908,9 +1907,9 @@ export class HubGeneratorService
     const to = Number(body.toUserId);
     if (!Number.isInteger(to) || to <= 0 || to === userId)
       throw new BadRequestException('Choose someone to pass it to.');
-    if (!(await this.hasHub(to)))
+    if (!(await this.access.isEligiblePerson(to)))
       throw new BadRequestException(
-        'That person does not have the Product Hub, so they could not see it.',
+        "That person can't be given questions. Pick someone from the list.",
       );
     const note = text(body.note, L.PASS_NOTE_MAX) || null;
     const out = await this.store.withQuestions(draftId, async (d) => {

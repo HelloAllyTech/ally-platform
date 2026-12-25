@@ -6,7 +6,6 @@ import {
   Optional,
 } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
-import { PLATFORM_TIER_ROLES } from 'src/common/constants/user.constants';
 import {
   PRODUCT_HUB_AGENTS,
   PRODUCT_HUB_DECISION_ALLOWED_ROLES,
@@ -265,20 +264,11 @@ export class ProductHubSettingsService {
   }
 
   /**
-   * The people Settings can name: platform-tier admins, the only people who can reach the Hub
-   * (the same rule `isEligiblePerson` checks on every write). Id and name only, sorted by name.
-   * One small indexed query, run only on this toggle-gated route.
+   * The people every Hub picker offers (`ProductHubAccessService.people`, the same rule
+   * `isEligiblePerson` checks on every write). Id and name only, sorted by name.
    */
   async peopleOptions(): Promise<(PersonRef & { email?: string })[]> {
-    const rows: Array<{ id: number; name: string | null }> =
-      await this.dataSource.manager.query(
-        `SELECT DISTINCT u."id", u."name"
-           FROM "users" u
-           JOIN "user_groups" ug ON ug."userId" = u."id"
-           JOIN "groups" g ON g."id" = ug."groupId"
-          WHERE g."name" = ANY($1::varchar[])`,
-        [PLATFORM_TIER_ROLES],
-      );
+    const rows = await this.access.people();
     // 12-24: an account with no name is told apart by its email; nobody else's email is sent.
     const nameless = rows
       .filter((r) => !(r.name ?? '').trim())
@@ -1329,7 +1319,7 @@ export class ProductHubSettingsService {
   private async assertPerson(userId: number, what: string) {
     if (!(await this.access.isEligiblePerson(userId))) {
       throw new BadRequestException(
-        `The ${what} must be an Ally admin who can open the Hub.`,
+        `The ${what} must be a platform admin with Roadmap Manage on.`,
       );
     }
   }

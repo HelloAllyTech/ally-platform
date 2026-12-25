@@ -34,7 +34,8 @@ import { FakeJudge, IDEA, ME, MemoryStore, OTHER, World } from './piece-world';
 
 const THIRD = 11;
 const FOURTH = 12;
-const OUTSIDER = 13; // a platform admin without PRODUCT_HUB
+const OUTSIDER = 13; // in the pickers, without PRODUCT_HUB
+const STRANGER = 99; // not in the pickers
 
 const move = (
   kind: MoveFacts['kind'],
@@ -103,7 +104,7 @@ describe('Passing questions and Needs you (chunk 07)', () => {
         passDecision({ ...base, toUserId: OUTSIDER, moves: [] }),
       ).toMatchObject({
         ok: false,
-        message: expect.stringContaining("can't see the Product Hub"),
+        message: expect.stringContaining("can't be given questions"),
       });
       const long = Array.from({ length: PASS_LIMITS.CHAIN_MAX }, () =>
         move('pass_on', 1, 2),
@@ -562,12 +563,13 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       expect(await service.count(OTHER)).toEqual({ count: 1 });
     });
 
-    it('offers only people who can reach the Hub, and never the person passing', async () => {
+    it('offers everyone in the pickers, Hub on or not, and never the person passing', async () => {
       const { people } = await service.people(ME, 'q-1');
       expect(people.map((p) => p.userId).sort((a, b) => a - b)).toEqual([
         OTHER,
         THIRD,
         FOURTH,
+        OUTSIDER,
       ]);
     });
 
@@ -645,11 +647,16 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       );
     });
 
-    it("can't be passed to someone without PRODUCT_HUB, and their Needs you is never written", async () => {
+    it("can't be passed to someone the pickers don't offer, and their Needs you is never written", async () => {
       await expect(
-        service.pass(ME, 'q-1', OUTSIDER, null),
+        service.pass(ME, 'q-1', STRANGER, null),
       ).rejects.toBeInstanceOf(BadRequestException);
-      expect(store.notes.filter((n) => n.userId === OUTSIDER)).toEqual([]);
+      expect(store.notes.filter((n) => n.userId === STRANGER)).toEqual([]);
+    });
+
+    it('can be passed to someone in the pickers before their Hub is on', async () => {
+      await service.pass(ME, 'q-1', OUTSIDER, null);
+      expect(store.cards[0].holderUserId).toBe(OUTSIDER);
     });
 
     it('Not sure from the holder goes back to the interview with a note for the owner', async () => {

@@ -159,7 +159,7 @@ export const hubCopy = {
     pageTitle: "People",
     pageIntro: "Who decides, who gets told, and who knows about what.",
     ownersAbout:
-      "Any of them can accept or reject an opportunity. The first decision settles it. At least one must stay, and only people with the Product Hub on are listed.",
+      "Any of them can accept or reject an opportunity. The first decision settles it. At least one must stay.",
     agentIdeasOwner: "Owns ideas the agent creates",
     agentIdeasOwnerNote:
       'They can hand each one to someone else. This is also who "Product owner" means under Who decides.',

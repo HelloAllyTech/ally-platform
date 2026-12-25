@@ -395,6 +395,7 @@ function world(
     canEdit: jest.fn(async (id: number) =>
       (opts.editors ?? [OWNER]).includes(id),
     ),
+    isEligiblePerson: jest.fn(async () => true),
   };
   const strategy = {
     statements: jest.fn(async () => ({

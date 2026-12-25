@@ -739,7 +739,7 @@ export class OpportunitiesService {
   // ── Choosing a leader ────────────────────────────────────────────────────────
 
   /**
-   * The people the decider may pick from: every platform admin Settings names (12-14: not only
+   * The people the decider may pick from: everyone the Hub's pickers offer (12-14: not only
    * those with the Product Hub on, so a leader can be chosen before their Hub is switched on; they
    * are told only once they have it). Two people with the same name are told apart by email.
    */
@@ -747,10 +747,10 @@ export class OpportunitiesService {
     await this.assertHub(userId);
     const loaded = await this.load(code);
     await this.assertChooser(userId, loaded.facts);
-    const [leadable, holders] = await Promise.all([
-      this.leadable(),
-      this.eligible(),
-    ]);
+    const leadable = await this.leadable();
+    const holders = new Set<number>();
+    for (const p of leadable)
+      if (await this.hasHub(p.userId)) holders.add(p.userId);
     const answers = await this.store.answers(loaded.facts.ideaId);
     const answeredBy = new Map<number, number>();
     for (const a of answers) {
@@ -846,7 +846,7 @@ export class OpportunitiesService {
     if (facts.leaderUserId === leader) return this.detail(userId, code);
     if (!(await this.leadable()).some((p) => p.userId === leader)) {
       throw new BadRequestException(
-        "That person can't lead it: only Ally's platform admins can.",
+        "That person can't lead it. Choose someone from the list.",
       );
     }
     const applied = await this.store.setLeader({
@@ -921,7 +921,7 @@ export class OpportunitiesService {
       leader = Number(body.leaderUserId);
       if (!(await this.leadable()).some((p) => p.userId === leader))
         throw new BadRequestException(
-          "That person can't lead it: only Ally's platform admins can.",
+          "That person can't lead it. Choose someone from the list.",
         );
     }
     const made = await this.store.createManual({
@@ -969,21 +969,14 @@ export class OpportunitiesService {
     return { facts, mayAct, mayRelease, chooses };
   }
 
-  /** The people who may lead an Opportunity or be @mentioned: Hub-holding platform admins. */
-  async hubPeople() {
-    const ids = [...(await this.eligible())];
-    const names = await this.store.names(ids);
-    return ids
-      .map((userId) => ({ userId, name: names.get(userId) ?? null }))
-      .sort(
-        (a, b) =>
-          (a.name ?? '').localeCompare(b.name ?? '') || a.userId - b.userId,
-      );
+  /** The people it can be handed to or who can be @mentioned: the same list as every picker. */
+  hubPeople() {
+    return this.leadable();
   }
 
   /** Whether this person may lead an Opportunity: the same people Make leader offers. */
   async mayLead(userId: number) {
-    return (await this.eligible()).has(userId);
+    return (await this.leadable()).some((p) => p.userId === userId);
   }
 
   /** Whether this person holds PRODUCT_HUB (an @mention notifies only them). */
@@ -1056,25 +1049,9 @@ export class OpportunitiesService {
     );
   }
 
-  /** Platform admins who hold PRODUCT_HUB: the same people passing offers (chunk 07). */
-  /** Who may lead an Opportunity (12-14): every platform admin Settings names. */
+  /** Who may lead an Opportunity: everyone the Hub's pickers offer. */
   private leadable() {
     return this.settings.peopleOptions();
-  }
-
-  private async eligible(): Promise<Set<number>> {
-    const [holders, people] = await Promise.all([
-      this.toggles
-        .listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
-        .catch(() => [] as number[]),
-      this.settings.peopleOptions(),
-    ]);
-    const admins = new Set(people.map((p) => p.userId));
-    const out = new Set<number>();
-    for (const id of holders) {
-      if (admins.has(id) && (await this.hasHub(id))) out.add(id);
-    }
-    return out;
   }
 
   private hasHub(userId: number): Promise<boolean> {

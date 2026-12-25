@@ -6,9 +6,8 @@ describe('ProductHubAccessService', () => {
   const make = (held: string[]) => {
     const toggles = {
       hasToggle: jest.fn(async (_: number, key: string) => held.includes(key)),
-      isPlatformTierAdmin: jest.fn(async (id: number) => id === 1),
     };
-    return new ProductHubAccessService(toggles as never);
+    return new ProductHubAccessService(toggles as never, {} as never);
   };
 
   it('editing needs both the Hub and the Settings toggle', async () => {
@@ -35,14 +34,30 @@ describe('ProductHubAccessService', () => {
   });
 
   it('fails closed when the toggle lookup fails', async () => {
-    const access = new ProductHubAccessService({
-      hasToggle: jest.fn().mockRejectedValue(new Error('redis down')),
-    } as never);
+    const access = new ProductHubAccessService(
+      {
+        hasToggle: jest.fn().mockRejectedValue(new Error('redis down')),
+      } as never,
+      {} as never,
+    );
     expect(await access.canEdit(1)).toBe(false);
   });
 
-  it('only platform admins can be named in Settings', async () => {
-    const access = make([]);
+  it('offers active platform admins with Roadmap Manage, whether or not the Hub is on for them', async () => {
+    const query = jest.fn(async () => [{ id: '1', name: 'Asha' }]);
+    const hasToggle = jest.fn();
+    const access = new ProductHubAccessService(
+      { hasToggle } as never,
+      { query } as never,
+    );
+    expect(await access.people()).toEqual([{ id: 1, name: 'Asha' }]);
+    const [, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(params).toEqual([
+      'ACTIVE',
+      'PLATFORM_ADMIN',
+      FeatureToggleKey.PRODUCT_ROADMAP_MANAGE,
+    ]);
+    expect(hasToggle).not.toHaveBeenCalled();
     expect(await access.isEligiblePerson(1)).toBe(true);
     expect(await access.isEligiblePerson(2)).toBe(false);
   });

@@ -297,6 +297,7 @@ function world(
     captures as never,
     {} as never,
     toggles as never,
+    { isEligiblePerson: async (id: number) => hub.has(id) } as never,
     undefined,
     opts.generated ? generatedPort : undefined,
   );
@@ -742,6 +743,7 @@ describe('Product owner decisions (HP11)', () => {
       } as never,
       prd as never,
       { hasToggle: async () => true } as never,
+      { isEligiblePerson: async () => true } as never,
       suggester as never,
     );
     await service.askChange(CREATOR, IDEA, 'Scope: one cohort first.');

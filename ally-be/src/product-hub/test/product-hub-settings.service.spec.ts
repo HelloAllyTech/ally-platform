@@ -1,4 +1,3 @@
-import { PLATFORM_TIER_ROLES } from 'src/common/constants/user.constants';
 import {
   BadRequestException,
   ConflictException,
@@ -610,10 +609,10 @@ describe('ProductHubSettingsService', () => {
       });
     });
 
-    it('refuses a person who is not an Ally admin', async () => {
+    it('refuses a person the pickers do not offer', async () => {
       await expect(
         service.setTagPeople(ids.tag, [{ userId: 500 }], EDITOR),
-      ).rejects.toThrow('must be an Ally admin');
+      ).rejects.toThrow('must be a platform admin with Roadmap Manage on');
       expect(store.rows(ProductHubPersonExpertise)).toHaveLength(0);
     });
   });
@@ -757,9 +756,9 @@ describe('ProductHubSettingsService', () => {
 });
 
 describe('ProductHubSettingsService.peopleOptions', () => {
-  it('lists platform-tier admins by id and name, with an email only for one with no name', async () => {
-    const query = jest.fn(async () => [
-      { id: '7', name: ' Zoe ', email: 'z@example.com' },
+  it('lists the offered people by id and name, with an email only for one with no name', async () => {
+    const people = jest.fn(async () => [
+      { id: 7, name: ' Zoe ' },
       { id: 3, name: 'Asha' },
       { id: 9, name: null },
     ]);
@@ -767,8 +766,8 @@ describe('ProductHubSettingsService.peopleOptions', () => {
       .spyOn(ProductHubSettingsService.prototype, 'emailsOf')
       .mockResolvedValue(new Map([[9, 'nine@example.com']]));
     const service = new ProductHubSettingsService(
-      { manager: { query } } as never,
       {} as never,
+      { people } as never,
     );
     const options = await service.peopleOptions();
     expect(options).toEqual([
@@ -778,8 +777,5 @@ describe('ProductHubSettingsService.peopleOptions', () => {
     ]);
     expect(emailsOf).toHaveBeenCalledWith([9]);
     emailsOf.mockRestore();
-    const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
-    expect(sql).not.toMatch(/email|phone/i);
-    expect(params).toEqual([PLATFORM_TIER_ROLES]);
   });
 });

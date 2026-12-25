@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { ProductHubAccessService } from '../service/product-hub-access.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { CAPTURE_STORE, type CaptureStorePort } from '../capture/capture.store';
 import {
@@ -74,6 +75,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     @Inject(CAPTURE_STORE) private readonly captures: CaptureStorePort,
     private readonly prd: PrdDocumentService,
     private readonly toggles: FeatureToggleService,
+    private readonly access: ProductHubAccessService,
     @Optional()
     @Inject(CHAT_SUGGESTER)
     private readonly suggester?: ChatSuggesterPort,
@@ -358,9 +360,9 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       assigneeUserId = Number(body.assigneeUserId);
       if (!Number.isInteger(assigneeUserId) || assigneeUserId <= 0)
         throw new BadRequestException('Choose the person who builds it.');
-      if (!(await this.hasHub(assigneeUserId)))
+      if (!(await this.access.isEligiblePerson(assigneeUserId)))
         throw new BadRequestException(
-          'That person does not have the Product Hub, so they could not see it.',
+          "That person can't lead it. Choose someone from the list.",
         );
     }
     const leaderUserId = assigneeUserId ?? userId;
