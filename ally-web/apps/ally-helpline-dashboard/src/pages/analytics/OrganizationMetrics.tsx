@@ -22,8 +22,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Skeleton } from "@ally-ui-mono/design-system";
-import { Tile, logger } from "@ally-ui-mono/ui-shared";
+import { Card, Skeleton } from "@ally-ui-mono/design-system";
+import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useGetOrganizationMetricsQuery,
   useGetUserPreferencesQuery,
@@ -398,14 +398,14 @@ export const OrganizationMetrics: FunctionComponent = () => {
       </div>
     ),
     learnerUsage: (
-      <Tile className="border border-border-light" data-testid="organization-metrics-learner-usage">
+      <Card data-testid="organization-metrics-learner-usage">
         <LearnerUsageTable range={range} />
-      </Tile>
+      </Card>
     ),
     courseUsage: (
-      <Tile className="border border-border-light" data-testid="organization-metrics-course-usage">
+      <Card data-testid="organization-metrics-course-usage">
         <CourseUsageTable />
-      </Tile>
+      </Card>
     ),
   };
 
@@ -429,7 +429,7 @@ export const OrganizationMetrics: FunctionComponent = () => {
         data-testid="organization-metrics-kpis"
       >
         {kpis.map(kpi => (
-          <Tile key={kpi.key} data-testid={`organization-metrics-kpi-${kpi.key}`}>
+          <Card key={kpi.key} data-testid={`organization-metrics-kpi-${kpi.key}`}>
             <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
             {isFetching || kpi.value === undefined ? (
               <div className="w-20" data-testid="skeleton-text">
@@ -448,7 +448,7 @@ export const OrganizationMetrics: FunctionComponent = () => {
               </p>
             )}
             <p className="text-xs text-typography-500 mt-1">{kpi.caption}</p>
-          </Tile>
+          </Card>
         ))}
       </div>
 

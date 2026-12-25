@@ -7,6 +7,7 @@ import "../analytics-carbon.scss";
 
 import {
   Button as DsButton,
+  Card,
   TableBody,
   TableCell,
   TableFrame,
@@ -14,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
 import { useGetWeakPerformingMetricsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { LineChart, SimpleBarChart } from "@components/charts";
@@ -473,12 +473,12 @@ const TurnConditionsSection: FC<{ data: WeakMetricTurnConditions }> = ({ data })
       </p>
 
       {data.factors.length === 0 ? (
-        <Tile>
+        <Card>
           <p style={{ margin: 0, opacity: 0.75 }}>
             No condition has enough judged turns behind it in this window. Turn metrics start on 10
             June 2026; sessions judged from before then join to nothing.
           </p>
-        </Tile>
+        </Card>
       ) : (
         <>
           <p style={{ margin: "0 0 1rem", fontSize: "0.875rem", opacity: 0.75 }}>
@@ -489,57 +489,59 @@ const TurnConditionsSection: FC<{ data: WeakMetricTurnConditions }> = ({ data })
           {data.factors.map(factor => {
             const worst = Math.max(...factor.bands.map(b => b.rate), 0);
             return (
-              <Tile key={factor.id} style={{ marginBottom: "1rem" }}>
-                <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
-                  <strong>{factor.label}</strong>
-                  <Tooltip label={factor.description} align="top">
-                    <span className="inline-flex">
-                      <DsButton
-                        variant="ghost"
-                        size="xs"
-                        iconOnly
-                        aria-label={`About ${factor.label}`}
-                        icon={<TooltipIcon />}
-                      />
-                    </span>
-                  </Tooltip>
-                </div>
-                <p style={{ margin: "0.125rem 0 0.75rem", fontSize: "0.875rem", opacity: 0.75 }}>
-                  {spreadLabel(factor)}
-                </p>
+              <div key={factor.id} className="mb-4">
+                <Card>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
+                    <strong>{factor.label}</strong>
+                    <Tooltip label={factor.description} align="top">
+                      <span className="inline-flex">
+                        <DsButton
+                          variant="ghost"
+                          size="xs"
+                          iconOnly
+                          aria-label={`About ${factor.label}`}
+                          icon={<TooltipIcon />}
+                        />
+                      </span>
+                    </Tooltip>
+                  </div>
+                  <p style={{ margin: "0.125rem 0 0.75rem", fontSize: "0.875rem", opacity: 0.75 }}>
+                    {spreadLabel(factor)}
+                  </p>
 
-                {factor.bands.map(band => (
-                  // On a phone the bar moves under its label and numbers,
-                  // full width: four columns do not fit beside each other.
-                  <div
-                    key={band.band}
-                    className="grid grid-cols-[minmax(0,1fr)_4rem_5rem] items-center gap-x-3 gap-y-1 py-1 sm:grid-cols-[9rem_1fr_4rem_5rem] sm:gap-3"
-                  >
-                    <span style={{ fontSize: "0.875rem" }}>{bandLabel(band, factor.unit)}</span>
-                    {/* Bars are scaled to the worst band rather than to 100%:
+                  {factor.bands.map(band => (
+                    // On a phone the bar moves under its label and numbers,
+                    // full width: four columns do not fit beside each other.
+                    <div
+                      key={band.band}
+                      className="grid grid-cols-[minmax(0,1fr)_4rem_5rem] items-center gap-x-3 gap-y-1 py-1 sm:grid-cols-[9rem_1fr_4rem_5rem] sm:gap-3"
+                    >
+                      <span style={{ fontSize: "0.875rem" }}>{bandLabel(band, factor.unit)}</span>
+                      {/* Bars are scaled to the worst band rather than to 100%:
                         at these rates a full-width scale would render every bar
                         as a stub and the comparison the panel exists for would
                         be invisible. */}
-                    <span
-                      aria-hidden
-                      className="order-last col-span-3 sm:order-none sm:col-span-1"
-                      style={{
-                        display: "block",
-                        height: "0.5rem",
-                        background: PALETTE.blue,
-                        opacity: 0.85,
-                        width: worst > 0 ? `${Math.max((band.rate / worst) * 100, 1)}%` : "1%",
-                      }}
-                    />
-                    <strong style={{ fontSize: "0.875rem", textAlign: "right" }}>
-                      {(band.rate * 100).toFixed(1)}%
-                    </strong>
-                    <span style={{ fontSize: "0.75rem", opacity: 0.7, textAlign: "right" }}>
-                      {band.turns.toLocaleString()} turns
-                    </span>
-                  </div>
-                ))}
-              </Tile>
+                      <span
+                        aria-hidden
+                        className="order-last col-span-3 sm:order-none sm:col-span-1"
+                        style={{
+                          display: "block",
+                          height: "0.5rem",
+                          background: PALETTE.blue,
+                          opacity: 0.85,
+                          width: worst > 0 ? `${Math.max((band.rate / worst) * 100, 1)}%` : "1%",
+                        }}
+                      />
+                      <strong style={{ fontSize: "0.875rem", textAlign: "right" }}>
+                        {(band.rate * 100).toFixed(1)}%
+                      </strong>
+                      <span style={{ fontSize: "0.75rem", opacity: 0.7, textAlign: "right" }}>
+                        {band.turns.toLocaleString()} turns
+                      </span>
+                    </div>
+                  ))}
+                </Card>
+              </div>
             );
           })}
         </>
@@ -803,7 +805,7 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
               gradient is largely a composition artefact of which scenarios ran in which language,
               so the brief is the thing to fix.
             </p>
-            <Tile>
+            <Card>
               <TableFrame aria-label="Worst scenarios by role-slip rate" dense bare>
                 <TableHead>
                   <TableRow>
@@ -841,7 +843,7 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
                   )}
                 </TableBody>
               </TableFrame>
-            </Tile>
+            </Card>
           </section>
 
           {/* Not a trend: one number that says whether the learner-facing score

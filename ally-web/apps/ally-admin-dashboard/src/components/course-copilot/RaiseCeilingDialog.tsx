@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog, Field, NumberField } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { formatUsd } from "./courseCopilotFormat";
@@ -129,18 +128,21 @@ export const RaiseCeilingDialog: React.FC<RaiseCeilingDialogProps> = ({
         </dl>
 
         <div>
-          <NumberInput
+          <Field
             id="course-copilot-raise-budget"
             label={strings.newLabel}
-            hideSteppers
-            min={0}
-            value={value}
-            invalid={value.trim() !== "" && !isValid}
-            invalidText={strings.invalid(formatUsd(spentUsd))}
-            onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-              setValue(state?.value === undefined ? "" : String(state.value))
+            error={
+              value.trim() !== "" && !isValid ? strings.invalid(formatUsd(spentUsd)) : undefined
             }
-          />
+          >
+            <NumberField
+              min={0}
+              value={parsed !== null && Number.isFinite(parsed) ? parsed : null}
+              decrementLabel={`Decrease ${strings.newLabel}`}
+              incrementLabel={`Increase ${strings.newLabel}`}
+              onValueChange={next => setValue(next === null ? "" : String(next))}
+            />
+          </Field>
           <p className="mt-1 text-xs text-typography-700">{strings.newHint}</p>
         </div>
       </div>

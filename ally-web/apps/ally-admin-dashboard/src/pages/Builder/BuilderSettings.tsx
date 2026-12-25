@@ -7,11 +7,12 @@ import {
   Button as DsButton,
   Combobox,
   Field as DsField,
+  NumberField,
   Select,
   Tooltip as DsTooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { NumberInput, RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
+import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderRepoMapsQuery,
   useGetBuilderSettingsQuery,
@@ -458,21 +459,18 @@ export const BuilderSettings: React.FC = () => {
                 does on its own: it is the other half of how far it may go. */}
             <div className="mt-3 border-t border-border-light pt-3">
               <Field label={autonomy.maxPrSpendLabel}>
-                <NumberInput
+                <NumberField
                   id="builder-settings-max-pr-spend"
-                  label={autonomy.maxPrSpendLabel}
-                  hideLabel
-                  hideSteppers
+                  aria-label={autonomy.maxPrSpendLabel}
+                  decrementLabel={`Decrease ${autonomy.maxPrSpendLabel}`}
+                  incrementLabel={`Increase ${autonomy.maxPrSpendLabel}`}
                   min={0}
                   placeholder={autonomy.maxPrSpendPlaceholder}
                   value={
-                    Number(draft.maxPrAutomationUsd) > 0 ? Number(draft.maxPrAutomationUsd) : ""
+                    Number(draft.maxPrAutomationUsd) > 0 ? Number(draft.maxPrAutomationUsd) : null
                   }
-                  onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-                    set(
-                      "maxPrAutomationUsd",
-                      state?.value === undefined || state.value === "" ? null : String(state.value),
-                    )
+                  onValueChange={next =>
+                    set("maxPrAutomationUsd", next === null ? null : String(next))
                   }
                 />
               </Field>
@@ -605,20 +603,16 @@ export const BuilderSettings: React.FC = () => {
                 {draft.autoFixEnabled && (
                   <div className="pt-3">
                     <Field label={strings.maxFixRunsPerPrLabel} hint={strings.maxFixRunsPerPrHelp}>
-                      <NumberInput
+                      <NumberField
                         id="builder-settings-max-fix-runs"
-                        label={strings.maxFixRunsPerPrLabel}
-                        hideLabel
-                        hideSteppers
+                        aria-label={strings.maxFixRunsPerPrLabel}
+                        decrementLabel={`Decrease ${strings.maxFixRunsPerPrLabel}`}
+                        incrementLabel={`Increase ${strings.maxFixRunsPerPrLabel}`}
                         min={0}
                         max={10}
                         value={draft.maxFixRunsPerPr}
-                        onChange={(
-                          _event: unknown,
-                          state: { value: number | string } | undefined,
-                        ) => {
-                          const next = Number(state?.value);
-                          if (!Number.isNaN(next)) set("maxFixRunsPerPr", next);
+                        onValueChange={next => {
+                          if (next !== null) set("maxFixRunsPerPr", next);
                         }}
                       />
                     </Field>
@@ -634,33 +628,29 @@ export const BuilderSettings: React.FC = () => {
                 label={strings.maxConcurrentBuildsLabel}
                 hint={strings.maxConcurrentBuildsHelp}
               >
-                <NumberInput
+                <NumberField
                   id="builder-settings-max-concurrent"
-                  label={strings.maxConcurrentBuildsLabel}
-                  hideLabel
-                  hideSteppers
+                  aria-label={strings.maxConcurrentBuildsLabel}
+                  decrementLabel={`Decrease ${strings.maxConcurrentBuildsLabel}`}
+                  incrementLabel={`Increase ${strings.maxConcurrentBuildsLabel}`}
                   min={1}
                   max={20}
                   value={draft.maxConcurrentBuilds}
-                  onChange={(_event: unknown, state: { value: number | string } | undefined) => {
-                    const next = Number(state?.value);
-                    if (!Number.isNaN(next)) set("maxConcurrentBuilds", next);
+                  onValueChange={next => {
+                    if (next !== null) set("maxConcurrentBuilds", next);
                   }}
                 />
               </Field>
               <Field label={strings.defaultBudgetLabel} hint={strings.defaultBudgetHelp}>
-                <NumberInput
+                <NumberField
                   id="builder-settings-default-budget"
-                  label={strings.defaultBudgetLabel}
-                  hideLabel
-                  hideSteppers
+                  aria-label={strings.defaultBudgetLabel}
+                  decrementLabel={`Decrease ${strings.defaultBudgetLabel}`}
+                  incrementLabel={`Increase ${strings.defaultBudgetLabel}`}
                   min={0}
-                  value={draft.defaultBudgetUsd ?? ""}
-                  onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-                    set(
-                      "defaultBudgetUsd",
-                      state?.value === undefined || state.value === "" ? null : String(state.value),
-                    )
+                  value={draft.defaultBudgetUsd === null ? null : Number(draft.defaultBudgetUsd)}
+                  onValueChange={next =>
+                    set("defaultBudgetUsd", next === null ? null : String(next))
                   }
                 />
               </Field>

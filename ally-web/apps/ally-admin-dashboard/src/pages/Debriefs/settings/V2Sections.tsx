@@ -3,8 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Select } from "@ally-ui-mono/design-system";
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { NumberField, Select } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefAutonomyQuery,
   useGetDebriefSettingsQuery,
@@ -133,18 +132,16 @@ const SettingFields: React.FC<{
                 />
               ) : (
                 <div className="w-40">
-                  <NumberInput
+                  <NumberField
                     id={id}
-                    size="md"
-                    label={labels[k] ?? settingName(k)}
-                    hideLabel
+                    aria-label={labels[k] ?? settingName(k)}
+                    decrementLabel={`Decrease ${labels[k] ?? settingName(k)}`}
+                    incrementLabel={`Increase ${labels[k] ?? settingName(k)}`}
                     min={0}
                     step={spec.kind === "number" ? 0.1 : 1}
-                    allowEmpty
-                    value={toInput(spec, v)}
-                    onChange={(_e: unknown, { value }: { value: number | string }) => {
-                      const n = Number(value);
-                      if (String(value).trim() === "" || !Number.isFinite(n)) return;
+                    value={Number(toInput(spec, v))}
+                    onValueChange={n => {
+                      if (n === null || !Number.isFinite(n)) return;
                       setDraft(d => ({ ...d, [k]: spec.kind === "share" ? n / 100 : n }));
                     }}
                   />

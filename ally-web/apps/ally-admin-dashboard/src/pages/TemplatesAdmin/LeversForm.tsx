@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Combobox, Field } from "@ally-ui-mono/design-system";
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { Button, Combobox, Field, NumberField } from "@ally-ui-mono/design-system";
 import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag, TextArea as CarbonTextArea } from "@components/design-system-v2/adapters/Controls";
@@ -180,17 +179,16 @@ export const LeverValueControl: React.FC<{
       );
     case "number":
       return (
-        <NumberInput
-          id={id}
-          label={`${label} (${shape.min}–${shape.max} ${shape.unit})`}
-          min={shape.min}
-          max={shape.max}
-          allowEmpty={optional}
-          value={typeof value === "number" ? value : ""}
-          onChange={(_e: unknown, { value: v }: { value: number | string }) =>
-            onChange(v === "" || v === undefined ? undefined : Number(v))
-          }
-        />
+        <Field id={id} label={`${label} (${shape.min}–${shape.max} ${shape.unit})`}>
+          <NumberField
+            min={shape.min}
+            max={shape.max}
+            decrementLabel={`Decrease ${label}`}
+            incrementLabel={`Increase ${label}`}
+            value={typeof value === "number" ? value : null}
+            onValueChange={n => onChange(n === null ? undefined : n)}
+          />
+        </Field>
       );
     case "text":
       return (

@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { NumberInput, Stack } from "@ally-ui-mono/ui-shared";
+import { Button, Field, NumberField } from "@ally-ui-mono/design-system";
+import { Stack } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues, TrackItemType } from "@types";
@@ -58,80 +58,96 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
               control={control}
               name={`${base}.inhale`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.inhale`}
+                <Field
                   label="Inhale (seconds)"
-                  min={1}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                  id={`${base}.inhale`}
+                  error={fieldState.error?.message}
+                >
+                  <NumberField
+                    min={1}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease inhale"
+                    incrementLabel="Increase inhale"
+                  />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.holdIn`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.holdIn`}
+                <Field
                   label="Hold after inhale (seconds)"
-                  min={0}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                  id={`${base}.holdIn`}
+                  error={fieldState.error?.message}
+                >
+                  <NumberField
+                    min={0}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease hold after inhale"
+                    incrementLabel="Increase hold after inhale"
+                  />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.exhale`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.exhale`}
+                <Field
                   label="Exhale (seconds)"
-                  min={1}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                  id={`${base}.exhale`}
+                  error={fieldState.error?.message}
+                >
+                  <NumberField
+                    min={1}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease exhale"
+                    incrementLabel="Increase exhale"
+                  />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.holdOut`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.holdOut`}
+                <Field
                   label="Hold after exhale (seconds)"
-                  min={0}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                  id={`${base}.holdOut`}
+                  error={fieldState.error?.message}
+                >
+                  <NumberField
+                    min={0}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease hold after exhale"
+                    incrementLabel="Increase hold after exhale"
+                  />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.cycles`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.cycles`}
-                  label="Total cycles"
-                  min={1}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                <Field label="Total cycles" id={`${base}.cycles`} error={fieldState.error?.message}>
+                  <NumberField
+                    min={1}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease total cycles"
+                    incrementLabel="Increase total cycles"
+                  />
+                </Field>
               )}
             />
           </div>

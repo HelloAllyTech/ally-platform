@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 
-import { Checkbox, FilterableMultiSelect, Tile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
+import { Checkbox, FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { characterInterviewStrings as strings } from "@constants";
 import { Button } from "@src/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
@@ -359,10 +360,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   return (
     <div className="flex justify-start">
-      <Tile className="max-w-[92%] w-full">
-        <p className="text-sm font-medium text-typography-900">{question.prompt}</p>
-        {renderBody()}
-      </Tile>
+      <div className="w-full max-w-[92%]">
+        <Card>
+          <p className="text-sm font-medium text-typography-900">{question.prompt}</p>
+          {renderBody()}
+        </Card>
+      </div>
     </div>
   );
 };

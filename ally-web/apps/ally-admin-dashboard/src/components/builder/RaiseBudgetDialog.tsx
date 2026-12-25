@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog, Field, NumberField } from "@ally-ui-mono/design-system";
 import { useRaiseBuilderSessionBudgetMutation } from "@api";
 import { en } from "@constants";
 import { BuilderBudgetState } from "@types";
@@ -110,17 +109,15 @@ export const RaiseBudgetDialog: React.FC<RaiseBudgetDialogProps> = ({
         </dl>
 
         <div>
-          <NumberInput
-            id="builder-raise-budget"
-            label={strings.newLabel}
-            hideSteppers
-            min={0}
-            value={value}
-            onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-              setValue(state?.value === undefined ? "" : String(state.value))
-            }
-          />
-          <p className="mt-1 text-xs text-typography-500">{strings.newHint}</p>
+          <Field label={strings.newLabel} hint={strings.newHint} id="builder-raise-budget">
+            <NumberField
+              decrementLabel={`Decrease ${strings.newLabel}`}
+              incrementLabel={`Increase ${strings.newLabel}`}
+              min={0}
+              value={value.trim() === "" || Number.isNaN(Number(value)) ? null : Number(value)}
+              onValueChange={next => setValue(next === null ? "" : String(next))}
+            />
+          </Field>
         </div>
       </div>
     </Dialog>

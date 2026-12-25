@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 
+import { MoreVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Dialog, SidePanel } from "@ally-ui-mono/design-system";
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog, Menu, SidePanel } from "@ally-ui-mono/design-system";
 import { useGetManualChangesQuery, useRevertManualPageMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualChangeRow } from "@types";
@@ -69,14 +69,18 @@ const ChangeList: React.FC<{
             </p>
           </div>
           {onRestore && slug && index > 0 && (
-            <OverflowMenu
-              aria-label={copy.actions}
-              iconDescription={copy.actions}
-              flipped
-              size="sm"
-            >
-              <OverflowMenuItem itemText={copy.restore} onClick={() => onRestore(change)} />
-            </OverflowMenu>
+            <Menu
+              trigger={
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label={copy.actions}
+                  icon={<MoreVertical aria-hidden />}
+                />
+              }
+              items={[{ id: "restore", label: copy.restore, onSelect: () => onRestore(change) }]}
+            />
           )}
         </li>
       ))}

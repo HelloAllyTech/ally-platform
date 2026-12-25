@@ -1,12 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { ChevronDown } from "lucide-react";
 import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { NumberInput, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { Button, Field, Menu, NumberField, type MenuItem } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefMeQuery,
   useGetDebriefOverviewQuery,
@@ -17,7 +16,6 @@ import {
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ContextCollectionLink } from "@components/context-collection-link";
-import { OverflowMenu } from "@components/design-system-v2/adapters/Controls";
 import { en, FeatureToggleKey, ROUTES } from "@constants";
 import { useContextLibraryAccess } from "@pages/ContextLibrary/contextLibraryScope";
 import { RootState } from "@store";
@@ -45,6 +43,22 @@ export const DEBRIEF_GUIDANCE_COLLECTION = "debrief_guidance";
  * The tabs, in the design's order. Schedules (from More, with the toggle) and the guidance card
  * (old `#guidance` links) are views too, but not tabs.
  */
+/** True while the viewport is at least `px` wide (the tabs row hides its overflow items then). */
+const useMinWidth = (px: number) => {
+  const query = `(min-width: ${px}px)`;
+  const get = () => typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
+  const [matches, setMatches] = useState(get);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const mql = window.matchMedia(query);
+    const onChange = () => setMatches(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, [query]);
+  return matches;
+};
+
 const TABS: SettingsSection[] = [
   "orgs",
   "budget",
@@ -184,24 +198,26 @@ const Budgets: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
             : en.debriefs.settings.budgetBody}
         </p>
         {editing && editingSpec && (
-          <NumberInput
-            id="budget-input"
-            label={settingName(editing.key)}
-            min={
-              editingSpec.kind === "share" && editingSpec.min != null
-                ? editingSpec.min * 100
-                : editingSpec.min
-            }
-            max={
-              editingSpec.kind === "share" && editingSpec.max != null
-                ? editingSpec.max * 100
-                : editingSpec.max
-            }
-            value={editing.value}
-            onChange={(_e: unknown, { value }: { value: number | string }) =>
-              setEditing({ ...editing, value: Number(value) })
-            }
-          />
+          <Field id="budget-input" label={settingName(editing.key)}>
+            <NumberField
+              decrementLabel={`Decrease ${settingName(editing.key)}`}
+              incrementLabel={`Increase ${settingName(editing.key)}`}
+              min={
+                editingSpec.kind === "share" && editingSpec.min != null
+                  ? editingSpec.min * 100
+                  : editingSpec.min
+              }
+              max={
+                editingSpec.kind === "share" && editingSpec.max != null
+                  ? editingSpec.max * 100
+                  : editingSpec.max
+              }
+              value={Number.isNaN(editing.value) ? null : editing.value}
+              onValueChange={value =>
+                setEditing({ ...editing, value: value === null ? NaN : value })
+              }
+            />
+          </Field>
         )}
       </ConfirmDialog>
     </>
@@ -249,6 +265,30 @@ export const DebriefSettingsPage: React.FC = () => {
     hash: id,
   });
   const inMore = !TABS.includes(current);
+  const wide = useMinWidth(1056);
+  const moreItems: MenuItem[] = [
+    ...(wide
+      ? []
+      : NARROW_MORE.map(id => ({
+          id,
+          label: s.nav[id],
+          onSelect: () => navigate(to(id)),
+        }))),
+    ...(schedules
+      ? [{ id: "schedules", label: s.nav.schedules, onSelect: () => navigate(to("schedules")) }]
+      : []),
+    { id: "agents", label: s.nav.agents, onSelect: () => navigate(to("agents")) },
+    ...(canOpenGuidance
+      ? [
+          {
+            id: "guidance",
+            label: s.guidanceLink,
+            onSelect: () =>
+              navigate(`${ROUTES.CONTEXT_LIBRARY}?collection=${DEBRIEF_GUIDANCE_COLLECTION}`),
+          },
+        ]
+      : []),
+  ];
   return (
     <div className="flex flex-col gap-6 font-primary" data-testid="debrief-settings-page">
       {/* One row: back, title, the read-only tag, then the owner note, which truncates first. */}
@@ -287,43 +327,23 @@ export const DebriefSettingsPage: React.FC = () => {
         ))}
         {/* More holds Schedules and Guidance; below lg also the last tabs, so the row never wraps.
             With nothing else to hold, it shows only below lg. */}
-        <OverflowMenu
-          size="sm"
-          align="bottom-start"
-          renderIcon={() => (
-            <span className="flex items-center gap-1 text-sm">
-              {s.more}
-              <ChevronDown size={12} aria-hidden="true" />
-            </span>
-          )}
-          iconDescription={s.more}
-          className={`!h-auto !w-auto shrink-0 !bg-transparent !px-0 py-2.5 ${schedules || canOpenGuidance ? "" : "min-[1056px]:!hidden"} ${inMore ? "border-b-2 border-primary-500 font-semibold text-typography-900" : NARROW_MORE.includes(current) ? "text-neutral-600 max-[1055px]:border-b-2 max-[1055px]:border-primary-500 max-[1055px]:font-semibold max-[1055px]:text-typography-900" : "text-neutral-600"}`}
-          data-testid="settings-more"
+        <div
+          className={`shrink-0 ${schedules || canOpenGuidance ? "" : "min-[1056px]:hidden"} ${inMore ? "border-b-2 border-primary-500 font-semibold text-typography-900" : NARROW_MORE.includes(current) ? "text-neutral-600 max-[1055px]:border-b-2 max-[1055px]:border-primary-500 max-[1055px]:font-semibold max-[1055px]:text-typography-900" : "text-neutral-600"}`}
         >
-          {NARROW_MORE.map(id => (
-            <OverflowMenuItem
-              key={id}
-              itemText={s.nav[id]}
-              wrapperClassName="min-[1056px]:!hidden"
-              onClick={() => navigate(to(id))}
-            />
-          ))}
-          {schedules && (
-            <OverflowMenuItem
-              itemText={s.nav.schedules}
-              onClick={() => navigate(to("schedules"))}
-            />
-          )}
-          <OverflowMenuItem itemText={s.nav.agents} onClick={() => navigate(to("agents"))} />
-          {canOpenGuidance && (
-            <OverflowMenuItem
-              itemText={s.guidanceLink}
-              onClick={() =>
-                navigate(`${ROUTES.CONTEXT_LIBRARY}?collection=${DEBRIEF_GUIDANCE_COLLECTION}`)
-              }
-            />
-          )}
-        </OverflowMenu>
+          <Menu
+            trigger={
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<ChevronDown aria-hidden />}
+                data-testid="settings-more"
+              >
+                {s.more}
+              </Button>
+            }
+            items={moreItems}
+          />
+        </div>
       </nav>
       <div className="flex min-w-0 max-w-[960px] flex-col gap-8">
         {current === "orgs" && (

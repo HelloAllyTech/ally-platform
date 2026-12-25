@@ -118,6 +118,11 @@ const VIEW = {
   updatedBy: null,
 };
 
+const typeNumber = (el: HTMLElement, value: string) => {
+  fireEvent.change(el, { target: { value } });
+  fireEvent.blur(el);
+};
+
 describe("Debrief owner settings (v9 FR-60)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -155,18 +160,14 @@ describe("Debrief owner settings (v9 FR-60)", () => {
   it("saves only what changed, with shares sent as fractions", async () => {
     render(<SettingsTab />);
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Try-out share of new debriefs"), {
-      target: { value: "20" },
-    });
+    typeNumber(screen.getByLabelText("Try-out share of new debriefs"), "20");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(h.update).toHaveBeenCalledWith({ changes: { canaryShare: 0.2 } }));
   });
 
   it("a budget edit asks before saving", async () => {
     render(<SettingsTab />);
-    fireEvent.change(screen.getByLabelText("Fixed learning budget a month ($)"), {
-      target: { value: "200" },
-    });
+    typeNumber(screen.getByLabelText("Fixed learning budget a month ($)"), "200");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(h.update).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Change the budget" }));
@@ -424,7 +425,7 @@ describe("Debrief settings page: who can change what", () => {
     for (const id of ["weights", "pinned", "clinical", "progress"])
       expect(tab(id)).toHaveClass("hidden", "min-[1056px]:inline");
     expect(tab("orgs")).not.toHaveClass("hidden");
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitem", { name: "Score" }));
     expect(where).toBe("/debriefs/settings#weights");
   });
@@ -747,12 +748,8 @@ describe("Settings › Autonomy, Score and Tests (v2, U4)", () => {
     expect(rules).toHaveTextContent(
       "Drops are compared within the same language and debrief flow.",
     );
-    fireEvent.change(within(rules).getByLabelText("Share of learners while it is tried (%)"), {
-      target: { value: "20" },
-    });
-    fireEvent.change(within(rules).getByLabelText("Undo when the score drops by more than"), {
-      target: { value: "0.5" },
-    });
+    typeNumber(within(rules).getByLabelText("Share of learners while it is tried (%)"), "20");
+    typeNumber(within(rules).getByLabelText("Undo when the score drops by more than"), "0.5");
     fireEvent.click(within(rules).getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(h.update).toHaveBeenCalledWith({ changes: { canaryShare: 0.2, undoMargin: 0.5 } }),
@@ -785,9 +782,9 @@ describe("Settings › Autonomy, Score and Tests (v2, U4)", () => {
     );
     expect(page).toHaveTextContent("No new missed clear risk cue · undoes a change at once");
     expect(page).toHaveTextContent("Cost within the session budget");
-    expect(screen.getByLabelText("Quality score (judge) (%)")).toHaveValue(40);
+    expect(screen.getByLabelText("Quality score (judge) (%)")).toHaveValue("40");
     expect(screen.queryByTestId("score-weights-off")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Pass rate (%)"), { target: { value: "35" } });
+    typeNumber(screen.getByLabelText("Pass rate (%)"), "35");
     expect(screen.getByTestId("score-weights-off")).toHaveTextContent("add up to 110%");
     const slack = screen.getByTestId("score-slack");
     fireEvent.change(within(slack).getByLabelText("Named safety contact"), {

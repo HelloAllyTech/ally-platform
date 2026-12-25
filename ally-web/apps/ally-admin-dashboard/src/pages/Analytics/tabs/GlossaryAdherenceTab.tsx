@@ -6,6 +6,7 @@ import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
+  Card,
   Input,
   TableBody,
   TableCell,
@@ -14,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
 import {
   useBackfillGlossaryAdherenceMutation,
   useGetGlossaryAdherenceOverviewQuery,
@@ -98,12 +98,12 @@ export const GlossaryAdherenceTab: FC<AnalyticsTabFilters> = ({ language, onSele
 
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
           {kpis.map(kpi => (
-            <Tile key={kpi.label} className="analytics-kpi">
+            <Card key={kpi.label}>
               <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
               <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
                 {kpi.value}
               </p>
-            </Tile>
+            </Card>
           ))}
         </div>
 
@@ -250,12 +250,12 @@ const SingleLanguageView: FC<{
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
         {kpis.map(kpi => (
-          <Tile key={kpi.label} className="analytics-kpi">
+          <Card key={kpi.label}>
             <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
             <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
               {kpi.value}
             </p>
-          </Tile>
+          </Card>
         ))}
       </div>
 

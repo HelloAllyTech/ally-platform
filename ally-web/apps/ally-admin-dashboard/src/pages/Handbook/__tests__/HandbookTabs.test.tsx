@@ -464,6 +464,7 @@ describe("Settings tab", () => {
     await screen.findByTestId("handbook-voice-sample");
     const days = screen.getByRole("spinbutton", { name: /Days a new chapter/ });
     fireEvent.change(days, { target: { value: "0" } });
+    fireEvent.blur(days);
     expect(await screen.findByText("Enter a whole number from 1 to 365.")).toBeInTheDocument();
     expect(screen.getByTestId("handbook-settings-save")).toBeDisabled();
   });

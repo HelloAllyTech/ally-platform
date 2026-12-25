@@ -3,8 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 
-import { InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useGetConversationDriftQuery,
   useGetDriftBackfillStatusQuery,
@@ -389,15 +388,15 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
             <Skeleton block />
           </div>
         ) : (
-          <Tile className="p-4 md:p-6">
+          <Card>
             {/* STATUS & TREND — all session-level */}
             <SubHeading>Status &amp; trend</SubHeading>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-2">
               {kpis.map(kpi => (
-                <Tile key={kpi.label} className="analytics-kpi">
+                <Card key={kpi.label}>
                   <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
                   <p className="text-3xl font-medium text-typography-900">{kpi.value}</p>
-                </Tile>
+                </Card>
               ))}
             </div>
             <div className="grid grid-cols-1 gap-6 mt-4">
@@ -528,7 +527,7 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 />
               </ChartCard>
             </div>
-          </Tile>
+          </Card>
         )}
       </div>
     </div>

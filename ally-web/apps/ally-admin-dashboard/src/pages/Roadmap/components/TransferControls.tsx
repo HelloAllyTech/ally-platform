@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
 
+import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Menu, type MenuItem } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapTransfer } from "@types";
 
@@ -64,39 +65,34 @@ export const TransferMenu: React.FC<{
   const isHolder = currentUserId != null && holderId === currentUserId;
   const myRequest = !!pending && pending.requestedBy.id === currentUserId;
 
-  // Never an OverflowMenu with no items: Carbon throws on an empty one.
-  const items: React.ReactElement[] = [];
+  // Never a Menu with no items.
+  const items: MenuItem[] = [];
   if (!pending && isHolder) {
-    items.push(
-      <OverflowMenuItem
-        key="handover"
-        itemText={copy.handover}
-        onClick={() => setPickerOpen(true)}
-      />,
-    );
+    items.push({ id: "handover", label: copy.handover, onSelect: () => setPickerOpen(true) });
   }
   if (pending && myRequest) {
-    items.push(
-      <OverflowMenuItem
-        key="cancel"
-        itemText={copy.cancel}
-        onClick={() => void decide(pending, "cancel")}
-      />,
-    );
+    items.push({
+      id: "cancel",
+      label: copy.cancel,
+      onSelect: () => void decide(pending, "cancel"),
+    });
   }
 
   return (
     <>
       {items.length > 0 && (
-        <OverflowMenu
-          aria-label={copy.menu(title)}
-          iconDescription={copy.menu(title)}
-          flipped
-          size="sm"
-          menuOptionsClass="!z-[9100] !w-56 [&_.cds--overflow-menu-options\_\_btn]:!max-w-none"
-        >
-          {items}
-        </OverflowMenu>
+        <Menu
+          trigger={
+            <DsButton
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label={copy.menu(title)}
+              icon={<MoreHorizontal aria-hidden />}
+            />
+          }
+          items={items}
+        />
       )}
       <HandoverDialog
         open={pickerOpen}

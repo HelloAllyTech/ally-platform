@@ -2,8 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilePicker, Progress, SidePanel } from "@ally-ui-mono/design-system";
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { FilePicker, NumberField, Progress, SidePanel } from "@ally-ui-mono/design-system";
 import {
   useDismissManualProposalMutation,
   useGetManualAdminSettingsQuery,
@@ -85,21 +84,20 @@ const SettingsSection: React.FC<{ state: ManualState | undefined }> = ({ state }
       </Section>
       <Section title={copy.budget} help={copy.budgetHelp}>
         <div className="flex items-end gap-2">
-          <NumberInput
+          <NumberField
             id="manual-admin-budget"
-            label={copy.budget}
-            hideLabel
+            aria-label={copy.budget}
+            decrementLabel={`Decrease ${copy.budget}`}
+            incrementLabel={`Increase ${copy.budget}`}
             min={1}
             max={2000}
             step={10}
-            value={budget}
-            invalid={budget !== "" && !valid}
-            invalidText={copy.budgetInvalid}
-            onChange={(_event: unknown, { value }: { value: number | string }) =>
-              setBudget(value === "" ? "" : Number(value))
-            }
-            className="max-w-[12rem]"
+            value={budget === "" ? null : budget}
+            onValueChange={n => setBudget(n === null ? "" : n)}
           />
+          {budget !== "" && !valid ? (
+            <p className="ds-type-caption text-ds-danger">{copy.budgetInvalid}</p>
+          ) : null}
           <Button
             kind="tertiary"
             size="md"

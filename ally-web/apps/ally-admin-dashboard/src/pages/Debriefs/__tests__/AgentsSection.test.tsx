@@ -246,7 +246,11 @@ describe("Settings › Agents", () => {
     expect(screen.queryByTestId("agents-changes-bar")).toBeNull();
     await pickOption(screen.getByRole("combobox", { name: "Model for Writer" }), "Model B");
     await pickOption(screen.getByRole("combobox", { name: "Backup model for Writer" }), "Model A");
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
+    {
+      const limit = screen.getByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "6" } });
+      fireEvent.blur(limit);
+    }
     fireEvent.click(screen.getByRole("switch", { name: /Writer.*index/i }));
     fireEvent.click(screen.getByRole("switch", { name: /Planner may choose Case agent/ }));
     // One model change per recipe that runs the Writer, then the setting, tools and planner switch.
@@ -276,7 +280,11 @@ describe("Settings › Agents", () => {
 
   it("discards pending edits", () => {
     render(<AgentsSection />);
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
+    {
+      const limit = screen.getByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "6" } });
+      fireEvent.blur(limit);
+    }
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.queryByTestId("agents-changes-bar")).toBeNull();
   });
@@ -287,7 +295,11 @@ describe("Settings › Agents", () => {
     );
     render(<AgentsSection />);
     await pickOption(screen.getByRole("combobox", { name: "Model for Writer" }), "Model B");
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
+    {
+      const limit = screen.getByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "6" } });
+      fireEvent.blur(limit);
+    }
     fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
     expect(await screen.findByTestId("agents-refusal-1")).toHaveTextContent("Limit too high");
     expect(screen.queryByTestId("agents-refusal-0")).toBeNull();
@@ -296,7 +308,11 @@ describe("Settings › Agents", () => {
   it("shows a plain message on 403", async () => {
     h.create.mockReturnValue(fail(403));
     render(<AgentsSection />);
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
+    {
+      const limit = screen.getByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "6" } });
+      fireEvent.blur(limit);
+    }
     fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
     expect(await screen.findByTestId("agents-error")).toHaveTextContent("permission");
   });

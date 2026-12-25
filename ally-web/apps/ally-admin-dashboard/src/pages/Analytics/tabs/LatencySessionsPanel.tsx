@@ -7,12 +7,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Card,
   Combobox,
   Field,
   InlineMessage,
   Skeleton,
 } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
 import { AnalyticsWindowQuery, useGetSimulationsQuery } from "@api";
 import { Button, EmptyState } from "@components";
 import { LineChart } from "@components/charts";
@@ -143,12 +143,14 @@ export const LatencySessionsPanel = ({
             {summary && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {STAGE_TILES.map(({ key, label }) => (
-                  <Tile key={key} className="analytics-kpi">
-                    <p className="text-sm text-typography-600 mb-2">{label}</p>
-                    <p className="text-2xl font-medium text-typography-900">
-                      {formatMs(summary[key] as number | null)}
-                    </p>
-                  </Tile>
+                  <div key={key} className="analytics-kpi">
+                    <Card>
+                      <p className="text-sm text-typography-600 mb-2">{label}</p>
+                      <p className="text-2xl font-medium text-typography-900">
+                        {formatMs(summary[key] as number | null)}
+                      </p>
+                    </Card>
+                  </div>
                 ))}
               </div>
             )}

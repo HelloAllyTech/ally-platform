@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Card } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -225,157 +224,161 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   const canConfirmMulti = multiCount >= minSelections;
 
   return (
-    <Tile className="flex flex-col gap-4" data-testid="decision-card">
-      {/* Who and where — one line, muted, so the question below is the first thing read. */}
-      <header className="flex flex-wrap items-center gap-2 text-xs text-typography-500">
-        <Tag type={CATEGORY_TAG[decision.category]} size="sm">
-          {strings.categories[decision.category] ?? decision.category}
-        </Tag>
-        <Tag type="gray" size="sm">
-          {strings.kinds[decision.kind] ?? decision.kind}
-        </Tag>
-        {decision.questionType && (
-          <Tag type="outline" size="sm">
-            {strings.questionTypes[decision.questionType] ?? decision.questionType}
+    <Card data-testid="decision-card">
+      <div className="flex flex-col gap-4">
+        {/* Who and where — one line, muted, so the question below is the first thing read. */}
+        <header className="flex flex-wrap items-center gap-2 text-xs text-typography-500">
+          <Tag type={CATEGORY_TAG[decision.category]} size="sm">
+            {strings.categories[decision.category] ?? decision.category}
           </Tag>
-        )}
-        <span className="truncate font-medium text-typography-700">{decision.sessionTitle}</span>
-        {decision.createdByName && <span>· {strings.card.startedBy(decision.createdByName)}</span>}
-        <span className="ml-auto whitespace-nowrap tabular-nums">
-          {strings.card.waiting(waitingLabel)}
-        </span>
-      </header>
+          <Tag type="gray" size="sm">
+            {strings.kinds[decision.kind] ?? decision.kind}
+          </Tag>
+          {decision.questionType && (
+            <Tag type="outline" size="sm">
+              {strings.questionTypes[decision.questionType] ?? decision.questionType}
+            </Tag>
+          )}
+          <span className="truncate font-medium text-typography-700">{decision.sessionTitle}</span>
+          {decision.createdByName && (
+            <span>· {strings.card.startedBy(decision.createdByName)}</span>
+          )}
+          <span className="ml-auto whitespace-nowrap tabular-nums">
+            {strings.card.waiting(waitingLabel)}
+          </span>
+        </header>
 
-      <div>
-        <p className="text-base font-semibold text-typography-900">{decision.prompt}</p>
-        <p className="mt-1 text-xs text-typography-600">
-          <span className="font-semibold">{strings.card.blocked}:</span> {decision.blocked}
-        </p>
-      </div>
-
-      {(rationale.why || rationale.basis || rationale.yours) && (
-        <dl className="grid gap-1 text-xs text-typography-700 sm:grid-cols-[auto_1fr] sm:gap-x-3">
-          {rationale.why && (
-            <>
-              <dt className="sr-only">Why</dt>
-              <dd className="italic sm:col-span-2">{rationale.why}</dd>
-            </>
-          )}
-          {rationale.basis && (
-            <>
-              <dt className="font-semibold text-typography-500">{strings.card.basedOn}</dt>
-              <dd>{rationale.basis}</dd>
-            </>
-          )}
-          {rationale.yours && (
-            <>
-              <dt className="font-semibold text-typography-500">{strings.card.yours}</dt>
-              <dd>{rationale.yours}</dd>
-            </>
-          )}
-        </dl>
-      )}
-
-      {decision.context.length > 0 && (
-        <div className="rounded border border-border-light bg-neutral-50 px-3 py-2 text-xs text-typography-700">
-          <p className="mb-1 font-semibold text-typography-500">{strings.card.context}</p>
-          <ul className="flex flex-col gap-1">
-            {contextLines.map(line => (
-              <li key={line} className="break-words">
-                {line}
-              </li>
-            ))}
-          </ul>
-          {hiddenContext > 0 && (
-            <DsButton variant="link" size="sm" onClick={() => setShowAllContext(true)}>
-              {strings.card.showContext(hiddenContext)}
-            </DsButton>
-          )}
-          {showAllContext && decision.context.length > CONTEXT_SHOWN && (
-            <DsButton variant="link" size="sm" onClick={() => setShowAllContext(false)}>
-              {strings.card.hideContext}
-            </DsButton>
-          )}
+        <div>
+          <p className="text-base font-semibold text-typography-900">{decision.prompt}</p>
+          <p className="mt-1 text-xs text-typography-600">
+            <span className="font-semibold">{strings.card.blocked}:</span> {decision.blocked}
+          </p>
         </div>
-      )}
 
-      <DecisionOptions
-        options={options}
-        picked={picked}
-        isMulti={isMulti}
-        disabled={locked}
-        onChoose={option => (isMulti ? toggleMulti(option) : clickSingle(option))}
-      />
+        {(rationale.why || rationale.basis || rationale.yours) && (
+          <dl className="grid gap-1 text-xs text-typography-700 sm:grid-cols-[auto_1fr] sm:gap-x-3">
+            {rationale.why && (
+              <>
+                <dt className="sr-only">Why</dt>
+                <dd className="italic sm:col-span-2">{rationale.why}</dd>
+              </>
+            )}
+            {rationale.basis && (
+              <>
+                <dt className="font-semibold text-typography-500">{strings.card.basedOn}</dt>
+                <dd>{rationale.basis}</dd>
+              </>
+            )}
+            {rationale.yours && (
+              <>
+                <dt className="font-semibold text-typography-500">{strings.card.yours}</dt>
+                <dd>{rationale.yours}</dd>
+              </>
+            )}
+          </dl>
+        )}
 
-      {decision.allowCustom && (
-        <div className="flex flex-col gap-1">
-          <TextArea
-            ref={customRef}
-            id={`decision-custom-${decision.id}`}
-            labelText={strings.card.custom}
-            hideLabel
-            rows={2}
-            value={custom}
-            disabled={locked}
-            placeholder={decision.customPlaceholder ?? strings.card.customPlaceholder}
-            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setCustom(event.target.value)
-            }
-            onKeyDown={(event: React.KeyboardEvent) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                if (isMulti) sendMulti();
-                else sendCustom();
+        {decision.context.length > 0 && (
+          <div className="rounded border border-border-light bg-neutral-50 px-3 py-2 text-xs text-typography-700">
+            <p className="mb-1 font-semibold text-typography-500">{strings.card.context}</p>
+            <ul className="flex flex-col gap-1">
+              {contextLines.map(line => (
+                <li key={line} className="break-words">
+                  {line}
+                </li>
+              ))}
+            </ul>
+            {hiddenContext > 0 && (
+              <DsButton variant="link" size="sm" onClick={() => setShowAllContext(true)}>
+                {strings.card.showContext(hiddenContext)}
+              </DsButton>
+            )}
+            {showAllContext && decision.context.length > CONTEXT_SHOWN && (
+              <DsButton variant="link" size="sm" onClick={() => setShowAllContext(false)}>
+                {strings.card.hideContext}
+              </DsButton>
+            )}
+          </div>
+        )}
+
+        <DecisionOptions
+          options={options}
+          picked={picked}
+          isMulti={isMulti}
+          disabled={locked}
+          onChoose={option => (isMulti ? toggleMulti(option) : clickSingle(option))}
+        />
+
+        {decision.allowCustom && (
+          <div className="flex flex-col gap-1">
+            <TextArea
+              ref={customRef}
+              id={`decision-custom-${decision.id}`}
+              labelText={strings.card.custom}
+              hideLabel
+              rows={2}
+              value={custom}
+              disabled={locked}
+              placeholder={decision.customPlaceholder ?? strings.card.customPlaceholder}
+              onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setCustom(event.target.value)
               }
-            }}
-          />
-          <span className="text-xs text-typography-500">{strings.card.customHint}</span>
-        </div>
-      )}
+              onKeyDown={(event: React.KeyboardEvent) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  if (isMulti) sendMulti();
+                  else sendCustom();
+                }
+              }}
+            />
+            <span className="text-xs text-typography-500">{strings.card.customHint}</span>
+          </div>
+        )}
 
-      <footer className="flex flex-wrap items-center gap-2">
-        {isMulti && (
-          <>
-            <span className="text-xs text-typography-500">
-              {strings.card.selectedCount(multiCount)}
-              {minSelections > 1 && multiCount < minSelections
-                ? ` · ${strings.card.minSelectionsHint(minSelections)}`
-                : ""}
-            </span>
-            <Button
-              kind="primary"
-              size="sm"
-              disabled={locked || !canConfirmMulti}
-              onClick={sendMulti}
-            >
-              {strings.card.confirm}
+        <footer className="flex flex-wrap items-center gap-2">
+          {isMulti && (
+            <>
+              <span className="text-xs text-typography-500">
+                {strings.card.selectedCount(multiCount)}
+                {minSelections > 1 && multiCount < minSelections
+                  ? ` · ${strings.card.minSelectionsHint(minSelections)}`
+                  : ""}
+              </span>
+              <Button
+                kind="primary"
+                size="sm"
+                disabled={locked || !canConfirmMulti}
+                onClick={sendMulti}
+              >
+                {strings.card.confirm}
+              </Button>
+            </>
+          )}
+          {decision.allowNone && (
+            <Button kind="ghost" size="sm" disabled={locked} onClick={sendNone}>
+              {strings.card.noneOfThese}
             </Button>
-          </>
-        )}
-        {decision.allowNone && (
-          <Button kind="ghost" size="sm" disabled={locked} onClick={sendNone}>
-            {strings.card.noneOfThese}
+          )}
+          <span className="flex-1" />
+          {decision.pullRequestUrl && (
+            <a
+              href={decision.pullRequestUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-primary-600 hover:underline"
+            >
+              {strings.card.openPullRequest}
+            </a>
+          )}
+          <Button kind="ghost" size="sm" onClick={onOpenSession}>
+            {strings.card.openSession} <kbd className="ml-1 font-mono text-xs">O</kbd>
           </Button>
-        )}
-        <span className="flex-1" />
-        {decision.pullRequestUrl && (
-          <a
-            href={decision.pullRequestUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-primary-600 hover:underline"
-          >
-            {strings.card.openPullRequest}
-          </a>
-        )}
-        <Button kind="ghost" size="sm" onClick={onOpenSession}>
-          {strings.card.openSession} <kbd className="ml-1 font-mono text-xs">O</kbd>
-        </Button>
-        <Button kind="tertiary" size="sm" disabled={locked} onClick={onSkip}>
-          {strings.card.skip} <kbd className="ml-1 font-mono text-xs">S</kbd>
-        </Button>
-        {busy && <span className="text-xs text-typography-500">{strings.card.sending}</span>}
-      </footer>
-    </Tile>
+          <Button kind="tertiary" size="sm" disabled={locked} onClick={onSkip}>
+            {strings.card.skip} <kbd className="ml-1 font-mono text-xs">S</kbd>
+          </Button>
+          {busy && <span className="text-xs text-typography-500">{strings.card.sending}</span>}
+        </footer>
+      </div>
+    </Card>
   );
 };

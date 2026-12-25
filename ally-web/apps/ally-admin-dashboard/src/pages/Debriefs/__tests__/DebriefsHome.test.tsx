@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -367,7 +368,7 @@ describe("all debriefs by day", () => {
 });
 
 describe("rows never wrap", () => {
-  it("Debrief PM agent and Analytics, Settings in More", () => {
+  it("Debrief PM agent and Analytics, Settings in More", async () => {
     renderAt();
     const actions = screen.getByTestId("home-actions");
     const links = within(actions)
@@ -376,10 +377,11 @@ describe("rows never wrap", () => {
     expect(links[0]).toMatch(/^Debrief PM agent/);
     expect(links[1]).toMatch(/Analytics/);
     expect(within(actions).queryByRole("link", { name: "Settings" })).toBeNull();
-    fireEvent.click(
+    // Not Enter: Home's own Enter key opens the selected row.
+    await userEvent.click(
       within(screen.getByTestId("home-more")).getByRole("button", { name: "More actions" }),
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Settings" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/debriefs/settings");
   });
 

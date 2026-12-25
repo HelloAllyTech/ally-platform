@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { Add, Close, Send, StopFilledAlt, TrashCan } from "@carbon/icons-react";
+import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, RowButton, Textarea } from "@ally-ui-mono/design-system";
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { Button, Menu, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import {
   useDeleteManualConversationMutation,
   useGetManualConversationsQuery,
@@ -12,7 +12,7 @@ import {
   useLazyGetManualConversationQuery,
   useRevertManualPageMutation,
 } from "@api";
-import { Modal, OverflowMenu } from "@components/design-system-v2/adapters/Controls";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ManualChatMessageView } from "./ChatMessage";
@@ -133,27 +133,26 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         <h2 className="m-0 min-w-0 flex-1 truncate text-sm font-semibold text-typography-900">
           {current?.title || copy.title}
         </h2>
-        <OverflowMenu
-          aria-label={copy.conversations}
-          iconDescription={copy.conversations}
-          flipped
-          size="sm"
-          menuOptionsClass="!w-72 [&_.cds--overflow-menu-options\_\_btn]:!max-w-none"
-        >
-          {conversations.length === 0 ? (
-            <OverflowMenuItem itemText={copy.noConversations} disabled />
-          ) : (
-            conversations
-              .slice(0, 20)
-              .map(item => (
-                <OverflowMenuItem
-                  key={item.id}
-                  itemText={`${item.id === state.conversationId ? "✓ " : ""}${item.title || copy.untitled}`}
-                  onClick={() => void openConversation(item.id)}
-                />
-              ))
-          )}
-        </OverflowMenu>
+        <Menu
+          trigger={
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={copy.conversations}
+              icon={<MoreHorizontal aria-hidden />}
+            />
+          }
+          items={
+            conversations.length === 0
+              ? [{ id: "none", label: copy.noConversations, disabled: true, onSelect: () => {} }]
+              : conversations.slice(0, 20).map(item => ({
+                  id: item.id,
+                  label: `${item.id === state.conversationId ? "✓ " : ""}${item.title || copy.untitled}`,
+                  onSelect: () => void openConversation(item.id),
+                }))
+          }
+        />
         <Button
           variant="ghost"
           size="sm"

@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { ClickableTile, Tile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
 import {
   useGetCostOverviewQuery,
   useGetCreditAccountsQuery,
@@ -130,27 +130,31 @@ export const OverviewPanel: React.FC = () => {
           ) : (
             <div className="aa-ov__cards">
               {cards.map(card => (
-                <ClickableTile
+                <a
                   key={card.id}
                   href={card.to}
-                  className="aa-ov__card"
+                  className="grid text-ds-ink no-underline"
                   data-testid={`aa-card-${card.id}`}
-                  onClick={(e: React.SyntheticEvent) => {
+                  onClick={(e: React.MouseEvent) => {
                     // The tile renders an anchor; keep a plain click inside the app, but leave
                     // new-tab clicks (cmd, ctrl, shift, middle) to the browser.
-                    const m = e as React.MouseEvent;
+                    const m = e;
                     if (m.metaKey || m.ctrlKey || m.shiftKey || m.button > 0) return;
                     e.preventDefault();
                     navigate(card.to);
                   }}
                 >
-                  <Tag type={card.tone} size="sm">
-                    {card.status}
-                  </Tag>
-                  <p className="aa-ov__headline ds-type-h4">{card.headline}</p>
-                  <p className="aa-ov__hint ds-type-caption">{card.hint}</p>
-                  <span className="aa-ov__open ds-type-caption">{O.open} →</span>
-                </ClickableTile>
+                  <Card>
+                    <div className="flex min-h-[168px] flex-col items-start gap-ds-2">
+                      <Tag type={card.tone} size="sm">
+                        {card.status}
+                      </Tag>
+                      <p className="aa-ov__headline ds-type-h4">{card.headline}</p>
+                      <p className="aa-ov__hint ds-type-caption">{card.hint}</p>
+                      <span className="aa-ov__open mt-auto ds-type-caption">{O.open} →</span>
+                    </div>
+                  </Card>
+                </a>
               ))}
             </div>
           )}
@@ -163,18 +167,18 @@ export const OverviewPanel: React.FC = () => {
             {O.numbersTitle}
           </h2>
           <div className="aa-ov__stats">
-            <Tile className="aa-ov__stat">
+            <Card>
               <p className="aa-ov__stat-label ds-type-caption">{O.spendMonth}</p>
               <p className="aa-ov__stat-value ds-type-h2">{usd(costs.data.monthWithFixed)}</p>
-            </Tile>
-            <Tile className="aa-ov__stat">
+            </Card>
+            <Card>
               <p className="aa-ov__stat-label ds-type-caption">{O.spendToday}</p>
               <p className="aa-ov__stat-value ds-type-h2">{usd(costs.data.today)}</p>
-            </Tile>
-            <Tile className="aa-ov__stat">
+            </Card>
+            <Card>
               <p className="aa-ov__stat-label ds-type-caption">{O.builders}</p>
               <p className="aa-ov__stat-value ds-type-h2">{accounts.data?.length ?? "—"}</p>
-            </Tile>
+            </Card>
           </div>
         </section>
       )}

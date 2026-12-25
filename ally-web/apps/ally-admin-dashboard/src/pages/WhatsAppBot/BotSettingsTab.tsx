@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { NumberField } from "@ally-ui-mono/design-system";
 import { useGetWaSettingsQuery, useUpdateWaSettingsMutation } from "@api";
 import { Button } from "@components";
 import { TooltipHint } from "@components/app-tooltip";
@@ -398,18 +398,17 @@ const Num: React.FC<{
   tooltipLocation?: string;
 }> = ({ label, help, value, min, max, step, onChange, tooltipLocation }) => (
   <Field label={label} help={help} tooltipLocation={tooltipLocation}>
-    <NumberInput
+    <NumberField
       id={`wa-${label.replace(/\W+/g, "-").toLowerCase()}`}
-      label=""
-      hideLabel
+      aria-label={label}
       value={value}
       min={min}
       max={max}
       step={step}
-      hideSteppers
-      onChange={(_event: unknown, state: { value: number | string } | undefined) => {
-        const next = Number(state?.value);
-        if (!Number.isNaN(next)) onChange(next);
+      decrementLabel={`Decrease ${label}`}
+      incrementLabel={`Increase ${label}`}
+      onValueChange={next => {
+        if (next !== null) onChange(next);
       }}
     />
   </Field>
