@@ -134,7 +134,7 @@ export class OpportunityLifecycleService {
   async setStage(userId: number, code: string, stage: unknown) {
     if (stage !== 'to_build' && stage !== 'accepted' && stage !== 'building') {
       throw new BadRequestException(
-        'Choose Opportunity, Accepted for building or Building.',
+        'Choose Opportunity, To Build or Building.',
       );
     }
     const facts = await this.mayChange(userId, code);

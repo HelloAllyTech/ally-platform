@@ -173,7 +173,7 @@ export const RoadmapBoard: React.FC = () => {
       </div>
     );
 
-  // 12-25: accepting in Decisions goes straight to Accepted for building, so the first column only
+  // 12-25: accepting in Decisions goes straight to To Build, so the first column only
   // holds what someone moved back by hand. With nothing in it, filters aside, it isn't drawn.
   const movedBack = all.some(i => i.col === "to_build");
   const columns: Column[] = [

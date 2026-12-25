@@ -1397,7 +1397,7 @@ export const workCopy = {
   noStuck: "Nothing you lead is stuck.",
   stuckLine: (days: number) => `In Opportunity for ${days} days. Still the plan?`,
   acceptForBuilding: "Accept for building",
-  acceptedForBuilding: "Accepted for building.",
+  acceptedForBuilding: "Moved to To Build.",
   acceptFailed: "Couldn't accept it for building. Try again.",
   someone: "Someone",
   failed: "That didn't go through. Try again.",
@@ -1818,7 +1818,7 @@ export const roadmapCopy = {
 /** Chunk 10d: the Hub's five stages. */
 export const stageLabel: Record<string, string> = {
   to_build: "Opportunity",
-  accepted: "Accepted for building",
+  accepted: "To Build",
   building: "Building",
   released: "Released",
   not_pursuing: "Not pursuing",
@@ -2032,7 +2032,7 @@ export const boardCopy = {
   empty: "No Opportunities yet. An idea becomes one once it's accepted.",
   column: {
     to_build: { name: "Opportunity", about: "Moved back, not being built yet" },
-    accepted: { name: "Accepted for building", about: "Leader picked who builds it" },
+    accepted: { name: "To Build", about: "Leader picked who builds it" },
     building: { name: "Building", about: "Being built now" },
     released: { name: "Released", about: "Live, newest first" },
     closed: { name: "Closed", about: "Not pursuing or archived" },
@@ -2081,7 +2081,7 @@ export const boardCopy = {
     accepts: (who: string) =>
       who === "You" ? "You accept it for building" : `${who} accepts it for building`,
     accept: "Accept for building",
-    accepted: "Accepted for building.",
+    accepted: "Moved to To Build.",
     acceptFailed: "Couldn't accept it for building. Try again.",
     case: "The case",
     shapedBy: "Shaped by",
@@ -2719,7 +2719,7 @@ export const ownerDecisionCopy = {
     waitingOthers: "Everything this idea needs is agreed. It's with the product owner.",
     accepted: "Opportunity created:",
     acceptedPerson: (by: string, who: string) =>
-      `${by} accepted it and assigned it to ${who}. It's Accepted for building.`,
+      `${by} accepted it and assigned it to ${who}. It's in To Build.`,
     acceptedBuilder: (by: string) => `${by} accepted it and sent it to Builder.`,
     closedHere: "This chat is closed. Changes now happen on the Opportunity.",
     rejected: (by: string) => `${by} didn't take this on. Their feedback:`,
@@ -2776,7 +2776,7 @@ export const ownerDecisionCopy = {
     acceptTitle: "Accept and assign",
     acceptWho: "Who builds it? Accepting needs one.",
     person: "A person",
-    personHint: "It moves to Accepted for building and lands in their Decisions to carry on.",
+    personHint: "It moves to To Build and lands in their Decisions to carry on.",
     personPick: "Person",
     personPlaceholder: "Choose a person",
     builder: "Builder",
@@ -2859,7 +2859,7 @@ export const ownerDecisionCopy = {
     },
     fromLine: (name: string, when: string) => `From ${name} · ${when}`,
     sentAgainLine: (name: string) => `From ${name} · sent again after your feedback`,
-    acceptedBy: (name: string) => `Accepted by ${name} · Accepted for building`,
+    acceptedBy: (name: string) => `Accepted by ${name} · To Build`,
   },
   settings: {
     title: "Product owners",
@@ -3182,7 +3182,7 @@ export const hubAgentCopy = {
     accept: "Accept…",
     reject: "Reject…",
     acceptTitle: "Accept and assign",
-    acceptWho: "Who leads it? It moves to Accepted for building and lands in their Decisions.",
+    acceptWho: "Who leads it? It moves to To Build and lands in their Decisions.",
     personPick: "Person",
     personPlaceholder: "Choose a person",
     acceptGo: "Accept and assign",

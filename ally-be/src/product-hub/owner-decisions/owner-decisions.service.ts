@@ -393,7 +393,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
             questionId: null,
             actorUserId: userId,
             opportunityId: outcome.opportunityId,
-            text: `${outcome.code} "${row.title}" is yours to build. It is Accepted for building.`.slice(
+            text: `${outcome.code} "${row.title}" is yours to build. It is in To Build.`.slice(
               0,
               PASS_LIMITS.TEXT_MAX,
             ),
