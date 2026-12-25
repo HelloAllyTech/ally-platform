@@ -2445,7 +2445,17 @@
       "allRight": "Every item went in the right bucket first time.",
       "practiceAgain": "Sort again",
       "continue": "Continue",
-      "yourItem": "Item to sort"
+      "yourItem": "Item to sort",
+      "gateIntro": "Get {{pct}}% right on your first try to pass.",
+      "gateAttempts": "You have {{count}} attempt.",
+      "gateAttempts_other": "You have {{count}} attempts.",
+      "passed": "Passed · pass mark {{pct}}%",
+      "notYet": "Not yet · pass mark {{pct}}%",
+      "notYetHint": "Sort again to pass and continue.",
+      "tryAgain": "Try again",
+      "attemptsLeft": "{{count}} attempt left",
+      "attemptsLeft_other": "{{count}} attempts left",
+      "outOfAttempts": "You've used all your attempts. You can try again from {{date}}."
     },
     "branching": {
       "sceneHeading": "Scene",

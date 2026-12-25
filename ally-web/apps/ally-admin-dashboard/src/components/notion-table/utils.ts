@@ -13,6 +13,7 @@ export const cellTypes = {
   emoji_select: "emoji_select",
   normalText: "normalText",
   wrapText: "wrapText",
+  clampText: "clampText",
   triggerConditions: "triggerConditions",
   timeInput: "timeInput",
   score: "score",

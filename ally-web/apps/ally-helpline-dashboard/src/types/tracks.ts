@@ -1020,6 +1020,15 @@ export interface StartBucketSortItemPayload extends StartTrackItemBase {
   };
   rounds: number;
   bestFirstTryPct: number | null;
+  /** OPP-0915: first-try percent a round must reach; null = no pass mark. */
+  passScore: number | null;
+  /** Rounds allowed before a cooldown; null = unlimited. */
+  maxAttempts: number | null;
+  attemptsUsed: number;
+  /** No rounds left (and not completed); a fresh set opens at nextRoundAt. */
+  exhausted: boolean;
+  nextRoundAt: string | null;
+  completed: boolean;
 }
 
 export interface BucketSortPlacementResult extends BucketSortFeedback {
@@ -1029,6 +1038,16 @@ export interface BucketSortPlacementResult extends BucketSortFeedback {
   finished: boolean;
   /** Share of items right on the first try; only once the round is finished. */
   firstTryPct: number | null;
+  /** Only once the round is finished: whether it reached the pass mark. */
+  passed: boolean | null;
+  /** OPP-0915: first-try percent a round must reach; null = no pass mark. */
+  passScore: number | null;
+  /** Rounds allowed before a cooldown; null = unlimited. */
+  maxAttempts: number | null;
+  attemptsUsed: number;
+  /** No rounds left (and not completed); a fresh set opens at nextRoundAt. */
+  exhausted: boolean;
+  nextRoundAt: string | null;
   itemCompleted: boolean;
   completion: TrackItemCompletionResult | null;
 }

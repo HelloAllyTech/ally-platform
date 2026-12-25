@@ -391,6 +391,22 @@ export function validateBucketSortContent(
   if (empty) {
     fail(`${label}: no item belongs in the bucket "${empty.label}".`);
   }
+
+  const { passScore, maxAttempts } = content.settings ?? {};
+  if (
+    passScore !== undefined &&
+    passScore !== null &&
+    (!Number.isInteger(passScore) || passScore < 0 || passScore > 100)
+  ) {
+    fail(`${label}: the pass mark must be a whole number from 0 to 100.`);
+  }
+  if (
+    maxAttempts !== undefined &&
+    maxAttempts !== null &&
+    (!Number.isInteger(maxAttempts) || maxAttempts < 1)
+  ) {
+    fail(`${label}: attempts must be a whole number of 1 or more.`);
+  }
 }
 
 /**

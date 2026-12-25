@@ -238,6 +238,41 @@ describe('resolveTrackBlocker', () => {
     });
   });
 
+  // OPP-0915
+  describe('BUCKET_SORT', () => {
+    it('is OUT_OF_ATTEMPTS until a fresh set opens', () => {
+      const result = blocker(TrackItemType.BUCKET_SORT, {
+        content: { settings: { passScore: 80, maxAttempts: 1 } },
+        meta: { bucketSortRuns: [{ at: NOW.toISOString(), score: 50 }] },
+      });
+      expect(result).toMatchObject({
+        reasons: [{ code: TrackBlockerReason.OUT_OF_ATTEMPTS }],
+        action: TrackBlockerAction.NONE,
+      });
+      expect(result.retryAt).toEqual(expect.any(String));
+    });
+
+    it('reports the last round below the pass mark', () => {
+      expect(
+        blocker(TrackItemType.BUCKET_SORT, {
+          content: { settings: { passScore: 80 } },
+          meta: { bucketSortRuns: [{ at: NOW.toISOString(), score: 60 }] },
+        }),
+      ).toMatchObject({
+        reasons: [
+          { code: TrackBlockerReason.BELOW_SCORE, actual: 60, required: 80 },
+        ],
+        action: TrackBlockerAction.RETRY,
+      });
+    });
+
+    it('is just not finished without a pass mark', () => {
+      expect(
+        blocker(TrackItemType.BUCKET_SORT, { content: {} }).reasons,
+      ).toEqual([{ code: TrackBlockerReason.NOT_FINISHED }]);
+    });
+  });
+
   it('VIDEO reports how much was watched', () => {
     expect(
       blocker(TrackItemType.VIDEO, { meta: { maxWatchedPct: 40.7 } }),
