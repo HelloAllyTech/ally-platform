@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState, useRef, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { GenericTable, Loading } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
+import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import {
   useGetAdminCallLogsQuery,
@@ -225,7 +225,7 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
   if (isLoading && offset === 0) {
     return (
       <div className="flex justify-center items-center h-[calc(100dvh-80px)]">
-        <Loading withOverlay={false} />
+        <Spinner label="Loading logs" size="lg" />
       </div>
     );
   }

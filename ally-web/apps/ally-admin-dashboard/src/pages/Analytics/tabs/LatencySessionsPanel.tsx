@@ -7,12 +7,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  InlineMessage,
+  Skeleton,
 } from "@ally-ui-mono/design-system";
-import { ComboBox, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { ComboBox, Tile } from "@ally-ui-mono/ui-shared";
 import { AnalyticsWindowQuery, useGetSimulationsQuery } from "@api";
 import { Button, EmptyState } from "@components";
 import { LineChart } from "@components/charts";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { formatDate } from "@utils";
 
@@ -124,13 +125,9 @@ export const LatencySessionsPanel = ({
           />
         ) : isError ? (
           <div className="flex flex-col items-start gap-4">
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
-              title="Couldn't load session latency"
-              subtitle="There was a problem fetching this simulation's sessions."
-            />
+            <InlineMessage tone="danger" title="Couldn't load session latency">
+              There was a problem fetching this simulation's sessions.
+            </InlineMessage>
             <Button
               variant={ButtonVariant.SECONDARY}
               onClick={() => refetch()}
@@ -140,7 +137,7 @@ export const LatencySessionsPanel = ({
             </Button>
           </div>
         ) : isLoading ? (
-          <SkeletonPlaceholder className="analytics-chart-skeleton" />
+          <Skeleton block />
         ) : (
           <>
             {summary && (

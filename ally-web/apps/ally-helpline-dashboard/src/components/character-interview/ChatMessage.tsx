@@ -1,8 +1,8 @@
 import React from "react";
 
-import { InlineLoading, Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, Spinner } from "@ally-ui-mono/design-system";
+import { Tag, Tile } from "@ally-ui-mono/ui-shared";
 import { characterInterviewStrings as strings } from "@constants";
-import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
 import { CharacterInterviewChatMessage } from "@types";
 
 import { CharacterInterviewAnswerPayload, QuestionCard } from "./QuestionCard";
@@ -71,17 +71,13 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           </Tile>
         ) : message.streaming ? (
           <Tile className="rounded-2xl rounded-bl-sm">
-            <InlineLoading description={strings.thinking} />
+            <Spinner size="sm" label={strings.thinking} showLabel />
           </Tile>
         ) : null}
         {message.error && (
-          <InlineNotification
-            className="mt-1"
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={message.error}
-          />
+          <div className="mt-1">
+            <InlineMessage tone="danger">{message.error}</InlineMessage>
+          </div>
         )}
       </div>
     </div>

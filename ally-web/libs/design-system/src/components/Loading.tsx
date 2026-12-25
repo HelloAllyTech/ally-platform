@@ -21,6 +21,36 @@ export function Skeleton({ lines = 1, block = false }: { lines?: number; block?:
   );
 }
 
+/** A spinning ring for work in progress. `label` is announced to assistive tech and, with `showLabel`, shown beside the ring. */
+export function Spinner({
+  label,
+  size = "md",
+  showLabel = false,
+}: {
+  label: string;
+  size?: "sm" | "md" | "lg";
+  showLabel?: boolean;
+}) {
+  const box =
+    size === "sm" ? "h-4 w-4 border-2" : size === "lg" ? "h-8 w-8 border-4" : "h-6 w-6 border-2";
+  return (
+    <span role="status" className="inline-flex items-center gap-ds-2 text-ds-muted">
+      <span
+        aria-hidden
+        className={cx(
+          "inline-block animate-spin rounded-full border-ds-line border-t-ds-accent",
+          box,
+        )}
+      />
+      {showLabel ? (
+        <span className="ds-type-body-compact">{label}</span>
+      ) : (
+        <span className="sr-only">{label}</span>
+      )}
+    </span>
+  );
+}
+
 /** Wraps a region: announces "Loading" once and shows the skeleton until `loading` is false. */
 export function LoadingRegion({
   loading,

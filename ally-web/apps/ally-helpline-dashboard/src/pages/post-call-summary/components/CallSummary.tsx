@@ -6,7 +6,8 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { logger, Loading } from "@ally-ui-mono/ui-shared";
+import { Spinner } from "@ally-ui-mono/design-system";
+import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useGetSummaryFieldsQuery,
   useUpdateCallSummaryMutation,
@@ -516,7 +517,7 @@ const CallSummary: FC<CallSummaryProps> = ({
   if (canShowSummary && isSummaryLoading && !summaryData) {
     return (
       <div className="flex justify-center items-center h-[calc(100dvh-80px)]">
-        <Loading withOverlay={false} />
+        <Spinner label="Loading summary" />
       </div>
     );
   }
@@ -567,7 +568,11 @@ const CallSummary: FC<CallSummaryProps> = ({
               {t("summary.generationFailedEditable")}
             </span>
             <Button onClick={handleRetrySummary} disabled={isRetrying} className="shrink-0">
-              {isRetrying && <Loading small withOverlay={false} className="mr-2 !h-4 !w-4" />}
+              {isRetrying && (
+                <span className="mr-2 inline-flex">
+                  <Spinner size="sm" label="Retrying" />
+                </span>
+              )}
               {t("summary.retrySummary")}
             </Button>
           </div>

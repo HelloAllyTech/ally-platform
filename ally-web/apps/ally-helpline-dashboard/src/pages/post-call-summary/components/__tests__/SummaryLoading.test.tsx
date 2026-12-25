@@ -203,9 +203,9 @@ describe("SummaryLoading", () => {
 
   it("should render disabled button with progress indicator in SUCCESS state", () => {
     renderComponent({ summaryStatus: ChatSummaryStatus.SUCCESS });
-    const button = screen.getByText(/Setting up your summary screen/i);
+    const button = screen.getByRole("button", { name: /Setting up your summary screen/i });
     expect(button).toBeDisabled();
-    expect(screen.getByTestId("loading")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
   });
 
   // --- Rendering Tests (IN_PROGRESS/PENDING State) ---

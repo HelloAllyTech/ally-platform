@@ -3,8 +3,8 @@ import { Fragment, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, RowButton, Skeleton } from "@ally-ui-mono/design-system";
+import { Accordion, AccordionItem, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useApproveAnalyticsAutomationAgentMutation,
   useGetAnalyticsAutomationRunQuery,
@@ -776,7 +776,11 @@ const RunSidebar = ({
     >
       <p className="text-xs font-medium text-typography-700">{strings.historyTitle}</p>
       <div className="max-md:max-h-40 overflow-y-auto">
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
+        {isLoading && (
+          <div className="w-full h-16">
+            <Skeleton block />
+          </div>
+        )}
         {isError && <p className="text-sm text-typography-600">{strings.historyLoadFailed}</p>}
         {runs && runs.length === 0 && (
           <p className="text-sm text-typography-600">{strings.historyEmpty}</p>
@@ -919,7 +923,9 @@ export const AnalyticsAutomationTab = () => {
         ) : (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-typography-600">{strings.runLoading}</p>
-            <SkeletonPlaceholder className="w-full h-24" />
+            <div className="w-full h-24">
+              <Skeleton block />
+            </div>
           </div>
         )}
       </div>

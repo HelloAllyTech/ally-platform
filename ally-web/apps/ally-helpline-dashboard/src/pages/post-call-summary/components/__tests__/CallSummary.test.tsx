@@ -319,7 +319,7 @@ describe("CallSummary Component", () => {
 
   it("renders loading spinner when summary is loading", () => {
     render(<CallSummary chatId={1} isSummaryLoading={true} callSummary={undefined} />);
-    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading summary");
   });
 
   it("renders the editable summary form for a resolved note even when no AI summary was generated", () => {

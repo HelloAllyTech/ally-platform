@@ -3,7 +3,7 @@ import { FunctionComponent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { ActionableNotification, Loading } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
 import { useGetLearnerEnrollmentsQuery, useRemoveLearnerEnrollmentMutation } from "@api";
 import { Button, ButtonVariant, Drawer } from "@components";
 import { LearnerEnrollment } from "@types";
@@ -70,22 +70,20 @@ export const LearnerCoursesDrawer: FunctionComponent<LearnerCoursesDrawerProps> 
     if (isLoading) {
       return (
         <div className="flex justify-center py-12" data-testid="learner-courses-loading">
-          <Loading withOverlay={false} />
+          <Spinner label="Loading courses" size="lg" />
         </div>
       );
     }
     if (isError) {
       return (
-        <ActionableNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          inline
-          title={t("organizationMetrics.learnerCourses.errorTitle")}
-          subtitle={t("organizationMetrics.learnerCourses.errorSubtitle")}
-          actionButtonLabel={t("organizationMetrics.states.retry")}
-          onActionButtonClick={() => refetch()}
-        />
+        <InlineMessage tone="danger" title={t("organizationMetrics.learnerCourses.errorTitle")}>
+          <div className="flex flex-col items-start gap-2">
+            <span>{t("organizationMetrics.learnerCourses.errorSubtitle")}</span>
+            <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
+              {t("organizationMetrics.states.retry")}
+            </DsButton>
+          </div>
+        </InlineMessage>
       );
     }
     if (!data || data.length === 0) {

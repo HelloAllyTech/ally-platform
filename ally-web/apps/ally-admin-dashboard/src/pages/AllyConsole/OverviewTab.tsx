@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import {
+  Skeleton,
   TableBody,
   TableCell,
   TableFrame,
@@ -8,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SkeletonPlaceholder, Switch, Tile } from "@ally-ui-mono/ui-shared";
+import { Switch, Tile } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideAlertCountsQuery, useGetAllyGuideOverviewQuery } from "@api";
 import {
   formatCount,
@@ -88,7 +89,9 @@ const OverviewSkeleton: React.FC = () => (
     <span className="sr-only">{en.allyConsole.states.loading}</span>
     <div className={TILE_GRID}>
       {[0, 1, 2, 3, 4, 5].map(index => (
-        <SkeletonPlaceholder key={index} style={{ width: "100%", height: "120px" }} />
+        <div key={index} className="w-full">
+          <Skeleton block />
+        </div>
       ))}
     </div>
   </div>

@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 
-import { SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import {
   useGetConversationDriftQuery,
   useGetDriftBackfillStatusQuery,
@@ -14,7 +15,6 @@ import {
 import { LineChart, SimpleBarChart } from "@components/charts";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { formatVersionLabel } from "@types";
 
 import { AnalyticsTabFilters } from "../Analytics/analyticsFilters";
@@ -362,37 +362,32 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
         </div>
 
         {SHOW_BACKFILL_BUTTON && job && (
-          <InlineNotification
-            kind={job.status === "error" ? "error" : job.status === "done" ? "success" : "info"}
-            lowContrast
-            hideCloseButton
-            className="mb-4"
-            title={
-              job.status === "done"
+          <div className="mb-4">
+            <InlineMessage
+              tone={job.status === "error" ? "danger" : job.status === "done" ? "success" : "info"}
+            >
+              {job.status === "done"
                 ? `Backfill complete — judged ${job.judged} session(s), ${job.drifted} drifted.`
                 : job.status === "error"
                   ? `Backfill failed: ${job.error ?? "unknown error"}`
-                  : `Backfill ${job.status}… ${job.processed}/${job.total} sessions`
-            }
-            subtitle=""
-          />
+                  : `Backfill ${job.status}… ${job.processed}/${job.total} sessions`}
+            </InlineMessage>
+          </div>
         )}
 
         {isError ? (
           <div className="flex flex-col items-start gap-4">
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
-              title="Couldn't load drift analytics"
-              subtitle="There was a problem fetching conversation-drift metrics."
-            />
+            <InlineMessage tone="danger" title="Couldn't load drift analytics">
+              There was a problem fetching conversation-drift metrics.
+            </InlineMessage>
             <Button kind="tertiary" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
           </div>
         ) : isLoading ? (
-          <SkeletonPlaceholder className="analytics-chart-skeleton" />
+          <div className="analytics-chart-skeleton">
+            <Skeleton block />
+          </div>
         ) : (
           <Tile className="p-4 md:p-6">
             {/* STATUS & TREND — all session-level */}

@@ -4,14 +4,14 @@ import { Add, Play } from "@carbon/icons-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import {
-  Accordion,
-  AccordionItem,
-  ProgressBar,
-  SkeletonPlaceholder,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+  Button as DsButton,
+  InlineMessage,
+  Progress,
+  RowButton,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
+import { Accordion, AccordionItem, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useGetAnalyticsAuditQuery,
   useGetAnalyticsAuditsQuery,
@@ -22,7 +22,6 @@ import { sharedMarkdownComponents } from "@components";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import {
   AnalyticsAuditCountKey,
@@ -169,14 +168,11 @@ const AuditEntry = ({ entry }: { entry: AnalyticsAuditedMessage }) => {
       ) : (
         // The auditor failing is not the answer being wrong, so it is not styled
         // as a verdict on it: it says what happened and that it will be retried.
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title={strings.entryFailedTitle}
-          subtitle={[entry.error, strings.entryFailedNote].filter(Boolean).join(" ")}
-          className="mt-3 max-w-full"
-        />
+        <div className="mt-3 max-w-full">
+          <InlineMessage tone="danger" title={strings.entryFailedTitle}>
+            {[entry.error, strings.entryFailedNote].filter(Boolean).join(" ")}
+          </InlineMessage>
+        </div>
       )}
 
       {entry.answer && (
@@ -214,14 +210,12 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
         </div>
 
         {run.status === "running" && (
-          <ProgressBar
+          <Progress
             label={fill(strings.progress, {
               done: run.messages.length,
               total: run.totalMessages,
             })}
-            value={run.messages.length}
-            max={Math.max(run.totalMessages, 1)}
-            size="small"
+            value={(run.messages.length / Math.max(run.totalMessages, 1)) * 100}
           />
         )}
 
@@ -240,14 +234,9 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
       </div>
 
       {run.status === "failed" && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title=""
-          subtitle={strings.runFailed}
-          className="max-w-full"
-        />
+        <div className="max-w-full">
+          <InlineMessage tone="warning">{strings.runFailed}</InlineMessage>
+        </div>
       )}
 
       {run.messages.map(entry => (
@@ -260,7 +249,9 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
           <p className="text-sm text-typography-600">
             {fill(strings.morePending, { count: pending })}
           </p>
-          <SkeletonPlaceholder className="mt-2 w-full h-16" />
+          <div className="mt-2 w-full h-16">
+            <Skeleton block />
+          </div>
         </Tile>
       )}
 
@@ -309,7 +300,11 @@ const AuditSidebar = ({
 
       {/* Bounded on a phone so the open audit is still on screen under the list. */}
       <div className="max-md:max-h-40 overflow-y-auto">
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
+        {isLoading && (
+          <div className="w-full h-16">
+            <Skeleton block />
+          </div>
+        )}
         {isError && <p className="text-sm text-typography-600">{strings.historyLoadFailed}</p>}
         {runs && runs.length === 0 && (
           <p className="text-sm text-typography-600">{strings.historyEmpty}</p>
@@ -485,41 +480,35 @@ export const AnalyticsAuditTab = () => {
             </div>
 
             {anyRunning && !notice && (
-              <InlineNotification
-                kind="info"
-                lowContrast
-                hideCloseButton
-                title=""
-                subtitle={strings.runningNotice}
-                className="mb-4 max-w-full"
-              />
+              <div className="mb-4 max-w-full">
+                <InlineMessage tone="info">{strings.runningNotice}</InlineMessage>
+              </div>
             )}
             {notice && (
-              <InlineNotification
-                kind={notice.kind}
-                lowContrast
-                title=""
-                subtitle={notice.text}
-                onCloseButtonClick={() => setNotice(null)}
-                className="mb-4 max-w-full"
-              />
+              <div className="mb-4 max-w-full">
+                <InlineMessage tone={notice.kind === "error" ? "danger" : notice.kind}>
+                  <div className="flex items-start justify-between gap-2">
+                    <span>{notice.text}</span>
+                    <DsButton variant="ghost" size="sm" onClick={() => setNotice(null)}>
+                      Dismiss
+                    </DsButton>
+                  </div>
+                </InlineMessage>
+              </div>
             )}
           </>
         ) : detail ? (
           <AuditRun run={detail} />
         ) : detailQuery.isError ? (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title=""
-            subtitle={strings.auditLoadFailed}
-            className="max-w-full"
-          />
+          <div className="max-w-full">
+            <InlineMessage tone="danger">{strings.auditLoadFailed}</InlineMessage>
+          </div>
         ) : (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-typography-600">{strings.auditLoading}</p>
-            <SkeletonPlaceholder className="w-full h-24" />
+            <div className="w-full h-24">
+              <Skeleton block />
+            </div>
           </div>
         )}
       </div>

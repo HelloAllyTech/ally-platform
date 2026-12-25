@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Tabs } from "@ally-ui-mono/design-system";
-import { SkeletonText, logger } from "@ally-ui-mono/ui-shared";
+import { Button, Skeleton, Tabs } from "@ally-ui-mono/design-system";
+import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useGetCustomerStatisticsQuery,
   useGetStatisticsScopeOptionsQuery,
@@ -244,7 +244,9 @@ export const StatisticsPage: FunctionComponent<StatisticsPageProps> = ({ library
   if (isLoading) {
     return (
       <div className="py-4" data-testid="statistics-dashboard-loading">
-        <SkeletonText heading width="240px" />
+        <div className="w-60">
+          <Skeleton />
+        </div>
       </div>
     );
   }

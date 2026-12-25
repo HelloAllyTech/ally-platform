@@ -2,9 +2,9 @@ import { ReactNode } from "react";
 
 import { ScaleTypes } from "@carbon/charts";
 
-import { SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { Button } from "@src/design-system-v2/adapters/Button";
-import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
 
 /**
  * Analytics chart kit for the Organization Metrics dashboard — adapted from
@@ -189,16 +189,14 @@ export const ChartCard = ({
     {caption && <p className="text-xs text-typography-500 mb-2">{caption}</p>}
     {title && !caption && <div className="mb-2" />}
     {loading ? (
-      <SkeletonPlaceholder className="analytics-chart-skeleton" />
+      <div className="analytics-chart-skeleton">
+        <Skeleton block />
+      </div>
     ) : error ? (
       <div className="flex flex-col items-start gap-4">
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title={errorTitle}
-          subtitle={errorSubtitle}
-        />
+        <InlineMessage tone="danger" title={errorTitle}>
+          {errorSubtitle}
+        </InlineMessage>
         {onRetry && (
           <Button kind="tertiary" size="sm" onClick={onRetry}>
             {retryLabel}

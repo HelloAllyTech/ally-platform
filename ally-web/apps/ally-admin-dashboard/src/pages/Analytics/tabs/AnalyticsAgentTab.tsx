@@ -13,6 +13,7 @@ import remarkGfm from "remark-gfm";
 
 import {
   RowButton,
+  Skeleton,
   TableBody,
   TableCell,
   TableFrame,
@@ -20,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { Accordion, AccordionItem, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useAskAnalyticsAgentMutation,
   useGetAnalyticsAgentCatalogQuery,
@@ -410,7 +411,7 @@ const ScopePanel = () => {
   return (
     <Accordion size="sm">
       <AccordionItem title={strings.scopeTitle}>
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
+        {isLoading && <Skeleton block />}
         {isError && <p className="text-sm text-typography-600">{strings.scopeLoadFailed}</p>}
         {data && (
           <>
@@ -474,7 +475,7 @@ const ConversationSidebar = ({
 
       {/* Bounded on a phone so the thread is still on screen under the list. */}
       <div className="max-md:max-h-40 overflow-y-auto">
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
+        {isLoading && <Skeleton block />}
         {isError && <p className="text-sm text-typography-600">{strings.historyLoadFailed}</p>}
         {data && data.length === 0 && (
           <p className="text-sm text-typography-600">{strings.historyEmpty}</p>
@@ -551,8 +552,8 @@ export const AnalyticsAgentTab = () => {
   // reloads the page mid-question.
   useEffect(() => {
     if (!isLoading) {
-      setSlow(false);
-      return undefined;
+      const reset = window.setTimeout(() => setSlow(false), 0);
+      return () => window.clearTimeout(reset);
     }
     const timer = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     return () => window.clearTimeout(timer);
@@ -678,7 +679,7 @@ export const AnalyticsAgentTab = () => {
         {opening ? (
           <div className="mb-4 flex flex-col gap-2">
             <p className="text-sm text-typography-600">{strings.conversationLoading}</p>
-            <SkeletonPlaceholder className="w-full h-24" />
+            <Skeleton block />
           </div>
         ) : messages.length === 0 ? (
           <Tile className="mb-4">
@@ -714,7 +715,7 @@ export const AnalyticsAgentTab = () => {
                       <p className="text-sm text-typography-600">
                         {slow ? strings.pendingSlow : strings.pendingPlanning}
                       </p>
-                      <SkeletonPlaceholder className="w-full h-16" />
+                      <Skeleton block />
                     </div>
                   )}
                   {message.status === "error" && (

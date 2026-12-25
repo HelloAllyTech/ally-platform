@@ -54,3 +54,11 @@ describe("composable table", () => {
     expect(tr.getAttribute("style")).toBeNull();
   });
 });
+
+describe("Spinner", () => {
+  it("announces its label as a status", async () => {
+    const { Spinner } = await import("../index");
+    render(<Spinner label="Saving" />);
+    expect(screen.getByRole("status").textContent).toBe("Saving");
+  });
+});

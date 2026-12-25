@@ -5,14 +5,13 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
+import { Spinner } from "@ally-ui-mono/design-system";
 import {
   ActionDialogFooter,
   ComposedModal,
   ModalHeader,
   ModalBody,
   IconButton,
-  Loading,
-  InlineLoading,
 } from "@ally-ui-mono/ui-shared";
 import {
   useGetCustomFieldDefinitionsQuery,
@@ -55,7 +54,7 @@ const ConfirmDeleteDialog: FC<ConfirmDeleteDialogProps> = ({
           {t("customFields.cancel")}
         </Button>
         <Button onClick={onConfirm} disabled={isDeleting} className="flex-1">
-          {isDeleting ? <InlineLoading /> : t("customFields.delete")}
+          {isDeleting ? <Spinner size="sm" label="Deleting" /> : t("customFields.delete")}
         </Button>
       </ActionDialogFooter>
     </ComposedModal>
@@ -142,7 +141,7 @@ const ManageCustomFieldsDialog: FC<ManageCustomFieldsDialogProps> = ({ open, onC
         <ModalBody>
           {isLoading ? (
             <div className="flex justify-center py-8">
-              <Loading withOverlay={false} />
+              <Spinner label="Loading" />
             </div>
           ) : definitions.length === 0 ? (
             <p className="text-sm text-typography-500 text-center py-6">

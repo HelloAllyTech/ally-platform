@@ -2,7 +2,8 @@ import { FunctionComponent, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { ActionableNotification, GenericTable, Loading } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
+import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { useGetCourseRemindersQuery, useGetCourseUsageTableQuery } from "@api";
 import { Download, NoResults } from "@assets";
@@ -295,23 +296,21 @@ export const CourseUsageTable: FunctionComponent = () => {
 
   if (isError) {
     return (
-      <ActionableNotification
-        kind="error"
-        lowContrast
-        hideCloseButton
-        inline
-        title={t("organizationMetrics.courseUsage.errorTitle")}
-        subtitle={t("organizationMetrics.courseUsage.errorSubtitle")}
-        actionButtonLabel={t("organizationMetrics.states.retry")}
-        onActionButtonClick={() => refetch()}
-      />
+      <InlineMessage tone="danger" title={t("organizationMetrics.courseUsage.errorTitle")}>
+        <div className="flex flex-col items-start gap-2">
+          <span>{t("organizationMetrics.courseUsage.errorSubtitle")}</span>
+          <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
+            {t("organizationMetrics.states.retry")}
+          </DsButton>
+        </div>
+      </InlineMessage>
     );
   }
 
   if (isFetching && offset === 0 && rows.length === 0) {
     return (
       <div className="flex justify-center items-center py-12" data-testid="course-usage-loading">
-        <Loading withOverlay={false} />
+        <Spinner label="Loading" size="lg" />
       </div>
     );
   }
