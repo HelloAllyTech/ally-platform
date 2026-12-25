@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { ArrowSolid, Close } from "@assets";
 import { DropdownFieldProps } from "@components/types";
 import { en } from "@constants";
@@ -64,19 +65,14 @@ export const DropdownField: React.FC<DropdownFieldProps & { "data-testid"?: stri
 
   const renderDropdown = (field: { value: string }) => {
     return (
-      <div className="absolute left-0 top-full mt-1 w-full bg-white border rounded-md shadow-lg max-h-[240px] overflow-auto z-10 custom-scrollbar">
+      <div className="absolute left-0 top-full mt-1 w-full bg-ds-surface border border-ds-line rounded-ds-control shadow-ds-float max-h-60 overflow-auto z-10 custom-scrollbar">
         {isSearchable && (
-          <div className="sticky top-0 p-2 bg-white">
-            <input
-              type="text"
-              placeholder={en.common.search}
-              onChange={handleTextChange}
-              className="w-full rounded border border-border-light px-3 py-1 bg-white text-md cursor-pointer flex items-center justify-between focus-none"
-            />
+          <div className="sticky top-0 p-2 bg-ds-surface">
+            <Input type="text" placeholder={en.common.search} onChange={handleTextChange} />
           </div>
         )}
         {options.length === 0 ? (
-          <div className="px-3 py-2 text-sm text-typography-800">
+          <div className="ds-type-body-compact px-3 py-2 text-ds-muted">
             {en.common.noOptionsAvailable}
           </div>
         ) : optionsRenderer ? (
@@ -87,14 +83,14 @@ export const DropdownField: React.FC<DropdownFieldProps & { "data-testid"?: stri
           options.map(option => (
             <div
               key={option.value}
-              className={`px-3 py-2 text-sm cursor-pointer transition-colors ${
+              className={`ds-type-body-compact px-3 py-2 cursor-pointer transition-colors ${
                 option.value === field.value
-                  ? "bg-primary-50 text-primary font-medium"
-                  : "text-typography-900 hover:bg-background-secondary"
+                  ? "bg-ds-accent-soft text-ds-accent font-semibold"
+                  : "text-ds-ink hover:bg-ds-sunken"
               }`}
               onClick={() => handleSelect(field, option.value)}
             >
-              <div className="flex items-center justify-between text-base">
+              <div className="ds-type-body flex items-center justify-between">
                 <span>{option.label}</span>
               </div>
             </div>
@@ -111,16 +107,16 @@ export const DropdownField: React.FC<DropdownFieldProps & { "data-testid"?: stri
         <div
           className={
             borderless
-              ? "w-full bg-transparent py-2 text-left flex items-center justify-between cursor-pointer"
-              : "w-full rounded border border-border-light px-3 py-1 bg-white text-base cursor-pointer flex items-center justify-between focus-within:ring-1 focus-within:ring-primary"
+              ? "w-full bg-transparent py-2 text-left flex items-center justify-between cursor-pointer text-ds-ink"
+              : "w-full rounded-ds-control border border-ds-line-strong px-3 py-1 bg-ds-surface ds-type-body cursor-pointer flex items-center justify-between focus-within:outline focus-within:outline-2 focus-within:outline-ds-accent"
           }
           onClick={() => setIsOpen(prev => !prev)}
         >
           <span
             className={
               selected || defaultOption
-                ? "text-typography-900 truncate mr-1"
-                : "text-typography-500 truncate mr-1"
+                ? "text-ds-ink truncate mr-1"
+                : "text-ds-muted truncate mr-1"
             }
           >
             {selected ? selected.label : defaultOption || placeholder}
@@ -128,7 +124,7 @@ export const DropdownField: React.FC<DropdownFieldProps & { "data-testid"?: stri
           <div className="flex items-center gap-2">
             {allowDeselect && selected && (
               <span
-                className="text-typography-600 hover:text-typography-900 transition-colors p-1 rounded-full cursor-pointer flex items-center justify-center"
+                className="text-ds-muted hover:text-ds-ink transition-colors p-1 rounded-ds-full cursor-pointer flex items-center justify-center"
                 onClick={e => {
                   e.stopPropagation();
                   field.onChange("");
@@ -137,9 +133,7 @@ export const DropdownField: React.FC<DropdownFieldProps & { "data-testid"?: stri
                 <Close className="w-4 h-4" />
               </span>
             )}
-            <span
-              className={`text-typography-600 transition-transform ${isOpen ? "rotate-180" : ""}`}
-            >
+            <span className={`text-ds-muted transition-transform ${isOpen ? "rotate-180" : ""}`}>
               <ArrowSolid />
             </span>
           </div>

@@ -314,7 +314,7 @@ describe("DropdownField", () => {
       </TestWrapper>,
     );
 
-    const trigger = container.querySelector(".bg-white");
+    const trigger = container.querySelector(".bg-ds-surface");
     expect(trigger).toBeInTheDocument();
   });
 
@@ -354,9 +354,9 @@ describe("DropdownField", () => {
     fireEvent.click(trigger);
 
     const menu = container.querySelector(".absolute");
-    expect(menu?.className).toContain("shadow-lg");
-    expect(menu?.className).toContain("rounded-md");
-    expect(menu?.className).toContain("max-h-[240px]");
+    expect(menu?.className).toContain("shadow-ds-float");
+    expect(menu?.className).toContain("rounded-ds-control");
+    expect(menu?.className).toContain("max-h-60");
     expect(menu?.className).toContain("overflow-auto");
   });
 
@@ -469,7 +469,7 @@ describe("DropdownField", () => {
       </TestWrapper>,
     );
 
-    const trigger = container.querySelector(".focus-within\\:ring-1");
+    const trigger = container.querySelector(".focus-within\\:outline");
     expect(trigger).toBeInTheDocument();
   });
 

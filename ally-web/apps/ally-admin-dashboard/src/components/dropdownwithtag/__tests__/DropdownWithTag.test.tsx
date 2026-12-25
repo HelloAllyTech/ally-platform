@@ -50,7 +50,7 @@ describe("DropdownwithTag", () => {
       />,
     );
 
-    const trigger = container.querySelector(".border.rounded-md") as HTMLElement;
+    const trigger = container.querySelector(".border.rounded-ds-control") as HTMLElement;
     fireEvent.click(trigger);
 
     expect(screen.getByText(/admin/i)).toBeInTheDocument();
@@ -71,8 +71,9 @@ describe("DropdownwithTag", () => {
       />,
     );
 
-    const trigger = container.querySelector(".border.rounded-md") as HTMLElement;
-    const getDropdownPanel = () => document.body.querySelector(".fixed.bg-white") as HTMLElement;
+    const trigger = container.querySelector(".border.rounded-ds-control") as HTMLElement;
+    const getDropdownPanel = () =>
+      document.body.querySelector(".fixed.bg-ds-surface") as HTMLElement;
 
     // Open and select "admin" (options are portaled to document.body)
     fireEvent.click(trigger);
@@ -135,7 +136,7 @@ describe("DropdownwithTag", () => {
       />,
     );
 
-    const trigger = container.querySelector(".border.rounded-md") as HTMLElement;
+    const trigger = container.querySelector(".border.rounded-ds-control") as HTMLElement;
     fireEvent.click(trigger);
     expect(screen.getByText(/admin/i)).toBeInTheDocument();
 

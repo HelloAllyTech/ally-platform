@@ -1,5 +1,6 @@
-import { FC, ReactNode, useEffect, useState } from "react";
+import { FC, ReactNode, useState } from "react";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants/en";
@@ -36,9 +37,11 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   children,
 }) => {
   const [acknowledged, setAcknowledged] = useState(false);
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
     if (!isOpen) setAcknowledged(false);
-  }, [isOpen]);
+  }
 
   return (
     <ActionConfirmationPopup
@@ -56,14 +59,13 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
     >
       {children}
       {irreversible ? (
-        <label className="mt-2 flex items-center gap-2 text-sm text-typography-800">
-          <input
-            type="checkbox"
+        <div className="mt-2">
+          <Checkbox
+            label={en.adminUx.confirm.acknowledge}
             checked={acknowledged}
-            onChange={e => setAcknowledged(e.target.checked)}
+            onCheckedChange={setAcknowledged}
           />
-          {en.adminUx.confirm.acknowledge}
-        </label>
+        </div>
       ) : (
         <p className="mt-1 text-xs text-typography-600">{en.adminUx.confirm.reversibleHint}</p>
       )}

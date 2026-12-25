@@ -3,10 +3,8 @@ import React from "react";
 import { Button as DsButton, type ButtonVariant as DsVariant } from "@ally-ui-mono/design-system";
 import { ButtonProps, ButtonVariant } from "@components/types";
 
-import { getButtonStyles } from "./buttonStyles";
-
-// The admin button's variants, in the new design system's words. The old outlined "tertiary" is
-// the new "secondary"; the text and icon variants are quiet.
+// The admin button's variants, in the design system's words. The old outlined "tertiary" is
+// the library's "secondary"; the text and icon variants are quiet.
 const NEW_VARIANT: Record<string, DsVariant> = {
   [ButtonVariant.PRIMARY]: "primary",
   [ButtonVariant.DESTRUCTIVE]: "danger",
@@ -17,33 +15,21 @@ const NEW_VARIANT: Record<string, DsVariant> = {
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size, fullWidth, children, ...props }, ref) => {
-    // The library button. Layout classes of the old
-    // button are dropped (the library owns spacing); a full-width button keeps the old one until
-    // the library can stretch.
-    if (!fullWidth) {
-      return (
-        <DsButton
-          ref={ref}
-          variant={NEW_VARIANT[variant] ?? "secondary"}
-          size={size === "sm" ? "sm" : "md"}
-          {...props}
-        >
-          {children}
-        </DsButton>
-      );
-    }
-    return (
-      <button
+  ({ variant = "primary", size, fullWidth, children, ...props }, ref) => {
+    // The library owns spacing and look, so a caller's `className` is not applied.
+    delete props.className;
+    const button = (
+      <DsButton
         ref={ref}
-        className={`${size === "sm" ? "h-8 py-1 px-3 text-sm" : "h-10 py-2 px-4 text-base"} flex items-center justify-center gap-2 whitespace-nowrap font-normal rounded-none
-        transition-colors duration-150 ease-out
-        focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500
-        disabled:cursor-not-allowed disabled:opacity-50 ${getButtonStyles(variant)} ${fullWidth ? "w-full" : ""} ${className}`}
+        variant={NEW_VARIANT[variant] ?? "secondary"}
+        size={size === "sm" ? "sm" : "md"}
         {...props}
       >
         {children}
-      </button>
+      </DsButton>
     );
+    // The library button does not stretch; in a column the wrapper's default alignment does.
+    return fullWidth ? <div className="flex w-full flex-col">{button}</div> : button;
   },
 );
+Button.displayName = "Button";

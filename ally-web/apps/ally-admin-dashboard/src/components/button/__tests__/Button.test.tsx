@@ -45,7 +45,7 @@ describe("Button", () => {
   it("renders with fullWidth prop", () => {
     render(<Button fullWidth>Full Width Button</Button>);
     const button = screen.getByText("Full Width Button");
-    expect(button.className).toContain("w-full");
+    expect(button.parentElement?.className).toContain("w-full");
   });
 
   it("can be disabled", () => {
@@ -136,8 +136,10 @@ describe("Button in the new design system", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
-  it("keeps the old button for a full-width one until the library can stretch", () => {
+  it("draws a full-width button as the library button inside a stretching wrapper", () => {
     render(<Button fullWidth>Wide</Button>);
-    expect(screen.getByRole("button", { name: "Wide" }).className).toContain("w-full");
+    const btn = screen.getByRole("button", { name: "Wide" });
+    expect(btn.className).toContain("ds-");
+    expect(btn.parentElement?.className).toContain("w-full");
   });
 });
