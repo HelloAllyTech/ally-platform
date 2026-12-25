@@ -60,3 +60,8 @@ export { MediaCard } from "./components/MediaCard";
 export { RowButton, type RowButtonProps } from "./components/RowButton";
 export { FilePicker, type FilePickerProps } from "./components/FilePicker";
 export { Slider, type SliderProps } from "./components/Slider";
+export { FileInput, type FileInputHandle, type FileInputProps } from "./components/FileInput";
+export { ColorField, type ColorFieldProps } from "./components/ColorField";
+export { Scrim, type ScrimProps } from "./components/Scrim";
+export { TabStrip, type TabStripItem, type TabStripProps } from "./components/TabStrip";
+export { NumberField, type NumberFieldProps } from "./components/NumberField";

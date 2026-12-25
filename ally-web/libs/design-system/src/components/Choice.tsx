@@ -1,9 +1,9 @@
-import { useId, type ReactNode } from "react";
+import { useId, type MouseEventHandler, type ReactNode } from "react";
 
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
-import { Check } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 
 import { cx } from "../lib/cx";
 
@@ -16,34 +16,66 @@ const BOX = cx(
 );
 
 export interface CheckboxProps {
-  label: ReactNode;
+  /** The visible label. Optional only when `aria-label` names the checkbox instead. */
+  label?: ReactNode;
+  /** Names a checkbox that has no visible label (e.g. a row selector in a table). */
+  "aria-label"?: string;
   checked?: boolean | "indeterminate";
+  /** Shorthand for `checked="indeterminate"`: the mixed state of a "select all" box. */
+  indeterminate?: boolean;
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
   disabled?: boolean;
   name?: string;
+  /** Keeps clicks on the checkbox (and its label) from reaching a clickable parent such as a row. */
+  stopPropagation?: boolean;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+  onClickCapture?: MouseEventHandler<HTMLButtonElement>;
 }
 
-export function Checkbox({ label, onCheckedChange, ...rest }: CheckboxProps) {
+export function Checkbox({
+  label,
+  onCheckedChange,
+  indeterminate = false,
+  stopPropagation = false,
+  checked,
+  "aria-label": ariaLabel,
+  ...rest
+}: CheckboxProps) {
   const id = useId();
+  if (label === undefined && !ariaLabel) {
+    throw new Error("Checkbox: needs a visible label or an aria-label");
+  }
+  const state = indeterminate ? "indeterminate" : checked;
   return (
-    <div className="flex items-center gap-ds-2">
+    <div
+      className="flex items-center gap-ds-2"
+      onClick={stopPropagation ? e => e.stopPropagation() : undefined}
+    >
       <CheckboxPrimitive.Root
         id={id}
+        aria-label={ariaLabel}
+        checked={state}
         onCheckedChange={v => onCheckedChange?.(v === true)}
         className={cx(
           BOX,
-          "rounded-ds-sm data-[state=checked]:border-ds-accent data-[state=checked]:bg-ds-accent",
+          "rounded-ds-sm data-[state=checked]:border-ds-accent data-[state=checked]:bg-ds-accent data-[state=indeterminate]:border-ds-accent data-[state=indeterminate]:bg-ds-accent",
         )}
         {...rest}
       >
         <CheckboxPrimitive.Indicator className="text-ds-on-accent">
-          <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+          {state === "indeterminate" ? (
+            <Minus aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+          ) : (
+            <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+          )}
         </CheckboxPrimitive.Indicator>
       </CheckboxPrimitive.Root>
-      <label htmlFor={id} className="ds-type-body-compact cursor-pointer text-ds-ink">
-        {label}
-      </label>
+      {label !== undefined && (
+        <label htmlFor={id} className="ds-type-body-compact cursor-pointer text-ds-ink">
+          {label}
+        </label>
+      )}
     </div>
   );
 }

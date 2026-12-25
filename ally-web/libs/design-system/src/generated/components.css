@@ -243,6 +243,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-\[calc\(100vw-2rem\)\] {
     width: calc(100vw - 2rem)
 }
+.w-ds-12 {
+    width: var(--ds-space-12)
+}
 .w-fit {
     width: fit-content
 }
@@ -332,14 +335,23 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .animate-spin {
     animation: spin 1s linear infinite
 }
+.cursor-default {
+    cursor: default
+}
 .cursor-not-allowed {
     cursor: not-allowed
 }
 .cursor-pointer {
     cursor: pointer
 }
+.resize-none {
+    resize: none
+}
 .resize-y {
     resize: vertical
+}
+.resize {
+    resize: both
 }
 .list-none {
     list-style-type: none
@@ -406,6 +418,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .overflow-x-auto {
     overflow-x: auto
 }
+.whitespace-normal {
+    white-space: normal
+}
 .whitespace-nowrap {
     white-space: nowrap
 }
@@ -423,6 +438,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .border {
     border-width: 1px
+}
+.border-0 {
+    border-width: 0px
 }
 .border-b {
     border-bottom-width: 1px
@@ -568,6 +586,10 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     padding-left: var(--ds-space-6);
     padding-right: var(--ds-space-6)
 }
+.py-0 {
+    padding-top: 0px;
+    padding-bottom: 0px
+}
 .py-ds-1 {
     padding-top: var(--ds-space-1);
     padding-bottom: var(--ds-space-1)
@@ -583,6 +605,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .py-px {
     padding-top: 1px;
     padding-bottom: 1px
+}
+.pb-ds-1 {
+    padding-bottom: var(--ds-space-1)
 }
 .pb-ds-2 {
     padding-bottom: var(--ds-space-2)
@@ -699,6 +724,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .outline-none {
     outline: 2px solid transparent;
     outline-offset: 2px
+}
+.outline {
+    outline-style: solid
 }
 .filter {
     filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)
@@ -876,6 +904,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .data-\[state\=checked\]\:border-ds-accent[data-state=checked] {
     border-color: var(--ds-accent)
 }
+.data-\[state\=indeterminate\]\:border-ds-accent[data-state=indeterminate] {
+    border-color: var(--ds-accent)
+}
 .data-\[highlighted\]\:bg-ds-sunken[data-highlighted] {
     background-color: var(--ds-sunken)
 }
@@ -883,6 +914,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     background-color: var(--ds-surface)
 }
 .data-\[state\=checked\]\:bg-ds-accent[data-state=checked] {
+    background-color: var(--ds-accent)
+}
+.data-\[state\=indeterminate\]\:bg-ds-accent[data-state=indeterminate] {
     background-color: var(--ds-accent)
 }
 .data-\[placeholder\]\:text-ds-muted[data-placeholder] {

@@ -1,8 +1,11 @@
 import {
   createContext,
   forwardRef,
+  useCallback,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   type InputHTMLAttributes,
   type ReactNode,
   type TextareaHTMLAttributes,
@@ -77,13 +80,23 @@ const CONTROL = cx(
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent",
   "disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60",
 );
+/** Borderless and transparent, for fields that sit inside another widget or edit text in place. */
+const BARE = cx(
+  "w-full border-0 bg-transparent px-0 text-ds-ink placeholder:text-ds-muted ds-type-body-compact",
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent",
+  "disabled:cursor-not-allowed disabled:opacity-60",
+);
 const border = (invalid: boolean) =>
   invalid ? "border-ds-danger" : "border-ds-line-strong hover:border-ds-muted";
 
-export type InputProps = NoStyle<InputHTMLAttributes<HTMLInputElement>>;
+export type InputProps = NoStyle<InputHTMLAttributes<HTMLInputElement>> & {
+  /** No border, background, side padding: for an input embedded in a composite widget (a search
+   *  row, a tag input, a table cell) or an inline-edit field. Keeps the focus outline. */
+  bare?: boolean;
+};
 
 export const Input = forwardRef<HTMLInputElement, InputProps>((rawProps, ref) => {
-  const props = stripStyle(rawProps);
+  const { bare = false, ...props } = stripStyle(rawProps);
   const f = useField();
   return (
     <input
@@ -93,26 +106,78 @@ export const Input = forwardRef<HTMLInputElement, InputProps>((rawProps, ref) =>
       aria-invalid={f?.invalid || undefined}
       required={f?.required}
       {...props}
-      className={cx(CONTROL, "h-ds-control", border(Boolean(f?.invalid)))}
+      className={
+        bare ? cx(BARE, "h-ds-control") : cx(CONTROL, "h-ds-control", border(Boolean(f?.invalid)))
+      }
     />
   );
 });
 
-export type TextareaProps = NoStyle<TextareaHTMLAttributes<HTMLTextAreaElement>>;
+export type TextareaProps = NoStyle<TextareaHTMLAttributes<HTMLTextAreaElement>> & {
+  /** No border, background, side padding or minimum height (starts at one row). */
+  bare?: boolean;
+  /** The height follows the content (starts at one row unless `rows` says otherwise). */
+  autoGrow?: boolean;
+  /** With `autoGrow`: the most rows it grows to before it scrolls. */
+  maxRows?: number;
+};
+
+const FALLBACK_LINE_HEIGHT = 20;
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps, ref) => {
-  const props = stripStyle(rawProps);
+  const { bare = false, autoGrow = false, maxRows, onInput, ...props } = stripStyle(rawProps);
   const f = useField();
+  const el = useRef<HTMLTextAreaElement | null>(null);
+  const setRefs = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      el.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  const resize = useCallback(() => {
+    const node = el.current;
+    if (!autoGrow || !node) return;
+    node.style.height = "auto";
+    let height = node.scrollHeight;
+    let capped = false;
+    if (maxRows) {
+      const cs = getComputedStyle(node);
+      const line = parseFloat(cs.lineHeight) || FALLBACK_LINE_HEIGHT;
+      const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const max = line * maxRows + pad;
+      if (height > max) {
+        height = max;
+        capped = true;
+      }
+    }
+    node.style.height = `${height}px`;
+    node.style.overflowY = capped ? "auto" : "hidden";
+  }, [autoGrow, maxRows]);
+  useLayoutEffect(resize, [resize, props.value]);
   return (
     <textarea
-      ref={ref}
+      ref={setRefs}
       id={f?.id}
-      rows={4}
+      rows={bare || autoGrow ? 1 : 4}
       aria-describedby={f?.describedBy}
       aria-invalid={f?.invalid || undefined}
       required={f?.required}
       {...props}
-      className={cx(CONTROL, "min-h-24 resize-y py-ds-2", border(Boolean(f?.invalid)))}
+      onInput={e => {
+        resize();
+        onInput?.(e);
+      }}
+      className={
+        bare
+          ? cx(BARE, "min-h-0 py-0", autoGrow ? "resize-none" : "resize-y")
+          : cx(
+              CONTROL,
+              autoGrow ? "resize-none py-ds-2" : "min-h-24 resize-y py-ds-2",
+              border(Boolean(f?.invalid)),
+            )
+      }
     />
   );
 });

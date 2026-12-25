@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 
 import { Button, type ButtonSize, type ButtonVariant } from "./Button";
+import { FileInput, type FileInputHandle } from "./FileInput";
 
 export interface FilePickerProps {
   /** The button text. */
@@ -29,7 +30,7 @@ export function FilePicker({
   icon,
   "data-testid": testId,
 }: FilePickerProps) {
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<FileInputHandle>(null);
   return (
     <>
       <Button
@@ -37,25 +38,17 @@ export function FilePicker({
         size={size}
         icon={icon}
         disabled={disabled}
-        onClick={() => input.current?.click()}
+        onClick={() => input.current?.open()}
       >
         {label}
       </Button>
-      <input
+      <FileInput
         ref={input}
-        type="file"
-        hidden
-        tabIndex={-1}
-        aria-hidden
         data-testid={testId}
         accept={accept}
         multiple={multiple}
         disabled={disabled}
-        onChange={e => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = "";
-          if (files.length) onFiles(files);
-        }}
+        onFiles={onFiles}
       />
     </>
   );
