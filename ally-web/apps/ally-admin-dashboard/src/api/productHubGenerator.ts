@@ -141,7 +141,38 @@ export type HubGeneratedDraftState =
   | "with_owner"
   | "accepted"
   | "rejected"
-  | "dropped";
+  | "dropped"
+  /** 12-25: held until a person answers its question. */
+  | "waiting";
+
+/** 12-25: what an idea in state `waiting` waits for. */
+export interface HubWaitingFor {
+  kind: "evidence" | "answer" | "source" | "goal" | "overlap";
+  since: string;
+  /** What the agent understood, shown when nothing is written yet. */
+  understood: string | null;
+  missing: string;
+  /** Answers (criterion keys) that are not sure yet. */
+  unsure: string[];
+}
+
+export type HubDoubtCheck = "overlap" | "non_goal" | "not_good" | "sources";
+
+/** 12-25: something the agent learned about writing proposals (Settings › Agent). */
+export interface HubAgentLesson {
+  id: string;
+  text: string;
+  from: "rejected" | "declined" | "edited" | "answered" | "check";
+  about: string | null;
+  createdAt: string;
+}
+
+/** 12-25: how product owners decided proposals one check had doubted. */
+export interface HubOverrule {
+  check: HubDoubtCheck;
+  accepted: number;
+  rejected: number;
+}
 
 export interface HubAgentRunDetail extends HubAgentRun {
   report: {
@@ -202,6 +233,9 @@ export interface HubGeneratedDraft {
   notMet?: { key: string; why: string }[];
   /** 12-23: `remark` says how it doesn't fit the definitions in Settings, when it doesn't. */
   reviewer?: { remark?: string };
+  /** 12-25 (older ally-be: absent). */
+  waiting?: HubWaitingFor | null;
+  doubts?: { check: HubDoubtCheck; text: string }[];
   /**
    * 12-23: the parts the product owner reads before deciding: who will be able to do what, what
    * Ally already has (each from the code or docs) and what is left out. Null on an older draft.
@@ -241,6 +275,8 @@ export interface HubGeneratedDraft {
     mine: boolean;
     /** Piece 12: the Opportunity case criterion its answer would settle. */
     criterionKey?: string | null;
+    /** 12-25: who had it before and did not know or answer, oldest first (older ally-be: absent). */
+    askedBefore?: { userId: number; name: string | null; at: string }[];
   }[];
 }
 

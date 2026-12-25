@@ -1,4 +1,5 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import type { OutcomeFigure, StopReason } from '../outcomes/outcomes.constants';
 import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.entity';
 import type { OpportunityStatus } from '../opportunities/opportunities.constants';
 
@@ -100,4 +101,15 @@ export class ProductHubOpportunity extends BaseWithoutTenantEntity {
   /** A product goal from the old Roadmap's goals list. */
   @Column({ type: 'uuid', nullable: true })
   goalId?: string | null;
+
+  /** 12-25: why work stopped (Not pursuing or archived), from STOP_REASONS; null on older rows. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  stopReason?: StopReason | null;
+
+  @Column({ type: 'varchar', length: 1000, nullable: true })
+  stopNote?: string | null;
+
+  /** 12-25: the success signal's figure when it was accepted (an agent's proposal only). */
+  @Column({ type: 'jsonb', nullable: true })
+  figureBefore?: OutcomeFigure | null;
 }

@@ -45,6 +45,11 @@ export const GENERATED_DRAFT_STATES = [
   'rejected',
   /** The gate refused it; the reason is on the row and in the run report. */
   'dropped',
+  /**
+   * 12-25: held to ask a person before it is written up or dropped (`waiting` says what for). It
+   * takes no place in the product owners' queue; an answer puts it back in line.
+   */
+  'waiting',
 ] as const;
 export type GeneratedDraftState = (typeof GENERATED_DRAFT_STATES)[number];
 
