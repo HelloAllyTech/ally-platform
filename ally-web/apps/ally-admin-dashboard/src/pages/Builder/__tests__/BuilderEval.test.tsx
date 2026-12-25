@@ -92,7 +92,7 @@ const renderPage = () =>
     </MemoryRouter>,
   );
 
-const openFixturesTab = () => fireEvent.click(screen.getByTestId("tab-fixtures"));
+const openFixturesTab = () => fireEvent.click(screen.getByRole("tab", { name: /^Fixtures/ }));
 
 const fixtures = [
   interviewFixture({ id: "fix-1", name: "Digest email" }),

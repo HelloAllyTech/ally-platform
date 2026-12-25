@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button, TabStrip } from "@ally-ui-mono/design-system";
 
 import { AboutForm } from "./AboutForm";
 import { BasicsForm } from "./BasicsForm";
@@ -247,7 +246,7 @@ const DraftEditor: React.FC<{
   };
 
   const tabs = TAB_IDS.map(id => ({
-    id,
+    value: id,
     label: errorsIn(id) ? `${tabLabel(id)} (${errorsIn(id)})` : tabLabel(id),
   }));
   const form = { value: manifest, onChange: setManifest, issues, meta };
@@ -316,7 +315,12 @@ const DraftEditor: React.FC<{
 
       <SafetyCheck templateKey={detail.key} draft={draft} dirty={dirty} />
 
-      <Tabs items={tabs} activeId={tab} onChange={id => setTab(id as TabId)} showCount={false} />
+      <TabStrip
+        items={tabs}
+        value={tab}
+        onValueChange={id => setTab(id as TabId)}
+        label="Template sections"
+      />
 
       {tab === "basics" && <BasicsForm {...form} />}
       {tab === "lists" && <ListsForm {...form} />}

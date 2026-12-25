@@ -47,12 +47,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const TAB_NAMES: Record<string, string> = {
+  overview: "Overview",
+  documents: "Documents",
+  handbook: "Handbook",
+  versions: "Versions",
+  settings: "Settings",
+};
+
 describe("Handbook: shell", () => {
   it("shows the five tabs in the plan's order: Overview · Documents · Handbook · Versions · Settings", async () => {
     open();
     await screen.findByTestId("handbook-overview");
     const ids = ["overview", "documents", "handbook", "versions", "settings"];
-    const tabs = ids.map(id => screen.getByTestId(`tab-${id}`));
+    const tabs = ids.map(id => screen.getByRole("tab", { name: TAB_NAMES[id] }));
     expect(tabs.map(t => t.textContent?.trim())).toEqual([
       "Overview",
       "Documents",
@@ -199,7 +207,7 @@ describe("Handbook: Overview states", () => {
 
 describe("Handbook: Documents table", () => {
   const goDocuments = async () => {
-    fireEvent.click(await screen.findByTestId("tab-documents"));
+    fireEvent.click(await screen.findByRole("tab", { name: "Documents" }));
     return screen.findByTestId("handbook-documents");
   };
 

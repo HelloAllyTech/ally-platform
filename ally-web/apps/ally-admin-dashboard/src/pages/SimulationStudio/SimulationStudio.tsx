@@ -3,8 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, TabStrip } from "@ally-ui-mono/design-system";
 import {
   Add,
   Close,
@@ -580,13 +579,15 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
     <div className="min-h-full font-secondary">
       {renderHeader()}
       {!tab && (
-        <Tabs
-          items={TABS_CONFIG}
-          className="mb-2 mt-6 border-b border-border-light font-primary"
-          activeId={activeTab}
-          showCount={false}
-          onChange={handleTabChange}
-        />
+        <div className="mb-ds-2 mt-ds-6 overflow-x-auto">
+          <TabStrip
+            items={TABS_CONFIG.map(t => ({ value: t.id, label: t.label }))}
+            value={activeTab}
+            onValueChange={value => handleTabChange(value)}
+            label="Simulation studio sections"
+            idPrefix="studio-tab"
+          />
+        </div>
       )}
       {renderFilterSection()}
       {renderContent()}

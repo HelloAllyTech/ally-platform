@@ -4,8 +4,7 @@ import { useSelector } from "react-redux";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useDisablePathMutation,
   useDisableSimulationMutation,
@@ -425,12 +424,15 @@ export const OrganizationDetail: FC = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs
-          items={filteredTabs}
-          activeId={activeTab}
-          onChange={id => setSearchParams({ tab: id })}
-          showCount={false}
-        />
+        <div className="overflow-x-auto">
+          <TabStrip
+            items={filteredTabs.map(t => ({ value: t.id, label: t.label }))}
+            value={activeTab}
+            onValueChange={value => setSearchParams({ tab: value })}
+            label="Organization sections"
+            idPrefix="org-detail-tab"
+          />
+        </div>
       </div>
 
       <div className="md:flex-1 md:overflow-y-auto mt-4">

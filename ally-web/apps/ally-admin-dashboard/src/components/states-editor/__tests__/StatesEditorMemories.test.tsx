@@ -20,35 +20,6 @@ vi.mock("@hooks", () => ({
 
 vi.mock("sonner", () => ({ toast: toastMock }));
 
-// Carbon's combobox doesn't open in jsdom; a checkbox per item drives the
-// same onChange contract.
-vi.mock("@ally-ui-mono/ui-shared", async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  FilterableMultiSelect: ({ id, items, selectedItems, onChange }: any) => (
-    <div data-testid={id}>
-      {items.map((item: { id: string; label: string }) => {
-        const checked = selectedItems.some((s: { id: string }) => s.id === item.id);
-        return (
-          <label key={item.id}>
-            <input
-              type="checkbox"
-              checked={checked}
-              onChange={() =>
-                onChange({
-                  selectedItems: checked
-                    ? selectedItems.filter((s: { id: string }) => s.id !== item.id)
-                    : [...selectedItems, item],
-                })
-              }
-            />
-            {item.label}
-          </label>
-        );
-      })}
-    </div>
-  ),
-}));
-
 // Named states render an Improve button backed by an RTK mutation; not under test here.
 vi.mock("../../enhance-button", () => ({ EnhanceButton: () => null }));
 
@@ -112,17 +83,30 @@ describe("StatesEditor — memories", () => {
   it("adds a memory to another state without taking it off the first", () => {
     render(<Harness defaults={{ states: STATES, memories: MEMORIES, knowledgeSources: KS }} />);
 
-    const picker = within(screen.getByTestId("state-memories-s-3"));
-    expect(picker.getByLabelText("The pills")).toBeChecked();
-    expect(picker.getByLabelText("My father")).not.toBeChecked();
-    fireEvent.click(picker.getByLabelText("My father"));
+    const open = (stateId: string) => {
+      const box = within(screen.getByTestId(`memories-unlock-here-${stateId}`)).getByRole(
+        "combobox",
+      );
+      fireEvent.focus(box);
+      return within(screen.getByTestId(`memories-unlock-here-${stateId}`));
+    };
+    const picker = open("s-3");
+    expect(picker.getByRole("option", { name: "The pills" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(picker.getByRole("option", { name: "My father" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    fireEvent.mouseDown(picker.getByRole("option", { name: "My father" }));
 
     const father = form.getValues("memories").find((m: any) => m.id === "m-2");
     expect(father.unlocksInStateIds).toEqual(["s-2", "s-3"]);
     expect(form.getValues("memories")[0].unlocksInStateIds).toEqual([]);
 
     // Unticking it in one state leaves the other.
-    fireEvent.click(within(screen.getByTestId("state-memories-s-2")).getByLabelText("My father"));
+    fireEvent.mouseDown(open("s-2").getByRole("option", { name: "My father" }));
     expect(form.getValues("memories")[1].unlocksInStateIds).toEqual(["s-3"]);
   });
 

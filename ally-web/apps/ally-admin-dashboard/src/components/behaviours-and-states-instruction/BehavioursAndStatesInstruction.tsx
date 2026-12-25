@@ -2,8 +2,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Select } from "@ally-ui-mono/design-system";
-import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, MultiCombobox, Select } from "@ally-ui-mono/design-system";
 import { Close, Trash } from "@assets";
 import { Button, NotionTable } from "@components";
 import { InfoTip } from "@components/ally-guide/InfoTip";
@@ -546,27 +545,16 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                           {en.countedBehaviours.rubricColumn}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <FilterableMultiSelect
+                          <MultiCombobox
                             id={`rubric-states-${rowId}-${tag.id}`}
-                            titleText=""
                             aria-label={`States where ${tag.name} counts`}
                             placeholder={summary}
-                            items={stateOptions}
-                            itemToString={(item: StateOption | null) => item?.label ?? ""}
+                            removeLabel="Remove"
                             // The ladder's order (Rupture … Ready to end), not alphabetical.
-                            sortItems={(items: StateOption[]) => items}
-                            initialSelectedItems={selected}
-                            selectedItems={selected}
-                            onChange={({
-                              selectedItems,
-                            }: {
-                              selectedItems: StateOption[] | null;
-                            }) =>
-                              handleBehaviourStatesChange(
-                                tag.id,
-                                tag.name,
-                                (selectedItems ?? []).map(item => item.id),
-                              )
+                            options={stateOptions.map(o => ({ value: o.id, label: o.label }))}
+                            values={selected.map(o => o.id)}
+                            onValuesChange={ids =>
+                              handleBehaviourStatesChange(tag.id, tag.name, ids)
                             }
                           />
                         </div>

@@ -14,20 +14,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       <button>{uploadButtonName}</button>
     </div>
   ),
-  Tabs: ({ items, activeId, onChange }: any) => (
-    <div data-testid="tabs">
-      {items?.map((item: any) => (
-        <button
-          key={item.id}
-          data-testid={`tab-${item.id}`}
-          data-active={activeId === item.id}
-          onClick={() => onChange(item.id)}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
   TextArea: ({ labelText, hideLabel, ...props }: any) => (
     <textarea aria-label={labelText} {...props} />
   ),
@@ -1273,9 +1259,9 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-details")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-settings")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Details" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Settings" })).toBeInTheDocument();
     });
 
     it("shows settings tab content when settings tab is clicked", async () => {
@@ -1297,7 +1283,7 @@ describe("UserModal", () => {
       );
 
       // Click settings tab
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         expect(screen.getByText("Enable Call Analytics")).toBeInTheDocument();
@@ -1326,7 +1312,7 @@ describe("UserModal", () => {
       );
 
       // Click settings tab to view toggle switches
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         const toggleSwitches = screen.getAllByTestId("toggle-switch");
@@ -1359,7 +1345,7 @@ describe("UserModal", () => {
       );
 
       // Click settings tab
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         const toggleSwitches = screen.getAllByTestId("toggle-switch");
@@ -1389,7 +1375,7 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         // Two options are enabled (dashboard-1 and enableAudioUpload)
@@ -1416,7 +1402,7 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         // Two options are disabled (enableMicrophoneMode and hideRankInCommunity)
@@ -1482,7 +1468,7 @@ describe("UserModal", () => {
       expect(screen.getByTestId("save-button")).toBeDisabled();
 
       // Click settings tab
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         const toggleSwitch = screen.getByTestId("toggle-switch");
@@ -1557,7 +1543,7 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         const toggleSwitches = screen.getAllByTestId("toggle-switch");

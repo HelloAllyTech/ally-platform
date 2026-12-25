@@ -3,8 +3,16 @@ import { FC, ReactNode, useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Checkbox, Combobox, DateField, Input, Select, Spinner } from "@ally-ui-mono/design-system";
-import { DropdownField, FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
+import {
+  Checkbox,
+  Combobox,
+  DateField,
+  Input,
+  MultiCombobox,
+  Select,
+  Spinner,
+} from "@ally-ui-mono/design-system";
+import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { useGetCustomFieldValuesQuery } from "@api";
 import TextField from "@components/text-field";
 import { Permissions } from "@constants";
@@ -12,7 +20,7 @@ import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
 import { useCustomFieldsEnabled } from "@hooks";
 import { RootState } from "@store";
-import { CustomFieldType, CustomFieldValue, SingleSelectOption } from "@types";
+import { CustomFieldType, CustomFieldValue } from "@types";
 
 import {
   formatCustomFieldDate,
@@ -185,14 +193,13 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
             </span>
             {isEditable ? (
               <div className="flex-1 min-w-0">
-                <FilterableMultiSelect
+                <MultiCombobox
                   id={`cf-multi-${field.fieldDefinitionId}`}
-                  items={field.options ?? []}
-                  itemToString={(item: SingleSelectOption | null) => item?.label ?? ""}
-                  selectedItems={selectedOptions}
+                  aria-label={fieldLabel(field)}
+                  options={(field.options ?? []).map(o => ({ value: o.id, label: o.label }))}
+                  values={selectedOptions.map(o => o.id)}
                   placeholder="Select"
-                  onChange={({ selectedItems }) => {
-                    const ids = (selectedItems ?? []).map((o: SingleSelectOption) => o.id);
+                  onValuesChange={ids => {
                     const stored = ids.length === 0 ? null : JSON.stringify(ids);
                     handleChange(field.fieldDefinitionId, stored);
                   }}

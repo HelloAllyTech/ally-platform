@@ -2,8 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, MultiCombobox } from "@ally-ui-mono/design-system";
 import { useListRoadmapRolesQuery, useSetRoadmapRoleForMutation } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -102,8 +101,6 @@ export const RoadmapBuildersManager: React.FC = () => {
   }
   if (!options.length) return <p className="m-0 text-sm text-typography-600">{copy.empty}</p>;
 
-  const selected = options.filter(option => picked.includes(option.id));
-
   return (
     <div className="flex flex-col gap-3" data-testid="roadmap-builders-manager">
       <div className="flex items-center gap-1.5">
@@ -119,18 +116,14 @@ export const RoadmapBuildersManager: React.FC = () => {
         </Tooltip>
       </div>
 
-      <FilterableMultiSelect
+      <MultiCombobox
         id="roadmap-builders"
-        titleText=""
+        aria-label={copy.label}
         placeholder={copy.placeholder}
-        items={options}
-        itemToString={(item: Option | null) => item?.label ?? ""}
-        initialSelectedItems={selected}
-        selectedItems={selected}
+        options={options.map(o => ({ value: String(o.id), label: o.label }))}
+        values={picked.map(String)}
+        onValuesChange={values => setPicked(values.map(Number))}
         disabled={saving}
-        onChange={({ selectedItems }: { selectedItems: Option[] | null }) =>
-          setPicked((selectedItems ?? []).map(item => item.id))
-        }
       />
 
       {owners.length > 0 && (

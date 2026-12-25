@@ -2,7 +2,7 @@ import { ReactNode, useMemo } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Tab, TabList, TabPanel, TabPanels, CarbonTabs as Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 
 import { AnalyticsTabFilters } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";
@@ -221,12 +221,11 @@ export const HighlightsTab = (filters: AnalyticsTabFilters) => {
     0,
     subTabs.findIndex(t => t.id === requestedSub),
   );
-  const setSelected = (index: number) =>
+  const setSelected = (id: string) =>
     setSearchParams(
       current => {
         const next = new URLSearchParams(current);
-        const id = subTabs[index]?.id;
-        if (!id || index === 0) next.delete("sub");
+        if (subTabs[0]?.id === id) next.delete("sub");
         else next.set("sub", id);
         return next;
       },
@@ -236,35 +235,31 @@ export const HighlightsTab = (filters: AnalyticsTabFilters) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <Tabs
-        selectedIndex={selected}
-        onChange={({ selectedIndex }: { selectedIndex: number }) => setSelected(selectedIndex)}
+      <TabStrip
+        items={subTabs.map(t => ({
+          value: t.id,
+          label: t.label,
+          "aria-controls": "highlights-panel",
+        }))}
+        value={active.id}
+        onValueChange={setSelected}
+        label="Highlights sections"
+        idPrefix="highlights-tab"
+      />
+
+      {active.blurb ? (
+        <p className="ds-type-caption max-w-3xl text-ds-muted">{active.blurb}</p>
+      ) : null}
+
+      {/* Only the selected sub-tab renders, so its hooks (and requests) mount on demand. */}
+      <div
+        id="highlights-panel"
+        role="tabpanel"
+        aria-labelledby={`highlights-tab-${active.id}`}
+        className="pt-ds-4"
       >
-        <TabList aria-label="Highlights sections" contained>
-          {subTabs.map(tab => (
-            <Tab key={tab.id}>{tab.label}</Tab>
-          ))}
-        </TabList>
-
-        {active.blurb ? (
-          <p className="mt-3 max-w-3xl text-xs leading-relaxed text-typography-500">
-            {active.blurb}
-          </p>
-        ) : null}
-
-        <TabPanels>
-          {subTabs.map((tab, i) => (
-            // No side padding on phones, as on the page's own tab panels.
-            <TabPanel key={tab.id} className="max-sm:!px-0">
-              {/* Rendered only while selected. Carbon keeps every TabPanel in
-                  the tree, so without this guard every panel's hooks would
-                  mount on first paint and fire their requests — the cost this
-                  structure exists to avoid. */}
-              {i === selected ? tab.render(filters) : null}
-            </TabPanel>
-          ))}
-        </TabPanels>
-      </Tabs>
+        {active.render(filters)}
+      </div>
     </div>
   );
 };

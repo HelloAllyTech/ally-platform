@@ -2,7 +2,7 @@ import React, { useCallback, useMemo } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { AiModelsTab } from "./AiModelsTab";
@@ -105,10 +105,13 @@ export const Settings: React.FC = () => {
       <h1 className="text-2xl text-typography-900 pb-1 font-secondary">{en.settings.title}</h1>
       <p className="text-sm text-typography-600 pb-4 md:pb-6">{en.settings.subtitle}</p>
 
-      {/* `showCount={false}`: the shared strip renders a literal "0" beside any
-          tab without a count, and none of these three is a countable collection. */}
-      <div className="shrink-0">
-        <Tabs items={TAB_ITEMS} activeId={activeTab} onChange={handleTabChange} showCount={false} />
+      <div className="shrink-0 overflow-x-auto">
+        <TabStrip
+          label="Settings sections"
+          items={TAB_ITEMS.map(item => ({ value: item.id, label: item.label }))}
+          value={activeTab}
+          onValueChange={handleTabChange}
+        />
       </div>
 
       {/* The page lives inside a fixed-height layout, and the panels (rich-text

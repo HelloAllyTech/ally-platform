@@ -2,7 +2,7 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { en, Permissions } from "@constants";
 import { useUser } from "@hooks";
 import { hasPermissions } from "@utils";
@@ -33,11 +33,11 @@ export const SystemSkillsPage: React.FC = () => {
         ? SKILLS_STORE_KEYS_TAB
         : "skills";
   const tabItems = [
-    { id: "skills", label: en.skillExperiments.tabs.skills },
+    { value: "skills", label: en.skillExperiments.tabs.skills },
     ...(canViewExperiments
-      ? [{ id: SYSTEM_SKILLS_EXPERIMENTS_TAB, label: en.skillExperiments.tabs.experiments }]
+      ? [{ value: SYSTEM_SKILLS_EXPERIMENTS_TAB, label: en.skillExperiments.tabs.experiments }]
       : []),
-    ...(canManageKeys ? [{ id: SKILLS_STORE_KEYS_TAB, label: en.skillsStore.keys.tab }] : []),
+    ...(canManageKeys ? [{ value: SKILLS_STORE_KEYS_TAB, label: en.skillsStore.keys.tab }] : []),
   ];
 
   const header = (
@@ -46,13 +46,15 @@ export const SystemSkillsPage: React.FC = () => {
         {en.simulation.scenarioPrompts}
       </h1>
       {tabItems.length > 1 && (
-        <Tabs
-          className="mb-6"
-          items={tabItems}
-          activeId={activeTab}
-          onChange={id => setSearchParams(id === "skills" ? {} : { tab: id })}
-          showCount={false}
-        />
+        <div className="mb-ds-6">
+          <TabStrip
+            label={en.simulation.scenarioPrompts}
+            idPrefix="tab"
+            items={tabItems}
+            value={activeTab}
+            onValueChange={id => setSearchParams(id === "skills" ? {} : { tab: id })}
+          />
+        </div>
       )}
     </>
   );
