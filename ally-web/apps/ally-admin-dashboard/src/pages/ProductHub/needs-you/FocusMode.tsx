@@ -11,7 +11,7 @@ const FLAG = "data-hub-focus";
 
 /**
  * Full screen for Decisions: the sidebar, the Hub's header, tabs and Recent chats go away, and the
- * browser goes full screen where it can (an iPhone can't: the page still fills the window). It
+ * browser goes full screen where it can (an iPhone can't: only the app's chrome goes). It
  * hides the chrome rather than laying a layer over it, so dialogs and toasts still sit on top. It
  * is a layout route, so it stays on from card to card page and ends on leaving Decisions.
  */
@@ -62,10 +62,9 @@ export const FocusMode: React.FC = () => {
 
   return (
     <div className="flex h-full flex-col bg-background-secondary">
-      {/* A phone has little chrome to hide, so no button there; the way out always shows. */}
-      <div className={`flex shrink-0 justify-end px-4 pt-2 md:px-6 ${on ? "" : "max-md:hidden"}`}>
+      <div className="flex shrink-0 justify-end px-4 pt-2 md:px-6">
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
           aria-pressed={on}
           title={on ? c.exitHint : undefined}
