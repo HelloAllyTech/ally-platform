@@ -1,6 +1,6 @@
 import React from "react";
 
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -167,7 +167,9 @@ describe("Learning", () => {
     );
     // A card is a button: a click moves inside the app.
     await userEvent.click(screen.getByTestId("learning-card-failed"));
-    expect(screen.getByTestId("where")).toHaveTextContent("/learning/courses?view=copilot");
+    await waitFor(() =>
+      expect(screen.getByTestId("where")).toHaveTextContent("/learning/courses?view=copilot"),
+    );
   });
 
   it("shows a skeleton while the grants load", () => {
