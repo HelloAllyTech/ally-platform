@@ -64,6 +64,22 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
       return line(c.notEnough, <p className={subCls}>{c.needs(step)}</p>);
     case "bug":
       return line(c.bug);
+    case "bug_reported":
+      return line(
+        <>
+          {c.bugReported(step.by)}
+          {step.reportId && (
+            <>
+              {" "}
+              <Link to={hubPath.bugReport(step.reportId)} className={linkCls}>
+                {c.openReport}
+              </Link>
+            </>
+          )}
+        </>,
+      );
+    case "not_a_bug":
+      return line(c.notABug(step.by));
     case "passed":
       return line(c.passed);
     case "shortlisted":
@@ -130,6 +146,8 @@ const KNOWN = new Set<HubNoteStep["kind"]>([
   "grouped",
   "not_enough",
   "bug",
+  "bug_reported",
+  "not_a_bug",
   "passed",
   "shortlisted",
   "proposed",

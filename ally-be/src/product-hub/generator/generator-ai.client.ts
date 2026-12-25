@@ -37,6 +37,8 @@ export interface GenerationRunRequest {
     createdAt: string;
     /** 12-23: a plan saved from Claude Code: it meets the evidence bar by itself. */
     plan?: true;
+    /** 12-25: what a person said when asked whether it is a bug. */
+    bugAnswer?: 'bug' | 'not_bug';
   }[];
   /** Piece 7 (12-18): signals from every other source, in one shape. */
   signals?: PackedSignal[];
@@ -57,6 +59,8 @@ export interface GenerationRunRequest {
   prdSections: string[];
   /** 12-23: what the Hub's words mean and what makes an opportunity good, for every role. */
   definitions?: string;
+  /** 12-25: the same words one by one: what the bug check asks. An older ally-ai ignores it. */
+  definitionWords?: Record<string, { is: string; isNot: string }>;
   /** Piece 12: the Opportunity case's criteria; drafts answer these in place of prdSections. */
   caseCriteria?: {
     key: string;

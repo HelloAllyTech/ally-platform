@@ -5,7 +5,11 @@ import type {
   NoteRow,
   NotesStorePort,
 } from '../notes/notes.store';
-import type { NoteDraftRow, NoteTopicRow } from '../notes/note-journey.rules';
+import type {
+  NoteBugRow,
+  NoteDraftRow,
+  NoteTopicRow,
+} from '../notes/note-journey.rules';
 import type { NoteInput, NoteSource } from '../notes/notes.rules';
 
 const byTimeThenId = (a: NoteRow, b: NoteRow) =>
@@ -20,6 +24,11 @@ export class FakeNotesStore implements NotesStorePort {
   /** Set to post the next notes at one fixed time (to test same-millisecond paging). */
   at: Date | null = null;
   constructor(private readonly names: Record<number, string> = {}) {}
+
+  bugs: NoteBugRow[] = [];
+  async bugsOf(ids: string[]) {
+    return this.bugs.filter((b) => ids.includes(b.noteId));
+  }
 
   async insert(row: {
     source: NoteSource;

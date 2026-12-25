@@ -262,7 +262,7 @@ async def run_generator(
                     "rejectedAt": f.decided_at,
                 }
             unlearned.append({"f": f, "theme": theme})
-        new_notes = [n.id for n in req.notes if n.id not in seen]
+        new_notes = [k for k in mem.note_keys(req.notes) if k not in seen]
         drafting = req.mode == "draft_candidates"
         # Cards come from every source, not notes alone (12-21: the first weekly card
         # run was skipped as quiet because no note was new): a candidate run is quiet
@@ -461,7 +461,7 @@ async def _remember(
             },
         )
     await _learn(store, run, state, unlearned)
-    await mem.mark_seen(store, [n.id for n in req.notes])
+    await mem.mark_seen(store, mem.note_keys(req.notes))
     await mem.mark_signals_seen(store, [s.source_ref for s in req.signals])
 
 

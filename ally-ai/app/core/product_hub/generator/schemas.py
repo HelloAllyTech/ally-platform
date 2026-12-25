@@ -53,6 +53,19 @@ class NoteIn(_Camel):
     #: 12-23: a plan saved from a Claude Code session, copied in by ally-be as its
     #: author's note. Already thought through, so it meets the evidence bar alone.
     plan: bool = False
+    #: 12-25 (additive): what a person said when asked whether it is a bug: `bug` (they
+    #: reported it) or `not_bug`. It beats the model's own reading.
+    bug_answer: Optional[Literal["bug", "not_bug"]] = None
+
+
+class DefinitionWordIn(_Camel):
+    """12-25: one of the Hub's words, as Settings has it."""
+
+    is_: str = Field(default="", alias="is")
+    is_not: str = ""
+
+    def text(self) -> str:
+        return f"{self.is_} It is not: {self.is_not}" if self.is_not else self.is_
 
 
 class SignalIn(_Camel):
@@ -237,6 +250,9 @@ class GeneratorRunRequest(_Camel):
     #: 12-23 (additive): what the Hub's words mean and what makes an opportunity good,
     #: as Settings has them. Every role reads it; without it nothing is judged for fit.
     definitions: str = ""
+    #: 12-25 (additive): the same words one by one (`bug`, `idea`, ...), for a check
+    #: that asks about one of them. Empty: that check uses its own wording.
+    definition_words: Dict[str, DefinitionWordIn] = Field(default_factory=dict)
     # Additive (see the module docstring).
     gateway_url: Optional[str] = None
     #: Run now: look at every input again, even with nothing new since the last run.

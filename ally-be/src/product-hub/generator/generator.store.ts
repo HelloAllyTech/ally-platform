@@ -525,9 +525,13 @@ export class GeneratorStore implements GeneratorStorePort {
    */
   async hasNewNotes(since: Date): Promise<boolean> {
     const rows = await this.db.query(
+      // 12-25: a note someone just said is not a bug is looked at again, like a new one.
       `SELECT 1 FROM "product_hub_notes" n
+         LEFT JOIN "product_hub_bug_question_notes" x ON x."noteId" = n."id"
+         LEFT JOIN "product_hub_bug_questions" b
+           ON b."id" = x."questionId" AND b."status" = 'not_bug'
         WHERE n."source" = 'person' AND n."withdrawnAt" IS NULL
-          AND n."createdAt" > GREATEST($1::timestamptz, (
+          AND GREATEST(n."createdAt", b."answeredAt") > GREATEST($1::timestamptz, (
             SELECT max(r."startedAt") - make_interval(secs => $2)
               FROM "product_hub_generation_runs" r
              WHERE r."status" = 'finished' AND r."trigger" <> 'candidate'))

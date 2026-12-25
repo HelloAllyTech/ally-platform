@@ -107,6 +107,60 @@ describe("Decisions, one card at a time", () => {
     expect(screen.getByText(/Card 1 of 7/)).toBeTruthy();
   });
 
+  describe("a note that looks like a bug (12-25)", () => {
+    const bug = {
+      source: "hub_bug_question",
+      title: "Your note looks like a bug. Report it?",
+      context: "The export shows an error",
+      format: "yes_no",
+      options: [
+        { key: "report", label: "Report bug", consequence: "It goes to Bug Hunter." },
+        { key: "not_bug", label: "Not a bug", consequence: "It stays with the other notes." },
+      ],
+      recommendedKey: null,
+      recommendedReason: null,
+      sources: [
+        { label: "Your note", url: "/product-hub/notes/n1" },
+        { label: "Asha's note", url: "/product-hub/notes/n2" },
+      ],
+      priority: "normal",
+    };
+
+    it("shows the note's words and one button per answer, with nothing picked", () => {
+      show(bug);
+      renderIt();
+      const card = screen.getByTestId("product-hub-stream-card");
+      expect(card.textContent).toContain("Looks like a bug");
+      expect(card.textContent).toContain("The export shows an error");
+      expect(card.textContent).toContain("Your answer covers all of these notes.");
+      expect(screen.queryByRole("radio")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Decide" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Your note" }).getAttribute("href")).toBe(
+        "/product-hub/notes/n1",
+      );
+    });
+
+    it.each([
+      ["Report bug", "report"],
+      ["Not a bug", "not_bug"],
+    ])("%s answers in one click, after the Undo moment", async (name, optionKey) => {
+      vi.useFakeTimers();
+      show(bug);
+      renderIt();
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(api.answer).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+      await sendHeld();
+      expect(api.answer).toHaveBeenCalledWith({ id: "c1", optionKey });
+    });
+
+    it("says why a card came back", () => {
+      show({ ...bug, resumeError: "The bug couldn't be reported. Try again." });
+      renderIt();
+      expect(screen.getByText("The bug couldn't be reported. Try again.")).toBeTruthy();
+    });
+  });
+
   it("shows one card with where it stands, who asked, and what it looked at", () => {
     renderIt();
     expect(screen.getAllByTestId("product-hub-stream-card")).toHaveLength(1);

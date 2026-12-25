@@ -2750,7 +2750,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'A decision model (System One) answers one Choice question: is the message a note to keep, a ' +
       "question for the Hub, a request for the Hub to act, or something broken, with each kind's " +
-      'probability. Code acts only when the top kind reaches 0.6; below that, or with no answer, ' +
+      "probability. What a note, an idea and a bug are comes from Settings' definitions (12-25). " +
+      'Code acts only when the top kind reaches 0.6; below that, or with no answer, ' +
       'nothing is done and the person picks (Save as a note, Ask the Hub, Report a bug). A bug is ' +
       'filed only with "Home reports bugs" on. Text passes the privacy fence first. Logged in ' +
       'product_hub_classifier_decisions with error = auto; capped with the classifier at 300 a ' +
@@ -2841,8 +2842,9 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'Two decision-model checks in the grouping step (12-17, ally-ai app/core/product_hub/generator/decisions.py), ' +
       "one request per grouped note: is this note evidence of its theme's problem (a note that is not comes out " +
-      'of the theme), and is it a bug, something to build or a question (a theme that is mostly bugs is not ' +
-      'drafted: bugs go to Bug Hunter). And in the reviewer, for each finished draft: does it ask for the same ' +
+      'of the theme); and one per group (12-25): do these notes describe a bug, an idea or a question, in ' +
+      "the words of Settings' definitions (a bug is not drafted: a person is asked whether to report it). " +
+      'And in the reviewer, for each finished draft: does it ask for the same ' +
       'change as each open Opportunity, every one asked, 32 to a request (a draft is dropped as a duplicate on ' +
       'that, not on embedding similarity). Pieces 8-9 (12-18): in a candidates run, one request per theme ' +
       'classifies it against the strategy lanes (which decided bet or measure it serves, or none) and each ' +

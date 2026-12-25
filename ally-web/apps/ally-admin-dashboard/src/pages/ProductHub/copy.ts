@@ -3576,10 +3576,15 @@ export const decisionStreamCopy = {
     pm_agent: "PM Agent",
     bug_hunter: "Bug Hunter",
     hub_agent: "Hub agent",
+    hub_bug_question: "Hub agent",
     agents_v2: "Agents v2",
     other: "agent",
   } as Record<string, string>,
   blocking: "An agent is waiting on this",
+  /** 12-25: a note that looks like a bug. */
+  bugKind: "Looks like a bug",
+  bugNotes: "Notes",
+  bugCovers: "Your answer covers all of these notes.",
   /** On a card that came back because the agent could not use the earlier answer. */
   answerNotUsed: "Your earlier answer could not be used, so it is asked again.",
   recommended: (why: string) => `Recommended: ${why}`,

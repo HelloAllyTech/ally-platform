@@ -37,6 +37,7 @@ export type HubNoteStatus =
   | "read"
   | "watching"
   | "bug"
+  | "bug_reported"
   | "shortlisted"
   | "with_owner"
   | "declined"
@@ -47,6 +48,9 @@ export type HubNoteStatus =
 /** One thing the system, or a product owner, did with a note. */
 export type HubNoteStep = { at: string } & (
   | { kind: "posted" | "read" | "bug" | "passed" | "released" | "stopped" }
+  /** 12-25: what someone said when asked whether it is a bug. */
+  | { kind: "bug_reported"; by: string | null; reportId: string | null; code: string | null }
+  | { kind: "not_a_bug"; by: string | null }
   | {
       kind: "grouped";
       topic: string;
@@ -67,6 +71,8 @@ export interface HubNoteJourney {
   steps: HubNoteStep[];
   /** How often the Hub agent reads new notes. */
   reads: "daily" | "weekly" | "off";
+  /** 12-25: who is being asked whether it is a bug; missing from an older ally-be. */
+  bugAsked?: { who: "you" | "writer" | "owners"; name: string | null } | null;
 }
 
 /** A row of the team's feed: a note, or an Opportunity whose interview is finished. */

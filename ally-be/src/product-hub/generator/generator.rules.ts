@@ -469,6 +469,32 @@ export function noteTopicsOf(
   return [...out.values()];
 }
 
+/**
+ * 12-25: the problems the run held as a bug, with every note about them. An agent's note counts here
+ * (someone is asked about it too); a Roadmap idea is not a note.
+ */
+export function bugGroupsOf(
+  raw: unknown,
+  notes: GateContext['notes'],
+  written: Set<string>,
+): { title: string; noteIds: string[] }[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as Record<string, unknown>[])
+    .filter(
+      (t) =>
+        t?.outcome === 'bug' && !written.has(String(t.themeKey ?? '').trim()),
+    )
+    .map((t) => ({
+      title: String(t.title ?? '')
+        .trim()
+        .slice(0, L.TITLE_MAX),
+      noteIds: [
+        ...new Set(Array.isArray(t.noteIds) ? t.noteIds.map(String) : []),
+      ].filter((id) => notes.has(id) && !notes.get(id)!.idea),
+    }))
+    .filter((g) => g.title && g.noteIds.length);
+}
+
 // ── The gate ──────────────────────────────────────────────────────────────────
 
 export interface GateSignal {

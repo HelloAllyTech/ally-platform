@@ -12,6 +12,7 @@ import { cleanWords } from '../capture/capture.rules';
 import { hubAgentSettings } from '../generator/generator.rules';
 import { planPathOf } from '../plans/plans.rules';
 import {
+  type NoteBugRow,
   noteJourney,
   type NoteJourney,
   type NoteStatus,
@@ -62,6 +63,8 @@ export interface NotePageView extends NoteView {
   journey: NoteJourney & {
     /** How often the Hub agent reads new notes, for "what comes next". */
     reads: 'daily' | 'weekly' | 'off';
+    /** 12-25: who is being asked whether it is a bug, while they are. */
+    bugAsked: { who: 'you' | 'writer' | 'owners'; name: string | null } | null;
   };
 }
 
@@ -102,6 +105,20 @@ const view = (row: NoteRow, userId: number): NoteView => ({
     row.authorUserId === userId && !row.readByAgentAt && !row.withdrawnAt,
   planPath: row.input === 'plan' ? planPathOf(row.sourceRef) : null,
 });
+
+/** Who a bug question waits on, as the reader sees it. */
+const bugAsked = (
+  bug: NoteBugRow | null,
+  userId: number,
+  owner: boolean,
+): NotePageView['journey']['bugAsked'] => {
+  if (bug?.status !== 'open') return null;
+  if (bug.askedUserId === userId || (bug.askedUserId == null && owner))
+    return { who: 'you', name: null };
+  return bug.askedUserId == null
+    ? { who: 'owners', name: null }
+    : { who: 'writer', name: bug.askedName };
+};
 
 /**
  * Notes (12-15, owner): Home's Note kind saves the words as they are and replies "Saved". A note
@@ -195,20 +212,26 @@ export class NotesService {
     const mine = row?.authorUserId === userId;
     if (!row || row.source !== 'person' || (row.withdrawnAt && !mine))
       throw new NotFoundException(NOT_FOUND);
-    const [topics, drafts, settings] = await Promise.all([
+    const [topics, drafts, bugs, settings] = await Promise.all([
       this.store.topicsOf([id]),
       this.store.draftsOf([id]),
+      this.store.bugsOf([id]),
       this.store.hubSettings(),
     ]);
     const owner = settings.ownerIds.includes(userId);
     const agent = hubAgentSettings(settings.hubAgent);
+    const bug = bugs[0] ?? null;
     return {
       ...view(row, userId),
       journey: {
-        ...noteJourney(row, topics, drafts, {
-          seesReason: mine || owner,
-          opensDraft: owner,
-        }),
+        ...noteJourney(
+          row,
+          topics,
+          drafts,
+          { seesReason: mine || owner, opensDraft: owner },
+          bug,
+        ),
+        bugAsked: bugAsked(bug, userId, owner),
         reads:
           !agent.enabled || !agent.sources.notes
             ? 'off'
@@ -222,9 +245,10 @@ export class NotesService {
   /** Where each of these notes stands. Nothing private is in a status, so it is the same for all. */
   private async statuses(notes: FeedRow[]): Promise<Map<string, NoteStatus>> {
     const ids = notes.map((n) => n.id);
-    const [topics, drafts] = await Promise.all([
+    const [topics, drafts, bugs] = await Promise.all([
       this.store.topicsOf(ids),
       this.store.draftsOf(ids),
+      this.store.bugsOf(ids),
     ]);
     const viewer = { seesReason: false, opensDraft: false };
     return new Map(
@@ -235,6 +259,7 @@ export class NotesService {
           topics.filter((t) => t.noteId === n.id),
           drafts.filter((d) => d.noteId === n.id),
           viewer,
+          bugs.find((b) => b.noteId === n.id) ?? null,
         ).status,
       ]),
     );

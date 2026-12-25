@@ -11,6 +11,7 @@ export const noteJourneyCopy = {
     read: "Read, not used yet",
     watching: "Watching for more",
     bug: "Looks like a bug",
+    bug_reported: "Reported as a bug",
     shortlisted: "Possible opportunity",
     with_owner: "Waiting for a decision",
     declined: "Not taken forward",
@@ -37,6 +38,10 @@ export const noteJourneyCopy = {
       : `${total}, such as another person's note.`;
   },
   bug: "It reads like a bug, not an opportunity",
+  bugReported: (by: string | null) => `${some(by)} reported it as a bug.`,
+  openReport: "See the report",
+  notABug: (by: string | null) =>
+    `${some(by)} said it isn't a bug, so it's back with the other notes`,
   passed: "Looked at, but not suggested as an opportunity this time",
   shortlisted: "Picked as a possible opportunity: ",
   proposed: "Used in a proposed opportunity: ",
@@ -59,7 +64,7 @@ export const noteJourneyCopy = {
   stopped: "Taken off the Roadmap",
   next: "Next",
   /** What to expect now; nothing once it is released. */
-  comes: ({ status, reads, steps }: HubNoteJourney, mine: boolean): string | null => {
+  comes: ({ status, reads, steps, bugAsked }: HubNoteJourney, mine: boolean): string | null => {
     switch (status) {
       case "unread":
         return reads === "off"
@@ -73,7 +78,18 @@ export const noteJourneyCopy = {
           ? "New notes about this count towards it once the Hub agent is switched back on."
           : "New notes about this count towards it. The Hub agent looks again when one comes in.";
       case "bug":
-        return "Notes don't become bug reports. To get it fixed, report it as a bug from Home.";
+        switch (bugAsked?.who) {
+          case "you":
+            return "You're asked in Decisions whether to report it as a bug.";
+          case "writer":
+            return `${some(bugAsked.name)} is asked whether to report it as a bug.`;
+          case "owners":
+            return "A product owner is asked whether to report it as a bug.";
+          default:
+            return "To get it fixed, report it as a bug from Home.";
+        }
+      case "bug_reported":
+        return "Bug Hunter looks into it. You can follow it on the bug's page.";
       case "shortlisted":
         return "If it's chosen, the Hub agent writes it up as a proposal.";
       case "with_owner":

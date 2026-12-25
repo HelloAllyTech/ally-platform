@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { returnedRows } from '../front-door/hub-events';
-import type { NoteDraftRow, NoteTopicRow } from './note-journey.rules';
+import type {
+  NoteBugRow,
+  NoteDraftRow,
+  NoteTopicRow,
+} from './note-journey.rules';
 import type { NoteInput, NoteSource } from './notes.rules';
 
 export const NOTES_STORE = Symbol('NOTES_STORE');
@@ -99,6 +103,8 @@ export interface NotesStorePort {
   topicsOf(noteIds: string[]): Promise<NoteTopicRow[]>;
   /** 12-24: the Hub agent's drafts that use these notes, with what was decided and built. */
   draftsOf(noteIds: string[]): Promise<NoteDraftRow[]>;
+  /** 12-25: whether each of these notes is a bug, as asked and answered. */
+  bugsOf(noteIds: string[]): Promise<NoteBugRow[]>;
   /** 12-24: Settings › Hub agent as stored, and the product owners. */
   hubSettings(): Promise<{ hubAgent: unknown; ownerIds: number[] }>;
 }
@@ -273,6 +279,20 @@ export class NotesStore implements NotesStorePort {
          LEFT JOIN "users" du ON du."id" = d."decidedBy"
          LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
         ORDER BY g."createdAt", g."id"`,
+      [noteIds],
+    );
+  }
+
+  async bugsOf(noteIds: string[]): Promise<NoteBugRow[]> {
+    if (!noteIds.length) return [];
+    return this.ds.query(
+      `SELECT x."noteId", q."status", q."askedUserId", au."name" AS "askedName", q."answeredAt",
+              bu."name" AS "answeredByName", q."reportId", q."reportCode"
+         FROM "product_hub_bug_question_notes" x
+         JOIN "product_hub_bug_questions" q ON q."id" = x."questionId"
+         LEFT JOIN "users" au ON au."id" = q."askedUserId"
+         LEFT JOIN "users" bu ON bu."id" = q."answeredBy"
+        WHERE x."noteId" = ANY($1::uuid[]) AND q."status" <> 'withdrawn'`,
       [noteIds],
     );
   }

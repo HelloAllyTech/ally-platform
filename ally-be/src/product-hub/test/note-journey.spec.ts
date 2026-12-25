@@ -1,9 +1,10 @@
 import {
   noteJourney,
+  type NoteBugRow,
   type NoteDraftRow,
   type NoteTopicRow,
 } from '../notes/note-journey.rules';
-import { noteTopicsOf } from '../generator/generator.rules';
+import { bugGroupsOf, noteTopicsOf } from '../generator/generator.rules';
 
 /** 12-24 (owner): what happened to a note, as its page tells it. */
 const day = (d: number, h = 9) => new Date(Date.UTC(2026, 11, d, h));
@@ -230,5 +231,81 @@ describe('the topics a run sends', () => {
   it('copes with an older AI service that sends none, and with junk', () => {
     expect(noteTopicsOf(undefined, notes, new Set())).toEqual([]);
     expect(noteTopicsOf([null, 3, {}], notes, new Set())).toEqual([]);
+  });
+});
+
+describe('a note that looks like a bug (12-25)', () => {
+  const held = topic({ outcome: 'bug', needNotes: 0 });
+  const bug = (over: Partial<NoteBugRow> = {}): NoteBugRow => ({
+    noteId: 'n1',
+    status: 'open',
+    askedUserId: 3,
+    askedName: 'Asha',
+    answeredAt: null,
+    answeredByName: null,
+    reportId: null,
+    reportCode: null,
+    ...over,
+  });
+
+  it('stays "looks like a bug" while someone is asked', () => {
+    const j = noteJourney(note, [held], [], all, bug());
+    expect(kinds(j)).toEqual(['posted', 'read', 'grouped', 'bug']);
+    expect(j.status).toBe('bug');
+  });
+
+  it('shows it was reported, by whom, and links to the report', () => {
+    const j = noteJourney(
+      note,
+      [held, topic({ runId: 'r2', at: day(6), outcome: 'other' })],
+      [],
+      all,
+      bug({
+        status: 'reported',
+        answeredAt: day(3),
+        answeredByName: 'Asha',
+        reportId: 'rep',
+        reportCode: 'OPP-9',
+      }),
+    );
+    expect(j.status).toBe('bug_reported');
+    expect(j.steps[4]).toEqual({
+      kind: 'bug_reported',
+      at: day(3),
+      by: 'Asha',
+      reportId: 'rep',
+      code: 'OPP-9',
+    });
+  });
+
+  it('goes back with the others once someone says it is not a bug', () => {
+    const no = bug({ status: 'not_bug', answeredAt: day(3) });
+    const j = noteJourney(note, [held], [], all, no);
+    expect(kinds(j).pop()).toBe('not_a_bug');
+    expect(j.status).toBe('watching');
+    const used = noteJourney(note, [held], [draft()], all, no);
+    expect(used.status).toBe('with_owner');
+  });
+
+  it('asks about every note in a held group, agents\u2019 too, but never a Roadmap idea', () => {
+    const notes = new Map([
+      ['a', { person: true, authorUserId: 1 }],
+      ['b', { person: false, authorUserId: null }],
+      ['c', { person: true, authorUserId: 1, idea: true }],
+    ]);
+    const raw = [
+      {
+        themeKey: 'x',
+        title: 'X',
+        outcome: 'bug',
+        noteIds: ['a', 'b', 'c', 'z'],
+      },
+      { themeKey: 'y', title: 'Y', outcome: 'other', noteIds: ['a'] },
+      { themeKey: 'w', title: 'W', outcome: 'bug', noteIds: ['a'] },
+    ];
+    expect(bugGroupsOf(raw, notes, new Set(['w']))).toEqual([
+      { title: 'X', noteIds: ['a', 'b'] },
+    ]);
+    expect(bugGroupsOf(undefined, notes, new Set())).toEqual([]);
   });
 });

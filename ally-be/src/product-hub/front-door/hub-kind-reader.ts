@@ -4,6 +4,11 @@ import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { ModelRouterKeyService } from 'src/llm/router/model-router-key.service';
 import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
 import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
+import {
+  DEFAULT_DEFINITIONS,
+  type HubDefinitions,
+} from '../decision-rules/definitions.rules';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import { FRONT_DOOR_LIMITS } from './front-door.constants';
 
 /**
@@ -35,29 +40,28 @@ export const KIND_READER_MODEL = 'jev-latest';
 const TIMEOUT_MS = 8_000;
 
 /**
- * The question, word for word. Each label says what *happens*, so the model judges the writer's
- * intent rather than the topic: "the PDF is blank" is broken, "the PDF should show scores" is a note.
+ * The question. Each label says what *happens*, so the model judges the writer's intent rather than
+ * the topic. What a note, an idea and a bug are comes from Settings' definitions (12-25, owner: the
+ * one source for what the Hub's words mean), so an edit there applies from the next message.
  */
-export const KIND_QUESTION = {
+export const kindQuestion = (w: HubDefinitions['words']) => ({
   type: 'choice',
   instructions:
     'A member of the product team typed this into the product hub. What do they want done ' +
     'with it? Judge what the writer wants, not the topic.',
   criteria: {
     note:
-      'Keep it: an observation, feedback, something a user said, or an idea or wish for the ' +
-      'product, even when phrased as a question ("can we add...?"). Nobody needs to reply.',
+      `Keep it; nobody needs to reply. Either a note: ${w.note.is} Or an idea, even when ` +
+      `phrased as a question ("can we add...?"): ${w.idea.is}`,
     question:
       'They want an answer now: what exists, what was decided, what is planned or happening, ' +
       'or a fact about the product, its users or its data.',
     request:
       'They ask the hub itself to do something: find, link, close, change or summarise ideas ' +
       'or opportunities.',
-    broken:
-      'Something in the product is not working as it should right now: an error, a crash, a ' +
-      'blank or wrong screen, data missing. A wish for new behaviour is not broken.',
+    broken: `They are reporting a bug: ${w.bug.is} It is not: ${w.bug.isNot}`,
   } satisfies Record<AutoKind, string>,
-} as const;
+});
 
 /** What the box does with a reading: act on one kind, or ask the person. */
 export type KindDecision =
@@ -91,6 +95,7 @@ export class DecisionHubKindReader implements HubKindReader {
     private readonly key: ModelRouterKeyService,
     @Optional() private readonly usage?: LlmUsageService,
     @Optional() private readonly privacy?: HubPrivacyFence,
+    @Optional() private readonly definitions?: HubDefinitionsService,
   ) {}
 
   async read(words: string): Promise<KindReading> {
@@ -106,6 +111,10 @@ export class DecisionHubKindReader implements HubKindReader {
         ? (await this.privacy.ready(), this.privacy.scrub(words))
         : fenceScrub(words)
     ).slice(0, FRONT_DOOR_LIMITS.CLASSIFY_INPUT_CHARS);
+    const meanings = await this.definitions
+      ?.current('words')
+      .then((d) => d.words)
+      .catch(() => undefined);
     let body: unknown;
     try {
       const res = await fetch(
@@ -121,7 +130,9 @@ export class DecisionHubKindReader implements HubKindReader {
             // Standard privacy: no provider that trains on the data.
             provider: { data_collection: 'deny' },
             state,
-            questions: { kind: KIND_QUESTION },
+            questions: {
+              kind: kindQuestion(meanings ?? DEFAULT_DEFINITIONS.words),
+            },
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         },

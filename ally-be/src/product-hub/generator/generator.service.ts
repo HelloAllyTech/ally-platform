@@ -35,6 +35,7 @@ import { HubResearchSources } from '../interview/research-sources.service';
 import { waitedLongEnough } from '../needs-you/needs-you.rules';
 import { NotesService } from '../notes/notes.service';
 import { CASE_PIECE_KEY } from '../opportunities/opportunities.constants';
+import { HubBugQuestionsService } from '../bug-questions/bug-questions.service';
 import { PlanImportService } from '../plans/plan-import.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 import {
@@ -94,6 +95,7 @@ import {
   gateCandidates,
   gateDrafts,
   hubAgentSettings,
+  bugGroupsOf,
   noteTopicsOf,
   istMonthStart,
   pmFilingNote,
@@ -295,6 +297,8 @@ export class HubGeneratorService
     @Optional() private readonly definitions?: HubDefinitionsService,
     /** 12-23: plans saved from Claude Code, copied in as notes (absent in older specs). */
     @Optional() private readonly plans?: PlanImportService,
+    /** 12-25: asks whether a problem held as a bug should be reported (absent in older specs). */
+    @Optional() private readonly bugQuestions?: HubBugQuestionsService,
   ) {}
 
   onModuleInit(): void {
@@ -368,6 +372,13 @@ export class HubGeneratorService
         `[PRODUCT_HUB_GENERATOR] questions not moved on: ${(e as Error)?.message}`,
       ),
     );
+    await this.bugQuestions
+      ?.advance(now)
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] bug questions not moved on: ${(e as Error)?.message}`,
+        ),
+      );
     await this.advanceDrafts(now, s).catch((e) =>
       this.logger.warn(
         `[PRODUCT_HUB_GENERATOR] drafts not moved on: ${(e as Error)?.message}`,
@@ -673,7 +684,12 @@ export class HubGeneratorService
         people: packed.people,
         strategy: { goals: packed.goals },
         prdSections: [...GENERATOR_PRD_SECTIONS],
-        ...(definitions ? { definitions: definitions.text } : {}),
+        ...(definitions
+          ? {
+              definitions: definitions.text,
+              definitionWords: definitions.words,
+            }
+          : {}),
         ...(kase
           ? {
               caseCriteria: kase.criteria.map((c) => ({
@@ -853,6 +869,18 @@ export class HubGeneratorService
         });
       }
       cursor = page.next;
+    }
+    const said = await this.bugQuestions
+      ?.answers(notes.map((n) => n.id))
+      .catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] bug answers left out: ${(e as Error)?.message}`,
+        );
+        return null;
+      });
+    for (const n of notes) {
+      const answer = said?.get(n.id);
+      if (answer) n.bugAnswer = answer;
     }
     // Roadmap ideas nobody has started, read in place as their owner's notes (off by default).
     const ideaIds = new Set<string>();
@@ -1468,6 +1496,7 @@ export class HubGeneratorService
       );
       return out;
     });
+    await this.askAboutBugs(input.noteTopics, ctx, written);
     this.webSearches.delete(run.id);
     this.codeSearches.delete(run.id);
     this.analyticsQuestions.delete(run.id);
@@ -1489,6 +1518,27 @@ export class HubGeneratorService
         reason: d.reason,
       })),
     };
+  }
+
+  /** After the run is saved: a question that couldn't be asked never fails the run's result. */
+  private async askAboutBugs(
+    raw: unknown,
+    ctx: GateContext,
+    written: { themeKey: string }[],
+  ): Promise<void> {
+    const keys = new Set(written.map((w) => w.themeKey));
+    await this.bugQuestions
+      ?.afterRun(
+        bugGroupsOf(raw, ctx.notes, keys),
+        noteTopicsOf(raw, ctx.notes, keys)
+          .filter((t) => t.outcome === 'proposed')
+          .flatMap((t) => t.noteIds),
+      )
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] run=${ctx.runId} bug questions not asked: ${(e as Error)?.message}`,
+        ),
+      );
   }
 
   /**
@@ -1590,6 +1640,7 @@ export class HubGeneratorService
       );
       return out;
     });
+    await this.askAboutBugs(input.noteTopics, ctx, written);
     this.webSearches.delete(run.id);
     this.codeSearches.delete(run.id);
     this.analyticsQuestions.delete(run.id);

@@ -335,6 +335,8 @@ function world(
     candidates?: boolean;
     /** 12-23: the saved-plans import (absent: none, as before). */
     plans?: { importNew: jest.Mock };
+    /** 12-25: "Looks like a bug" (absent: nobody is asked, as before). */
+    bugQuestions?: Record<string, jest.Mock>;
     autoDraft?: boolean;
   } = {},
 ) {
@@ -513,6 +515,7 @@ function world(
     analyticsAgent as never,
     undefined,
     opts.plans as never,
+    opts.bugQuestions as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -630,6 +633,67 @@ describe('Hub agent generator (chunk 13g)', () => {
         status: 'running',
       });
       expect(p.importNew).toHaveBeenCalledTimes(3);
+    });
+
+    describe('a note that looks like a bug (12-25)', () => {
+      const bugs = () => ({
+        advance: jest.fn(async () => undefined),
+        answers: jest.fn(async () => new Map<string, string>()),
+        afterRun: jest.fn(async () => undefined),
+      });
+
+      it('does nothing with the Hub agent or the Hub off', async () => {
+        for (const off of [{ on: false }, { hub: [] }]) {
+          const b = bugs();
+          const w = world({ ...off, bugQuestions: b });
+          await w.service.tick(new Date('2026-12-21T04:00:00Z'));
+          await w.service.runNow(OWNER).catch(() => undefined);
+          for (const f of Object.values(b)) expect(f).not.toHaveBeenCalled();
+        }
+      });
+
+      it('sends what people said with the notes, and asks once the run is saved', async () => {
+        const b = bugs();
+        const w = world({ bugQuestions: b });
+        const id = randomUUID();
+        b.answers.mockResolvedValue(new Map([[id, 'not_bug']]));
+        w.notes.batch.mockResolvedValueOnce({
+          notes: [
+            {
+              id,
+              source: 'person',
+              authorUserId: AUTHOR,
+              authorName: 'Author',
+              body: 'The export shows an error',
+              createdAt: new Date(),
+            },
+          ],
+          next: null,
+        });
+        const run = (await w.service.runNow(OWNER))!;
+        expect(w.ai.start.mock.calls[0][0].notes[0]).toMatchObject({
+          id,
+          bugAnswer: 'not_bug',
+        });
+
+        b.afterRun.mockRejectedValueOnce(new Error('db'));
+        const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+          {
+            runId: run.id,
+            drafts: [],
+            noteTopics: [
+              { themeKey: 'x', title: 'Export', outcome: 'bug', noteIds: [id] },
+            ],
+          },
+          w.ctxOf(run.id, 'x'),
+        );
+        // The question failing never costs the run its result.
+        expect(out).toMatchObject({ ok: true });
+        expect(b.afterRun).toHaveBeenCalledWith(
+          [{ title: 'Export', noteIds: [id] }],
+          [],
+        );
+      });
     });
 
     it('a packed plan says it is one, to the agent and to the gate; a note does not', async () => {

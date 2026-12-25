@@ -233,10 +233,12 @@ def note_topics(
     out: List[NoteTopicOut] = []
     for key, t in themes.items():
         signals = list((t.get("signals") or {}).values())
+        # 12-25: a bug's agent notes count too, so someone is asked about them.
+        sources = (PERSON, "pm_agent") if t.get("missing") == BUG_HELD else (PERSON,)
         note_ids = [
             s["noteId"]
             for s in signals
-            if s.get("noteId") and s.get("source") == PERSON
+            if s.get("noteId") and s.get("source") in sources
         ]
         if not note_ids:
             continue

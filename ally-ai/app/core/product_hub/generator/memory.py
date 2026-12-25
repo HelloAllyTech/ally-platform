@@ -64,6 +64,13 @@ async def learned_decisions(store: BaseStore) -> Dict[str, Dict[str, Any]]:
     return {i.key: dict(i.value) for i in items}
 
 
+def note_keys(notes: Iterable[Any]) -> List[str]:
+    """What `seen` holds for these notes. A note someone has since said is not a bug
+    (12-25) counts as new once: it was set aside before, and can be used now."""
+    ids = [n.id for n in notes]
+    return ids + [f"{n.id}:not_bug" for n in notes if n.bug_answer == "not_bug"]
+
+
 async def seen_notes(store: BaseStore) -> List[str]:
     item = await store.aget(SEEN_NAMESPACE, "notes")
     return list((item.value or {}).get("ids") or []) if item else []

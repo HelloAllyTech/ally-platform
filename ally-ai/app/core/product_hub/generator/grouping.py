@@ -217,8 +217,16 @@ def build_grouping_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         # their theme come out; a theme that reads as bugs is held for Bug Hunter.
         if req.decision_checks:
             checks_started = time.monotonic()
+            said = {n.id: n.bug_answer for n in req.notes if n.bug_answer}
             raw_themes, _, checks = await check_themes(
-                run, raw_themes, {r: text_of(signals[r]) for r in refs}
+                run,
+                raw_themes,
+                {r: text_of(signals[r]) for r in refs},
+                {
+                    r: said[signals[r]["noteId"]]
+                    for r in refs
+                    if signals[r].get("noteId") in said
+                },
             )
             report_step(run, checks, checks_started)
         # Remembered keys: the namer's choice, else a close match by text.
