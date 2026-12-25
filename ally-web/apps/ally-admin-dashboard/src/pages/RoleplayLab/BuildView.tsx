@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button as DsButton, Field, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Field, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
@@ -441,15 +441,15 @@ export const SuggestedReplies: React.FC<{
       <span className="text-xs font-semibold text-typography-500">{t.label}</span>
       <div className="flex flex-wrap gap-2">
         {data.replies.map(reply => (
-          <button
+          <DsButton
             key={reply}
-            type="button"
+            variant="secondary"
+            size="sm"
             disabled={disabled}
             onClick={() => onSend(reply)}
-            className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-left text-sm text-primary-800 hover:bg-primary-100 disabled:opacity-50"
           >
             {reply}
-          </button>
+          </DsButton>
         ))}
       </div>
     </div>
@@ -1022,23 +1022,22 @@ export const BuildView: React.FC<{
             <ul className="flex flex-col gap-1">
               {shownBuilds.map(build => (
                 <li key={build.id}>
-                  <button
-                    type="button"
-                    aria-current={open === build.id}
-                    onClick={() => onOpen(build.id)}
-                    className={`w-full rounded-lg px-3 py-2 text-left text-sm ${
-                      open === build.id ? "bg-primary-50" : "hover:bg-neutral-50"
-                    }`}
+                  <div
+                    className={`rounded-ds-control ${open === build.id ? "bg-ds-accent-soft" : ""}`}
                   >
-                    <span className="block text-typography-900">
-                      {build.title}
-                      <BuildLabelTag build={build} />
-                    </span>
-                    <span className="block text-xs text-typography-500">
-                      {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
-                      {t.by(build.createdBy.split("@")[0], formatDateTime(build.createdAt))}
-                    </span>
-                  </button>
+                    <RowButton aria-current={open === build.id} onClick={() => onOpen(build.id)}>
+                      <span className="block min-w-0 flex-1 text-sm">
+                        <span className="block text-typography-900">
+                          {build.title}
+                          <BuildLabelTag build={build} />
+                        </span>
+                        <span className="block text-xs text-typography-500">
+                          {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
+                          {t.by(build.createdBy.split("@")[0], formatDateTime(build.createdAt))}
+                        </span>
+                      </span>
+                    </RowButton>
+                  </div>
                 </li>
               ))}
             </ul>

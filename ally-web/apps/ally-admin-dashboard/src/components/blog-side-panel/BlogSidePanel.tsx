@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, FilePicker, Input } from "@ally-ui-mono/design-system";
 import { BlogPost, useGetBlogImageUploadUrlMutation } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
@@ -314,14 +314,14 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
                       className="flex items-center gap-1 text-sm bg-primary-50 text-primary-700 border border-primary-200 rounded-full px-2 py-0.5"
                     >
                       {tag}
-                      <button
-                        type="button"
-                        onClick={() => removeTag(tag)}
-                        className="text-primary-500 hover:text-primary-800"
+                      <DsButton
+                        variant="ghost"
+                        size="xs"
+                        iconOnly
+                        icon={<span aria-hidden>×</span>}
                         aria-label={`Remove ${tag}`}
-                      >
-                        ×
-                      </button>
+                        onClick={() => removeTag(tag)}
+                      />
                     </span>
                   ))}
                 </div>
@@ -345,20 +345,14 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
                 />
               )}
               <div className="flex flex-col gap-2">
-                <label className="cursor-pointer text-sm text-primary-600 hover:underline">
-                  {isUploading ? "Uploading..." : "Upload image"}
-                  <input
-                    type="file"
-                    accept={ACCEPTED_IMAGE_TYPES.join(",")}
-                    className="hidden"
-                    disabled={isUploading}
-                    onChange={e => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleHeaderImage(file);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
+                <FilePicker
+                  variant="ghost"
+                  size="sm"
+                  label={isUploading ? "Uploading..." : "Upload image"}
+                  accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                  disabled={isUploading}
+                  onFiles={([file]) => void handleHeaderImage(file)}
+                />
                 {form.headerImageUrl && (
                   <div>
                     <DsButton

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Field, Select, Textarea } from "@ally-ui-mono/design-system";
+import { Field, RowButton, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useApproveRoleplayLabReviewMutation,
   useGetRoleplayLabReviewQuery,
@@ -119,24 +119,22 @@ const Queue: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
           <ul className="flex flex-col gap-1">
             {data.decided.map(review => (
               <li key={review.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(review.id)}
-                  className="flex w-full flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-50"
-                >
-                  <span className="font-mono text-xs text-typography-500">{review.code}</span>
-                  <span className="text-typography-900">{review.title}</span>
-                  <span
-                    className={`rounded px-1.5 text-xs ${review.status === "approved" ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"}`}
-                  >
-                    {review.status === "approved"
-                      ? t.approvedTag(review.bundleVersion)
-                      : t.rejectedTag}
+                <RowButton onClick={() => onOpen(review.id)}>
+                  <span className="flex w-full flex-wrap items-center gap-2 text-sm">
+                    <span className="font-mono text-xs text-typography-500">{review.code}</span>
+                    <span className="text-typography-900">{review.title}</span>
+                    <span
+                      className={`rounded px-1.5 text-xs ${review.status === "approved" ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"}`}
+                    >
+                      {review.status === "approved"
+                        ? t.approvedTag(review.bundleVersion)
+                        : t.rejectedTag}
+                    </span>
+                    <span className="text-xs text-typography-500">
+                      {t.decidedBy(who(review.decidedBy), formatDateTime(review.decidedAt ?? ""))}
+                    </span>
                   </span>
-                  <span className="text-xs text-typography-500">
-                    {t.decidedBy(who(review.decidedBy), formatDateTime(review.decidedAt ?? ""))}
-                  </span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>

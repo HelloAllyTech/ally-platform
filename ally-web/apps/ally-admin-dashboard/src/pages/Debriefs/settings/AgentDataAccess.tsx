@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Checkbox } from "@ally-ui-mono/design-system";
+import { Button, Checkbox } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -60,13 +60,7 @@ export const AgentDataAccess: React.FC<{
       <h3 className="flex items-center gap-2 text-base font-semibold">
         {s.title}
         <Tooltip label={s.help} align="top">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
-            aria-label={s.help}
-          >
-            <TooltipIcon />
-          </button>
+          <Button variant="ghost" size="xs" iconOnly aria-label={s.help} icon={<TooltipIcon />} />
         </Tooltip>
       </h3>
 

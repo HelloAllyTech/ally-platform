@@ -1,7 +1,7 @@
 import React from "react";
 
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 interface InfoTipProps {
   /** One or two sentences, written for the person using the control. */
@@ -15,13 +15,9 @@ interface InfoTipProps {
  * effect or a cross-field dependency, rather than leaving the Ally team to learn by trial.
  */
 export const InfoTip: React.FC<InfoTipProps> = ({ label, ariaLabel = "More information" }) => (
-  <Tooltip label={label} align="top">
-    <button
-      type="button"
-      aria-label={ariaLabel}
-      className="inline-flex cursor-pointer items-center align-middle text-typography-600"
-    >
-      <TooltipIcon />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="xs" iconOnly aria-label={ariaLabel} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );

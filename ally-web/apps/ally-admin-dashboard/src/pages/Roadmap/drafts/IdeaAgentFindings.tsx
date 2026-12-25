@@ -1,5 +1,6 @@
 import React, { useId, useState } from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { useGetRoadmapOpportunityBriefQuery } from "@api";
 import { en } from "@constants";
 import type { RoadmapOpportunityBrief } from "@types";
@@ -31,18 +32,18 @@ export const IdeaAgentFindings: React.FC<IdeaAgentFindingsProps> = ({
   if (!brief && !showEmpty) return null;
   return (
     <section aria-label={copy.title} className="flex flex-col gap-2">
-      <button
-        type="button"
+      <RowButton
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen(value => !value)}
-        className="flex min-h-8 items-center justify-between gap-2 text-left"
       >
-        <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-typography-secondary">
-          {copy.title}
-        </h3>
-        <span className="text-xs text-primary-700">{open ? copy.hide : copy.show}</span>
-      </button>
+        <span className="flex w-full items-center justify-between gap-2">
+          <h3 className="ds-type-caption m-0 font-semibold uppercase tracking-wide text-ds-muted">
+            {copy.title}
+          </h3>
+          <span className="ds-type-caption text-ds-accent">{open ? copy.hide : copy.show}</span>
+        </span>
+      </RowButton>
       {open && (
         <div id={bodyId}>
           {brief ? (

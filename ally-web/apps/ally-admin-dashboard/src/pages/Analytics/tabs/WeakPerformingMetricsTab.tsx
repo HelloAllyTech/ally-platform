@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -281,13 +282,15 @@ const SeriesCard: FC<{
           {series.label}
           {series.caveat && (
             <Tooltip label={series.caveat} align="top">
-              <button
-                type="button"
-                className="cursor-pointer inline-flex items-center"
-                aria-label={`How ${series.label} is measured`}
-              >
-                <TooltipIcon />
-              </button>
+              <span className="inline-flex">
+                <DsButton
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  aria-label={`How ${series.label} is measured`}
+                  icon={<TooltipIcon />}
+                />
+              </span>
             </Tooltip>
           )}
         </span>
@@ -490,13 +493,15 @@ const TurnConditionsSection: FC<{ data: WeakMetricTurnConditions }> = ({ data })
                 <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
                   <strong>{factor.label}</strong>
                   <Tooltip label={factor.description} align="top">
-                    <button
-                      type="button"
-                      className="cursor-pointer inline-flex items-center"
-                      aria-label={`About ${factor.label}`}
-                    >
-                      <TooltipIcon />
-                    </button>
+                    <span className="inline-flex">
+                      <DsButton
+                        variant="ghost"
+                        size="xs"
+                        iconOnly
+                        aria-label={`About ${factor.label}`}
+                        icon={<TooltipIcon />}
+                      />
+                    </span>
                   </Tooltip>
                 </div>
                 <p style={{ margin: "0.125rem 0 0.75rem", fontSize: "0.875rem", opacity: 0.75 }}>
@@ -883,13 +888,15 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
       >
         Parameters {data?.metricsVersion ?? "—"}
         <Tooltip label={provenance} align="top">
-          <button
-            type="button"
-            className="cursor-pointer inline-flex items-center"
-            aria-label="Data provenance"
-          >
-            <TooltipIcon />
-          </button>
+          <span className="inline-flex">
+            <DsButton
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label="Data provenance"
+              icon={<TooltipIcon />}
+            />
+          </span>
         </Tooltip>
       </p>
     </div>

@@ -1,6 +1,6 @@
 import { FC, useEffect, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { ArrowSolid } from "@assets";
 import {
   CHOOSE_FROM_LIBRARY_LABEL,
@@ -115,24 +115,20 @@ export const ComponentTypePicker: FC<ComponentTypePickerProps> = ({
               </Button>
             </div>
           ) : (
-            <button
-              key={type}
-              type="button"
-              onClick={() => handleTileClick(type)}
-              className="text-left rounded-md px-2 py-2 hover:bg-secondary-50"
-            >
-              <span className="block text-sm font-medium text-typography-900">
-                {TRACK_ITEM_TYPE_LABELS[type]}
+            <RowButton key={type} onClick={() => handleTileClick(type)}>
+              <span className="block min-w-0 flex-1">
+                <span className="block text-sm font-medium text-ds-ink">
+                  {TRACK_ITEM_TYPE_LABELS[type]}
+                </span>
+                <span className="block text-xs text-ds-muted">
+                  {TRACK_ITEM_TYPE_DESCRIPTIONS[type]}
+                </span>
               </span>
-              <span className="block text-xs text-typography-500">
-                {TRACK_ITEM_TYPE_DESCRIPTIONS[type]}
-              </span>
-            </button>
+            </RowButton>
           ),
         )}
 
-        <button
-          type="button"
+        <RowButton
           onClick={() => {
             onSelectTemplate?.(
               TrackItemType.GAME,
@@ -146,13 +142,14 @@ export const ComponentTypePicker: FC<ComponentTypePickerProps> = ({
             );
             onClose();
           }}
-          className="text-left rounded-md px-2 py-2 hover:bg-secondary-50"
         >
-          <span className="block text-sm font-medium text-typography-900">Breathing Exercise</span>
-          <span className="block text-xs text-typography-500">
-            A guided box-breathing break for learners
+          <span className="block min-w-0 flex-1">
+            <span className="block text-sm font-medium text-ds-ink">Breathing Exercise</span>
+            <span className="block text-xs text-ds-muted">
+              A guided box-breathing break for learners
+            </span>
           </span>
-        </button>
+        </RowButton>
       </div>
 
       {templateModalType && (

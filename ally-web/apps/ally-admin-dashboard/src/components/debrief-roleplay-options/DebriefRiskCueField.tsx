@@ -1,8 +1,7 @@
 import React from "react";
 
 import { RadioGroup } from "@ally-ui-mono/design-system";
-import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en } from "@constants";
 
 import { useDebriefOptionsVisible } from "./useDebriefOptionsVisible";
@@ -32,11 +31,7 @@ export const DebriefRiskCueField: React.FC<{
     <div className="flex flex-col gap-2" data-testid="debrief-risk-cue-field">
       <span className="flex items-center gap-1 text-base text-typography-900">
         {s.riskCueLabel}
-        <Tooltip label={s.riskCueTip} align="top">
-          <button type="button" className="inline-flex cursor-pointer items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <InfoTip label={s.riskCueTip} />
       </span>
       <RadioGroup
         label={s.riskCueLabel}

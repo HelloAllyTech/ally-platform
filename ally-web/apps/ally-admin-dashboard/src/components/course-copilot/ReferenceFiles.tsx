@@ -1,9 +1,9 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 
 import { FileText, FileUp, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, FilePicker } from "@ally-ui-mono/design-system";
 import {
   useGetCourseCopilotSourcesQuery,
   useRemoveCourseCopilotSourceMutation,
@@ -53,7 +53,6 @@ export const ReferenceFiles: React.FC<ReferenceFilesProps> = ({
   const [pending, setPending] = useState<string[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
   const locked = Boolean(lockedReason);
 
   const attach = async (files: File[]) => {
@@ -96,14 +95,15 @@ export const ReferenceFiles: React.FC<ReferenceFilesProps> = ({
         <h3 className="text-sm font-semibold text-typography-900">{strings.title}</h3>
         {/* With files attached, adding more is a small link, not a second drop zone. */}
         {hasFiles && !locked && (
-          <Button
+          <FilePicker
             variant="link"
             size="sm"
             icon={<FileUp size={12} aria-hidden />}
-            onClick={() => inputRef.current?.click()}
-          >
-            {strings.addMore}
-          </Button>
+            label={strings.addMore}
+            multiple
+            accept={ACCEPT}
+            onFiles={files => void attach(files)}
+          />
         )}
       </div>
       {!hasFiles && (
@@ -129,28 +129,17 @@ export const ReferenceFiles: React.FC<ReferenceFilesProps> = ({
             isOpening ? "py-4" : "py-2"
           } ${dragging ? "border-primary-500 bg-primary-50" : "border-neutral-300"}`}
         >
-          <Button
+          <FilePicker
             variant="secondary"
             size="sm"
             icon={<FileUp size={14} aria-hidden />}
-            onClick={() => inputRef.current?.click()}
-          >
-            {strings.choose}
-          </Button>
-          <span className="text-xs text-typography-600">{strings.dropHint}</span>
-          <input
-            ref={inputRef}
-            type="file"
+            label={strings.choose}
             multiple
             accept={ACCEPT}
-            className="hidden"
             data-testid="course-copilot-source-input"
-            onChange={event => {
-              const chosen = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              void attach(chosen);
-            }}
+            onFiles={files => void attach(files)}
           />
+          <span className="text-xs text-typography-600">{strings.dropHint}</span>
         </div>
       )}
 

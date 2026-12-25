@@ -4,7 +4,13 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Checkbox,
+  Input,
+  RowButton,
+  Slider,
+} from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useGetPromptUsageQuery,
@@ -141,9 +147,6 @@ interface FieldProps {
  * read as one Carbon form. `w-full` because the panel is single-column now
  * — the label sits above the control, both spanning the full drawer width.
  */
-const CARBON_FIELD =
-  "w-full h-10 rounded-none border-0 border-b border-border-dark bg-secondary-50 px-3 text-base text-neutral-800 placeholder:text-typography-placeholder focus:outline-none focus:border-b-2 focus:border-primary-500 transition-colors";
-
 // AutoExpandableTextarea bakes in `px-0 py-0` and a negative `mt-[-8px]`
 // (leftovers from the old borderless inline layout); `!` overrides are needed
 // for the Carbon padding/margin to win — the component already uses `!text-md`,
@@ -255,20 +258,11 @@ const LlmModelOption: React.FC<{
   selected: boolean;
   onSelect: () => void;
 }> = ({ label, selected, onSelect }) => (
-  <button
-    type="button"
-    role="option"
-    aria-selected={selected}
-    onClick={onSelect}
-    className={
-      "w-full text-left px-3 py-2 text-base transition-colors " +
-      (selected
-        ? "bg-primary-50 text-primary-600 font-medium"
-        : "text-neutral-800 hover:bg-secondary-50")
-    }
-  >
-    {label}
-  </button>
+  <div className={selected ? "bg-ds-accent-soft font-medium text-ds-accent" : undefined}>
+    <RowButton role="option" aria-selected={selected} onClick={onSelect}>
+      {label}
+    </RowButton>
+  </div>
 );
 
 /**
@@ -332,27 +326,27 @@ const LlmModelDropdown: React.FC<{
 
   return (
     <div className="relative w-full" ref={triggerRef}>
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen(open => !open)}
-        className={
-          CARBON_FIELD +
-          " flex items-center justify-between gap-2 text-left cursor-pointer" +
-          (isOpen ? " !border-b-2 !border-primary-500" : "")
-        }
+      <div
+        className={`border-b bg-ds-sunken ${isOpen ? "border-b-2 border-ds-accent" : "border-ds-line-strong"}`}
       >
-        <span className="truncate">{selectedLabel}</span>
-        <ArrowDown
-          width={16}
-          height={16}
-          className={
-            "shrink-0 text-typography-700 transition-transform duration-200" +
-            (isOpen ? " rotate-180" : "")
-          }
-        />
-      </button>
+        <RowButton
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(open => !open)}
+        >
+          <span className="flex w-full items-center justify-between gap-2">
+            <span className="truncate">{selectedLabel}</span>
+            <ArrowDown
+              width={16}
+              height={16}
+              className={
+                "shrink-0 text-typography-700 transition-transform duration-200" +
+                (isOpen ? " rotate-180" : "")
+              }
+            />
+          </span>
+        </RowButton>
+      </div>
 
       {isOpen &&
         position &&
@@ -1513,17 +1507,13 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                         {formData.temperature.toFixed(1)}
                       </span>
                     </div>
-                    <input
-                      type="range"
+                    <Slider
                       min={0}
                       max={2}
                       step={0.1}
                       value={formData.temperature}
-                      onChange={event =>
-                        handleFieldChange("temperature", parseFloat(event.target.value))
-                      }
+                      onValueChange={value => handleFieldChange("temperature", value)}
                       aria-label="LLM Temperature"
-                      className="w-full accent-primary-500 cursor-pointer"
                     />
                   </div>
                 )}
@@ -1652,13 +1642,13 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                             // placeholder name, not for the explanation.
                             <span className="font-sans inline-flex">
                               <Tooltip label={note} align="top">
-                                <button
-                                  type="button"
+                                <DsButton
+                                  variant="ghost"
+                                  size="xs"
+                                  iconOnly
                                   aria-label={note}
-                                  className="cursor-pointer inline-flex items-center"
-                                >
-                                  <TooltipIcon />
-                                </button>
+                                  icon={<TooltipIcon />}
+                                />
                               </Tooltip>
                             </span>
                           )}

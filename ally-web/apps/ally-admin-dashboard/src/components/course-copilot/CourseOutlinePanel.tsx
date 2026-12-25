@@ -2,6 +2,11 @@ import React from "react";
 
 import { Locked, TooltipIcon } from "@icons";
 
+import {
+  Button as DsButton,
+  Tooltip as DsTooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -214,11 +219,17 @@ export const CourseOutlinePanel: React.FC<CourseOutlinePanelProps> = ({
           <p className="inline-flex items-center gap-1.5 rounded bg-neutral-50 px-2 py-1 text-xs text-typography-800">
             <Locked className="h-3.5 w-3.5 shrink-0" />
             {strings.structureLocked}
-            <Tooltip label={strings.structureLockedHint} align="bottom">
-              <button type="button" className="inline-flex cursor-pointer items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            <TooltipProvider>
+              <DsTooltip label={strings.structureLockedHint}>
+                <DsButton
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label={strings.structureLockedHint}
+                />
+              </DsTooltip>
+            </TooltipProvider>
           </p>
         )}
 

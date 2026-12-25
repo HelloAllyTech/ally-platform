@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { FilePicker } from "@ally-ui-mono/design-system";
 import { NumberInput, ProgressBar, SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useDismissManualProposalMutation,
@@ -266,7 +267,6 @@ const MAX_SHOWN_REFUSALS = 10;
  */
 export const ImportSection: React.FC = () => {
   const copy = en.productManual.admin;
-  const inputRef = useRef<HTMLInputElement>(null);
   const [importPages] = useImportManualPagesMutation();
   const [file, setFile] = useState<{ name: string; pages: ManualImportPage[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -274,9 +274,7 @@ export const ImportSection: React.FC = () => {
   const [result, setResult] = useState<ManualImportResult | null>(null);
   const [stopped, setStopped] = useState(false);
 
-  const pick = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = event.target.files?.[0];
-    event.target.value = "";
+  const pick = async (picked: File | undefined) => {
     setFile(null);
     setProblem(null);
     setResult(null);
@@ -330,24 +328,15 @@ export const ImportSection: React.FC = () => {
 
   return (
     <Section title={copy.importTitle} help={copy.importHelp}>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="application/json,.json"
-        className="sr-only"
-        aria-label={copy.importChoose}
-        tabIndex={-1}
-        onChange={pick}
-      />
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          kind="secondary"
+        <FilePicker
+          label={copy.importChoose}
           size="sm"
+          accept="application/json,.json"
           disabled={!!progress}
-          onClick={() => inputRef.current?.click()}
-        >
-          {copy.importChoose}
-        </Button>
+          data-testid="manual-import-file"
+          onFiles={files => void pick(files[0])}
+        />
         {file && (
           <span className="text-sm text-typography-600">
             {copy.importChosen(file.name, file.pages.length)}

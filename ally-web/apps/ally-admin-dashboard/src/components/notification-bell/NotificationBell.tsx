@@ -3,7 +3,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { Notification } from "@icons";
 import { useNavigate } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetNotificationsQuery,
   useGetUnreadNotificationCountQuery,
@@ -131,20 +131,21 @@ export const NotificationBell: FC<{ placement?: "above" | "below" }> = ({
             ) : (
               items.map(n => (
                 <li key={n.id}>
-                  <button
-                    type="button"
-                    data-testid="notification-item"
-                    onClick={() => open(n)}
-                    className={`w-full cursor-pointer border-b border-b-border-light px-4 py-3 text-left hover:bg-neutral-50 ${n.readAt ? "opacity-60" : ""}`}
-                  >
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-sm font-semibold text-typography-900">{n.title}</span>
-                      <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-typography-500">
-                        {formatDateTime(n.createdAt)}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 break-words text-sm text-typography-700">{n.body}</p>
-                  </button>
+                  <div className={`border-b border-b-ds-line ${n.readAt ? "opacity-60" : ""}`}>
+                    <RowButton data-testid="notification-item" onClick={() => open(n)}>
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-sm font-semibold text-typography-900">
+                            {n.title}
+                          </span>
+                          <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-typography-500">
+                            {formatDateTime(n.createdAt)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 break-words text-sm text-typography-700">{n.body}</p>
+                      </div>
+                    </RowButton>
+                  </div>
                 </li>
               ))
             )}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetVoiceLatencyQuery } from "@api";
 import { LineChart } from "@components/charts";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -47,22 +48,21 @@ const LatencyLegend = ({
       const on = visible.includes(group);
       return (
         <Tooltip key={group} label={LATENCY_GROUP_HELP[group]} align="bottom">
-          <button
-            type="button"
-            aria-pressed={on}
-            onClick={() => onToggle(group)}
-            className={`inline-flex cursor-pointer items-center gap-2 text-sm max-sm:min-h-10 ${on ? "" : "opacity-50"}`}
-          >
-            <span
-              aria-hidden
-              className="inline-block h-3 w-3 border"
-              style={{
-                borderColor: LATENCY_STAT_SCALE[group],
-                backgroundColor: on ? LATENCY_STAT_SCALE[group] : "transparent",
-              }}
-            />
-            <span className="underline decoration-dotted underline-offset-4">{group}</span>
-          </button>
+          <span className="inline-flex">
+            <DsButton variant="ghost" size="sm" aria-pressed={on} onClick={() => onToggle(group)}>
+              <span className={`inline-flex items-center gap-2 ${on ? "" : "opacity-50"}`}>
+                <span
+                  aria-hidden
+                  className="inline-block h-3 w-3 border"
+                  style={{
+                    borderColor: LATENCY_STAT_SCALE[group],
+                    backgroundColor: on ? LATENCY_STAT_SCALE[group] : "transparent",
+                  }}
+                />
+                <span className="underline decoration-dotted underline-offset-4">{group}</span>
+              </span>
+            </DsButton>
+          </span>
         </Tooltip>
       );
     })}

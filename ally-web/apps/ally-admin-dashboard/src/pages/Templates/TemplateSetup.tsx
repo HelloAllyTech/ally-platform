@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import { Button, PrimaryButton, Question } from "@components/v2";
 import type {
   TemplateAnswers,
@@ -183,35 +183,36 @@ const Card: React.FC<{ card: TemplateCard; onChoose: () => void }> = ({ card, on
   const tone = TONES[artKey];
   const lists = card.lists.map(l => l.name).join(", ");
   return (
-    <button
-      type="button"
-      className="ally-templates__card ally-press"
-      data-testid={`template-card-${card.id}`}
-      onClick={onChoose}
-    >
-      <span
-        className="ally-templates__art"
-        aria-hidden="true"
-        style={tone ? { background: tone.bg } : undefined}
-      >
-        {drawn ? (
-          <Motif id={artKey} className="ally-templates__motif" />
-        ) : (
-          <span className="ally-templates__emoji ds-type-h1">{card.icon}</span>
-        )}
-      </span>
-      <span className="ally-templates__body">
-        {card.suggested && (
-          <span className="ally-templates__badge ds-type-caption">{C.suggested}</span>
-        )}
-        <span className="ally-templates__name ds-type-body">{card.name}</span>
-        <span className="ally-templates__line">{card.one_liner}</span>
-        {lists && <span className="ally-small">{fillIn(C.setsUp, { lists })}</span>}
-        {card.pack && <span className="ally-small">{fillIn(C.safety, { pack: card.pack })}</span>}
-        <span className="ally-small">{fillIn(C.asks, { n: card.setup.length })}</span>
-        <span className="ally-templates__use">{C.use} →</span>
-      </span>
-    </button>
+    <div className="ally-templates__card ally-press">
+      <RowButton data-testid={`template-card-${card.id}`} onClick={onChoose}>
+        <span className="ally-templates__inner">
+          <span
+            className="ally-templates__art"
+            aria-hidden="true"
+            style={tone ? { background: tone.bg } : undefined}
+          >
+            {drawn ? (
+              <Motif id={artKey} className="ally-templates__motif" />
+            ) : (
+              <span className="ally-templates__emoji ds-type-h1">{card.icon}</span>
+            )}
+          </span>
+          <span className="ally-templates__body">
+            {card.suggested && (
+              <span className="ally-templates__badge ds-type-caption">{C.suggested}</span>
+            )}
+            <span className="ally-templates__name ds-type-body">{card.name}</span>
+            <span className="ally-templates__line">{card.one_liner}</span>
+            {lists && <span className="ally-small">{fillIn(C.setsUp, { lists })}</span>}
+            {card.pack && (
+              <span className="ally-small">{fillIn(C.safety, { pack: card.pack })}</span>
+            )}
+            <span className="ally-small">{fillIn(C.asks, { n: card.setup.length })}</span>
+            <span className="ally-templates__use">{C.use} →</span>
+          </span>
+        </span>
+      </RowButton>
+    </div>
   );
 };
 

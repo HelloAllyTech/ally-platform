@@ -3,6 +3,7 @@ import React, { useCallback } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import {
@@ -32,24 +33,24 @@ export const UndoToast: React.FC<{
   const copy = en.roadmapV2.review;
   return (
     <div
-      className="relative flex w-[356px] max-w-[calc(100vw-2rem)] items-center gap-3 overflow-hidden bg-neutral-800 px-4 py-3 text-sm text-white shadow-lg"
+      className="ds-type-body-compact relative flex w-[356px] max-w-[calc(100vw-2rem)] items-center gap-3 overflow-hidden rounded-ds-control border border-ds-line bg-ds-surface px-4 py-3 text-ds-ink shadow-ds-float"
       role="status"
       data-testid="roadmap-undo-toast"
     >
       <span className="min-w-0 flex-1">{message}</span>
-      <button
-        type="button"
-        className="font-semibold text-primary-200 hover:underline"
+      <Button
+        variant="link"
+        size="sm"
         onClick={() => {
           onDismiss();
           onUndo();
         }}
       >
         {copy.undo}
-      </button>
+      </Button>
       {!reduced && (
         <motion.span
-          className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary-300"
+          className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-ds-accent"
           initial={{ scaleX: 1 }}
           animate={{ scaleX: 0 }}
           transition={{ duration: UNDO_WINDOW_MS / 1000, ease: "linear" }}

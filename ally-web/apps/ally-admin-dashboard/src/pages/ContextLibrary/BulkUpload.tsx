@@ -1,9 +1,9 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 
 import { Download, FileUp } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, Select } from "@ally-ui-mono/design-system";
+import { Button, FilePicker, Select } from "@ally-ui-mono/design-system";
 import { useBulkContextChunksMutation, useLazyGetContextTemplateQuery } from "@api";
 import { en } from "@constants";
 import { ContextAudience, ContextBulkResult, ContextCollection } from "@types";
@@ -12,6 +12,8 @@ import { AudiencePicker, GLOBAL_AUDIENCE, audienceBody, audienceValid } from "./
 import { bulkSummary, errorReason, takesEntries } from "./contextLibraryFormat";
 import { useContextLibraryScope } from "./contextLibraryScope";
 import { Sheet } from "../Builder/room/Sheet";
+
+const BULK_ACCEPT = ".csv,.json,text/csv,application/json";
 
 const isBulkFile = (name: string) => /\.(csv|json)$/i.test(name);
 
@@ -34,7 +36,6 @@ export const BulkUpload: React.FC<{
   const [result, setResult] = useState<ContextBulkResult | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
   const { tenantId, orgNames } = useContextLibraryScope();
   // A platform admin chooses who new rows reach; an organisation's rows are always its own.
   const choosesAudience = !tenantId;
@@ -168,26 +169,16 @@ export const BulkUpload: React.FC<{
               dragging ? "border-primary-500 bg-primary-50" : "border-border-light"
             }`}
           >
-            <Button
+            <FilePicker
+              label={strings.choose}
+              variant="primary"
               icon={<FileUp size={14} aria-hidden />}
-              onClick={() => inputRef.current?.click()}
-            >
-              {strings.choose}
-            </Button>
+              accept={BULK_ACCEPT}
+              data-testid="cl-bulk-input"
+              onFiles={([chosen]) => void dryRun(chosen)}
+            />
             <span className="text-xs text-typography-600">{strings.dropHint}</span>
             {file && <span className="text-xs text-typography-700">{file.name}</span>}
-            <input
-              ref={inputRef}
-              type="file"
-              accept=".csv,.json,text/csv,application/json"
-              className="hidden"
-              data-testid="cl-bulk-input"
-              onChange={event => {
-                const chosen = event.target.files?.[0];
-                event.target.value = "";
-                if (chosen) void dryRun(chosen);
-              }}
-            />
           </div>
         </section>
 
@@ -229,9 +220,12 @@ export const BulkUpload: React.FC<{
               </div>
             )}
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => inputRef.current?.click()}>
-                {strings.chooseAnother}
-              </Button>
+              <FilePicker
+                label={strings.chooseAnother}
+                variant="ghost"
+                accept={BULK_ACCEPT}
+                onFiles={([chosen]) => void dryRun(chosen)}
+              />
               <Button
                 onClick={() => void apply()}
                 disabled={

@@ -97,8 +97,9 @@ describe("ToggleSection tooltip", () => {
     );
   };
 
-  // The tooltip shows on hover of its (unnamed, icon-only) trigger button.
-  const hoverHelp = async () => userEvent.hover(screen.getByRole("button", { name: "" }));
+  // The tooltip shows on hover of its icon-only trigger button.
+  const hoverHelp = async () =>
+    userEvent.hover(screen.getByRole("button", { name: "More information" }));
 
   it("shows the engineer-written fallback when no authored tooltip is active", async () => {
     mockActiveTooltips.current = [];
@@ -122,6 +123,6 @@ describe("ToggleSection tooltip", () => {
     mockActiveTooltips.current = [];
     render(<TooltipHarness tooltipLocation="text_chat_enabled" />);
 
-    expect(screen.queryByRole("button", { name: "" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More information" })).toBeNull();
   });
 });

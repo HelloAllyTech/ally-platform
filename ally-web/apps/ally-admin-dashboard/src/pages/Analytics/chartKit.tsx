@@ -3,6 +3,7 @@ import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useSt
 import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -1270,13 +1271,15 @@ export const ChartCard = ({
         }
         align="bottom"
       >
-        <button
-          type="button"
-          className="cursor-pointer inline-flex items-center"
-          aria-label={typeof title === "string" ? `About ${title}` : "About this chart"}
-        >
-          <TooltipIcon />
-        </button>
+        <span className="inline-flex">
+          <DsButton
+            variant="ghost"
+            size="xs"
+            iconOnly
+            aria-label={typeof title === "string" ? `About ${title}` : "About this chart"}
+            icon={<TooltipIcon />}
+          />
+        </span>
       </Tooltip>
     ) : null);
 

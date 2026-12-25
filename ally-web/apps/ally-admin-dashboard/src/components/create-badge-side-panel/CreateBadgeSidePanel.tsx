@@ -13,9 +13,10 @@ import {
   useDeleteBadgeIconMutation,
   baseAPI,
 } from "@api";
-import { DoubleArrowRight, TooltipIcon, Trash, ArrowDownFilled } from "@assets";
+import { DoubleArrowRight, Trash, ArrowDownFilled } from "@assets";
 import { ActionConfirmationPopup, Button, ToggleSwitch } from "@components";
-import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { IconUploader } from "@components/icon-uploader";
 import { ImageSourceField } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
@@ -525,11 +526,7 @@ export const CreateBadgeSidePanel: React.FC<CreateBadgeSidePanelProps> = ({
             <div className="flex items-center gap-1 shrink-0">
               <span>Criteria</span>
               {/* The shared Tooltip opens on tap and focus too; the hand-rolled one was hover-only. */}
-              <Tooltip label={en.badge.cannotChangeAfterPublishing} align="top">
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <InfoTip label={en.badge.cannotChangeAfterPublishing} />
             </div>
             <div className="border-t border-border-light w-full" />
           </div>

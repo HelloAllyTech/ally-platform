@@ -5,8 +5,9 @@ import { toast } from "sonner";
 
 import { Button, Checkbox, Input } from "@ally-ui-mono/design-system";
 import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
-import { TooltipIcon, TrashRed } from "@assets";
-import { TextArea, TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { TrashRed } from "@assets";
+import { InfoTip } from "@components/ally-guide/InfoTip";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en, ENHANCE_TYPE, MEMORIES_PLACEHOLDER } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 import type { ScenarioMemory } from "@types";
@@ -458,11 +459,7 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                   >
                     <div className="flex items-center gap-1">
                       <p className="text-sm text-typography-700">{en.countedBehaviours.label}</p>
-                      <Tooltip label={en.countedBehaviours.tooltip} align="top">
-                        <button type="button" className="cursor-pointer inline-flex items-center">
-                          <TooltipIcon />
-                        </button>
-                      </Tooltip>
+                      <InfoTip label={en.countedBehaviours.tooltip} />
                     </div>
                     <FilterableMultiSelect
                       id={`state-counted-behaviours-${state.id}`}

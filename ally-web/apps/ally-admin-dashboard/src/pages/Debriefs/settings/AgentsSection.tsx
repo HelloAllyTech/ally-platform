@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { NumberInput, SelectItem } from "@ally-ui-mono/ui-shared";
 import { useCreateDebriefAgentsChangesMutation, useGetDebriefAgentsConfigQuery } from "@api";
 import { TooltipIcon } from "@assets";
@@ -23,9 +24,7 @@ const NONE = "";
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="inline-flex cursor-pointer items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
+    <DsButton variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 

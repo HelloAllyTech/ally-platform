@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetPreviewMonologuesQuery,
   useGetScenarioLanguagesQuery,
@@ -36,29 +36,28 @@ const RunRow: React.FC<{
   const t = en.previewMonologueRuns;
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      title={formatTimestamp(run.startedAt)}
-      className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${
-        isSelected
-          ? "border-primary-500 bg-primary-50"
-          : "border-border-light bg-white hover:bg-gray-50"
-      }`}
+    <div
+      className={`rounded-ds-control border ${isSelected ? "border-ds-accent" : "border-ds-line"}`}
     >
-      <p className="text-xs font-medium text-typography-900">{formatRelativeTime(run.startedAt)}</p>
-      <p className="mt-0.5 text-xs text-typography-600">
-        {run.endedAt ? t.turns(run.turnCount) : t.inProgress}
-        {run.startedByName ? ` · ${t.ranBy(run.startedByName)}` : ""}
-      </p>
-      {(languageLabel || run.scenarioVersionId) && (
-        <p className="mt-0.5 text-xs text-typography-600">
-          {[languageLabel, run.scenarioVersionId ? t.draftVersion : null]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      )}
-    </button>
+      <RowButton selected={isSelected} onClick={onSelect} title={formatTimestamp(run.startedAt)}>
+        <div className="flex min-w-0 flex-col">
+          <p className="text-xs font-medium text-typography-900">
+            {formatRelativeTime(run.startedAt)}
+          </p>
+          <p className="mt-0.5 text-xs text-typography-600">
+            {run.endedAt ? t.turns(run.turnCount) : t.inProgress}
+            {run.startedByName ? ` · ${t.ranBy(run.startedByName)}` : ""}
+          </p>
+          {(languageLabel || run.scenarioVersionId) && (
+            <p className="mt-0.5 text-xs text-typography-600">
+              {[languageLabel, run.scenarioVersionId ? t.draftVersion : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+        </div>
+      </RowButton>
+    </div>
   );
 };
 

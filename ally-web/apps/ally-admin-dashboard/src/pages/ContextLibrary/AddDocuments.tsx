@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { ChevronDown, FilePlus2, FileUp, PenLine, Plus, Table2, UploadCloud } from "lucide-react";
 
-import { Button, Checkbox, Field, Input, Menu } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Field, FilePicker, Input, Menu } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { ContextAudience, ContextCollection } from "@types";
 
@@ -260,7 +260,6 @@ export const FirstRunHero: React.FC<{
 }> = ({ documentCollections, initialTargets, canEdit, onFiles, onWrite }) => {
   const strings = en.contextLibrary.firstRun;
   const [targets, setTargets] = useState(initialTargets);
-  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <section
       className="mx-auto max-w-2xl rounded-lg border-2 border-dashed border-border-light px-6 py-10 text-center"
@@ -293,26 +292,16 @@ export const FirstRunHero: React.FC<{
             {strings.dropHere} {strings.or}
           </p>
           <div className="mt-2 flex justify-center">
-            <Button
+            <FilePicker
+              label={en.contextLibrary.drop.chooseFiles}
+              variant="primary"
               disabled={!targets.length}
               icon={<FileUp size={14} aria-hidden />}
-              onClick={() => inputRef.current?.click()}
-            >
-              {en.contextLibrary.drop.chooseFiles}
-            </Button>
+              multiple
+              accept={DOCUMENT_ACCEPT}
+              onFiles={chosen => onFiles(chosen, targets)}
+            />
           </div>
-          <input
-            ref={inputRef}
-            type="file"
-            multiple
-            accept={DOCUMENT_ACCEPT}
-            className="hidden"
-            onChange={event => {
-              const chosen = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              if (chosen.length) onFiles(chosen, targets);
-            }}
-          />
         </>
       )}
       {canEdit && (

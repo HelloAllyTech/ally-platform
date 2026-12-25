@@ -5,7 +5,7 @@ import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { ReactReduxContext } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   productManualAPI,
@@ -268,17 +268,19 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
               {copy.openContents}
             </Button>
           )}
-          <button
-            type="button"
-            className={`${toolbarButton} min-w-0 flex-1 justify-start text-typography-500 sm:max-w-xs`}
-            onClick={() => setPaletteOpen(true)}
-            aria-label={copy.searchShortcut}
-            aria-haspopup="dialog"
-          >
-            <Search size={16} aria-hidden />
-            <span className="truncate">{copy.palette.placeholder}</span>
-            <kbd className="ml-auto hidden font-sans text-xs text-typography-500 sm:inline">⌘K</kbd>
-          </button>
+          <div className="min-w-0 flex-1 sm:max-w-xs">
+            <RowButton
+              onClick={() => setPaletteOpen(true)}
+              aria-label={copy.searchShortcut}
+              aria-haspopup="dialog"
+            >
+              <span className="flex w-full min-w-0 items-center gap-ds-2 text-ds-muted">
+                <Search size={16} aria-hidden />
+                <span className="ds-type-body-compact truncate">{copy.palette.placeholder}</span>
+                <kbd className="ds-type-caption ml-auto hidden text-ds-muted sm:inline">⌘K</kbd>
+              </span>
+            </RowButton>
+          </div>
           <span className="flex-1" />
           <div role="group" aria-label={copy.modeLabel} className="flex">
             <Button

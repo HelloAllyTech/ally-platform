@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { Accordion, AccordionItem, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useApproveAnalyticsAutomationAgentMutation,
@@ -365,9 +366,9 @@ const CardTitle = ({
   <div className="flex flex-wrap items-center gap-2">
     <h3 className="text-base font-medium text-typography-900">{title}</h3>
     <Tooltip label={help} align="top">
-      <button type="button" aria-label={help} className="inline-flex cursor-pointer items-center">
-        <TooltipIcon />
-      </button>
+      <span className="inline-flex">
+        <DsButton variant="ghost" size="xs" iconOnly aria-label={help} icon={<TooltipIcon />} />
+      </span>
     </Tooltip>
     {children}
   </div>
@@ -613,13 +614,9 @@ const AgentCard = ({
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-base font-medium text-typography-900">{title}</h3>
         <Tooltip label={help} align="top">
-          <button
-            type="button"
-            aria-label={help}
-            className="inline-flex cursor-pointer items-center"
-          >
-            <TooltipIcon />
-          </button>
+          <span className="inline-flex">
+            <DsButton variant="ghost" size="xs" iconOnly aria-label={help} icon={<TooltipIcon />} />
+          </span>
         </Tooltip>
         <Tag type={status.type}>{status.label}</Tag>
         {agent.decision && (
@@ -793,28 +790,30 @@ const RunSidebar = ({
               const needsYou = run.agents.some(a => a.status === "awaiting_approval");
               return (
                 <li key={run.id}>
-                  <button
-                    type="button"
-                    aria-current={active ? "true" : undefined}
-                    onClick={() => onSelect(run)}
-                    className={`w-full cursor-pointer rounded px-2 py-2 text-left text-sm text-typography-900 hover:bg-neutral-100 ${
-                      active ? "bg-neutral-100 font-medium" : ""
-                    }`}
+                  <div
+                    className={`ds-type-body-compact rounded-ds-control ${active ? "bg-ds-sunken font-medium" : ""}`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate">{formatDate(run.ranAt)}</span>
-                      <Tag size="sm" type={status.type} className="shrink-0">
-                        {status.label}
-                      </Tag>
-                    </span>
-                    {needsYou && (
-                      <span className="mt-1 block">
-                        <Tag size="sm" type="purple">
-                          {strings.statusAwaitingApproval}
-                        </Tag>
+                    <RowButton
+                      aria-current={active ? "true" : undefined}
+                      onClick={() => onSelect(run)}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate">{formatDate(run.ranAt)}</span>
+                          <Tag size="sm" type={status.type} className="shrink-0">
+                            {status.label}
+                          </Tag>
+                        </span>
+                        {needsYou && (
+                          <span className="mt-1 block">
+                            <Tag size="sm" type="purple">
+                              {strings.statusAwaitingApproval}
+                            </Tag>
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </button>
+                    </RowButton>
+                  </div>
                 </li>
               );
             })}

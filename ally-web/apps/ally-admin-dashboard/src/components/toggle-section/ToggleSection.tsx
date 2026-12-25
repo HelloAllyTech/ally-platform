@@ -1,8 +1,7 @@
 import { UseFormReturn, useController } from "react-hook-form";
 
 import { useGetActiveTooltipsQuery } from "@api";
-import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en } from "@constants";
 
 import { ToggleSwitch } from "../toggle-switch";
@@ -63,13 +62,7 @@ export const ToggleSection = ({
     <div className="flex justify-between items-center py-2 w-full">
       <span className="flex items-center gap-2 font-regular text-base text-typography-900">
         {label}
-        {tooltipTitle && (
-          <Tooltip label={tooltipTitle} align="top">
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
-        )}
+        {tooltipTitle && <InfoTip label={tooltipTitle} />}
       </span>
       <span className="flex gap-3 text-base">
         <ToggleSwitch enabled={!!value} onChange={onChange} label={label} />

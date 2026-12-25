@@ -1,6 +1,6 @@
 import { FC, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { BranchingOutcomeTone, BranchingScenarioContent } from "@types";
 
@@ -148,16 +148,12 @@ export const BranchingPreviewModal: FC<BranchingPreviewModalProps> = ({ content,
                   (node.choices ?? []).slice(0, 1).map(choice => {
                     const target = content.nodes.some(n => n.id === choice.nextNodeId);
                     return (
-                      <button
-                        key={choice.id}
-                        type="button"
-                        disabled={!target}
-                        onClick={() => goTo(choice.nextNodeId)}
-                        className="w-full rounded-full bg-primary-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-600 disabled:opacity-50"
-                      >
-                        {choice.text || "(empty button)"}
-                        {!target && " — doesn't lead anywhere yet"}
-                      </button>
+                      <div key={choice.id} className="flex flex-col">
+                        <Button disabled={!target} onClick={() => goTo(choice.nextNodeId)}>
+                          {choice.text || "(empty button)"}
+                          {!target && " — doesn't lead anywhere yet"}
+                        </Button>
+                      </div>
                     );
                   })
                 ) : (
@@ -165,16 +161,14 @@ export const BranchingPreviewModal: FC<BranchingPreviewModalProps> = ({ content,
                     {(node.choices ?? []).map(choice => {
                       const target = content.nodes.some(n => n.id === choice.nextNodeId);
                       return (
-                        <button
-                          key={choice.id}
-                          type="button"
-                          disabled={!target}
-                          onClick={() => goTo(choice.nextNodeId)}
-                          className="text-left rounded-md border border-border-light px-3 py-2 text-sm text-typography-900 hover:bg-secondary-50 disabled:opacity-50"
-                        >
-                          {choice.text || "(empty choice)"}
-                          {!target && " — doesn't lead anywhere yet"}
-                        </button>
+                        <div key={choice.id} className="rounded-ds-control border border-ds-line">
+                          <RowButton disabled={!target} onClick={() => goTo(choice.nextNodeId)}>
+                            <span className="min-w-0 flex-1 text-sm">
+                              {choice.text || "(empty choice)"}
+                              {!target && " — doesn't lead anywhere yet"}
+                            </span>
+                          </RowButton>
+                        </div>
                       );
                     })}
                   </div>

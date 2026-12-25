@@ -17,7 +17,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { BranchingOutcomeTone, BranchingScenarioContent } from "@types";
 
 import {
@@ -116,24 +116,24 @@ const SceneNode = memo(({ data, selected }: NodeProps<SceneFlowNode>) => {
           />
         )}
       </div>
-      <Tooltip label={data.addBlocked ?? addLabel} align="top">
-        <button
-          type="button"
-          aria-label={addLabel}
-          aria-disabled={data.addBlocked !== null}
-          onClick={event => {
-            event.stopPropagation();
-            if (!data.addBlocked) data.onAdd();
-          }}
-          className={`nodrag nopan absolute -right-9 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border text-sm leading-none ${
-            data.addBlocked
-              ? "cursor-not-allowed border-border-light bg-secondary-50 text-typography-400"
-              : "cursor-pointer border-primary-500 bg-white text-primary-600 hover:bg-primary-50"
-          }`}
-        >
-          +
-        </button>
-      </Tooltip>
+      <div className="nodrag nopan absolute -right-9 top-1/2 -translate-y-1/2">
+        <TooltipProvider>
+          <Tooltip label={data.addBlocked ?? addLabel}>
+            <Button
+              variant="secondary"
+              size="xs"
+              iconOnly
+              icon="+"
+              aria-label={addLabel}
+              aria-disabled={data.addBlocked !== null}
+              onClick={event => {
+                event.stopPropagation();
+                if (!data.addBlocked) data.onAdd();
+              }}
+            />
+          </Tooltip>
+        </TooltipProvider>
+      </div>
     </div>
   );
 });

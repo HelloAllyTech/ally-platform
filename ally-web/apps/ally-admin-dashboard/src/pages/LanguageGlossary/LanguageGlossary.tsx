@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton, Select } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptGlossaryProposalMutation,
@@ -372,36 +372,39 @@ export const LanguageGlossary: React.FC = () => {
                 variant => sectionKey(variant.section) === selectedCode,
               );
               return (
-                <button
-                  key={g.code}
-                  className={`w-full text-left px-3 py-2 border-b border-gray-100 hover:bg-gray-50 ${
-                    isSelected ? "bg-gray-100" : ""
-                  }`}
-                  onClick={() => selectSection(sectionKey(v.section))}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium truncate">{v.section.title}</span>
-                    <Pill className={MODE_STYLES[v.section.injectionMode]}>
-                      {MODE_LABELS[v.section.injectionMode]}
-                    </Pill>
-                  </div>
-                  <div className="flex items-center justify-between mt-1">
-                    <span className="flex items-center gap-1">
-                      <Pill className={STATUS_STYLES[v.section.status]}>{v.section.status}</Pill>
-                      {styleCount > 0 && (
-                        <Pill className="bg-indigo-100 text-indigo-800">
-                          {styleCount} style{styleCount > 1 ? "s" : ""}
+                <div key={g.code} className="border-b border-ds-line">
+                  <RowButton
+                    selected={isSelected}
+                    onClick={() => selectSection(sectionKey(v.section))}
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium truncate">{v.section.title}</span>
+                        <Pill className={MODE_STYLES[v.section.injectionMode]}>
+                          {MODE_LABELS[v.section.injectionMode]}
                         </Pill>
-                      )}
-                      {proposals > 0 && (
-                        <Pill className="bg-orange-100 text-orange-800">
-                          {proposals} proposal{proposals > 1 ? "s" : ""}
-                        </Pill>
-                      )}
-                    </span>
-                    <span className="text-xs text-gray-500">{v.compiledTokens} tok</span>
-                  </div>
-                </button>
+                      </div>
+                      <div className="flex items-center justify-between mt-1">
+                        <span className="flex items-center gap-1">
+                          <Pill className={STATUS_STYLES[v.section.status]}>
+                            {v.section.status}
+                          </Pill>
+                          {styleCount > 0 && (
+                            <Pill className="bg-indigo-100 text-indigo-800">
+                              {styleCount} style{styleCount > 1 ? "s" : ""}
+                            </Pill>
+                          )}
+                          {proposals > 0 && (
+                            <Pill className="bg-orange-100 text-orange-800">
+                              {proposals} proposal{proposals > 1 ? "s" : ""}
+                            </Pill>
+                          )}
+                        </span>
+                        <span className="text-xs text-gray-500">{v.compiledTokens} tok</span>
+                      </div>
+                    </div>
+                  </RowButton>
+                </div>
               );
             })}
           </div>

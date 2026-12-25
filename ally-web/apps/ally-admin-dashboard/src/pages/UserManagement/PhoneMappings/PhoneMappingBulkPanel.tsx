@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 
+import { FilePicker } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useBulkCreateWaPhoneMappingsMutation, useGetTenantsQuery } from "@api";
 import { Button, EntityField, EntitySidePanel } from "@components";
@@ -52,7 +53,6 @@ export const PhoneMappingBulkPanel: React.FC<PhoneMappingBulkPanelProps> = ({
   const [overwriteConflicts, setOverwriteConflicts] = useState(false);
   const [result, setResult] = useState<BulkWaPhoneMappingsResponse | null>(null);
   const [failed, setFailed] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: tenantData } = useGetTenantsQuery({ limit: TENANT_PAGE_SIZE }, { skip: !isOpen });
   const tenants = tenantData?.data ?? [];
@@ -79,8 +79,7 @@ export const PhoneMappingBulkPanel: React.FC<PhoneMappingBulkPanelProps> = ({
   const needsDefaultOrganisation = rowsMissingOrganisation > 0 && !defaultTenantId;
   const canUpload = parsed.rows.length > 0 && !needsDefaultOrganisation && !isLoading;
 
-  const handleFile = (file: File | undefined) => {
-    if (!file) return;
+  const handleFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => setText(String(reader.result ?? ""));
     reader.readAsText(file);
@@ -196,20 +195,12 @@ export const PhoneMappingBulkPanel: React.FC<PhoneMappingBulkPanelProps> = ({
             help={en.whatsappBot.phoneMappings.bulkFileHint}
           >
             <div className="flex flex-col gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv,.txt,text/csv,text/plain"
-                className="hidden"
-                onChange={event => handleFile(event.target.files?.[0])}
-              />
               <div>
-                <Button
-                  variant={ButtonVariant.SECONDARY}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {en.whatsappBot.phoneMappings.bulkChooseFile}
-                </Button>
+                <FilePicker
+                  label={en.whatsappBot.phoneMappings.bulkChooseFile}
+                  accept=".csv,.txt,text/csv,text/plain"
+                  onFiles={([file]) => handleFile(file)}
+                />
               </div>
               <AutoExpandableTextarea
                 value={text}

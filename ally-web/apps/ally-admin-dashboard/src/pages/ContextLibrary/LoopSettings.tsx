@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Check, Pause, Play, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Slider } from "@ally-ui-mono/design-system";
 import {
   useGetContextLoopSettingsQuery,
   useRunContextLoopsMutation,
@@ -203,22 +203,17 @@ const CollectionLoops: React.FC<{ collection: ContextCollection; canEdit: boolea
           <Help label={strings.sampleRateHelp} />
         </div>
         {canEdit ? (
-          <div className="flex items-center gap-3">
-            <input
+          <div className="w-80">
+            <Slider
               id="cl-sample-rate"
-              type="range"
               min={0}
               max={100}
               step={1}
               value={percent}
-              aria-valuetext={strings.sampleRateValue(percent)}
-              onChange={event => changeRate(Number(event.target.value))}
-              className="w-64 accent-primary-600"
-              data-testid="cl-sample-rate"
+              onValueChange={changeRate}
+              showValue
+              formatValue={strings.sampleRateValue}
             />
-            <span className="text-sm tabular-nums text-typography-700">
-              {strings.sampleRateValue(percent)}
-            </span>
           </div>
         ) : (
           <p id="cl-sample-rate" className="text-sm text-typography-700">

@@ -7,6 +7,7 @@ import {
   Checkbox,
   Input,
   RadioGroup,
+  RowButton,
   Textarea,
 } from "@ally-ui-mono/design-system";
 import {
@@ -707,23 +708,25 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
                         const pressed = selectedRefs.has(option.key);
                         return (
                           <li key={option.key} className="shrink-0">
-                            <button
-                              type="button"
-                              aria-pressed={pressed}
-                              aria-label={option.label}
-                              title={option.label}
-                              disabled={!pressed && selectedRefs.size >= maxReferences}
-                              onClick={() => toggleReference(option.key)}
-                              className={`block h-16 w-24 overflow-hidden rounded-md border-2 disabled:opacity-50 ${
-                                pressed ? "border-primary-500" : "border-transparent"
+                            <div
+                              className={`w-28 overflow-hidden rounded-ds-control border-2 ${
+                                pressed ? "border-ds-accent" : "border-transparent"
                               }`}
                             >
-                              <img
-                                src={option.thumbnailUrl}
-                                alt=""
-                                className="h-full w-full object-cover"
-                              />
-                            </button>
+                              <RowButton
+                                selected={pressed}
+                                aria-label={option.label}
+                                title={option.label}
+                                disabled={!pressed && selectedRefs.size >= maxReferences}
+                                onClick={() => toggleReference(option.key)}
+                              >
+                                <img
+                                  src={option.thumbnailUrl}
+                                  alt=""
+                                  className="h-16 w-full object-cover"
+                                />
+                              </RowButton>
+                            </div>
                           </li>
                         );
                       })}
@@ -799,20 +802,22 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
               <ul className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
                 {earlierTries.map((image, index) => (
                   <li key={image.id} className="shrink-0">
-                    <button
-                      type="button"
-                      aria-pressed={historyPick === image.id}
-                      onClick={() => setHistoryPick(historyPick === image.id ? null : image.id)}
-                      className={`block h-16 w-24 overflow-hidden rounded-md border-2 ${
-                        historyPick === image.id ? "border-primary-500" : "border-transparent"
+                    <div
+                      className={`w-28 overflow-hidden rounded-ds-control border-2 ${
+                        historyPick === image.id ? "border-ds-accent" : "border-transparent"
                       }`}
                     >
-                      <img
-                        src={image.imageUrl}
-                        alt={image.altText || copy.historyAlt(index + 1)}
-                        className="h-full w-full object-cover"
-                      />
-                    </button>
+                      <RowButton
+                        selected={historyPick === image.id}
+                        onClick={() => setHistoryPick(historyPick === image.id ? null : image.id)}
+                      >
+                        <img
+                          src={image.imageUrl}
+                          alt={image.altText || copy.historyAlt(index + 1)}
+                          className="h-16 w-full object-cover"
+                        />
+                      </RowButton>
+                    </div>
                   </li>
                 ))}
               </ul>

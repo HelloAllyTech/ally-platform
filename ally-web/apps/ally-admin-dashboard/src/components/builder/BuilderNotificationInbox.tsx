@@ -2,7 +2,7 @@ import { FC, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { useGetBuilderNotificationsQuery, useMarkBuilderNotificationsReadMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
@@ -79,25 +79,25 @@ export const BuilderNotificationInbox: FC = () => {
           ) : (
             items.map(notification => (
               <li key={notification.id}>
-                <button
-                  type="button"
-                  onClick={() => handleClick(notification)}
-                  className={`w-full cursor-pointer border-b border-b-border-light px-4 py-3 text-left hover:bg-neutral-50 ${
-                    notification.readAt ? "opacity-60" : ""
-                  }`}
+                <div
+                  className={`border-b border-b-ds-line ${notification.readAt ? "opacity-60" : ""}`}
                 >
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-semibold tracking-wide text-typography-600">
-                      {strings.kinds[notification.kind] ?? notification.kind}
+                  <RowButton onClick={() => handleClick(notification)}>
+                    <span className="block min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-xs font-semibold tracking-wide text-ds-muted">
+                          {strings.kinds[notification.kind] ?? notification.kind}
+                        </span>
+                        <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-ds-muted">
+                          {formatDateTime(notification.createdAt)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 break-words text-sm text-ds-ink">
+                        {notification.message}
+                      </p>
                     </span>
-                    <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-typography-500">
-                      {formatDateTime(notification.createdAt)}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 break-words text-sm text-typography-900">
-                    {notification.message}
-                  </p>
-                </button>
+                  </RowButton>
+                </div>
               </li>
             ))
           )}

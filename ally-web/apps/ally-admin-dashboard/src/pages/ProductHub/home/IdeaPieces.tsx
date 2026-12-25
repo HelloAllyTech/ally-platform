@@ -2,7 +2,14 @@ import React, { useId, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Checkbox, Input, RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Checkbox,
+  Input,
+  RadioGroup,
+  RowButton,
+  Select,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubCriterionState,
@@ -551,12 +558,10 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
 
   return (
     <li data-testid={`hub-piece-${piece.piece.key}`} className="border-t border-border-light">
-      <button
-        type="button"
+      <RowButton
         aria-expanded={expanded}
         aria-controls={bodyId}
         onClick={() => setExpanded(x => !x)}
-        className="flex w-full min-w-0 items-start gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-background-secondary"
       >
         <span className="min-w-0 flex-1 break-words text-sm font-medium text-typography-900">
           {piece.section ?? piece.section ?? piece.piece.name}
@@ -568,7 +573,7 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
           {c.checksMet(piece.counts.met, piece.counts.total)}
         </span>
         <PieceStateChip state={piece.state} />
-      </button>
+      </RowButton>
       {expanded && (
         <div id={bodyId} className="flex flex-col gap-3 px-4 pb-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-typography-700">

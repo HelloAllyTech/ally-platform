@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from "react";
 
 import { Button as DsButton, Field, Input, Textarea } from "@ally-ui-mono/design-system";
-import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en } from "@constants";
 import { RoleplayInterviewPlanState, RoleplayInterviewPlanStateEdit } from "@types";
 
@@ -130,15 +129,7 @@ export const RoleplayPlanStatesEditor: React.FC<RoleplayPlanStatesEditorProps> =
     <div className="flex flex-col gap-3" data-testid="plan-states-editor">
       <p className="flex items-center gap-1 text-xs text-typography-600">
         {s.help}
-        <Tooltip label={s.rules(MIN_STATE_WIDTH)} align="top">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
-            aria-label={s.rulesLabel}
-          >
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <InfoTip label={s.rules(MIN_STATE_WIDTH)} ariaLabel={s.rulesLabel} />
       </p>
       <ol className="flex flex-col gap-3">
         {rows.map((row, index) => {

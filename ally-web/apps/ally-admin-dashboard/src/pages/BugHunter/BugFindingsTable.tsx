@@ -201,11 +201,7 @@ const SortableHeader: FC<{
       aria-sort={isActive ? (direction === "asc" ? "ascending" : "descending") : "none"}
     >
       <span className="inline-flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onSort(sortKey)}
-          className="inline-flex items-center gap-1 cursor-pointer hover:text-typography-900"
-        >
+        <DsButton variant="ghost" size="sm" onClick={() => onSort(sortKey)}>
           {label}
           {/* The inactive marker is deliberately faint rather than absent:
               every column here sorts now, and a caret that appears only on the
@@ -217,16 +213,20 @@ const SortableHeader: FC<{
           >
             {isActive ? (direction === "asc" ? "▲" : "▼") : "↕"}
           </span>
-        </button>
+        </DsButton>
         {tooltip && (
           // `autoAlign` is on by default in the shared wrapper, which matters
           // here specifically: this header is `position: sticky` at the top of
           // the page's scroll container, so a top-aligned tooltip would open
           // into the chrome above it and flips itself instead.
           <Tooltip label={tooltip} align="top">
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <DsButton
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label={tooltip}
+              icon={<TooltipIcon />}
+            />
           </Tooltip>
         )}
       </span>
@@ -1172,11 +1172,12 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                               the table for a screen reader, so the row stays a
                               row and one cell holds a named control. It doubles
                               as the keyboard cursor's focus target. */}
-                            <button
+                            <DsButton
                               ref={element => {
                                 rowButtonRefs.current[index] = element;
                               }}
-                              type="button"
+                              variant="ghost"
+                              size="sm"
                               aria-label={en.bugHunter.rowOpenLabel.replace(
                                 "{title}",
                                 finding.title,
@@ -1187,10 +1188,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                                 event.stopPropagation();
                                 setBug(finding.id);
                               }}
-                              className="min-w-0 truncate text-left rounded cursor-pointer hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                             >
-                              {finding.title}
-                            </button>
+                              <span className="min-w-0 truncate">{finding.title}</span>
+                            </DsButton>
                             {duplicateCount != null && (
                               <Tooltip
                                 label={en.bugHunter.duplicateTooltip.replace(

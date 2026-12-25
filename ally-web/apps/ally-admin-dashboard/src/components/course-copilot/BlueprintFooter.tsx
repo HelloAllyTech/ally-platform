@@ -2,8 +2,8 @@ import React from "react";
 
 import { TooltipIcon, WarningAlt } from "@icons";
 
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { CourseBlueprintEstimate, CourseCopilotBudget } from "@types";
 
@@ -117,11 +117,17 @@ export const BlueprintFooter: React.FC<BlueprintFooterProps> = ({
           {estimateUpdating && (
             <span className="text-xs text-typography-700">{strings.estimateUpdating}</span>
           )}
-          <Tooltip label={strings.estimateHint} align="top">
-            <button type="button" className="inline-flex cursor-pointer items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={strings.estimateHint}>
+              <DsButton
+                variant="ghost"
+                size="xs"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={strings.estimateHint}
+              />
+            </Tooltip>
+          </TooltipProvider>
         </span>
         {showApprove && (
           <span className="inline-flex items-center gap-1.5">
@@ -163,11 +169,17 @@ export const BlueprintFooter: React.FC<BlueprintFooterProps> = ({
           <Button kind="primary" disabled={disabled} onClick={onApprove}>
             {strings.approve}
           </Button>
-          <Tooltip label={strings.approveHint} align="top">
-            <button type="button" className="inline-flex cursor-pointer items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={strings.approveHint}>
+              <DsButton
+                variant="ghost"
+                size="xs"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={strings.approveHint}
+              />
+            </Tooltip>
+          </TooltipProvider>
           {helper && disabled && <span className="text-xs text-typography-700">{helper}</span>}
         </div>
       )}

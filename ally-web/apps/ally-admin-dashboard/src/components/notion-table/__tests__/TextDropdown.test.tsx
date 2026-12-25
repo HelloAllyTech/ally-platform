@@ -84,7 +84,7 @@ describe("TextDropdown", () => {
 
       const button = screen.getByRole("button");
       expect(button).toBeDisabled();
-      expect(button).toHaveClass("cursor-not-allowed");
+      expect(button).toHaveClass("disabled:cursor-not-allowed");
     });
 
     it("does not open dropdown when disabled", () => {
@@ -100,7 +100,7 @@ describe("TextDropdown", () => {
       render(<TextDropdown {...defaultProps} disabled={true} />);
 
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("cursor-not-allowed");
+      expect(button).toHaveClass("disabled:cursor-not-allowed");
     });
   });
 

@@ -13,8 +13,8 @@ import {
   useSetCompetencyBehavioursMutation,
   useUpdateCompetencyMutation,
 } from "@api";
-import { ArrowSolid, Edit, Trash, TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { ArrowSolid, Edit, Trash } from "@assets";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en, FORM_FIELD_IDS } from "@constants";
 import { useClickOutside, useUser } from "@hooks";
 import {
@@ -979,19 +979,14 @@ export const Competency: React.FC<CompetencyProps> = ({
         <span className="flex items-center gap-1.5">
           <FormLabel isMandatory={isMandatory}>{label}</FormLabel>
           {!singleSelect && (
-            <Tooltip
+            <InfoTip
               label={
                 "Pick as many competencies as this roleplay should assess. Competencies are " +
                 "grouped into clusters, and “Select all” on a cluster takes every competency " +
                 "in it. Each one selected adds a “should do” and a “should not do” row to the " +
                 "Scoring Rubric below."
               }
-              align="top"
-            >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            />
           )}
         </span>
       </div>

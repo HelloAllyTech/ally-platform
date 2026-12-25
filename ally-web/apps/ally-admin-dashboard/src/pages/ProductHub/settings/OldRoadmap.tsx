@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton, Select } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   OLD_ROADMAP_LANDINGS,
@@ -528,31 +528,35 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
               const current = item.id === itemId;
               return (
                 <li key={item.id}>
-                  <button
-                    type="button"
-                    aria-current={current ? "true" : undefined}
-                    onClick={() => setSelected(item.id)}
-                    className={`flex w-full flex-col gap-1 border-t border-border-light px-4 py-3 text-left ${
-                      current ? "bg-primary-50 border-l-4 border-l-ds-accent" : "hover:bg-gray-100"
+                  <div
+                    className={`border-t border-border-light ${
+                      current ? "border-l-4 border-l-ds-accent bg-ds-accent-soft" : ""
                     }`}
                   >
-                    <span className="flex w-full items-start gap-2">
-                      <span
-                        className={`line-clamp-3 min-w-0 flex-auto break-words text-base ${current ? "font-medium" : ""}`}
-                        title={item.title}
-                      >
-                        {item.title}
-                      </span>
-                      {item.leftOut && <Tag className={landingTone.closed}>{c.leftOutTag}</Tag>}
-                      <LandingTag landing={item.effectiveLanding} />
-                    </span>
-                    <span
-                      className="line-clamp-3 break-words text-xs text-typography-700"
-                      title={listDetail(item)}
+                    <RowButton
+                      aria-current={current ? "true" : undefined}
+                      onClick={() => setSelected(item.id)}
                     >
-                      {listDetail(item)}
-                    </span>
-                  </button>
+                      <span className="flex w-full min-w-0 flex-col gap-1">
+                        <span className="flex w-full items-start gap-2">
+                          <span
+                            className={`line-clamp-3 min-w-0 flex-auto break-words text-base ${current ? "font-medium" : ""}`}
+                            title={item.title}
+                          >
+                            {item.title}
+                          </span>
+                          {item.leftOut && <Tag className={landingTone.closed}>{c.leftOutTag}</Tag>}
+                          <LandingTag landing={item.effectiveLanding} />
+                        </span>
+                        <span
+                          className="line-clamp-3 break-words text-xs text-typography-700"
+                          title={listDetail(item)}
+                        >
+                          {listDetail(item)}
+                        </span>
+                      </span>
+                    </RowButton>
+                  </div>
                 </li>
               );
             })}

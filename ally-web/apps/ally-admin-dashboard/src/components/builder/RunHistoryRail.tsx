@@ -1,5 +1,6 @@
 import React from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderBuildRun } from "@types";
@@ -77,38 +78,45 @@ export const RunHistoryRail: React.FC<RunHistoryRailProps> = ({
           const quiet = runDidNothing(run) && !isSelected;
 
           return (
-            <button
+            <div
               key={run.id}
-              type="button"
-              onClick={() => onSelect(run.id)}
-              aria-current={isSelected}
               className={[
-                "flex shrink-0 flex-col items-start gap-1 rounded border text-left transition-colors",
-                quiet ? "px-2 py-1 opacity-60" : "px-3 py-1.5",
-                isSelected
-                  ? "border-primary-400 bg-primary-50"
-                  : "border-neutral-200 bg-white hover:border-neutral-300",
+                "shrink-0 rounded-ds-control border",
+                quiet ? "opacity-60" : "",
+                isSelected ? "border-ds-accent bg-ds-accent-soft" : "border-ds-line bg-ds-surface",
               ].join(" ")}
             >
-              <div className="flex items-center gap-1.5">
-                <span className="min-w-0 truncate text-xs font-medium text-typography-900">
-                  {issue
-                    ? strings.issueRunLabel(run.sequence, issueRunRepo(run), run.issueNumber ?? 0)
-                    : strings.runLabel(run.sequence, run.mode)}
+              <RowButton onClick={() => onSelect(run.id)} aria-current={isSelected}>
+                <span className="flex flex-col items-start gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="min-w-0 truncate text-xs font-medium text-ds-ink">
+                      {issue
+                        ? strings.issueRunLabel(
+                            run.sequence,
+                            issueRunRepo(run),
+                            run.issueNumber ?? 0,
+                          )
+                        : strings.runLabel(run.sequence, run.mode)}
+                    </span>
+                    <Tag
+                      type={BUILDER_RUN_STATUS_TAG_TYPE[run.status]}
+                      size="sm"
+                      className="shrink-0"
+                    >
+                      {run.status === "QUEUED" && run.githubRunUrl
+                        ? strings.runStatusLabels.STARTING
+                        : (strings.runStatusLabels[run.status] ?? run.status)}
+                    </Tag>
+                  </div>
+                  {!quiet && (
+                    <div className="flex items-center gap-2 text-xs text-ds-muted">
+                      <span>{duration}</span>
+                      {cost && <span>{cost}</span>}
+                    </div>
+                  )}
                 </span>
-                <Tag type={BUILDER_RUN_STATUS_TAG_TYPE[run.status]} size="sm" className="shrink-0">
-                  {run.status === "QUEUED" && run.githubRunUrl
-                    ? strings.runStatusLabels.STARTING
-                    : (strings.runStatusLabels[run.status] ?? run.status)}
-                </Tag>
-              </div>
-              {!quiet && (
-                <div className="flex items-center gap-2 text-xs text-typography-500">
-                  <span>{duration}</span>
-                  {cost && <span>{cost}</span>}
-                </div>
-              )}
-            </button>
+              </RowButton>
+            </div>
           );
         })}
       </div>

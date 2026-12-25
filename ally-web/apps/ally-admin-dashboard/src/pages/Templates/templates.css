@@ -41,12 +41,19 @@
     transform 0.2s var(--ally-ease);
 }
 .ally-templates__card:hover {
-  box-shadow: var(--ally-shadow-hover);
+  @apply shadow-ds-float;
   transform: translateY(-2px);
 }
-.ally-templates__card:focus-visible {
+.ally-templates__card:has(:focus-visible) {
   outline: 2px solid var(--ally-accent);
   outline-offset: 2px;
+}
+/* The RowButton's own padding and border are cancelled so the art runs to the card's edge. */
+.ally-templates__inner {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% + 2 * (var(--ds-space-3) + 1px));
+  margin: calc(-1 * (var(--ds-space-2) + 1px)) calc(-1 * (var(--ds-space-3) + 1px));
 }
 .ally-templates__art {
   display: flex;

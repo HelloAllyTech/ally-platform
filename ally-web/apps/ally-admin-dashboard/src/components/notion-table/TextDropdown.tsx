@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 
 import clsx from "clsx";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import { ArrowDownFilled } from "@assets";
 import { useClickOutside, useCreatePortal } from "@hooks";
 
@@ -229,28 +229,21 @@ export const TextDropdown = ({
     <div className={clsx("relative w-full", className)}>
       {/* Dropdown Trigger */}
       <div ref={triggerRef}>
-        <button
-          type="button"
+        <RowButton
           onMouseDown={e => {
             e.stopPropagation();
             toggleDropdown();
           }}
           onKeyDown={handleKeyDown}
           disabled={disabled}
-          className={clsx(
-            "w-full bg-transparent py-2 text-left",
-            "flex items-center justify-between",
-            {
-              "bg-background-secondary cursor-not-allowed": disabled,
-              "cursor-pointer": !disabled,
-            },
-          )}
         >
-          <div className={clsx("break-words mr-1", { "text-typography-placeholder": !value })}>
-            {finalDisplayValue}
-          </div>
-          {!disabled && <ArrowDownFilled width={8} height={8} />}
-        </button>
+          <span className="flex w-full items-center justify-between">
+            <span className={clsx("break-words mr-1", { "text-typography-placeholder": !value })}>
+              {finalDisplayValue}
+            </span>
+            {!disabled && <ArrowDownFilled width={8} height={8} />}
+          </span>
+        </RowButton>
       </div>
 
       {/* Dropdown Menu */}
