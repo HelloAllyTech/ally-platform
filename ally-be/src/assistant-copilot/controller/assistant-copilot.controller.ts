@@ -69,7 +69,11 @@ import { AssistantCopilotThreadService } from '../service/assistant-copilot-thre
 import { AssistantCopilotAccessService } from '../service/assistant-copilot-access.service';
 import { AssistantCopilotCatchUpService } from '../service/assistant-copilot-catch-up.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
-import { managerEnabled } from 'src/copilot-core/copilot-core.constants';
+import {
+  managerEnabled,
+  setupReadEnabled,
+} from 'src/copilot-core/copilot-core.constants';
+import { SetupReaderService } from 'src/copilot-core/relay/setup-reader.service';
 import {
   liveSharedDeps,
   type CopilotCoreDeps,
@@ -78,6 +82,12 @@ import { PermissionService } from 'src/chatbot/access/permission/permission.serv
 import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
 import { UsageQueryService } from 'src/billing/usage/usage-query';
 import type { CopilotCoreCard } from 'src/copilot-core/gateway/copilot-gateway.service';
+import {
+  BuildLane,
+  type BuildLaneDeps,
+} from 'src/copilot-core/relay/build-lane';
+import { TemplateService } from 'src/bot-draft/templates/template.service';
+import { CheckupService } from 'src/bot-draft/checkup/checkup.service';
 import { CopilotRelayService } from 'src/copilot-core/relay/copilot-relay.service';
 import {
   AssistantCopilotMessageRepository,
@@ -133,7 +143,43 @@ export class AssistantCopilotController {
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
     @Optional() private readonly uploads?: CopilotUploads,
     @Optional() private readonly across?: CopilotAcross,
+    @Optional() private readonly templates?: TemplateService,
+    @Optional() private readonly checkups?: CheckupService,
+    @Optional() private readonly setupReader?: SetupReaderService,
   ) {}
+
+  /** Build lane: a setup step's plain answer is saved at once, without the core's planner. */
+  private async buildLane(
+    id: string,
+    dto: Record<string, any>,
+    userId: number,
+  ) {
+    if (!this.interviews) return null;
+    const lane = new BuildLane({
+      sessions: this.sessionRows as unknown as CopilotCoreDeps['sessions'],
+      messages: this.messageRows as unknown as CopilotCoreDeps['messages'],
+      registry: this.registry as unknown as CopilotCoreDeps['registry'],
+      interview: this.interviews as unknown as BuildLaneDeps['interview'],
+      templates: this.templates ?? null,
+      checkup: this.checkups
+        ? (this.checkups as unknown as BuildLaneDeps['checkup'])
+        : null,
+      reader: this.setupReader ?? null,
+      readEnabled: setupReadEnabled,
+    });
+    try {
+      return await lane.take(id, userId, {
+        message: String(dto.message ?? ''),
+        questionId: dto.questionId,
+        interview: dto.interview,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `[COPILOT_CORE] build lane passed the turn on: ${String(error).slice(0, 200)}`,
+      );
+      return null;
+    }
+  }
 
   /** AF1: the live services the core's relay reads and writes through. */
   private coreDeps(): CopilotCoreDeps {
@@ -151,6 +197,7 @@ export class AssistantCopilotController {
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
+      templates: this.templates ?? null,
       ...liveSharedDeps({
         permission: this.permission,
         readiness: this.readiness,
@@ -200,15 +247,29 @@ export class AssistantCopilotController {
     await streamAgentTurnOverSse({
       res,
       // AF1: MANAGER_ENABLED (on by default since AF2 Stop 4) runs the turn on the new core; set false, the old orchestrator.
-      frames: () =>
-        managerEnabled()
-          ? this.relay.streamTurn(
-              this.coreDeps(),
-              id,
-              dto.message ?? '',
-              user.id,
-            )
-          : this.orchestrator.streamTurn(id, dto, user.id),
+      frames: async function* (this: AssistantCopilotController) {
+        if (!managerEnabled()) {
+          yield* this.orchestrator.streamTurn(id, dto, user.id);
+          return;
+        }
+        const lane = await this.buildLane(id, dto as never, user.id);
+        if (lane) {
+          yield* lane();
+          return;
+        }
+        // The setup screen's own step (skip, change an earlier answer, resume), applied first.
+        if (dto.interview && this.interviews) {
+          await this.interviews
+            .applyTurnInput(id, user.id, dto.interview as never)
+            .catch(() => undefined);
+        }
+        yield* this.relay.streamTurn(
+          this.coreDeps(),
+          id,
+          dto.message ?? '',
+          user.id,
+        );
+      }.bind(this),
       lock: {
         acquire: () =>
           this.redis.acquireLock(

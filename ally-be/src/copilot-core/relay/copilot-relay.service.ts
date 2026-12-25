@@ -33,6 +33,7 @@ import {
   languagePickOf,
   pickLanguage,
 } from 'src/chatbot/languages/picker/pick-language';
+import { setupAsk } from './build-lane';
 import { interviewTag } from 'src/assistant-copilot/service/assistant-copilot-interview.service';
 import {
   type AgentQuestion,
@@ -376,6 +377,20 @@ function dayOf(value: unknown): string {
       });
 }
 
+/** The plain settings a setup answer fills: saved at once during setup, never on a card. */
+const SETUP_FIELDS = new Set([
+  'name',
+  'purposeNote',
+  'purpose',
+  'audience',
+  'languages',
+  'tone',
+  'introduction',
+  'answerMode',
+  'declineText',
+  'suggestedQuestions',
+]);
+
 @Injectable()
 export class CopilotRelayService {
   private readonly logger = LoggerService.getInstance(CopilotRelayService.name);
@@ -628,8 +643,58 @@ export class CopilotRelayService {
       reason: l.text_id,
       line: this.render([l], language),
     }));
-    const confirmations = await this.cardsOf(deps, chatbotId, userId, result);
-    if (reply) yield { event: 'token', data: { delta: reply } };
+    let confirmations = await this.cardsOf(deps, chatbotId, userId, result);
+    let said = reply;
+    // Build lane (25 Dec): while the bot is being set up, a plain setting the person just asked
+    // for is saved at once (with Undo), not put on a card to confirm; and the Copilot always
+    // ends on the next setup question, with answers to tap, so the person is never left to ask.
+    const applied: Record<string, unknown>[] = [];
+    const setup = await this.setupState(deps, chatbotId, userId);
+    // Saved at once only while the bot is not live; a live bot's change stays on its card, goes
+    // to the working copy when confirmed and reaches visitors through Publish. Unknown is live.
+    const live = deps.registry.isLive
+      ? await deps.registry.isLive(chatbotId).catch(() => true)
+      : true;
+    if (setup) {
+      for (const card of [...confirmations]) {
+        const graph = card.graph as Record<string, unknown> | undefined;
+        if (
+          card.kind !== 'change' ||
+          live ||
+          !SETUP_FIELDS.has(card.field) ||
+          graph?.screen ||
+          graph?.passage ||
+          graph?.undoEventId ||
+          graph?.restoreEventId
+        )
+          continue;
+        try {
+          const out = await this.answer(deps, chatbotId, card.id, true, userId);
+          if (out.change) {
+            applied.push(out.change as Record<string, unknown>);
+            confirmations = confirmations.filter((c) => c.id !== card.id);
+          }
+        } catch (error) {
+          this.logger.warn(
+            `[COPILOT_CORE] setup change kept on its card: ${String(error).slice(0, 160)}`,
+          );
+        }
+      }
+      if (applied.length && !confirmations.length) said = 'Saved.';
+      const next =
+        (await this.setupState(deps, chatbotId, userId))?.next ?? null;
+      if (next && !questions.length && !confirmations.length) {
+        questions.push(
+          await this.questionOf(deps, chatbotId, userId, {
+            text_id: 'ASK',
+            values: { topic: next.id },
+          } as CopilotOutwardLine),
+        );
+      }
+    }
+    for (const change of applied)
+      yield { event: 'change', data: change as never };
+    if (said) yield { event: 'token', data: { delta: said } };
     for (const refusal of refusals) yield { event: 'refusal', data: refusal };
     for (const screen of screens) {
       yield { event: 'open_screen', data: screen as never };
@@ -644,12 +709,13 @@ export class CopilotRelayService {
       r.diff.map((d) => d.label),
     );
     await deps.messages.checkpointMessage(row.id, {
-      content: reply || null,
+      content: said || null,
       metadata: {
         core: 'af1',
         streaming: false,
         runId,
         language,
+        ...(applied.length ? { changes: applied } : {}),
         ...(confirmations.length ? { confirmations } : {}),
         ...(refusals.length ? { refusals } : {}),
         ...(questions.length ? { questions } : {}),
@@ -680,7 +746,21 @@ export class CopilotRelayService {
     userId: number,
     line: CopilotOutwardLine,
   ): Promise<AgentQuestion> {
-    const values = line.values ?? {};
+    const values = { ...(line.values ?? {}) };
+    // Build lane: a setup step is asked in its own words, with its ready answers.
+    if (values.topic) {
+      const state = await this.setupState(deps, chatbotId, userId);
+      const step = [
+        ...(state?.essentials ?? []),
+        ...(state?.templateQuestions ?? []),
+        ...(state?.deeper ?? []),
+      ].find((t) => t.id === String(values.topic));
+      if (step) {
+        const ask = await setupAsk(deps.templates ?? null, chatbotId, step);
+        values.text = ask.prompt;
+        if (ask.options.length) values.options = ask.options;
+      }
+    }
     const options = (Array.isArray(values.options) ? values.options : [])
       .map((o) => String(o ?? '').trim())
       .filter(Boolean);
@@ -835,6 +915,24 @@ export class CopilotRelayService {
         : 'en'
     ) as CopilotTextLanguage;
     const summary = this.render(result.outward ?? [], language);
+    // S-199: the card on its message is marked answered too; only the session's copy was dropped,
+    // so after a reload the setup screen showed it with a live Confirm that then failed.
+    try {
+      await deps.messages?.settleCard?.(
+        card.messageId ?? '',
+        confirmationId,
+        !accept
+          ? 'declined'
+          : (result.receipts ?? []).length
+            ? 'confirmed'
+            : 'not_made',
+        userId,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `[COPILOT_CORE] card not settled on its message: ${String(error).slice(0, 200)}`,
+      );
+    }
     // AF3 (browser run): an accepted card whose write was refused (the owner-text check, a
     // permission, credits) leaves no receipt. Answered `accepted: false`, the panel still marked
     // it Confirmed and said nothing: the person thought the bot had changed.
@@ -876,6 +974,19 @@ export class CopilotRelayService {
           summary,
         }
       : { accepted: false, change: null, summary };
+  }
+
+  /** The setup's state while it is running; null when no setup runs on this bot. */
+  private async setupState(
+    deps: CopilotCoreDeps,
+    chatbotId: string,
+    userId: number,
+  ) {
+    const state = await deps.interview
+      ?.snapshot(chatbotId, userId)
+      .then((s) => s.state)
+      .catch(() => null);
+    return state && state.started && state.stage !== 'done' ? state : null;
   }
 
   private async cardsOf(

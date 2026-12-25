@@ -293,8 +293,9 @@ describe('computeInterviewState', () => {
     expect(state.unlocked).toBe(true);
     expect(state.unlockReason).toBe('template');
     expect(state.templateQuestions.map((q) => q.done)).toEqual([true, false]);
-    // Essentials still missing come first, even on a template start.
-    expect(state.next?.id).toBe('purpose');
+    // Build lane (25 Dec, approved): on a template start its own open questions come first, then
+    // the essentials still missing.
+    expect(state.next?.id).toBe('template:hours');
   });
 
   it('emergency exit is reported as such', () => {

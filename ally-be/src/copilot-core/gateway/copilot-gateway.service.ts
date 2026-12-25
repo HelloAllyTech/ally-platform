@@ -1415,6 +1415,28 @@ export class CopilotGatewayService {
     // The write's own permission check, first: never a card Confirm would refuse (J45).
     await deps.registry.assertMayWrite(claims.chatbotId, field, claims.userId);
     const read = await deps.registry.read(claims.chatbotId, field);
+    // A setting made of parts sent as JSON text ('{"name":"Saathi Helpline",…}'): its object. The
+    // planner did this, and the name was saved as the JSON itself.
+    if (
+      isPlainRecord(read.value) &&
+      typeof args.value === 'string' &&
+      /^\s*\{[\s\S]*\}\s*$/.test(args.value)
+    ) {
+      try {
+        const parsed: unknown = JSON.parse(args.value);
+        const current = read.value as Record<string, unknown>;
+        if (isPlainRecord(parsed)) {
+          const known = Object.fromEntries(
+            Object.entries(parsed).filter(
+              ([k, v]) => k in current && v !== null && v !== undefined,
+            ),
+          );
+          args.value = { ...current, ...known };
+        }
+      } catch {
+        // Not JSON after all: plain words, handled below.
+      }
+    }
     // A setting made of parts ({ name, nameInChat }) given as plain words: the words are its main
     // part, the one named like the setting; the other parts keep their values.
     if (isPlainRecord(read.value) && typeof args.value === 'string') {
@@ -1453,6 +1475,15 @@ export class CopilotGatewayService {
       };
     }
     if (same(read.value, args.value)) {
+      // S-199: saying the value it already has still answers its interview question (as v1
+      // does); otherwise a step with a default (Language) is asked again and again.
+      await deps.interview
+        ?.noteFieldChanged?.(claims.chatbotId, claims.userId, field)
+        .catch((error) =>
+          this.logger.warn(
+            `[COPILOT_CORE] interview topic not covered: ${String(error).slice(0, 200)}`,
+          ),
+        );
       return { refused: 'It already has that value.', code: 'unchanged' };
     }
     // Making it less safe is the owner's own call (§7b): never a card for anyone else (J22).
