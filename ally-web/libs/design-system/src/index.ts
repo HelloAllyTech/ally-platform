@@ -41,6 +41,18 @@ export {
 } from "./components/Feedback";
 export { EmptyState, LoadingRegion, Skeleton } from "./components/Loading";
 export { Table, type Column, type TableProps } from "./components/Table";
+export {
+  TableFrame,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  type TableFrameProps,
+  type TableRowProps,
+  type TableHeaderProps,
+  type TableCellProps,
+} from "./components/TableParts";
 export { Accordion, type AccordionItem } from "./components/Accordion";
 export { Pagination, type PaginationProps } from "./components/Pagination";
 export { Sidebar, type NavItem, type NavSection, type SidebarProps } from "./components/Navigation";
