@@ -195,6 +195,9 @@ export const DesignSystemTab = () => {
               <Button loading>Saving</Button>
               <Button disabled>Disabled</Button>
             </Row>
+            <div className="max-w-sm">
+              <Button fullWidth>Full width</Button>
+            </div>
             <Row>
               <Button size="sm">Small</Button>
               <Button size="md">Medium</Button>

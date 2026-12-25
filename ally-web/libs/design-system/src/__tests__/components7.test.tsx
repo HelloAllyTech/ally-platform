@@ -112,3 +112,11 @@ describe("MultiCombobox", () => {
     expect(screen.getAllByRole("option")).toHaveLength(1);
   });
 });
+
+describe("Button fullWidth", () => {
+  it("stretches to its container", async () => {
+    const { Button } = await import("../index");
+    render(<Button fullWidth>Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("w-full");
+  });
+});
