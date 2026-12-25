@@ -697,6 +697,13 @@ export class CopilotGatewayService {
       claims.userId,
     );
     if (!state.started || state.finished) return null;
+    // Only the questions the setup still needs are the planner's to ask. Once they are in (the
+    // optional ones are left) or the bot is live, a change comes back alone: a rename on a live
+    // bot used to come back with "How should it sound?" under it.
+    const live = deps.registry.isLive
+      ? await deps.registry.isLive(claims.chatbotId).catch(() => false)
+      : false;
+    if (live || state.stage === 'deeper') return null;
     const next = state.next;
     const open = next
       ? {
