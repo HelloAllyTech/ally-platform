@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams, useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/ui-shared";
 import {
   useCreateScribeReviewMutation,
@@ -16,7 +16,6 @@ import {
 import { BackCircle, Comment } from "@assets";
 import { REVIEW_PRIVACY_OPTIONS_VALUES, ROUTES } from "@constants";
 import { ShareForReview, ToggleSwitch, TranscriptListing } from "@src/components";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { ShareForReviewsScribeInput, TranscriptMessage } from "@types";
 import { updateQueryParamListWithoutReload } from "@utils";
@@ -192,24 +191,26 @@ export const PostCallSummary = () => {
         {individualCallSummary?.reviewId && (
           <>
             <div className="border-l border-border h-5" />
-            <Tooltip label={t("postCallSummary.header.comments")} align="top">
-              <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  iconOnly
-                  aria-label={t("postCallSummary.header.comments")}
-                  onClick={() =>
-                    navigate(
-                      ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
-                        ":reviewId",
-                        individualCallSummary.reviewId,
-                      ),
-                    )
-                  }
-                  icon={<Comment className="w-6 h-6 shrink-0" />}
-                />
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={t("postCallSummary.header.comments")}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    iconOnly
+                    aria-label={t("postCallSummary.header.comments")}
+                    onClick={() =>
+                      navigate(
+                        ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
+                          ":reviewId",
+                          individualCallSummary.reviewId,
+                        ),
+                      )
+                    }
+                    icon={<Comment className="w-6 h-6 shrink-0" />}
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           </>
         )}
       </div>

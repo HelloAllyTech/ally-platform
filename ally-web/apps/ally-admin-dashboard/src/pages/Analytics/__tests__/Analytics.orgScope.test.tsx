@@ -93,7 +93,7 @@ describe("Analytics for an organization-restricted admin", () => {
     expect(screen.getByText("highlights for org-a")).toBeInTheDocument();
     expect(screen.getByText(/Metrics for Alpha Org only/)).toBeInTheDocument();
     // Two orgs: a picker to switch between them, showing the pinned one.
-    expect(screen.getByRole("combobox", { name: "Organisation" })).toHaveTextContent("Alpha Org");
+    expect(screen.getByRole("combobox", { name: "Organisation" })).toHaveValue("Alpha Org");
   });
 
   it("offers no picker for a single org", () => {
@@ -122,7 +122,7 @@ describe("Analytics for an organization-restricted admin", () => {
     renderFor(null, "/?org=org-b");
 
     expect(screen.getByText("highlights for org-b")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Organisation" })).toHaveTextContent("Beta Org");
+    expect(screen.getByRole("combobox", { name: "Organisation" })).toHaveValue("Beta Org");
   });
 
   it("groups the tabs by audience and shows only the active group's tabs", () => {

@@ -4,9 +4,8 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Tooltip as DsTooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS, useAnalytics } from "@ally-ui-mono/ui-shared";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
 import { useSpeechCapture } from "@hooks/useSpeechCapture";
@@ -494,14 +493,14 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
             {/* save — the orb above is the only mic control */}
             <div className="mt-4 flex items-center justify-end gap-3">
               <TooltipProvider>
-                <DsTooltip label="Saves a private draft and opens it. Nothing is published.">
+                <Tooltip label="Saves a private draft and opens it. Nothing is published.">
                   <Button onClick={() => void save()} disabled={!canSave}>
                     {finishing ? "Finishing…" : isSaving ? "Saving…" : "Save idea"}
                     <kbd className="hidden rounded-ds-sm bg-ds-sunken px-ds-1 ds-type-caption md:inline">
                       ⌘↵
                     </kbd>
                   </Button>
-                </DsTooltip>
+                </Tooltip>
               </TooltipProvider>
             </div>
 
@@ -588,18 +587,20 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
   return (
     <>
       <span className={`inline-flex ${className}`}>
-        <Tooltip label="New idea" align="right">
-          <Button
-            ref={buttonRef}
-            variant="ghost"
-            size={size === "lg" ? "lg" : "md"}
-            iconOnly
-            onClick={open}
-            aria-label="New idea"
-            data-testid="idea-capture-button"
-            icon={<MicBulbIcon size={size === "lg" ? 26 : 22} />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label="New idea">
+            <Button
+              ref={buttonRef}
+              variant="ghost"
+              size={size === "lg" ? "lg" : "md"}
+              iconOnly
+              onClick={open}
+              aria-label="New idea"
+              data-testid="idea-capture-button"
+              icon={<MicBulbIcon size={size === "lg" ? 26 : 22} />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </span>
       {overlay}
     </>

@@ -1,6 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, Combobox, Field as DsField, Select } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Combobox,
+  Field as DsField,
+  InlineMessage,
+  Input,
+  Select,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideReleasesQuery,
   useGetTenantsQuery,
@@ -10,8 +19,6 @@ import {
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Checkbox, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuidePlaygroundIntent, AllyGuideRelease } from "@types";
@@ -243,13 +250,9 @@ export const PlaygroundTab: React.FC = () => {
   if (!canEdit) {
     return (
       <div data-testid="ally-playground-needs-edit">
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
-          title={strings.needsEditTitle}
-          subtitle={strings.needsEdit}
-        />
+        <InlineMessage tone="info" title={strings.needsEditTitle}>
+          {strings.needsEdit}
+        </InlineMessage>
       </div>
     );
   }
@@ -281,15 +284,15 @@ export const PlaygroundTab: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field label={strings.course.label} help={strings.course.help}>
-            <TextInput
-              id="playground-course-search"
-              labelText={strings.course.searchLabel}
-              placeholder={strings.course.searchPlaceholder}
-              value={courseSearch}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                setCourseSearch(event.target.value)
-              }
-            />
+            <DsField id="playground-course-search" label={strings.course.searchLabel}>
+              <Input
+                placeholder={strings.course.searchPlaceholder}
+                value={courseSearch}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  setCourseSearch(event.target.value)
+                }
+              />
+            </DsField>
             <Combobox
               id="playground-course"
               aria-label={strings.course.choose}
@@ -337,19 +340,25 @@ export const PlaygroundTab: React.FC = () => {
                 ]}
               />
             </Field>
-            <TextInput
+            <DsField
               id="playground-progress"
-              labelText={strings.progress.label}
-              helperText={strings.progress.help}
-              inputMode="numeric"
-              disabled={visitor}
-              invalid={!visitor && progressValue === null}
-              invalidText={strings.progress.invalid(PLAYGROUND_PROGRESS_MAX)}
-              value={progress}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                setProgress(event.target.value)
+              label={strings.progress.label}
+              hint={strings.progress.help}
+              error={
+                !visitor && progressValue === null
+                  ? strings.progress.invalid(PLAYGROUND_PROGRESS_MAX)
+                  : undefined
               }
-            />
+            >
+              <Input
+                inputMode="numeric"
+                disabled={visitor}
+                value={progress}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  setProgress(event.target.value)
+                }
+              />
+            </DsField>
           </div>
 
           <Field label={strings.mode.label} help={strings.mode.help}>
@@ -381,10 +390,9 @@ export const PlaygroundTab: React.FC = () => {
           </Field>
           <div>
             <Checkbox
-              id="playground-visitor"
-              labelText={strings.visitor.label}
+              label={strings.visitor.label}
               checked={visitor}
-              onChange={(_event: unknown, { checked }: { checked: boolean }) => setVisitor(checked)}
+              onCheckedChange={setVisitor}
             />
             <p className="mt-1 pl-7 text-xs text-typography-700">{strings.visitor.help}</p>
           </div>
@@ -462,19 +470,25 @@ export const PlaygroundTab: React.FC = () => {
           </div>
         )}
 
-        <TextArea
+        <DsField
           id="playground-message"
-          labelText={strings.message.label}
-          placeholder={strings.message.placeholder}
-          helperText={strings.message.help(PLAYGROUND_MESSAGE_MAX)}
-          rows={3}
-          invalid={message.length > PLAYGROUND_MESSAGE_MAX}
-          invalidText={strings.message.tooLong(PLAYGROUND_MESSAGE_MAX)}
-          value={message}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-            setMessage(event.target.value)
+          label={strings.message.label}
+          hint={strings.message.help(PLAYGROUND_MESSAGE_MAX)}
+          error={
+            message.length > PLAYGROUND_MESSAGE_MAX
+              ? strings.message.tooLong(PLAYGROUND_MESSAGE_MAX)
+              : undefined
           }
-        />
+        >
+          <Textarea
+            placeholder={strings.message.placeholder}
+            rows={3}
+            value={message}
+            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+              setMessage(event.target.value)
+            }
+          />
+        </DsField>
         <Field label={strings.action.label} help={strings.action.help}>
           <Select
             id="playground-action"

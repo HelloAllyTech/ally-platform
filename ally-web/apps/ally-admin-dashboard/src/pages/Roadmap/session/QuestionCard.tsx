@@ -3,8 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { useUser } from "@hooks";
 import type { BuilderQuestionEvent, RoadmapItemDetail, RoadmapPersonRef } from "@types";
@@ -163,10 +162,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const freeBox = (large: boolean) => (
     <div className="flex flex-col gap-2">
-      <TextArea
+      <Textarea
         id={`roadmap-q-${question.id}`}
-        labelText={copy.answerLabel(question.prompt)}
-        hideLabel
+        aria-label={copy.answerLabel(question.prompt)}
         rows={large ? 4 : 1}
         value={freeText}
         placeholder={copy.answerPlaceholder}

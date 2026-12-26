@@ -15,6 +15,7 @@ import {
   Switch as DsSwitch,
   Tooltip,
   TooltipProvider,
+  Input,
 } from "@ally-ui-mono/design-system";
 import {
   useCreateCustomFieldDefinitionMutation,
@@ -22,7 +23,6 @@ import {
   useGetEnabledCustomFieldTypesQuery,
 } from "@api";
 import { getSummarySections } from "@pages/post-call-summary/constants";
-import { TextInput } from "@src/design-system-v2/adapters/Controls";
 import {
   CustomFieldDefinition,
   CustomFieldEditPermission,
@@ -220,14 +220,14 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
 
       {step === 2 && (
         <div className="flex flex-col gap-4 py-2">
-          <TextInput
-            id="cf-name"
-            labelText={t("customFields.fieldName")}
-            value={name}
-            onChange={e => setName(e.target.value)}
-            maxLength={100}
-            placeholder={t("customFields.fieldNamePlaceholder")}
-          />
+          <Field label={t("customFields.fieldName")} id="cf-name">
+            <Input
+              value={name}
+              onChange={e => setName(e.target.value)}
+              maxLength={100}
+              placeholder={t("customFields.fieldNamePlaceholder")}
+            />
+          </Field>
 
           {TYPES_WITH_OPTIONS.includes(selectedType) && (
             <div>
@@ -239,10 +239,9 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                   {options.map((opt, idx) => (
                     <div key={opt.id} className="flex items-center gap-2">
                       <div className="flex-1">
-                        <TextInput
+                        <Input
                           id={`cf-option-${opt.id}`}
-                          labelText={`${t("customFields.options")} ${idx + 1}`}
-                          hideLabel
+                          aria-label={`${t("customFields.options")} ${idx + 1}`}
                           value={opt.label}
                           onChange={e => handleOptionLabelChange(opt.id, e.target.value)}
                           placeholder={`${t("customFields.optionPlaceholder")} ${idx + 1}`}

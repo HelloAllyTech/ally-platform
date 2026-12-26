@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from "react";
 
-import { SidePanel } from "@ally-ui-mono/design-system";
+import { InlineMessage, SidePanel } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReleasesQuery, useGetAllyGuideThreadTracesQuery } from "@api";
 import { formatUsd, releaseVersionLabel, shortId } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill } from "@components/ally-guide/Pill";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideThreadRow } from "@types";
@@ -112,14 +111,11 @@ const InspectorBody: React.FC<Required<Pick<TurnInspectorProps, "threadId">>> = 
   if (!canReadTranscripts) {
     return (
       <div className="flex flex-col gap-4">
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
-          title={strings.transcriptsLocked.title}
-          subtitle={strings.transcriptsLocked.message}
-          data-testid="transcripts-locked"
-        />
+        <div data-testid="transcripts-locked">
+          <InlineMessage tone="info" title={strings.transcriptsLocked.title}>
+            {strings.transcriptsLocked.message}
+          </InlineMessage>
+        </div>
         <EffectiveConfigPanel threadId={threadId} />
         {turnsColumn}
       </div>

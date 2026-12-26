@@ -4,8 +4,7 @@ import { CheckmarkOutline, Document, Edit, WarningAlt } from "@carbon/icons-reac
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { MarkdownBody } from "./MarkdownBody";
@@ -54,7 +53,7 @@ const EditChip: React.FC<{
           {copy.undo}
         </Button>
       )}
-      {state === "working" && <InlineLoading className="!min-h-0 !w-auto" />}
+      {state === "working" && <Spinner label="Working" size="sm" />}
       {state === "done" && <span role="status">{copy.undone(edit.title)}</span>}
       {state === "failed" && (
         <Button variant="link" size="sm" onClick={() => onViewChange(edit.slug)}>

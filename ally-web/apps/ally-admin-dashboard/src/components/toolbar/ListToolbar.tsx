@@ -2,10 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { Search } from "lucide-react";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Add, Close, Plus } from "@assets";
 import { Button } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ListToolbarProps, FilterChipProps } from "@components/types";
 import { en } from "@constants";
 import { formatCapitalizedEnum } from "@utils";
@@ -102,9 +101,11 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
       >
         <span className="mr-1 text-xs">{chip.label}:</span>
         <div className="flex">
-          <Tooltip label={formatCapitalizedEnum(chip.allValue.join(", "))} align="top">
-            <span className="font-medium mr-1 text-xs">{formatCapitalizedEnum(chip.value)}</span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={formatCapitalizedEnum(chip.allValue.join(", "))}>
+              <span className="font-medium mr-1 text-xs">{formatCapitalizedEnum(chip.value)}</span>
+            </Tooltip>
+          </TooltipProvider>
           <DsButton
             variant="ghost"
             size="sm"

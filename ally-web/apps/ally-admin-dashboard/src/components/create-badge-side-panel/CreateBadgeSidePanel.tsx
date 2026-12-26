@@ -16,7 +16,6 @@ import {
 import { DoubleArrowRight, Trash, ArrowDownFilled } from "@assets";
 import { ActionConfirmationPopup, Button, ToggleSwitch } from "@components";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { IconUploader } from "@components/icon-uploader";
 import { ImageSourceField } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
@@ -470,27 +469,27 @@ export const CreateBadgeSidePanel: React.FC<CreateBadgeSidePanelProps> = ({
           <div className="space-y-3">
             {/* Name */}
             <Field label={en.badge.name} required>
-              <TextInput
-                id="badge-name"
-                labelText={en.badge.name}
-                hideLabel
-                value={formData.name || ""}
-                onChange={event => handleFieldChange("name", event.target.value)}
-                placeholder={en.badge.enterName}
-                className="w-full"
-              />
+              <div className="w-full">
+                <Input
+                  aria-label={en.badge.name}
+                  id="badge-name"
+                  value={formData.name || ""}
+                  onChange={event => handleFieldChange("name", event.target.value)}
+                  placeholder={en.badge.enterName}
+                />
+              </div>
             </Field>
             {/* Description */}
             <Field label={en.badge.description} multiline required>
-              <TextInput
-                id="badge-description"
-                labelText={en.badge.description}
-                hideLabel
-                value={formData.description || ""}
-                onChange={event => handleFieldChange("description", event.target.value)}
-                placeholder={en.badge.enterDescription}
-                className="w-full"
-              />
+              <div className="w-full">
+                <Input
+                  aria-label={en.badge.description}
+                  id="badge-description"
+                  value={formData.description || ""}
+                  onChange={event => handleFieldChange("description", event.target.value)}
+                  placeholder={en.badge.enterDescription}
+                />
+              </div>
             </Field>
 
             {/* Visibility */}

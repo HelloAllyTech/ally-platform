@@ -3,7 +3,12 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  RowButton,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDocEvidence,
@@ -14,7 +19,6 @@ import {
   useGetHubOpportunityPrdQuery,
 } from "@api/productHubRoadmap";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 import { checkHeading, listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { useInterview } from "../home/IdeaInterview";
@@ -305,17 +309,19 @@ export const AddSection: React.FC<{ ideaId: string; section: HubPrdSection }> = 
       <Button kind="ghost" size="sm" disabled={adding.isLoading} onClick={() => void run()}>
         {adding.isLoading ? c.prd.adding : s.addLabel}
       </Button>
-      <Tooltip label={c.prd.addHint} align="top">
-        <span className="inline-flex">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={c.prd.addHint}
-            icon={<TooltipIcon />}
-          />
-        </span>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={c.prd.addHint}>
+          <span className="inline-flex">
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={c.prd.addHint}
+              icon={<TooltipIcon />}
+            />
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     </span>
   );
 };

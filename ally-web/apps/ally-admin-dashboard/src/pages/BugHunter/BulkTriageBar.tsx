@@ -2,14 +2,13 @@ import { FC, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useApproveBugFindingMutation,
   useRejectBugFindingMutation,
   useStartBugFixSessionMutation,
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BugFinding, BugFindingDecisionReason } from "@types";
 
@@ -191,70 +190,73 @@ export const BulkTriageBar: FC<BulkTriageBarProps> = ({ selected, onClear, onSet
           <div className="flex flex-wrap items-center gap-2">
             {/* Each action states the size of its own subset, which is often not
                 the size of the selection — see the module doc. */}
-            <Tooltip
-              label={
-                approvable.length === 0
-                  ? en.bugHunter.bulkApproveNone
-                  : en.bugHunter.bulkApproveScope
-                      .replace("{eligible}", String(approvable.length))
-                      .replace("{selected}", String(selected.length))
-              }
-              align="top"
-            >
-              <span className="inline-flex">
-                <Button
-                  size="sm"
-                  disabled={approvable.length === 0 || isBusy}
-                  onClick={() => setConfirming("approve")}
-                >
-                  {en.bugHunter.bulkApprove.replace("{count}", String(approvable.length))}
-                </Button>
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip
+                label={
+                  approvable.length === 0
+                    ? en.bugHunter.bulkApproveNone
+                    : en.bugHunter.bulkApproveScope
+                        .replace("{eligible}", String(approvable.length))
+                        .replace("{selected}", String(selected.length))
+                }
+              >
+                <span className="inline-flex">
+                  <Button
+                    size="sm"
+                    disabled={approvable.length === 0 || isBusy}
+                    onClick={() => setConfirming("approve")}
+                  >
+                    {en.bugHunter.bulkApprove.replace("{count}", String(approvable.length))}
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
 
-            <Tooltip
-              label={
-                rejectable.length === 0
-                  ? en.bugHunter.bulkRejectNone
-                  : en.bugHunter.bulkRejectScope
-                      .replace("{eligible}", String(rejectable.length))
-                      .replace("{selected}", String(selected.length))
-              }
-              align="top"
-            >
-              <span className="inline-flex">
-                <Button
-                  size="sm"
-                  variant="danger"
-                  disabled={rejectable.length === 0 || isBusy}
-                  onClick={() => setConfirming("reject")}
-                >
-                  {en.bugHunter.bulkReject.replace("{count}", String(rejectable.length))}
-                </Button>
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip
+                label={
+                  rejectable.length === 0
+                    ? en.bugHunter.bulkRejectNone
+                    : en.bugHunter.bulkRejectScope
+                        .replace("{eligible}", String(rejectable.length))
+                        .replace("{selected}", String(selected.length))
+                }
+              >
+                <span className="inline-flex">
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={rejectable.length === 0 || isBusy}
+                    onClick={() => setConfirming("reject")}
+                  >
+                    {en.bugHunter.bulkReject.replace("{count}", String(rejectable.length))}
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
 
-            <Tooltip
-              label={
-                fixable.length === 0
-                  ? en.bugHunter.bulkFixNone
-                  : en.bugHunter.bulkFixScope
-                      .replace("{eligible}", String(fixable.length))
-                      .replace("{selected}", String(selected.length))
-              }
-              align="top"
-            >
-              <span className="inline-flex">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={fixable.length === 0 || isBusy}
-                  onClick={() => setConfirming("fix")}
-                >
-                  {en.bugHunter.bulkFix.replace("{count}", String(fixable.length))}
-                </Button>
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip
+                label={
+                  fixable.length === 0
+                    ? en.bugHunter.bulkFixNone
+                    : en.bugHunter.bulkFixScope
+                        .replace("{eligible}", String(fixable.length))
+                        .replace("{selected}", String(selected.length))
+                }
+              >
+                <span className="inline-flex">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={fixable.length === 0 || isBusy}
+                    onClick={() => setConfirming("fix")}
+                  >
+                    {en.bugHunter.bulkFix.replace("{count}", String(fixable.length))}
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
 
             <Button size="sm" variant="ghost" onClick={onClear} disabled={isBusy}>
               {en.bugHunter.bulkClear}

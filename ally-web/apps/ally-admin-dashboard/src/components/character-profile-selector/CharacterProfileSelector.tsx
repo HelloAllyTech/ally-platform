@@ -6,7 +6,6 @@ import { Input } from "@ally-ui-mono/design-system";
 import { useGetCharactersQuery } from "@api";
 import { ArrowSolid } from "@assets";
 import { CustomDropdownField, InputField } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import {
   GENDER_OPTIONS,
   GENDER_IDENTITY_OPTIONS,
@@ -463,17 +462,15 @@ export const CharacterProfileSelector: React.FC<CharacterProfileSelectorProps> =
               control={formMethods.control}
               defaultValue=""
               render={({ field }) => (
-                <TextInput
+                <Input
                   id={formFieldIds.PROFESSION}
-                  labelText={formFieldNames.PROFESSION}
-                  hideLabel
+                  aria-label={formFieldNames.PROFESSION}
                   placeholder="Enter profession"
                   value={field.value === null || field.value === undefined ? "" : field.value}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   name={field.name}
                   ref={field.ref}
-                  className="w-full"
                 />
               )}
             />

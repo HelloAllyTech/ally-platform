@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button, Checkbox } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetCourseCopilotMetricsQuery } from "@api";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import { CourseCopilotLearnerCohort } from "@types";
 
@@ -119,11 +118,11 @@ export const CourseCopilotMetrics: React.FC = () => {
 
       {isLoading ? (
         <div className="mt-6">
-          <SkeletonText paragraph lineCount={6} />
+          <Skeleton lines={6} />
         </div>
       ) : isError || !data ? (
         <div className="mt-6">
-          <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
+          <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>
         </div>
       ) : (
         <div className={isFetching ? "opacity-60" : undefined}>

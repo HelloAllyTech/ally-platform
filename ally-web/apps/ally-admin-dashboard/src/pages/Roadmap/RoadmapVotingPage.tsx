@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { Button as DsButton, SidePanel } from "@ally-ui-mono/design-system";
+import { Button as DsButton, SidePanel, Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetNextRoadmapPairQuery,
   usePickRoadmapPairMutation,
@@ -10,7 +10,6 @@ import {
 } from "@api";
 import { Button } from "@components";
 import { getButtonStyles } from "@components/button/buttonStyles";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES, en } from "@constants";
 import type { RoadmapPairIdea, RoadmapVotingPair } from "@types";
@@ -245,7 +244,7 @@ export const RoadmapVotingPage: React.FC = () => {
   if (isLoading || (isFetching && pairs.length === 0)) {
     content = (
       <div className="flex min-h-[40vh] items-center justify-center" data-testid="voting-loading">
-        <InlineLoading description={copy().loading} />
+        <Spinner label={copy().loading} showLabel />
       </div>
     );
   } else if (isError && pairs.length === 0) {

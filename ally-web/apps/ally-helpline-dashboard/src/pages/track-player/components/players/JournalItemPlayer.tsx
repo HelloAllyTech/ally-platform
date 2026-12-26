@@ -3,12 +3,11 @@ import { FC, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { useSaveJournalDraftMutation, useSubmitJournalMutation } from "@api";
 import { Cloud, RoundCheckmark, CrossRedBackground, TickGreenBackground } from "@assets";
 import { useDebounce } from "@hooks";
-import { TextArea } from "@src/design-system-v2/adapters/Controls";
 import { StartJournalItemPayload, TrackItemCompletionResult } from "@types";
 
 interface JournalItemPlayerProps {
@@ -185,16 +184,13 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
                   )}
                 </div>
               ) : (
-                <TextArea
+                <Textarea
                   id={`journal-response-${prompt.id}`}
-                  labelText={prompt.prompt}
                   aria-label={prompt.prompt}
-                  hideLabel
                   value={responses[index] ?? ""}
                   onChange={e => updateResponse(index, e.target.value)}
                   placeholder={prompt.placeholder ?? t("tracks2.journal.placeholder")}
                   rows={4}
-                  className="w-full"
                 />
               )}
             </div>

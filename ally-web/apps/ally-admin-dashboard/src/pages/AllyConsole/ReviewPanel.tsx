@@ -13,6 +13,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Checkbox,
+  Textarea,
+  Field,
 } from "@ally-ui-mono/design-system";
 import {
   useClaimAllyGuideReviewMutation,
@@ -25,7 +28,6 @@ import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
-import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { AllyGuideReviewDetail, AllyGuideRubricVerdict } from "@types";
@@ -352,27 +354,25 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
               />
             </div>
 
-            <TextArea
-              id="review-notes"
-              labelText={strings.notesLabel}
-              helperText={strings.notesHint}
-              rows={3}
-              maxCount={2000}
-              enableCounter
-              value={notes}
-              onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-                setNotes(event.target.value)
-              }
-            />
+            <div className="flex flex-col gap-1">
+              <Field label={strings.notesLabel} hint={strings.notesHint} id="review-notes">
+                <Textarea
+                  rows={3}
+                  maxLength={2000}
+                  value={notes}
+                  onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                    setNotes(event.target.value)
+                  }
+                />
+              </Field>
+              <p className="m-0 text-right text-xs text-typography-700">{notes.length}/2000</p>
+            </div>
             <div>
               <Checkbox
-                id="review-save-case"
-                labelText={strings.saveAsCase}
+                label={strings.saveAsCase}
                 checked={saveAsCase}
                 disabled={takenByOther}
-                onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                  setSaveAsCase(checked)
-                }
+                onCheckedChange={setSaveAsCase}
               />
               <p className="mt-1 pl-7 text-xs text-typography-700">{strings.saveAsCaseHelp}</p>
             </div>

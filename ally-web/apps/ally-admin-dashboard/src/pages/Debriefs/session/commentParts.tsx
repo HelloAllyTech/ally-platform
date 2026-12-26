@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea, Checkbox } from "@ally-ui-mono/design-system";
 import {
   useAddDebriefCommentMutation,
   useDeleteDebriefCommentMutation,
@@ -13,7 +13,6 @@ import {
 } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { Pill } from "@components/ally-guide/Pill";
-import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   AgreementMeasure,
@@ -132,10 +131,9 @@ export const Thread: React.FC<{
       </div>
       {editing === c.id ? (
         <div className="flex flex-col gap-1">
-          <TextArea
+          <Textarea
+            aria-label={t.edit}
             id={`edit-${c.id}`}
-            labelText={t.edit}
-            hideLabel
             value={editText}
             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEditText(e.target.value)}
           />
@@ -212,10 +210,9 @@ export const Thread: React.FC<{
       </p>
       {canAct && (
         <div className="flex flex-col gap-1">
-          <TextArea
+          <Textarea
+            aria-label={s().composer.reply}
             id={`reply-${root.id}`}
-            labelText={s().composer.reply}
-            hideLabel
             value={reply}
             placeholder={s().composer.replyPlaceholder}
             rows={1}
@@ -340,10 +337,9 @@ export const VerdictPanel: React.FC<{ detail: ExpertReviewDetail; inSample?: boo
         {detail.hardFailCodes.map(code => (
           <Checkbox
             key={code}
-            id={`hard-fail-${code}`}
-            labelText={en.debriefs.hardFails[code] ?? code}
+            label={en.debriefs.hardFails[code] ?? code}
             checked={fails.includes(code)}
-            onChange={(_e: unknown, { checked }: { checked: boolean }) => toggle(code, checked)}
+            onCheckedChange={(checked: boolean) => toggle(code, checked)}
           />
         ))}
       </fieldset>

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Field, Select } from "@ally-ui-mono/design-system";
+import { Field, Input, Select, Switch, Textarea } from "@ally-ui-mono/design-system";
 import {
   PublicRoadmapCategory,
   PublicRoadmapItem,
@@ -12,13 +12,18 @@ import {
   useUpdatePublicRoadmapItemMutation,
 } from "@api";
 import { EntityField, EntitySidePanel } from "@components";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ROADMAP_CATEGORIES, ROADMAP_LIMITS, ROADMAP_STAGES } from "./roadmap";
 
 const strings = en.settings.roadmap;
+
+/** Characters used of the allowed length, under a text field. */
+const Counter: React.FC<{ used: number; max: number }> = ({ used, max }) => (
+  <p className="ds-type-caption m-0 text-right text-ds-muted">
+    {used}/{max}
+  </p>
+);
 
 type FormState = {
   title: string;
@@ -126,42 +131,39 @@ export const RoadmapCardPanel: React.FC<RoadmapCardPanelProps> = ({
       onSave={() => void handleSave()}
     >
       <EntityField label={strings.titleLabel} required>
-        <TextInput
+        <Input
           id="roadmap-card-title"
-          labelText={strings.titleLabel}
-          hideLabel
+          aria-label={strings.titleLabel}
           value={form.title}
-          enableCounter
-          maxCount={ROADMAP_LIMITS.title}
+          maxLength={ROADMAP_LIMITS.title}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("title", e.target.value)}
         />
+        <Counter used={form.title.length} max={ROADMAP_LIMITS.title} />
       </EntityField>
 
       <EntityField label={strings.descriptionLabel} required help={strings.descriptionHelp}>
-        <TextArea
+        <Textarea
           id="roadmap-card-description"
-          labelText={strings.descriptionLabel}
-          hideLabel
+          aria-label={strings.descriptionLabel}
           rows={3}
           value={form.description}
-          enableCounter
-          maxCount={ROADMAP_LIMITS.description}
+          maxLength={ROADMAP_LIMITS.description}
           onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
             set("description", e.target.value)
           }
         />
+        <Counter used={form.description.length} max={ROADMAP_LIMITS.description} />
       </EntityField>
 
       <EntityField label={strings.noteLabel} help={strings.noteHelp}>
-        <TextInput
+        <Input
           id="roadmap-card-note"
-          labelText={strings.noteLabel}
-          hideLabel
+          aria-label={strings.noteLabel}
           value={form.note}
-          enableCounter
-          maxCount={ROADMAP_LIMITS.note}
+          maxLength={ROADMAP_LIMITS.note}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("note", e.target.value)}
         />
+        <Counter used={form.note.length} max={ROADMAP_LIMITS.note} />
       </EntityField>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -188,14 +190,14 @@ export const RoadmapCardPanel: React.FC<RoadmapCardPanelProps> = ({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <CarbonToggle
-          id="roadmap-card-visible"
-          labelText={strings.visibleLabel}
-          labelA={strings.hidden}
-          labelB={strings.live}
-          toggled={form.isPublic}
-          onToggle={(checked: boolean) => set("isPublic", checked)}
+        <Switch
+          label={strings.visibleLabel}
+          checked={form.isPublic}
+          onCheckedChange={(checked: boolean) => set("isPublic", checked)}
         />
+        <span className="ds-type-caption text-ds-muted">
+          {form.isPublic ? strings.live : strings.hidden}
+        </span>
         <span className="text-xs text-typography-400">{strings.visibleHelp}</span>
       </div>
     </EntitySidePanel>

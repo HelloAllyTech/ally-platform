@@ -11,7 +11,6 @@ import {
   useGetAutofillModelsQuery,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, DEFAULT_AUTOFILL_MODEL, FALLBACK_AUTOFILL_MODEL_OPTIONS } from "@constants";
 import { LabSkill } from "@types";
@@ -229,15 +228,13 @@ export const SkillsTab: React.FC = () => {
           />
         </LabField>
         <LabField label={en.aiLab.skills.descriptionLabel}>
-          <TextArea
+          <Textarea
             id="ailab-skill-description"
-            labelText={en.aiLab.skills.descriptionLabel}
-            hideLabel
+            aria-label={en.aiLab.skills.descriptionLabel}
             value={form.description}
             onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
             placeholder={en.aiLab.skills.descriptionPlaceholder}
             rows={2}
-            className="w-full"
           />
         </LabField>
         <LabField label={en.aiLab.skills.modelLabel} required help={en.aiLab.skills.modelHelp}>
@@ -293,15 +290,13 @@ export const SkillsTab: React.FC = () => {
           />
         </LabField>
         <LabField label={en.aiLab.skills.contentLabel} required>
-          <TextArea
+          <Textarea
             id="ailab-skill-content"
-            labelText={en.aiLab.skills.contentLabel}
-            hideLabel
+            aria-label={en.aiLab.skills.contentLabel}
             value={form.content}
             onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
             placeholder={en.aiLab.skills.contentPlaceholder}
             rows={12}
-            className="w-full font-mono"
           />
         </LabField>
       </LabSidePanel>

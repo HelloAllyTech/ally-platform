@@ -2,14 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AnimatePresence, PanInfo, motion, useAnimationControls } from "framer-motion";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { RowButton, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
 import { LeadChip } from "./LeadChip";
 import { LeadControl } from "./LeadControl";
-import { STAGE_TAG } from "./OpportunityHeader";
 import { StageMenu } from "./StageMenu";
 import { displayCode } from "../../../constants/ideaCode";
 import {
@@ -20,6 +18,18 @@ import {
 } from "../../../motion";
 import { ideaStageOf, shortDate, stageWord, whyHereLine } from "../utils/copy";
 import { showsRank } from "../utils/stageStrip";
+
+/** The stage's tag tone, matching its banner. */
+const STAGE_TONE: Record<string, TagTone> = {
+  drafted: "accent",
+  planning: "accent",
+  planned: "accent",
+  building: "accent",
+  released: "success",
+  not_pursuing: "danger",
+  rough_idea: "neutral",
+  archived: "neutral",
+};
 
 export interface QueueRowActions {
   onOpen: (code: string) => void;
@@ -276,28 +286,23 @@ export const QueueRow: React.FC<QueueRowProps> = ({
                 )}
                 {/* The stage shows in one place: the stage menu on the right, or this tag without it. */}
                 {!canEditStage && (
-                  <Tag
-                    type={STAGE_TAG[ideaStageOf(row)] ?? "gray"}
-                    size="sm"
-                    className="!m-0 shrink-0"
-                  >
-                    {stageWord(ideaStageOf(row))}
-                  </Tag>
+                  <span className="shrink-0">
+                    <Tag tone={STAGE_TONE[ideaStageOf(row)] ?? "neutral"}>
+                      {stageWord(ideaStageOf(row))}
+                    </Tag>
+                  </span>
                 )}
                 {/* The lead shows in one place too: the lead control beside the stage menu, or this
                 tag without it. */}
                 {!canEditStage && <LeadChip row={row} />}
                 {(row.source === "pm_agent" || row.source === "debrief") && (
-                  <Tag
-                    type="cyan"
-                    size="sm"
-                    className="!m-0 shrink-0"
-                    title={en.roadmapV2.origin.sourceLabel}
-                  >
-                    {row.source === "pm_agent"
-                      ? en.roadmapV2.origin.pmAgent
-                      : en.roadmapV2.origin.debrief}
-                  </Tag>
+                  <span className="shrink-0" title={en.roadmapV2.origin.sourceLabel}>
+                    <Tag tone="accent">
+                      {row.source === "pm_agent"
+                        ? en.roadmapV2.origin.pmAgent
+                        : en.roadmapV2.origin.debrief}
+                    </Tag>
+                  </span>
                 )}
               </span>
               <span

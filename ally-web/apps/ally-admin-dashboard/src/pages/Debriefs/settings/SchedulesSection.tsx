@@ -2,7 +2,14 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Combobox,
+  Field,
+  Input,
+  Select,
+  Switch,
+} from "@ally-ui-mono/design-system";
 import {
   useGetDebriefScheduleRunsQuery,
   useGetDebriefSchedulesQuery,
@@ -10,9 +17,6 @@ import {
 } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   DebriefScheduleChange,
@@ -141,40 +145,34 @@ const TimeDialog: React.FC<{
     >
       <div className="flex flex-col gap-3 pb-3">
         {weekly && (
-          <Dropdown
-            id="schedule-weekday"
-            titleText={s().weekdayLabel}
-            label={s().weekdayLabel}
-            items={days}
-            selectedItem={days[weekday]}
-            itemToString={(i: { id: number; label: string } | null) => i?.label ?? ""}
-            onChange={({ selectedItem }: { selectedItem: { id: number; label: string } | null }) =>
-              selectedItem && setWeekday(selectedItem.id)
-            }
-          />
+          <Field id="schedule-weekday" label={s().weekdayLabel}>
+            <Select
+              options={days.map(d => ({ value: String(d.id), label: d.label }))}
+              value={String(days[weekday]?.id ?? "")}
+              onValueChange={value => setWeekday(Number(value))}
+            />
+          </Field>
         )}
         {job.frequency === "monthly" && (
-          <Dropdown
-            id="schedule-month-day"
-            titleText={s().monthDayLabel}
-            label={s().monthDayLabel}
-            items={monthDays}
-            selectedItem={monthDays[monthDay - 1]}
-            itemToString={(i: { id: number; label: string } | null) => i?.label ?? ""}
-            onChange={({ selectedItem }: { selectedItem: { id: number; label: string } | null }) =>
-              selectedItem && setMonthDay(selectedItem.id)
-            }
-          />
+          <Field id="schedule-month-day" label={s().monthDayLabel}>
+            <Combobox
+              options={monthDays.map(d => ({ value: String(d.id), label: d.label }))}
+              value={String(monthDays[monthDay - 1]?.id ?? "")}
+              onValueChange={value => setMonthDay(Number(value))}
+            />
+          </Field>
         )}
-        <TextInput
+        <Field
           id="schedule-time"
-          labelText={s().timeLabel}
-          value={time}
-          maxLength={5}
-          invalid={time.length > 0 && !valid}
-          invalidText={s().timeInvalid}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTime(e.target.value)}
-        />
+          label={s().timeLabel}
+          error={time.length > 0 && !valid ? s().timeInvalid : undefined}
+        >
+          <Input
+            value={time}
+            maxLength={5}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTime(e.target.value)}
+          />
+        </Field>
       </div>
     </ConfirmDialog>
   );
@@ -326,26 +324,16 @@ export const SchedulesSection: React.FC = () => {
                 <div className="text-xs text-neutral-600">{s().jobs[job.key]?.what ?? ""}</div>
               </div>
               <div data-testid={`schedule-often-${job.key}`}>
-                <Dropdown
+                <Select
                   id={`schedule-often-${job.key}`}
-                  size="sm"
-                  titleText={s().oftenLabel(name)}
-                  hideLabel
-                  label={s().oftenLabel(name)}
-                  items={items}
-                  selectedItem={items.find(i => i.id === job.frequency) ?? items[0]}
-                  itemToString={(i: { id: DebriefScheduleFrequency; label: string } | null) =>
-                    i?.label ?? ""
-                  }
-                  onChange={({
-                    selectedItem,
-                  }: {
-                    selectedItem: { id: DebriefScheduleFrequency; label: string } | null;
-                  }) =>
-                    selectedItem &&
-                    selectedItem.id !== job.frequency &&
-                    change(job, { frequency: selectedItem.id })
-                  }
+                  aria-label={s().oftenLabel(name)}
+                  placeholder={s().oftenLabel(name)}
+                  options={items.map(i => ({ value: i.id, label: i.label }))}
+                  value={(items.find(i => i.id === job.frequency) ?? items[0])?.id}
+                  onValueChange={value => {
+                    if (value !== job.frequency)
+                      change(job, { frequency: value as DebriefScheduleFrequency });
+                  }}
                 />
               </div>
               <span className="text-neutral-700">
@@ -362,15 +350,15 @@ export const SchedulesSection: React.FC = () => {
                 {job.locked ? (
                   <ConsoleTag>{s().alwaysOn}</ConsoleTag>
                 ) : (
-                  <CarbonToggle
-                    id={`schedule-on-${job.key}`}
-                    size="sm"
-                    labelText={s().onLabel(name)}
-                    hideLabel
-                    labelA={s().off}
-                    labelB={s().on}
-                    toggled={job.enabled}
-                    onToggle={(on: boolean) => change(job, { enabled: on })}
+                  <Switch
+                    label={
+                      <>
+                        <span className="sr-only">{s().onLabel(name)}</span>
+                        <span aria-hidden>{job.enabled ? s().on : s().off}</span>
+                      </>
+                    }
+                    checked={job.enabled}
+                    onCheckedChange={(on: boolean) => change(job, { enabled: on })}
                   />
                 )}
               </span>

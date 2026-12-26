@@ -3,10 +3,10 @@ import { FC, ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Spinner, Tag } from "@ally-ui-mono/design-system";
 import { useConvertLabRoleplayMutation, useGetLabRoleplayStudioDetailsQuery } from "@api";
 import { Button } from "@components/button";
 import { ConfirmDialog } from "@components/confirm-dialog";
-import { InlineLoading, Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants/common";
 import { en } from "@constants/en";
@@ -70,9 +70,7 @@ export const LabRoleplayStudioPanel: FC<LabRoleplayStudioPanelProps> = ({
     >
       <div className="rounded-sm border border-primary-200 bg-primary-50 p-4" role="note">
         <div className="flex items-center gap-2">
-          <Tag type="purple" size="sm" className="!m-0">
-            {strings.listTag}
-          </Tag>
+          <Tag tone="accent">{strings.listTag}</Tag>
           <p className="font-semibold text-typography-900">{strings.bannerTitle}</p>
         </div>
         <p className="mt-1 text-sm text-typography-800">{strings.bannerBody}</p>
@@ -101,7 +99,7 @@ export const LabRoleplayStudioPanel: FC<LabRoleplayStudioPanelProps> = ({
         </div>
       </div>
 
-      {isLoading && <InlineLoading description={strings.detailsLoading} />}
+      {isLoading && <Spinner label={strings.detailsLoading} showLabel />}
       {isError && <p className="text-sm text-typography-600">{strings.detailsFailed}</p>}
       {data && (
         <dl

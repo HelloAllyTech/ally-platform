@@ -3,10 +3,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle } from "@icons";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { Spinner } from "@ally-ui-mono/design-system";
 import { usePickRoadmapPairMutation } from "@api";
 import { Button } from "@components";
 import { getButtonStyles } from "@components/button/buttonStyles";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES, en } from "@constants";
 import type { RoadmapPairPickResponse } from "@types";
@@ -111,7 +111,7 @@ export const RoadmapPickPage: React.FC = () => {
   } else if (!result) {
     content = (
       <div className="flex min-h-[40vh] items-center justify-center" data-testid="pick-loading">
-        <InlineLoading description={copy().recording} />
+        <Spinner label={copy().recording} showLabel />
       </div>
     );
   } else {

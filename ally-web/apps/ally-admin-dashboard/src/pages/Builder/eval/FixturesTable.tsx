@@ -8,8 +8,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
 } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ToggleSwitch } from "@components/toggle-switch";
 import { en } from "@constants";
 
@@ -61,13 +61,9 @@ export const FixturesTable: React.FC<FixturesTableProps> = ({
             </TableCell>
             <TableCell>
               <div className="flex flex-wrap items-center gap-1">
-                <Tag type={row.kind === "interview" ? "blue" : "purple"} size="sm">
-                  {en.builder.eval.kind[row.kind] ?? row.kind}
-                </Tag>
+                <Tag tone="accent">{en.builder.eval.kind[row.kind] ?? row.kind}</Tag>
                 {row.expectsNothingToBuild && (
-                  <Tag type="cool-gray" size="sm">
-                    {strings.expectsNothingToBuild}
-                  </Tag>
+                  <Tag tone="neutral">{strings.expectsNothingToBuild}</Tag>
                 )}
               </div>
             </TableCell>

@@ -1,8 +1,7 @@
 import React, { FC } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import type { ScoringV2, ScoringV2Behaviour } from "@types";
 
 const VERDICT_LABEL: Record<string, string> = { yes: "Seen", no: "Not seen", unclear: "Unclear" };
@@ -69,15 +68,17 @@ export const ScoringV2Panel: FC<{
           from the h2's text, which would otherwise include the tooltip's hidden label. */}
       <div className="mb-2 flex items-center gap-1">
         <h2 className="text-lg font-secondary text-typography-900">Scoring v2 (trial)</h2>
-        <Tooltip label={help} align="top">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label="About scoring v2"
-            icon={<TooltipIcon />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={help}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="About scoring v2"
+              icon={<TooltipIcon />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </div>
       {!scoringV2 ? (
         <p className="text-sm text-typography-600">

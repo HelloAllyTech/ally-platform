@@ -2,15 +2,20 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, NumberField as DsNumberField } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  NumberField as DsNumberField,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useGetHandbookSettingsQuery,
   useUpdateHandbookSettingsMutation,
   type HandbookSettings,
 } from "@api";
-import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -76,7 +81,11 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
   );
 
   if (query.isLoading || (!draft && !query.isError)) {
-    return <SkeletonText paragraph lineCount={6} data-testid="handbook-settings-loading" />;
+    return (
+      <div data-testid="handbook-settings-loading">
+        <Skeleton lines={6} />
+      </div>
+    );
   }
   if (query.isError || !query.data || !draft || !problems) {
     return <LoadFailed onRetry={() => void query.refetch()} />;
@@ -138,17 +147,12 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
             {copy.voiceLabel}
             <HelpTip text={copy.voiceTip} name={copy.voiceLabel} />
           </span>
-          <CarbonDropdown
+          <Select
             id="handbook-voice"
-            titleText={copy.voiceLabel}
-            hideLabel
-            label={copy.voiceLabel}
-            items={[...VOICES]}
-            itemToString={(item: string | null) => (item ? (copy.voices[item] ?? item) : "")}
-            selectedItem={draft.voice}
-            onChange={({ selectedItem }: { selectedItem: string | null }) =>
-              selectedItem && set("voice", selectedItem)
-            }
+            aria-label={copy.voiceLabel}
+            options={VOICES.map(v => ({ value: v, label: copy.voices[v] ?? v }))}
+            value={draft.voice}
+            onValueChange={v => v && set("voice", v)}
           />
           <figure
             className="flex flex-col gap-1 border-l-4 border-neutral-300 bg-neutral-50 px-4 py-3"
@@ -159,25 +163,26 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
           </figure>
         </div>
 
-        <TextInput
-          id="handbook-tagline"
-          labelText={copy.taglineLabel}
-          helperText={copy.taglineHelp}
-          value={draft.tagline}
-          maxLength={SETTINGS_LIMITS.taglineMax}
-          onChange={event => set("tagline", event.target.value)}
-        />
+        <Field label={copy.taglineLabel} hint={copy.taglineHelp} id="handbook-tagline">
+          <Input
+            value={draft.tagline}
+            maxLength={SETTINGS_LIMITS.taglineMax}
+            onChange={event => set("tagline", event.target.value)}
+          />
+        </Field>
 
-        <TextArea
+        <Field
+          label={copy.aboutLabel}
+          hint={`${copy.aboutHelp} (${draft.aboutText.length}/${SETTINGS_LIMITS.aboutMax})`}
           id="handbook-about"
-          labelText={copy.aboutLabel}
-          helperText={copy.aboutHelp}
-          value={draft.aboutText}
-          rows={6}
-          maxCount={SETTINGS_LIMITS.aboutMax}
-          enableCounter
-          onChange={event => set("aboutText", event.target.value)}
-        />
+        >
+          <Textarea
+            value={draft.aboutText}
+            rows={6}
+            maxLength={SETTINGS_LIMITS.aboutMax}
+            onChange={event => set("aboutText", event.target.value)}
+          />
+        </Field>
 
         <div className="grid gap-6 sm:grid-cols-2">
           <NumberField

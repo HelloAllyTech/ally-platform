@@ -2,9 +2,8 @@ import React from "react";
 
 import { Locked, TooltipIcon } from "@icons";
 
-import { Button, Tooltip as DsTooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type {
   CourseChangeLogEntry,
@@ -51,13 +50,15 @@ const OpenEditorButton: React.FC<{
   if (disabledReason) {
     // A disabled button swallows hover and focus, so the reason rides on a focusable wrapper.
     return (
-      <Tooltip label={disabledReason} align="bottom">
-        <span className="inline-flex" tabIndex={0}>
-          <Button variant="secondary" size="sm" disabled>
-            {label}
-          </Button>
-        </span>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={disabledReason}>
+          <span className="inline-flex" tabIndex={0}>
+            <Button variant="secondary" size="sm" disabled>
+              {label}
+            </Button>
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     );
   }
   return (
@@ -215,7 +216,7 @@ export const CourseOutlinePanel: React.FC<CourseOutlinePanelProps> = ({
             <Locked className="h-3.5 w-3.5 shrink-0" />
             {strings.structureLocked}
             <TooltipProvider>
-              <DsTooltip label={strings.structureLockedHint}>
+              <Tooltip label={strings.structureLockedHint}>
                 <Button
                   variant="ghost"
                   size="xs"
@@ -223,7 +224,7 @@ export const CourseOutlinePanel: React.FC<CourseOutlinePanelProps> = ({
                   icon={<TooltipIcon />}
                   aria-label={strings.structureLockedHint}
                 />
-              </DsTooltip>
+              </Tooltip>
             </TooltipProvider>
           </p>
         )}

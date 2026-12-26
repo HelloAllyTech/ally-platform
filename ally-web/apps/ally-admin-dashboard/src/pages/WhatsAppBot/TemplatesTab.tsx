@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, PauseIcon, PlayIcon, Refresh, TrashCan } from "@icons";
 import { toast } from "sonner";
 
+import { Tag, type TagTone, Input, Skeleton, InlineMessage } from "@ally-ui-mono/design-system";
 import {
   useArchiveWaTemplateMutation,
   useCustomiseWaTemplateMutation,
@@ -17,8 +18,6 @@ import {
   EntityTable,
   EntityTableColumn,
 } from "@components";
-import { Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { WaTemplate, WaTemplateKind, WaTemplateState } from "@types";
@@ -33,11 +32,11 @@ import { TemplatePanel } from "./TemplatePanel";
  *
  * Crisis is red because it is the one kind whose text an admin must never edit carelessly.
  */
-const KIND_TAG_TYPE: Record<WaTemplateKind, "red" | "magenta" | "blue" | "gray"> = {
-  [WaTemplateKind.CRISIS]: "red",
-  [WaTemplateKind.CONSENT]: "magenta",
-  [WaTemplateKind.COMMAND]: "blue",
-  [WaTemplateKind.FAQ]: "gray",
+const KIND_TAG_TYPE: Record<WaTemplateKind, TagTone> = {
+  [WaTemplateKind.CRISIS]: "danger",
+  [WaTemplateKind.CONSENT]: "danger",
+  [WaTemplateKind.COMMAND]: "accent",
+  [WaTemplateKind.FAQ]: "neutral",
 };
 
 /**
@@ -198,7 +197,7 @@ export const TemplatesTab: React.FC<{ canEdit?: boolean }> = ({ canEdit = true }
         key: "kind",
         label: en.whatsappBot.templates.columnKind,
         render: row => (
-          <Tag type={KIND_TAG_TYPE[row.kind] ?? "gray"} size="sm">
+          <Tag tone={KIND_TAG_TYPE[row.kind] ?? "neutral"}>
             {en.whatsappBot.templates.kind[row.kind]}
           </Tag>
         ),
@@ -248,17 +247,12 @@ export const TemplatesTab: React.FC<{ canEdit?: boolean }> = ({ canEdit = true }
       )}
 
       {isError && (
-        <InlineNotification
-          kind="error"
-          title={en.whatsappBot.templates.loadFailed}
-          lowContrast
-          hideCloseButton
-        />
+        <InlineMessage tone="danger">{en.whatsappBot.templates.loadFailed}</InlineMessage>
       )}
 
       {isLoading && (
         <div className="py-6">
-          <SkeletonText paragraph lineCount={6} />
+          <Skeleton lines={6} />
         </div>
       )}
 
@@ -354,10 +348,9 @@ export const TemplatesTab: React.FC<{ canEdit?: boolean }> = ({ canEdit = true }
         </h3>
         <div className="flex gap-3 items-end">
           <div className="flex-1 min-w-0">
-            <TextInput
+            <Input
               id="wa-template-test"
-              labelText=""
-              hideLabel
+              aria-label={en.whatsappBot.templates.testerPlaceholder}
               value={testText}
               placeholder={en.whatsappBot.templates.testerPlaceholder}
               onChange={event => {

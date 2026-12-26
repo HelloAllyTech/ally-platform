@@ -1,7 +1,7 @@
 import React from "react";
 
+import { Skeleton } from "@ally-ui-mono/design-system";
 import { useGetPmAgentRunsQuery } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { copy } from "./copy";
 import { absoluteTime, relativeTime } from "./format";
@@ -14,7 +14,7 @@ const r = copy.recentRuns;
  */
 export const RecentRuns: React.FC = () => {
   const { data, isLoading, isError } = useGetPmAgentRunsQuery({ limit: 10 });
-  if (isLoading) return <SkeletonText paragraph lineCount={3} />;
+  if (isLoading) return <Skeleton lines={3} />;
   if (isError || !data) return null;
   return (
     <section aria-label={r.title} className="flex flex-col gap-2">

@@ -7,9 +7,8 @@ import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Input, Menu } from "@ally-ui-mono/design-system";
+import { Button, Input, Menu, Skeleton } from "@ally-ui-mono/design-system";
 import { roadmapV2API, useGetRoadmapProductGoalsQuery } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 
@@ -108,8 +107,10 @@ export const DraftView: React.FC<DraftViewProps> = ({
   if (code && isLoading) {
     return (
       <div className="flex flex-col gap-4 p-4" aria-busy="true">
-        <SkeletonText heading width="40%" />
-        <SkeletonText paragraph lineCount={4} />
+        <div className="w-2/5">
+          <Skeleton lines={1} />
+        </div>
+        <Skeleton lines={4} />
       </div>
     );
   }

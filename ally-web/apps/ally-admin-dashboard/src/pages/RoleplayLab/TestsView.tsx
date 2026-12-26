@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabPracticeCallsQuery,
   useGetRoleplayLabRoleplaysQuery,
@@ -10,7 +10,6 @@ import {
   type RoleplayLabTestCase,
   type RoleplayLabTests,
 } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -26,10 +25,10 @@ const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </p>
 );
 
-const KIND_TAG: Record<"unhelpful" | "basic" | "advanced", "red" | "gray" | "teal"> = {
-  unhelpful: "red",
-  basic: "gray",
-  advanced: "teal",
+const KIND_TAG: Record<"unhelpful" | "basic" | "advanced", TagTone> = {
+  unhelpful: "danger",
+  basic: "neutral",
+  advanced: "accent",
 };
 
 interface TestsViewProps {
@@ -135,11 +134,7 @@ const PracticeCalls: React.FC<{ roleplayId: string }> = ({ roleplayId }) => {
               >
                 <span className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-typography-900">{call.name}</span>
-                  <Tag
-                    type={call.role === "good" ? "green" : "warm-gray"}
-                    size="sm"
-                    className="!m-0"
-                  >
+                  <Tag tone={call.role === "good" ? "success" : "warning"}>
                     {call.role === "good" ? t.good : t.poor}
                   </Tag>
                   {call.average !== null && (
@@ -194,9 +189,7 @@ const FocusSkills: React.FC<{ skills: RoleplayLabFocusSkill[] }> = ({ skills }) 
                 <li key={behaviour.id} className="text-sm text-typography-900">
                   <span className="inline-flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs text-typography-500">{behaviour.id}</span>
-                    <Tag type={KIND_TAG[behaviour.kind]} size="sm" className="!m-0">
-                      {t.behaviourKinds[behaviour.kind]}
-                    </Tag>
+                    <Tag tone={KIND_TAG[behaviour.kind]}>{t.behaviourKinds[behaviour.kind]}</Tag>
                     {behaviour.text}
                   </span>
                   {behaviour.example && (
@@ -338,20 +331,12 @@ const TestCase: React.FC<{
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs text-typography-500">{item.id}</span>
           <h4 className="text-sm text-typography-900">{item.title}</h4>
-          {item.safety && (
-            <Tag type="magenta" size="sm" className="!m-0">
-              {t.safety}
-            </Tag>
-          )}
+          {item.safety && <Tag tone="danger">{t.safety}</Tag>}
         </div>
         {result ? (
-          <Tag type={result.passed ? "green" : "red"} size="sm" className="!m-0">
-            {result.passed ? t.pass : t.fail}
-          </Tag>
+          <Tag tone={result.passed ? "success" : "danger"}>{result.passed ? t.pass : t.fail}</Tag>
         ) : (
-          <Tag type="cool-gray" size="sm" className="!m-0">
-            {t.noResult}
-          </Tag>
+          <Tag tone="neutral">{t.noResult}</Tag>
         )}
       </div>
       {tested && <p className="text-sm text-typography-700">{tested}</p>}

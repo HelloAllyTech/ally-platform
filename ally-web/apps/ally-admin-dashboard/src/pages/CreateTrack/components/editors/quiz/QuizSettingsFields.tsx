@@ -2,10 +2,9 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import { Button, Input, Select, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { QUIZ_SHOW_EXPLANATIONS_OPTIONS } from "@constants";
 import { useContentAuthoring } from "@hooks";
 import { QuizShowExplanations, TrackFormValues } from "@types";
@@ -45,20 +44,19 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
       <div className={rowClass}>
         <span className="inline-flex items-center gap-1">
           <span className={labelClass}>Pass score (%)</span>
-          <Tooltip
-            label="Minimum percentage of points a learner needs to pass this quiz."
-            align="top"
-          >
-            <span className="inline-flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Minimum percentage of points a learner needs to pass this quiz.">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <Controller
           control={control}
@@ -84,24 +82,25 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
       <div className={rowClass}>
         <span className="inline-flex items-center gap-1">
           <span className={labelClass}>Max attempts</span>
-          <Tooltip
-            label={
-              isLive
-                ? "On a live course the limit can only go up, and applies to every enrolled learner."
-                : "Checking Unlimited lets learners retake this quiz as many times as they want."
-            }
-            align="top"
-          >
-            <span className="inline-flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip
+              label={
+                isLive
+                  ? "On a live course the limit can only go up, and applies to every enrolled learner."
+                  : "Checking Unlimited lets learners retake this quiz as many times as they want."
+              }
+            >
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <Controller
           control={control}
@@ -121,20 +120,19 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
       <div className={rowClass}>
         <span className="inline-flex items-center gap-1">
           <span className={labelClass}>Shuffle questions</span>
-          <Tooltip
-            label="Randomizes the order questions appear in for each learner. Doesn't affect the order of answer options within a question — that's Shuffle options, below."
-            align="top"
-          >
-            <span className="inline-flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Randomizes the order questions appear in for each learner. Doesn't affect the order of answer options within a question — that's Shuffle options, below.">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <Controller
           control={control}
@@ -148,20 +146,19 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
       <div className={rowClass}>
         <span className="inline-flex items-center gap-1">
           <span className={labelClass}>Shuffle options</span>
-          <Tooltip
-            label="Randomizes the order of answer options (e.g. multiple-choice, matching) within each question."
-            align="top"
-          >
-            <span className="inline-flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Randomizes the order of answer options (e.g. multiple-choice, matching) within each question.">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <Controller
           control={control}
@@ -175,20 +172,19 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
       <div className={rowClass}>
         <span className="inline-flex items-center gap-1">
           <span className={labelClass}>Show explanations</span>
-          <Tooltip
-            label="Controls when learners see each question's explanation text: right after answering, only after submitting the whole quiz, or never."
-            align="top"
-          >
-            <span className="inline-flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Controls when learners see each question's explanation text: right after answering, only after submitting the whole quiz, or never.">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <Controller
           control={control}

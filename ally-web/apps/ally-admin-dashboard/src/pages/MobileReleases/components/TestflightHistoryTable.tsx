@@ -7,13 +7,20 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
+  type TagTone,
 } from "@ally-ui-mono/design-system";
 import { EmptyState } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { IosTestflightHistoryEntry } from "@types";
 import { formatDateTime } from "@utils";
 
 import { getTestflightStatusDisplay } from "../mobileReleaseStatus";
+
+const TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  blue: "accent",
+};
 
 interface TestflightHistoryTableProps {
   history: IosTestflightHistoryEntry[];
@@ -69,16 +76,10 @@ export const TestflightHistoryTable: FC<TestflightHistoryTableProps> = ({
                   {formatDateTime(entry.uploadedDate)}
                 </TableCell>
                 <TableCell top width="shrink">
-                  <Tag type={statusDisplay.type} size="sm">
-                    {statusDisplay.label}
-                  </Tag>
+                  <Tag tone={TONE[statusDisplay.type] ?? "neutral"}>{statusDisplay.label}</Tag>
                 </TableCell>
                 <TableCell top width="shrink">
-                  {isCurrent && (
-                    <Tag type="blue" size="sm">
-                      Current
-                    </Tag>
-                  )}
+                  {isCurrent && <Tag tone="accent">Current</Tag>}
                 </TableCell>
               </TableRow>
             );

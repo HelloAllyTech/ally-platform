@@ -156,7 +156,7 @@ const renderTriage = (props: Partial<React.ComponentProps<typeof TriageView>> = 
   );
 
 describe("To triage (§4.6)", () => {
-  it("the pane is the whole idea in place: its details, Start planning and Decline, and no page to go to", async () => {
+  it("the pane is the whole idea in place: its details and Start planning, and no page to go to", async () => {
     renderTriage();
     // The idea has no conversation yet, so the pane opens on its details (the Summary).
     expect(await screen.findByText("Learners mid-course")).toBeInTheDocument();
@@ -171,10 +171,9 @@ describe("To triage (§4.6)", () => {
     expect(pane.length).toBeGreaterThan(0);
     // A builder is never picked straight from review (lifecycle 2026-11-18).
     expect(screen.queryByRole("button", { name: en.roadmapV2.review.pickLead })).toBeNull();
-    // The triage pane keeps its own Decline (with the reason box); the card header has none.
-    expect(
-      screen.getAllByRole("button", { name: en.roadmapV2.review.decline }).length,
-    ).toBeGreaterThan(0);
+    // Decline is not a button in the pane (2026-12-03): it opens from the row's D shortcut, with its
+    // reason box. A closed dialog puts nothing on the page.
+    expect(screen.queryByRole("button", { name: en.roadmapV2.review.decline })).toBeNull();
     // There is no separate Accept, and nothing sends the Owner to a full page.
     expect(screen.queryByRole("button", { name: /^Accept/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Open the idea")).not.toBeInTheDocument();

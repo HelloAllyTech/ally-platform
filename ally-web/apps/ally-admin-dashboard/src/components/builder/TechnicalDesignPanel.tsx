@@ -3,15 +3,21 @@ import React, { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  InlineMessage,
+  Spinner,
+  Tag,
+  Tooltip,
+  TooltipProvider,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import {
   useApproveBuilderDesignMutation,
   useGetBuilderRunsQuery,
   useStartBuilderDesignMutation,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { InlineLoading, Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import {
   BuilderDesignContract,
@@ -22,7 +28,6 @@ import {
 } from "@types";
 import { asAgentText, asAgentTextList, formatRelativeTime } from "@utils";
 
-import { BuilderTagType } from "../../motion/builderMotion";
 import { sharedMarkdownComponents } from "../markdown/markdownComponents";
 
 /** Same reasoning as PrdDocPanel's: every list here is agent-written. */
@@ -30,12 +35,12 @@ const asArray = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T
 
 type DesignState = "none" | BuilderTechnicalDesign["status"];
 
-const STATE_TAG_TYPE: Record<DesignState, BuilderTagType> = {
-  none: "cool-gray",
-  drafting: "blue",
-  review: "purple",
-  approved: "green",
-  failed: "red",
+const STATE_TAG_TONE: Record<DesignState, TagTone> = {
+  none: "neutral",
+  drafting: "accent",
+  review: "accent",
+  approved: "success",
+  failed: "danger",
 };
 
 interface TechnicalDesignPanelProps {
@@ -145,9 +150,11 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
     <div className="flex items-center gap-1.5">
       <h4 className="text-sm font-semibold text-typography-900">{label}</h4>
       {hint && (
-        <Tooltip label={hint} align="top">
-          <DsButton variant="ghost" size="sm" iconOnly aria-label={hint} icon={<TooltipIcon />} />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={hint}>
+            <DsButton variant="ghost" size="sm" iconOnly aria-label={hint} icon={<TooltipIcon />} />
+          </Tooltip>
+        </TooltipProvider>
       )}
     </div>
   );
@@ -177,16 +184,16 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
     >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-typography-900">{strings.heading}</h3>
-        <Tag type={STATE_TAG_TYPE[state]} size="sm">
-          {stateLabel[state]}
-        </Tag>
+        <Tag tone={STATE_TAG_TONE[state]}>{stateLabel[state]}</Tag>
         {stale && (
-          <Tooltip label={strings.staleHint} align="top">
-            {/* Focusable so a tap (touch has no hover) can open the hint. */}
-            <Tag type="warm-gray" size="sm" tabIndex={0}>
-              {strings.stale}
-            </Tag>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={strings.staleHint}>
+              {/* Focusable so a tap (touch has no hover) can open the hint. */}
+              <span tabIndex={0}>
+                <Tag tone="warning">{strings.stale}</Tag>
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         )}
       </div>
 
@@ -205,7 +212,7 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
 
       {isDrafting && (
         <div className="mt-2 flex flex-col gap-1">
-          <InlineLoading status="active" description={strings.statusDrafting} />
+          <Spinner size="sm" showLabel label={strings.statusDrafting} />
           <p className="text-sm text-typography-600">{strings.drafting}</p>
           {designRun?.githubRunUrl && (
             <a
@@ -222,13 +229,9 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
 
       {state === "failed" && (
         <div className="mt-2">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={strings.failed}
-            subtitle={asAgentText(design?.error).trim() || strings.failedUnknown}
-          />
+          <InlineMessage tone="danger" title={strings.failed}>
+            {asAgentText(design?.error).trim() || strings.failedUnknown}
+          </InlineMessage>
         </div>
       )}
 
@@ -288,9 +291,7 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
                   const files = asAgentTextList(entry.files);
                   return (
                     <li key={`${repo || "repo"}-${index}`}>
-                      <Tag type="purple" size="sm">
-                        {repo || en.builder.prd.unnamedRepo}
-                      </Tag>
+                      <Tag tone="accent">{repo || en.builder.prd.unnamedRepo}</Tag>
                       <ul className="mt-1 pl-1 font-mono text-xs text-typography-700">
                         {files.map((file, fileIndex) => (
                           <li key={fileIndex} className="break-all">
@@ -315,9 +316,7 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
                   <li key={index} className="rounded border border-neutral-200 p-2 text-sm">
                     <div className="flex flex-wrap items-baseline gap-2">
                       {asAgentText(test.requirementId) && (
-                        <Tag type="blue" size="sm">
-                          {asAgentText(test.requirementId)}
-                        </Tag>
+                        <Tag tone="accent">{asAgentText(test.requirementId)}</Tag>
                       )}
                       <span className="break-all font-mono text-xs text-typography-700">
                         {[asAgentText(test.repo), asAgentText(test.file)]
@@ -351,7 +350,7 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
             <div className="flex items-center gap-2">
               {sectionHeading(strings.sections.reviewer)}
               {review && (
-                <Tag type={review.verdict === "pass" ? "green" : "warm-gray"} size="sm">
+                <Tag tone={review.verdict === "pass" ? "success" : "warning"}>
                   {review.verdict === "pass" ? strings.reviewPass : strings.reviewConcerns}
                 </Tag>
               )}
@@ -391,24 +390,19 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
           nothing to approve yet, or while a draft is still being written. */}
       {prdReady && !ready && blockers.length > 0 && state !== "none" && !isDrafting && (
         <div className="mt-3">
-          <InlineNotification
-            kind="warning"
-            lowContrast
-            hideCloseButton
-            title={strings.blockersTitle}
-          >
+          <InlineMessage tone="warning" title={strings.blockersTitle}>
             <ul className="mt-1 list-disc pl-4 text-xs text-typography-700">
               {blockers.map((blocker, index) => (
                 <li key={index}>{blocker}</li>
               ))}
             </ul>
-          </InlineNotification>
+          </InlineMessage>
         </div>
       )}
 
       {actionError && (
         <div className="mt-3">
-          <InlineNotification kind="error" lowContrast hideCloseButton title={actionError} />
+          <InlineMessage tone="danger">{actionError}</InlineMessage>
         </div>
       )}
 
@@ -422,15 +416,17 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
           >
             {isRedraft ? strings.redraft : strings.draft}
           </DsButton>
-          <Tooltip label={isRedraft ? strings.redraftHint : strings.draftHint} align="top">
-            <DsButton
-              variant="ghost"
-              size="sm"
-              iconOnly
-              aria-label={isRedraft ? strings.redraftHint : strings.draftHint}
-              icon={<TooltipIcon />}
-            />
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={isRedraft ? strings.redraftHint : strings.draftHint}>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={isRedraft ? strings.redraftHint : strings.draftHint}
+                icon={<TooltipIcon />}
+              />
+            </Tooltip>
+          </TooltipProvider>
           {state === "review" && (
             <>
               <DsButton
@@ -441,15 +437,17 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
               >
                 {strings.approve}
               </DsButton>
-              <Tooltip label={strings.approveHint} align="top">
-                <DsButton
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  aria-label={strings.approveHint}
-                  icon={<TooltipIcon />}
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={strings.approveHint}>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label={strings.approveHint}
+                    icon={<TooltipIcon />}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </>
           )}
         </div>

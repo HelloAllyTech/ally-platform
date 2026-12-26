@@ -8,6 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  InlineMessage,
 } from "@ally-ui-mono/design-system";
 import {
   formatCount,
@@ -17,7 +18,6 @@ import {
   releaseVersionLabel,
 } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideOverview } from "@types";
@@ -142,17 +142,13 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
 
           {guard?.triggered && (
             <div data-testid="canary-guard">
-              <InlineNotification
-                kind="warning"
-                lowContrast
-                hideCloseButton
-                title={strings.guard.title}
-                subtitle={`${strings.guard.body(
+              <InlineMessage tone="warning" title={strings.guard.title}>
+                {`${strings.guard.body(
                   guard.engagementUp.map(key => strings.guard.measures[key]).join(", "),
                   formatPercent(guard.gaPass),
                   formatPercent(guard.canaryPass),
                 )} ${strings.guard.sizes(guard.canaryQuizAttempts)}`}
-              />
+              </InlineMessage>
             </div>
           )}
 

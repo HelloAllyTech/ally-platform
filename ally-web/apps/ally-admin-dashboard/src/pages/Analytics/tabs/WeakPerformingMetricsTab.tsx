@@ -8,6 +8,12 @@ import "../analytics-carbon.scss";
 import {
   Button as DsButton,
   Card,
+  Combobox,
+  Select,
+  Tag,
+  type TagTone,
+  Tooltip,
+  TooltipProvider,
   TableBody,
   TableCell,
   TableFrame,
@@ -18,8 +24,6 @@ import {
 import { useGetWeakPerformingMetricsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { LineChart, SimpleBarChart } from "@components/charts";
-import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import {
   AnalyticsRange,
@@ -77,13 +81,40 @@ const BUCKET_NOUN: Record<WeakMetricBucket, { singular: string; plural: string; 
   quarter: { singular: "quarter", plural: "quarters", title: "Quarter" },
 };
 
-type TagType = "green" | "warm-gray" | "red";
-
-const STATE_TAG: Record<WeakMetricState, { type: TagType; label: string }> = {
-  measured: { type: "green", label: "Measured" },
-  partial: { type: "warm-gray", label: "Partial" },
-  none: { type: "red", label: "Not measured" },
+const STATE_TAG: Record<WeakMetricState, { tone: TagTone; label: string }> = {
+  measured: { tone: "success", label: "Measured" },
+  partial: { tone: "warning", label: "Partial" },
+  none: { tone: "danger", label: "Not measured" },
 };
+
+/** A short list is a plain select; eight or more options need the searchable combobox. */
+const Pick: FC<{
+  id: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}> = ({ id, label, placeholder, value, options, onChange }) =>
+  options.length >= 8 ? (
+    <Combobox
+      id={id}
+      aria-label={label}
+      placeholder={placeholder}
+      options={options}
+      value={value}
+      onValueChange={onChange}
+    />
+  ) : (
+    <Select
+      id={id}
+      aria-label={label}
+      placeholder={placeholder}
+      options={options}
+      value={value}
+      onValueChange={onChange}
+    />
+  );
 
 const UNIT_SUFFIX: Record<string, string> = {
   percent: "%",
@@ -281,26 +312,26 @@ const SeriesCard: FC<{
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}>
           {series.label}
           {series.caveat && (
-            <Tooltip label={series.caveat} align="top">
-              <span className="inline-flex">
-                <DsButton
-                  variant="ghost"
-                  size="xs"
-                  iconOnly
-                  aria-label={`How ${series.label} is measured`}
-                  icon={<TooltipIcon />}
-                />
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={series.caveat}>
+                <span className="inline-flex">
+                  <DsButton
+                    variant="ghost"
+                    size="xs"
+                    iconOnly
+                    aria-label={`How ${series.label} is measured`}
+                    icon={<TooltipIcon />}
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           )}
         </span>
       }
       caption={caption}
       takeaway={
         <span style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-          <Tag type={tag.type} size="sm">
-            {tag.label}
-          </Tag>
+          <Tag tone={tag.tone}>{tag.label}</Tag>
           <strong>{series.state === "none" ? "—" : formatValue(series.latest, series.unit)}</strong>
           {headlineIsAccruing && (
             <span style={{ opacity: 0.75 }}>this {BUCKET_NOUN[bucket].singular} so far</span>
@@ -390,9 +421,7 @@ const GroupSection: FC<{
         }}
       >
         <h3 style={{ margin: 0 }}>{group.label}</h3>
-        <Tag type={tag.type} size="sm">
-          {tag.label}
-        </Tag>
+        <Tag tone={tag.tone}>{tag.label}</Tag>
       </div>
       <p style={{ margin: "0 0 1rem", opacity: 0.75 }}>{group.description}</p>
       <div
@@ -493,17 +522,19 @@ const TurnConditionsSection: FC<{ data: WeakMetricTurnConditions }> = ({ data })
                 <Card>
                   <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
                     <strong>{factor.label}</strong>
-                    <Tooltip label={factor.description} align="top">
-                      <span className="inline-flex">
-                        <DsButton
-                          variant="ghost"
-                          size="xs"
-                          iconOnly
-                          aria-label={`About ${factor.label}`}
-                          icon={<TooltipIcon />}
-                        />
-                      </span>
-                    </Tooltip>
+                    <TooltipProvider>
+                      <Tooltip label={factor.description}>
+                        <span className="inline-flex">
+                          <DsButton
+                            variant="ghost"
+                            size="xs"
+                            iconOnly
+                            aria-label={`About ${factor.label}`}
+                            icon={<TooltipIcon />}
+                          />
+                        </span>
+                      </Tooltip>
+                    </TooltipProvider>
                   </div>
                   <p style={{ margin: "0.125rem 0 0.75rem", fontSize: "0.875rem", opacity: 0.75 }}>
                     {spreadLabel(factor)}
@@ -701,33 +732,23 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
           month" rather than "Month". */}
       <TabControls>
         <div className="w-full sm:w-40">
-          <Dropdown
+          <Pick
             id="weak-metrics-model"
-            size="md"
-            titleText="Model"
-            hideLabel
-            label="All models"
-            items={modelItems}
-            selectedItem={llmModel}
-            itemToString={(i: string) => i || "All models"}
-            onChange={({ selectedItem }: { selectedItem: string }) =>
-              setLlmModel(selectedItem ?? "")
-            }
+            label="Model"
+            placeholder="All models"
+            options={modelItems.map(i => ({ value: i, label: i || "All models" }))}
+            value={llmModel}
+            onChange={setLlmModel}
           />
         </div>
         <div className="w-full sm:w-56">
-          <Dropdown
+          <Pick
             id="weak-metrics-scenario"
-            size="md"
-            titleText="Scenario"
-            hideLabel
-            label="All scenarios"
-            items={scenarioItems}
-            selectedItem={scenarioId === undefined ? "" : String(scenarioId)}
-            itemToString={(i: string) => scenarioLabels.get(i) ?? i}
-            onChange={({ selectedItem }: { selectedItem: string }) =>
-              setScenarioId(selectedItem ? Number(selectedItem) : undefined)
-            }
+            label="Scenario"
+            placeholder="All scenarios"
+            options={scenarioItems.map(i => ({ value: i, label: scenarioLabels.get(i) ?? i }))}
+            value={scenarioId === undefined ? "" : String(scenarioId)}
+            onChange={v => setScenarioId(v ? Number(v) : undefined)}
           />
         </div>
         {/* The hypothesis slice: comparing two prompt versions over the SAME
@@ -736,35 +757,29 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
             behind it would empty the tab and read as "this prompt fixed
             everything". */}
         <div className="w-full sm:w-40">
-          <Dropdown
+          <Pick
             id="weak-metrics-prompt-version"
-            size="md"
-            titleText="Prompt version"
-            hideLabel
-            label="All prompt versions"
-            items={promptVersionItems}
-            selectedItem={promptVersion}
-            itemToString={(i: string) => (i ? `Prompt v${i}` : "All prompt versions")}
-            onChange={({ selectedItem }: { selectedItem: string }) =>
-              setPromptVersion(selectedItem ?? "")
-            }
+            label="Prompt version"
+            placeholder="All prompt versions"
+            options={promptVersionItems.map(i => ({
+              value: i,
+              label: i ? `Prompt v${i}` : "All prompt versions",
+            }))}
+            value={promptVersion}
+            onChange={setPromptVersion}
           />
         </div>
         <div className="w-full sm:w-36">
-          <Dropdown
+          <Pick
             id="weak-metrics-bucket"
-            size="md"
-            titleText="Granularity"
-            hideLabel
-            label="By month"
-            items={bucketItems}
-            selectedItem={bucket}
-            itemToString={(i: string) =>
-              `By ${BUCKET_NOUN[i as WeakMetricBucket]?.singular ?? "month"}`
-            }
-            onChange={({ selectedItem }: { selectedItem: WeakMetricBucket }) =>
-              setBucketPreference(selectedItem ?? null)
-            }
+            label="Granularity"
+            placeholder="By month"
+            options={bucketItems.map(i => ({
+              value: i,
+              label: `By ${BUCKET_NOUN[i]?.singular ?? "month"}`,
+            }))}
+            value={bucket}
+            onChange={v => setBucketPreference(v as WeakMetricBucket)}
           />
         </div>
       </TabControls>
@@ -889,17 +904,19 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
         }}
       >
         Parameters {data?.metricsVersion ?? "—"}
-        <Tooltip label={provenance} align="top">
-          <span className="inline-flex">
-            <DsButton
-              variant="ghost"
-              size="xs"
-              iconOnly
-              aria-label="Data provenance"
-              icon={<TooltipIcon />}
-            />
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={provenance}>
+            <span className="inline-flex">
+              <DsButton
+                variant="ghost"
+                size="xs"
+                iconOnly
+                aria-label="Data provenance"
+                icon={<TooltipIcon />}
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </p>
     </div>
   );

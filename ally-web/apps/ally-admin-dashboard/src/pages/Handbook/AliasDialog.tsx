@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, Dialog } from "@ally-ui-mono/design-system";
+import { Button, Dialog, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 /** The server's own limit (ally-be `HANDBOOK_ALIAS_MAX_LENGTH`). */
@@ -69,26 +68,30 @@ export const AliasDialog: React.FC<AliasDialogProps> = ({
         <div className="flex flex-col gap-1">
           <span className="flex items-center gap-1 text-xs text-typography-600">
             {copy.field}
-            <Tooltip label={en.handbook.actions.aliasTip} align="top">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label={en.handbook.actions.aliasTip}
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={en.handbook.actions.aliasTip}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label={en.handbook.actions.aliasTip}
+                />
+              </Tooltip>
+            </TooltipProvider>
           </span>
-          <TextInput
+          <Input
             id="handbook-alias-input"
-            labelText={copy.field}
-            hideLabel
+            aria-label={copy.field}
+            aria-describedby="handbook-alias-hint"
             value={value}
             maxLength={ALIAS_MAX_LENGTH}
-            helperText={copy.hint}
             autoComplete="off"
             onChange={event => setValue(event.target.value)}
           />
+          <span id="handbook-alias-hint" className="text-xs text-typography-600">
+            {copy.hint}
+          </span>
         </div>
         {failed && (
           <p role="alert" className="text-sm text-typography-900">

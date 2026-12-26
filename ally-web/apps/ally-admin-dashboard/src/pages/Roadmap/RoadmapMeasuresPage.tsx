@@ -2,9 +2,8 @@ import React, { useMemo } from "react";
 
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetRoadmapMetricsQuery } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import type { RoadmapMetrics } from "@types";
 
@@ -351,10 +350,14 @@ export const TargetsTable: React.FC = () => {
 
 const MeasuresSkeleton: React.FC = () => (
   <div className="flex flex-col gap-6" aria-busy="true">
-    <SkeletonText heading width="30%" />
-    <SkeletonText paragraph lineCount={5} />
-    <SkeletonText heading width="30%" />
-    <SkeletonText paragraph lineCount={4} />
+    <div className="w-1/3">
+      <Skeleton />
+    </div>
+    <Skeleton lines={5} />
+    <div className="w-1/3">
+      <Skeleton />
+    </div>
+    <Skeleton lines={4} />
   </div>
 );
 

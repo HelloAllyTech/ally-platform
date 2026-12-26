@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, InlineMessage } from "@ally-ui-mono/design-system";
 import {
   PublicRoadmapCategory,
   PublicRoadmapItem,
@@ -14,7 +14,6 @@ import {
 } from "@api";
 import { Add, ArrowDown, ArrowUp, Edit, Launch, Trash } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { buildPublicLink } from "@components/organization-access-details/text-helpline/helpers";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
@@ -191,7 +190,7 @@ export const RoadmapTab: React.FC = () => {
       {isLoading ? (
         <p className="text-sm text-typography-600">{en.common.loading}</p>
       ) : isError ? (
-        <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
+        <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>
       ) : (
         ROADMAP_CATEGORIES.map(category => (
           <div key={category} className="flex flex-col gap-4">

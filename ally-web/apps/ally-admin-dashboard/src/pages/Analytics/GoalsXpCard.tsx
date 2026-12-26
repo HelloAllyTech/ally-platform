@@ -142,7 +142,7 @@ export const GoalsXpCard = () => {
         wide
         title={TITLE}
         titleHelp={
-          <Tooltip label={help} align="bottom">
+          <Tooltip label={help}>
             <span className="inline-flex">
               <DsButton
                 variant="ghost"

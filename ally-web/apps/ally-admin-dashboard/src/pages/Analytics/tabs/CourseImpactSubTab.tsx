@@ -1,8 +1,7 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Combobox, Select } from "@ally-ui-mono/design-system";
 import { useGetCourseImpactQuery, useGetTenantsQuery } from "@api";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOfStamp } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";
@@ -81,21 +80,17 @@ const InlinePicker = <T extends { id: string; label: string }>({
   items: T[];
   selected: T["id"] | undefined;
   onChange: (id: T["id"]) => void;
-}) => (
-  <Dropdown
-    id={id}
-    size="sm"
-    type="inline"
-    label={label}
-    // Visually hidden, but it names the control for a screen reader.
-    titleText={label}
-    hideLabel
-    items={items}
-    itemToString={(i: T) => i?.label ?? ""}
-    selectedItem={items.find(i => i.id === selected) ?? null}
-    onChange={({ selectedItem }: { selectedItem: T }) => selectedItem && onChange(selectedItem.id)}
-  />
-);
+}) => {
+  const options = items.map(i => ({ value: i.id, label: i.label }));
+  const value = items.find(i => i.id === selected)?.id;
+  const pick = (v: string) => onChange(v as T["id"]);
+  // The label is not drawn, but it names the control for a screen reader.
+  return options.length >= 8 ? (
+    <Combobox id={id} aria-label={label} options={options} value={value} onValueChange={pick} />
+  ) : (
+    <Select id={id} aria-label={label} options={options} value={value} onValueChange={pick} />
+  );
+};
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 

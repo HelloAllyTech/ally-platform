@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetRoleplayCostQuery } from "@api";
 import { LineChart, StackedBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { PLATFORM_WIDE_NOTE, windowLabel } from "../analyticsFilters";
 import {
@@ -162,18 +162,12 @@ export const UnitEconomicsSubTab = () => {
 
   const splitPicker = (
     <div className="w-32 shrink-0">
-      <Dropdown
+      <Select
         id="cost-split"
-        size="sm"
-        titleText="Split"
-        hideLabel
-        label="Split"
-        items={COST_SPLITS.map(s => ({ id: s.key, label: s.label }))}
-        selectedItem={{ id: splitMeta.key, label: splitMeta.label }}
-        itemToString={item => item?.label ?? ""}
-        onChange={({ selectedItem }) => {
-          if (selectedItem) setSplit(selectedItem.id as CostSplit);
-        }}
+        aria-label="Split"
+        options={COST_SPLITS.map(s => ({ value: s.key, label: s.label }))}
+        value={splitMeta.key}
+        onValueChange={value => setSplit(value as CostSplit)}
       />
     </div>
   );

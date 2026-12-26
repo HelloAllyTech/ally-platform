@@ -3,9 +3,8 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 
 import { useGetRoadmapDraftSimilarQuery } from "../../../api/roadmapV2Flow";
@@ -56,15 +55,17 @@ export const SimilarIdeas: React.FC<SimilarIdeasProps> = ({
         <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-typography-secondary">
           {copy.draft.similarTitle}
         </h3>
-        <Tooltip label={copy.draft.addMyPointHelp} align="right">
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon={<TooltipIcon />}
-            aria-label={copy.draft.addMyPointHelp}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={copy.draft.addMyPointHelp}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label={copy.draft.addMyPointHelp}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         <AnimatePresence initial={false}>

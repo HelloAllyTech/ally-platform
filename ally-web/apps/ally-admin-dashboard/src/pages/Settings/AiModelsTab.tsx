@@ -2,15 +2,20 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Field, Select } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Field,
+  Select,
+  InlineMessage,
+  Skeleton,
+  Switch,
+} from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSettingsQuery,
   useGetValidatedAgentTurnsQuery,
   useUpdateBuilderSettingsMutation,
   useUpdateValidatedAgentTurnsMutation,
 } from "@api";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { ValidatedAgentTurnsSettings } from "@types";
 
@@ -107,17 +112,12 @@ const BuilderModelSection: React.FC = () => {
     <section className="mt-4 rounded-md border border-border-light p-4">
       <h3 className="text-base font-secondary text-typography-900">{strings.builderHeading}</h3>
 
-      {isError && (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title={strings.builderLoadFailed}
-        />
-      )}
+      {isError && <InlineMessage tone="danger">{strings.builderLoadFailed}</InlineMessage>}
 
       {isLoading || !draft ? (
-        <SkeletonText paragraph lineCount={4} className="mt-3" />
+        <div className="mt-3">
+          <Skeleton lines={4} />
+        </div>
       ) : (
         <>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -212,29 +212,22 @@ const ValidatedTurnsSection: React.FC = () => {
       </h3>
       <p className="pt-1 text-xs text-typography-500">{strings.validatedTurnsHelp}</p>
 
-      {isError && (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title={strings.validatedTurnsLoadFailed}
-        />
-      )}
+      {isError && <InlineMessage tone="danger">{strings.validatedTurnsLoadFailed}</InlineMessage>}
 
       {isLoading ? (
-        <SkeletonText paragraph lineCount={2} className="mt-3" />
+        <div className="mt-3">
+          <Skeleton lines={2} />
+        </div>
       ) : (
         data && (
           <div className="relative mt-3 flex flex-col gap-3">
             {agents.map(agent => (
-              <CarbonToggle
+              <Switch
                 key={agent.key}
-                id={agent.id}
-                labelText={agent.label}
-                size="sm"
-                toggled={data[agent.key]}
+                label={agent.label}
+                checked={data[agent.key]}
                 disabled={isSaving}
-                onToggle={(checked: boolean) => void handleToggle(agent.key, agent.label, checked)}
+                onCheckedChange={checked => void handleToggle(agent.key, agent.label, checked)}
               />
             ))}
           </div>

@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Field, Tag, Textarea, type TagTone } from "@ally-ui-mono/design-system";
 import { useCommentStrategySectionMutation, useEditStrategySectionMutation } from "@api";
-import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyChangeNote, StrategyElement, StrategySection } from "@types";
 import { getErrorMessage } from "@utils";
 
@@ -16,10 +15,10 @@ import { EvidenceChip } from "./EvidenceChip";
 
 const d = copy.document;
 
-const STATUS_TAG: Record<StrategyElement["status"], "green" | "purple" | "gray"> = {
-  decided: "green",
-  hypothesis: "purple",
-  unknown: "gray",
+const STATUS_TAG: Record<StrategyElement["status"], TagTone> = {
+  decided: "success",
+  hypothesis: "accent",
+  unknown: "neutral",
 };
 
 type Composer =
@@ -58,17 +57,15 @@ const ComposerForm: React.FC<{
       onSubmit();
     }}
   >
-    <TextArea
-      id={id}
-      labelText={label}
-      rows={3}
-      value={text}
-      disabled={busy}
-      invalid={Boolean(error)}
-      invalidText={error ?? ""}
-      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
-      autoFocus
-    />
+    <Field id={id} label={label} error={error || undefined}>
+      <Textarea
+        rows={3}
+        value={text}
+        disabled={busy}
+        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
+        autoFocus
+      />
+    </Field>
     <div className="flex gap-2">
       <Button type="submit" size="sm" disabled={busy}>
         {submitText}
@@ -167,11 +164,7 @@ export const SectionBlock: React.FC<{
           <h3 id={headingId} className="m-0 text-base font-semibold text-typography-900">
             {section.title}
           </h3>
-          {changed && (
-            <Tag type="blue" size="sm">
-              {d.changedTag}
-            </Tag>
-          )}
+          {changed && <Tag tone="accent">{d.changedTag}</Tag>}
         </div>
         {section.purpose && <p className="m-0 text-sm text-typography-600">{section.purpose}</p>}
         {changed && (
@@ -203,7 +196,7 @@ export const SectionBlock: React.FC<{
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-2 text-xs text-typography-700">
-                  <Tag type={STATUS_TAG[element.status] ?? "gray"} size="sm">
+                  <Tag tone={STATUS_TAG[element.status] ?? "neutral"}>
                     {d.status[element.status] ?? element.status}
                   </Tag>
                   {element.status !== "unknown" && (

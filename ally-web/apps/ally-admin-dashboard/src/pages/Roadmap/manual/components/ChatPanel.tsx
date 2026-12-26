@@ -4,7 +4,7 @@ import { Add, Close, Send, StopFilledAlt, TrashCan } from "@carbon/icons-react";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, Menu, RowButton, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dialog, Menu, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import {
   useDeleteManualConversationMutation,
   useGetManualConversationsQuery,
@@ -12,7 +12,6 @@ import {
   useLazyGetManualConversationQuery,
   useRevertManualPageMutation,
 } from "@api";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ManualChatMessageView } from "./ChatMessage";
@@ -280,19 +279,26 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         )}
       </form>
 
-      <Modal
+      <Dialog
         open={confirmDelete}
-        danger
-        size="xs"
-        modalHeading={copy.deleteTitle}
-        primaryButtonText={copy.deleteConfirm}
-        secondaryButtonText={copy.cancel}
-        primaryButtonDisabled={deleting}
-        onRequestClose={() => setConfirmDelete(false)}
-        onRequestSubmit={onDelete}
+        size="sm"
+        title={copy.deleteTitle}
+        onOpenChange={o => {
+          if (!o) setConfirmDelete(false);
+        }}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+              {copy.cancel}
+            </Button>
+            <Button variant="danger" disabled={deleting} onClick={onDelete}>
+              {copy.deleteConfirm}
+            </Button>
+          </>
+        }
       >
         <p className="text-sm text-typography-800">{copy.deleteBody}</p>
-      </Modal>
+      </Dialog>
     </section>
   );
 };

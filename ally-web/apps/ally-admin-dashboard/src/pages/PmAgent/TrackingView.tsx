@@ -2,14 +2,13 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useDismissPmAgentCardMutation,
   useFileAnywayPmAgentCardMutation,
   useGetPmAgentTrackingQuery,
   useRetryPmAgentCardMutation,
 } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { PmCard, PmImpactCheck, PmImpactSummary } from "@types";
 
 import { usePmAgentAccess } from "./access";
@@ -286,7 +285,7 @@ export const TrackingView: React.FC = () => {
     }
   };
 
-  if (isLoading) return <SkeletonText paragraph lineCount={4} />;
+  if (isLoading) return <Skeleton lines={4} />;
   if (isError && !data) {
     return (
       <div className="flex items-center gap-3" role="alert">

@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from "react";
 
-import { Combobox, Field, Select, Button } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Combobox,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import { useGetStrategyTargetsQuery } from "@api";
-import { Checkbox, Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { StrategyTargetOrg, StrategyTargetsQuery } from "@types";
 
 import { InfoTip } from "../../../../../components/ally-guide/InfoTip";
@@ -80,9 +87,7 @@ const Row: React.FC<{ org: StrategyTargetOrg; showContacts: boolean; columns: nu
             )}
             {org.inFocus && (
               <span>
-                <Tag type="blue" size="sm">
-                  {t.inFocusTag}
-                </Tag>
+                <Tag tone="accent">{t.inFocusTag}</Tag>
               </span>
             )}
           </div>
@@ -202,12 +207,12 @@ export const TargetsTable: React.FC<{ showContacts: boolean; hasFocus: boolean }
         {t.table}
       </h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <TextInput
-          id="strategy-targets-search"
-          labelText={t.search}
-          value={search}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
-        />
+        <Field id="strategy-targets-search" label={t.search}>
+          <Input
+            value={search}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
+          />
+        </Field>
         <FilterSelect
           label={t.typeLabel}
           value={filters.orgType ?? ""}
@@ -248,17 +253,14 @@ export const TargetsTable: React.FC<{ showContacts: boolean; hasFocus: boolean }
       </div>
       {hasFocus && (
         <Checkbox
-          id="strategy-targets-in-focus"
-          labelText={t.inFocusOnly}
+          label={t.inFocusOnly}
           checked={Boolean(filters.inFocus)}
-          onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-            setFilter("inFocus", checked || "")
-          }
+          onCheckedChange={checked => setFilter("inFocus", checked || "")}
         />
       )}
 
       {isLoading ? (
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       ) : isError || !data ? (
         <div className="flex items-center gap-3" role="alert">
           <p className="m-0 text-sm text-typography-900">{t.listFailed}</p>

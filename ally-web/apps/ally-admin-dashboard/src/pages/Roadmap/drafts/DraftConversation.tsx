@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import {
@@ -87,10 +86,9 @@ export const DraftAnswerBox: React.FC<{
   };
   return (
     <div className="flex flex-col gap-2">
-      <TextArea
+      <Textarea
+        aria-label={copy.answerLabel}
         id={`roadmap-draft-answer-${code ?? "new"}`}
-        labelText={copy.answerLabel}
-        hideLabel
         value={answer}
         rows={2}
         placeholder={copy.answerPlaceholder}

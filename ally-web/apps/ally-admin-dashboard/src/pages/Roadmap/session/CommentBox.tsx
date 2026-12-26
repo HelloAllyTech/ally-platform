@@ -3,9 +3,8 @@ import React, { useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapPersonRef } from "@types";
 
@@ -41,15 +40,17 @@ export const OpenConversationButton: React.FC<{ code: string }> = ({ code }) => 
       >
         {copy.openConversation}
       </Button>
-      <Tooltip label={copy.openConversationHelp} align="top">
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon={<TooltipIcon />}
-          aria-label={copy.openConversationHelp}
-        />
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={copy.openConversationHelp}>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
+            aria-label={copy.openConversationHelp}
+          />
+        </Tooltip>
+      </TooltipProvider>
     </span>
   );
 };
@@ -159,12 +160,12 @@ export const CommentBox: React.FC<CommentBoxProps> = ({
     <div className="flex flex-col gap-1">
       <PendingAnswers pending={pending} onRetry={session.retry} />
       <div className="relative flex flex-col gap-2">
-        <TextArea
+        <Textarea
           id={`roadmap-comment-${item.code}`}
-          labelText={copy.commentLabel}
-          hideLabel
+          aria-label={copy.commentLabel}
           ref={ref}
           rows={large ? 4 : 1}
+          autoGrow={!large}
           value={text}
           autoFocus={autoFocus}
           placeholder={copy.commentPlaceholder}
@@ -248,15 +249,17 @@ export const CommentBox: React.FC<CommentBoxProps> = ({
         ) : (
           <span className="text-xs text-typography-secondary">{copy.commentLabel}</span>
         )}
-        <Tooltip label={copy.commentHelp} align="top">
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon={<TooltipIcon />}
-            aria-label={copy.commentHelp}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={copy.commentHelp}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label={copy.commentHelp}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </div>
     </div>
   );

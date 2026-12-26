@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useDeleteCoverImageMutation,
   useLazyGetScenarioCaseByIdQuery,
@@ -22,7 +23,6 @@ import {
   PublishBlockers,
   AutosaveIndicator,
 } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import {
   en,
@@ -286,12 +286,16 @@ export const CreateCase: FC = () => {
                 {en.simulation.addSimulation}
               </Button>
             ) : (
-              <Tooltip label={en.simulation.viewOnlyTooltipCase} align="left">
-                <Button variant={ButtonVariant.SECONDARY}>
-                  <Eye />
-                  {en.simulation.viewOnly}
-                </Button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={en.simulation.viewOnlyTooltipCase}>
+                  <span className="inline-flex">
+                    <Button variant={ButtonVariant.SECONDARY}>
+                      <Eye />
+                      {en.simulation.viewOnly}
+                    </Button>
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
             ))}
         </div>
         <div

@@ -1,8 +1,7 @@
 import React, { useMemo } from "react";
 
-import { RowButton } from "@ally-ui-mono/design-system";
+import { RowButton, Tag } from "@ally-ui-mono/design-system";
 import type { HandbookNode } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { shortDate } from "../handbookRun";
@@ -48,11 +47,7 @@ export const OutlineTree: React.FC<{ nodes: HandbookNode[]; onOpen: (id: string)
                 }`}
               >
                 {node.title}
-                {node.hidden && (
-                  <Tag type="gray" size="sm">
-                    {en.handbook.outline.hiddenWithin}
-                  </Tag>
-                )}
+                {node.hidden && <Tag tone="neutral">{en.handbook.outline.hiddenWithin}</Tag>}
               </span>
               {render(node.id, depth + 1, hiddenAbove || node.hidden)}
             </li>
@@ -85,11 +80,7 @@ const ChapterRow: React.FC<{ node: HandbookNode; hiddenAbove: boolean; onOpen: (
       <span className="flex w-full flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
           {node.title}
-          {(node.hidden || hiddenAbove) && (
-            <Tag type="gray" size="sm">
-              {copy.hidden}
-            </Tag>
-          )}
+          {(node.hidden || hiddenAbove) && <Tag tone="neutral">{copy.hidden}</Tag>}
         </span>
         <span className="flex flex-wrap gap-x-3 text-xs text-typography-600">
           {level && <span>{level}</span>}

@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 
-import { Button as DsButton, Field, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Field, Select, Checkbox } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunQuery,
   useGetRoleplayLabRunsQuery,
   type RoleplayLabRunSummary,
 } from "@api";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -76,12 +75,9 @@ export const RunsList: React.FC<RunsListProps> = ({ code, mine, onFilter, onOpen
           </Field>
         </div>
         <Checkbox
-          id="roleplay-lab-runs-mine"
-          labelText={t.onlyMine}
+          label={t.onlyMine}
           checked={mine}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-            onFilter({ code, mine: checked })
-          }
+          onCheckedChange={(checked: boolean) => onFilter({ code, mine: checked })}
         />
       </div>
       <div className="overflow-x-auto rounded-lg border border-border-light">

@@ -1,8 +1,13 @@
 import React from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Tag,
+  Tooltip,
+  TooltipProvider,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderPrdCoverageItem, BuilderPrdCoverageKey, BuilderPrdDocument } from "@types";
 import { asAgentText } from "@utils";
@@ -21,11 +26,11 @@ export const PRD_COVERAGE_KEYS: BuilderPrdCoverageKey[] = [
   "other_readers",
 ];
 
-const STATUS_TAG: Record<string, "green" | "cool-gray" | "blue" | "warm-gray"> = {
-  answered: "green",
-  not_applicable: "cool-gray",
-  asked: "blue",
-  open: "warm-gray",
+const STATUS_TAG: Record<string, TagTone> = {
+  answered: "success",
+  not_applicable: "neutral",
+  asked: "accent",
+  open: "warning",
 };
 
 /** The stored list, read defensively: the agent writes it. */
@@ -61,15 +66,17 @@ export const PrdCoverageList: React.FC<{
     <section className="mb-4 rounded p-1" data-testid="prd-coverage">
       <div className="flex items-center gap-1.5">
         <h3 className="text-sm font-semibold text-typography-900">{strings.heading}</h3>
-        <Tooltip label={strings.tooltip} align="bottom">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={strings.tooltip}
-            icon={<TooltipIcon />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={strings.tooltip}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={strings.tooltip}
+              icon={<TooltipIcon />}
+            />
+          </Tooltip>
+        </TooltipProvider>
         <span className="text-xs text-typography-500">
           {strings.count(covered, PRD_COVERAGE_KEYS.length)}
         </span>
@@ -82,7 +89,7 @@ export const PrdCoverageList: React.FC<{
           return (
             <li key={key} className="flex items-start gap-2" data-testid={`coverage-${key}`}>
               <span className="shrink-0">
-                <Tag type={STATUS_TAG[status] ?? "warm-gray"} size="sm">
+                <Tag tone={STATUS_TAG[status] ?? "warning"}>
                   {strings.status[status as keyof typeof strings.status] ?? strings.status.open}
                 </Tag>
               </span>

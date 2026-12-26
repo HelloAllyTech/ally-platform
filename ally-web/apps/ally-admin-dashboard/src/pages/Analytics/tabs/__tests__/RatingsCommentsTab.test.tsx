@@ -215,9 +215,9 @@ describe("RatingsCommentsTab", () => {
 
   it("offers only real organisations in the picker", async () => {
     renderTab();
-    // The design-system select: a combobox that lists its options once opened.
+    // The design-system combobox: an input that lists its options once focused.
     const picker = screen.getByRole("combobox", { name: "Organisation" });
-    expect(picker).toHaveTextContent("All organisations");
+    expect(picker).toHaveValue("All organisations");
     await userEvent.click(picker);
     const options = (await screen.findAllByRole("option")).map(o => o.textContent);
     expect(options).toContain("Riverside Clinic");
@@ -254,7 +254,7 @@ describe("RatingsCommentsTab", () => {
 
   it("lists every rating when 'Only with a comment' is turned off", () => {
     renderTab();
-    fireEvent.click(screen.getByTestId("ratings-comments-only"));
+    fireEvent.click(screen.getByRole("switch", { name: "Only with a comment" }));
     expect(lastArgs()).toMatchObject({ commentsOnly: false, offset: 0 });
   });
 

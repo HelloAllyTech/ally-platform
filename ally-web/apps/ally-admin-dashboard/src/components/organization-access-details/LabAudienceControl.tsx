@@ -5,6 +5,7 @@ import {
   RadioGroup,
   Tooltip,
   TooltipProvider,
+  Checkbox,
 } from "@ally-ui-mono/design-system";
 import {
   useGetCohortsQuery,
@@ -12,7 +13,6 @@ import {
   type RoleplayLabAudience,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import {
@@ -121,10 +121,9 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
               return (
                 <Checkbox
                   key={id}
-                  id={`lab-audience-${scenarioId}-${tenantId}-${id}`}
-                  labelText={cohort.name}
+                  label={cohort.name}
                   checked={groupIds.includes(id)}
-                  onChange={(_event: unknown, { checked }: { checked: boolean }) =>
+                  onCheckedChange={checked =>
                     setGroupIds(prev =>
                       checked ? [...prev, id] : prev.filter(existing => existing !== id),
                     )

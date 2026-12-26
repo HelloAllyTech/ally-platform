@@ -2,11 +2,10 @@ import React, { useMemo, useState } from "react";
 
 import { useParams, useSearchParams } from "react-router-dom";
 
-import { Button as DsButton, Combobox, Field, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox, Combobox, Field, Select } from "@ally-ui-mono/design-system";
 import { useGetDebriefModelsQuery, useGetDebriefRunLogsQuery } from "@api";
 import { formatMs, formatUsd, releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { AgentLogEntry, AgentLogsView } from "@types";
 
@@ -502,12 +501,9 @@ const FilterRow: React.FC<{
       </div>
       <div className="shrink-0 whitespace-nowrap pb-1">
         <Checkbox
-          id="agent-logs-problems"
-          labelText="Only problems"
+          label="Only problems"
           checked={filters.onlyProblems}
-          onChange={(_: unknown, { checked }: { checked: boolean }) =>
-            onChange({ ...filters, onlyProblems: checked })
-          }
+          onCheckedChange={checked => onChange({ ...filters, onlyProblems: checked })}
         />
       </div>
       <div className="ml-auto shrink-0">

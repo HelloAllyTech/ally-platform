@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 
+import { Select } from "@ally-ui-mono/design-system";
 import {
   useGetOrgEngagementQuery,
   useGetOrgHealthQuery,
   useGetOrgSessionDistributionQuery,
 } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOfStamp, PLATFORM_WIDE_NOTE } from "../analyticsFilters";
 import { ChartDetailModal } from "../ChartDetailModal";
@@ -98,17 +98,14 @@ export const OrgEngagementSubTab = () => {
 
   const windowPicker = (
     <div className="w-36 shrink-0">
-      <Dropdown
+      <Select
         id="org-activity-window"
-        size="sm"
-        titleText="Window"
-        hideLabel
-        label="Window"
-        items={WINDOW_ITEMS}
-        selectedItem={WINDOW_ITEMS.find(i => i.id === activityDays) ?? WINDOW_ITEMS[1]}
-        itemToString={item => item?.label ?? ""}
-        onChange={({ selectedItem }) => {
-          if (selectedItem) setActivityDays(selectedItem.id);
+        aria-label="Window"
+        options={WINDOW_ITEMS.map(i => ({ value: String(i.id), label: i.label }))}
+        value={String((WINDOW_ITEMS.find(i => i.id === activityDays) ?? WINDOW_ITEMS[1]).id)}
+        onValueChange={v => {
+          const picked = WINDOW_ITEMS.find(i => String(i.id) === v);
+          if (picked) setActivityDays(picked.id);
         }}
       />
     </div>

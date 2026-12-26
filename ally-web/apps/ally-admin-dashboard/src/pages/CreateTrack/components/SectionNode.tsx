@@ -4,9 +4,8 @@ import { useDndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ArrowDown, DragIndicator, Plus, Trash, WarningAlt } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { CompletionCriteria, TrackItemContent, TrackItemType, TrackSectionFormValue } from "@types";
 
 import { ComponentTypePicker } from "./ComponentTypePicker";
@@ -84,19 +83,21 @@ export const SectionNode: FC<SectionNodeProps> = ({
       className={`mb-1 rounded-md ${isDropTarget ? "bg-primary-50 ring-1 ring-primary-300" : ""}`}
     >
       <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-secondary-50 group">
-        <Tooltip label="Drag to reorder this section" align="top">
-          <span className="cursor-grab active:cursor-grabbing opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
-            <Button
-              {...attributes}
-              {...listeners}
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<DragIndicator className="w-3.5 h-3.5" />}
-              aria-label="Reorder section"
-            />
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label="Drag to reorder this section">
+            <span className="cursor-grab active:cursor-grabbing opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+              <Button
+                {...attributes}
+                {...listeners}
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<DragIndicator className="w-3.5 h-3.5" />}
+                aria-label="Reorder section"
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
         <Button
           variant="ghost"
           size="sm"
@@ -109,20 +110,19 @@ export const SectionNode: FC<SectionNodeProps> = ({
           onClick={() => setCollapsed(prev => !prev)}
           aria-label={collapsed ? "Expand section" : "Collapse section"}
         />
-        <Tooltip
-          label="Learners see this name for the section, not a number. It stays with the section when you reorder."
-          align="top"
-        >
-          <div className="min-w-0 flex-1">
-            <Input
-              type="text"
-              value={section.title ?? ""}
-              onChange={event => onRenameSection(sectionIndex, event.target.value)}
-              placeholder={`Section ${sectionIndex + 1}`}
-              aria-label={`Section ${sectionIndex + 1} title`}
-            />
-          </div>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label="Learners see this name for the section, not a number. It stays with the section when you reorder.">
+            <div className="min-w-0 flex-1">
+              <Input
+                type="text"
+                value={section.title ?? ""}
+                onChange={event => onRenameSection(sectionIndex, event.target.value)}
+                placeholder={`Section ${sectionIndex + 1}`}
+                aria-label={`Section ${sectionIndex + 1} title`}
+              />
+            </div>
+          </Tooltip>
+        </TooltipProvider>
         {sectionHasError && <WarningAlt className="w-3.5 h-3.5 text-destructive-500" />}
         <span className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
           <Button

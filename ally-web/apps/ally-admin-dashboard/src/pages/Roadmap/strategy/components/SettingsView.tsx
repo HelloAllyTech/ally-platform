@@ -9,6 +9,9 @@ import {
   NumberField,
   Select,
   type SelectOption,
+  Skeleton,
+  Switch,
+  Tag,
 } from "@ally-ui-mono/design-system";
 import {
   useGetLlmModelsQuery,
@@ -17,9 +20,6 @@ import {
   useGetStrategyAgentSettingsQuery,
   useUpdateStrategyAgentSettingsMutation,
 } from "@api";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type {
   StrategyAgentState,
   StrategyBudgetView,
@@ -177,10 +177,7 @@ const SpendMeter: React.FC<{ budget: StrategyBudgetView }> = ({ budget }) => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Tag
-          type={level === "exhausted" ? "red" : level === "degraded" ? "warm-gray" : "green"}
-          size="sm"
-        >
+        <Tag tone={level === "exhausted" ? "danger" : level === "degraded" ? "warning" : "success"}>
           {copy.status.budgetTag[level] ?? level}
         </Tag>
         <span className="text-sm text-typography-800">{label}</span>
@@ -231,7 +228,7 @@ const RecentRuns: React.FC = () => {
         {t.runs}
       </h3>
       {isLoading ? (
-        <SkeletonText paragraph lineCount={3} />
+        <Skeleton lines={3} />
       ) : isError || !runs ? (
         <p className="m-0 text-sm text-typography-700">{t.runsFailed}</p>
       ) : runs.length === 0 ? (
@@ -258,7 +255,7 @@ const RecentRuns: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-typography-700">
-                  <Tag type={run.status === "failed" ? "red" : "gray"} size="sm">
+                  <Tag tone={run.status === "failed" ? "danger" : "neutral"}>
                     {t.runStatus[run.status] ?? run.status}
                   </Tag>
                   {typeof run.spentUsd === "number" && (
@@ -340,7 +337,7 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
   // Until the form has caught up, the form is the server's values.
   const current = form ?? (settings ? formOf(settings) : null);
 
-  if (isLoading || (!settings && !isError)) return <SkeletonText paragraph lineCount={8} />;
+  if (isLoading || (!settings && !isError)) return <Skeleton lines={8} />;
   if (isError || !settings || !current) {
     return (
       <div className="flex flex-col items-start gap-3" role="alert">
@@ -507,14 +504,11 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
       </div>
 
       <div className="flex items-center gap-2 border-t border-border-light pt-4">
-        <CarbonToggle
-          id="strategy-running"
-          labelText={t.running}
-          labelA={t.off}
-          labelB={t.on}
-          toggled={!settings.paused}
+        <Switch
+          label={`${t.running}: ${settings.paused ? t.off : t.on}`}
+          checked={!settings.paused}
           disabled={saving}
-          onToggle={(on: boolean) => void save({ paused: !on }, on ? t.resumedNow : t.pausedNow)}
+          onCheckedChange={on => void save({ paused: !on }, on ? t.resumedNow : t.pausedNow)}
         />
         <InfoTip label={t.runningTip} ariaLabel="About pausing the agent" />
       </div>

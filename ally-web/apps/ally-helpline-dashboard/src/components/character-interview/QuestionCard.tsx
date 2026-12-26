@@ -1,8 +1,14 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Card, Checkbox, MultiCombobox } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  MultiCombobox,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
-import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
 import {
   CharacterInterviewQuestionEvent,
   CharacterInterviewQuestionOption,
@@ -161,22 +167,22 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const renderCustomEntry = (onAdd: () => void) => (
     <div className="mt-2 flex items-end gap-2">
-      <TextInput
-        id={`interview-custom-${question.id}`}
-        labelText={strings.addCustom}
-        hideLabel
-        size="sm"
-        placeholder={strings.addCustomPlaceholder}
-        value={customDraft}
-        disabled={disabled || answered}
-        onChange={event => setCustomDraft(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            onAdd();
-          }
-        }}
-      />
+      <div className="min-w-0 flex-1">
+        <Input
+          id={`interview-custom-${question.id}`}
+          placeholder={strings.addCustomPlaceholder}
+          value={customDraft}
+          disabled={disabled || answered}
+          onChange={event => setCustomDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onAdd();
+            }
+          }}
+          aria-label={strings.addCustom}
+        />
+      </div>
       <Button
         variant="secondary"
         size="sm"
@@ -197,10 +203,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     if (!isSelect) {
       return (
         <div className="mt-3 flex flex-col gap-2">
-          <TextArea
+          <Textarea
             id={`interview-question-${question.id}`}
-            labelText={strings.freeTextPlaceholder}
-            hideLabel
             value={freeText}
             onChange={event => setFreeText(event.target.value)}
             placeholder={strings.freeTextPlaceholder}
@@ -212,6 +216,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 submitFreeText();
               }
             }}
+            aria-label={strings.freeTextPlaceholder}
           />
           <div className="flex justify-end">
             <Button

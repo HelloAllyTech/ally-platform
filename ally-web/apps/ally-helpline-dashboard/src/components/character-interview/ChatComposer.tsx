@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { Send, StopFilled } from "@carbon/icons-react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
-import { TextArea } from "@src/design-system-v2/adapters/Controls";
 
 interface ChatComposerProps {
   onSend: (message: string) => void;
@@ -32,10 +31,9 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   return (
     <div className="flex items-end gap-2 border-t border-border-light pt-3">
       <div className="flex-1 min-w-0">
-        <TextArea
+        <Textarea
           id="character-interview-composer"
-          labelText={strings.placeholder}
-          hideLabel
+          aria-label={strings.placeholder}
           value={value}
           onChange={event => setValue(event.target.value)}
           placeholder={strings.placeholder}

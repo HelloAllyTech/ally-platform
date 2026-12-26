@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Input, Select } from "@ally-ui-mono/design-system";
+import { Input, Select, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   AddBillingModelInput,
   BillingModel,
@@ -10,7 +10,6 @@ import {
   useGetBillingModelHistoryQuery,
 } from "@api";
 import { Button } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 
 import { BILLING, fill } from "../copy";
@@ -348,11 +347,13 @@ export const ModelDetailPanel: React.FC<
         </Button>
         {used ? (
           // A disabled button fires no hover, so the tooltip sits on a wrapper.
-          <Tooltip label={M.panel.deleteDisabled} align="bottom-right">
-            <span className="inline-flex" tabIndex={0} data-testid="billing-model-delete-wrap">
-              {deleteButton}
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={M.panel.deleteDisabled}>
+              <span className="inline-flex" tabIndex={0} data-testid="billing-model-delete-wrap">
+                {deleteButton}
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         ) : (
           deleteButton
         )}

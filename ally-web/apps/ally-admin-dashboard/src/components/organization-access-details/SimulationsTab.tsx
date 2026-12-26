@@ -1,9 +1,8 @@
 import { useEffect, useState, FC } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { useGetSimulationsQuery, type RoleplayLabOrgReleaseItem } from "@api";
 import { ListToolbar, EmptyState, EntityToggleCard } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, SORT_BY, SORT_ORDER } from "@constants";
 import { AccessFilterValue, Simulation, SimulationStatus } from "@types";
 import { isNonEmptyArray, toAssignmentStatus } from "@utils";
@@ -166,9 +165,7 @@ export const SimulationsTab: FC<SimulationsTabProps> = ({
                       onToggleAccess={() => setLabNotice(simulation.id)}
                       rowAction={
                         <span className="inline-flex flex-wrap items-center gap-2">
-                          <Tag type="purple" size="sm" className="!m-0">
-                            {en.roleplayLabRelease.audience.labBadge}
-                          </Tag>
+                          <Tag tone="accent">{en.roleplayLabRelease.audience.labBadge}</Tag>
                           {lab.offered && lab.status === "released" ? (
                             <LabAudienceControl
                               scenarioId={lab.scenarioId}

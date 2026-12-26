@@ -1,8 +1,7 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { CustomImage, htmlToPlainText } from "@ally-ui-mono/ui-shared";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { Simulation, ScenarioPath } from "@types";
 
 // Generic type for items that can be displayed in the list
@@ -85,20 +84,24 @@ export function DataList<T extends DataListItem>({
             typeof action.tooltip === "function" ? action.tooltip(item) : action.tooltip;
 
           return (
-            <Tooltip key={index} label={tooltipText} align="top">
-              <span
-                className={isDisabled ? "inline-flex cursor-not-allowed opacity-50" : "inline-flex"}
-              >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  aria-label={tooltipText}
-                  onClick={() => !isDisabled && action.onClick(item)}
-                  icon={action.icon}
-                />
-              </span>
-            </Tooltip>
+            <TooltipProvider key={index}>
+              <Tooltip label={tooltipText}>
+                <span
+                  className={
+                    isDisabled ? "inline-flex cursor-not-allowed opacity-50" : "inline-flex"
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label={tooltipText}
+                    onClick={() => !isDisabled && action.onClick(item)}
+                    icon={action.icon}
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           );
         })}
       </div>

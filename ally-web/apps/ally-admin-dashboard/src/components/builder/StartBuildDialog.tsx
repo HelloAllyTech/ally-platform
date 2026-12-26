@@ -2,13 +2,12 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, Dialog } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox, Dialog, InlineMessage } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderRepoCommandsQuery,
   useStartBuilderBuildMutation,
   useUpdateBuilderSessionMutation,
 } from "@api";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { BuilderPrdReadiness } from "@types";
 
@@ -151,13 +150,9 @@ export const StartBuildDialog: React.FC<StartBuildDialogProps> = ({
     >
       <div className="flex flex-col gap-4">
         {isRetry && retryError && (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={strings.retryIntro}
-            subtitle={retryError}
-          />
+          <InlineMessage tone="danger" title={strings.retryIntro}>
+            {retryError}
+          </InlineMessage>
         )}
 
         {/* The action sits under the notification, not inside it: Carbon's InlineNotification
@@ -168,17 +163,14 @@ export const StartBuildDialog: React.FC<StartBuildDialogProps> = ({
               render and traps it there, which inside a form dialog would hold focus hostage. */}
         {designBlock && (
           <div>
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
+            <InlineMessage
+              tone="danger"
               title={
                 designBlock === "stale" ? strings.designStaleTitle : strings.designNotApprovedTitle
               }
-              subtitle={
-                designBlock === "stale" ? strings.designStaleBody : strings.designNotApprovedBody
-              }
-            />
+            >
+              {designBlock === "stale" ? strings.designStaleBody : strings.designNotApprovedBody}
+            </InlineMessage>
             {onReviewDesign && (
               <div className="mt-2">
                 <DsButton variant="secondary" size="sm" onClick={onReviewDesign}>
@@ -190,19 +182,14 @@ export const StartBuildDialog: React.FC<StartBuildDialogProps> = ({
         )}
 
         {!readiness.ready && unreadySections.length > 0 && (
-          <InlineNotification
-            kind="warning"
-            lowContrast
-            hideCloseButton
-            title={en.builder.readiness.startBuildBlockedTitle}
-            subtitle={en.builder.readiness.startBuildBlockedBody}
-          >
+          <InlineMessage tone="warning" title={en.builder.readiness.startBuildBlockedTitle}>
+            {en.builder.readiness.startBuildBlockedBody}
             <ul className="mt-1 list-disc pl-4 text-xs text-typography-700">
               {unreadySections.map(section => (
                 <li key={section.key}>{section.hint}</li>
               ))}
             </ul>
-          </InlineNotification>
+          </InlineMessage>
         )}
 
         <div>

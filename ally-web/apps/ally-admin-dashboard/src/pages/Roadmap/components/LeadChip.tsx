@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
@@ -38,20 +38,17 @@ export const LeadChip: React.FC<{
   if (!leader) return null;
   if (leader.kind === "none") {
     return (
-      <Tag type="outline" size="sm" className="!m-0 shrink-0" title={copy.noneHelp}>
-        {copy.none}
-      </Tag>
+      <span className="shrink-0" title={copy.noneHelp}>
+        <Tag tone="neutral">{copy.none}</Tag>
+      </span>
     );
   }
   const builder = leader.kind === "builder";
   return (
-    <Tag
-      type={builder ? "blue" : "cool-gray"}
-      size="sm"
-      className="!m-0 max-w-[16rem] shrink-0 truncate"
-      title={builder ? copy.builderHelp : copy.planningHelp}
-    >
-      {builder ? copy.builder(leader.name) : copy.planning(leader.name)}
-    </Tag>
+    <span className="max-w-64 shrink-0" title={builder ? copy.builderHelp : copy.planningHelp}>
+      <Tag tone={builder ? "accent" : "neutral"}>
+        {builder ? copy.builder(leader.name) : copy.planning(leader.name)}
+      </Tag>
+    </span>
   );
 };

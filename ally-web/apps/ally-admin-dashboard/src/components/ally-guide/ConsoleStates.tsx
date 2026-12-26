@@ -1,7 +1,6 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
+import { Button, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { isForbiddenError } from "./allyGuideFormat";
@@ -33,25 +32,17 @@ export const ErrorPanel: React.FC<ErrorPanelProps> = ({
   if (isForbiddenError(error)) {
     return (
       <div className="py-6" data-testid="ally-forbidden">
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title={strings.forbiddenTitle}
-          subtitle={forbiddenMessage ?? strings.forbiddenMessage}
-        />
+        <InlineMessage tone="warning" title={strings.forbiddenTitle}>
+          {forbiddenMessage ?? strings.forbiddenMessage}
+        </InlineMessage>
       </div>
     );
   }
   return (
     <div className="flex flex-col items-start gap-3 py-6" data-testid="ally-load-failed">
-      <InlineNotification
-        kind="error"
-        lowContrast
-        hideCloseButton
-        title={strings.failedTitle(what)}
-        subtitle={strings.failedMessage}
-      />
+      <InlineMessage tone="danger" title={strings.failedTitle(what)}>
+        {strings.failedMessage}
+      </InlineMessage>
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
           {strings.retry}
@@ -68,7 +59,7 @@ export const LoadingBlock: React.FC<{ lines?: number; label?: string }> = ({
 }) => (
   <div className="py-4" role="status" aria-live="polite" data-testid="ally-loading">
     <span className="sr-only">{label}</span>
-    <SkeletonText paragraph lineCount={lines} />
+    <Skeleton lines={lines} />
   </div>
 );
 
@@ -87,11 +78,7 @@ export const EmptyPanel: React.FC<EmptyPanelProps> = ({ title, message }) => (
 
 /** The "you can look but not change" note that sits above any editable surface for a read-only admin. */
 export const ViewOnlyNote: React.FC<{ message?: string }> = ({ message }) => (
-  <InlineNotification
-    kind="info"
-    lowContrast
-    hideCloseButton
-    title={message ?? en.allyConsole.viewOnly}
-    className="mb-4"
-  />
+  <div className="mb-4">
+    <InlineMessage tone="info">{message ?? en.allyConsole.viewOnly}</InlineMessage>
+  </div>
 );

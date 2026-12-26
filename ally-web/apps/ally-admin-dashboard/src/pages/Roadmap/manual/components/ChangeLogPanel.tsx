@@ -4,10 +4,15 @@ import { MoreVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Dialog, Menu, SidePanel } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Dialog,
+  Menu,
+  SidePanel,
+  Skeleton,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import { useGetManualChangesQuery, useRevertManualPageMutation } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualChangeRow } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";
@@ -21,7 +26,7 @@ const ChangeList: React.FC<{
   const hrefFor = useManualHref();
   const copy = en.productManual.changes;
   const { data, isLoading, isError, refetch } = useGetManualChangesQuery({ slug, limit: 30 });
-  if (isLoading) return <SkeletonText paragraph lineCount={6} />;
+  if (isLoading) return <Skeleton lines={6} />;
   if (isError) {
     return (
       <div className="flex flex-col items-start gap-2">
@@ -55,16 +60,8 @@ const ChangeList: React.FC<{
               <span title={formatDate(change.at)}>{formatRelativeTime(change.at)}</span>
               <span aria-hidden>·</span>
               <span>{change.authorLabel}</span>
-              {change.revertOf && (
-                <Tag type="purple" size="sm" className="!m-0">
-                  {copy.reverted}
-                </Tag>
-              )}
-              {slug && index === 0 && (
-                <Tag type="gray" size="sm" className="!m-0">
-                  {copy.current}
-                </Tag>
-              )}
+              {change.revertOf && <Tag tone="accent">{copy.reverted}</Tag>}
+              {slug && index === 0 && <Tag>{copy.current}</Tag>}
             </p>
           </div>
           {onRestore && slug && index > 0 && (

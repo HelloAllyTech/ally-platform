@@ -1,10 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import {
-  InlineLoading,
-  TextInput as CarbonTextInput,
-} from "@components/design-system-v2/adapters/Controls";
+import { Button, Field, Input, Spinner } from "@ally-ui-mono/design-system";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import { Hint } from "./fields";
@@ -74,7 +70,7 @@ export const SafetyCheck: React.FC<{
         <Hint label={K.tip} />
       </div>
       {running ? (
-        <InlineLoading description={K.running} />
+        <Spinner label={K.running} showLabel />
       ) : (
         status && (
           <p
@@ -89,16 +85,18 @@ export const SafetyCheck: React.FC<{
       {!running && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[20rem]">
-            <CarbonTextInput
+            <Field
               id="template-check-bot"
-              labelText={K.bot}
-              helperText={K.botHelp}
-              value={bot}
-              data-testid="template-check-bot"
-              invalid={bot.trim() !== "" && !botId}
-              invalidText={K.botInvalid}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBot(e.target.value)}
-            />
+              label={K.bot}
+              hint={K.botHelp}
+              error={bot.trim() !== "" && !botId ? K.botInvalid : undefined}
+            >
+              <Input
+                value={bot}
+                data-testid="template-check-bot"
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBot(e.target.value)}
+              />
+            </Field>
           </div>
           <Button
             type="button"

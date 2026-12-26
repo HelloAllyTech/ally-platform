@@ -574,8 +574,10 @@ describe("Draft editor", () => {
     renderPanel("/x?template=clinic");
     const recipes = screen.getByTestId("basics-recipes");
     expect(within(recipes).getByText(/Not built yet: Phase 5/)).toBeInTheDocument();
-    expect(within(recipes).getByLabelText("Practice a conversation")).toBeDisabled();
-    fireEvent.click(within(recipes).getByLabelText("Answer from documents"));
+    expect(
+      within(recipes).getByRole("checkbox", { name: /^Practice a conversation/ }),
+    ).toBeDisabled();
+    fireEvent.click(within(recipes).getByRole("checkbox", { name: /^Answer from documents/ }));
     fireEvent.click(screen.getByTestId("template-save"));
     await waitFor(() => expect(h.save).toHaveBeenCalled());
     expect(h.save.mock.calls[0][0]).toMatchObject({

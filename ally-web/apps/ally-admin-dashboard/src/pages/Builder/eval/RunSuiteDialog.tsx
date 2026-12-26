@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Field, Select } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Dialog, Field, Select } from "@ally-ui-mono/design-system";
 import { useStartBuilderEvalSuiteMutation } from "@api";
-import { Checkbox, Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
@@ -76,16 +75,27 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
   };
 
   return (
-    <Modal
+    <Dialog
       open
       size="md"
-      modalHeading={strings.title}
-      primaryButtonText={isStarting ? strings.starting : strings.submit(runs)}
-      secondaryButtonText={en.builder.eval.cancel}
-      primaryButtonDisabled={selected.length === 0 || isStarting}
-      onRequestSubmit={() => void submit()}
-      onRequestClose={onClose}
-      onSecondarySubmit={onClose}
+      title={strings.title}
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {en.builder.eval.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={selected.length === 0 || isStarting}
+            onClick={() => void submit()}
+          >
+            {isStarting ? strings.starting : strings.submit(runs)}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-4">
         {/* A plain div, not an InlineNotification: this is read, not acted on, but the
@@ -127,16 +137,13 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
           {all.map(fixture => (
             <Checkbox
               key={fixture.id}
-              id={`builder-eval-run-fixture-${fixture.id}`}
-              labelText={strings.fixtureOption(
+              label={strings.fixtureOption(
                 fixture.name,
                 en.builder.eval.kind[fixture.kind] ?? fixture.kind,
                 fixture.active,
               )}
               checked={selected.includes(fixture.id)}
-              onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                toggle(fixture.id, checked)
-              }
+              onCheckedChange={checked => toggle(fixture.id, checked)}
             />
           ))}
         </fieldset>
@@ -152,6 +159,6 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
           />
         </Field>
       </div>
-    </Modal>
+    </Dialog>
   );
 };

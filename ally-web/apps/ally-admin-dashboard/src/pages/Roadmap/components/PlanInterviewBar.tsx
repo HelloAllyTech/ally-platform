@@ -2,9 +2,8 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
@@ -53,9 +52,11 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
   };
 
   const help = (label: string) => (
-    <Tooltip label={label} align="bottom">
-      <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={label} />
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip label={label}>
+        <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={label} />
+      </Tooltip>
+    </TooltipProvider>
   );
 
   // Once the plan is closed (Planned, Building, Released, Not pursuing) the interview is over, and a

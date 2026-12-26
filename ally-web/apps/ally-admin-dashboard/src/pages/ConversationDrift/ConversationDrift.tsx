@@ -3,7 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 
-import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Card,
+  InlineMessage,
+  Skeleton,
+  Combobox,
+  Select,
+} from "@ally-ui-mono/design-system";
 import {
   useGetConversationDriftQuery,
   useGetDriftBackfillStatusQuery,
@@ -12,12 +19,38 @@ import {
   useStartDriftBackfillMutation,
 } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { formatVersionLabel } from "@types";
 
 import { AnalyticsTabFilters } from "../Analytics/analyticsFilters";
 import { ChartCard, PALETTE, hBarOpts, lineOpts } from "../Analytics/chartKit";
 import { sequentialScale, stableScale } from "../Analytics/chartScales";
+
+/** A short filter list as a select; eight or more entries (many scenarios) become a searchable list. */
+const FilterPicker = <T extends { id: string | number | null; label: string }>({
+  id,
+  label,
+  items,
+  selected,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  items: T[];
+  selected: T | undefined;
+  onChange: (item: T) => void;
+}) => {
+  const options = items.map(i => ({ value: i.id == null ? "" : String(i.id), label: i.label }));
+  const value = selected && selected.id != null ? String(selected.id) : "";
+  const pick = (v: string) => {
+    const item = items.find(i => (i.id == null ? "" : String(i.id)) === v);
+    if (item) onChange(item);
+  };
+  return items.length >= 8 ? (
+    <Combobox id={id} aria-label={label} options={options} value={value} onValueChange={pick} />
+  ) : (
+    <Select id={id} aria-label={label} options={options} value={value} onValueChange={pick} />
+  );
+};
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
@@ -322,32 +355,22 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                   is picked (versions are per-scenario). Full-width and stacked
                   on phones, where the pair is wider than the screen. */}
             <div className="w-full sm:w-56">
-              <Dropdown
+              <FilterPicker
                 id="drift-scenario"
-                size="sm"
-                titleText="Scenario"
-                hideLabel
-                label="All scenarios"
+                label="Scenario"
                 items={scenarioItems}
-                selectedItem={selectedScenario}
-                itemToString={item => item?.label ?? ""}
-                onChange={({ selectedItem }) => handleScenarioChange(selectedItem?.id ?? undefined)}
+                selected={selectedScenario}
+                onChange={item => handleScenarioChange(item.id ?? undefined)}
               />
             </div>
             {scenarioId != null && (
               <div className="w-full sm:w-44">
-                <Dropdown
+                <FilterPicker
                   id="drift-version"
-                  size="sm"
-                  titleText="Version"
-                  hideLabel
-                  label="All versions"
+                  label="Version"
                   items={versionItems}
-                  selectedItem={selectedVersion}
-                  itemToString={item => item?.label ?? ""}
-                  onChange={({ selectedItem }) =>
-                    setScenarioVersionId(selectedItem?.id ?? undefined)
-                  }
+                  selected={selectedVersion}
+                  onChange={item => setScenarioVersionId(item.id ?? undefined)}
                 />
               </div>
             )}
@@ -490,18 +513,12 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
             <div className="flex flex-wrap items-center justify-between gap-4 mt-8 mb-3">
               <p className="text-xs font-medium tracking-wide text-typography-500">By experiment</p>
               <div className="w-44">
-                <Dropdown
+                <FilterPicker
                   id="drift-exp-dim"
-                  size="sm"
-                  titleText="Dimension"
-                  hideLabel
                   label="Dimension"
                   items={expItems}
-                  selectedItem={selectedExp}
-                  itemToString={item => item?.label ?? ""}
-                  onChange={({ selectedItem }) => {
-                    if (selectedItem) setExpDim(selectedItem.id);
-                  }}
+                  selected={selectedExp}
+                  onChange={item => setExpDim(item.id)}
                 />
               </div>
             </div>

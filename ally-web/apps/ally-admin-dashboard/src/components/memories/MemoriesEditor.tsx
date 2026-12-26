@@ -2,10 +2,9 @@ import { FC, useCallback, useMemo } from "react";
 
 import { UseFormReturn, useWatch } from "react-hook-form";
 
-import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Input, Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en, FORM_FIELD_IDS, MEMORIES_SIZE_WARNING_CHARS } from "@constants";
 import type { ScenarioMemory } from "@types";
 
@@ -147,16 +146,18 @@ export const MemoriesEditor: FC<MemoriesEditorProps> = ({
                 />
               </div>
               {!readOnly && (
-                <Tooltip label={t.remove} align="top">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    aria-label={t.remove}
-                    onClick={() => write(memories.filter(item => item.id !== memory.id))}
-                    icon={<Close className="h-4 w-4" />}
-                  />
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={t.remove}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={t.remove}
+                      onClick={() => write(memories.filter(item => item.id !== memory.id))}
+                      icon={<Close className="h-4 w-4" />}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </div>
 

@@ -3,7 +3,13 @@ import { FC, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Button as DsButton, RadioGroup, Select } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Input,
+  RadioGroup,
+  Select,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useGetCustomFieldDefinitionsQuery,
   useCreateCustomFieldDefinitionMutation,
@@ -11,7 +17,6 @@ import {
   useDeleteCustomFieldDefinitionMutation,
 } from "@api";
 import { Button, ToggleSwitch } from "@components";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Permissions, en } from "@constants";
 import { RootState } from "@store";
@@ -398,10 +403,9 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
                   <label className="text-xs font-medium text-typography-700">
                     Field name <span className="text-error-500">*</span>
                   </label>
-                  <TextInput
+                  <Input
                     id="custom-field-name"
-                    labelText="Field name"
-                    hideLabel
+                    aria-label="Field name"
                     maxLength={100}
                     value={name}
                     onChange={e => setName(e.target.value)}
@@ -416,16 +420,16 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
                     <div className="flex flex-col gap-1.5">
                       {options.map((opt, idx) => (
                         <div key={opt.id} className="flex items-center gap-2">
-                          <TextInput
-                            id={`custom-field-option-${opt.id}`}
-                            labelText={`Option ${idx + 1}`}
-                            hideLabel
-                            maxLength={100}
-                            value={opt.label}
-                            onChange={e => updateOption(idx, e.target.value)}
-                            placeholder={`Option ${idx + 1}`}
-                            className="flex-1"
-                          />
+                          <div className="flex-1">
+                            <Input
+                              id={`custom-field-option-${opt.id}`}
+                              aria-label={`Option ${idx + 1}`}
+                              maxLength={100}
+                              value={opt.label}
+                              onChange={e => updateOption(idx, e.target.value)}
+                              placeholder={`Option ${idx + 1}`}
+                            />
+                          </div>
                           {options.length > 1 && (
                             <DsButton
                               variant="ghost"
@@ -535,10 +539,9 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
                       AI instruction{" "}
                       <span className="text-typography-400 font-normal">(optional)</span>
                     </label>
-                    <TextArea
+                    <Textarea
                       id="custom-field-ai-instruction"
-                      labelText="AI instruction (optional)"
-                      hideLabel
+                      aria-label="AI instruction (optional)"
                       maxLength={500}
                       rows={2}
                       value={aiInstruction}

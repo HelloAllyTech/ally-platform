@@ -2,7 +2,15 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Select } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -15,12 +23,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { EntitySidePanel } from "@components";
-import {
-  Checkbox,
-  TextArea,
-  TextInput,
-  Tooltip,
-} from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDate, formatDateTime } from "@utils";
 
@@ -76,9 +78,11 @@ export const diffFormValues = (
 };
 
 const HelpTooltip: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 const CountedField: React.FC<{
@@ -235,12 +239,11 @@ export const ProductUpdateFields: React.FC<{
         used={values.title.length}
         max={t.limits.title}
       >
-        <TextInput
+        <Input
           id="product-update-title"
-          labelText={t.panel.titleLabel}
-          hideLabel
+          aria-label={t.panel.titleLabel}
           value={values.title}
-          invalid={values.title.length > t.limits.title}
+          aria-invalid={values.title.length > t.limits.title || undefined}
           onChange={e => set("title", e.target.value)}
         />
       </CountedField>
@@ -251,13 +254,12 @@ export const ProductUpdateFields: React.FC<{
         used={values.summary.length}
         max={t.limits.summary}
       >
-        <TextArea
+        <Textarea
           id="product-update-summary"
-          labelText={t.panel.summaryLabel}
-          hideLabel
+          aria-label={t.panel.summaryLabel}
           rows={4}
           value={values.summary}
-          invalid={values.summary.length > t.limits.summary}
+          aria-invalid={values.summary.length > t.limits.summary || undefined}
           onChange={e => set("summary", e.target.value)}
         />
       </CountedField>
@@ -269,13 +271,12 @@ export const ProductUpdateFields: React.FC<{
         max={t.limits.teamNotes}
         help={t.panel.teamNotesHelp}
       >
-        <TextArea
+        <Textarea
           id="product-update-team-notes"
-          labelText={t.panel.teamNotesLabel}
-          hideLabel
+          aria-label={t.panel.teamNotesLabel}
           rows={6}
           value={values.teamNotes}
-          invalid={values.teamNotes.length > t.limits.teamNotes}
+          aria-invalid={values.teamNotes.length > t.limits.teamNotes || undefined}
           onChange={e => set("teamNotes", e.target.value)}
         />
       </CountedField>
@@ -332,12 +333,9 @@ export const ProductUpdateFields: React.FC<{
         {surfaceOptions.map(o => (
           <Checkbox
             key={o.value}
-            id={`product-update-surface-${o.value}`}
-            labelText={o.label}
+            label={o.label}
             checked={values.surfaces.includes(o.value)}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-              toggleSurface(o.value, checked)
-            }
+            onCheckedChange={checked => toggleSurface(o.value, checked)}
           />
         ))}
         {values.surfaces.length === 0 && (
@@ -347,10 +345,9 @@ export const ProductUpdateFields: React.FC<{
 
       <div className="flex items-center gap-1.5">
         <Checkbox
-          id="product-update-hidden"
-          labelText={t.panel.hiddenLabel}
+          label={t.panel.hiddenLabel}
           checked={values.hidden}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => set("hidden", checked)}
+          onCheckedChange={checked => set("hidden", checked)}
         />
         <HelpTooltip label={t.panel.hiddenHelp} />
       </div>

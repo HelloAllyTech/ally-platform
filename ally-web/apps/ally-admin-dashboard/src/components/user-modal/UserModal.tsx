@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
-import { Input, TabStrip } from "@ally-ui-mono/design-system";
+import { Input, TabStrip, Textarea } from "@ally-ui-mono/design-system";
 import { ImageUpload } from "@ally-ui-mono/ui-shared";
 import {
   Button,
@@ -12,7 +12,6 @@ import {
   ProfileCard,
   ToggleSwitch,
 } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, FieldOptions, KeyboardKeys, USER_MODAL_FIELDS_IDS, UserRole } from "@constants";
 import { UserModalProps, FieldProps } from "@types";
 
@@ -257,12 +256,11 @@ export const UserModal: React.FC<UserModalProps> = ({
               {field.label}
               {field.required && <span className="text-destructive-500">*</span>}
             </label>
-            <TextArea
+            <Textarea
               {...controllerField}
               value={controllerField.value ?? ""}
               id={field.id}
-              labelText={field.label}
-              hideLabel
+              aria-label={field.label}
               placeholder={field.placeholder}
               rows={4}
             />

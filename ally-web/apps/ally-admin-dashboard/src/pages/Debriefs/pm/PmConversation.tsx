@@ -2,13 +2,12 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   useGetPmConversationQuery,
   useLazyGetPmConversationQuery,
   useSendPmMessageMutation,
 } from "@api";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { PmAbout, PmMessage } from "@types";
 import { getErrorMessage } from "@utils";
@@ -222,14 +221,13 @@ export const PmConversation: React.FC<{
           }}
         >
           <div className="min-w-0 flex-1">
-            <TextInput
+            <Input
               id={`${testId ?? "pm-conversation"}-input`}
-              labelText={scoped ? c.replyLabel : c.inputLabel}
-              hideLabel
+              aria-label={scoped ? c.replyLabel : c.inputLabel}
               placeholder={placeholder ?? (scoped ? c.replyPlaceholder : c.placeholder)}
               value={text}
               disabled={sending.isLoading}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setText(e.target.value)}
+              onChange={e => setText(e.target.value)}
             />
           </div>
           <DsButton

@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAddRoleplayLabCommentMutation,
   type RoleplayLabComment,
   type RoleplayLabTranscriptLine,
 } from "@api";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -339,10 +338,9 @@ const CommentComposer: React.FC<{
       }}
     >
       <p className="text-xs italic text-typography-600">{c.on(preview(quote))}</p>
-      <TextArea
+      <Textarea
         id={`lab-comment-${runRef}-${range.startSeq}-${range.startOffset}`}
-        labelText={c.composerLabel}
-        hideLabel
+        aria-label={c.composerLabel}
         placeholder={c.placeholder}
         rows={3}
         maxLength={COMMENT_MAX_CHARS}

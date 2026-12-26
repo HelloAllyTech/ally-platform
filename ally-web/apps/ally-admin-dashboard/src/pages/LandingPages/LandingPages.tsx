@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  Dialog,
   Input,
   Select,
   TableBody,
@@ -15,7 +16,6 @@ import {
   TableRow,
   Tag,
 } from "@ally-ui-mono/design-system";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
 
 import { errorMessage } from "./landingPageErrors";
 import { LandingPageFormDialog } from "./LandingPageFormDialog";
@@ -232,26 +232,36 @@ export const LandingPages: FC = () => {
         }}
       />
 
-      <Modal
+      <Dialog
         open={pendingDelete !== null}
-        danger
-        modalHeading="Delete this landing page?"
-        primaryButtonText="Delete page"
-        secondaryButtonText="Cancel"
-        primaryButtonDisabled={isDeleting}
-        onRequestClose={() => setPendingDelete(null)}
-        onSecondarySubmit={() => setPendingDelete(null)}
-        onRequestSubmit={async () => {
-          if (!pendingDelete) return;
-          try {
-            await deletePage(pendingDelete.id).unwrap();
-            toast.success("Deleted");
-          } catch (error) {
-            toast.error(errorMessage(error, "Couldn't delete the page"));
-          }
-          setPendingDelete(null);
+        onOpenChange={open => {
+          if (!open) setPendingDelete(null);
         }}
-        size="xs"
+        title="Delete this landing page?"
+        size="sm"
+        footer={
+          <>
+            <DsButton variant="secondary" onClick={() => setPendingDelete(null)}>
+              Cancel
+            </DsButton>
+            <DsButton
+              variant="danger"
+              disabled={isDeleting}
+              onClick={async () => {
+                if (!pendingDelete) return;
+                try {
+                  await deletePage(pendingDelete.id).unwrap();
+                  toast.success("Deleted");
+                } catch (error) {
+                  toast.error(errorMessage(error, "Couldn't delete the page"));
+                }
+                setPendingDelete(null);
+              }}
+            >
+              Delete page
+            </DsButton>
+          </>
+        }
       >
         <p>
           <strong>{pendingDelete?.name}</strong> will stop working at{" "}
@@ -261,7 +271,7 @@ export const LandingPages: FC = () => {
             : ""}
           . This can&apos;t be undone from here.
         </p>
-      </Modal>
+      </Dialog>
     </div>
   );
 };

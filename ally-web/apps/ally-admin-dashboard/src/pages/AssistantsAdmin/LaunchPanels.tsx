@@ -2,10 +2,8 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { Card } from "@ally-ui-mono/design-system";
+import { Card, Tag, type TagTone, InlineMessage } from "@ally-ui-mono/design-system";
 import { useGetSwitchStatesQuery } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES } from "@constants";
 
 import { assistantsAdminPath, type SectionId } from "./sections";
@@ -28,13 +26,10 @@ const Block: React.FC<{ children: string }> = ({ children }) => (
 );
 
 const Outside: React.FC = () => (
-  <InlineNotification
-    kind="info"
-    lowContrast
-    hideCloseButton
-    title="These run outside this screen."
-    subtitle="Nothing on this page changes data. It tells you what to run and in what order. The runbook has not been run against production yet, so rehearse it on a copy first."
-  />
+  <InlineMessage tone="info" title="These run outside this screen.">
+    Nothing on this page changes data. It tells you what to run and in what order. The runbook has
+    not been run against production yet, so rehearse it on a copy first.
+  </InlineMessage>
 );
 
 /* ---------- Kill switches ---------- */
@@ -49,27 +44,17 @@ export const SwitchesPanel: React.FC = () => {
     <div className="aa-launch" data-testid="aa-switches">
       <Outside />
       <div className="aa-launch__lede ds-type-body-compact">
-        Every switch is on unless a row says otherwise.{" "}
-        <Tag type="blue" size="sm">
-          Database
-        </Tag>{" "}
-        switches flip in seconds with an UPDATE.{" "}
-        <Tag type="gray" size="sm">
-          Server
-        </Tag>{" "}
-        switches are environment settings: set them to <Code>false</Code>, <Code>0</Code> or{" "}
-        <Code>off</Code>. In production that needs a task restart, so prefer the database switch
-        where there is one. <strong>Here</strong> is each switch&apos;s state in this environment.
+        Every switch is on unless a row says otherwise. <Tag tone="accent">Database</Tag> switches
+        flip in seconds with an UPDATE. <Tag tone="neutral">Server</Tag> switches are environment
+        settings: set them to <Code>false</Code>, <Code>0</Code> or <Code>off</Code>. In production
+        that needs a task restart, so prefer the database switch where there is one.{" "}
+        <strong>Here</strong> is each switch&apos;s state in this environment.
       </div>
       {isLoading && <p className="aa-launch__sub ds-type-caption">Loading the switches…</p>}
       {isError && (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title="The switches couldn't be loaded."
-          subtitle="Reload the page. If it keeps failing, the backend may be down."
-        />
+        <InlineMessage tone="danger" title="The switches couldn't be loaded.">
+          Reload the page. If it keeps failing, the backend may be down.
+        </InlineMessage>
       )}
       {groups?.map(group => (
         <section key={group.group} aria-label={group.title}>
@@ -91,9 +76,7 @@ export const SwitchesPanel: React.FC = () => {
                       <Code>{item.name}</Code>
                     </td>
                     <td>
-                      <Tag type={item.on ? "green" : "warm-gray"} size="sm">
-                        {item.on ? "On" : "Off"}
-                      </Tag>
+                      <Tag tone={item.on ? "success" : "warning"}>{item.on ? "On" : "Off"}</Tag>
                     </td>
                     <td>
                       {item.off}
@@ -105,7 +88,7 @@ export const SwitchesPanel: React.FC = () => {
                       {item.note && <span className="aa-table__note">{item.note}</span>}
                     </td>
                     <td>
-                      <Tag type={item.how === "db" ? "blue" : "gray"} size="sm">
+                      <Tag tone={item.how === "db" ? "accent" : "neutral"}>
                         {item.how === "db" ? "Database" : "Server"}
                       </Tag>
                     </td>
@@ -287,30 +270,28 @@ const JOBS: Job[] = [
   },
 ];
 
-const TAGS: Record<Job["kind"], { type: "green" | "red" | "warm-gray"; label: string }> = {
-  safe: { type: "green", label: "Safe to repeat" },
-  visible: { type: "warm-gray", label: "Customers see it" },
-  final: { type: "red", label: "Cannot be undone" },
+const TAGS: Record<Job["kind"], { type: TagTone; label: string }> = {
+  safe: { type: "success", label: "Safe to repeat" },
+  visible: { type: "warning", label: "Customers see it" },
+  final: { type: "danger", label: "Cannot be undone" },
 };
 
 export const DataPanel: React.FC = () => (
   <div className="aa-launch" data-testid="aa-data">
     <Outside />
-    <InlineNotification
-      kind="warning"
-      lowContrast
-      hideCloseButton
+    <InlineMessage
+      tone="warning"
       title="Before any step marked Cannot be undone or Customers see it:"
-      subtitle="repeat its dry run within the last hour, check the monitor is quiet, confirm the snapshot is available, and get a second person's sign-off written down."
-    />
+    >
+      repeat its dry run within the last hour, check the monitor is quiet, confirm the snapshot is
+      available, and get a second person's sign-off written down.
+    </InlineMessage>
     <div className="aa-jobs">
       {JOBS.map(job => (
         <Card key={job.title}>
           <div className="aa-job__top">
             <h3 className="aa-launch__h ds-type-h4">{job.title}</h3>
-            <Tag type={TAGS[job.kind].type} size="sm">
-              {TAGS[job.kind].label}
-            </Tag>
+            <Tag tone={TAGS[job.kind].type}>{TAGS[job.kind].label}</Tag>
           </div>
           <p className="aa-job__what ds-type-body-compact">{job.what}</p>
           <Block>{job.run}</Block>

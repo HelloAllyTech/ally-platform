@@ -8,11 +8,12 @@ import {
   FileInput,
   type FileInputHandle,
   Input,
+  Tooltip,
+  TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, ToggleSwitch } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   toContextText,
   ImageSourceField,
@@ -183,18 +184,17 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
         <div className="flex flex-col">
           <span className="inline-flex items-center gap-1">
             <span className={labelClass}>Global track</span>
-            <Tooltip
-              label="Makes this course available to every organization on the platform, not just yours. Only super admins can turn this on."
-              align="top"
-            >
-              <DsButton
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="About global track"
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="Makes this course available to every organization on the platform, not just yours. Only super admins can turn this on.">
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="About global track"
+                />
+              </Tooltip>
+            </TooltipProvider>
           </span>
           <span className="text-xs text-typography-500">
             Available to every organization (super-admin library).
@@ -214,18 +214,17 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
           <div className="flex flex-col">
             <span className="inline-flex items-center gap-1">
               <span className={labelClass}>Public view</span>
-              <Tooltip
-                label="Gives the course a link anyone can open to see its outline, without logging in. They log in when they press Start, and only learners the course is assigned to can take it."
-                align="top"
-              >
-                <DsButton
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label="About public view"
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Gives the course a link anyone can open to see its outline, without logging in. They log in when they press Start, and only learners the course is assigned to can take it.">
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About public view"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
             <span className="text-xs text-typography-500">
               {isPublicView
@@ -255,18 +254,17 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
           <label htmlFor="track-estimated-duration" className={labelClass}>
             Estimated duration (minutes, optional)
           </label>
-          <Tooltip
-            label="Shown to learners as a time estimate on the course card. It's informational only — it doesn't gate progress or completion."
-            align="top"
-          >
-            <DsButton
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<TooltipIcon />}
-              aria-label="About estimated duration"
-            />
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Shown to learners as a time estimate on the course card. It's informational only — it doesn't gate progress or completion.">
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="About estimated duration"
+              />
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <Controller
           control={control}

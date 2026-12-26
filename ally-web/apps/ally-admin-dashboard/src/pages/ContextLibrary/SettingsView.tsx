@@ -3,9 +3,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Lock, Minus, ShieldAlert, Users } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetContextUseCasesQuery, useSetContextGrantMutation } from "@api";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { ContextCollection } from "@types";
 
@@ -154,16 +153,18 @@ const GrantsMatrix: React.FC<{ collections: ContextCollection[]; canEdit: boolea
                   if (cell.locked) {
                     return (
                       <td key={key} className="px-2 py-2">
-                        <Tooltip label={strings.neverHelp} align="top">
-                          <span
-                            tabIndex={0}
-                            className="inline-flex items-center gap-1 text-xs text-typography-600"
-                            aria-label={`${row.label}, ${name}: ${strings.never}`}
-                            data-testid="cl-grant-locked"
-                          >
-                            <Lock size={12} aria-hidden /> {strings.never}
-                          </span>
-                        </Tooltip>
+                        <TooltipProvider>
+                          <Tooltip label={strings.neverHelp}>
+                            <span
+                              tabIndex={0}
+                              className="inline-flex items-center gap-1 text-xs text-typography-600"
+                              aria-label={`${row.label}, ${name}: ${strings.never}`}
+                              data-testid="cl-grant-locked"
+                            >
+                              <Lock size={12} aria-hidden /> {strings.never}
+                            </span>
+                          </Tooltip>
+                        </TooltipProvider>
                       </td>
                     );
                   }

@@ -3,7 +3,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, SidePanel } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  InlineMessage,
+  Skeleton,
+  SidePanel,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useApproveCourseCopilotBlueprintMutation,
   useArchiveCourseCopilotSessionMutation,
@@ -23,8 +30,6 @@ import {
   ChatMessage,
 } from "@components/agent-chat";
 import { CourseCopilotWorkPane, ReferenceFiles } from "@components/course-copilot";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ErrorBoundary } from "@components/error-boundary";
 import { ButtonVariant } from "@components/types";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
@@ -494,7 +499,7 @@ export const CourseCopilotSession: React.FC = () => {
   if (isLoading || (!detail && !isError)) {
     return (
       <div className="p-4 md:p-6">
-        <SkeletonText paragraph lineCount={5} />
+        <Skeleton lines={5} />
       </div>
     );
   }
@@ -502,13 +507,9 @@ export const CourseCopilotSession: React.FC = () => {
   if (isError || !detail || !paneDetail || !effectiveStatus) {
     return (
       <div className="flex flex-col items-start gap-3 p-4 md:p-6">
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title={strings.session.loadFailed}
-          className="w-full max-w-xl"
-        />
+        <div className="w-full max-w-xl">
+          <InlineMessage tone="danger">{strings.session.loadFailed}</InlineMessage>
+        </div>
         <DsButton variant="secondary" size="sm" onClick={() => navigate(ROUTES.COURSE_COPILOT)}>
           {strings.start.backToList}
         </DsButton>
@@ -608,29 +609,35 @@ export const CourseCopilotSession: React.FC = () => {
             </DsButton>
           )}
           <CourseCopilotStatusTag status={effectiveStatus} published={courseIsLive} />
-          <Tooltip label={strings.session.budgetTooltip} align="bottom">
-            <span className="cursor-default whitespace-nowrap text-xs text-typography-600">
-              {budgetLabel}
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={strings.session.budgetTooltip}>
+              <span className="cursor-default whitespace-nowrap text-xs text-typography-600">
+                {budgetLabel}
+              </span>
+            </Tooltip>
+          </TooltipProvider>
           {/* No course yet: nothing to open, so no greyed-out button taking up the header. */}
           {!trackId ? null : editorDisabledReason ? (
-            <Tooltip label={editorDisabledReason} align="bottom">
-              {/* A disabled button swallows hover, so the tooltip hangs off a wrapper. */}
-              <span>{openInEditorButton}</span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={editorDisabledReason}>
+                {/* A disabled button swallows hover, so the tooltip hangs off a wrapper. */}
+                <span>{openInEditorButton}</span>
+              </Tooltip>
+            </TooltipProvider>
           ) : (
             openInEditorButton
           )}
           {!isArchived &&
             (isBuilding ? (
-              <Tooltip label={strings.session.archiveBuilding} align="bottom">
-                <span>
-                  <DsButton variant="ghost" size="sm" disabled>
-                    {strings.session.archive}
-                  </DsButton>
-                </span>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={strings.session.archiveBuilding}>
+                  <span>
+                    <DsButton variant="ghost" size="sm" disabled>
+                      {strings.session.archive}
+                    </DsButton>
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
             ) : (
               <DsButton
                 variant="ghost"
@@ -649,14 +656,9 @@ export const CourseCopilotSession: React.FC = () => {
           className="border-b border-neutral-200 px-4 py-2"
           data-testid="course-copilot-live-notice"
         >
-          <InlineNotification
-            kind="info"
-            lowContrast
-            hideCloseButton
-            title={strings.session.liveNotice.title}
-            subtitle={strings.session.liveNotice.body}
-            className="!max-w-none"
-          />
+          <InlineMessage tone="info" title={strings.session.liveNotice.title}>
+            {strings.session.liveNotice.body}
+          </InlineMessage>
         </div>
       )}
 
@@ -758,12 +760,7 @@ export const CourseCopilotSession: React.FC = () => {
 
           {sessionGone && (
             <div className="border-t border-neutral-200 p-3">
-              <InlineNotification
-                kind="error"
-                lowContrast
-                hideCloseButton
-                title={strings.session.sessionGone}
-              />
+              <InlineMessage tone="danger">{strings.session.sessionGone}</InlineMessage>
               <div className="mt-2">
                 <DsButton
                   variant="secondary"
@@ -778,12 +775,7 @@ export const CourseCopilotSession: React.FC = () => {
 
           {isArchived && (
             <div className="border-t border-neutral-200 p-3">
-              <InlineNotification
-                kind="info"
-                lowContrast
-                hideCloseButton
-                title={strings.session.archivedNotice}
-              />
+              <InlineMessage tone="info">{strings.session.archivedNotice}</InlineMessage>
             </div>
           )}
 

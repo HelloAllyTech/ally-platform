@@ -168,7 +168,6 @@ export const Contacts: FC = () => {
           <ChoiceDropdown
             id="crm-filter-manager"
             label={t.filters.manager}
-            size={isMobile ? "md" : "sm"}
             choices={managerChoices}
             value={filters.manager}
             onChange={manager => setFilters(prev => ({ ...prev, manager }))}
@@ -178,7 +177,6 @@ export const Contacts: FC = () => {
           <ChoiceDropdown
             id="crm-filter-logged"
             label={t.filters.logged}
-            size={isMobile ? "md" : "sm"}
             choices={loggedChoices}
             value={filters.logged}
             onChange={logged => setFilters(prev => ({ ...prev, logged: logged as LoggedFilter }))}

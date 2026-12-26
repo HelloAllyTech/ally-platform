@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { Information } from "@carbon/icons-react";
 
-import { SidePanel } from "@ally-ui-mono/design-system";
+import { SidePanel, Tag } from "@ally-ui-mono/design-system";
 import { Link } from "@ally-ui-mono/ui-shared";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { Button } from "@components/v2";
 import type { TemplateAbout as About } from "@types";
 
@@ -63,9 +62,9 @@ export const TemplateAboutBody: React.FC<{ about?: About | null; documents?: Doc
           title={C.science}
           aside={
             C.evidence[about.evidence] ? (
-              <Tag type="cool-gray" size="sm" data-testid="template-about-evidence">
-                {C.evidence[about.evidence]}
-              </Tag>
+              <span data-testid="template-about-evidence">
+                <Tag tone="neutral">{C.evidence[about.evidence]}</Tag>
+              </span>
             ) : null
           }
         >

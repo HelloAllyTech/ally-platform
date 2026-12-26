@@ -3,8 +3,8 @@ import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
+import { Skeleton } from "@ally-ui-mono/design-system";
 import { ChatMessage } from "@components/builder";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type {
   BuilderBriefResponse,
@@ -317,7 +317,7 @@ export const Conversation: React.FC<ConversationProps> = ({
         )}
         {isLoading && (
           <li className="py-2" aria-busy="true">
-            <SkeletonText paragraph lineCount={4} />
+            <Skeleton lines={4} />
           </li>
         )}
         {isError && (

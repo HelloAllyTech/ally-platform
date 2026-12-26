@@ -13,6 +13,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@ally-ui-mono/design-system";
 import {
   useApproveAllyGuideLessonMutation,
@@ -27,7 +28,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -494,16 +494,20 @@ export const CuratorPanel: React.FC = () => {
       >
         <p className="whitespace-pre-wrap break-words font-medium">{deciding?.lesson.text}</p>
         <p>{decisionCopy[1]}</p>
-        <TextArea
+        <Field
           id="curator-decision-notes"
-          labelText={strings.decisionDialog.notesLabel}
-          helperText={strings.decisionDialog.notesHint}
-          rows={3}
-          maxCount={2000}
-          enableCounter
-          value={notes}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setNotes(event.target.value)}
-        />
+          label={strings.decisionDialog.notesLabel}
+          hint={`${strings.decisionDialog.notesHint} (${notes.length}/2000)`}
+        >
+          <Textarea
+            rows={3}
+            maxLength={2000}
+            value={notes}
+            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+              setNotes(event.target.value)
+            }
+          />
+        </Field>
       </ConfirmDialog>
     </div>
   );

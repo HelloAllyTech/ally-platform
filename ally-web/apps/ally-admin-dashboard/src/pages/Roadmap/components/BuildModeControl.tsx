@@ -2,9 +2,8 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tag, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapBuildMode, RoadmapItemDetail } from "@types";
 
@@ -36,9 +35,9 @@ export const BuildModeControl: React.FC<{ item: RoadmapItemDetail }> = ({ item }
 
   if (!item.can?.setBuildMode) {
     return mode ? (
-      <Tag type="cool-gray" size="sm" className="!m-0" title={copy.buildModeLabel}>
-        {words[mode]}
-      </Tag>
+      <span title={copy.buildModeLabel}>
+        <Tag tone="neutral">{words[mode]}</Tag>
+      </span>
     ) : null;
   }
 
@@ -67,15 +66,17 @@ export const BuildModeControl: React.FC<{ item: RoadmapItemDetail }> = ({ item }
           }
         }}
       />
-      <Tooltip label={copy.buildModeHelp} align="bottom">
-        <DsButton
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon={<TooltipIcon />}
-          aria-label={copy.buildModeHelp}
-        />
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={copy.buildModeHelp}>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
+            aria-label={copy.buildModeHelp}
+          />
+        </Tooltip>
+      </TooltipProvider>
     </span>
   );
 };

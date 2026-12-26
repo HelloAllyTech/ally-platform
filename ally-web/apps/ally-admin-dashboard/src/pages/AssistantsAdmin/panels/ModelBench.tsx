@@ -2,7 +2,14 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, Field, Input } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Checkbox,
+  Field,
+  InlineMessage,
+  Input,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
 import {
   type BenchCandidate,
   type BenchConfig,
@@ -17,7 +24,6 @@ import {
   useGetModelBenchRunsQuery,
   useStartModelBenchMutation,
 } from "@api";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 /** MESH1: Assistants admin → Models & routing → Test bench. // COPY: needs approval */
 export const BENCH_COPY = {
@@ -160,7 +166,7 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
   const [models, setModels] = useState<string[]>([]);
   const [sets, setSets] = useState<BenchSet[]>(["crisis"]);
   const [cost, setCost] = useState<BenchEstimate | null>(null);
-  if (!options) return <SkeletonText paragraph lineCount={4} />;
+  if (!options) return <Skeleton lines={4} />;
 
   const chosenJobs = jobs ?? options.jobs.map(j => j.id);
   const chatbotId = botIdFrom(bot || options.lastChatbotId || "");
@@ -511,9 +517,8 @@ const JobsTable: React.FC<{ run: BenchRun }> = ({ run }) => {
 const RunView: React.FC<{ id: string }> = ({ id }) => {
   const { data: run, isError } = useGetModelBenchRunQuery(id, { pollingInterval: 5000 });
   const [cancel] = useCancelModelBenchMutation();
-  if (isError)
-    return <InlineNotification kind="error" lowContrast hideCloseButton title={C.failed} />;
-  if (!run) return <SkeletonText paragraph lineCount={3} />;
+  if (isError) return <InlineMessage tone="danger">{C.failed}</InlineMessage>;
+  if (!run) return <Skeleton lines={3} />;
   const done = run.progress.done ?? 0;
   const total = run.progress.total ?? 0;
   const step = run.progress.step;
@@ -579,8 +584,8 @@ export const ModelBenchPanel: React.FC = () => {
           }}
         />
       )}
-      {isLoading && <SkeletonText paragraph lineCount={3} />}
-      {isError && <InlineNotification kind="error" lowContrast hideCloseButton title={C.failed} />}
+      {isLoading && <Skeleton lines={3} />}
+      {isError && <InlineMessage tone="danger">{C.failed}</InlineMessage>}
       {shown && <RunView id={shown} />}
       {compareId && compareId !== shown && (
         <>

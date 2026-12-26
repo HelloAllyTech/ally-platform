@@ -3,7 +3,14 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, SidePanel } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  SidePanel,
+  Tag,
+  type TagTone,
+  InlineMessage,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
 import {
   useCancelBuilderSessionMutation,
   useGetBuilderMilestonesQuery,
@@ -38,8 +45,6 @@ import {
   issueRunRepo,
   nextChainRepo,
 } from "@components/builder";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ErrorBoundary } from "@components/error-boundary";
 import { en, ROUTES } from "@constants";
 import { useBuilderStream } from "@hooks";
@@ -53,6 +58,17 @@ import { asAgentText } from "@utils";
 
 import { PrinciplesInPlay } from "./PrinciplesInPlay";
 import { BUILDER_STATUS_TAG_TYPE } from "../../motion/builderMotion";
+
+/** A status tag's old colour name in the design system's words. */
+const STATUS_TONE: Record<string, TagTone> = {
+  blue: "accent",
+  teal: "accent",
+  purple: "accent",
+  magenta: "accent",
+  green: "success",
+  red: "danger",
+  "cool-gray": "neutral",
+};
 
 /** The PRD is the build's source of truth while a run is reading it. */
 const PRD_FROZEN: BuilderSessionStatus[] = ["BUILDING", "WAITING_FOR_INPUT"];
@@ -343,7 +359,7 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
   if (isLoading || !prd || !readiness) {
     return (
       <div className="p-4 md:p-6">
-        <SkeletonText paragraph lineCount={5} />
+        <Skeleton lines={5} />
       </div>
     );
   }
@@ -351,7 +367,7 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
   if (isError || !session) {
     return (
       <div className="p-4 md:p-6">
-        <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
+        <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>
       </div>
     );
   }
@@ -552,7 +568,7 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
               {en.builder.prd.heading}
             </Button>
           </span>
-          <Tag type={BUILDER_STATUS_TAG_TYPE[effectiveStatus]} size="sm">
+          <Tag tone={STATUS_TONE[BUILDER_STATUS_TAG_TYPE[effectiveStatus]] ?? "neutral"}>
             {strings.status[effectiveStatus] ?? effectiveStatus}
           </Tag>
           {continueRepo ? (
@@ -669,12 +685,7 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
 
               {sessionGone && (
                 <div className="border-t border-neutral-200 p-3">
-                  <InlineNotification
-                    kind="error"
-                    lowContrast
-                    hideCloseButton
-                    title={strings.sessionGone}
-                  />
+                  <InlineMessage tone="danger">{strings.sessionGone}</InlineMessage>
                   <div className="mt-2">
                     <Button
                       variant="secondary"

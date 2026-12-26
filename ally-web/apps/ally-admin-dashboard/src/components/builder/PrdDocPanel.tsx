@@ -6,8 +6,14 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
-import { Button as DsButton, Menu } from "@ally-ui-mono/design-system";
-import { Tag, TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import {
+  Button as DsButton,
+  Menu,
+  Tag,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderChatMessage, BuilderPrdDocument, BuilderPrdReadiness } from "@types";
 import { asAgentText, asAgentTextList } from "@utils";
@@ -221,12 +227,14 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-typography-900">{label}</h3>
           {section && !section.ok && section.hint && (
-            <Tooltip label={section.hint} align="top">
-              {/* Focusable so a tap (touch has no hover) can open the hint. */}
-              <Tag type="warm-gray" size="sm" tabIndex={0}>
-                !
-              </Tag>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={section.hint}>
+                {/* Focusable so a tap (touch has no hover) can open the hint. */}
+                <span tabIndex={0} className="inline-flex">
+                  <Tag tone="warning">!</Tag>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           )}
         </div>
         {editable && currentValue !== undefined && editingKey !== key && (
@@ -267,10 +275,9 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
           {renderMarkdown(draftValue)}
         </div>
       ) : (
-        <TextArea
+        <Textarea
           id={`builder-prd-${key}`}
-          labelText={strings.edit}
-          hideLabel
+          aria-label={strings.edit}
           rows={6}
           value={draftValue}
           disabled={saving}
@@ -300,31 +307,31 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
       <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
         <ReadinessRing readiness={readiness} />
         <div className="flex items-center gap-1">
-          <Tag type="cool-gray" size="sm">
-            {strings.versionLabel(versionNumber)}
-          </Tag>
+          <Tag>{strings.versionLabel(versionNumber)}</Tag>
           {/* A download is a one-way trip out of the tool and the two formats
               are for different jobs, so the tooltip says which is which rather
               than leaving an admin to download both and compare. */}
-          <Tooltip label={strings.export.hint} align="top">
-            <span className="inline-flex items-center">
-              <Menu
-                trigger={
-                  <DsButton
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    aria-label={strings.export.menuLabel}
-                    icon={<Download aria-hidden />}
-                  />
-                }
-                items={[
-                  { id: "pdf", label: strings.export.pdf, onSelect: () => runExport("pdf") },
-                  { id: "md", label: strings.export.markdown, onSelect: () => runExport("md") },
-                ]}
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={strings.export.hint}>
+              <span className="inline-flex items-center">
+                <Menu
+                  trigger={
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={strings.export.menuLabel}
+                      icon={<Download aria-hidden />}
+                    />
+                  }
+                  items={[
+                    { id: "pdf", label: strings.export.pdf, onSelect: () => runExport("pdf") },
+                    { id: "md", label: strings.export.markdown, onSelect: () => runExport("md") },
+                  ]}
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
 
@@ -367,9 +374,7 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
                   >
                     <div className="flex items-baseline gap-2">
                       {asAgentText(requirement.id) && (
-                        <Tag type="blue" size="sm">
-                          {asAgentText(requirement.id)}
-                        </Tag>
+                        <Tag tone="accent">{asAgentText(requirement.id)}</Tag>
                       )}
                       <span className="text-sm font-medium text-typography-900">
                         {asAgentText(requirement.title)}
@@ -415,7 +420,7 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
                       assumption text is squeezed to zero width and wraps back
                       underneath the tag it is meant to sit beside. */}
                   <span className="shrink-0">
-                    <Tag type={assumption.status === "confirmed" ? "green" : "warm-gray"} size="sm">
+                    <Tag tone={assumption.status === "confirmed" ? "success" : "warning"}>
                       {assumption.status === "confirmed"
                         ? strings.assumptionConfirmed
                         : strings.assumptionUnconfirmed}
@@ -443,7 +448,7 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
                 const repoName = asAgentText(plan.repo).trim();
                 return (
                   <li key={`${repoName || "unnamed"}-${index}`}>
-                    <Tag type={repoName ? "purple" : "warm-gray"} size="sm">
+                    <Tag tone={repoName ? "accent" : "warning"}>
                       {repoName || strings.unnamedRepo}
                     </Tag>
                     {renderMarkdown(plan.changesMd)}

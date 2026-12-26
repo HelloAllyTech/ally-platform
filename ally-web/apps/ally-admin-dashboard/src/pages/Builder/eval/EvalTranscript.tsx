@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { BuilderEvalTurnRecord } from "@types";
 import { asAgentText } from "@utils/agentAuthored";
@@ -83,9 +82,9 @@ export const EvalTranscript: React.FC<EvalTranscriptProps> = ({ turns }) => {
                     {strings.turn(typeof turn.turn === "number" ? turn.turn : index + 1)}
                   </span>
                   {isCorrection && (
-                    <Tag type="red" size="sm" className="shrink-0">
-                      {strings.correctionTag}
-                    </Tag>
+                    <span className="shrink-0">
+                      <Tag tone="danger">{strings.correctionTag}</Tag>
+                    </span>
                   )}
                 </div>
                 <Line

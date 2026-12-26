@@ -2,7 +2,7 @@ import { ReactNode, useMemo, useState } from "react";
 
 import { ScaleTypes } from "@carbon/charts";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Combobox, InlineMessage, Select } from "@ally-ui-mono/design-system";
 import {
   useGetFoundationalSkillsAdvancedBehavioursQuery,
   useGetFoundationalSkillsBehavioursQuery,
@@ -12,8 +12,6 @@ import {
   useGetTenantsQuery,
 } from "@api";
 import { AreaChart, DonutChart, StackedBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 
 import { asOfStamp } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";
@@ -185,20 +183,25 @@ const InlinePicker = <T extends { id: string; label: string }>({
   selected: T["id"];
   onChange: (id: T["id"]) => void;
 }) => (
-  <Dropdown
-    id={id}
-    size="sm"
-    type="inline"
-    label={label}
-    // Visually hidden, but it names the control: without it a screen reader
-    // announces only the selected item ("All orgs"), never what it picks.
-    titleText={label}
-    hideLabel
-    items={items}
-    itemToString={(i: T) => i?.label ?? ""}
-    selectedItem={items.find(i => i.id === selected)}
-    onChange={({ selectedItem }: { selectedItem: T }) => selectedItem && onChange(selectedItem.id)}
-  />
+  <div className="min-w-48 max-w-xs">
+    {items.length >= 8 ? (
+      <Combobox
+        id={id}
+        aria-label={label}
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={items.find(i => i.id === selected)?.id ?? ""}
+        onValueChange={onChange}
+      />
+    ) : (
+      <Select
+        id={id}
+        aria-label={label}
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={items.find(i => i.id === selected)?.id ?? ""}
+        onValueChange={onChange}
+      />
+    )}
+  </div>
 );
 
 /** A small labelled number for the precision strip. */
@@ -512,22 +515,20 @@ export const FoundationalSkillsSubTab = () => {
             Compare the same learners:
           </span>
           {options.length > 0 ? (
-            <Dropdown
-              id="fhs-panel"
-              size="sm"
-              type="inline"
-              label="Panel"
-              titleText=""
-              hideLabel
-              items={options}
-              itemToString={(o: PanelOption) => (o ? panelOptionLabel(o) : "")}
-              selectedItem={options.find(o => o.cuts === data?.cuts) ?? null}
-              onChange={({ selectedItem }: { selectedItem: PanelOption }) => {
-                if (!selectedItem) return;
-                setCuts(selectedItem.cuts);
-                setPage(0);
-              }}
-            />
+            <div className="min-w-48 max-w-xs">
+              <Select
+                id="fhs-panel"
+                aria-label="Panel"
+                options={options.map(o => ({ value: String(o.cuts), label: panelOptionLabel(o) }))}
+                value={String(options.find(o => o.cuts === data?.cuts)?.cuts ?? "")}
+                onValueChange={value => {
+                  const picked = options.find(o => String(o.cuts) === value);
+                  if (!picked) return;
+                  setCuts(picked.cuts);
+                  setPage(0);
+                }}
+              />
+            </div>
           ) : (
             <span className="text-sm text-typography-500">
               {loading ? "Loading…" : "no panel yet"}
@@ -553,13 +554,9 @@ export const FoundationalSkillsSubTab = () => {
           {data && `${data.measuredLearners} learners have at least one scored cut.`}
         </p>
         {data && options.length === 0 && (
-          <InlineNotification
-            kind="info"
-            lowContrast
-            hideCloseButton
-            title="Not enough practice to compare yet"
-            subtitle={`A comparison needs at least ${data.minCohortSize} learners with two or more scored cuts.`}
-          />
+          <InlineMessage tone="info" title="Not enough practice to compare yet">
+            {`A comparison needs at least ${data.minCohortSize} learners with two or more scored cuts.`}
+          </InlineMessage>
         )}
       </div>
 

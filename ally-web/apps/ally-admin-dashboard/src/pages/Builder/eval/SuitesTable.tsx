@@ -8,8 +8,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
+  type TagTone,
 } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import {
@@ -21,6 +22,20 @@ import {
   SUITE_TRIGGER_TAG_TYPE,
   type SuiteRow,
 } from "./evalFormat";
+
+// Carbon tag colours in the design system's words: green is good, red is bad, the cool colours
+// are the accent, everything else is quiet.
+const TAG_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  cyan: "accent",
+  teal: "accent",
+  purple: "accent",
+  "warm-gray": "warning",
+};
+const tagTone = (type: string | undefined): TagTone => TAG_TONE[type ?? ""] ?? "neutral";
 
 interface SuitesTableProps {
   rows: SuiteRow[];
@@ -68,7 +83,7 @@ export const SuitesTable: React.FC<SuitesTableProps> = ({ rows, onOpen }) => {
             </TableCell>
             <TableCell>
               <div className="flex flex-col items-start gap-0.5">
-                <Tag type={SUITE_TRIGGER_TAG_TYPE[row.trigger] ?? "cool-gray"} size="sm">
+                <Tag tone={tagTone(SUITE_TRIGGER_TAG_TYPE[row.trigger])}>
                   {en.builder.eval.trigger[row.trigger] ?? row.trigger}
                 </Tag>
                 {row.promptCode && (
@@ -79,7 +94,7 @@ export const SuitesTable: React.FC<SuitesTableProps> = ({ rows, onOpen }) => {
               </div>
             </TableCell>
             <TableCell>
-              <Tag type={SUITE_STATUS_TAG_TYPE[row.status] ?? "cool-gray"} size="sm">
+              <Tag tone={tagTone(SUITE_STATUS_TAG_TYPE[row.status])}>
                 {en.builder.eval.suiteStatus[row.status] ?? row.status}
               </Tag>
             </TableCell>
@@ -125,7 +140,7 @@ export const SuitesTable: React.FC<SuitesTableProps> = ({ rows, onOpen }) => {
                 </span>
               ) : (
                 <div className="flex flex-col items-start gap-0.5">
-                  <Tag type={row.verdict === "pass" ? "green" : "red"} size="sm">
+                  <Tag tone={row.verdict === "pass" ? "success" : "danger"}>
                     {row.verdict === "pass" ? strings.verdictPass : strings.verdictFail}
                   </Tag>
                   <span className="text-xs text-typography-600">

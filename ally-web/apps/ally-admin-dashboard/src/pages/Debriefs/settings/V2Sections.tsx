@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, NumberField, Select } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Input, NumberField, Select } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefAutonomyQuery,
   useGetDebriefSettingsQuery,
@@ -11,7 +11,6 @@ import {
   useUpdateDebriefSettingsMutation,
 } from "@api";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
 import { getErrorMessage } from "@utils";
@@ -119,15 +118,11 @@ const SettingFields: React.FC<{
                     : settingValueLabel(spec, v as number | boolean)}
                 </span>
               ) : spec.kind === "text" ? (
-                <TextInput
+                <Input
                   id={id}
-                  labelText={labels[k] ?? settingName(k)}
-                  hideLabel
-                  size="md"
+                  aria-label={labels[k] ?? settingName(k)}
                   value={String(v)}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setDraft(d => ({ ...d, [k]: e.target.value }))
-                  }
+                  onChange={e => setDraft(d => ({ ...d, [k]: e.target.value }))}
                 />
               ) : (
                 <div className="w-40">
@@ -168,14 +163,13 @@ const SettingFields: React.FC<{
 
 /** One "Always asks a person" row: a checkbox, its name and why. */
 const AskRow: React.FC<{
-  id: string;
   name: string;
   why: string;
   checked: boolean;
   locked?: boolean;
   disabled?: boolean;
   onChange?: (on: boolean) => void;
-}> = ({ id, name, why, checked, locked, disabled, onChange }) => (
+}> = ({ name, why, checked, locked, disabled, onChange }) => (
   <div
     className="flex flex-nowrap items-start gap-3 border-b border-neutral-100 px-4 py-2.5"
     data-testid="always-asks-row"
@@ -184,12 +178,10 @@ const AskRow: React.FC<{
   >
     <span className="w-8 shrink-0 grow-0">
       <Checkbox
-        id={id}
-        labelText={name}
-        hideLabel
+        aria-label={name}
         checked={checked}
         disabled={locked || disabled}
-        onChange={(_e: unknown, { checked: on }: { checked: boolean }) => onChange?.(on)}
+        onCheckedChange={on => onChange?.(on)}
       />
     </span>
     <span className="flex min-w-0 flex-1 flex-col text-left">
@@ -229,18 +221,10 @@ export const AutonomyV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       <section className="flex flex-col gap-2" data-testid="always-asks">
         <h3 className="m-0 text-base font-semibold">{a.alwaysAsks}</h3>
         <div className="rounded-sm bg-neutral-50">
-          {a.locked.map((k, i) => (
-            <AskRow
-              key={k.name}
-              id={`always-asks-locked-${i}`}
-              name={k.name}
-              why={k.why}
-              checked
-              locked
-            />
+          {a.locked.map(k => (
+            <AskRow key={k.name} name={k.name} why={k.why} checked locked />
           ))}
           <AskRow
-            id="always-asks-askLowConfidence"
             name={a.askLowConfidence.name}
             why={a.askLowConfidence.why}
             checked={Boolean(valueOf(q.data, "askLowConfidence"))}
@@ -248,7 +232,6 @@ export const AutonomyV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
             onChange={on => void flip("askLowConfidence", on)}
           />
           <AskRow
-            id="always-asks-askModels"
             name={a.askModels.name}
             why={askModels ? a.askModels.whyOn : a.askModels.whyOff}
             checked={askModels}

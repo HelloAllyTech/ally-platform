@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 
-import { Button, Field, RowButton, Select, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Field,
+  RowButton,
+  Select,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useApproveRoleplayLabReviewMutation,
   useGetRoleplayLabReviewQuery,
@@ -10,7 +18,6 @@ import {
   type RoleplayLabReviewSummary,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -27,11 +34,13 @@ const errorText = (error: unknown, fallback: string): string => {
 const who = (login: string | null | undefined): string => (login ?? "").split("@")[0] || "—";
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <span aria-label={label} className="inline-flex text-typography-500">
-      <TooltipIcon />
-    </span>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <span aria-label={label} className="inline-flex text-typography-500">
+        <TooltipIcon />
+      </span>
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** Tests and skill gap in brief, shown on a card and at the top of a review. */

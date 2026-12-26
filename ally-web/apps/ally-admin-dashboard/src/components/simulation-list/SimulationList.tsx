@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tag } from "@ally-ui-mono/design-system";
 import { Add, Edit, Eye, Unpublish, Archive, Delete, Play, Unarchive, Copy } from "@assets";
 import {
   DataList,
@@ -9,7 +9,6 @@ import {
   SimulationListSkeleton,
   EmptyState,
 } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, getSimulationCategoryLabel } from "@constants";
 import { Simulation, SimulationStatus } from "@types";
 import {
@@ -155,9 +154,9 @@ export const SimulationList: React.FC<SimulationListProps> = ({
       render: simulation => {
         if (simulation.engine === "ROLEPLAY_LAB") {
           return (
-            <Tag type="purple" size="sm" className="!m-0" data-testid="lab-roleplay-tag">
-              {en.labRoleplayStudio.listTag}
-            </Tag>
+            <span data-testid="lab-roleplay-tag">
+              <Tag tone="accent">{en.labRoleplayStudio.listTag}</Tag>
+            </span>
           );
         }
         const categoryLabel = getSimulationCategoryLabel(simulation.category);

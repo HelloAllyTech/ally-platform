@@ -2,7 +2,13 @@ import { FunctionComponent, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button as DsButton, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  InlineMessage,
+  Spinner,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { useGetCourseRemindersQuery, useGetCourseUsageTableQuery } from "@api";
@@ -10,7 +16,6 @@ import { Download, NoResults } from "@assets";
 import { Button, Chip, ChipConfig, FallbackUI } from "@components";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { CourseUsageRow, CourseUsageSortField, GetCourseUsageTableRequest } from "@types";
 import { hasPermissions } from "@utils";
 
@@ -281,15 +286,17 @@ export const CourseUsageTable: FunctionComponent = () => {
       key: "assessment",
       header: "",
       render: (_value: unknown, row: CourseUsageRow) => (
-        <Tooltip label={t("organizationMetrics.courseAssessment.actionTooltip")} align="top">
-          <Button
-            variant="text"
-            onClick={() => setAssessmentCourse({ id: row.id, title: row.title })}
-            data-testid={`course-assessment-action-${row.id}`}
-          >
-            {t("organizationMetrics.courseAssessment.action")}
-          </Button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={t("organizationMetrics.courseAssessment.actionTooltip")}>
+            <Button
+              variant="text"
+              onClick={() => setAssessmentCourse({ id: row.id, title: row.title })}
+              data-testid={`course-assessment-action-${row.id}`}
+            >
+              {t("organizationMetrics.courseAssessment.action")}
+            </Button>
+          </Tooltip>
+        </TooltipProvider>
       ),
     },
   ];

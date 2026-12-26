@@ -11,6 +11,7 @@ import {
   Select as DsSelect,
   SidePanel,
   type MenuItem,
+  Checkbox,
 } from "@ally-ui-mono/design-system";
 import {
   useApproveBugFindingMutation,
@@ -23,7 +24,6 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { AgentAvatar } from "@components/agent-avatar";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import {
   BUG_FINDING_FIX_SESSION_START_STATUSES,
@@ -1032,14 +1032,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 )}
               </p>
               <Checkbox
-                id={`drawer-${id}-force-merge`}
-                labelText={en.bugHunter.drawerMergeForceLabel}
-                helperText={en.bugHunter.drawerMergeForceHelp}
+                label={en.bugHunter.drawerMergeForceLabel}
                 checked={forceMerge}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setForceMerge(checked)
-                }
+                onCheckedChange={setForceMerge}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerMergeForceHelp}
+              </p>
             </div>
           )}
         </ActionConfirmationPopup>
@@ -1072,14 +1071,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 {en.bugHunter.drawerLocateFirstNote}
               </p>
               <Checkbox
-                id={`drawer-${id}-locate-force`}
-                labelText={en.bugHunter.drawerLocateFirstForceLabel}
-                helperText={en.bugHunter.drawerLocateFirstForceHelp}
+                label={en.bugHunter.drawerLocateFirstForceLabel}
                 checked={skipLocating}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setSkipLocating(checked)
-                }
+                onCheckedChange={setSkipLocating}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerLocateFirstForceHelp}
+              </p>
             </div>
           )}
           {/* Past the budget, Start is disabled until the admin ticks the
@@ -1094,14 +1092,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 )}
               </p>
               <Checkbox
-                id={`drawer-${id}-force`}
-                labelText={en.bugHunter.drawerFixSessionForceLabel}
-                helperText={en.bugHunter.drawerFixSessionForceHelp}
+                label={en.bugHunter.drawerFixSessionForceLabel}
                 checked={overrideBudget}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setOverrideBudget(checked)
-                }
+                onCheckedChange={setOverrideBudget}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerFixSessionForceHelp}
+              </p>
             </div>
           )}
           {/* Only for a bug with no repo. One with a repo already says where

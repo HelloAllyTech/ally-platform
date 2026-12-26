@@ -3,9 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Refresh, Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import { rowsOfItemsResponse } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type {
   RoadmapItemRow,
@@ -108,8 +107,12 @@ const SkeletonRows: React.FC<{ count?: number }> = ({ count = 6 }) => (
     {Array.from({ length: count }, (_, i) => (
       <li key={i} className="flex min-h-12 items-center gap-3 px-6 py-3">
         <div className="flex-1">
-          <SkeletonText width="60%" />
-          <SkeletonText width="35%" />
+          <div className="w-3/5">
+            <Skeleton />
+          </div>
+          <div className="w-1/3">
+            <Skeleton />
+          </div>
         </div>
       </li>
     ))}

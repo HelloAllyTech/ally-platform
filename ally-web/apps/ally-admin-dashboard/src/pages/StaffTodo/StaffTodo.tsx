@@ -16,7 +16,6 @@ import { Button, EmptyState } from "@components";
 import { ButtonVariant } from "@components/types";
 import { ROUTES, en } from "@constants";
 import { ChoiceDropdown } from "@pages/Contacts/ChoiceDropdown";
-import { useIsMobile } from "@pages/Contacts/useIsMobile";
 import { RootState } from "@store";
 
 import {
@@ -44,7 +43,6 @@ import { TodoLinkState, TodoRow } from "./TodoRow";
 export const StaffTodo: FC = () => {
   const t = en.staffTodo;
   const meId = useSelector((state: RootState) => state.user.user?.id ?? null);
-  const isMobile = useIsMobile();
   const { todoId } = useParams<{ todoId?: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -221,7 +219,6 @@ export const StaffTodo: FC = () => {
           <ChoiceDropdown
             id="todo-filter-owner"
             label={t.filters.owner}
-            size={isMobile ? "md" : "sm"}
             choices={ownerChoices}
             value={filters.owner}
             onChange={owner => setFilters(prev => ({ ...prev, owner }))}
@@ -231,7 +228,6 @@ export const StaffTodo: FC = () => {
           <ChoiceDropdown
             id="todo-filter-tag"
             label={t.filters.tag}
-            size={isMobile ? "md" : "sm"}
             choices={tagChoices}
             value={filters.tag}
             onChange={tag => setFilters(prev => ({ ...prev, tag }))}
@@ -242,7 +238,6 @@ export const StaffTodo: FC = () => {
             <ChoiceDropdown
               id="todo-filter-status"
               label={t.filters.status}
-              size={isMobile ? "md" : "sm"}
               choices={statusChoices}
               value={filters.status}
               onChange={status => setFilters(prev => ({ ...prev, status: status as StatusFilter }))}

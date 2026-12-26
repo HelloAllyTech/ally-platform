@@ -3,14 +3,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tag, type TagTone, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useGetStrategyAgentDocumentQuery,
   useGetStrategyAgentVersionsQuery,
   useMarkStrategyDocumentSeenMutation,
 } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { sharedMarkdownComponents } from "@components/markdown";
 import type { StrategyChangeNote, StrategyIssueSeverity, StrategyOpenIssue } from "@types";
 
@@ -24,10 +22,10 @@ import { VersionHistory } from "./VersionHistory";
 
 const d = copy.document;
 
-const SEVERITY_TAG: Record<StrategyIssueSeverity, "red" | "warm-gray" | "gray"> = {
-  high: "red",
-  medium: "warm-gray",
-  low: "gray",
+const SEVERITY_TAG: Record<StrategyIssueSeverity, TagTone> = {
+  high: "danger",
+  medium: "warning",
+  low: "neutral",
 };
 const SEVERITY_ORDER: Record<StrategyIssueSeverity, number> = { high: 0, medium: 1, low: 2 };
 
@@ -60,7 +58,7 @@ const OpenIssues: React.FC<{ issues: StrategyOpenIssue[]; sectionOf: Map<string,
             return (
               <li key={issue.id} className="flex flex-col gap-1 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Tag type={SEVERITY_TAG[issue.severity] ?? "gray"} size="sm">
+                  <Tag tone={SEVERITY_TAG[issue.severity] ?? "neutral"}>
                     {d.severity[issue.severity] ?? issue.severity}
                   </Tag>
                   <span className="font-medium text-typography-900">{issue.criterion}</span>
@@ -131,8 +129,10 @@ export const StrategyView: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
   if (isLoading) {
     return (
       <div aria-busy="true" aria-label={copy.loading}>
-        <SkeletonText heading width="40%" />
-        <SkeletonText paragraph lineCount={8} />
+        <div className="mb-3 w-2/5">
+          <Skeleton lines={1} />
+        </div>
+        <Skeleton lines={8} />
       </div>
     );
   }

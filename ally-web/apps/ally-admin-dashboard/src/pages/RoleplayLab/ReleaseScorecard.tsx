@@ -1,29 +1,38 @@
 import React, { useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Field,
+  Tag,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import {
   useSignOffRoleplayLabRoleplayMutation,
   type RoleplayLabReleaseItem,
   type RoleplayLabReleaseScorecard,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Tag, TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
 import { budgetValue, scorecardRows, type ScorecardStatus } from "./labReleases";
 
-const STATUS_TAG: Record<ScorecardStatus, "green" | "red" | "warm-gray" | "purple"> = {
-  pass: "green",
-  fail: "red",
-  warn: "purple",
-  pending: "warm-gray",
+const STATUS_TAG: Record<ScorecardStatus, TagTone> = {
+  pass: "success",
+  fail: "danger",
+  warn: "accent",
+  pending: "warning",
 };
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** The error ally-be sent back, in its words when it has some. */
@@ -69,9 +78,7 @@ export const ReleaseScorecard: React.FC<{ item: RoleplayLabReleaseItem }> = ({ i
         {rows.map(row => (
           <li key={row.key} className="flex flex-col gap-1 text-sm">
             <span className="flex flex-wrap items-center gap-2">
-              <Tag type={STATUS_TAG[row.status]} size="sm" className="!m-0">
-                {statusWord[row.status]}
-              </Tag>
+              <Tag tone={STATUS_TAG[row.status]}>{statusWord[row.status]}</Tag>
               <span className="text-typography-900">{label[row.key]}</span>
               {help[row.key] ? <Help label={help[row.key]!} /> : null}
               <span className="text-typography-500">{row.detail}</span>
@@ -176,15 +183,15 @@ const SignOffForm: React.FC<{ item: RoleplayLabReleaseItem; storyVersion: string
       <span className="text-sm text-typography-900">
         {t.signTitle(`${version} (${storyVersion})`)}
       </span>
-      <TextArea
-        id={`lab-signoff-${item.roleplayId}`}
-        labelText={t.signNote}
-        placeholder={t.signNotePlaceholder}
-        value={note}
-        maxLength={2000}
-        rows={2}
-        onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setNote(event.target.value)}
-      />
+      <Field id={`lab-signoff-${item.roleplayId}`} label={t.signNote}>
+        <Textarea
+          placeholder={t.signNotePlaceholder}
+          value={note}
+          maxLength={2000}
+          rows={2}
+          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setNote(event.target.value)}
+        />
+      </Field>
       {error ? (
         <p role="alert" className="text-sm text-destructive-700">
           {error}

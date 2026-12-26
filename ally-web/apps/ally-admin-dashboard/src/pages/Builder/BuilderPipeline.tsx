@@ -10,11 +10,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
+  type TagTone,
+  InlineMessage,
+  Field,
+  Select,
 } from "@ally-ui-mono/design-system";
 import { useGetBuilderPipelineHealthQuery } from "@api";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 
 import { useAgentEmbed } from "./agentEmbed";
@@ -27,6 +29,17 @@ import {
   timeSplit,
 } from "./pipelineFormat";
 import { BUILDER_RUN_STATUS_TAG_TYPE } from "../../motion/builderMotion";
+
+// Builder's tag colours (Carbon names) in the design system's words.
+const TAG_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  teal: "accent",
+  purple: "accent",
+};
+const tagTone = (type: string | undefined): TagTone => TAG_TONE[type ?? ""] ?? "neutral";
 
 const WINDOW_OPTIONS = [7, 30, 90] as const;
 
@@ -102,24 +115,21 @@ export const BuilderPipeline: React.FC = () => {
           <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
         </div>
         <div className="relative w-40 shrink-0">
-          <Dropdown
-            id="builder-pipeline-window"
-            size="md"
-            titleText={strings.windowFieldLabel}
-            label={strings.windowFieldLabel}
-            items={windowItems}
-            selectedItem={selectedWindowItem}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) setWindowDays(selectedItem.id);
-            }}
-          />
+          <Field label={strings.windowFieldLabel}>
+            <Select
+              options={windowItems.map(item => ({ value: String(item.id), label: item.label }))}
+              value={String(selectedWindowItem.id)}
+              onValueChange={value =>
+                setWindowDays(Number(value) as (typeof WINDOW_OPTIONS)[number])
+              }
+            />
+          </Field>
         </div>
       </header>
 
       {isError ? (
         <div className="flex flex-col items-start gap-2">
-          <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
+          <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>
           <DsButton variant="secondary" size="sm" onClick={refetch}>
             {strings.retry}
           </DsButton>
@@ -249,7 +259,7 @@ export const BuilderPipeline: React.FC = () => {
                   {outcomes.map(outcome => (
                     <TableRow key={`${outcome.status}:${outcome.mode}`}>
                       <TableCell>
-                        <Tag type={BUILDER_RUN_STATUS_TAG_TYPE[outcome.status] ?? "gray"} size="sm">
+                        <Tag tone={tagTone(BUILDER_RUN_STATUS_TAG_TYPE[outcome.status])}>
                           {outcome.status}
                         </Tag>
                       </TableCell>

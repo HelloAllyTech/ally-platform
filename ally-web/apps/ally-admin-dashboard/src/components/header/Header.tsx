@@ -2,10 +2,9 @@ import { FC, ReactNode } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ArrowDown } from "@assets";
 import { Button } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 
@@ -118,16 +117,20 @@ export const Header: FC<HeaderProps> = ({
                 (isValid ? (
                   previewButton
                 ) : (
-                  <Tooltip label={en.simulation.previewTooltipMessage} align="top">
-                    <span>{previewButton}</span>
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={en.simulation.previewTooltipMessage}>
+                      <span>{previewButton}</span>
+                    </Tooltip>
+                  </TooltipProvider>
                 ))}
               {isValid ? (
                 publishButton
               ) : (
-                <Tooltip label={en.simulation.publishTooltipMessage} align="top">
-                  <span>{publishButton}</span>
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={en.simulation.publishTooltipMessage}>
+                    <span>{publishButton}</span>
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </div>
             {actionsFooter}

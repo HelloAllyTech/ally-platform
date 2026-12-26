@@ -1,13 +1,12 @@
 import { FC } from "react";
 
-import { Button as DsButton, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Select, Tag } from "@ally-ui-mono/design-system";
 import {
   LANDING_LANGUAGE_NAMES_EN,
   LANDING_TEMPLATES,
   LandingLanguage,
   LandingTemplate,
 } from "@ally-ui-mono/ui-shared";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 
 export type EditorView = "latest" | "live";
 
@@ -74,10 +73,10 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
 }) => {
   const editing = view === "latest";
   const status = !published
-    ? { label: "Draft", type: "gray" as const }
+    ? { label: "Draft", tone: "neutral" as const }
     : hasUnpublishedChanges || dirty
-      ? { label: "Live, with unpublished changes", type: "warm-gray" as const }
-      : { label: "Live", type: "green" as const };
+      ? { label: "Live, with unpublished changes", tone: "warning" as const }
+      : { label: "Live", tone: "success" as const };
 
   return (
     <div className="lp-toolbar" role="toolbar" aria-label="Landing page editor">
@@ -89,9 +88,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
           <strong>{name}</strong>
           <span className="lp-toolbar-path ds-type-caption">{path}</span>
         </span>
-        <Tag size="sm" type={status.type}>
-          {status.label}
-        </Tag>
+        <Tag tone={status.tone}>{status.label}</Tag>
       </div>
 
       <div className="lp-toolbar-group">

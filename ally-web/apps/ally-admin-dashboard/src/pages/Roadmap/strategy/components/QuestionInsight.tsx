@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import type { StrategyQuestionInsight } from "@types";
 
 import { copy } from "../copy";
@@ -43,11 +42,7 @@ export const QuestionInsight: React.FC<QuestionInsightProps> = ({
         <span id={headingId} className="text-sm font-semibold text-typography-900">
           {t.heading}
         </span>
-        {kind && (
-          <Tag type="teal" size="sm">
-            {kind}
-          </Tag>
-        )}
+        {kind && <Tag tone="accent">{kind}</Tag>}
         {insight.concept && <span className="text-xs text-typography-600">{insight.concept}</span>}
       </div>
       <p className="m-0 text-sm text-typography-900">{insight.takeaway}</p>

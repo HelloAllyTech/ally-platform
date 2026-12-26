@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
+import { Combobox } from "@ally-ui-mono/design-system";
 import { useGetPracticeQualityQuery, useGetScenarioLanguagesQuery } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOfStamp, windowLabel } from "./analyticsFilters";
 import {
@@ -230,21 +230,16 @@ export const PracticeQualitySection = ({ tenantId }: { tenantId?: string }) => {
         onChange={grain => setGrain("practiceQuality", grain)}
         options={GROUPINGS}
       />
-      <Dropdown
-        id="practice-quality-language"
-        size="sm"
-        type="inline"
-        label="Language"
-        // Visually hidden, but it names the control for a screen reader.
-        titleText="Language"
-        hideLabel
-        items={languageItems}
-        itemToString={(i: (typeof languageItems)[number]) => i?.label ?? ""}
-        selectedItem={languageItems.find(i => i.id === language) ?? languageItems[0]}
-        onChange={({ selectedItem }: { selectedItem: (typeof languageItems)[number] }) =>
-          selectedItem && setLanguage(selectedItem.id)
-        }
-      />
+      <div className="w-48">
+        <Combobox
+          id="practice-quality-language"
+          // Not drawn, but it names the control for a screen reader.
+          aria-label="Language"
+          options={languageItems.map(i => ({ value: i.id, label: i.label }))}
+          value={(languageItems.find(i => i.id === language) ?? languageItems[0]).id}
+          onValueChange={setLanguage}
+        />
+      </div>
     </div>
   );
 

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button as DsButton, SidePanel } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Field, Input, SidePanel } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabRoleplayVoiceQuery,
   useGetRoleplayLabVoicesQuery,
@@ -9,7 +9,6 @@ import {
   type RoleplayLabRoleplay,
   type RoleplayLabVoice,
 } from "@api";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useVoicePreview } from "@hooks/useVoicePreview";
 import { formatDateTime } from "@utils";
@@ -141,16 +140,15 @@ export const VoicePicker: React.FC<{ roleplay: RoleplayLabRoleplay; onClose: () 
             <p className="text-sm text-typography-500">{t.empty}</p>
           ) : (
             <>
-              <TextInput
-                id={`${groupName}-find`}
-                labelText={t.find}
-                placeholder={t.findPlaceholder}
-                size="sm"
-                value={find}
-                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                  setFind(event.target.value)
-                }
-              />
+              <Field id={`${groupName}-find`} label={t.find}>
+                <Input
+                  placeholder={t.findPlaceholder}
+                  value={find}
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                    setFind(event.target.value)
+                  }
+                />
+              </Field>
               {shown.length === 0 ? (
                 <p className="text-sm text-typography-500">{t.noMatch}</p>
               ) : (

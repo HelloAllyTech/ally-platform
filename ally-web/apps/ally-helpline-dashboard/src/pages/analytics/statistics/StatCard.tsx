@@ -2,8 +2,7 @@ import { FunctionComponent, ReactNode, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button as DsButton, Skeleton } from "@ally-ui-mono/design-system";
-import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
+import { Button as DsButton, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import type { StatisticsChartBasis } from "@types";
 
 import { BasisButton, BasisPanel } from "./BasisNote";
@@ -106,12 +105,7 @@ export const StatCard: FunctionComponent<StatCardProps> = ({
         </div>
       ) : error ? (
         <div className="flex flex-col items-start gap-3">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={t("statisticsLibrary.card.couldNotLoad")}
-          />
+          <InlineMessage tone="danger">{t("statisticsLibrary.card.couldNotLoad")}</InlineMessage>
           {onRetry && (
             <DsButton variant="secondary" size="sm" onClick={onRetry}>
               {t("statisticsLibrary.card.retry")}

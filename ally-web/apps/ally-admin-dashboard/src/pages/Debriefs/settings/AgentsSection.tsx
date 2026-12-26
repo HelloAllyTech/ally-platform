@@ -1,10 +1,17 @@
 import React, { useState } from "react";
 
-import { Button, Combobox, NumberField } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Combobox,
+  Field,
+  Input,
+  NumberField,
+  Switch,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useCreateDebriefAgentsChangesMutation, useGetDebriefAgentsConfigQuery } from "@api";
 import { TooltipIcon } from "@assets";
-import { Toggle as CarbonToggle, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   DebriefAgentAuthor,
@@ -21,9 +28,11 @@ import { AgentDataAccess, enabledOptionalFields } from "./AgentDataAccess";
 const NONE = "";
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <Button variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** Tool names arrive as codes; show the plain label, falling back by what the name says. */
@@ -435,15 +444,10 @@ export const AgentsSection: React.FC = () => {
                   >
                     {a.plannerChoice ? (
                       canEdit ? (
-                        <CarbonToggle
-                          id={`agents-planner-toggle-${a.id}`}
-                          size="sm"
-                          labelText=""
-                          aria-label={s.planner.toggleLabel(a.name)}
-                          labelA=""
-                          labelB=""
-                          toggled={planned}
-                          onToggle={(v: boolean) => {
+                        <Switch
+                          label={<span className="sr-only">{s.planner.toggleLabel(a.name)}</span>}
+                          checked={planned}
+                          onCheckedChange={(v: boolean) => {
                             touched();
                             setPlanner(p => ({ ...p, [a.id]: v }));
                           }}
@@ -601,18 +605,14 @@ export const AgentsSection: React.FC = () => {
                   return (
                     <td key={t} className="py-2">
                       {canEdit ? (
-                        <CarbonToggle
-                          id={`agents-tool-${step}-${t}`}
-                          size="sm"
-                          labelText=""
-                          aria-label={s.guidance.toggleLabel(
-                            s.guidance.steps[step] ?? step,
-                            toolLabel(t),
-                          )}
-                          labelA=""
-                          labelB=""
-                          toggled={on}
-                          onToggle={(v: boolean) => toggleTool(step, t, v)}
+                        <Switch
+                          label={
+                            <span className="sr-only">
+                              {s.guidance.toggleLabel(s.guidance.steps[step] ?? step, toolLabel(t))}
+                            </span>
+                          }
+                          checked={on}
+                          onCheckedChange={(v: boolean) => toggleTool(step, t, v)}
                         />
                       ) : (
                         <span aria-label={on ? "On" : "Off"}>{on ? "On" : "Off"}</span>
@@ -694,12 +694,12 @@ export const AgentsSection: React.FC = () => {
           )}
           {changes.length > 0 && (
             <>
-              <TextInput
-                id="agents-note"
-                labelText={s.bar.note}
-                value={note}
-                onChange={(ev: React.ChangeEvent<HTMLInputElement>) => setNote(ev.target.value)}
-              />
+              <Field id="agents-note" label={s.bar.note}>
+                <Input
+                  value={note}
+                  onChange={(ev: React.ChangeEvent<HTMLInputElement>) => setNote(ev.target.value)}
+                />
+              </Field>
               <div className="flex flex-nowrap items-center gap-2">
                 <Button
                   variant="primary"

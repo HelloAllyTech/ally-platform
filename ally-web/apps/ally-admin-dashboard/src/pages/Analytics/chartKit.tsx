@@ -3,9 +3,9 @@ import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useSt
 import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
-import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { Button, Card, InlineMessage, Select, Skeleton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { AnalyticsGrain } from "@types";
 
 import { GROUPING_LABEL } from "./analyticsGrouping";
@@ -1060,25 +1060,19 @@ export const GroupingPicker = ({
   /** Restrict the offered grains where a coarser or finer one is meaningless. */
   options?: AnalyticsGrain[];
 }) => {
-  const items = options.map(g => ({ id: g, label: GROUPING_LABEL[g] }));
-  const selected = items.find(i => i.id === value) ?? items[0];
+  const items = options.map(g => ({ value: g, label: GROUPING_LABEL[g] }));
+  const selected = items.find(i => i.value === value) ?? items[0];
 
   return (
     <div className="w-32 shrink-0">
-      <Dropdown
+      {/* The chosen grain is the axis title too, so the control repeats it rather than being
+          the only place it appears. */}
+      <Select
         id={id}
-        size="sm"
-        titleText="Group by"
-        hideLabel
-        label="Group by"
-        // The chosen grain is the axis title too, so the control repeats it
-        // rather than being the only place it appears.
-        items={items}
-        selectedItem={selected}
-        itemToString={item => item?.label ?? ""}
-        onChange={({ selectedItem }) => {
-          if (selectedItem) onChange(selectedItem.id);
-        }}
+        aria-label="Group by"
+        options={items}
+        value={selected.value}
+        onValueChange={next => onChange(next as AnalyticsGrain)}
       />
     </div>
   );
