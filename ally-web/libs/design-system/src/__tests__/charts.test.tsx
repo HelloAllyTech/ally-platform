@@ -97,3 +97,57 @@ describe("charts", () => {
     expect(screen.getByRole("row", { name: "Resolved 62" })).toBeInTheDocument();
   });
 });
+
+describe("charts: axis range and second axis", () => {
+  it("draws a grid line at each requested tick", () => {
+    const { container } = render(
+      <LineChart
+        title="Score"
+        data={[
+          { x: "Mon", y: 72 },
+          { x: "Tue", y: 80 },
+        ]}
+        yDomain={[0, 100]}
+        yTicks={[0, 50, 100]}
+        {...size}
+      />,
+    );
+    // jsdom cannot measure text, so the ticks show as the grid lines drawn at each one.
+    expect(container.querySelectorAll(".recharts-cartesian-grid-horizontal line")).toHaveLength(3);
+  });
+
+  it("draws a right-hand axis for a running total beside bars", () => {
+    const { container } = render(
+      <ComboChart
+        title="Users"
+        data={[
+          { x: "Jan", y: 4, series: "New" },
+          { x: "Feb", y: 6, series: "New" },
+          { x: "Jan", y: 4, series: "Total" },
+          { x: "Feb", y: 10, series: "Total" },
+        ]}
+        series={{ Total: { kind: "line", axis: "right" } }}
+        yRightTitle="Total users"
+        {...size}
+      />,
+    );
+    expect(container.querySelectorAll(".recharts-yAxis").length).toBe(2);
+    expect(screen.getByRole("columnheader", { name: "Total" })).toBeInTheDocument();
+  });
+
+  it("stacks areas under a line in a combo", () => {
+    const { container } = render(
+      <ComboChart
+        title="Index"
+        data={[
+          { x: "Jan", y: 30, series: "A" },
+          { x: "Jan", y: 20, series: "B" },
+          { x: "Jan", y: 50, series: "Sum" },
+        ]}
+        series={{ A: { kind: "area" }, B: { kind: "area" }, Sum: { kind: "line" } }}
+        {...size}
+      />,
+    );
+    expect(container.querySelectorAll(".recharts-area").length).toBe(2);
+  });
+});
