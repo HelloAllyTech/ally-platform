@@ -1,4 +1,10 @@
-import { type ReactElement, type ReactNode, cloneElement, useMemo } from "react";
+import {
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+  cloneElement,
+  useMemo,
+} from "react";
 
 import {
   Area,
@@ -58,8 +64,10 @@ export interface ChartSeriesMeta {
   /** Shown in the legend, tooltip and table instead of the series name. */
   label?: string;
   tone?: ChartTone;
-  /** Combo charts only: draw this series as bars or as a line (default bars). */
-  kind?: "bar" | "line";
+  /** Combo charts only: draw this series as bars, a line or a stacked area (default bars). */
+  kind?: "bar" | "line" | "area";
+  /** Combo charts only: read this series against the right-hand value axis (default left). */
+  axis?: "left" | "right";
 }
 
 export interface ChartThreshold {
@@ -78,6 +86,10 @@ interface ChartBaseProps {
   unit?: string;
   xTitle?: string;
   yTitle?: string;
+  /** Fix the value axis range instead of fitting it to the data (zero is always included otherwise). */
+  yDomain?: [number, number];
+  /** Value-axis tick positions, instead of the automatic ones. */
+  yTicks?: number[];
   formatX?: (x: string | number) => string;
   formatY?: (y: number) => string;
   thresholds?: ChartThreshold[];
@@ -99,7 +111,8 @@ interface ResolvedSeries {
   name: string;
   label: string;
   colour: string;
-  kind: "bar" | "line";
+  kind: "bar" | "line" | "area";
+  axis: "left" | "right";
 }
 
 const resolveSeries = (
@@ -120,6 +133,7 @@ const resolveSeries = (
       label: m.label ?? (name || "Value"),
       colour: toneColour(m.tone ?? (((i % 8) + 1) as ChartTone)),
       kind: m.kind ?? "bar",
+      axis: m.axis ?? "left",
     };
   });
 };
@@ -292,6 +306,12 @@ function Frame({
   );
 }
 
+/** Zero stays on the axis (counts, rates and durations have a meaningful zero) unless a range is given. */
+type AxisDomain = ComponentProps<typeof YAxis>["domain"];
+
+const yDomainOf = (given?: [number, number]): AxisDomain =>
+  given ?? [(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)];
+
 /** What every cartesian chart needs, worked out once from the props. */
 function useCartesian(p: ChartBaseProps) {
   const reduced = useReducedMotion();
@@ -306,6 +326,8 @@ function useCartesian(p: ChartBaseProps) {
     rows,
     formatX,
     formatY,
+    yDomain: yDomainOf(p.yDomain),
+    yTicks: p.yTicks,
     legendSeries: showLegend ? series : undefined,
     table: {
       head: [p.xTitle ?? "Label", ...series.map(s => s.label)],
@@ -328,6 +350,8 @@ const axes = (c: ReturnType<typeof useCartesian>, horizontal = false) => (
           axisLine={false}
           tickLine={false}
           tickFormatter={c.formatY}
+          domain={c.yDomain}
+          ticks={c.yTicks}
         />
         <YAxis
           type="category"
@@ -355,6 +379,8 @@ const axes = (c: ReturnType<typeof useCartesian>, horizontal = false) => (
           tickLine={false}
           width={48}
           tickFormatter={c.formatY}
+          domain={c.yDomain}
+          ticks={c.yTicks}
         />
       </>
     )}
@@ -525,9 +551,16 @@ export function ColumnChart(props: ColumnChartProps) {
 export interface ComboChartProps extends ChartBaseProps {
   /** Stack the bar series. */
   stacked?: boolean;
+  /** Title and tick positions of the right-hand value axis, drawn when a series has `axis: "right"`. */
+  yRightTitle?: string;
+  yRightTicks?: number[];
 }
 
-/** Bars and lines on one scale: set `kind: "line"` in `series` for the lines. */
+/**
+ * Bars, lines and stacked areas in one chart: set `kind` in `series`. A series with `axis: "right"`
+ * is read against a second value axis; use that only for the same quantity at another aggregation
+ * (a running total beside its per-period bars), never for two unrelated measures.
+ */
 export function ComboChart(props: ComboChartProps) {
   const c = useCartesian(props);
   return (
@@ -548,12 +581,55 @@ export function ComboChart(props: ComboChartProps) {
           barCategoryGap="30%"
         >
           {axes(c)}
+          {c.series.some(s => s.axis === "right") && (
+            <YAxis
+              yAxisId="right"
+              orientation="right"
+              tick={AXIS_TEXT}
+              axisLine={false}
+              tickLine={false}
+              width={48}
+              tickFormatter={c.formatY}
+              domain={yDomainOf()}
+              ticks={props.yRightTicks}
+              label={
+                props.yRightTitle
+                  ? {
+                      value: props.yRightTitle,
+                      angle: 90,
+                      position: "insideRight",
+                      fill: "var(--ds-muted)",
+                      fontSize: 12,
+                    }
+                  : undefined
+              }
+            />
+          )}
           {thresholdLines(props.thresholds, c.formatY)}
+          {c.series
+            .filter(s => s.kind === "area")
+            .map(s => (
+              <Area
+                key={s.id}
+                dataKey={s.id}
+                name={s.label}
+                type="monotone"
+                yAxisId={s.axis === "right" ? "right" : undefined}
+                stackId="area"
+                stroke={s.colour}
+                strokeWidth={2}
+                fill={s.colour}
+                fillOpacity={0.18}
+                connectNulls
+                isAnimationActive={!c.reduced}
+              />
+            ))}
           {c.series
             .filter(s => s.kind === "bar")
             .map(s => (
               <Bar
                 key={s.id}
+                yAxisId={s.axis === "right" ? "right" : undefined}
                 dataKey={s.id}
                 name={s.label}
                 fill={s.colour}
@@ -567,6 +643,7 @@ export function ComboChart(props: ComboChartProps) {
             .map(s => (
               <Line
                 key={s.id}
+                yAxisId={s.axis === "right" ? "right" : undefined}
                 dataKey={s.id}
                 name={s.label}
                 type="monotone"
@@ -692,6 +769,7 @@ export function DonutChart(props: DonutChartProps) {
     label: `${d.label} (${format(d.value)})`,
     colour: d.colour,
     kind: "bar",
+    axis: "left",
   }));
   return (
     <Frame
