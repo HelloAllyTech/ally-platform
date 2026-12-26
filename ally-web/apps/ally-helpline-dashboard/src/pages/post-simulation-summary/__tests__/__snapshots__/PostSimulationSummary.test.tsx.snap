@@ -275,30 +275,32 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
           </div>
         </div>
         <div
-          class="overflow-x-auto border-b border-border-light sticky top-0 z-20 w-full shrink-0 border-b border-ds-line bg-white font-primary"
-          data-testid="tabs"
+          class="sticky top-0 z-20 w-full shrink-0 bg-ds-surface"
         >
-          <nav
-            aria-label="Tabs"
-            class="-mb-px flex min-w-max space-x-8"
+          <div
+            aria-label="Feedback sections"
+            class="flex gap-ds-5 border-b border-ds-line"
+            role="tablist"
           >
             <button
-              class="relative font-normal whitespace-nowrap py-3 px-3 text-base min-w-[90px] leading-6 text-primary-500"
-              data-testid="tab-6"
+              aria-selected="true"
+              class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-ds-accent text-ds-ink"
+              role="tab"
+              tabindex="0"
+              type="button"
             >
-              Debrief 
-              <span
-                aria-hidden="true"
-                class="absolute bottom-[0px] left-1/2 -translate-x-1/2 h-[3px] w-full rounded-tl-lg rounded-tr-lg bg-primary-500"
-              />
+              Debrief
             </button>
             <button
-              class="relative font-normal whitespace-nowrap py-3 px-3 text-base min-w-[90px] leading-6 text-typography-900 hover:text-typography-900"
-              data-testid="tab-2"
+              aria-selected="false"
+              class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-transparent"
+              role="tab"
+              tabindex="-1"
+              type="button"
             >
-              Transcript 
+              Transcript
             </button>
-          </nav>
+          </div>
         </div>
         <div
           class="flex w-full flex-1 flex-col"
@@ -618,30 +620,32 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
           </div>
         </div>
         <div
-          class="overflow-x-auto border-b border-border-light sticky top-0 z-20 w-full shrink-0 border-b border-ds-line bg-white font-primary"
-          data-testid="tabs"
+          class="sticky top-0 z-20 w-full shrink-0 bg-ds-surface"
         >
-          <nav
-            aria-label="Tabs"
-            class="-mb-px flex min-w-max space-x-8"
+          <div
+            aria-label="Feedback sections"
+            class="flex gap-ds-5 border-b border-ds-line"
+            role="tablist"
           >
             <button
-              class="relative font-normal whitespace-nowrap py-3 px-3 text-base min-w-[90px] leading-6 text-primary-500"
-              data-testid="tab-6"
+              aria-selected="true"
+              class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-ds-accent text-ds-ink"
+              role="tab"
+              tabindex="0"
+              type="button"
             >
-              Debrief 
-              <span
-                aria-hidden="true"
-                class="absolute bottom-[0px] left-1/2 -translate-x-1/2 h-[3px] w-full rounded-tl-lg rounded-tr-lg bg-primary-500"
-              />
+              Debrief
             </button>
             <button
-              class="relative font-normal whitespace-nowrap py-3 px-3 text-base min-w-[90px] leading-6 text-typography-900 hover:text-typography-900"
-              data-testid="tab-2"
+              aria-selected="false"
+              class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-transparent"
+              role="tab"
+              tabindex="-1"
+              type="button"
             >
-              Transcript 
+              Transcript
             </button>
-          </nav>
+          </div>
         </div>
         <div
           class="flex w-full flex-1 flex-col"

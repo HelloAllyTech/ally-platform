@@ -2,9 +2,9 @@ import { FC, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { Drawer } from "@components";
 import { ShortSessionUI } from "@containers";
-import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 
 import { SummarySidebarWrapperProps } from "./types";
 
@@ -75,12 +75,11 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
                 heading the tab's own content already renders. */}
               {(tabList?.length ?? 0) > 1 && (
                 <div className="mb-4 w-full shrink-0 border-b border-gray-300">
-                  <Tabs
-                    items={tabList?.map(tab => ({ id: String(tab.id), label: tab.label })) ?? []}
-                    activeId={String(selectedTab)}
-                    onChange={newId => setSelectedTab(Number(newId))}
-                    className="border-none w-full normal-case text-base font-primary"
-                    showCount={false}
+                  <TabStrip
+                    label="Summary sections"
+                    items={tabList?.map(tab => ({ value: String(tab.id), label: tab.label })) ?? []}
+                    value={String(selectedTab)}
+                    onValueChange={newId => setSelectedTab(Number(newId))}
                   />
                 </div>
               )}

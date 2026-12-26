@@ -18,71 +18,28 @@ exports[`ReviewCommentsSidepanel Component > should match snapshot with empty th
       class="w-full px-4"
     >
       <div
-        class="contents ds-v2-scope"
+        aria-label="Comments"
+        class="flex gap-ds-5 border-b border-ds-line"
+        role="tablist"
       >
-        <div
-          data-orientation="horizontal"
-          dir="ltr"
+        <button
+          aria-selected="true"
+          class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-ds-accent text-ds-ink"
+          role="tab"
+          tabindex="0"
+          type="button"
         >
-          <div
-            aria-label="Sections"
-            aria-orientation="horizontal"
-            class="flex gap-ds-5 border-b border-ds-line"
-            data-orientation="horizontal"
-            role="tablist"
-            style="outline: none;"
-            tabindex="0"
-          >
-            <button
-              aria-controls="radix-:r6:-content-inline"
-              aria-selected="true"
-              class="ds-type-label text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50 hover:text-ds-ink data-[state=active]:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent -mb-px border-b-2 border-transparent pb-ds-2 data-[state=active]:border-ds-accent"
-              data-orientation="horizontal"
-              data-radix-collection-item=""
-              data-state="active"
-              id="radix-:r6:-trigger-inline"
-              role="tab"
-              tabindex="-1"
-              type="button"
-            >
-              Inline
-            </button>
-            <button
-              aria-controls="radix-:r6:-content-general"
-              aria-selected="false"
-              class="ds-type-label text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50 hover:text-ds-ink data-[state=active]:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent -mb-px border-b-2 border-transparent pb-ds-2 data-[state=active]:border-ds-accent"
-              data-orientation="horizontal"
-              data-radix-collection-item=""
-              data-state="inactive"
-              id="radix-:r6:-trigger-general"
-              role="tab"
-              tabindex="-1"
-              type="button"
-            >
-              General
-            </button>
-          </div>
-          <div
-            aria-labelledby="radix-:r6:-trigger-inline"
-            class="pt-ds-4 focus-visible:outline-none"
-            data-orientation="horizontal"
-            data-state="active"
-            id="radix-:r6:-content-inline"
-            role="tabpanel"
-            style="animation-duration: 0s;"
-            tabindex="0"
-          />
-          <div
-            aria-labelledby="radix-:r6:-trigger-general"
-            class="pt-ds-4 focus-visible:outline-none"
-            data-orientation="horizontal"
-            data-state="inactive"
-            hidden=""
-            id="radix-:r6:-content-general"
-            role="tabpanel"
-            tabindex="0"
-          />
-        </div>
+          Inline
+        </button>
+        <button
+          aria-selected="false"
+          class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-transparent"
+          role="tab"
+          tabindex="-1"
+          type="button"
+        >
+          General
+        </button>
       </div>
     </div>
     <div
@@ -114,71 +71,28 @@ exports[`ReviewCommentsSidepanel Component > should match snapshot with loading 
       class="w-full px-4"
     >
       <div
-        class="contents ds-v2-scope"
+        aria-label="Comments"
+        class="flex gap-ds-5 border-b border-ds-line"
+        role="tablist"
       >
-        <div
-          data-orientation="horizontal"
-          dir="ltr"
+        <button
+          aria-selected="true"
+          class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-ds-accent text-ds-ink"
+          role="tab"
+          tabindex="0"
+          type="button"
         >
-          <div
-            aria-label="Sections"
-            aria-orientation="horizontal"
-            class="flex gap-ds-5 border-b border-ds-line"
-            data-orientation="horizontal"
-            role="tablist"
-            style="outline: none;"
-            tabindex="0"
-          >
-            <button
-              aria-controls="radix-:r3:-content-inline"
-              aria-selected="true"
-              class="ds-type-label text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50 hover:text-ds-ink data-[state=active]:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent -mb-px border-b-2 border-transparent pb-ds-2 data-[state=active]:border-ds-accent"
-              data-orientation="horizontal"
-              data-radix-collection-item=""
-              data-state="active"
-              id="radix-:r3:-trigger-inline"
-              role="tab"
-              tabindex="-1"
-              type="button"
-            >
-              Inline
-            </button>
-            <button
-              aria-controls="radix-:r3:-content-general"
-              aria-selected="false"
-              class="ds-type-label text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50 hover:text-ds-ink data-[state=active]:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent -mb-px border-b-2 border-transparent pb-ds-2 data-[state=active]:border-ds-accent"
-              data-orientation="horizontal"
-              data-radix-collection-item=""
-              data-state="inactive"
-              id="radix-:r3:-trigger-general"
-              role="tab"
-              tabindex="-1"
-              type="button"
-            >
-              General
-            </button>
-          </div>
-          <div
-            aria-labelledby="radix-:r3:-trigger-inline"
-            class="pt-ds-4 focus-visible:outline-none"
-            data-orientation="horizontal"
-            data-state="active"
-            id="radix-:r3:-content-inline"
-            role="tabpanel"
-            style="animation-duration: 0s;"
-            tabindex="0"
-          />
-          <div
-            aria-labelledby="radix-:r3:-trigger-general"
-            class="pt-ds-4 focus-visible:outline-none"
-            data-orientation="horizontal"
-            data-state="inactive"
-            hidden=""
-            id="radix-:r3:-content-general"
-            role="tabpanel"
-            tabindex="0"
-          />
-        </div>
+          Inline
+        </button>
+        <button
+          aria-selected="false"
+          class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-transparent"
+          role="tab"
+          tabindex="-1"
+          type="button"
+        >
+          General
+        </button>
       </div>
     </div>
     <div
@@ -541,71 +455,28 @@ exports[`ReviewCommentsSidepanel Component > should match snapshot with threads 
       class="w-full px-4"
     >
       <div
-        class="contents ds-v2-scope"
+        aria-label="Comments"
+        class="flex gap-ds-5 border-b border-ds-line"
+        role="tablist"
       >
-        <div
-          data-orientation="horizontal"
-          dir="ltr"
+        <button
+          aria-selected="true"
+          class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-ds-accent text-ds-ink"
+          role="tab"
+          tabindex="0"
+          type="button"
         >
-          <div
-            aria-label="Sections"
-            aria-orientation="horizontal"
-            class="flex gap-ds-5 border-b border-ds-line"
-            data-orientation="horizontal"
-            role="tablist"
-            style="outline: none;"
-            tabindex="0"
-          >
-            <button
-              aria-controls="radix-:r0:-content-inline"
-              aria-selected="true"
-              class="ds-type-label text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50 hover:text-ds-ink data-[state=active]:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent -mb-px border-b-2 border-transparent pb-ds-2 data-[state=active]:border-ds-accent"
-              data-orientation="horizontal"
-              data-radix-collection-item=""
-              data-state="active"
-              id="radix-:r0:-trigger-inline"
-              role="tab"
-              tabindex="-1"
-              type="button"
-            >
-              Inline
-            </button>
-            <button
-              aria-controls="radix-:r0:-content-general"
-              aria-selected="false"
-              class="ds-type-label text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50 hover:text-ds-ink data-[state=active]:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent -mb-px border-b-2 border-transparent pb-ds-2 data-[state=active]:border-ds-accent"
-              data-orientation="horizontal"
-              data-radix-collection-item=""
-              data-state="inactive"
-              id="radix-:r0:-trigger-general"
-              role="tab"
-              tabindex="-1"
-              type="button"
-            >
-              General
-            </button>
-          </div>
-          <div
-            aria-labelledby="radix-:r0:-trigger-inline"
-            class="pt-ds-4 focus-visible:outline-none"
-            data-orientation="horizontal"
-            data-state="active"
-            id="radix-:r0:-content-inline"
-            role="tabpanel"
-            style="animation-duration: 0s;"
-            tabindex="0"
-          />
-          <div
-            aria-labelledby="radix-:r0:-trigger-general"
-            class="pt-ds-4 focus-visible:outline-none"
-            data-orientation="horizontal"
-            data-state="inactive"
-            hidden=""
-            id="radix-:r0:-content-general"
-            role="tabpanel"
-            tabindex="0"
-          />
-        </div>
+          Inline
+        </button>
+        <button
+          aria-selected="false"
+          class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-transparent"
+          role="tab"
+          tabindex="-1"
+          type="button"
+        >
+          General
+        </button>
       </div>
     </div>
     <div

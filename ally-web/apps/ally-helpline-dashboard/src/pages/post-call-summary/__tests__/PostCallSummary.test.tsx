@@ -69,23 +69,9 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-// Mock Tabs and FEATURE_FLAGS_MAP from ui-shared (PostCallSummary uses Tabs and FEATURE_FLAGS_MAP in Header)
+// Mock FEATURE_FLAGS_MAP from ui-shared (used in Header)
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   FEATURE_FLAGS_MAP: { SCRIBE_REVIEW_FLAG: false },
-  Tabs: ({ items, activeId, onChange }: any) => (
-    <div data-testid="tabs">
-      {items?.map((item: any) => (
-        <button
-          key={item.id}
-          data-testid={`tab-${item.id}`}
-          onClick={() => onChange?.(item.id)}
-          className={activeId === item.id ? "active" : ""}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
 }));
 
 const mockUseUser = vi.fn(() => ({
@@ -291,7 +277,7 @@ describe("PostCallSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
     });
 
     it("should render motion div containers", () => {
@@ -379,7 +365,10 @@ describe("PostCallSummary Component", () => {
       );
 
       // Box breathing tab is selected; label is "Return to Self"
-      expect(screen.getByTestId("tab-Box breathing")).toHaveTextContent("Return to Self");
+      expect(screen.getByRole("tab", { name: "Return to Self" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
     });
 
     it("should render correct number of tabs", () => {
@@ -389,7 +378,7 @@ describe("PostCallSummary Component", () => {
         </TestWrapper>,
       );
 
-      const tabButtons = screen.getAllByTestId(/^tab-/);
+      const tabButtons = screen.getAllByRole("tab");
       expect(tabButtons).toHaveLength(2);
     });
 
@@ -400,7 +389,7 @@ describe("PostCallSummary Component", () => {
         </TestWrapper>,
       );
 
-      const sessionSummaryTab = screen.getByTestId("tab-Session summary");
+      const sessionSummaryTab = screen.getByRole("tab", { name: "Session summary" });
       sessionSummaryTab.click();
 
       // Should render SessionSummary after tab change
