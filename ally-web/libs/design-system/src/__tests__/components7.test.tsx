@@ -120,3 +120,26 @@ describe("Button fullWidth", () => {
     expect(screen.getByRole("button", { name: "Save" }).className).toContain("w-full");
   });
 });
+
+describe("Tooltip rich label", () => {
+  it("shows markup, not only text, on focus", async () => {
+    const { Tooltip, TooltipProvider } = await import("../index");
+    render(
+      <TooltipProvider>
+        <Tooltip
+          label={
+            <ul>
+              <li>First point</li>
+              <li>Second point</li>
+            </ul>
+          }
+        >
+          <button type="button">Info</button>
+        </Tooltip>
+      </TooltipProvider>,
+    );
+    screen.getByRole("button", { name: "Info" }).focus();
+    expect((await screen.findAllByText("First point")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Second point").length).toBeGreaterThan(0);
+  });
+});
