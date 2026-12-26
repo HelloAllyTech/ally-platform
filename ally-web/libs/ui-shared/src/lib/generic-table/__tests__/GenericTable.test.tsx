@@ -147,12 +147,12 @@ describe("GenericTable", () => {
 
     // "Call Name" should now appear both as the table header and as an
     // entry in the add-filter column picker — the picker's entry renders
-    // first in document order, so it's entries[0], not entries[length - 1]
+    // first in document order, so it's the entry outside the th, not the header label
     // (that's the header label, a different click path entirely).
     const callNameEntries = screen.getAllByText("Call Name");
     expect(callNameEntries.length).toBeGreaterThan(1);
 
-    fireEvent.click(callNameEntries[0]);
+    fireEvent.click(callNameEntries.find(el => !el.closest("th")) as HTMLElement);
     const singleButtons = screen.getAllByText("select-single");
     fireEvent.click(singleButtons[singleButtons.length - 1]);
 
@@ -175,9 +175,9 @@ describe("GenericTable", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /filter/i }));
 
-    const firstEntry = screen.getAllByText("Column 0")[0];
+    const firstEntry = screen.getAllByText("Column 0").find(el => !el.closest("th")) as HTMLElement;
     const scrollContainer = firstEntry.closest("div.overflow-y-auto");
-    expect(scrollContainer).toHaveClass("max-h-[300px]");
+    expect(scrollContainer).toHaveClass("max-h-72");
   });
 
   it("prefills the TEXT filter's own value box with the already-applied value when reopened", () => {
@@ -187,19 +187,13 @@ describe("GenericTable", () => {
     const columns = [
       { key: "callName", header: "Call Name", filterable: true, filterType: "text" },
     ];
-    render(
-      <GenericTable
-        columns={columns as any}
-        data={[{ callName: "" }]}
-        showSelectedFilters
-      />,
-    );
+    render(<GenericTable columns={columns as any} data={[{ callName: "" }]} showSelectedFilters />);
 
     fireEvent.click(screen.getByRole("button", { name: /filter/i }));
     // The picker's entry renders first in document order — entries[0], not
     // entries[length - 1] (the header label, a different click path).
     const callNameEntries = screen.getAllByText("Call Name");
-    fireEvent.click(callNameEntries[0]);
+    fireEvent.click(callNameEntries.find(el => !el.closest("th")) as HTMLElement);
     const singleButtons = screen.getAllByText("select-single");
     fireEvent.click(singleButtons[singleButtons.length - 1]);
 
@@ -219,7 +213,7 @@ describe("GenericTable", () => {
 
   it("renders Load More and calls handler when not loading", () => {
     const handleLoadMore = vi.fn();
-    const { container } = render(
+    render(
       <GenericTable
         columns={[{ key: "name", header: "Name" }] as any}
         data={[{ name: "A" }]}
@@ -230,13 +224,12 @@ describe("GenericTable", () => {
 
     fireEvent.click(screen.getByText("Load More"));
     expect(handleLoadMore).toHaveBeenCalledTimes(1);
-    // Carbon's Loading spinner renders as `.cds--loading` (no progressbar role).
-    expect(container.querySelector(".cds--loading")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("does not call handleLoadMore when already loading", () => {
     const handleLoadMore = vi.fn();
-    const { container } = render(
+    render(
       <GenericTable
         columns={[{ key: "name", header: "Name" }] as any}
         data={[{ name: "A" }]}
@@ -247,6 +240,6 @@ describe("GenericTable", () => {
 
     fireEvent.click(screen.getByText("Load More"));
     expect(handleLoadMore).not.toHaveBeenCalled();
-    expect(container.querySelector(".cds--loading")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
   });
 });

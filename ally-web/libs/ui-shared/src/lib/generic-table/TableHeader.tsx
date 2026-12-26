@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 
-import { Popover, PopoverContent } from "@carbon/react";
 import { ArrowDown, ArrowUp, ArrowUpNarrowWide, Filter } from "lucide-react";
+
+import { Popover } from "@ally-ui-mono/design-system";
 
 import FilterPopover from "./FilterPopover";
 import HeaderTooltip from "./HeaderTooltip";
@@ -81,6 +82,9 @@ const TableHeader = <T extends Record<string, any>>({
   // Open the shared filter popover for the active column
   const handleFilterClick = (event: React.MouseEvent<HTMLElement>) => {
     onOpenFilter(activeCol ?? undefined, event);
+    // Hand over to the filter popover: close the menu so only one is open.
+    setSortAnchorEl(null);
+    setMainAnchorEl(null);
   };
 
   // Close the Sort/Filter menu and Sort popover (the shared filter popover
@@ -127,35 +131,36 @@ const TableHeader = <T extends Record<string, any>>({
     );
   };
 
-  // Render sort popover content
-  const renderSortPopover = () => (
+  const ITEM =
+    "flex min-w-48 cursor-pointer flex-row items-center px-ds-3 py-ds-2 text-ds-ink hover:bg-ds-sunken";
+
+  // Sort popover: nested inside the main menu's content so a click in it is
+  // not treated as an outside click of the menu.
+  const renderSortItem = () => (
     <Popover
       open={Boolean(sortAnchorEl)}
-      onRequestClose={handleCloseAll}
-      align="right-start"
-      dropShadow={false}
-      caret={false}
-      className="font-['IBM_Plex_Serif']"
-    >
-      <span aria-hidden className="block h-0 w-0" />
-      <PopoverContent className="border border-[#e3dbce]">
-        <div>
-          <div
-            className="flex flex-row items-center cursor-pointer px-4 py-[14px] min-w-[200px] hover:bg-[#f0eee7] text-[#6e6656]"
-            onClick={() => handleSortSelect("ASC")}
-          >
-            <ArrowUp size={16} className="mr-2" />
-            <div>Ascending</div>
-          </div>
-          <div
-            className="flex flex-row items-center cursor-pointer px-4 py-[14px] min-w-[200px] hover:bg-[#f0eee7] text-[#6e6656]"
-            onClick={() => handleSortSelect("DESC")}
-          >
-            <ArrowDown size={16} className="mr-2" />
-            <div>Descending</div>
-          </div>
+      onOpenChange={o => {
+        if (!o) handleCloseAll();
+      }}
+      align="start"
+      side="right"
+      trigger={
+        <div className={ITEM} onClick={handleSortClick}>
+          <ArrowUpNarrowWide size={16} className="mr-2" />
+          <div>Sort</div>
         </div>
-      </PopoverContent>
+      }
+    >
+      <div>
+        <div className={ITEM} onClick={() => handleSortSelect("ASC")}>
+          <ArrowUp size={16} className="mr-2" />
+          <div>Ascending</div>
+        </div>
+        <div className={ITEM} onClick={() => handleSortSelect("DESC")}>
+          <ArrowDown size={16} className="mr-2" />
+          <div>Descending</div>
+        </div>
+      </div>
     </Popover>
   );
 
@@ -163,70 +168,56 @@ const TableHeader = <T extends Record<string, any>>({
     return (
       <Popover
         open={Boolean(mainAnchorEl) && activeCol?.key === col.key}
-        onRequestClose={handleCloseAll}
-        align="bottom-start"
-        dropShadow={false}
-        caret={false}
-        className="font-['IBM_Plex_Serif']"
+        onOpenChange={o => {
+          if (!o) handleCloseAll();
+        }}
+        align="start"
+        side="bottom"
+        trigger={<span aria-hidden className="block h-0 w-0" />}
       >
-        <span aria-hidden className="block h-0 w-0" />
-        <PopoverContent className="border border-[#e3dbce] font-['IBM_Plex_Serif']">
-          <div>
-            {col.sortable && (
-              <div
-                className="flex flex-row items-center cursor-pointer px-4 py-[14px] min-w-[200px] hover:bg-[#f0eee7] text-[#6e6656]"
-                onClick={handleSortClick}
-              >
-                <ArrowUpNarrowWide size={16} className="mr-2" />
-                <div>Sort</div>
-              </div>
-            )}
-            {col.filterable && (
-              <div
-                className="text-[#6e6656] flex flex-row items-center cursor-pointer px-4 py-[14px] min-w-[200px] hover:bg-[#f0eee7]"
-                onClick={handleFilterClick}
-              >
-                <Filter size={16} className="mr-2" />
-                <div>Filter</div>
-              </div>
-            )}
-          </div>
-        </PopoverContent>
+        <div>
+          {col.sortable && renderSortItem()}
+          {col.filterable && (
+            <div className={ITEM} onClick={handleFilterClick}>
+              <Filter size={16} className="mr-2" />
+              <div>Filter</div>
+            </div>
+          )}
+        </div>
       </Popover>
     );
   };
 
   return (
     <thead>
-      <tr className="bg-[#FFF] sticky top-0 border-b border-gray-300 z-10">
+      <tr className="bg-ds-surface sticky top-0 border-b border-ds-line z-10">
         {columns
           ?.filter(col => !col.hidden)
           .map(col => (
             <th
               key={col.key as string}
-              className={`text-left font-[500] text-[#000] min-w-[100px] ${col.className || ""}`}
+              className={`text-left font-medium text-ds-ink min-w-24 ${col.className || ""}`}
               style={col.style}
             >
               {col.headerNode ? (
-                <div className="px-4 py-[14px] flex items-center justify-center">
+                <div className="px-ds-4 py-ds-3 flex items-center justify-center">
                   {col.headerNode}
                 </div>
               ) : (
                 <div
-                  className={`px-4 py-[14px] flex flex-row items-center justify-between ${
+                  className={`px-ds-4 py-ds-3 flex flex-row items-center justify-between ${
                     (col.filterable || col.sortable) && "cursor-pointer"
                   }`}
                   onClick={e => handleHeaderClick(e, col)}
                 >
                   <div className="flex flex-row items-center">
                     {col?.icon && <div className="pr-[8px]">{col?.icon}</div>}
-                    <div className="font-[500] text-[#6e6656]">{col.header}</div>
+                    <div className="font-medium text-ds-muted">{col.header}</div>
                     {col.tooltip && <HeaderTooltip text={col.tooltip} />}
                   </div>
                 </div>
               )}
               {renderMainPopover(col)}
-              {activeCol?.key === col.key && renderSortPopover()}
               {renderFilterPopover(col)}
             </th>
           ))}

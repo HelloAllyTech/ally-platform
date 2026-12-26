@@ -2,10 +2,10 @@
 
 import { FC, useState, useEffect } from "react";
 
-import { Search } from "@carbon/react";
-import { Search as SearchIcon } from "lucide-react";
+import { Search as SearchIcon, X } from "lucide-react";
 
-import { searchBarStyles } from "./constants";
+import { Button, Input } from "@ally-ui-mono/design-system";
+
 import { SearchVariant } from "../../types";
 
 /**
@@ -69,40 +69,54 @@ const SearchBar: FC<SearchBarProps> = ({
     if (limitedValue) onSearch(limitedValue);
   };
 
+  const label = placeholder || "Need guidance? Search here..";
+  const panel =
+    mode === SearchVariant.DARK ? "bg-ds-sunken text-ds-ink" : "bg-ds-surface text-ds-ink";
+
   const filteredSuggestions = suggestions.filter(option =>
     option.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
     <form onSubmit={handleSubmit} className="w-full" data-testid="search-bar-form">
-      <div className="relative w-full h-[36px] sm:h-[60px]" data-testid="search-bar-autocomplete">
-        <Search
-          id="resource-search-bar-input"
-          labelText={placeholder || "Need guidance? Search here.."}
-          data-testid="search-bar-input"
-          placeholder={placeholder || "Need guidance? Search here.."}
-          value={searchTerm}
-          closeButtonLabelText="Clear search"
-          onChange={e => setSearchTerm(e.target.value.slice(0, MAX_CHARACTER_LIMIT))}
-          onClear={() => setSearchTerm("")}
-          onFocus={() => setIsOpen(true)}
-          onBlur={() => setIsOpen(false)}
-          className={`font-['IBM_Plex_Serif'] text-[16px] ${searchBarStyles[mode].searchIcon}`}
-          style={{
-            backgroundColor: searchBarStyles[mode].backgroundColor,
-            borderRadius: "8px",
-          }}
-        />
+      <div className="relative w-full h-9 sm:h-14" data-testid="search-bar-autocomplete">
+        <div
+          className={`flex h-full items-center gap-ds-2 rounded-ds-card border border-ds-line px-ds-3 ${panel}`}
+        >
+          <SearchIcon aria-hidden size={16} className="shrink-0 text-ds-muted" />
+          <Input
+            bare
+            id="resource-search-bar-input"
+            type="search"
+            aria-label={label}
+            data-testid="search-bar-input"
+            placeholder={label}
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value.slice(0, MAX_CHARACTER_LIMIT))}
+            onFocus={() => setIsOpen(true)}
+            onBlur={() => setIsOpen(false)}
+          />
+          {searchTerm && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label="Clear search"
+              icon={<X aria-hidden />}
+              onClick={() => setSearchTerm("")}
+            />
+          )}
+        </div>
         {isOpen && filteredSuggestions.length > 0 && (
           <ul
-            className="absolute left-0 right-0 top-full z-50 max-h-[300px] overflow-y-auto rounded-b-[8px]"
-            style={{ backgroundColor: searchBarStyles[mode].backgroundColor }}
+            className={`absolute left-0 right-0 top-full z-50 max-h-72 overflow-y-auto rounded-b-ds-card border border-ds-line ${panel}`}
           >
             {filteredSuggestions.map(option => (
               <li
                 key={option}
                 data-testid={`search-bar-option-${option.toLowerCase().replace(/\s+/g, "-")}`}
-                className={`flex items-center h-12 sm:text-[12px] text-[14px] md:text-[12px] lg:text-[16px] font-['IBM_Plex_Serif'] cursor-pointer pl-4 transition-colors ${searchBarStyles[mode].optionCard}`}
+                className="flex h-12 cursor-pointer items-center pl-ds-4 ds-type-body-compact text-ds-ink transition-colors hover:bg-ds-sunken"
                 onMouseDown={e => {
                   e.preventDefault();
                   handleSelectOption(option);
@@ -110,7 +124,7 @@ const SearchBar: FC<SearchBarProps> = ({
               >
                 <SearchIcon
                   size={16}
-                  className="mr-2 text-[#888]"
+                  className="mr-ds-2 text-ds-muted"
                   data-testid="search-bar-option-icon"
                 />
                 {option}
