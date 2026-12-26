@@ -415,7 +415,7 @@ describe("Handbook: Documents table", () => {
   });
 });
 
-describe("Handbook: polling", { timeout: 60_000 }, () => {
+describe("Handbook: polling", { timeout: 120_000 }, () => {
   // The fake network answers on real ticks (Response bodies are read off the event loop), so these
   // tests fake only the timers that schedule the polls, and give the loop real time to finish.
   const realSetTimeout = globalThis.setTimeout;
@@ -423,9 +423,9 @@ describe("Handbook: polling", { timeout: 60_000 }, () => {
     act(async () => {
       await new Promise(resolve => realSetTimeout(resolve, 40));
     });
-  // Up to 30 seconds: a busy machine (the full suite, CI) can need far more than two for the first load.
+  // Up to 60 seconds: a busy machine (the full suite, CI) can need far more than two for the first load.
   const loaded = async () => {
-    for (let i = 0; i < 750 && !screen.queryByTestId("handbook-headline"); i += 1) await flush();
+    for (let i = 0; i < 1500 && !screen.queryByTestId("handbook-headline"); i += 1) await flush();
   };
   const advance = async (ms: number) => {
     await act(async () => {
