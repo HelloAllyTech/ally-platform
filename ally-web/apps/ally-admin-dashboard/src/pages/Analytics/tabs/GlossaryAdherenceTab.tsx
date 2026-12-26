@@ -2,7 +2,6 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {

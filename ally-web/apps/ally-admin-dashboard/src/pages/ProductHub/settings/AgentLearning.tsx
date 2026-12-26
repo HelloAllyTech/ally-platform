@@ -1,5 +1,3 @@
-import "@carbon/charts/styles.css";
-
 import React, { useMemo, useState } from "react";
 
 import { Button, Dialog, Spinner } from "@ally-ui-mono/design-system";

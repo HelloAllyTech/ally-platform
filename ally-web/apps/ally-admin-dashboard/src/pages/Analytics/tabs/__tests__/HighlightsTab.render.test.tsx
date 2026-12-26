@@ -140,7 +140,7 @@ describe("HighlightsTab", () => {
    *
    * Two cheaper-looking fixes were measured and rejected:
    *
-   *  - Stubbing @carbon/charts-react. Saves only 10-30% (10-15s against the
+   *  - Stubbing the chart library. Saves only 10-30% (10-15s against the
    *    same 14-18s baseline), so it does not clear the 5s line anyway — d3 is
    *    not the cost, the surrounding tree is. It would also cost the test its
    *    point: a panel that throws while shaping empty data into chart props is
