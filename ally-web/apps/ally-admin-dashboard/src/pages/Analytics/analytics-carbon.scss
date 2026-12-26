@@ -63,17 +63,6 @@
   min-inline-size: 0;
 }
 
-// Carbon Charts ships its own precompiled `styles.css` (imported just before
-// this file) that hardcodes `--cds-charts-font-family: 'IBM Plex Sans'` on
-// `.cds--chart-holder` and resolves all SVG text through that var. That beats
-// the global `svg text` serif rule, which lives in `@layer base` (unlayered
-// Carbon CSS always wins over layered rules). Redefining the var here — same
-// selector, later in source order — forces chart text serif to match the app.
-.cds--chart-holder {
-  --cds-charts-font-family: var(--ds-font-serif);
-  --cds-charts-font-family-condensed: var(--ds-font-serif);
-}
-
 // An inline dropdown's menu is at least 288px wide and opens rightwards from
 // the control. In a card header on a phone the control sits at the card's
 // right edge, so the menu ran off the screen; open it leftwards there instead.

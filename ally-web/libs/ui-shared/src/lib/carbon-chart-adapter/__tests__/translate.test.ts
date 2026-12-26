@@ -82,6 +82,21 @@ describe("Carbon options to library chart props", () => {
     expect(t).toMatchObject({ xTitle: "Org", yTitle: "Chats", yDomain: [0, 20] });
   });
 
+  it("reads labels down the left even when they map to a key rather than a group", () => {
+    const t = translateCartesian(
+      [{ group: "Has a chance", key: "Empathy", value: 4 }],
+      {
+        axes: {
+          left: { mapsTo: "key", scaleType: "labels" },
+          bottom: { mapsTo: "value", scaleType: "linear", title: "Learners" },
+        },
+      },
+      true,
+    );
+    expect(t.data).toEqual([{ x: "Empathy", y: 4, series: "Has a chance" }]);
+    expect(t.yTitle).toBe("Learners");
+  });
+
   it("draws straight lines unless Carbon was told to curve, and keeps the dots setting", () => {
     expect(translateLine([], {}).straight).toBe(true);
     expect(translateLine([], { curve: "curveMonotoneX" }).straight).toBe(false);

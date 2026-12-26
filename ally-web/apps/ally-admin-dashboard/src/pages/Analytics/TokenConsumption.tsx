@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
 import { Select } from "@ally-ui-mono/design-system";
 import { useGetTokenConsumptionQuery } from "@api";
 import { StackedBarChart } from "@components/charts";
@@ -81,12 +79,12 @@ export const TokenConsumption = ({ query }: AnalyticsTabFilters) => {
       axes: {
         left: {
           mapsTo: "value",
-          scaleType: ScaleTypes.LINEAR,
+          scaleType: "linear",
           stacked: true,
           title: "Estimated cost (USD)",
           ticks: { formatter: (tick: number | Date) => formatUsdCompact(Number(tick)) },
         },
-        bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: xAxisTitle },
+        bottom: { mapsTo: "key", scaleType: "labels", title: xAxisTitle },
       },
       height: CHART_HEIGHT,
       color: { scale: colorScale },

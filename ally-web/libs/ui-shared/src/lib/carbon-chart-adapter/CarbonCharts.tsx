@@ -44,7 +44,8 @@ export function AreaChart(p: CarbonChartProps) {
 const bar = (mode: "simple" | "grouped" | "stacked") =>
   function BarChart(p: CarbonChartProps) {
     // Category labels down the left, values along the bottom: a horizontal bar chart.
-    const horizontal = optsOf(p).axes?.left?.mapsTo === "group";
+    const left = optsOf(p).axes?.left;
+    const horizontal = left?.mapsTo === "group" || left?.scaleType === "labels";
     const t = translateCartesian(rowsOf(p), optsOf(p), horizontal);
     return <ColumnChart {...t} hideTitle mode={mode} horizontal={horizontal} />;
   };

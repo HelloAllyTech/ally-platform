@@ -1,6 +1,5 @@
 import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
 import {
@@ -130,7 +129,7 @@ const valueAxis = (
   valueTicks?: number[],
 ) => ({
   mapsTo: "value",
-  scaleType: ScaleTypes.LINEAR,
+  scaleType: "linear",
   title,
   ...(stacked ? { stacked: true } : {}),
   ...(domain ? { domain } : { includeZero: true }),
@@ -139,7 +138,7 @@ const valueAxis = (
 
 const labelAxis = (title: string, mapsTo: string) => ({
   mapsTo,
-  scaleType: ScaleTypes.LABELS,
+  scaleType: "labels",
   title,
 });
 
@@ -438,13 +437,13 @@ export const scatterOpts = ({
   axes: {
     left: {
       mapsTo: "y",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       title: leftTitle,
       ...(domain ? { domain } : { includeZero: true }),
     },
     bottom: {
       mapsTo: "x",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       title: bottomTitle,
       ...(xDomain ? { domain: xDomain } : { includeZero: true }),
     },

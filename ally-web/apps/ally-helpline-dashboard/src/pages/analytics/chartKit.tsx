@@ -1,7 +1,5 @@
 import { ReactNode } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
 import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { registerChartColours } from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/translate";
 
@@ -71,8 +69,8 @@ export const lineOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   curve: "curveMonotoneX",
   ...withColor(colorScale),
@@ -92,8 +90,8 @@ export const barOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "group", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "group", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },
@@ -112,8 +110,8 @@ export const timeBarOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },
@@ -134,11 +132,11 @@ export const stackedBarOpts = ({
   axes: {
     left: {
       mapsTo: "value",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       stacked: true,
       title: leftTitle,
     },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },

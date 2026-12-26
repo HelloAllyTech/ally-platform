@@ -1,24 +1,11 @@
-import { LineChart, ScatterChart, SimpleBarChart, StackedBarChart } from "@carbon/charts-react";
+import {
+  LineChart,
+  ScatterChart,
+  SimpleBarChart,
+  StackedBarChart,
+} from "../../../components/charts";
 import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-
-/**
- * Carbon draws through d3, which captures `window.requestAnimationFrame` at
- * IMPORT time and then uses the captured reference for every transition. Those
- * transition callbacks reach into SVG geometry (`.baseVal`) that jsdom does not
- * implement, and they run after the render this file is asserting on — so they
- * surface as unhandled errors from inside the library and fail the run.
- *
- * Hoisted, because a `beforeAll` stub is installed after d3 has already taken its
- * copy. Suppressing the frame keeps the first synchronous render — the part that
- * throws on a malformed options object, which is the whole point of this file —
- * and drops only the animation, which cannot run in jsdom regardless.
- */
-vi.hoisted(() => {
-  if (typeof window !== "undefined") {
-    window.requestAnimationFrame = (() => 0) as typeof window.requestAnimationFrame;
-  }
-});
+import { describe, expect, it } from "vitest";
 
 import { barOpts, hBarOpts, lineOpts, scatterOpts, stackedBarOpts, timeBarOpts } from "../chartKit";
 import {
@@ -55,7 +42,7 @@ import {
  *
  * The typechecker cannot see inside a Carbon options object — `axes.bottom.mapsTo`
  * and the scale types are plain strings to it — so a chart can typecheck and still
- * throw on render. That matters most for the two shapes this tab introduces: a
+ * draw nothing. That matters most for the two shapes this tab introduces: a
  * scatter with two measured axes (the only chart here whose x-axis is a quantity)
  * and a 100%-stacked bar built from client-computed shares.
  *
@@ -75,7 +62,7 @@ describe("Testing tab charts render with server-shaped data", () => {
         options={lineOpts({ leftTitle: "Learners", colorScale: PRACTISING_SCALE, legend: false })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots a completion-rate line whose empty buckets are gaps, not zeros", () => {
@@ -95,7 +82,7 @@ describe("Testing tab charts render with server-shaped data", () => {
         })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots the skill-growth median with its interquartile band on the 1–4 scale", () => {
@@ -125,7 +112,7 @@ describe("Testing tab charts render with server-shaped data", () => {
         })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots the quality band with suppressed periods left as gaps", () => {
@@ -139,7 +126,7 @@ describe("Testing tab charts render with server-shaped data", () => {
         options={lineOpts({ colorScale: SKILL_GROWTH_SCALE, domain: SCORE_DOMAIN })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots the time-to-first bands with the grey residual bar", () => {
@@ -166,7 +153,7 @@ describe("Testing tab charts render with server-shaped data", () => {
       />,
     );
     expect(bars[bars.length - 1].group).toBe(TESTING_GROUPS.neverPractised);
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots the satisfaction mix as a 100% stack", () => {
@@ -192,7 +179,7 @@ describe("Testing tab charts render with server-shaped data", () => {
         })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots the language mix from server counts and totals", () => {
@@ -215,7 +202,7 @@ describe("Testing tab charts render with server-shaped data", () => {
         })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots the competency scatter on two measured axes, points named by skill", () => {
@@ -266,7 +253,7 @@ describe("Testing tab charts render with server-shaped data", () => {
       />,
     );
     expect(points).toHaveLength(2);
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots track drop-off as a bounded horizontal bar", () => {
@@ -299,7 +286,7 @@ describe("Testing tab charts render with server-shaped data", () => {
         })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots the ranked tag bars", () => {
@@ -316,7 +303,7 @@ describe("Testing tab charts render with server-shaped data", () => {
         })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("plots the coaching and scribe time-bucketed bars", () => {
@@ -347,6 +334,6 @@ describe("Testing tab charts render with server-shaped data", () => {
         />
       </div>,
     );
-    expect(container.querySelectorAll("svg").length).toBeGreaterThanOrEqual(2);
+    expect(container.querySelectorAll('[role="img"]').length).toBeGreaterThanOrEqual(2);
   });
 });
