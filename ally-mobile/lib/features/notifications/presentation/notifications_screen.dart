@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/translate_ref.dart';
+import '../../../core/navigation/home_tab_navigation.dart';
 import '../../../core/push/notification_navigation.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_title_header.dart';
@@ -78,6 +79,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (isDebriefNotificationType(item.type)) {
       final route = debriefRouteFor(item.data);
       if (route != null && mounted) context.push(route);
+      return;
+    }
+    // OPP-0987: the first-practice reminder carries the Simulations hint and
+    // opens practice, as its push does; a plain reminder stays informational.
+    if (isReminderNotification({'type': item.type}) &&
+        item.data?['screen'] != null) {
+      final route = reminderRouteFor(item.data);
+      if (route != '/notifications' && mounted) {
+        goToLocation(GoRouter.of(context), route);
+      }
       return;
     }
     if (item.type == courseReminderNotificationType) {

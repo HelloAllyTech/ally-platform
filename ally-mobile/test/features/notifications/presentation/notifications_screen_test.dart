@@ -201,6 +201,46 @@ void main() {
     expect(find.textContaining('10/1/2026'), findsOneWidget);
   });
 
+  testWidgets('tapping the first-practice reminder opens Simulations (OPP-0987)', (tester) async {
+    when(() => repository.list()).thenAnswer((_) async => _page([
+          _item(
+            id: 'n1',
+            title: 'Ready for your first practice?',
+            body: 'Pick a roleplay',
+            readAt: '2026-10-01T10:00:00.000Z',
+            type: 'ENGAGEMENT_REMINDER',
+            data: {'kind': 'FIRST_PRACTICE', 'screen': 'Simulations'},
+          ),
+          _item(
+            id: 'n2',
+            title: 'We miss you!',
+            body: 'Come back',
+            readAt: '2026-10-01T10:00:00.000Z',
+            type: 'ENGAGEMENT_REMINDER',
+          ),
+        ]));
+
+    await preWarmTranslations(tester);
+    final router = await pumpRouterApp(
+      tester,
+      initialLocation: '/notifications',
+      routes: [
+        GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
+        GoRoute(path: '/simulations', builder: (context, state) => const Scaffold(body: Text('SIMULATIONS'))),
+      ],
+      overrides: [notificationsRepositoryProvider.overrideWithValue(repository)],
+    );
+
+    await tester.tap(find.text('We miss you!'));
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/notifications',
+        reason: 'a plain reminder has nowhere to go');
+
+    await tester.tap(find.text('Ready for your first practice?'));
+    await tester.pumpAndSettle();
+    expect(find.text('SIMULATIONS'), findsOneWidget);
+  });
+
   testWidgets('has a real back button that pops the route', (tester) async {
     when(() => repository.list()).thenAnswer((_) async => _page([]));
 
