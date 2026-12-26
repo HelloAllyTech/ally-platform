@@ -713,6 +713,11 @@ export const en = {
     atLeastOneLanguageMustHaveVoiceSelected: "At least one language must have a voice selected",
     unarchiveDescription:
       "Are you sure you want to unarchive this simulation? This will make it visible to active simulations.",
+    // OPP-0675: retiring an old version of a course without deleting it.
+    archiveCourseDescription:
+      "Learners can no longer find or start this course. Anyone already enrolled can still finish it, and their progress and results stay. You can unarchive it later.",
+    unarchiveCourseDescription:
+      "This moves the course back to Draft. Publish it again when it is ready for learners.",
     voice: "Voice",
     selectVoice: "Select voice",
     removeVoiceDisableLanguage: "Remove voice (disable language)",

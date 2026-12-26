@@ -14,6 +14,12 @@ import { ScenarioPath, SimulationStatus, TrackListItem } from "@types";
 
 const TRACKS_PAGE_SIZE = 30;
 
+/**
+ * With no status filter the list hides archived courses (OPP-0675): retired
+ * versions stay out of the way until the Archived filter is picked.
+ */
+const DEFAULT_TRACK_STATUSES = `${SimulationStatus.ACTIVE},${SimulationStatus.DRAFT}`;
+
 interface UseTracksProps {
   selectedFilters: Array<{ id: string; label: string }>;
   enabled?: boolean;
@@ -46,6 +52,8 @@ export const useTracks = ({ selectedFilters, enabled = true }: UseTracksProps) =
   const [tracksLimit, setTracksLimit] = useState(TRACKS_PAGE_SIZE);
   const [hasMore, setHasMore] = useState(true);
   const [isUnpublishTrackPopupOpen, setIsUnpublishTrackPopupOpen] = useState(false);
+  const [isArchiveTrackPopupOpen, setIsArchiveTrackPopupOpen] = useState(false);
+  const [isUnarchiveTrackPopupOpen, setIsUnarchiveTrackPopupOpen] = useState(false);
   const [isDuplicateTrackPopupOpen, setIsDuplicateTrackPopupOpen] = useState(false);
   const [isTrackEditPopupOpen, setIsTrackEditPopupOpen] = useState(false);
 
@@ -62,7 +70,7 @@ export const useTracks = ({ selectedFilters, enabled = true }: UseTracksProps) =
       status:
         selectedFilters.length > 0
           ? selectedFilters?.map(filter => filter.id)?.join(",")
-          : undefined,
+          : DEFAULT_TRACK_STATUSES,
       offset: tracksOffset,
       limit: tracksLimit,
       search: "",
@@ -147,13 +155,29 @@ export const useTracks = ({ selectedFilters, enabled = true }: UseTracksProps) =
         data: { status, title: currentTrack.title },
       }).unwrap();
       setIsUnpublishTrackPopupOpen(false);
+      setIsArchiveTrackPopupOpen(false);
+      setIsUnarchiveTrackPopupOpen(false);
       setCurrentTrack(null);
-      toast.success(`${TRACK_ENTITY_LABEL} status updated to ${status}`);
+      toast.success(
+        status === SimulationStatus.ARCHIVED
+          ? `${TRACK_ENTITY_LABEL} archived`
+          : `${TRACK_ENTITY_LABEL} status updated to ${status}`,
+      );
     } catch (error: any) {
       toast.error(
         error?.data?.message || `Failed to change ${TRACK_ENTITY_LABEL.toLowerCase()} status`,
       );
     }
+  };
+
+  const handleArchiveTrack = (track: ScenarioPath) => {
+    setCurrentTrack(track);
+    setIsArchiveTrackPopupOpen(true);
+  };
+
+  const handleUnarchiveTrack = (track: ScenarioPath) => {
+    setCurrentTrack(track);
+    setIsUnarchiveTrackPopupOpen(true);
   };
 
   const handleDuplicateTrack = (track: ScenarioPath) => {
@@ -191,6 +215,10 @@ export const useTracks = ({ selectedFilters, enabled = true }: UseTracksProps) =
     isTrackEditPopupOpen,
     setIsDuplicateTrackPopupOpen,
     setIsUnpublishTrackPopupOpen,
+    isArchiveTrackPopupOpen,
+    setIsArchiveTrackPopupOpen,
+    isUnarchiveTrackPopupOpen,
+    setIsUnarchiveTrackPopupOpen,
     setIsDeleteTrackPopupOpen,
     setIsTrackEditPopupOpen,
 
@@ -202,6 +230,8 @@ export const useTracks = ({ selectedFilters, enabled = true }: UseTracksProps) =
     handleDeleteTrack,
     onDeleteTrack,
     handleUnpublishTrack,
+    handleArchiveTrack,
+    handleUnarchiveTrack,
     handleChangeTrackStatus,
     handleDuplicateTrack,
     onDuplicateTrack,
