@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 
@@ -21,7 +21,7 @@ describe("ReportProblemModal", () => {
     // Change the language to Marathi
     await i18n.changeLanguage("mr");
 
-    const { container } = render(
+    render(
       <MemoryRouter>
         <ReportProblemModal open={true} onClose={() => {}} />
       </MemoryRouter>,
@@ -29,7 +29,6 @@ describe("ReportProblemModal", () => {
 
     // The bug is that the aria-label is "Close" instead of "बंद करा".
     // So this assertion will fail before the fix.
-    const closeButton = container.querySelector(".cds--modal-close");
-    expect(closeButton).toHaveAttribute("aria-label", "बंद करा");
+    expect(screen.getByRole("button", { name: "बंद करा" })).toBeInTheDocument();
   });
 });

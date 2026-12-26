@@ -227,8 +227,8 @@ describe("SessionSidebar", () => {
       const { rerender } = render(<SessionSidebar {...baseProps} supervisorNotesEnabled />);
 
       expect(screen.getByTestId("supervisor-ai-disclosure")).toHaveTextContent("AI-generated");
-      expect(screen.getByTestId("tooltip")).toHaveAttribute(
-        "title",
+      fireEvent.focus(screen.getByTestId("supervisor-ai-disclosure"));
+      expect(screen.getAllByRole("tooltip")[0]).toHaveTextContent(
         "Ally is an AI supervisor. It's listening live and sending these notes automatically — not a person.",
       );
 
@@ -263,7 +263,8 @@ describe("SessionSidebar", () => {
       );
       expect(screen.getByTestId("supervisor-notes-empty")).toHaveTextContent("காத்திருக்கிறது");
       expect(screen.getByTestId("supervisor-ai-disclosure")).toHaveTextContent("AI-உருவாக்கியது");
-      expect(screen.getByTestId("tooltip")).toHaveAttribute("title", "இது ஒரு AI.");
+      fireEvent.focus(screen.getByTestId("supervisor-ai-disclosure"));
+      expect(screen.getAllByRole("tooltip")[0]).toHaveTextContent("இது ஒரு AI.");
     });
 
     it("renders notes in order once they arrive", () => {

@@ -14,7 +14,7 @@ describe("BugReportForm", () => {
       <BugReportForm open fullScreen onClose={vi.fn()} onSubmit={vi.fn()} onSuccess={vi.fn()} />,
     );
     expect(screen.getByTestId("bug-report-form-full-screen")).toBeInTheDocument();
-    expect(document.querySelector(".cds--modal-container")?.className).toContain("!w-screen");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("disables submit until something is typed", () => {

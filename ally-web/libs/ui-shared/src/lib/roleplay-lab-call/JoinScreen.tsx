@@ -1,12 +1,13 @@
 import React from "react";
 
+import { Button, Field, Select } from "@ally-ui-mono/design-system";
+
 import { CallOverview } from "./CallOverview";
 import { characterName } from "./labCall";
 import { ErrorNote } from "./LabCallPanels";
 import { LabPortrait } from "./LabPortrait";
 import { LAB_CALL_STRINGS } from "./strings";
 import { useMicCheck, useMicLevel } from "./useCallMedia";
-import { Button, Select, SelectItem } from "../../primitives";
 
 import type { LabCallRoleplay } from "./types";
 import type { LabError } from "./useLabCallSession";
@@ -79,25 +80,22 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
           <p className="font-secondary text-lg text-white">{name}</p>
         </div>
         <div className="flex flex-col gap-2">
-          <Select
-            id="lab-join-microphone"
-            labelText={j.microphone}
-            value={mic.deviceId}
-            disabled={mic.devices.length === 0}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) => mic.pick(event.target.value)}
-          >
-            {mic.devices.length === 0 ? (
-              <SelectItem value="" text={j.micDefault} />
-            ) : (
-              mic.devices.map((device, index) => (
-                <SelectItem
-                  key={device.id}
-                  value={device.id}
-                  text={device.label || j.micNumber(index + 1)}
-                />
-              ))
-            )}
-          </Select>
+          <Field label={j.microphone} id="lab-join-microphone">
+            <Select
+              id="lab-join-microphone"
+              value={mic.deviceId}
+              disabled={mic.devices.length === 0}
+              onValueChange={mic.pick}
+              options={
+                mic.devices.length === 0
+                  ? [{ value: "", label: j.micDefault }]
+                  : mic.devices.map((device, index) => ({
+                      value: device.id,
+                      label: device.label || j.micNumber(index + 1),
+                    }))
+              }
+            />
+          </Field>
           <MicMeter level={level} label={j.micLevel} />
           {mic.problem && (
             <p className="text-sm text-amber-700">
@@ -120,10 +118,10 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
         <p className="text-xs text-typography-500 max-w-[65ch]">{j.hint}</p>
         {error && <ErrorNote>{t.errors[error]}</ErrorNote>}
         <div className="flex flex-wrap items-center gap-2">
-          <Button kind="primary" size="md" onClick={() => onJoin(mic.deviceId || undefined)}>
+          <Button variant="primary" size="md" onClick={() => onJoin(mic.deviceId || undefined)}>
             {j.joinCall}
           </Button>
-          <Button kind="tertiary" size="md" onClick={onCancel}>
+          <Button variant="ghost" size="md" onClick={onCancel}>
             {j.cancel}
           </Button>
         </div>
