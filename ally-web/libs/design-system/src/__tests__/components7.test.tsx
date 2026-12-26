@@ -143,3 +143,29 @@ describe("Tooltip rich label", () => {
     expect(screen.getAllByText("Second point").length).toBeGreaterThan(0);
   });
 });
+
+describe("Popover", () => {
+  it("opens on click, shows its content and reports the change", async () => {
+    const { Popover } = await import("../index");
+    const onOpenChange = vi.fn();
+    render(
+      <Popover trigger={<button type="button">Filter</button>} onOpenChange={onOpenChange}>
+        <p>Filter options</p>
+      </Popover>,
+    );
+    expect(screen.queryByText("Filter options")).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Filter" }));
+    expect(await screen.findByText("Filter options")).toBeTruthy();
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it("can be controlled", async () => {
+    const { Popover } = await import("../index");
+    render(
+      <Popover open trigger={<button type="button">Filter</button>}>
+        <p>Already open</p>
+      </Popover>,
+    );
+    expect(await screen.findByText("Already open")).toBeTruthy();
+  });
+});

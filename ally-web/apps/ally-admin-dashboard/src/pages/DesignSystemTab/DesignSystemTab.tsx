@@ -31,6 +31,7 @@ import {
   MediaCard,
   Menu,
   NumberField,
+  Popover,
   PageHeader,
   Pagination,
   Progress,
@@ -554,6 +555,9 @@ export const DesignSystemTab = () => {
               >
                 <Button variant="ghost">Hover for a list</Button>
               </Tooltip>
+              <Popover trigger={<Button variant="secondary">Open a popover</Button>}>
+                <p className="m-0 ds-type-caption">Small forms and pickers open here, on click.</p>
+              </Popover>
               <Menu
                 trigger={<Button variant="secondary">Actions</Button>}
                 items={[

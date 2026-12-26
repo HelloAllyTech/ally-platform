@@ -26,7 +26,7 @@ export {
 export { Select, type SelectOption, type SelectProps } from "./components/Select";
 export { Tabs, type TabItem, type TabsProps } from "./components/Tabs";
 export { TabNav, type TabNavItem, type TabNavProps } from "./components/TabNav";
-export { HelpPopover, Tooltip, TooltipProvider } from "./components/Tooltip";
+export { HelpPopover, Popover, Tooltip, TooltipProvider } from "./components/Tooltip";
 export { Tag, type TagTone } from "./components/Tag";
 export { Avatar, initialsOf, type AvatarSize } from "./components/Avatar";
 export { Card, type CardProps } from "./components/Card";
