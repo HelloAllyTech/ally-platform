@@ -71,6 +71,25 @@ export { ChatMessage, ChatThread, type ChatMessageProps } from "./components/Cha
 export { Callout, CodeBlock, Prose } from "./components/RichText";
 export { CallRoom, LiveBadge } from "./components/CallRoom";
 export { BarChart, type ChartDatum } from "./components/Chart";
+export {
+  AreaChart,
+  ColumnChart,
+  ComboChart,
+  DonutChart,
+  LineChart,
+  ScatterChart,
+  type AreaChartProps,
+  type ChartPoint,
+  type ChartSeriesMeta,
+  type ChartThreshold,
+  type ChartTone,
+  type ColumnChartProps,
+  type ComboChartProps,
+  type DonutChartProps,
+  type DonutDatum,
+  type LineChartProps,
+  type ScatterChartProps,
+} from "./components/Charts";
 export { DateField, type DateFieldProps } from "./components/DateField";
 export { Badge, Streak } from "./components/Gamification";
 export { MediaCard } from "./components/MediaCard";
