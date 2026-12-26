@@ -152,3 +152,12 @@ Legend: ✅ meets bar · 🟡 partly · ❌ fails · ⬜ not measured yet (the m
 - What changed to get here: the first go-live text check now judges what the builder wrote, not Ally's own template text or setup questions (Shehbaz's decision, 25 Dec); two templates lost a sentence the check refused; a templated bot's instructions take its real name.
 - Not done: 390 (creation is blocked under 1280), the form path, Hindi and Marathi runs, the live-bot rename check, the field highlight check.
 
+## Checks after the template runs (26 Dec, Chrome at 1440)
+- Live-bot rename through the Copilot: the working copy became "Umang", the live bot stayed "Saathi", and the Copilot said "Not published yet · Undo". Pass.
+- What the Copilot changes is named and findable: each save shows "Saved: field · Was / Now · Open this setting · Undo", and "Open this setting" lands on the field, focused. Pass.
+- Hinglish: one message ("iska naam Umeed rakho, hum subah 9 se raat 9 baje tak khule hain, aur helpline number …") filled the name, the hours and the phone number; the bot then went live in the chat. The hours were kept in the builder's words, and the Copilot's own lines stayed in English.
+- Form path: "or set it up with forms" to "It's live" in 111 s (name, what it is for, age group, a phone number, "I agree", the safety test, "Turn it on"). It used to land on the Copilot; it now opens on the form.
+- Fixed on the way: the Copilot asked an optional setup question ("How should it sound?") under a change on a finished or live bot; the header line said "Step: Knowledge · 2 of 6 done" whatever was blocking.
+- Seen, not fixed: on one bot the Copilot answered a rename with "do it in Settings" instead of a card; one template's instructions show a literal `{name}` on the form; the Channels section shows a block of raw settings text; the Copilot's lines are English after a Hinglish message.
+- Not done: 390 (creating a bot is blocked under 1280), a Marathi run.
+
