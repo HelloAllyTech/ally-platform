@@ -98,6 +98,15 @@ describe("charts", () => {
   });
 });
 
+describe("charts: hidden title", () => {
+  it("keeps the name for screen readers without showing it twice", () => {
+    render(<LineChart title="Chats" hideTitle data={data} {...size} />);
+    expect(screen.queryByText("Chats", { selector: "figcaption" })).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Chats" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Chats" })).toBeInTheDocument();
+  });
+});
+
 describe("charts: axis range and second axis", () => {
   it("draws a grid line at each requested tick", () => {
     const { container } = render(

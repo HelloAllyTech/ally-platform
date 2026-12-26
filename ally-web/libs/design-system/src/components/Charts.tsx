@@ -79,6 +79,8 @@ export interface ChartThreshold {
 interface ChartBaseProps {
   /** Names the chart on screen and for screen readers. */
   title: string;
+  /** Keep the title for screen readers only, when the chart already sits under a visible heading. */
+  hideTitle?: boolean;
   data: ChartPoint[];
   /** Per-series look, keyed by the series name used in `data`. */
   series?: Record<string, ChartSeriesMeta>;
@@ -220,6 +222,7 @@ function Legend({ series }: { series: ResolvedSeries[] }) {
 
 interface FrameProps {
   title: string;
+  hideTitle?: boolean;
   height: number;
   width?: number;
   empty?: boolean;
@@ -234,6 +237,7 @@ interface FrameProps {
 
 function Frame({
   title,
+  hideTitle,
   height,
   width,
   empty,
@@ -247,7 +251,7 @@ function Frame({
 }: FrameProps) {
   return (
     <figure className="m-0">
-      <figcaption className="ds-type-label mb-ds-2 text-ds-ink">{title}</figcaption>
+      {!hideTitle && <figcaption className="ds-type-label mb-ds-2 text-ds-ink">{title}</figcaption>}
       {empty ? (
         <p
           role="status"
@@ -273,8 +277,8 @@ function Frame({
             <div className="ds-type-caption mt-ds-1 text-center text-ds-muted">{xTitle}</div>
           )}
           {legendSeries && <Legend series={legendSeries} />}
-          <table className="sr-only">
-            <caption>{title}</caption>
+          <table className="sr-only" aria-label={hideTitle ? title : undefined}>
+            {!hideTitle && <caption>{title}</caption>}
             <thead>
               <tr>
                 {table.head.map(h => (
@@ -421,6 +425,7 @@ export function LineChart(props: LineChartProps) {
   return (
     <Frame
       title={props.title}
+      hideTitle={props.hideTitle}
       height={props.height ?? 300}
       width={props.width}
       empty={props.data.length === 0}
@@ -464,6 +469,7 @@ export function AreaChart(props: AreaChartProps) {
   return (
     <Frame
       title={props.title}
+      hideTitle={props.hideTitle}
       height={props.height ?? 300}
       width={props.width}
       empty={props.data.length === 0}
@@ -512,6 +518,7 @@ export function ColumnChart(props: ColumnChartProps) {
   return (
     <Frame
       title={props.title}
+      hideTitle={props.hideTitle}
       height={props.height ?? 300}
       width={props.width}
       empty={props.data.length === 0}
@@ -566,6 +573,7 @@ export function ComboChart(props: ComboChartProps) {
   return (
     <Frame
       title={props.title}
+      hideTitle={props.hideTitle}
       height={props.height ?? 300}
       width={props.width}
       empty={props.data.length === 0}
@@ -675,6 +683,7 @@ export function ScatterChart(props: ScatterChartProps) {
   return (
     <Frame
       title={props.title}
+      hideTitle={props.hideTitle}
       height={props.height ?? 300}
       width={props.width}
       empty={props.data.length === 0}
@@ -744,6 +753,8 @@ export interface DonutDatum {
 
 export interface DonutChartProps {
   title: string;
+  /** Keep the title for screen readers only, when the chart already sits under a visible heading. */
+  hideTitle?: boolean;
   data: DonutDatum[];
   unit?: string;
   /** Shown in the middle under the total. */
@@ -774,6 +785,7 @@ export function DonutChart(props: DonutChartProps) {
   return (
     <Frame
       title={props.title}
+      hideTitle={props.hideTitle}
       height={props.height ?? 260}
       width={props.width}
       empty={props.data.length === 0}
