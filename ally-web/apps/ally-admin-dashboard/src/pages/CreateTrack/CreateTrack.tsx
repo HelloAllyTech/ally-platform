@@ -608,7 +608,7 @@ export const CreateTrack: FC = () => {
   };
   const previewButtons = canPreview ? (
     <>
-      <Tooltip label={isDirty ? en.coursePreview.unsavedHint : en.coursePreview.hint} align="top">
+      <Tooltip label={isDirty ? en.coursePreview.unsavedHint : en.coursePreview.hint}>
         <span>
           <Button
             variant={ButtonVariant.TEXT}
