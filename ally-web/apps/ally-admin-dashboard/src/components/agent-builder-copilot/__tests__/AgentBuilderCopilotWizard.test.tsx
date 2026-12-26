@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 import { DEFAULT_ROLE_INSTRUCTION, en } from "@constants";
 
 /**

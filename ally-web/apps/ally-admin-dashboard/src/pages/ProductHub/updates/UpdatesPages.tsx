@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button, Dialog, Spinner } from "@ally-ui-mono/design-system";
 import {
   type ProductUpdateSource,
   baseAPI,
@@ -22,12 +23,10 @@ import {
 import { StatusStrip } from "@pages/ProductUpdates/StatusStrip";
 import { useProductUpdatesAutomation } from "@pages/ProductUpdates/useProductUpdates";
 
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { updatesCopy as c } from "./copy";
 import { UpdatesList } from "./UpdatesList";
 import { useCanSeeUpdates } from "./useHubUpdates";
-import { InlineLoading, Modal } from "../HubControls";
 
 const Card: React.FC<{ title: string; testId?: string; children: React.ReactNode }> = ({
   title,
@@ -52,7 +51,7 @@ const NotOpen: React.FC<{ accessKnown: boolean }> = ({ accessKnown }) =>
     <p className="m-0 p-6 text-sm text-typography-700">{c.notOpen}</p>
   ) : (
     <div className="p-6">
-      <InlineLoading />
+      <Spinner label="Loading" />
     </div>
   );
 
@@ -75,21 +74,21 @@ const UpdatesStrip: React.FC = () => {
         isError={isStatusError}
         className="border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6"
         trailing={
-          <Button kind="ghost" size="sm" onClick={() => setEmailOpen(true)}>
+          <Button variant="ghost" size="sm" onClick={() => setEmailOpen(true)}>
             {c.dailyEmail}
           </Button>
         }
       />
-      <Modal
+      <Dialog
         open={emailOpen}
-        passiveModal
         size="md"
-        modalHeading={en.productUpdates.recipients.title}
-        onRequestClose={() => setEmailOpen(false)}
-        closeButtonLabel={c.dailyEmailClose}
+        title={en.productUpdates.recipients.title}
+        onOpenChange={o => {
+          if (!o) setEmailOpen(false);
+        }}
       >
         {emailOpen && <DigestRecipients className="" />}
-      </Modal>
+      </Dialog>
     </>
   );
 };
@@ -187,14 +186,14 @@ export const UpdatePage: React.FC = () => {
             )}
             <div className="mt-3.5 flex gap-2">
               <Button
-                kind="primary"
+                variant="primary"
                 size="sm"
                 disabled={!dirty || Boolean(invalidReason) || isSaving}
                 onClick={() => void save()}
               >
                 {isSaving ? c.saving : c.save}
               </Button>
-              <Button kind="tertiary" size="sm" disabled={!dirty || isSaving} onClick={reset}>
+              <Button variant="secondary" size="sm" disabled={!dirty || isSaving} onClick={reset}>
                 {c.cancel}
               </Button>
             </div>
@@ -228,7 +227,7 @@ export const UpdatePage: React.FC = () => {
       <p className="m-0 p-6 text-sm text-typography-700">
         {missing ? c.notFound : c.loadFailed}{" "}
         {!missing && (
-          <Button kind="ghost" size="sm" onClick={() => void refetch()}>
+          <Button variant="ghost" size="sm" onClick={() => void refetch()}>
             {c.retry}
           </Button>
         )}
@@ -237,7 +236,7 @@ export const UpdatePage: React.FC = () => {
   } else {
     body = (
       <div className="p-6">
-        <InlineLoading />
+        <Spinner label="Loading" />
       </div>
     );
   }

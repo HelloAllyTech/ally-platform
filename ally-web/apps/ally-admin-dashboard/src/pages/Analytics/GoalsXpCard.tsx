@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetGoalsXpQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { GroupedBarChart } from "@components/charts";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 import { GROUPINGS, GROUPING_LABEL } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
@@ -142,17 +141,19 @@ export const GoalsXpCard = () => {
         wide
         title={TITLE}
         titleHelp={
-          <Tooltip label={help}>
-            <span className="inline-flex">
-              <DsButton
-                variant="ghost"
-                size="xs"
-                iconOnly
-                aria-label="How this chart and XP are calculated"
-                icon={<TooltipIcon />}
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={help}>
+              <span className="inline-flex">
+                <DsButton
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  aria-label="How this chart and XP are calculated"
+                  icon={<TooltipIcon />}
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         }
         loading={(isLoading || hydrating) && !data}
         error={isError}

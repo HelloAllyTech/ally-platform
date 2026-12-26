@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Field, Spinner, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import type { HubIdea } from "@api/productHubIdeas";
 import {
@@ -11,8 +12,6 @@ import {
 } from "@api/productHubInterview";
 
 import { homeCopy } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading, TextArea } from "../HubControls";
 import { FoundSince, StillLooking } from "./AnswerFirst";
 import { useInterviewReply } from "./IdeaInterview";
 import { OwnerDecisionNext } from "./OwnerDecision";
@@ -66,7 +65,7 @@ const QuestionStep: React.FC<{
             return (
               <li key={o.label}>
                 <Button
-                  kind={on ? "primary" : "tertiary"}
+                  variant={on ? "primary" : "secondary"}
                   onClick={() => toggle(o.label)}
                   aria-pressed={on}
                   data-testid="flow-option"
@@ -89,18 +88,18 @@ const QuestionStep: React.FC<{
           }
         }}
       >
-        <TextArea
-          id="flow-own"
-          labelText={card.options.length ? c.orOwn : c.yourAnswer}
-          placeholder={c.placeholder}
-          rows={3}
-          value={own}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setOwn(e.target.value)}
-        />
+        <Field id="flow-own" label={card.options.length ? c.orOwn : c.yourAnswer}>
+          <Textarea
+            placeholder={c.placeholder}
+            rows={3}
+            value={own}
+            onChange={e => setOwn(e.target.value)}
+          />
+        </Field>
       </div>
       <div className="flex items-center gap-3">
         <Button
-          kind="primary"
+          variant="primary"
           disabled={!words || busy}
           onClick={() => void send()}
           data-testid="flow-next"
@@ -164,7 +163,7 @@ export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = (
         <p className="m-0 text-xl font-semibold text-typography-900">{c.stopped}</p>
         <p className="m-0 text-sm text-typography-700">{status.why}</p>
         <Button
-          kind="primary"
+          variant="primary"
           disabled={starting.isLoading}
           onClick={() =>
             start(idea.id)
@@ -179,7 +178,7 @@ export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = (
   } else {
     body = (
       <div className="flex flex-col gap-3" data-testid="flow-working">
-        <InlineLoading description={writing ? c.writing : c.working} />
+        <Spinner label={writing ? c.writing : c.working} showLabel />
         <p className="m-0 text-sm text-typography-700">{writing ? c.writingNote : c.workingNote}</p>
       </div>
     );

@@ -2,11 +2,9 @@ import React, { useEffect, useState } from "react";
 
 import { ChevronRight } from "@carbon/icons-react";
 
-import { RowButton } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Field, Input, RowButton } from "@ally-ui-mono/design-system";
 
 import { settingsBarCopy as c } from "../copy";
-import { Button } from "../HubButton";
-import { Checkbox, TextInput } from "../HubControls";
 
 /** One group of settings: its name, what it's for, and its controls (12-23, canvas). */
 export const SettingsCard: React.FC<{
@@ -45,7 +43,7 @@ export const SettingsHead: React.FC<{
       <p className="m-0 max-w-[720px] text-sm text-typography-700">{intro}</p>
     </div>
     {onHistory && (
-      <Button kind="ghost" size="sm" onClick={onHistory}>
+      <Button variant="ghost" size="sm" onClick={onHistory}>
         {c.history}
       </Button>
     )}
@@ -113,19 +111,16 @@ export const NumberInput: React.FC<{
   step?: number;
   onChange: (value: number) => void;
 }> = ({ id, label, hint, value, min = 0, max, step, onChange }) => (
-  <TextInput
-    id={id}
-    labelText={label}
-    helperText={hint}
-    type="number"
-    min={min}
-    max={max}
-    step={step}
-    value={Number.isNaN(value) ? "" : String(value)}
-    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-      onChange(e.target.value === "" ? NaN : Number(e.target.value))
-    }
-  />
+  <Field id={id} label={label} hint={hint}>
+    <Input
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={Number.isNaN(value) ? "" : String(value)}
+      onChange={e => onChange(e.target.value === "" ? NaN : Number(e.target.value))}
+    />
+  </Field>
 );
 
 /** A least and a most, side by side, with one line on what they do. */
@@ -148,13 +143,8 @@ export const Tick: React.FC<{
   checked: boolean;
   onChange: (on: boolean) => void;
 }> = ({ id, label, note, checked, onChange }) => (
-  <div className="flex flex-col gap-1">
-    <Checkbox
-      id={id}
-      labelText={label}
-      checked={checked}
-      onChange={(_e: unknown, state: { checked: boolean }) => onChange(state.checked)}
-    />
+  <div id={id} className="flex flex-col gap-1">
+    <Checkbox label={label} checked={checked} onCheckedChange={onChange} />
     {note && <p className="m-0 max-w-[640px] pl-7 text-sm text-typography-700">{note}</p>}
   </div>
 );
@@ -210,10 +200,15 @@ export const SettingsSaveBar: React.FC<{
         ))}
       </div>
       <div className="flex shrink-0 gap-2">
-        <Button kind="primary" size="md" disabled={problems.length > 0 || saving} onClick={onSave}>
+        <Button
+          variant="primary"
+          size="md"
+          disabled={problems.length > 0 || saving}
+          onClick={onSave}
+        >
           {saving ? c.saving : c.save}
         </Button>
-        <Button kind="tertiary" size="md" disabled={saving} onClick={onDiscard}>
+        <Button variant="secondary" size="md" disabled={saving} onClick={onDiscard}>
           {c.discard}
         </Button>
       </div>

@@ -3,12 +3,12 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubAgentReply, useUndoHubActionMutation } from "@api/productHubFrontDoor";
 import { ROUTES } from "@constants";
 
 import { homeCopy as c } from "../copy";
-import { Button } from "../HubButton";
 import { captureCopy } from "./captureCopy";
 
 /** Only Hub pages: a citation path is built by ally-be, but the link stays inside the Hub. */
@@ -66,7 +66,7 @@ export const AgentReply: React.FC<{
                     <span className="text-typography-700">{c.undone}</span>
                   ) : (
                     <Button
-                      kind="ghost"
+                      variant="ghost"
                       size="sm"
                       disabled={undoing}
                       onClick={() => void onUndo(action.id)}
@@ -96,26 +96,18 @@ export const AgentReply: React.FC<{
       )}
 
       {onSaveAsIdea && (
-        <Button
-          kind="ghost"
-          size="sm"
-          disabled={saving}
-          onClick={onSaveAsIdea}
-          className="self-start"
-        >
-          {c.saveAsIdea}
-        </Button>
+        <div className="self-start">
+          <Button variant="ghost" size="sm" disabled={saving} onClick={onSaveAsIdea}>
+            {c.saveAsIdea}
+          </Button>
+        </div>
       )}
       {onSaveAsNote && (
-        <Button
-          kind="ghost"
-          size="sm"
-          disabled={saving}
-          onClick={onSaveAsNote}
-          className="self-start"
-        >
-          {captureCopy.auto.saveAsNote}
-        </Button>
+        <div className="self-start">
+          <Button variant="ghost" size="sm" disabled={saving} onClick={onSaveAsNote}>
+            {captureCopy.auto.saveAsNote}
+          </Button>
+        </div>
       )}
     </div>
   );

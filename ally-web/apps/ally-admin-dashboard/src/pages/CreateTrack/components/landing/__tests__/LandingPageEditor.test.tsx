@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 
 const { mockToast, mockUpload } = vi.hoisted(() => ({
   mockToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },

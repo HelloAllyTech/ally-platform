@@ -2,6 +2,7 @@ import "@carbon/charts/styles.css";
 
 import React, { useMemo, useState } from "react";
 
+import { Button, Dialog, Spinner } from "@ally-ui-mono/design-system";
 import {
   type HubAgentLesson,
   type HubAgentLessonChange,
@@ -15,8 +16,6 @@ import { StackedBarChart } from "@components/charts";
 
 import { PALETTE, stackedBarOpts } from "../../Analytics/chartKit";
 import { hubAgentCopy, shortDate } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading, Modal } from "../HubControls";
 import { type HubQueryLike, isNotFound } from "../hubLive";
 import { runHubSaveOk } from "./feedback";
 import { Hint, SettingsBlock, Tick } from "./SettingsParts";
@@ -30,12 +29,12 @@ const NotLoaded: React.FC<{ query: HubQueryLike; failed: string }> = ({ query, f
   query.isError ? (
     <div role="alert" className="flex items-center gap-3 text-base">
       <span className="min-w-0">{failed}</span>
-      <Button kind="ghost" size="sm" onClick={() => void query.refetch()}>
+      <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>
         {hubAgentCopy.settings.retry}
       </Button>
     </div>
   ) : (
-    <InlineLoading description="" />
+    <Spinner label="Loading" />
   );
 
 /** An ally-be from before 12-25 has neither list: the tab stays as it was. */
@@ -75,7 +74,7 @@ const LessonChanges: React.FC<{ changes: HubAgentLessonChange[] }> = ({ changes 
               </div>
               {x.canUndo && (
                 <Button
-                  kind="ghost"
+                  variant="ghost"
                   size="sm"
                   disabled={isLoading}
                   aria-label={c.undoName(x.was[0])}
@@ -90,7 +89,7 @@ const LessonChanges: React.FC<{ changes: HubAgentLessonChange[] }> = ({ changes 
       </ul>
       {changes.length > shown.length && (
         <div>
-          <Button kind="ghost" size="sm" onClick={() => setAll(true)}>
+          <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
             {c.more(changes.length - shown.length)}
           </Button>
         </div>
@@ -151,7 +150,7 @@ export const LearnedBlock: React.FC<{ use: boolean; onUse: (use: boolean) => voi
                   )}
                 </div>
                 <Button
-                  kind="ghost"
+                  variant="ghost"
                   size="sm"
                   aria-label={l.removeName(x.text)}
                   onClick={() => setRemoving(x)}
@@ -166,26 +165,37 @@ export const LearnedBlock: React.FC<{ use: boolean; onUse: (use: boolean) => voi
       {lessons?.some(x => x.results) && <Hint>{l.resultsNote}</Hint>}
       {!!query.data?.changes?.length && <LessonChanges changes={query.data.changes} />}
       {removing && (
-        <Modal
+        <Dialog
           open
-          danger
+          title={l.confirmTitle}
           size="sm"
-          modalHeading={l.confirmTitle}
-          primaryButtonText={l.remove}
-          secondaryButtonText={l.cancel}
-          primaryButtonDisabled={isLoading}
-          onRequestClose={() => setRemoving(null)}
-          onRequestSubmit={() =>
-            void runHubSaveOk(() => remove(removing.id), l.removed).then(
-              ok => ok && setRemoving(null),
-            )
+          onOpenChange={o => {
+            if (!o) (() => setRemoving(null))();
+          }}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setRemoving(null)}>
+                {l.cancel}
+              </Button>
+              <Button
+                variant="danger"
+                disabled={isLoading}
+                onClick={() =>
+                  void runHubSaveOk(() => remove(removing.id), l.removed).then(
+                    ok => ok && setRemoving(null),
+                  )
+                }
+              >
+                {l.remove}
+              </Button>
+            </>
           }
         >
           <div className="flex flex-col gap-3 text-base">
             <p className="m-0">“{removing.text}”</p>
             <p className="m-0 text-typography-700">{l.confirm}</p>
           </div>
-        </Modal>
+        </Dialog>
       )}
     </SettingsBlock>
   );

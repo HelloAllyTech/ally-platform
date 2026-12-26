@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

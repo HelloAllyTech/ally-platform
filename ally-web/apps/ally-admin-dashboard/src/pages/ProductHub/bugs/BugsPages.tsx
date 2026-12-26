@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, Navigate, useParams } from "react-router-dom";
 
+import { Spinner } from "@ally-ui-mono/design-system";
 import { useGetBugFindingQuery } from "@api/bugHunter";
 import { useGetRoadmapOpportunityQuery } from "@api/productRoadmap";
 import { ROUTES } from "@constants";
@@ -22,7 +23,6 @@ import { BugsList, severityChip, statusChip } from "./BugsList";
 import { shortDateTime } from "../copy";
 import { bugsCopy as c } from "./copy";
 import { useBugsView, useHubBugs } from "./useHubBugs";
-import { InlineLoading } from "../HubControls";
 import { DESKTOP_QUERY, useMedia } from "../usePhone";
 
 const NotOpen: React.FC<{ accessKnown: boolean }> = ({ accessKnown }) =>
@@ -30,7 +30,7 @@ const NotOpen: React.FC<{ accessKnown: boolean }> = ({ accessKnown }) =>
     <p className="m-0 p-6 text-sm text-typography-700">{c.notOpen}</p>
   ) : (
     <div className="p-6">
-      <InlineLoading />
+      <Spinner label="Loading" />
     </div>
   );
 
@@ -47,7 +47,7 @@ export const BUG_POLL_MS = 5000;
 
 const Loading = () => (
   <div className="p-6">
-    <InlineLoading />
+    <Spinner label="Loading" />
   </div>
 );
 

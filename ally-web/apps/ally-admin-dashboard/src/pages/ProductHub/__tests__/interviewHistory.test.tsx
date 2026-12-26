@@ -356,7 +356,9 @@ describe("asked something mid-interview (board J §5)", () => {
     expect(within(aside).getByText("Reply t1.")).toBeTruthy();
     expect(within(aside).getByText("Reply t2.")).toBeTruthy();
     expect(within(aside).getAllByTestId("continue-interview")).toHaveLength(1);
-    expect(aside.lastElementChild?.getAttribute("data-testid")).toBe("continue-interview");
+    expect(
+      aside.lastElementChild?.querySelector('[data-testid="continue-interview"]'),
+    ).not.toBeNull();
     api.turns.current = [
       ...api.turns.current,
       turn("t3", "2026-12-11T11:07:00Z", {

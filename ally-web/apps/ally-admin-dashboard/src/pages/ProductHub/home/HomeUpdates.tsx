@@ -3,8 +3,9 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { needsYouCopy, shellCopy } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { quotedTitle, updateTarget, useMissedUpdates } from "./SinceAway";
 
@@ -32,7 +33,7 @@ export const HomeUpdates: React.FC = () => {
         <h2 className="m-0 flex-1 text-base font-semibold text-typography-900">{b.title(n)}</h2>
         {n > 0 && (
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="sm"
             disabled={marking}
             onClick={() =>
@@ -66,7 +67,7 @@ export const HomeUpdates: React.FC = () => {
                   {[quotedTitle(u), age(u.createdAt)].filter(Boolean).join(" · ")}
                 </span>
               </Link>
-              <Button kind="ghost" size="sm" onClick={() => markOne(u.id)}>
+              <Button variant="ghost" size="sm" onClick={() => markOne(u.id)}>
                 {b.markOne}
               </Button>
             </li>

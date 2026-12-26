@@ -3,14 +3,12 @@ import React from "react";
 import { Filter, Search } from "@carbon/icons-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
 import { TreeRail } from "@pages/Roadmap/manual/components/TreeRail";
 
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { manualCopy as c } from "./copy";
 import { manualSlugFrom, setHubManualUi, useHubManualData, useHubManualUi } from "./useHubManual";
-import { InlineLoading } from "../HubControls";
 
 /**
  * The left panel's middle on Manual (board HubManual): "Product manual", the search field (it opens
@@ -29,16 +27,16 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
   if (tree.isLoading) {
     body = (
       <div className="px-[18px] py-3">
-        <InlineLoading description={c.loading} />
+        <Spinner label={c.loading} showLabel />
       </div>
     );
   } else if (tree.isError) {
     body = (
       <div role="alert" className="flex flex-col items-start gap-2 px-[18px] py-3 text-base">
         <p className="m-0">{c.failed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => tree.refetch()}>
+        <DsButton variant="secondary" size="sm" onClick={() => tree.refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </div>
     );
   } else {
@@ -54,8 +52,8 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
         wrapTitles
         footer={
           <p className="m-0 flex flex-wrap items-center gap-1.5 text-sm text-typography-700">
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
               onClick={() => {
                 setHubManualUi({ changes: { open: true, slug: null } });
@@ -63,7 +61,7 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
               }}
             >
               {c.recentChanges}
-            </Button>
+            </DsButton>
             <span aria-hidden>·</span>
             <Link
               to={hubPath.manualMap()}

@@ -2,10 +2,10 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
-import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { useOtherWaitingCount } from "./decisionRows";
 import { DecidedButton } from "./DecisionsBar";
@@ -13,7 +13,6 @@ import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
 import { TodayShort } from "./TodayShort";
-import { InlineLoading } from "../HubControls";
 
 /**
  * Needs you (chunk 07; revamp R3, canvas board 3): what only you can answer as a list, each one
@@ -29,16 +28,15 @@ export const NeedsYouPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div role="status" className="flex items-center gap-2 p-6 text-sm text-typography-700">
-        <InlineLoading />
-        <span>{c.loading}</span>
+      <div className="p-6">
+        <Spinner label={c.loading} showLabel />
       </div>
     );
   if (isError || !data)
     return (
       <div className="flex flex-wrap items-center gap-3 p-6 text-sm">
         <span className="text-typography-900">{c.loadFailed}</span>
-        <Button kind="ghost" size="sm" onClick={() => refetch()}>
+        <Button variant="ghost" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
       </div>

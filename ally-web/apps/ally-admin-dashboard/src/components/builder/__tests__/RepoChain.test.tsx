@@ -405,9 +405,13 @@ describe("RepoChain", () => {
         />,
       );
 
+      // Review on GitHub is a plain link now, so no button competes with it as primary.
       const primaries = screen.getAllByRole("button").filter(b => variantOf(b) === "primary");
-      expect(primaries).toHaveLength(1);
-      expect(primaries[0]).toHaveTextContent("Review on GitHub");
+      expect(primaries).toHaveLength(0);
+      expect(screen.getByRole("link", { name: "Review on GitHub" })).toHaveAttribute(
+        "target",
+        "_blank",
+      );
       expect(variantOf(within(rowFor("ally-be")).getByRole("button", { name: "Merge" }))).toBe(
         "ghost",
       );

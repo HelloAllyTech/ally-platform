@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Dialog, Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   useDeleteHubIdeaMutation,
@@ -23,7 +23,6 @@ import {
   ownerDecisionCopy as od,
   shortDate,
 } from "../copy";
-import { Button } from "../HubButton";
 import { hubWatch, isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { InterviewMeasure } from "./AnswerFirst";
@@ -35,7 +34,6 @@ import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview"
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
 import { IdeaDraftDocument } from "./OwnerDecision";
-import { InlineLoading, Modal } from "../HubControls";
 import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
 
 /** The chat with no PRD beside it yet: centred, at a width that reads well. */
@@ -157,7 +155,7 @@ export const IdeaPage: React.FC = () => {
   const pad = (children: React.ReactNode) => (
     <div className="flex flex-col gap-4 px-4 py-5 md:px-6">{children}</div>
   );
-  if (isLoading) return frame(pad(<InlineLoading />));
+  if (isLoading) return frame(pad(<Spinner label="Loading" />));
   if (isError || !data) {
     const missing = (error as { status?: unknown } | undefined)?.status === 404;
     return frame(
@@ -165,9 +163,9 @@ export const IdeaPage: React.FC = () => {
         <p className="m-0 border border-border-light bg-white p-5 text-sm text-typography-900">
           {missing ? c.notFound : c.loadFailed}{" "}
           {!missing && (
-            <Button kind="ghost" size="sm" onClick={() => void refetch()}>
+            <DsButton variant="ghost" size="sm" onClick={() => void refetch()}>
               {homeCopy.retry}
-            </Button>
+            </DsButton>
           )}
         </p>,
       ),
@@ -238,7 +236,8 @@ export const IdeaPage: React.FC = () => {
     return <Navigate to={hubPath.opportunity(code)} replace />;
   const draft = hasDraft(interview.data) || (reader && !!interview.data);
   // Don't open on the chat alone and jump when the PRD is there already.
-  if (drafting && !prdShown && prd.isLoading && !prd.data) return frame(pad(<InlineLoading />));
+  if (drafting && !prdShown && prd.isLoading && !prd.data)
+    return frame(pad(<Spinner label="Loading" />));
   // Don't flash the chat while a draft page is still loading.
   if (
     (draftPage || reader) &&
@@ -246,7 +245,7 @@ export const IdeaPage: React.FC = () => {
     interview.isLoading &&
     !interview.data
   )
-    return frame(pad(<InlineLoading />));
+    return frame(pad(<Spinner label="Loading" />));
   if (draft && (draftPage || reader) && interview.data)
     return frame(
       <>
@@ -355,21 +354,28 @@ export const IdeaPage: React.FC = () => {
           </div>
         )}
       </section>
-      <Modal
+      <Dialog
         open={confirmDelete}
-        modalHeading={c.remove.title}
-        primaryButtonText={c.remove.confirm}
-        secondaryButtonText={c.remove.cancel}
-        primaryButtonDisabled={deleting}
-        danger
-        onRequestSubmit={() => void remove()}
-        onRequestClose={() => setConfirmDelete(false)}
+        title={c.remove.title}
         size="sm"
+        onOpenChange={o => {
+          if (!o) setConfirmDelete(false);
+        }}
+        footer={
+          <>
+            <DsButton variant="secondary" onClick={() => setConfirmDelete(false)}>
+              {c.remove.cancel}
+            </DsButton>
+            <DsButton variant="danger" disabled={deleting} onClick={() => void remove()}>
+              {c.remove.confirm}
+            </DsButton>
+          </>
+        }
       >
         <p className="m-0 text-base text-typography-900" data-testid="idea-delete-dialog">
           {c.remove.body}
         </p>
-      </Modal>
+      </Dialog>
 
       <div className={`flex flex-col gap-4 pb-6 pt-4 ${alone ? ALONE : "px-4 md:px-6"}`}>
         {details && (

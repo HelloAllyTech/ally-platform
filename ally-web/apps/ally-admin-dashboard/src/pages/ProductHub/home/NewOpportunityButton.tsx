@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { homeCopy } from "../copy";
-import { Button } from "../HubButton";
 import { NewOpportunityPanel } from "./NewOpportunityPanel";
 
 /**
@@ -13,7 +14,7 @@ export const NewOpportunityButton: React.FC = () => {
   return (
     <>
       <Button
-        kind="tertiary"
+        variant="secondary"
         size="sm"
         onClick={() => setOpen(true)}
         data-testid="full-opportunity"

@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dialog, RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   useAcceptHubOwnerDecisionMutation,
@@ -17,8 +17,6 @@ import { homeCopy, ownerDecisionCopy, shortDate } from "../copy";
 import { DraftParts } from "../home/DraftParts";
 import { HubComposerBox, appendSpoken } from "../home/HubComposerBox";
 import { DraftChangeTurns, IdeaDraftDocument, useDraftChange } from "../home/OwnerDecision";
-import { Button } from "../HubButton";
-import { Modal } from "../HubControls";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useAcceptPerson } from "./useAcceptPerson";
@@ -116,10 +114,10 @@ export const OwnerDecisionPage: React.FC = () => {
                     className="order-1 sticky top-0 z-10 flex flex-wrap gap-2 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:static md:order-none md:border-b-0 md:p-0"
                     data-testid="owner-decision-actions"
                   >
-                    <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
+                    <Button variant="primary" size="sm" onClick={() => setDialog("accept")}>
                       {d.accept}
                     </Button>
-                    <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
+                    <Button variant="secondary" size="sm" onClick={() => setDialog("reject")}>
                       {d.reject}
                     </Button>
                   </div>
@@ -249,15 +247,23 @@ export const OwnerAcceptDialog: React.FC<{
     }
   };
   return (
-    <Modal
+    <Dialog
       open
-      modalHeading={d.acceptTitle}
-      primaryButtonText={busy ? d.accepting : d.acceptGo}
-      secondaryButtonText={d.cancel}
-      primaryButtonDisabled={!ready || busy}
-      onRequestSubmit={() => void go()}
-      onRequestClose={onClose}
+      title={d.acceptTitle}
       size="sm"
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {d.cancel}
+          </Button>
+          <Button variant="primary" disabled={!ready || busy} onClick={() => void go()}>
+            {busy ? d.accepting : d.acceptGo}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-3" data-testid="owner-accept-dialog">
         <p className="m-0 text-sm text-typography-900">{d.acceptWho}</p>
@@ -286,7 +292,7 @@ export const OwnerAcceptDialog: React.FC<{
         )}
         <p className="m-0 text-xs text-typography-700">{d.firstWins}</p>
       </div>
-    </Modal>
+    </Dialog>
   );
 };
 
@@ -311,16 +317,27 @@ export const OwnerRejectDialog: React.FC<{ id: string; creator: string; onClose:
     }
   };
   return (
-    <Modal
+    <Dialog
       open
-      danger
-      modalHeading={d.rejectTitle}
-      primaryButtonText={rejecting.isLoading ? d.rejecting : d.rejectGo}
-      secondaryButtonText={d.cancel}
-      primaryButtonDisabled={!ready || rejecting.isLoading}
-      onRequestSubmit={() => void go()}
-      onRequestClose={onClose}
+      title={d.rejectTitle}
       size="sm"
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {d.cancel}
+          </Button>
+          <Button
+            variant="danger"
+            disabled={!ready || rejecting.isLoading}
+            onClick={() => void go()}
+          >
+            {rejecting.isLoading ? d.rejecting : d.rejectGo}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-3" data-testid="owner-reject-dialog">
         <p className="m-0 text-sm text-typography-900">{d.rejectBody(creator)}</p>
@@ -336,6 +353,6 @@ export const OwnerRejectDialog: React.FC<{ id: string; creator: string; onClose:
         </label>
         <p className="m-0 text-xs text-typography-700">{d.feedbackNote}</p>
       </div>
-    </Modal>
+    </Dialog>
   );
 };

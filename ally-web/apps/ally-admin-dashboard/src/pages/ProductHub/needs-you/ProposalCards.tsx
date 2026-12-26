@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubAgentProposal,
@@ -9,7 +10,6 @@ import {
 } from "@api/productHubGenerator";
 
 import { hubAgentCopy } from "../copy";
-import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { ACTION, type DecisionRow } from "./decisionRows";
@@ -107,9 +107,9 @@ const Proposal: React.FC<{ proposal: HubAgentProposal; onDone: (message: string)
       <div className="flex flex-wrap gap-2">
         {p.choices.map((ch, i) => (
           <Button
-            key={ch}
-            kind={i === 0 ? "primary" : "tertiary"}
+            variant={i === 0 ? "primary" : "secondary"}
             size="sm"
+            key={ch}
             disabled={isLoading}
             onClick={() => void pick(ch)}
           >

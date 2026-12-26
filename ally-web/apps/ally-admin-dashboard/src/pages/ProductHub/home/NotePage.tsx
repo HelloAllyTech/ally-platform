@@ -3,11 +3,11 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useGetHubNoteQuery, useWithdrawHubNoteMutation } from "@api/productHubNotes";
 
 import { shortDateTime } from "../copy";
-import { Button } from "../HubButton";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { captureCopy } from "./captureCopy";
@@ -84,7 +84,7 @@ export const NotePage: React.FC = () => {
                 </span>
                 <span className="flex-1" />
                 {canWithdraw && !confirming && (
-                  <Button kind="ghost" size="sm" onClick={() => setConfirming(true)}>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
                     {c.withdraw}
                   </Button>
                 )}
@@ -124,14 +124,14 @@ export const NotePage: React.FC = () => {
                 >
                   <span className="min-w-0 flex-1">{c.confirm}</span>
                   <Button
-                    kind="primary"
+                    variant="primary"
                     size="sm"
                     disabled={withdrawing}
                     onClick={() => void onWithdraw()}
                   >
                     {withdrawing ? c.withdrawing : c.withdraw}
                   </Button>
-                  <Button kind="ghost" size="sm" onClick={() => setConfirming(false)}>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
                     {c.cancel}
                   </Button>
                 </div>

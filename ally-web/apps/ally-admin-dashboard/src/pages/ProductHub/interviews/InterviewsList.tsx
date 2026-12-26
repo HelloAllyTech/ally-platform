@@ -2,11 +2,10 @@ import React, { useId } from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
-import { Select } from "@ally-ui-mono/design-system";
+import { Button, Select, Spinner } from "@ally-ui-mono/design-system";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 
 import { shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { interviewsCopy as c } from "./copy";
 import {
@@ -16,7 +15,6 @@ import {
   useInterviewNotes,
   useNotesView,
 } from "./useInterviewNotes";
-import { InlineLoading } from "../HubControls";
 
 /** Whether the Interviews button belongs in the Hub's panel for the signed-in person. */
 export const useCanSeeInterviews = (): boolean => {
@@ -82,7 +80,7 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
     body = (
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.failed}{" "}
-        <Button kind="ghost" size="sm" onClick={() => void refetch()}>
+        <Button variant="ghost" size="sm" onClick={() => void refetch()}>
           {c.retry}
         </Button>
       </p>
@@ -90,7 +88,7 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
   } else if (!loaded) {
     body = (
       <div className="px-4 py-3">
-        <InlineLoading />
+        <Spinner label="Loading" />
       </div>
     );
   } else {

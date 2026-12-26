@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { ChevronRight } from "@carbon/icons-react";
 
-import { Combobox, RowButton } from "@ally-ui-mono/design-system";
+import { Button, Combobox, RowButton, Spinner } from "@ally-ui-mono/design-system";
 import {
   type HubJob,
   type HubRole,
@@ -12,8 +12,6 @@ import {
 } from "@api/productHub";
 
 import { peopleCopy as c } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 import { HubLoadFailed } from "../hubLive";
 import { usePhone } from "../usePhone";
 import { runHubSave } from "./feedback";
@@ -73,7 +71,7 @@ const Row: React.FC<{
       {readOnly ? (
         <span />
       ) : (
-        <Button kind="ghost" size="sm" aria-label={c.editNamed(name)} onClick={onOpen}>
+        <Button variant="ghost" size="sm" aria-label={c.editNamed(name)} onClick={onOpen}>
           {c.edit}
         </Button>
       )}
@@ -148,7 +146,7 @@ export const PeopleSettings: React.FC = () => {
   const close = () => setOpen(null);
 
   if (!view) {
-    if (!error) return <InlineLoading description={c.loading} />;
+    if (!error) return <Spinner label={c.loading} showLabel />;
     // A server from before roles has no such page to read.
     return (error as { status?: unknown }).status === 404 ? (
       <p role="alert" className="m-0 text-base">
@@ -170,7 +168,7 @@ export const PeopleSettings: React.FC = () => {
         testId="hub-roles"
         aside={
           !readOnly && (
-            <Button kind="tertiary" size="sm" onClick={() => setOpen({ role: null })}>
+            <Button variant="secondary" size="sm" onClick={() => setOpen({ role: null })}>
               {c.roles.add}
             </Button>
           )

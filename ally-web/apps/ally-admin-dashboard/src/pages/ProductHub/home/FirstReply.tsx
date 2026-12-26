@@ -2,12 +2,11 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubCaptureResult, HubIdea } from "@api/productHubIdeas";
 import { useGetHubPassPeopleQuery } from "@api/productHubNeedsYou";
 
 import { answerFirstCopy as af, homeCopy as c, liveCopy } from "../copy";
-import { Button } from "../HubButton";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { ResearchStrip, WorkedOut } from "./AnswerFirst";
@@ -77,13 +76,13 @@ export const FirstReply: React.FC<{
             {[meta, c.savedAsYourIdea].filter(Boolean).join(" · ")}
           </span>
           {changing ? (
-            <Button kind="ghost" size="sm" onClick={() => setChanging(false)}>
+            <Button variant="ghost" size="sm" onClick={() => setChanging(false)}>
               {c.done}
             </Button>
           ) : (
             <span className="relative">
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 aria-haspopup="menu"
                 aria-expanded={menu}
@@ -97,7 +96,7 @@ export const FirstReply: React.FC<{
                   role="menu"
                   className="absolute left-0 top-full z-10 mt-1 flex min-w-[180px] flex-col border border-solid border-border-light bg-white py-1 shadow-md"
                 >
-                  <DsButton
+                  <Button
                     variant="ghost"
                     size="sm"
                     role="menuitem"
@@ -107,9 +106,9 @@ export const FirstReply: React.FC<{
                     }}
                   >
                     {af.changeTypeArea}
-                  </DsButton>
+                  </Button>
                   {onWasQuestion && (
-                    <DsButton
+                    <Button
                       variant="ghost"
                       size="sm"
                       role="menuitem"
@@ -119,7 +118,7 @@ export const FirstReply: React.FC<{
                       }}
                     >
                       {c.wasQuestion}
-                    </DsButton>
+                    </Button>
                   )}
                 </span>
               )}
