@@ -6,7 +6,6 @@ import {
   Accordion,
   Avatar,
   Badge,
-  AreaChart,
   BarChart,
   Banner,
   Button,
@@ -17,12 +16,9 @@ import {
   Checkbox,
   CodeBlock,
   ColorField,
-  ColumnChart,
-  ComboChart,
   Combobox,
   MultiCombobox,
   DateField,
-  DonutChart,
   Dialog,
   EmptyState,
   Field,
@@ -31,7 +27,6 @@ import {
   FilterBar,
   InlineMessage,
   Input,
-  LineChart,
   LiveBadge,
   MediaCard,
   Menu,
@@ -62,7 +57,6 @@ import {
   TabStrip,
   Tabs,
   Tag,
-  ScatterChart,
   Textarea,
   Tooltip,
   TooltipProvider,
@@ -72,6 +66,14 @@ import {
   useToast,
   type FileInputHandle,
 } from "@ally-ui-mono/design-system";
+import {
+  AreaChart,
+  ColumnChart,
+  ComboChart,
+  DonutChart,
+  LineChart,
+  ScatterChart,
+} from "@ally-ui-mono/design-system/charts";
 import "@ally-ui-mono/design-system/tokens.css";
 import "@ally-ui-mono/design-system/fonts.css";
 

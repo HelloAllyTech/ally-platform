@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { AreaChart, ColumnChart, ComboChart, DonutChart, LineChart, ScatterChart } from "../index";
+import { AreaChart, ColumnChart, ComboChart, DonutChart, LineChart, ScatterChart } from "../charts";
 
 const data = [
   { x: "Mon", y: 8, series: "Chats" },
