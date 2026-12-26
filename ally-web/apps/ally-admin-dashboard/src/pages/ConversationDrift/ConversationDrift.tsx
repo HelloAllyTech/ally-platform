@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 
-import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 
 import {
