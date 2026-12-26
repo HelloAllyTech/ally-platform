@@ -7,9 +7,13 @@ import {
   Post,
   Put,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiOperation,
   ApiSecurity,
   ApiTags,
@@ -20,6 +24,10 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { TrackEnrollmentService } from '../service/track-enrollment.service';
 import { TrackQuizService } from '../service/track-quiz.service';
 import { TrackJournalService } from '../service/track-journal.service';
+import {
+  JOURNAL_DICTATION_MAX_BYTES,
+  TrackJournalDictationService,
+} from '../service/track-journal-dictation.service';
 import { TrackAnnotationService } from '../service/track-annotation.service';
 import { TrackGameService } from '../service/track-game.service';
 import { TrackProgressDashboardService } from '../service/track-progress-dashboard.service';
@@ -51,6 +59,7 @@ export class TrackLearnerController {
     private readonly trackEnrollmentService: TrackEnrollmentService,
     private readonly trackQuizService: TrackQuizService,
     private readonly trackJournalService: TrackJournalService,
+    private readonly trackJournalDictationService: TrackJournalDictationService,
     private readonly trackAnnotationService: TrackAnnotationService,
     private readonly trackGameService: TrackGameService,
     private readonly trackBucketSortService: TrackBucketSortService,
@@ -399,5 +408,28 @@ export class TrackLearnerController {
   @Post('tracks/items/:itemId/journal/submit')
   async submitJournal(@Param('itemId', ParseUUIDPipe) itemId: string) {
     return this.trackJournalService.submit(itemId);
+  }
+
+  @ApiOperation({
+    summary:
+      'Speak a journal answer: one clip (max 2 minutes) to editable text. Audio is never stored.',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_TRACK])
+  @Post('tracks/items/:itemId/journal/dictation')
+  @UseInterceptors(
+    FileInterceptor('audio', {
+      limits: { fileSize: JOURNAL_DICTATION_MAX_BYTES },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  async dictateJournal(
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @UploadedFile() audio: Express.Multer.File,
+    @Body('durationMs') durationMs: string,
+  ) {
+    return this.trackJournalDictationService.dictate(itemId, {
+      audio,
+      durationMs,
+    });
   }
 }

@@ -232,6 +232,24 @@ class CoursesRepository {
     );
   }
 
+  /// OPP-0628: one spoken clip (a WAV file, at most 2 minutes) to text for a
+  /// journal answer box. The server never stores the audio.
+  Future<String> dictateJournal({
+    required String itemId,
+    required String audioFilePath,
+    required int durationMs,
+  }) async {
+    final formData = FormData.fromMap({
+      'audio': await MultipartFile.fromFile(audioFilePath, filename: 'journal.wav', contentType: DioMediaType('audio', 'wav')),
+      'durationMs': '$durationMs',
+    });
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/learn/tracks/items/$itemId/journal/dictation',
+      data: formData,
+    );
+    return (response.data?['text'] as String? ?? '').trim();
+  }
+
   Future<TrackItemCompletionResult> submitJournal(String itemId) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/learn/tracks/items/$itemId/journal/submit',

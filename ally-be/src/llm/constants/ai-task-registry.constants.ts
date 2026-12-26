@@ -2503,6 +2503,22 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configPath: 'openai.transcriptionModel',
   },
   {
+    id: 'course-journal-dictation',
+    task: LlmTask.COURSE_JOURNAL_DICTATION,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'A learner presses the mic on a course journal prompt and stops talking',
+    detail:
+      'One call per clip, capped at 2 minutes (and 10MB); the language is auto-detected because ' +
+      'learners mix Hindi and English. The words land in the answer box for the learner to edit ' +
+      'and submit as text. Same OpenAI transcription path as roadmap dictation. Audio is never stored.',
+    kind: AiTaskKind.TRANSCRIPTION,
+    provider: 'openai',
+    defaultModel: 'whisper-1',
+    configuredBy: 'OPENAI_TRANSCRIPTION_MODEL',
+    configPath: 'openai.transcriptionModel',
+  },
+  {
     id: 'voice-note-extract',
     task: LlmTask.VOICE_NOTE_EXTRACT,
     runtime: LlmRuntime.ALLY_BE,

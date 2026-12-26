@@ -389,6 +389,9 @@ export enum LlmTask {
   // Roadmap v2 dictation (D9): one short clip from the mic on the draft page or
   // an answer/comment box, transcribed to editable text.
   ROADMAP_DICTATION = 'roadmap_dictation',
+  // A course journal answer spoken instead of typed (OPP-0628): one short clip,
+  // transcribed into the prompt's answer box.
+  COURSE_JOURNAL_DICTATION = 'course_journal_dictation',
   // Writes a one-line title for a roadmap idea's text: the suggestion on the new-idea form and
   // the backfill that gave every older idea a title.
   ROADMAP_IDEA_TITLE = 'roadmap_idea_title',

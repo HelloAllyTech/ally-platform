@@ -10,6 +10,8 @@ import { Cloud, RoundCheckmark, CrossRedBackground, TickGreenBackground } from "
 import { useDebounce } from "@hooks";
 import { StartJournalItemPayload, TrackItemCompletionResult } from "@types";
 
+import { JournalVoiceInput } from "./JournalVoiceInput";
+
 interface JournalItemPlayerProps {
   payload: StartJournalItemPayload;
   itemId: string;
@@ -39,6 +41,8 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [submitted, setSubmitted] = useState(alreadyCompleted);
+  // OPP-0628: the prompt whose mic is recording or transcribing; one at a time.
+  const [voicePromptId, setVoicePromptId] = useState<string | null>(null);
   const responsesRef = useRef(responses);
   responsesRef.current = responses;
 
@@ -72,6 +76,12 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
       return next;
     });
     if (!submitted) debouncedPersist();
+  };
+
+  /** Spoken words go after whatever the learner already wrote. */
+  const appendSpoken = (index: number, text: string) => {
+    const current = responsesRef.current[index] ?? "";
+    updateResponse(index, current.trim() ? `${current.trimEnd()} ${text}` : text);
   };
 
   const allRequiredAnswered = prompts.every(
@@ -193,6 +203,21 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
                   rows={4}
                 />
               )}
+              {!submitted && (
+                <div className="mt-2 flex justify-end">
+                  <JournalVoiceInput
+                    itemId={itemId}
+                    promptId={prompt.id}
+                    disabled={voicePromptId !== null && voicePromptId !== prompt.id}
+                    onBusyChange={busy =>
+                      setVoicePromptId(current =>
+                        busy ? prompt.id : current === prompt.id ? null : current,
+                      )
+                    }
+                    onText={text => appendSpoken(index, text)}
+                  />
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -206,7 +231,10 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
           </span>
         ) : (
           <div className="w-full sm:w-auto max-sm:[&>button]:w-full">
-            <Button onClick={handleSubmit} disabled={!allRequiredAnswered || isSubmitting}>
+            <Button
+              onClick={handleSubmit}
+              disabled={!allRequiredAnswered || isSubmitting || voicePromptId !== null}
+            >
               {t("tracks2.journal.submit")}
             </Button>
           </div>

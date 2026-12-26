@@ -10,6 +10,7 @@ const saveJournalDraft = vi.fn();
 vi.mock("@api", () => ({
   useSubmitJournalMutation: () => [submitJournal, { isLoading: false }],
   useSaveJournalDraftMutation: () => [saveJournalDraft, { isLoading: false }],
+  useDictateJournalMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
 vi.mock("react-i18next", () => ({

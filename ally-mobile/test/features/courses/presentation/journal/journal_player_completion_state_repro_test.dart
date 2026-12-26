@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:ally_mobile_flutter/features/courses/presentation/course_button.dart';
 import 'package:ally_mobile_flutter/features/courses/data/course_models.dart';
 import 'package:ally_mobile_flutter/features/courses/data/courses_repository.dart';
 import 'package:ally_mobile_flutter/features/courses/data/start_item_payload.dart';
@@ -72,7 +71,7 @@ void main() {
     );
 
     expect(find.text('Saved'), findsOneWidget);
-    expect(find.byType(CourseButton), findsOneWidget);
+    expect(find.byKey(const Key('journal-submit')), findsOneWidget);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.enabled, isTrue);
     expect(field.controller?.text, '');

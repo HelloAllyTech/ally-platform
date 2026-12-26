@@ -892,7 +892,16 @@
       "required": "Required",
       "saving": "Saving…",
       "saved": "Saved",
-      "saveFailed": "Save failed"
+      "saveFailed": "Save failed",
+      "voice": {
+        "speak": "Speak your answer",
+        "stop": "Stop ({{time}})",
+        "transcribing": "Writing down your words...",
+        "micBlocked": "Allow the microphone in your browser to speak your answer.",
+        "micUnavailable": "Your microphone isn't available here. You can type your answer instead.",
+        "nothingHeard": "We didn't catch any words. Try again a little closer to the microphone.",
+        "failed": "Couldn't turn that into text. Try again, or type your answer."
+      }
     },
     "assessment": {
       "tag": "Assessment",
