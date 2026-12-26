@@ -7,17 +7,18 @@ own catalogue in the admin **Design System** tab, `pages/AssistantsAdmin/designS
 
 ## Where the system lives (the only places that may hold a raw value)
 
-| What                                                      | Where                                                                            |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Colours, type, spacing, radii, shadows, sizes, motion     | `libs/design-system/tokens/tokens.json` (generates `src/generated/*`)            |
-| Components (Button, Select, Tabs, Tooltip, Table, Card…)  | `libs/design-system/src/components/`                                             |
-| Fonts and CSS variables                                   | `@ally-ui-mono/design-system/fonts.css`, `/tokens.css` (loaded by the app shell) |
-| The guard                                                 | `libs/design-system/guard/designGuard.ts`                                        |
-| Old import names kept alive while screens move (adapters) | `src/components/design-system-v2/adapters/`                                      |
+| What                                                     | Where                                                                            |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Colours, type, spacing, radii, shadows, sizes, motion    | `libs/design-system/tokens/tokens.json` (generates `src/generated/*`)            |
+| Components (Button, Select, Tabs, Tooltip, Table, Card…) | `libs/design-system/src/components/`                                             |
+| Fonts and CSS variables                                  | `@ally-ui-mono/design-system/fonts.css`, `/tokens.css` (loaded by the app shell) |
+| The guard                                                | `libs/design-system/guard/designGuard.ts`                                        |
+| Icons                                                    | `lucide-react`, through `src/components/icons` (admin) or imported directly      |
 
-The **adapters** let a screen keep its old `Button`/`Select`/`TextInput` import: they draw the
-library control and fall back to the old one only for props the library cannot draw yet. **New
-code imports the library directly**; do not add to the adapters.
+Screens import the library directly: there are no adapters and no old-name wrappers left for
+buttons, fields, selects, checkboxes, switches, tags, tooltips, dialogs, loaders, notices,
+skeletons or tabs. Icons are `lucide-react`. Screens that still draw old Carbon controls
+(`libs/ui-shared`, Carbon charts) are being moved; do not add new uses.
 
 Do not edit the library, the tokens or `adminBaseline.json` to make your screen work. If the system
 lacks something, ask for it to be added to the library.
