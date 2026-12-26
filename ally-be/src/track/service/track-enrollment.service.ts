@@ -100,9 +100,15 @@ import {
   TrackSectionTriggerWarningRow,
 } from '../constants/track-landing-page.constant';
 
-/** Lenient: an entry source this build doesn't know reads as in-app. */
+/**
+ * Lenient: an entry source this build doesn't know reads as in-app. `preview`
+ * is never accepted from a request, or a learner could mark a real enrolment
+ * as a builder's preview.
+ */
 const ENTRY_SOURCES: ReadonlySet<string> = new Set(
-  Object.values(TrackEntrySource),
+  Object.values(TrackEntrySource).filter(
+    (source) => source !== TrackEntrySource.PREVIEW,
+  ),
 );
 export const entrySourceOf = (value?: string | null): TrackEntrySource =>
   value && ENTRY_SOURCES.has(value)
@@ -676,6 +682,72 @@ export class TrackEnrollmentService {
 
     this.logger.info(`User ${userId} enrolled in track ${trackId}`);
     return { trackEnrollmentId: enrollmentId, alreadyEnrolled: false };
+  }
+
+  /**
+   * A course builder's run-through of a course they can edit, before it is
+   * published (OPP-0818): an enrolment marked `preview`, made without the
+   * published / assigned checks a learner's enrolment needs. The caller has
+   * already been checked as an editor of this course. Their real enrolment,
+   * if they have one, is used as it is.
+   */
+  async enrollForPreview(trackId: string) {
+    const userId = this.requireUserId();
+    const existing = await this.trackEnrollmentRepository.findByTrackAndUser(
+      trackId,
+      userId,
+    );
+    if (existing) {
+      return { trackEnrollmentId: existing.id, alreadyEnrolled: true };
+    }
+    const structure =
+      await this.trackSharedService.getTrackWithStructure(trackId);
+    const orderedItems = structure.sections.flatMap((section) => section.items);
+    if (orderedItems.length === 0) {
+      throw new BadRequestException(
+        'Add at least one item before previewing this course',
+      );
+    }
+    const enrollmentId = await this.dataSource.transaction(async (manager) => {
+      const enrollment = await manager.getRepository(TrackEnrollment).save({
+        trackId,
+        userId,
+        tenantId: ExecutionManager.getTenantId(),
+        entrySource: TrackEntrySource.PREVIEW,
+        startedAt: new Date(),
+        lastActivityAt: new Date(),
+      });
+      const progressRepo = manager.getRepository(TrackItemProgress);
+      await progressRepo.save(
+        orderedItems.map((item, index) =>
+          progressRepo.create({
+            trackEnrollmentId: enrollment.id,
+            trackItemId: item.id,
+            userId,
+            status:
+              index === 0
+                ? SessionItemStatus.UNLOCKED
+                : SessionItemStatus.LOCKED,
+          }),
+        ),
+      );
+      return enrollment.id;
+    });
+    this.logger.info(`User ${userId} previewing track ${trackId}`);
+    return { trackEnrollmentId: enrollmentId, alreadyEnrolled: false };
+  }
+
+  /**
+   * Clears preview enrolments (OPP-0818): the caller's own ("start over"),
+   * or everyone's when the structure changed or the course was published.
+   */
+  /** "Start over" for the caller's own preview (OPP-0818). */
+  async resetOwnPreview(trackId: string) {
+    const cleared = await this.trackEnrollmentRepository.clearPreviews(
+      trackId,
+      this.requireUserId(),
+    );
+    return { success: true, cleared };
   }
 
   /**

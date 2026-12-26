@@ -7183,6 +7183,15 @@ export const en = {
       repeat: "Trainers with 2+ courses built",
     },
   },
+  // OPP-0818: play an unpublished course as a learner would.
+  coursePreview: {
+    button: "Preview as learner",
+    hint: "Opens the saved course in the learner app, just for you. Nothing is published, real learners can't see it, and you can keep editing. Changing the outline starts your preview over.",
+    unsavedHint: "Save your changes first: the preview plays the saved course.",
+    startOver: "Start preview over",
+    startOverDone: "Your preview starts from the beginning again.",
+    failed: "Could not open the preview. Please try again.",
+  },
   courseCopilot: {
     tabLabel: "Course Copilot",
     title: "Course Copilot",

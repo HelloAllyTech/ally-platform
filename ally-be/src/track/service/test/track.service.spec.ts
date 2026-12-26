@@ -37,6 +37,7 @@ const mockTrackRepository = {
 
 const mockTrackEnrollmentRepository = {
   existsForTrack: jest.fn(),
+  clearPreviews: jest.fn().mockResolvedValue(0),
 };
 
 const mockTrackSharedService = {
@@ -361,6 +362,52 @@ describe('TrackService', () => {
       await expect(
         service.upsertStructure(trackId, dto),
       ).resolves.not.toThrow();
+    });
+
+    it("a structural change starts builders' previews over (OPP-0818); the first save of an empty course did change it", async () => {
+      const trackId = 'test-track-id';
+      mockTrackRepository.findOne.mockResolvedValue({ id: trackId } as Track);
+      mockTrackEnrollmentRepository.existsForTrack.mockResolvedValue(false);
+      mockTrackSharedService.getTrackWithStructure.mockResolvedValue({
+        id: trackId,
+        sections: [],
+      });
+      mockDataSource.transaction.mockImplementation((cb) =>
+        cb({
+          getRepository: () => ({
+            softDelete: jest.fn(),
+            update: jest.fn(),
+            save: jest.fn().mockResolvedValue({ id: 'new-section-id' }),
+          }),
+        }),
+      );
+      mockTrackEnrollmentRepository.clearPreviews.mockClear();
+
+      await service.upsertStructure(trackId, {
+        sections: [
+          {
+            title: 'Section 1',
+            order: 1,
+            items: [
+              {
+                type: TrackItemType.ARTICLE,
+                order: 1,
+                title: 'Read',
+                content: { html: '<p>x</p>' },
+              },
+            ],
+          },
+        ],
+      } as UpsertTrackStructureDto);
+      expect(mockTrackEnrollmentRepository.clearPreviews).toHaveBeenCalledWith(
+        trackId,
+      );
+
+      mockTrackEnrollmentRepository.clearPreviews.mockClear();
+      await service.upsertStructure(trackId, { sections: [] });
+      expect(
+        mockTrackEnrollmentRepository.clearPreviews,
+      ).not.toHaveBeenCalled();
     });
 
     it('should derive prompt from promptHtml and sanitize promptHtml on upsertStructure', async () => {

@@ -221,6 +221,8 @@ export const ApiEndpoints = {
     // The trainer's notes for Ally and per-item tension.
     GUIDE_NOTES: (id: string) => `/v1/learn/admin/tracks/${id}/guide-notes`,
     DUPLICATE: (id: string) => `/v1/learn/admin/tracks/${id}/duplicate`,
+    // OPP-0818: the caller's own learner-side run-through of an unpublished course.
+    PREVIEW: (id: string) => `/v1/learn/admin/tracks/${id}/preview`,
     TENANT_VISIBILITY: (tenantId: string) => `/v1/learn/admin/tracks/tenant/${tenantId}`,
     MEDIA_UPLOAD_URL: "/v1/learn/admin/tracks/media/upload-url",
     MEDIA: "/v1/learn/admin/tracks/media",

@@ -133,4 +133,9 @@ export enum TrackEntrySource {
   IN_APP = 'in_app',
   GUIDED = 'guided',
   OUTREACH = 'outreach',
+  /**
+   * A course builder previewing an unpublished course (OPP-0818). Never set
+   * from a request: only `enrollForPreview` writes it.
+   */
+  PREVIEW = 'preview',
 }
