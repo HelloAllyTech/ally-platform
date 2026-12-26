@@ -36,6 +36,15 @@ it is deleted when its screens migrate. "Preview" names the card in the design s
 | Templates (list, detail, form, sign-in) | every page layout; LandingPages and Login screens |
 | Upload | file-upload, report-upload, icon-uploader |
 
+## Added to the library while screens moved
+These exist because real screens needed them; each has an example in the admin Design System tab.
+- **MultiCombobox**: pick several options from a long list (tags, languages).
+- **Table parts** (`TableParts`): header, row, cell and sort pieces for custom tables; **Spinner** with an optional visible label.
+- **Dialog and SidePanel sizes** `sm`, `md`, `lg`; SidePanel opens on the right only.
+- **Button `fullWidth`**, and **Tooltip** whose label can be rich content (a list, a link, a short paragraph).
+- **TabStrip**: a tab row without panels, for screens that switch content themselves.
+- **Icons**: `lucide-react` everywhere; the admin's `src/components/icons` module wraps it with the old size/width/height props.
+
 ## Not in the system on purpose
 - `box-breathing`, `timer`, `shiny-text`, `phone preview`: product-specific illustrations or exercises built from system tokens and motion, not new components.
 - Good Bots wordmark and brand marks: brand assets, not components.
