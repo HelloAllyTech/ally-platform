@@ -3,7 +3,6 @@ import { ReactNode, useCallback, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 
-import "@carbon/charts/styles.css";
 import "./analytics-carbon.scss";
 
 import {

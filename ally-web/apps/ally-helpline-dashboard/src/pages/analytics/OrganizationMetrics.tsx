@@ -1,6 +1,5 @@
 import { FunctionComponent, ReactNode, useMemo, useState } from "react";
 
-import "@carbon/charts/styles.css";
 import "./organization-metrics.scss";
 
 import {

@@ -1,7 +1,5 @@
 import { ReactNode, useMemo, useState } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
 import { Button as DsButton, Combobox, InlineMessage, Select } from "@ally-ui-mono/design-system";
 import {
   useGetFoundationalSkillsAdvancedBehavioursQuery,
@@ -138,10 +136,10 @@ const bandOpts = (leftTitle: string, colorScale: ColorScale, domain: [number, nu
 const hStackedOpts = (bottomTitle: string, colorScale: ColorScale, domain?: [number, number]) => ({
   height: SKILL_ROWS_HEIGHT,
   axes: {
-    left: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: "" },
+    left: { mapsTo: "key", scaleType: "labels", title: "" },
     bottom: {
       mapsTo: "value",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       stacked: true,
       title: bottomTitle,
       ...(domain ? { domain } : { includeZero: true }),

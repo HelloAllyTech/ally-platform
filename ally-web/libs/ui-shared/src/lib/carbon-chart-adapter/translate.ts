@@ -30,6 +30,7 @@ export interface CarbonRow {
 
 interface CarbonAxis {
   mapsTo?: string;
+  scaleType?: string;
   title?: string;
   domain?: [number, number];
   ticks?: { values?: number[] };
