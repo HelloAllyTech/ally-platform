@@ -68,6 +68,23 @@ describe("Dialog and SidePanel", () => {
   });
 });
 
+describe("Overlay close label", () => {
+  it("can be named in another language and defaults to Close", () => {
+    const { rerender } = render(
+      <Dialog open onOpenChange={() => {}} title="T" closeLabel="बंद करा">
+        x
+      </Dialog>,
+    );
+    expect(screen.getByRole("button", { name: "बंद करा" })).toBeInTheDocument();
+    rerender(
+      <Dialog open onOpenChange={() => {}} title="T">
+        x
+      </Dialog>,
+    );
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+});
+
 describe("Feedback", () => {
   it("announces errors with role alert and info with status", () => {
     render(

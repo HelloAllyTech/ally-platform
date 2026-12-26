@@ -15,6 +15,8 @@ export interface OverlayProps {
   footer?: ReactNode;
   /** Width: sm for confirmations, md (default) for short forms, lg for wide content. */
   size?: "sm" | "md" | "lg";
+  /** Name of the close button for screen readers; translate it where the app is. Default "Close". */
+  closeLabel?: string;
 }
 
 const DIALOG_WIDTH = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-3xl" } as const;
@@ -33,6 +35,7 @@ function Shell({
   children,
   footer,
   panel,
+  closeLabel = "Close",
 }: OverlayProps & { panel: string }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -57,7 +60,7 @@ function Shell({
           {footer && (
             <div className="flex justify-end gap-ds-2 border-t border-ds-line p-ds-4">{footer}</div>
           )}
-          <DialogPrimitive.Close aria-label="Close" className={CLOSE}>
+          <DialogPrimitive.Close aria-label={closeLabel} className={CLOSE}>
             <X aria-hidden className="h-4 w-4" />
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>
