@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from "react";
 
+import { Tag, type TagTone } from "@ally-ui-mono/design-system";
+
 import { humanize, type CaptionLine, type LabActivity, type ReportFocusSkill } from "./labProtocol";
 import { LAB_CALL_STRINGS } from "./strings";
-import { Tag } from "../../primitives";
 
 /** Something went wrong, said plainly. */
 export const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -90,11 +91,11 @@ export const ActivityList: React.FC<{ entries: LabActivity[]; tone?: LabTone }> 
   );
 };
 
-const LEVEL_TAG: Record<number, "red" | "warm-gray" | "green"> = {
-  1: "red",
-  2: "warm-gray",
-  3: "green",
-  4: "green",
+const LEVEL_TAG: Record<number, TagTone> = {
+  1: "danger",
+  2: "neutral",
+  3: "success",
+  4: "success",
 };
 
 /** `quotes`: the counselor's own words for an item, shown under it. */
@@ -139,9 +140,7 @@ export const FocusSkillReport: React.FC<{
       </div>
       <div>
         {skill.level ? (
-          <Tag type={LEVEL_TAG[skill.level]} size="sm" className="!m-0">
-            {t.level(skill.level, levelName)}
-          </Tag>
+          <Tag tone={LEVEL_TAG[skill.level]}>{t.level(skill.level, levelName)}</Tag>
         ) : (
           <span className="text-xs text-typography-500">{t.noLevel}</span>
         )}

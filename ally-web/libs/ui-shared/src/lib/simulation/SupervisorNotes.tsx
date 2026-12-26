@@ -4,8 +4,9 @@ import { FC, useEffect, useRef } from "react";
 
 import { motion } from "framer-motion";
 
+import { Tag, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+
 import { SupervisorNotesProps } from "./types";
-import { Tooltip } from "../../primitives";
 
 const DEFAULT_EMPTY_STATE =
   "Your supervisor is listening — notes appear here when there's something useful.";
@@ -40,21 +41,24 @@ export const SupervisorNotes: FC<SupervisorNotesProps> = ({ notes = [], translat
 
   return (
     <>
-      <div className="mb-3 flex items-center">
-        <Tooltip label={translations?.supervisorAiTooltip ?? DEFAULT_AI_TOOLTIP} align="bottom">
-          <span
-            data-testid="supervisor-ai-disclosure"
-            className="inline-flex cursor-help items-center rounded-full bg-[#282B31] px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-[#9CA3AF]"
-          >
-            {translations?.supervisorAiLabel ?? DEFAULT_AI_LABEL}
-          </span>
-        </Tooltip>
+      <div className="mb-ds-3 flex items-center">
+        <TooltipProvider>
+          <Tooltip label={translations?.supervisorAiTooltip ?? DEFAULT_AI_TOOLTIP}>
+            <span
+              data-testid="supervisor-ai-disclosure"
+              tabIndex={0}
+              className="inline-flex cursor-help items-center uppercase tracking-wide"
+            >
+              <Tag>{translations?.supervisorAiLabel ?? DEFAULT_AI_LABEL}</Tag>
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {notes.length === 0 ? (
         <div
           data-testid="supervisor-notes-empty"
-          className="text-[14px] text-[#9CA3AF] leading-relaxed"
+          className="ds-type-body-compact text-ds-muted leading-relaxed"
         >
           {translations?.supervisorEmptyState ?? DEFAULT_EMPTY_STATE}
         </div>
@@ -62,7 +66,7 @@ export const SupervisorNotes: FC<SupervisorNotesProps> = ({ notes = [], translat
         <div
           data-testid="supervisor-notes"
           ref={containerRef}
-          className="flex flex-col gap-3 custom-scrollbar"
+          className="flex flex-col gap-ds-3 custom-scrollbar"
         >
           {notes.map((item, index) => {
             const isLast = index === notes.length - 1;
@@ -70,8 +74,8 @@ export const SupervisorNotes: FC<SupervisorNotesProps> = ({ notes = [], translat
               <motion.div
                 key={item.seq}
                 data-testid={`supervisor-note-${index}`}
-                className={`bg-[#282B31] rounded-2xl p-4 text-[14px] leading-relaxed shrink-0 ${
-                  isLast ? "text-white" : "text-[#D9D9DC] opacity-70"
+                className={`ds-type-body-compact shrink-0 rounded-ds-card bg-ds-sunken p-ds-4 leading-relaxed ${
+                  isLast ? "text-ds-ink" : "text-ds-ink-2 opacity-70"
                 }`}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: isLast ? 1 : 0.7, y: 0 }}

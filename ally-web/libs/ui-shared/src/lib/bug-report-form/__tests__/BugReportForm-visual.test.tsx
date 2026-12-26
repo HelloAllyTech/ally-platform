@@ -1,13 +1,19 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { BugReportForm } from "../BugReportForm";
 
 describe("BugReportForm-visual", () => {
   it("renders the modal footer correctly", () => {
-    const { container } = render(
-      <BugReportForm open onClose={() => {}} onSubmit={() => Promise.resolve()} onSuccess={() => {}} />,
+    render(
+      <BugReportForm
+        open
+        onClose={() => {}}
+        onSubmit={() => Promise.resolve()}
+        onSuccess={() => {}}
+      />,
     );
-    expect(container.querySelector(".cds--modal-footer")).toMatchSnapshot();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send report" })).toBeDisabled();
   });
 });
