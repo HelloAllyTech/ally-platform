@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Field, Input } from "@ally-ui-mono/design-system";
 import { useApproveDebriefChangeMutation, useTurnDownDebriefChangeMutation } from "@api";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefChange } from "@types";
 import { getErrorMessage } from "@utils";
@@ -72,13 +71,13 @@ export const DecisionButtons: React.FC<{
       {reasonOpen && (
         <div className="flex flex-nowrap items-end gap-2" data-testid="decision-reason">
           <div className="min-w-0 flex-1">
-            <TextInput
-              id={`turn-down-${change.id}`}
-              labelText={t.reasonLabel}
-              placeholder={t.reasonPlaceholder}
-              value={reason}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
-            />
+            <Field id={`turn-down-${change.id}`} label={t.reasonLabel}>
+              <Input
+                placeholder={t.reasonPlaceholder}
+                value={reason}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
+              />
+            </Field>
           </div>
           <Button
             variant="danger"

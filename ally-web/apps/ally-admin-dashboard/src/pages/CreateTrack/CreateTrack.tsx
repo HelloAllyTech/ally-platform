@@ -4,7 +4,13 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Combobox, Select } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Combobox,
+  Select,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { ANALYTICS_EVENTS, useAnalytics } from "@ally-ui-mono/ui-shared";
 import {
   useCreateTrackMutation,
@@ -16,7 +22,6 @@ import {
 } from "@api";
 import { WandStars, WarningAlt } from "@assets";
 import { ActionConfirmationPopup, Button, Header } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { CourseImageContext, CourseImageContextValue } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
 import { DEFAULT_TRACK_FORM_VALUES, ROUTES, TRACK_ENTITY_LABEL, en } from "@constants";
@@ -498,17 +503,16 @@ export const CreateTrack: FC = () => {
           <div className="flex items-center justify-end gap-4 px-4 pt-2">
             {sections.length > 1 && (
               <div className="flex items-center gap-1.5" data-testid="move-item-section">
-                <Tooltip
-                  label="Moves this component to the end of the section you pick. You can also drag it in the outline onto a spot in any section."
-                  align="top"
-                >
-                  <span
-                    tabIndex={0}
-                    className="whitespace-nowrap text-xs text-typography-600 underline decoration-dotted cursor-help"
-                  >
-                    Move to section
-                  </span>
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="Moves this component to the end of the section you pick. You can also drag it in the outline onto a spot in any section.">
+                    <span
+                      tabIndex={0}
+                      className="whitespace-nowrap text-xs text-typography-600 underline decoration-dotted cursor-help"
+                    >
+                      Move to section
+                    </span>
+                  </Tooltip>
+                </TooltipProvider>
                 <div className="w-64">
                   {(() => {
                     const moveOptions = sections.map((section, index) => ({
@@ -571,22 +575,23 @@ export const CreateTrack: FC = () => {
   // edit a stale version), so the button waits for a save and says why.
   const askCopilotButton =
     trackId && canUseCourseCopilot ? (
-      <Tooltip
-        label={isDirty ? en.courseCopilot.askCopilotUnsaved : en.courseCopilot.askCopilotHint}
-        align="top"
-      >
-        <span>
-          <Button
-            variant={ButtonVariant.TEXT}
-            disabled={isDirty}
-            onClick={() => navigate(`${ROUTES.COURSE_COPILOT_NEW}?trackId=${trackId}`)}
-            className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
-          >
-            <WandStars className="w-4 h-4" />
-            {en.courseCopilot.askCopilot}
-          </Button>
-        </span>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip
+          label={isDirty ? en.courseCopilot.askCopilotUnsaved : en.courseCopilot.askCopilotHint}
+        >
+          <span>
+            <Button
+              variant={ButtonVariant.TEXT}
+              disabled={isDirty}
+              onClick={() => navigate(`${ROUTES.COURSE_COPILOT_NEW}?trackId=${trackId}`)}
+              className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
+            >
+              <WandStars className="w-4 h-4" />
+              {en.courseCopilot.askCopilot}
+            </Button>
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     ) : undefined;
 
   // Under Save and Publish, inside the header row (see Header's `actionsFooter`), so it can never

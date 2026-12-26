@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button as DsButton, Combobox, Input, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Combobox, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { useCreateCharacterMutation, useGetAvailableLanguagesQuery } from "@api";
 import { ArrowLeft, CloseIcon } from "@assets";
 import {
@@ -12,7 +12,6 @@ import {
   GENDER_OPTIONS,
   SEXUAL_ORIENTATION_OPTIONS,
 } from "@constants";
-import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
 import { CharacterData } from "@types";
 
 import { ButtonVariant } from "../button";
@@ -406,19 +405,17 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
 
         <div className="flex-1 px-4 sm:px-10 pt-2 sm:pt-6 pb-6 overflow-y-auto min-h-0 custom-scrollbar">
           <Field label={t("characterLibrary.name")} required error={errorFor("name")}>
-            <TextInput
+            <Input
               id="character-name"
-              labelText={t("characterLibrary.name")}
-              hideLabel
+              aria-label={t("characterLibrary.name")}
               ref={(node: HTMLInputElement | null) => {
                 fieldRefs.current.name = node;
               }}
               value={formData.name}
               onChange={e => handleFieldChange("name", e.target.value)}
               placeholder={t("characterLibrary.namePlaceholder")}
-              invalid={missingFields.has("name")}
+              aria-invalid={missingFields.has("name") || undefined}
               readOnly={readOnly}
-              className="w-full"
             />
           </Field>
 
@@ -462,16 +459,14 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
           </Field>
 
           <Field label={t("characterLibrary.profession")} required error={errorFor("profession")}>
-            <TextInput
+            <Input
               id="character-profession"
-              labelText={t("characterLibrary.profession")}
-              hideLabel
+              aria-label={t("characterLibrary.profession")}
               value={formData.profession || ""}
               onChange={e => handleFieldChange("profession", e.target.value)}
               placeholder={t("characterLibrary.professionPlaceholder")}
-              invalid={missingFields.has("profession")}
+              aria-invalid={missingFields.has("profession") || undefined}
               readOnly={readOnly}
-              className="w-full"
             />
           </Field>
 
@@ -480,16 +475,14 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
             required
             error={errorFor("currentLocation")}
           >
-            <TextInput
+            <Input
               id="character-current-location"
-              labelText={t("characterLibrary.currentLocation")}
-              hideLabel
+              aria-label={t("characterLibrary.currentLocation")}
               value={formData.currentLocation}
               onChange={e => handleFieldChange("currentLocation", e.target.value)}
               placeholder={t("characterLibrary.currentLocationPlaceholder")}
-              invalid={missingFields.has("currentLocation")}
+              aria-invalid={missingFields.has("currentLocation") || undefined}
               readOnly={readOnly}
-              className="w-full"
             />
           </Field>
 
@@ -524,10 +517,9 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
           </Field>
 
           <Field label={t("characterLibrary.backstory")}>
-            <TextArea
+            <Textarea
               id="character-backstory"
-              labelText={t("characterLibrary.backstory")}
-              hideLabel
+              aria-label={t("characterLibrary.backstory")}
               value={formData.characterProfileText || ""}
               onChange={e => handleFieldChange("characterProfileText", e.target.value)}
               maxLength={2500}
@@ -572,10 +564,9 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
               )}
 
               <Field label={strings.languageStyle}>
-                <TextArea
+                <Textarea
                   id="character-language-characteristics"
-                  labelText={strings.languageStyle}
-                  hideLabel
+                  aria-label={strings.languageStyle}
                   value={formData.languageCharacteristics?.[activeLanguageId] ?? ""}
                   onChange={e => setForActiveLanguage("languageCharacteristics", e.target.value)}
                   maxLength={1000}

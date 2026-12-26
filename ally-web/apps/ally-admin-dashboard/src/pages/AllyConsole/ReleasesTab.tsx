@@ -8,12 +8,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
+  TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReleasesQuery, useGetAllyGuideRollbackTargetQuery } from "@api";
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideRelease } from "@types";
@@ -94,17 +95,16 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
               {strings.rollback}
             </Button>
           ) : (
-            <Tooltip
-              label={targetLoading ? strings.rollbackChecking : strings.rollbackNeedsTwo}
-              align="top"
-            >
-              {/* Wrapped in a span: a disabled button receives no hover, so it could not say why. */}
-              <span>
-                <Button variant="danger" disabled>
-                  {strings.rollback}
-                </Button>
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={targetLoading ? strings.rollbackChecking : strings.rollbackNeedsTwo}>
+                {/* Wrapped in a span: a disabled button receives no hover, so it could not say why. */}
+                <span>
+                  <Button variant="danger" disabled>
+                    {strings.rollback}
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           ))}
       </div>
 

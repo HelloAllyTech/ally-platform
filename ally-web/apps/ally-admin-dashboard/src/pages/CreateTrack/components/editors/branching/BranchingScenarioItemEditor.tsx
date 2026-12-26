@@ -12,10 +12,12 @@ import {
   Input,
   RadioGroup,
   RowButton,
+  Tooltip,
+  TooltipProvider,
+  Textarea,
 } from "@ally-ui-mono/design-system";
 import { TooltipIcon, Trash } from "@assets";
 import { Button } from "@components";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ImageSourceField, useCourseImage, useImageStudioEnabled } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
 import {
@@ -92,17 +94,19 @@ const SCENE_MODE_OPTIONS: { value: BranchingSceneMode; label: string }[] = [
 ];
 
 const HelpTip: FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <span className="inline-flex items-center">
-      <DsButton
-        variant="ghost"
-        size="sm"
-        iconOnly
-        icon={<TooltipIcon />}
-        aria-label="More information"
-      />
-    </span>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <span className="inline-flex items-center">
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={<TooltipIcon />}
+          aria-label="More information"
+        />
+      </span>
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /**
@@ -435,15 +439,14 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
         </Suspense>
       )}
 
-      <TextArea
-        id={`${base}.intro`}
-        labelText="Introduction (optional) — shown above the first scene"
-        value={content.intro ?? ""}
-        onChange={event => patch({ intro: event.target.value })}
-        rows={2}
-        placeholder="e.g. A caller has just told you she hasn't slept in days."
-        className="w-full"
-      />
+      <Field label="Introduction (optional) — shown above the first scene" id={`${base}.intro`}>
+        <Textarea
+          value={content.intro ?? ""}
+          onChange={event => patch({ intro: event.target.value })}
+          rows={2}
+          placeholder="e.g. A caller has just told you she hasn't slept in days."
+        />
+      </Field>
 
       {generalProblems.length > 0 && (
         <ul className="rounded-md bg-red-50 px-3 py-2 text-xs text-destructive-500 list-disc pl-6">
@@ -614,15 +617,14 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
           </Field>
 
           <div className="flex flex-col gap-1">
-            <TextArea
-              id={`${base}.${selected.id}.text`}
-              labelText="What the learner sees and hears"
-              value={selected.text}
-              onChange={event => updateNode(selected.id, { text: event.target.value })}
-              rows={5}
-              placeholder="Describe the moment. Write what the caller says, in their words."
-              className="w-full"
-            />
+            <Field label="What the learner sees and hears" id={`${base}.${selected.id}.text`}>
+              <Textarea
+                value={selected.text}
+                onChange={event => updateNode(selected.id, { text: event.target.value })}
+                rows={5}
+                placeholder="Describe the moment. Write what the caller says, in their words."
+              />
+            </Field>
             <span
               className={
                 selected.text.length > MAX_BRANCHING_NODE_TEXT
@@ -701,15 +703,17 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
                 </Field>
 
                 <div className="flex flex-col gap-1">
-                  <TextArea
+                  <Field
+                    label="Takeaway (optional) — why it went this way"
                     id={`${base}.${selected.id}.takeaway`}
-                    labelText="Takeaway (optional) — why it went this way"
-                    value={selected.takeaway ?? ""}
-                    onChange={event => updateNode(selected.id, { takeaway: event.target.value })}
-                    rows={3}
-                    placeholder="Reflecting her feeling back gave her room to keep talking."
-                    className="w-full"
-                  />
+                  >
+                    <Textarea
+                      value={selected.takeaway ?? ""}
+                      onChange={event => updateNode(selected.id, { takeaway: event.target.value })}
+                      rows={3}
+                      placeholder="Reflecting her feeling back gave her room to keep talking."
+                    />
+                  </Field>
                   <span
                     className={
                       (selected.takeaway ?? "").length > MAX_BRANCHING_TAKEAWAY

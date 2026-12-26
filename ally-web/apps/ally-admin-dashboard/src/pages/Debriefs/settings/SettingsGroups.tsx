@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, NumberField } from "@ally-ui-mono/design-system";
+import { Button, NumberField, Switch } from "@ally-ui-mono/design-system";
 import {
   useAcceptDebriefBaselineMutation,
   useGetDebriefSettingsQuery,
@@ -13,7 +13,6 @@ import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill } from "@components/ally-guide/Pill";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
 import { getErrorMessage } from "@utils";
@@ -194,17 +193,18 @@ export const SettingsGroups: React.FC<{
                           {shown(spec, view.values[k])}
                         </span>
                       ) : spec.kind === "bool" ? (
-                        <CarbonToggle
-                          id={id}
-                          size="sm"
-                          // The setting's name in the first column labels it (htmlFor); the
-                          // side label says the state.
-                          labelText=""
-                          labelA={s.no}
-                          labelB={s.yes}
-                          toggled={Boolean(current)}
-                          onToggle={(on: boolean) => setDraft(d => ({ ...d, [k]: on }))}
-                        />
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            // The setting's name labels the switch for screen readers; the
+                            // caption beside it says the state.
+                            label={<span className="sr-only">{settingName(k)}</span>}
+                            checked={Boolean(current)}
+                            onCheckedChange={on => setDraft(d => ({ ...d, [k]: on }))}
+                          />
+                          <span aria-hidden className="text-sm text-typography-800">
+                            {current ? s.yes : s.no}
+                          </span>
+                        </div>
                       ) : (
                         <div className="w-36">
                           <NumberField

@@ -3,10 +3,9 @@ import { FC, useMemo } from "react";
 import { differenceInMinutes } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { AddIcon, PencilIcon } from "@src/assets";
 import { AddReviewNoteProps } from "@src/components/add-review-note/types";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 const AddReviewNote: FC<AddReviewNoteProps> = ({
   note,
@@ -24,30 +23,34 @@ const AddReviewNote: FC<AddReviewNoteProps> = ({
   const getActionComponent = () => {
     if (!note || note.length === 0) {
       return (
-        <Tooltip label={t("review.details.addNote")} align="top">
-          <Button
-            variant="secondary"
-            size="xs"
-            iconOnly
-            onClick={onAddNote}
-            aria-label={t("review.details.addNote")}
-            icon={<AddIcon className="w-2 h-2" />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={t("review.details.addNote")}>
+            <Button
+              variant="secondary"
+              size="xs"
+              iconOnly
+              onClick={onAddNote}
+              aria-label={t("review.details.addNote")}
+              icon={<AddIcon className="w-2 h-2" />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       );
     }
     if (isEditable) {
       return (
-        <Tooltip label={t("review.details.editNote")} align="top">
-          <Button
-            variant="secondary"
-            size="xs"
-            iconOnly
-            onClick={onEditNote}
-            aria-label={t("review.details.editNote")}
-            icon={<PencilIcon className="w-2 h-2" />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={t("review.details.editNote")}>
+            <Button
+              variant="secondary"
+              size="xs"
+              iconOnly
+              onClick={onEditNote}
+              aria-label={t("review.details.editNote")}
+              icon={<PencilIcon className="w-2 h-2" />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       );
     }
     return null;

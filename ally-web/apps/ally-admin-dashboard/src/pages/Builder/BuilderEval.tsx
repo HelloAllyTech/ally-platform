@@ -4,14 +4,13 @@ import { Add, Download, Upload } from "@icons";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, TabStrip, Tag } from "@ally-ui-mono/design-system";
+import { Button, TabStrip, Tag, Skeleton, InlineMessage } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderEvalFixturesQuery,
   useGetBuilderEvalSuitesQuery,
   useLazyExportBuilderEvalFixturesQuery,
   useUpdateBuilderEvalFixtureMutation,
 } from "@api";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
@@ -132,13 +131,9 @@ export const BuilderEval: React.FC = () => {
         <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
       </header>
 
-      <InlineNotification
-        kind="info"
-        lowContrast
-        hideCloseButton
-        title={strings.privacy.title}
-        subtitle={strings.privacy.body}
-      />
+      <InlineMessage tone="info" title={strings.privacy.title}>
+        {strings.privacy.body}
+      </InlineMessage>
 
       <div className="overflow-x-auto">
         <TabStrip
@@ -174,12 +169,7 @@ export const BuilderEval: React.FC = () => {
 
           {isSuitesError && (
             <div className="flex flex-col items-start gap-2">
-              <InlineNotification
-                kind="error"
-                lowContrast
-                hideCloseButton
-                title={strings.suites.loadFailed}
-              />
+              <InlineMessage tone="danger">{strings.suites.loadFailed}</InlineMessage>
               <Button variant="secondary" size="sm" onClick={() => void refetchSuites()}>
                 {strings.retry}
               </Button>
@@ -187,7 +177,7 @@ export const BuilderEval: React.FC = () => {
           )}
 
           {isLoadingSuites ? (
-            <SkeletonText paragraph lineCount={6} />
+            <Skeleton lines={6} />
           ) : suiteTableRows.length === 0 ? (
             !isSuitesError && (
               <div className="mt-6 text-center">
@@ -244,12 +234,7 @@ export const BuilderEval: React.FC = () => {
 
           {isFixturesError && (
             <div className="flex flex-col items-start gap-2">
-              <InlineNotification
-                kind="error"
-                lowContrast
-                hideCloseButton
-                title={strings.fixtures.loadFailed}
-              />
+              <InlineMessage tone="danger">{strings.fixtures.loadFailed}</InlineMessage>
               <Button variant="secondary" size="sm" onClick={() => void refetchFixtures()}>
                 {strings.retry}
               </Button>
@@ -257,7 +242,7 @@ export const BuilderEval: React.FC = () => {
           )}
 
           {isLoadingFixtures ? (
-            <SkeletonText paragraph lineCount={6} />
+            <Skeleton lines={6} />
           ) : fixtureTableRows.length === 0 ? (
             !isFixturesError && (
               <div className="mt-6 text-center">

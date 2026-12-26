@@ -1,8 +1,8 @@
 import React, { useCallback } from "react";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { NumberInput, TimeInput } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { TRIGGER_FIELD_TYPES } from "@constants";
 
 import { TriggerConditionDropdown } from "./TriggerConditionDropdown";
@@ -31,16 +31,16 @@ const TableSentenceInput: React.FC<{
 }> = ({ value, placeholder }) => {
   return (
     <div className="flex-1 w-full flex items-center">
-      <TextArea
-        id="trigger-condition-sentence-display"
-        labelText={placeholder || "Trigger condition"}
-        hideLabel
-        value={value}
-        readOnly
-        placeholder={placeholder}
-        rows={1}
-        className="w-full min-w-[230px] cursor-pointer"
-      />
+      <div className="w-full min-w-[230px] cursor-pointer">
+        <Textarea
+          aria-label={placeholder || "Trigger condition"}
+          id="trigger-condition-sentence-display"
+          value={value}
+          readOnly
+          placeholder={placeholder}
+          rows={1}
+        />
+      </div>
     </div>
   );
 };

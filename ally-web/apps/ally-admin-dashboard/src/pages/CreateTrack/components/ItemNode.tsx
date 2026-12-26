@@ -3,9 +3,8 @@ import { FC } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { DragIndicator, WarningAlt } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TRACK_ITEM_TYPE_LABELS } from "@constants";
 import { TrackItemFormValue } from "@types";
 
@@ -55,20 +54,22 @@ export const ItemNode: FC<ItemNodeProps> = ({
         isSelected ? "bg-primary-50 text-primary-700" : "hover:bg-secondary-50 text-typography-800"
       }`}
     >
-      <Tooltip label="Drag to reorder this item, or into another section" align="top">
-        <span className="cursor-grab active:cursor-grabbing opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
-          <Button
-            {...attributes}
-            {...listeners}
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon={<DragIndicator className="w-3.5 h-3.5" />}
-            onClick={event => event.stopPropagation()}
-            aria-label="Reorder item"
-          />
-        </span>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label="Drag to reorder this item, or into another section">
+          <span className="cursor-grab active:cursor-grabbing opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+            <Button
+              {...attributes}
+              {...listeners}
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<DragIndicator className="w-3.5 h-3.5" />}
+              onClick={event => event.stopPropagation()}
+              aria-label="Reorder item"
+            />
+          </span>
+        </Tooltip>
+      </TooltipProvider>
       <span className="text-xs tracking-wide text-typography-400 flex-shrink-0">
         {TRACK_ITEM_TYPE_LABELS[item.type].slice(0, 4)}
       </span>

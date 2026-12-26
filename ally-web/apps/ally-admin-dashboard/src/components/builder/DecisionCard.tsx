@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button as DsButton, Card } from "@ally-ui-mono/design-system";
-import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Card, Tag, Textarea, type TagTone } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AnswerBuilderDecisionRequest, BuilderDecision, BuilderDecisionOption } from "@types";
 
@@ -33,10 +32,10 @@ export interface DecisionCardProps {
 /** How many context lines show before the rest fold. */
 const CONTEXT_SHOWN = 3;
 
-const CATEGORY_TAG: Record<BuilderDecision["category"], "purple" | "teal" | "magenta"> = {
-  what: "purple",
-  how: "teal",
-  issue: "magenta",
+const CATEGORY_TAG: Record<BuilderDecision["category"], TagTone> = {
+  what: "accent",
+  how: "accent",
+  issue: "danger",
 };
 
 /**
@@ -227,14 +226,12 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       <div className="flex flex-col gap-4">
         {/* Who and where — one line, muted, so the question below is the first thing read. */}
         <header className="flex flex-wrap items-center gap-2 text-xs text-typography-500">
-          <Tag type={CATEGORY_TAG[decision.category]} size="sm">
+          <Tag tone={CATEGORY_TAG[decision.category]}>
             {strings.categories[decision.category] ?? decision.category}
           </Tag>
-          <Tag type="gray" size="sm">
-            {strings.kinds[decision.kind] ?? decision.kind}
-          </Tag>
+          <Tag tone="neutral">{strings.kinds[decision.kind] ?? decision.kind}</Tag>
           {decision.questionType && (
-            <Tag type="outline" size="sm">
+            <Tag tone="neutral">
               {strings.questionTypes[decision.questionType] ?? decision.questionType}
             </Tag>
           )}
@@ -310,11 +307,10 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
 
         {decision.allowCustom && (
           <div className="flex flex-col gap-1">
-            <TextArea
+            <Textarea
               ref={customRef}
               id={`decision-custom-${decision.id}`}
-              labelText={strings.card.custom}
-              hideLabel
+              aria-label={strings.card.custom}
               rows={2}
               value={custom}
               disabled={locked}

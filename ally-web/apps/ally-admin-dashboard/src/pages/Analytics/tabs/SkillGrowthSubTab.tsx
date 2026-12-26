@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import {
   Button as DsButton,
+  Select,
   TableBody,
   TableCell,
   TableFrame,
@@ -15,7 +16,6 @@ import {
   useGetSkillGrowthQuery,
 } from "@api";
 import { LineChart, ScatterChart, StackedBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { SkillGrowthLearnersQuery } from "@types";
 
 import { AnalyticsTabFilters, asOfStamp } from "../analyticsFilters";
@@ -315,21 +315,12 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
           onRetry={growth.refetch}
           onExpand={() => setExpanded("curve")}
           controls={
-            <Dropdown
+            <Select
               id="skill-growth-variant"
-              size="sm"
-              type="inline"
-              label="Population"
-              titleText=""
-              hideLabel
-              items={SKILL_GROWTH_VARIANTS}
-              itemToString={(i: (typeof SKILL_GROWTH_VARIANTS)[number]) => i?.label ?? ""}
-              selectedItem={variantDef}
-              onChange={({
-                selectedItem,
-              }: {
-                selectedItem: (typeof SKILL_GROWTH_VARIANTS)[number];
-              }) => selectedItem && setVariant(selectedItem.key)}
+              aria-label="Population"
+              options={SKILL_GROWTH_VARIANTS.map(v => ({ value: v.key, label: v.label }))}
+              value={variantDef.key}
+              onValueChange={v => setVariant(v as SkillGrowthVariant)}
             />
           }
           chartId="AAQ-046"
@@ -414,19 +405,13 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
         onRetry={learners.refetch}
         onExpand={() => setExpanded("learners")}
         controls={
-          <Dropdown
+          <Select
             id="skill-growth-sort"
-            size="sm"
-            type="inline"
-            label="Sort"
-            titleText=""
-            hideLabel
-            items={SORT_ITEMS}
-            itemToString={(i: (typeof SORT_ITEMS)[number]) => i?.label ?? ""}
-            selectedItem={SORT_ITEMS.find(s => s.id === sort)}
-            onChange={({ selectedItem }: { selectedItem: (typeof SORT_ITEMS)[number] }) => {
-              if (!selectedItem) return;
-              setSort(selectedItem.id);
+            aria-label="Sort"
+            options={SORT_ITEMS.map(i => ({ value: i.id, label: i.label }))}
+            value={sort}
+            onValueChange={v => {
+              setSort(v as (typeof SORT_ITEMS)[number]["id"]);
               // A re-sort with a stale offset shows page 3 of a different
               // ordering, which reads as missing rows.
               setOffset(0);

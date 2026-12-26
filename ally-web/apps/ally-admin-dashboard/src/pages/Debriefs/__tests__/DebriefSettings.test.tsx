@@ -710,7 +710,7 @@ describe("Settings › Autonomy, Score and Tests (v2, U4)", () => {
     );
     expect(screen.getByTestId("autonomy-v2")).toHaveTextContent("watched for 14 days");
     const rows = within(screen.getByTestId("always-asks")).getAllByTestId("always-asks-row");
-    expect(rows.map(r => r.querySelector("span span")?.textContent)).toEqual([
+    expect(rows.map(r => r.querySelector(":scope > span:last-child > span")?.textContent)).toEqual([
       "Crisis lines and support copy",
       "Budget increases",
       "Code changes and bug reports",

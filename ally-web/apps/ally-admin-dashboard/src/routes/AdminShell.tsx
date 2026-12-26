@@ -4,10 +4,9 @@ import { Menu } from "@icons";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 // Direct paths, not the @components barrel: suites mock these two on their own.
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { AssistantOnlyHeader } from "@components/assistant-only/AssistantOnlyHeader";
 import { CommandPaletteProvider } from "@components/command-palette/CommandPaletteProvider";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { DesignSystemV2Scope } from "@components/design-system-v2/DesignSystemV2Scope";
 import { ErrorBoundary } from "@components/error-boundary";
 import { NotificationBell } from "@components/notification-bell/NotificationBell";
@@ -39,7 +38,7 @@ export const PageFallback: React.FC = () => (
     data-testid="page-loading"
     role="status"
   >
-    <InlineLoading description={en.nav.pageLoading} />
+    <Spinner showLabel label={en.nav.pageLoading} />
   </div>
 );
 

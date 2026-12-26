@@ -1,9 +1,12 @@
 import { FC, ReactNode } from "react";
 
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { formatDateTime } from "@utils";
 
 import { MobileReleaseStatusDisplay } from "../mobileReleaseStatus";
+
+// The status helper speaks Carbon's tag colours; the design system says what they mean.
+const TONE: Record<string, TagTone> = { green: "success", red: "danger", blue: "accent" };
 
 interface PlatformStatusCardProps {
   platform: "Android" | "iOS";
@@ -45,11 +48,7 @@ export const PlatformStatusCard: FC<PlatformStatusCardProps> = ({
     <div className="flex-1 min-w-[280px] rounded border border-border-light bg-white px-5 py-4">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-typography-900">{platform}</p>
-        {statusTag && (
-          <Tag type={statusTag.type} size="sm">
-            {statusTag.label}
-          </Tag>
-        )}
+        {statusTag && <Tag tone={TONE[statusTag.type] ?? "neutral"}>{statusTag.label}</Tag>}
       </div>
 
       {isLoading ? (

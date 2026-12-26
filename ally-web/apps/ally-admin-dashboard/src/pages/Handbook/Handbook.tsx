@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useDispatch } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 
-import { TabStrip } from "@ally-ui-mono/design-system";
+import { TabStrip, Tag, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   handbookApi,
   handbookRunSettledTags,
@@ -12,7 +12,6 @@ import {
   useGetHandbookSourcesQuery,
   type HandbookRun,
 } from "@api";
-import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { useFilePicker } from "./DropZone";
@@ -154,18 +153,17 @@ export const Handbook: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl text-typography-900">{copy.pageTitle}</h1>
           {visibility && (
-            <Tooltip
-              description={
-                visibility === "live" ? copy.visibility.liveTip : copy.visibility.hiddenTip
-              }
-              align="bottom"
-            >
-              <span className="inline-flex" tabIndex={0} data-testid="handbook-visibility">
-                <Tag type={visibility === "live" ? "green" : "gray"} size="md">
-                  {visibility === "live" ? copy.visibility.live : copy.visibility.hidden}
-                </Tag>
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip
+                label={visibility === "live" ? copy.visibility.liveTip : copy.visibility.hiddenTip}
+              >
+                <span className="inline-flex" tabIndex={0} data-testid="handbook-visibility">
+                  <Tag tone={visibility === "live" ? "success" : "neutral"}>
+                    {visibility === "live" ? copy.visibility.live : copy.visibility.hidden}
+                  </Tag>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           )}
         </div>
         <p className="max-w-[70ch] text-sm text-typography-700">{copy.pageIntro}</p>

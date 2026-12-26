@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { Trash } from "@icons";
 
-import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
-import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Checkbox, Field, Input, TabStrip } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AllyGuideLanguage } from "@types";
 
@@ -96,73 +95,64 @@ export const SupportLinesEditor: React.FC<SupportLinesEditorProps> = ({
                 data-testid="support-line-row"
               >
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  <TextInput
+                  <Field
                     id={`${idBase}-name`}
-                    labelText={strings.name}
-                    placeholder={strings.namePlaceholder}
-                    size="md"
-                    value={line.name}
-                    maxLength={LIMITS.lineName}
-                    disabled={disabled}
-                    invalid={Boolean(errorText(line.key, "name"))}
-                    invalidText={errorText(line.key, "name")}
-                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                      patchLine(line.key, { name: event.target.value })
-                    }
-                  />
-                  <TextInput
+                    label={strings.name}
+                    error={errorText(line.key, "name")}
+                  >
+                    <Input
+                      placeholder={strings.namePlaceholder}
+                      value={line.name}
+                      maxLength={LIMITS.lineName}
+                      disabled={disabled}
+                      onChange={event => patchLine(line.key, { name: event.target.value })}
+                    />
+                  </Field>
+                  <Field
                     id={`${idBase}-phone`}
-                    labelText={strings.phone}
-                    placeholder={strings.phonePlaceholder}
-                    size="md"
-                    inputMode="tel"
-                    value={line.phone}
-                    maxLength={LIMITS.linePhone}
-                    disabled={disabled}
-                    invalid={Boolean(errorText(line.key, "phone"))}
-                    invalidText={errorText(line.key, "phone")}
-                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                      patchLine(line.key, { phone: event.target.value })
-                    }
-                  />
-                  <TextInput
-                    id={`${idBase}-hours`}
-                    labelText={strings.hours}
-                    placeholder={strings.hoursPlaceholder}
-                    size="md"
-                    value={line.hours}
-                    maxLength={LIMITS.lineHours}
-                    disabled={disabled}
-                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                      patchLine(line.key, { hours: event.target.value })
-                    }
-                  />
-                  <TextInput
+                    label={strings.phone}
+                    error={errorText(line.key, "phone")}
+                  >
+                    <Input
+                      placeholder={strings.phonePlaceholder}
+                      inputMode="tel"
+                      value={line.phone}
+                      maxLength={LIMITS.linePhone}
+                      disabled={disabled}
+                      onChange={event => patchLine(line.key, { phone: event.target.value })}
+                    />
+                  </Field>
+                  <Field id={`${idBase}-hours`} label={strings.hours}>
+                    <Input
+                      placeholder={strings.hoursPlaceholder}
+                      value={line.hours}
+                      maxLength={LIMITS.lineHours}
+                      disabled={disabled}
+                      onChange={event => patchLine(line.key, { hours: event.target.value })}
+                    />
+                  </Field>
+                  <Field
                     id={`${idBase}-url`}
-                    labelText={strings.url}
-                    placeholder={strings.urlPlaceholder}
-                    size="md"
-                    inputMode="url"
-                    value={line.url}
-                    maxLength={LIMITS.lineUrl}
-                    disabled={disabled}
-                    invalid={Boolean(errorText(line.key, "url"))}
-                    invalidText={errorText(line.key, "url")}
-                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                      patchLine(line.key, { url: event.target.value })
-                    }
-                  />
+                    label={strings.url}
+                    error={errorText(line.key, "url")}
+                  >
+                    <Input
+                      placeholder={strings.urlPlaceholder}
+                      inputMode="url"
+                      value={line.url}
+                      maxLength={LIMITS.lineUrl}
+                      disabled={disabled}
+                      onChange={event => patchLine(line.key, { url: event.target.value })}
+                    />
+                  </Field>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1">
                     <Checkbox
-                      id={`${idBase}-crisis`}
-                      labelText={strings.isCrisis}
+                      label={strings.isCrisis}
                       checked={line.isCrisis}
                       disabled={disabled}
-                      onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                        patchLine(line.key, { isCrisis: checked })
-                      }
+                      onCheckedChange={checked => patchLine(line.key, { isCrisis: checked })}
                     />
                     <InfoTip label={strings.isCrisisHelp} ariaLabel="About crisis lines" />
                   </div>

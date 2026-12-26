@@ -2,10 +2,17 @@ import { FC, useMemo, useState } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Input, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Input,
+  RadioGroup,
+  Tooltip,
+  TooltipProvider,
+  Field,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { ArtifactLabelPalette, ArtifactMarker } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   ANNOTATION_KIND_OPTIONS,
   ANNOTATION_REVEAL_OPTIONS,
@@ -186,29 +193,27 @@ export const AnnotationItemEditor: FC<AnnotationItemEditorProps> = ({
           {ANNOTATION_KIND_OPTIONS.find(o => o.value === annotation.kind)?.hint}
         </p>
 
-        <TextArea
-          id={`${base}.intro`}
-          labelText="What the learner is looking for"
-          value={annotation.intro ?? ""}
-          onChange={event => patch({ intro: event.target.value })}
-          rows={2}
-          placeholder="e.g. Where does the caller minimise what they're feeling?"
-          className="w-full"
-        />
+        <Field id={`${base}.intro`} label="What the learner is looking for">
+          <Textarea
+            value={annotation.intro ?? ""}
+            onChange={event => patch({ intro: event.target.value })}
+            rows={2}
+            placeholder="e.g. Where does the caller minimise what they're feeling?"
+          />
+        </Field>
 
-        <TextArea
-          id={`${base}.sourceText`}
-          labelText="Paste the transcript or note"
-          value={annotation.sourceText}
-          onChange={event => applySource(event.target.value, annotation.kind)}
-          rows={8}
-          placeholder={
-            annotation.kind === "TRANSCRIPT"
-              ? "Caller: I don't really know why I called.\nVolunteer: Take your time."
-              : "One paragraph per block.\n\nSeparate them with a blank line."
-          }
-          className="w-full font-mono"
-        />
+        <Field id={`${base}.sourceText`} label="Paste the transcript or note">
+          <Textarea
+            value={annotation.sourceText}
+            onChange={event => applySource(event.target.value, annotation.kind)}
+            rows={8}
+            placeholder={
+              annotation.kind === "TRANSCRIPT"
+                ? "Caller: I don't really know why I called.\nVolunteer: Take your time."
+                : "One paragraph per block.\n\nSeparate them with a blank line."
+            }
+          />
+        </Field>
 
         <div className="flex items-center gap-3">
           <span className={overCap ? "text-xs font-medium text-destructive-500" : subClass}>
@@ -310,22 +315,23 @@ export const AnnotationItemEditor: FC<AnnotationItemEditorProps> = ({
           <div className="flex flex-col gap-1">
             <span className="inline-flex items-center gap-1 text-xs font-medium text-typography-700">
               Max attempts
-              <Tooltip
-                label={
-                  isLive
-                    ? "On a live course the limit can only go up, and applies to every enrolled learner."
-                    : "Checking Unlimited lets learners retry this artifact as many times as they want."
-                }
-                align="top"
-              >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label="About max attempts"
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip
+                  label={
+                    isLive
+                      ? "On a live course the limit can only go up, and applies to every enrolled learner."
+                      : "Checking Unlimited lets learners retry this artifact as many times as they want."
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About max attempts"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
             <AttemptLimitField
               value={annotation.settings.maxAttempts}
@@ -339,18 +345,17 @@ export const AnnotationItemEditor: FC<AnnotationItemEditorProps> = ({
           <label className="flex flex-col gap-1">
             <span className="inline-flex items-center gap-1 text-xs font-medium text-typography-700">
               Cost of a wrong mark
-              <Tooltip
-                label="Points deducted for each line marked that isn't in the answer key. Without a cost, marking every line with every label scores 100%. Set to 0 for a low-stakes practice run."
-                align="top"
-              >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label="About the cost of a wrong mark"
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Points deducted for each line marked that isn't in the answer key. Without a cost, marking every line with every label scores 100%. Set to 0 for a low-stakes practice run.">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About the cost of a wrong mark"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
             <div className="w-24">
               <Input

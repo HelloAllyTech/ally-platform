@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
 
-import { Field, Select } from "@ally-ui-mono/design-system";
+import { Field, Select, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStrategyAgentVersionQuery } from "@api";
 import { DiffBlock } from "@components/builder/DiffBlock";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { StrategyVersionSummary } from "@types";
 
 import { copy } from "../copy";
@@ -19,7 +18,7 @@ const VersionDiff: React.FC<{ from: number; to: number }> = ({ from, to }) => {
   if (a.isLoading || b.isLoading) {
     return (
       <div aria-busy="true" aria-label={h.loading}>
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       </div>
     );
   }

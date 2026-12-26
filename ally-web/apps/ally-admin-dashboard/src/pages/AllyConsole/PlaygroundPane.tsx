@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import {
   formatMs,
   releaseVersionLabel,
@@ -8,7 +8,6 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuidePlaygroundResult } from "@types";
 
@@ -43,7 +42,7 @@ const Turn: React.FC<{
 
       {turn.status === "running" && (
         <div data-testid="pane-running">
-          <InlineLoading description={pane.running(version)} />
+          <Spinner label={pane.running(version)} showLabel />
           <p className="text-xs text-typography-700">{pane.runningHint}</p>
           <Button variant="ghost" size="sm" onClick={onStop}>
             {pane.stop}

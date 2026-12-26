@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button, Field, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Field,
+  Input,
+  RowButton,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
@@ -21,7 +29,6 @@ import {
   type RoleplayLabBuildSummary,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -34,9 +41,11 @@ export const BUILD_POLL_MS = 2500;
 export const OFFLINE_READS = 2;
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** The builder writes markdown; show its bold and line breaks, nothing else. */
@@ -997,15 +1006,12 @@ export const BuildView: React.FC<{
             </div>
           )}
           {data.builds.length > 0 && (
-            <TextInput
+            <Input
               id="roleplay-lab-build-search"
-              labelText={t.search}
-              hideLabel
+              aria-label={t.search}
               placeholder={t.searchPlaceholder}
               value={search}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                setSearch(event.target.value)
-              }
+              onChange={event => setSearch(event.target.value)}
             />
           )}
           {data.builds.length === 0 ? (

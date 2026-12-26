@@ -3,9 +3,8 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
@@ -188,15 +187,17 @@ export const PlanClosedButton: React.FC<{
         {closed ? copy.closePlan : copy.reopenPlan}
       </DsButton>
       {closed && !fullWidth && (
-        <Tooltip label={copy.closePlanHelp} align="bottom">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon={<TooltipIcon />}
-            aria-label={copy.closePlanHelp}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={copy.closePlanHelp}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label={copy.closePlanHelp}
+            />
+          </Tooltip>
+        </TooltipProvider>
       )}
     </span>
   );
@@ -244,15 +245,17 @@ export const MarkReleasedButton: React.FC<{
         {confirming ? copy.markReleasedConfirm(item.code) : copy.markReleased}
       </DsButton>
       {!fullWidth && (
-        <Tooltip label={copy.markReleasedHelp} align="bottom">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon={<TooltipIcon />}
-            aria-label={copy.markReleasedHelp}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={copy.markReleasedHelp}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label={copy.markReleasedHelp}
+            />
+          </Tooltip>
+        </TooltipProvider>
       )}
     </span>
   );
@@ -291,9 +294,11 @@ export const StartPlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?
         {accepting ? copy.acceptPlanning : copy.startPlanning}
       </DsButton>
       {!fullWidth && (
-        <Tooltip label={help} align="bottom">
-          <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={help} />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={help}>
+            <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={help} />
+          </Tooltip>
+        </TooltipProvider>
       )}
     </span>
   );

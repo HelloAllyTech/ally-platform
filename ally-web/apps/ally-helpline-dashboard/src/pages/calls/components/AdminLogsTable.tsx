@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, useRef, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
-import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import {
@@ -34,7 +34,6 @@ import { Button, Chip, FallbackUI, PermissionGuard, TagGroup } from "@components
 import { CallProvider, Permissions } from "@constants";
 import { useCustomFieldsEnabled } from "@hooks";
 import { updateFilters } from "@reducer";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { RootState } from "@store";
 import {
   AdminSimulationLog,
@@ -417,16 +416,18 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
             key: "addCustomField",
             header: "",
             headerNode: (
-              <Tooltip label="Add custom field" align="top">
-                <DsButton
-                  variant="secondary"
-                  size="xs"
-                  onClick={() => setIsManageFieldsOpen(true)}
-                  data-testid="admin-logs-add-field-button"
-                >
-                  +
-                </DsButton>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Add custom field">
+                  <DsButton
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setIsManageFieldsOpen(true)}
+                    data-testid="admin-logs-add-field-button"
+                  >
+                    +
+                  </DsButton>
+                </Tooltip>
+              </TooltipProvider>
             ),
             style: { width: "48px", minWidth: "48px" },
             render: () => null,

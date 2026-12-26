@@ -9,6 +9,11 @@ import {
   Card,
   RowButton,
   Skeleton,
+  Tooltip,
+  TooltipProvider,
+  Tag,
+  type TagTone,
+  InlineMessage,
 } from "@ally-ui-mono/design-system";
 import {
   useApproveAnalyticsAutomationAgentMutation,
@@ -19,8 +24,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { sharedMarkdownComponents } from "@components";
-import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import {
   AnalyticsAutomationAgentName,
@@ -36,6 +39,20 @@ import {
   AnalyticsAutomationRunStatus,
   AnalyticsAutomationRunSummary,
 } from "@types";
+
+// Carbon tag colours in the design system's words: green is good, red is bad, the cool colours
+// are the accent, everything else is quiet.
+const TAG_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  cyan: "accent",
+  teal: "accent",
+  purple: "accent",
+  "warm-gray": "warning",
+};
+const tagTone = (type: string | undefined): TagTone => TAG_TONE[type ?? ""] ?? "neutral";
 
 /**
  * Weekly automation — the tab for the run of two agents the server starts once
@@ -167,9 +184,9 @@ const FindingList = ({
                   <span className="break-words text-typography-600">{finding.detail}</span>
                 )}
               </span>
-              <Tag size="sm" type={status.type} className="shrink-0">
-                {status.label}
-              </Tag>
+              <span className="shrink-0">
+                <Tag tone={tagTone(status.type)}>{status.label}</Tag>
+              </span>
             </li>
           );
         })}
@@ -298,15 +315,11 @@ const PullRequestBlock = ({
         >
           {pr.repo}#{pr.number}
         </a>
-        <Tag size="sm" type={state.type}>
-          {state.label}
-        </Tag>
+        <Tag tone={tagTone(state.type)}>{state.label}</Tag>
       </PanelRow>
       {ci && ciTag && (
         <PanelRow label={strings.ciTitle}>
-          <Tag size="sm" type={ciTag.type}>
-            {ciTag.label}
-          </Tag>
+          <Tag tone={tagTone(ciTag.type)}>{ciTag.label}</Tag>
           {ci.attempts > 0 && (
             <span className="text-xs text-typography-500">
               {fill(strings.ciAttempts, { attempts: ci.attempts })}
@@ -325,7 +338,7 @@ const PullRequestBlock = ({
               title: (
                 <span className="inline-flex items-center gap-2">
                   {strings.reviewTitle}
-                  <Tag size="sm" type={verdictMeta(agent.review.verdict).type}>
+                  <Tag tone={tagTone(verdictMeta(agent.review.verdict).type)}>
                     {verdictMeta(agent.review.verdict).label}
                   </Tag>
                 </span>
@@ -371,11 +384,13 @@ const CardTitle = ({
 }) => (
   <div className="flex flex-wrap items-center gap-2">
     <h3 className="text-base font-medium text-typography-900">{title}</h3>
-    <Tooltip label={help} align="top">
-      <span className="inline-flex">
-        <DsButton variant="ghost" size="xs" iconOnly aria-label={help} icon={<TooltipIcon />} />
-      </span>
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip label={help}>
+        <span className="inline-flex">
+          <DsButton variant="ghost" size="xs" iconOnly aria-label={help} icon={<TooltipIcon />} />
+        </span>
+      </Tooltip>
+    </TooltipProvider>
     {children}
   </div>
 );
@@ -389,9 +404,9 @@ const DefinitionChangeRow = ({ change }: { change: AnalyticsAutomationDefinition
       }`}
     >
       <div className="flex items-start gap-2">
-        <Tag size="sm" type="outline" className="shrink-0">
-          {areaLabel(change.area)}
-        </Tag>
+        <span className="shrink-0">
+          <Tag tone="neutral">{areaLabel(change.area)}</Tag>
+        </span>
         <span className="min-w-0 break-words font-medium text-typography-900">{change.title}</span>
       </div>
       <p className="break-words text-typography-700">{change.description}</p>
@@ -462,11 +477,9 @@ const DefinitionChangesCard = ({ agent }: { agent: AnalyticsAutomationAgentRun }
         <CardTitle title={strings.definitionTitle} help={strings.definitionHelp}>
           {changes && changes.length > 0 && (
             <>
-              <Tag size="sm" type="gray">
-                {fill(strings.definitionCount, { count: changes.length })}
-              </Tag>
+              <Tag tone="neutral">{fill(strings.definitionCount, { count: changes.length })}</Tag>
               {needDbt.length > 0 && (
-                <Tag size="sm" type="purple">
+                <Tag tone="accent">
                   {fill(strings.definitionNeedDbtCount, { count: needDbt.length })}
                 </Tag>
               )}
@@ -495,9 +508,9 @@ const PlanItem = ({ finding, index }: { finding: AnalyticsAutomationFinding; ind
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <span className="break-words font-medium text-typography-900">{finding.title}</span>
-          <Tag size="sm" type={status.type} className="shrink-0">
-            {status.label}
-          </Tag>
+          <span className="shrink-0">
+            <Tag tone={tagTone(status.type)}>{status.label}</Tag>
+          </span>
         </div>
         {finding.detail && <p className="break-words text-typography-600">{finding.detail}</p>}
         {steps.length > 0 && (
@@ -544,9 +557,7 @@ const PlanBlock = ({ agent }: { agent: AnalyticsAutomationAgentRun }) => {
     <div className="mt-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-sm font-semibold text-typography-900">{strings.planTitle}</h4>
-        <Tag size="sm" type="gray">
-          {fill(strings.planCount, { count: plan.length })}
-        </Tag>
+        <Tag tone="neutral">{fill(strings.planCount, { count: plan.length })}</Tag>
       </div>
       {agent.status === "awaiting_approval" && split && (
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -622,20 +633,22 @@ const AgentCard = ({
       <Card>
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-base font-medium text-typography-900">{title}</h3>
-          <Tooltip label={help} align="top">
-            <span className="inline-flex">
-              <DsButton
-                variant="ghost"
-                size="xs"
-                iconOnly
-                aria-label={help}
-                icon={<TooltipIcon />}
-              />
-            </span>
-          </Tooltip>
-          <Tag type={status.type}>{status.label}</Tag>
+          <TooltipProvider>
+            <Tooltip label={help}>
+              <span className="inline-flex">
+                <DsButton
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  aria-label={help}
+                  icon={<TooltipIcon />}
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+          <Tag tone={tagTone(status.type)}>{status.label}</Tag>
           {agent.decision && (
-            <Tag type="outline">
+            <Tag tone="neutral">
               {agent.decision === "approved" ? strings.decisionApproved : strings.decisionRejected}
             </Tag>
           )}
@@ -685,14 +698,9 @@ const AgentCard = ({
           </div>
         )}
         {decideError && (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title=""
-            subtitle={decideError}
-            className="mt-3 max-w-full"
-          />
+          <div className="mt-3">
+            <InlineMessage tone="danger">{decideError}</InlineMessage>
+          </div>
         )}
       </Card>
     </div>
@@ -730,7 +738,7 @@ const RunView = ({ run }: { run: AnalyticsAutomationRunDetail }) => {
           <h3 className="text-base font-medium text-typography-900">
             {fill(strings.runTitle, { date: formatDate(run.ranAt) })}
           </h3>
-          <Tag type={status.type}>{status.label}</Tag>
+          <Tag tone={tagTone(status.type)}>{status.label}</Tag>
         </div>
         <p className="text-xs text-typography-500">
           {fill(strings.commits, {
@@ -740,16 +748,7 @@ const RunView = ({ run }: { run: AnalyticsAutomationRunDetail }) => {
         </p>
       </div>
 
-      {run.status === "failed" && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title=""
-          subtitle={strings.runFailed}
-          className="max-w-full"
-        />
-      )}
+      {run.status === "failed" && <InlineMessage tone="warning">{strings.runFailed}</InlineMessage>}
 
       {run.agentRuns.map(agent => (
         <Fragment key={agent.id}>
@@ -817,15 +816,13 @@ const RunSidebar = ({
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
                           <span className="truncate">{formatDate(run.ranAt)}</span>
-                          <Tag size="sm" type={status.type} className="shrink-0">
-                            {status.label}
-                          </Tag>
+                          <span className="shrink-0">
+                            <Tag tone={tagTone(status.type)}>{status.label}</Tag>
+                          </span>
                         </span>
                         {needsYou && (
                           <span className="mt-1 block">
-                            <Tag size="sm" type="purple">
-                              {strings.statusAwaitingApproval}
-                            </Tag>
+                            <Tag tone="accent">{strings.statusAwaitingApproval}</Tag>
                           </span>
                         )}
                       </span>
@@ -910,29 +907,13 @@ export const AnalyticsAutomationTab = () => {
               {starting ? strings.runNowStarting : strings.runNow}
             </DsButton>
           </div>
-          {startError && (
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
-              title=""
-              subtitle={strings.runNowFailed}
-              className="max-w-full"
-            />
-          )}
+          {startError && <InlineMessage tone="danger">{strings.runNowFailed}</InlineMessage>}
         </div>
 
         {!activeId ? null : detail ? (
           <RunView key={detail.id} run={detail} />
         ) : detailQuery.isError ? (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title=""
-            subtitle={strings.runLoadFailed}
-            className="max-w-full"
-          />
+          <InlineMessage tone="danger">{strings.runLoadFailed}</InlineMessage>
         ) : (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-typography-600">{strings.runLoading}</p>

@@ -4,10 +4,8 @@ import { Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton, Tag, Skeleton } from "@ally-ui-mono/design-system";
 import { rowsOfItemsResponse } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapItemsResponse } from "@types";
 
@@ -223,7 +221,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
   if (isLoading) {
     return (
       <div className="p-6" aria-busy="true">
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       </div>
     );
   }
@@ -421,16 +419,13 @@ const TriageRow: React.FC<{
                 )}
                 {/* PM Agent suggestions land here unreviewed: say who filed it, as the Queue row does. */}
                 {(row.source === "pm_agent" || row.source === "debrief") && (
-                  <Tag
-                    type="cyan"
-                    size="sm"
-                    className="!m-0 shrink-0"
-                    title={en.roadmapV2.origin.sourceLabel}
-                  >
-                    {row.source === "pm_agent"
-                      ? en.roadmapV2.origin.pmAgent
-                      : en.roadmapV2.origin.debrief}
-                  </Tag>
+                  <span className="shrink-0" title={en.roadmapV2.origin.sourceLabel}>
+                    <Tag tone="accent">
+                      {row.source === "pm_agent"
+                        ? en.roadmapV2.origin.pmAgent
+                        : en.roadmapV2.origin.debrief}
+                    </Tag>
+                  </span>
                 )}
               </span>
               <span

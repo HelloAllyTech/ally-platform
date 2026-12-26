@@ -12,6 +12,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
+  TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import {
   useAssignPlatformAdminMutation,
@@ -24,7 +26,6 @@ import {
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup, Button, EmptyState, ListToolbar, StatusBadge } from "@components";
 import { Button as ButtonDirect } from "@components/button";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { PlatformAdmin } from "@types";
@@ -188,15 +189,17 @@ export const SuperAdmins: React.FC = () => {
               <TableHeader>
                 <span className="inline-flex items-center gap-1">
                   {en.roadmapV2Tools.roles.column}
-                  <Tooltip label={en.roadmapV2Tools.roles.columnHelp} align="top">
-                    <DsButton
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      aria-label={en.roadmapV2Tools.roles.columnHelp}
-                      icon={<TooltipIcon />}
-                    />
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={en.roadmapV2Tools.roles.columnHelp}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={en.roadmapV2Tools.roles.columnHelp}
+                        icon={<TooltipIcon />}
+                      />
+                    </Tooltip>
+                  </TooltipProvider>
                 </span>
               </TableHeader>
             )}
@@ -206,15 +209,17 @@ export const SuperAdmins: React.FC = () => {
                   this column is what people read when auditing grants. */}
               <span className="inline-flex items-center gap-1">
                 {strings.addedOn}
-                <Tooltip label={strings.addedOnTooltip} align="top">
-                  <DsButton
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    aria-label={strings.addedOnTooltip}
-                    icon={<TooltipIcon />}
-                  />
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={strings.addedOnTooltip}>
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={strings.addedOnTooltip}
+                      icon={<TooltipIcon />}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
               </span>
             </TableHeader>
             <TableHeader />

@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import {
   usePreviewHandbookUpdateMutation,
   useStartHandbookUpdateMutation,
   type HandbookPreview,
 } from "@api";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { capProblem, usdRange } from "../handbookRun";
@@ -106,7 +105,9 @@ export const UpdatePanel: React.FC<UpdatePanelProps> = ({ slug, onClose, onStart
       data-testid="handbook-update-panel"
     >
       {previewState.isLoading && !preview && (
-        <InlineLoading description={copy.working} data-testid="handbook-preview-loading" />
+        <span data-testid="handbook-preview-loading">
+          <Spinner size="sm" showLabel label={copy.working} />
+        </span>
       )}
 
       {message && (

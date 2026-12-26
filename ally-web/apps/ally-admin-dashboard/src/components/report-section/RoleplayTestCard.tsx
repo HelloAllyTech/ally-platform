@@ -2,10 +2,9 @@ import { useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Spinner } from "@ally-ui-mono/design-system";
+import { Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetRoleplayTestQuery, useStartRoleplayTestMutation } from "@api";
 import { Button } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROLEPLAY_TEST_MESSAGES as M } from "@constants";
 import { RoleplayTestRun } from "@types";
@@ -94,19 +93,21 @@ export const RoleplayTestCard = ({
           <h3 className="font-medium text-base text-typography-900">{M.TITLE}</h3>
           <p className="text-xs text-typography-600">{M.INTRO}</p>
         </div>
-        <Tooltip label={disabledReason ?? M.INTRO} align="top">
-          <span className="shrink-0">
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              onClick={handleStart}
-              disabled={disabled}
-              className="px-6 py-2.5 h-[36px]"
-              data-testid="roleplay-test-button"
-            >
-              {test ? M.RETEST : M.BUTTON}
-            </Button>
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={disabledReason ?? M.INTRO}>
+            <span className="shrink-0">
+              <Button
+                variant={ButtonVariant.PRIMARY}
+                onClick={handleStart}
+                disabled={disabled}
+                className="px-6 py-2.5 h-[36px]"
+                data-testid="roleplay-test-button"
+              >
+                {test ? M.RETEST : M.BUTTON}
+              </Button>
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {busy && (

@@ -3,10 +3,9 @@ import React, { useState } from "react";
 import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRoleplay } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { BuildView } from "./BuildView";
@@ -228,10 +227,9 @@ const Catalog: React.FC<{
       {roleplays.length > 0 && (
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full max-w-md">
-            <TextInput
+            <Input
               id="roleplay-lab-search"
-              labelText={t.search}
-              hideLabel
+              aria-label={t.search}
               placeholder={t.searchPlaceholder}
               value={search}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>

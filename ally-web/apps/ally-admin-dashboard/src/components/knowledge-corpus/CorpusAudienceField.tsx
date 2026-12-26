@@ -1,8 +1,7 @@
 import React from "react";
 
-import { MultiCombobox, RadioGroup } from "@ally-ui-mono/design-system";
+import { MultiCombobox, RadioGroup, InlineMessage } from "@ally-ui-mono/design-system";
 import { EntityField } from "@components";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { Tenant } from "@types";
 
@@ -77,12 +76,9 @@ export const CorpusAudienceField: React.FC<CorpusAudienceFieldProps> = ({
           {/* Warned, not blocked — see the docblock. */}
           {tenantIds.length === 0 && (
             <div className="pt-2">
-              <InlineNotification
-                kind="warning"
-                title={en.whatsappBot.corpus.audienceNoneWarning}
-                lowContrast
-                hideCloseButton
-              />
+              <InlineMessage tone="warning">
+                {en.whatsappBot.corpus.audienceNoneWarning}
+              </InlineMessage>
             </div>
           )}
         </EntityField>

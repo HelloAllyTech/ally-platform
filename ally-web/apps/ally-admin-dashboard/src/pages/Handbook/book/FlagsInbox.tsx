@@ -2,7 +2,14 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, TabStrip } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  TabStrip,
+  Tooltip,
+  TooltipProvider,
+  Tag,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
 import {
   useGetHandbookFlagsQuery,
   useSetHandbookChapterHiddenMutation,
@@ -11,9 +18,6 @@ import {
   type HandbookFlagStatus,
   type HandbookNode,
 } from "@api";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { shortDate } from "../handbookRun";
@@ -83,7 +87,7 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
       )}
 
       {query.isLoading ? (
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       ) : query.isError ? (
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="text-sm text-typography-900">{copy.loadFailed}</p>
@@ -105,7 +109,7 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
               data-status={flag.status}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <Tag type={flag.kind === "wrong" ? "red" : "cool-gray"} size="sm">
+                <Tag tone={flag.kind === "wrong" ? "danger" : "neutral"}>
                   {copy.kinds[flag.kind] ?? copy.kinds.other}
                 </Tag>
                 <Button variant="link" size="sm" onClick={() => onOpenChapter(flag.nodeId)}>
@@ -149,18 +153,20 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
                     {copy.chapterHidden}
                   </span>
                 ) : (
-                  <Tooltip description={en.handbook.chapter.hideTip} align="top">
-                    <span className="inline-flex">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={hiddenState.isLoading}
-                        onClick={() => hide(flag)}
-                      >
-                        {copy.hideChapter}
-                      </Button>
-                    </span>
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={en.handbook.chapter.hideTip}>
+                      <span className="inline-flex">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={hiddenState.isLoading}
+                          onClick={() => hide(flag)}
+                        >
+                          {copy.hideChapter}
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  </TooltipProvider>
                 )}
               </div>
             </li>

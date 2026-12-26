@@ -13,6 +13,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
+  type TagTone,
+  Checkbox,
 } from "@ally-ui-mono/design-system";
 import {
   ProductUpdate,
@@ -23,7 +26,6 @@ import {
   useUpdateProductUpdateMutation,
 } from "@api";
 import { Button, EmptyState } from "@components";
-import { Checkbox, Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { formatDate } from "@utils";
@@ -34,10 +36,10 @@ import { ProductUpdatePanel } from "./ProductUpdatePanel";
 import { StatusStrip } from "./StatusStrip";
 import { useProductUpdates } from "./useProductUpdates";
 
-const KIND_TAG_TYPE: Record<ProductUpdateKind, "blue" | "teal" | "purple"> = {
-  new: "blue",
-  improved: "teal",
-  fixed: "purple",
+const KIND_TAG_TYPE: Record<ProductUpdateKind, TagTone> = {
+  new: "accent",
+  improved: "accent",
+  fixed: "accent",
 };
 
 /**
@@ -202,12 +204,9 @@ export const ProductUpdates: FC = () => {
         </div>
         <div className="h-[40px] flex items-center">
           <Checkbox
-            id="product-updates-show-hidden"
-            labelText={t.filters.showHidden}
+            label={t.filters.showHidden}
             checked={showHidden}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-              onShowHiddenChange(checked)
-            }
+            onCheckedChange={onShowHiddenChange}
           />
         </div>
         {hasActiveFilters && (
@@ -241,9 +240,7 @@ export const ProductUpdates: FC = () => {
                   <TableCell top>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium">{update.title}</span>
-                      <Tag type={KIND_TAG_TYPE[update.kind]} size="sm">
-                        {t.kindLabels[update.kind]}
-                      </Tag>
+                      <Tag tone={KIND_TAG_TYPE[update.kind]}>{t.kindLabels[update.kind]}</Tag>
                       {update.editedFields.length > 0 && (
                         <span
                           className="inline-flex items-center gap-1 text-xs text-typography-700"

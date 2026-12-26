@@ -1,6 +1,6 @@
 import React from "react";
 
-import { InlineLoading, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Spinner, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { KbDocumentStatus } from "@types";
 
@@ -11,13 +11,13 @@ import { KbDocumentStatus } from "@types";
  * Carbon Tag types rather than a hand-rolled colour map: the same three states are chipped this way
  * everywhere else in this admin, and a local map drifts from the palette the moment the theme moves.
  */
-const TAG_TYPE: Record<KbDocumentStatus, "gray" | "blue" | "green" | "red"> = {
-  [KbDocumentStatus.PENDING]: "gray",
-  [KbDocumentStatus.EXTRACTING]: "blue",
-  [KbDocumentStatus.CHUNKING]: "blue",
-  [KbDocumentStatus.INDEXING]: "blue",
-  [KbDocumentStatus.INDEXED]: "green",
-  [KbDocumentStatus.FAILED]: "red",
+const TAG_TONE: Record<KbDocumentStatus, TagTone> = {
+  [KbDocumentStatus.PENDING]: "neutral",
+  [KbDocumentStatus.EXTRACTING]: "accent",
+  [KbDocumentStatus.CHUNKING]: "accent",
+  [KbDocumentStatus.INDEXING]: "accent",
+  [KbDocumentStatus.INDEXED]: "success",
+  [KbDocumentStatus.FAILED]: "danger",
 };
 
 /** The statuses that are still moving, and so earn a spinner rather than a static pill. */
@@ -50,14 +50,12 @@ export const DocumentStatusBadge: React.FC<DocumentStatusBadgeProps> = ({
   // processing, so a motionless "Indexing" badge next to a table that is quietly refreshing reads as
   // a stuck document — which is the one thing this badge must not be ambiguous about.
   if (IN_FLIGHT.includes(status)) {
-    return <InlineLoading description={label} status="active" />;
+    return <Spinner size="sm" showLabel label={label} />;
   }
 
   return (
     <div className="flex flex-col gap-1">
-      <Tag type={TAG_TYPE[status] ?? "gray"} size="sm">
-        {label}
-      </Tag>
+      <Tag tone={TAG_TONE[status] ?? "neutral"}>{label}</Tag>
       {status === KbDocumentStatus.FAILED && statusMessage && (
         <span className="text-xs text-destructive-600 max-w-[320px] leading-snug">
           {statusMessage}

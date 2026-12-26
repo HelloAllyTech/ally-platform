@@ -1,8 +1,7 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { Button as LinkButton } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderBuildRun, BuilderMilestone, BuilderPrFeedback, BuilderPullRequest } from "@types";
 
@@ -45,13 +44,13 @@ interface RepoChainProps {
   maxSpendUsd?: string | null;
 }
 
-const STATUS_TAG: Record<string, "gray" | "blue" | "green" | "red" | "magenta" | "cool-gray"> = {
-  PENDING: "gray",
-  BUILDING: "blue",
-  WAITING_FOR_INPUT: "magenta",
-  COMPLETED: "green",
-  FAILED: "red",
-  SKIPPED: "cool-gray",
+const STATUS_TAG: Record<string, TagTone> = {
+  PENDING: "neutral",
+  BUILDING: "accent",
+  WAITING_FOR_INPUT: "danger",
+  COMPLETED: "success",
+  FAILED: "danger",
+  SKIPPED: "neutral",
 };
 
 const LINK = "text-primary-700 hover:underline";
@@ -148,11 +147,9 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                 {/* Magenta, like "Waiting on you": Carbon has no yellow tag, and
                     this is the same news — the next move is a person's. */}
                 {row.needsHuman ? (
-                  <Tag type="magenta" size="sm">
-                    {buildStrings.needsYou.tag}
-                  </Tag>
+                  <Tag tone="danger">{buildStrings.needsYou.tag}</Tag>
                 ) : (
-                  <Tag type={STATUS_TAG[milestone.status] ?? "gray"} size="sm">
+                  <Tag tone={STATUS_TAG[milestone.status] ?? "neutral"}>
                     {strings.status[milestone.status] ?? milestone.status}
                   </Tag>
                 )}
@@ -204,15 +201,9 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                     (isUnhealthyRelease(prRow) ? (
                       <UnhealthyReleaseTag />
                     ) : (
-                      <Tag type="green" size="sm">
-                        {buildStrings.prMerged}
-                      </Tag>
+                      <Tag tone="success">{buildStrings.prMerged}</Tag>
                     ))}
-                  {row.mergeRole === "closed" && (
-                    <Tag type="gray" size="sm">
-                      {buildStrings.prClosed}
-                    </Tag>
-                  )}
+                  {row.mergeRole === "closed" && <Tag tone="neutral">{buildStrings.prClosed}</Tag>}
                   {/* When the first unmerged pull request needs a person, the
                       page's one prominent action is reading it, not merging. */}
                   {row.reviewFirst && pr?.url && (

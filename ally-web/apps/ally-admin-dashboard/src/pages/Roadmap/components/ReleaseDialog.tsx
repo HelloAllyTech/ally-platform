@@ -2,9 +2,15 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, InlineMessage, RadioGroup, Skeleton, Tag } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Dialog,
+  InlineMessage,
+  RadioGroup,
+  Skeleton,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import { useGetRoadmapReleasePlanQuery, useReleaseRoadmapServiceMutation } from "@api";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapReleasePlan, RoadmapReleaseService } from "@types";
 import { ROADMAP_RELEASE_SERVICES } from "@types";
@@ -214,18 +220,30 @@ export const ReleaseDialog: React.FC<ReleaseDialogProps> = ({ open, onClose, ser
   }
 
   return (
-    <Modal
+    <Dialog
       open={open}
       size="md"
-      modalHeading={copy.releaseTitle(serviceName)}
-      primaryButtonText={copy.confirm}
-      secondaryButtonText={copy.cancel}
-      primaryButtonDisabled={!allowed || !ready || releasing}
-      onRequestClose={onClose}
-      onRequestSubmit={() => void submit()}
+      title={copy.releaseTitle(serviceName)}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {copy.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!allowed || !ready || releasing}
+            onClick={() => void submit()}
+          >
+            {copy.confirm}
+          </Button>
+        </>
+      }
     >
       {body}
-    </Modal>
+    </Dialog>
   );
 };
 

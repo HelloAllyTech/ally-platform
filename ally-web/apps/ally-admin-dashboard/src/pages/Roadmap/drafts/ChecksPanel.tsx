@@ -2,9 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
@@ -108,15 +107,17 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
           <DsButton variant="secondary" size="sm" onClick={onCheck} disabled={checking}>
             {checking ? copy.checking : copy.checkMyIdea}
           </DsButton>
-          <Tooltip label={copy.checkMyIdeaHelp} align="bottom">
-            <DsButton
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<TooltipIcon />}
-              aria-label={copy.checkMyIdeaHelp}
-            />
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={copy.checkMyIdeaHelp}>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={copy.checkMyIdeaHelp}
+              />
+            </Tooltip>
+          </TooltipProvider>
         </div>
       )}
 

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Card, Input, TabStrip, Tag } from "@ally-ui-mono/design-system";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
+import { Button, Card, Input, TabStrip, Tag, Field, Select } from "@ally-ui-mono/design-system";
 
 import { LANDING } from "./heroCopy";
 import { CardIcon } from "../Onboarding/flow/CardIcon";
@@ -126,21 +125,17 @@ export const TemplateGallery: React.FC<{
           }}
         />
         <div className="ally-landing__sort" data-testid="landing-sort">
-          <Dropdown
-            id="landing-sort"
-            type="inline"
-            size="md"
-            titleText={C.sortLabel}
-            label={C.sortLabel}
-            items={sortChoices}
-            selectedItem={selectedSort}
-            itemToString={(item: SortChoice | null) => item?.label ?? ""}
-            onChange={({ selectedItem }: { selectedItem: SortChoice | null }) => {
-              if (!selectedItem) return;
-              setSort(selectedItem.value);
-              setShown(initialCount);
-            }}
-          />
+          <Field label={C.sortLabel}>
+            <Select
+              id="landing-sort"
+              options={sortChoices}
+              value={selectedSort.value}
+              onValueChange={value => {
+                setSort(value as SortChoice["value"]);
+                setShown(initialCount);
+              }}
+            />
+          </Field>
         </div>
       </div>
       <div className="ally-landing__bar">

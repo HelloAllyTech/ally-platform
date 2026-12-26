@@ -2,9 +2,9 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { useAddCrmLogMutation, useGetCrmContactsQuery } from "@api";
 import { EntitySidePanel } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ContactPicker } from "./ContactPicker";
@@ -95,10 +95,9 @@ export const QuickLogPanel: FC<QuickLogPanelProps> = ({ onClose }) => {
               <label htmlFor="quick-log-summary" className="text-sm text-typography-900">
                 {logT.summaryLabel}
               </label>
-              <TextArea
+              <Textarea
                 id="quick-log-summary"
-                labelText={logT.summaryLabel}
-                hideLabel
+                aria-label={logT.summaryLabel}
                 rows={6}
                 placeholder={logT.summaryPlaceholder}
                 value={summary}

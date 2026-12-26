@@ -2,9 +2,16 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Field, Input, Select, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Field,
+  Input,
+  Select,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { Plus, Trash, TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   MAX_BUCKET_SORT_BUCKETS,
   MAX_BUCKET_SORT_DESCRIPTION,
@@ -66,18 +73,17 @@ export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
           <div className="flex flex-col gap-0.5 mr-auto">
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-typography-900">
               Completion gate
-              <Tooltip
-                label="The score is the share of items the learner puts in the right bucket on their first try in a round. With a pass mark, only a round that reaches it completes this component; otherwise they sort again. If they use every attempt without passing, a new set opens 24 hours later. Set the pass mark to 0 to complete after any round."
-                align="top"
-              >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label="About the completion gate"
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="The score is the share of items the learner puts in the right bucket on their first try in a round. With a pass mark, only a round that reaches it completes this component; otherwise they sort again. If they use every attempt without passing, a new set opens 24 hours later. Set the pass mark to 0 to complete after any round.">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About the completion gate"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
             <span className="text-xs text-typography-600">
               {passScore > 0
@@ -211,18 +217,17 @@ export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
             <label className="text-sm font-medium text-typography-800">
               Items to sort ({items.fields.length}/{MAX_BUCKET_SORT_ITEMS})
             </label>
-            <Tooltip
-              label="The learner sees each item's verdict right after placing it, plus the correct bucket and your explanation. Write the explanation for the wrong guess you expect, not just the right answer."
-              align="top"
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="About items to sort"
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="The learner sees each item's verdict right after placing it, plus the correct bucket and your explanation. Write the explanation for the wrong guess you expect, not just the right answer.">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="About items to sort"
+                />
+              </Tooltip>
+            </TooltipProvider>
           </div>
           {items.fields.map((field, index) => (
             <div

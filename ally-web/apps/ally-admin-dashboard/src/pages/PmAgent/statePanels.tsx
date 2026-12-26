@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Field, NumberField } from "@ally-ui-mono/design-system";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button, Field, NumberField, Textarea } from "@ally-ui-mono/design-system";
 import type { PmAgentStateResponse, PmSettingsPatch } from "@types";
 
 import { copy } from "./copy";
@@ -215,16 +214,18 @@ export const SetupPanel: React.FC<SetupPanelProps> = ({ state, saving, onSave })
     >
       <h2 className="text-xl font-semibold text-typography-900">{copy.setupTitle}</h2>
       <p className="text-sm text-typography-700">{copy.setupBody}</p>
-      <TextArea
+      <Field
         id="pm-setup-mandate"
-        labelText={copy.setupMandate}
-        helperText={copy.setupMandateHelp}
-        rows={4}
-        value={mandate}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
-        invalid={Boolean(errors.mandate)}
-        invalidText={errors.mandate ?? ""}
-      />
+        label={copy.setupMandate}
+        hint={copy.setupMandateHelp}
+        error={errors.mandate || undefined}
+      >
+        <Textarea
+          rows={4}
+          value={mandate}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
+        />
+      </Field>
       <div className="flex flex-wrap gap-4">
         <Field id="pm-setup-budget" label={copy.setupBudget} error={errors.budget}>
           <NumberField

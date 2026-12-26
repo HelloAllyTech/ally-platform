@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import type { RoleplayLabRoleplay } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
@@ -88,7 +87,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-typography-500">{t.focus}</span>
           {skills.map(skill => (
-            <Tag key={skill.code} type="gray" size="sm">
+            <Tag key={skill.code}>
               <span className="font-mono">{skill.code}</span>
               {skill.name && ` · ${skill.name}`}
             </Tag>
@@ -107,11 +106,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
         >
           {testsLine(roleplay)}
         </span>
-        {safetyFailing > 0 && (
-          <Tag type="red" size="sm" className="!m-0">
-            {t.tests.safetyFailing(safetyFailing)}
-          </Tag>
-        )}
+        {safetyFailing > 0 && <Tag tone="danger">{t.tests.safetyFailing(safetyFailing)}</Tag>}
         {roleplay.code && (
           <Button variant="ghost" size="sm" onClick={() => onSeeTests(roleplay.code as string)}>
             {t.tests.see}

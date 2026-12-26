@@ -2,9 +2,15 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Input,
+  RadioGroup,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { MAX_MCQ_OPTIONS, MIN_MCQ_OPTIONS } from "@constants";
 import { TrackFormValues } from "@types";
 
@@ -63,20 +69,19 @@ export const McqEditor: FC<McqEditorProps> = ({ questionPath, multi, graded = tr
           {multi ? "check all correct answers" : "select the one correct answer"}
           {graded ? "" : " (optional)"}
         </label>
-        <Tooltip
-          label="Whether learners can pick one answer or several is set when you add the question and can't be changed afterward — delete and re-add it to switch."
-          align="top"
-        >
-          <span className="inline-flex items-center">
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<TooltipIcon />}
-              aria-label="More information"
-            />
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label="Whether learners can pick one answer or several is set when you add the question and can't be changed afterward — delete and re-add it to switch.">
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </span>
       {fields.map((field, optionIndex) => {
         const optionId = options?.[optionIndex]?.id;

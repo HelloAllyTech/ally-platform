@@ -3,7 +3,12 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { Link2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   StaffTodo,
   StaffTodoBody,
@@ -15,7 +20,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup, Button, EntitySidePanel } from "@components";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { ChoiceDropdown } from "@pages/Contacts/ChoiceDropdown";
@@ -177,10 +181,9 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
               <label htmlFor="todo-title" className="text-xs text-typography-700">
                 {t.titleLabel}
               </label>
-              <TextArea
+              <Textarea
                 id="todo-title"
-                labelText={t.titleLabel}
-                hideLabel
+                aria-label={t.titleLabel}
                 rows={2}
                 maxLength={300}
                 value={values.title}
@@ -192,7 +195,6 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
               <ChoiceDropdown
                 id="todo-status"
                 label={t.status}
-                size={size}
                 choices={STATUSES.map(s => ({ value: s, label: en.staffTodo.status[s] }))}
                 value={values.status}
                 onChange={status => set("status", status as StaffTodoStatus)}
@@ -204,17 +206,18 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
                 id="todo-owner"
                 label={t.owner}
                 labelAddon={
-                  <Tooltip label={t.ownerHelp} align="top">
-                    <DsButton
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      aria-label={t.ownerHelp}
-                      icon={<TooltipIcon />}
-                    />
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={t.ownerHelp}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={t.ownerHelp}
+                        icon={<TooltipIcon />}
+                      />
+                    </Tooltip>
+                  </TooltipProvider>
                 }
-                size={size}
                 choices={ownerChoices}
                 value={values.ownerId}
                 onChange={ownerId => set("ownerId", ownerId)}
@@ -237,15 +240,17 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
                 id="todo-tags"
                 label={t.tags}
                 labelAddon={
-                  <Tooltip label={t.tagsHelp} align="top">
-                    <DsButton
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      aria-label={t.tagsHelp}
-                      icon={<TooltipIcon />}
-                    />
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={t.tagsHelp}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={t.tagsHelp}
+                        icon={<TooltipIcon />}
+                      />
+                    </Tooltip>
+                  </TooltipProvider>
                 }
                 placeholder={t.tagsPlaceholder}
                 removeLabel={t.removeTag}
@@ -259,10 +264,9 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
               <label htmlFor="todo-notes" className="text-xs text-typography-700">
                 {t.notes}
               </label>
-              <TextArea
+              <Textarea
                 id="todo-notes"
-                labelText={t.notes}
-                hideLabel
+                aria-label={t.notes}
                 rows={3}
                 placeholder={t.notesPlaceholder}
                 value={values.notes}
@@ -282,16 +286,18 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
           </div>
 
           <div className="flex items-center justify-between gap-2 border-t border-border-light pt-2">
-            <Tooltip label={t.copyLinkHelp} align="top">
-              <Button
-                variant={ButtonVariant.TEXT}
-                onClick={() => void copyLink()}
-                data-testid="todo-copy-link"
-              >
-                <Link2 size={16} aria-hidden />
-                {t.copyLink}
-              </Button>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={t.copyLinkHelp}>
+                <Button
+                  variant={ButtonVariant.TEXT}
+                  onClick={() => void copyLink()}
+                  data-testid="todo-copy-link"
+                >
+                  <Link2 size={16} aria-hidden />
+                  {t.copyLink}
+                </Button>
+              </Tooltip>
+            </TooltipProvider>
             <Button
               variant={ButtonVariant.TEXT}
               onClick={() => setConfirmDelete(true)}

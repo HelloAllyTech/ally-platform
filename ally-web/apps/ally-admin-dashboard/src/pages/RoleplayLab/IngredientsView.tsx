@@ -3,13 +3,12 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button, Field, RowButton, Select } from "@ally-ui-mono/design-system";
+import { Button, Field, RowButton, Select, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabIngredientsQuery,
   type RoleplayLabIngredient,
   type RoleplayLabIngredientStatus,
 } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
@@ -18,10 +17,10 @@ import { sharedMarkdownComponents } from "../../components/markdown/markdownComp
 import "../../components/markdown/markdown.css";
 
 const STATUSES: RoleplayLabIngredientStatus[] = ["ready", "draft", "planned"];
-const STATUS_TAG: Record<RoleplayLabIngredientStatus, "green" | "purple" | "cool-gray"> = {
-  ready: "green",
-  draft: "purple",
-  planned: "cool-gray",
+const STATUS_TAG: Record<RoleplayLabIngredientStatus, TagTone> = {
+  ready: "success",
+  draft: "accent",
+  planned: "neutral",
 };
 
 const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -34,9 +33,7 @@ const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const StatusTag: React.FC<{ status: RoleplayLabIngredientStatus }> = ({ status }) => (
-  <Tag type={STATUS_TAG[status]} size="sm" className="!m-0">
-    {en.roleplayLab.ingredients.status[status]}
-  </Tag>
+  <Tag tone={STATUS_TAG[status]}>{en.roleplayLab.ingredients.status[status]}</Tag>
 );
 
 interface IngredientsViewProps {

@@ -9,6 +9,8 @@ import {
   RadioGroup,
   RowButton,
   Textarea,
+  Tooltip,
+  TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import {
   useAcceptImageMutation,
@@ -20,7 +22,6 @@ import {
 } from "@api";
 import { Close, TooltipIcon } from "@assets";
 import { Button } from "@components/button";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { useImageStudioJobs } from "@hooks/useImageStudioJobs";
 import {
@@ -640,15 +641,17 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
             <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <legend className="mb-1 inline-flex items-center gap-1 text-sm font-medium text-typography-800">
                 {copy.castLabel}
-                <Tooltip label={copy.castHelp} align="top">
-                  <DsButton
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    aria-label={copy.castHelp}
-                    icon={<TooltipIcon />}
-                  />
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={copy.castHelp}>
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={copy.castHelp}
+                      icon={<TooltipIcon />}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
               </legend>
               {castOptions.map(option => (
                 <Checkbox
@@ -673,15 +676,17 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
             <div className="flex min-w-0 flex-col gap-2">
               <span className="inline-flex items-center gap-1 text-sm font-medium text-typography-800">
                 {copy.referencesLabel}
-                <Tooltip label={copy.referencesHelp} align="top">
-                  <DsButton
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    aria-label={copy.referencesHelp}
-                    icon={<TooltipIcon />}
-                  />
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={copy.referencesHelp}>
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={copy.referencesHelp}
+                      icon={<TooltipIcon />}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
                 <span className="text-xs font-normal text-typography-500">
                   {copy.referencesMax(maxReferences)}
                 </span>

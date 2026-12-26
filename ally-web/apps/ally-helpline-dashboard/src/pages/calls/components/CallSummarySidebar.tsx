@@ -6,7 +6,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useLazyExportCallSummaryQuery,
@@ -29,7 +29,6 @@ import { CallProvider, Permissions, REVIEW_PRIVACY_OPTIONS_VALUES, ROUTES } from
 import { FeedbackDialog } from "@containers";
 import { useFileExport } from "@hooks";
 import CallSummary from "@pages/post-call-summary/components/CallSummary";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import ArchiveDialog from "@src/pages/calls/components/ArchiveDialog";
 import { RootState } from "@store";
 import { ChatSummaryStatus, ShareForReviewsScribeInput, TranscriptMessage } from "@types";
@@ -339,18 +338,20 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
         {extraHeaderList
           .filter(button => button.show)
           .map(button => (
-            <Tooltip key={button.alt} label={button.text ?? ""} align="top">
-              <span style={{ display: "inline-flex" }}>
-                <Button
-                  data-testid={`drawer-header-button-${button.alt}`}
-                  variant={ButtonVariant.ICON}
-                  onClick={button.onClick}
-                  className="flex items-center gap-2 font-tertiary text-xs text-typography-900"
-                >
-                  {button.icon}
-                </Button>
-              </span>
-            </Tooltip>
+            <TooltipProvider key={button.alt}>
+              <Tooltip label={button.text ?? ""}>
+                <span style={{ display: "inline-flex" }}>
+                  <Button
+                    data-testid={`drawer-header-button-${button.alt}`}
+                    variant={ButtonVariant.ICON}
+                    onClick={button.onClick}
+                    className="flex items-center gap-2 font-tertiary text-xs text-typography-900"
+                  >
+                    {button.icon}
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           ))}
         {individualCallSummary?.details?.transcript?.length > 0 &&
           !callSummary?.archivedAt &&
@@ -380,22 +381,24 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
                 />
               </div>
               {individualCallSummary?.reviewId && (
-                <Tooltip label="Comments" align="top">
-                  <DsButton
-                    variant="ghost"
-                    iconOnly
-                    icon={<Comment className="w-6 h-6 shrink-0" />}
-                    onClick={() =>
-                      navigate(
-                        ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
-                          ":reviewId",
-                          individualCallSummary.reviewId,
-                        ),
-                      )
-                    }
-                    aria-label={t("postCallSummary.header.comments")}
-                  />
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="Comments">
+                    <DsButton
+                      variant="ghost"
+                      iconOnly
+                      icon={<Comment className="w-6 h-6 shrink-0" />}
+                      onClick={() =>
+                        navigate(
+                          ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
+                            ":reviewId",
+                            individualCallSummary.reviewId,
+                          ),
+                        )
+                      }
+                      aria-label={t("postCallSummary.header.comments")}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </div>
           )}

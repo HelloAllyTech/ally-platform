@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetOnboardingMetricsQuery } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { FLOW_COPY } from "../../Onboarding/flow/copy";
 
@@ -29,7 +28,7 @@ const fill = (text: string, values: Record<string, string | number>) =>
 export const OnboardingMetricsPanel: React.FC = () => {
   const [days, setDays] = useState(30);
   const { data, isLoading, isError } = useGetOnboardingMetricsQuery(days);
-  if (isLoading) return <SkeletonText paragraph lineCount={4} />;
+  if (isLoading) return <Skeleton lines={4} />;
   if (isError || !data) return <p className="aa__lede">{C.failed}</p>;
   const pct = (n: number) => (data.started ? `${Math.round((n / data.started) * 100)}%` : "–");
   const figure = (label: string, value: string, testId: string) => (

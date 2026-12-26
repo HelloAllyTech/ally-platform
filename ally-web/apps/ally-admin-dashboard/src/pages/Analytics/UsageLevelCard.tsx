@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
+import { Field, Select } from "@ally-ui-mono/design-system";
 import { useGetUsageLevelsQuery } from "@api";
 import { StackedBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { ChartDetailModal } from "./ChartDetailModal";
 import { ChartCard, ScrollableChart, buildSource, stackedBarOpts } from "./chartKit";
@@ -124,23 +124,17 @@ export const UsageLevelCard = ({ tenantId }: { tenantId?: string }) => {
         chartId="AAQ-154"
       >
         <div className="flex flex-col gap-4">
-          {/* `relative` is load-bearing: Carbon's Dropdown renders its open list as
-              an absolutely-positioned child, and a `static` ancestor is not a
-              containing block — the list escapes any scroll container and inflates
-              its scrollHeight into a phantom second scrollbar. */}
-          <div className="relative w-full sm:w-80">
-            <Dropdown
-              id="usage-level-denominator"
-              size="md"
-              titleText="Percentage of"
-              label="Percentage of"
-              items={items}
-              selectedItem={selectedItem}
-              itemToString={item => item?.label ?? ""}
-              onChange={({ selectedItem: picked }) => {
-                if (picked) setDenominator(picked.key);
-              }}
-            />
+          <div className="w-full sm:w-80">
+            <Field id="usage-level-denominator" label="Percentage of">
+              <Select
+                options={items.map(i => ({ value: i.key, label: i.label }))}
+                value={selectedItem.key}
+                onValueChange={value => {
+                  const picked = items.find(i => i.key === value);
+                  if (picked) setDenominator(picked.key);
+                }}
+              />
+            </Field>
           </div>
 
           <ScrollableChart data={series}>

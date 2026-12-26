@@ -3,7 +3,19 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Accordion, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Accordion,
+  Checkbox,
+  Dialog,
+  Field,
+  InlineMessage,
+  Input,
+  RadioGroup,
+  Skeleton,
+  Switch,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSettingsQuery,
   useGetRoadmapProductGoalsQuery,
@@ -11,14 +23,6 @@ import {
   useUpdateBuilderSettingsMutation,
   useUpdateRoadmapV2SettingsMutation,
 } from "@api";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import {
-  Checkbox,
-  Modal,
-  TextArea,
-  TextInput,
-} from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import type { RoadmapV2SettingsFields } from "@types";
 
@@ -87,15 +91,18 @@ export const EmergencyGroup: React.FC<{
   return (
     <div className="flex flex-col gap-3">
       <div className="rounded-md border border-border-light bg-white p-4">
-        <CarbonToggle
-          id="roadmap-settings-kill-switch"
-          size="sm"
-          labelText={copy.killSwitch}
-          labelA={copy.killSwitchOff}
-          labelB={copy.killSwitchOn}
-          toggled={enabled}
+        <Switch
+          label={
+            <>
+              {copy.killSwitch}{" "}
+              <span className="text-ds-muted">
+                {enabled ? copy.killSwitchOn : copy.killSwitchOff}
+              </span>
+            </>
+          }
+          checked={enabled}
           disabled={!settings || saving}
-          onToggle={(on: boolean) => (on ? setConfirmOn(true) : void setEnabled(false))}
+          onCheckedChange={(on: boolean) => (on ? setConfirmOn(true) : void setEnabled(false))}
         />
         <p className="m-0 pt-1 text-xs text-typography-600">{copy.killSwitchHelp}</p>
       </div>
@@ -127,20 +134,31 @@ export const EmergencyGroup: React.FC<{
           </div>
         )}
       </div>
-      <Modal
+      <Dialog
         open={confirmOn}
         size="sm"
-        modalHeading={copy.killSwitchConfirmTitle}
-        primaryButtonText={copy.killSwitchConfirm}
-        secondaryButtonText={en.roadmapV2Tools.ship.cancel}
-        onRequestClose={() => setConfirmOn(false)}
-        onRequestSubmit={() => {
-          setConfirmOn(false);
-          void setEnabled(true);
+        title={copy.killSwitchConfirmTitle}
+        onOpenChange={open => {
+          if (!open) setConfirmOn(false);
         }}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmOn(false)}>
+              {en.roadmapV2Tools.ship.cancel}
+            </Button>
+            <Button
+              onClick={() => {
+                setConfirmOn(false);
+                void setEnabled(true);
+              }}
+            >
+              {copy.killSwitchConfirm}
+            </Button>
+          </>
+        }
       >
         <p className="text-sm text-typography-900">{copy.killSwitchConfirmBody}</p>
-      </Modal>
+      </Dialog>
     </div>
   );
 };
@@ -191,10 +209,9 @@ export const RoadmapPolicyCard: React.FC<{ settings: RoadmapV2SettingsFields | u
               {copy.days.map((label, day) => (
                 <Checkbox
                   key={label}
-                  id={`roadmap-window-day-${day}`}
-                  labelText={label}
+                  label={label}
                   checked={form.days.includes(day)}
-                  onChange={(_e: unknown, { checked }: { checked: boolean }) =>
+                  onCheckedChange={checked =>
                     set("days", checked ? [...form.days, day] : form.days.filter(d => d !== day))
                   }
                 />
@@ -215,74 +232,81 @@ export const RoadmapPolicyCard: React.FC<{ settings: RoadmapV2SettingsFields | u
                 options={hours.slice(1).map(h => ({ value: String(h), label: copy.hour(h) }))}
                 onChange={value => set("endHour", Number(value))}
               />
-              <TextInput
-                id="roadmap-window-tz"
-                labelText={copy.releaseTimeZone}
-                value={form.timeZone}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  set("timeZone", e.target.value)
-                }
-              />
+              <Field id="roadmap-window-tz" label={copy.releaseTimeZone}>
+                <Input
+                  value={form.timeZone}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    set("timeZone", e.target.value)
+                  }
+                />
+              </Field>
             </div>
             {windowBad && <p className="m-0 text-sm text-red-700">{copy.invalidWindow}</p>}
           </div>
         )}
       </fieldset>
 
-      <TextArea
+      <Field
         id="roadmap-held-paths"
-        labelText={copy.heldPaths}
-        helperText={
+        label={copy.heldPaths}
+        hint={
           form.heldPaths.trim()
             ? copy.heldPathsHelp
             : `${copy.heldPathsDefault}. ${copy.heldPathsHelp}`
         }
-        rows={5}
-        value={form.heldPaths}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set("heldPaths", e.target.value)}
-        className="font-mono"
-      />
+      >
+        <Textarea
+          rows={5}
+          value={form.heldPaths}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set("heldPaths", e.target.value)}
+        />
+      </Field>
 
       <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <legend className="mb-2 text-sm font-medium text-typography-900">{copy.limits}</legend>
-        <TextInput
+        <Field
           id="roadmap-in-progress-limit"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={12}
-          labelText={copy.inProgressLimit}
-          helperText={copy.inProgressLimitHelp}
-          value={form.inProgressLimit}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            set("inProgressLimit", e.target.value)
-          }
-        />
-        <TextInput
+          label={copy.inProgressLimit}
+          hint={copy.inProgressLimitHelp}
+        >
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={12}
+            value={form.inProgressLimit}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              set("inProgressLimit", e.target.value)
+            }
+          />
+        </Field>
+        <Field
           id="roadmap-max-lead-ceiling"
-          type="number"
-          inputMode="decimal"
-          min={1}
-          labelText={copy.maxLeadCeiling}
-          helperText={copy.maxLeadCeilingHelp}
-          value={form.maxLeadCeilingUsd}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            set("maxLeadCeilingUsd", e.target.value)
-          }
-        />
-        <TextInput
-          id="roadmap-amber-days"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={60}
-          labelText={copy.amberDays}
-          helperText={copy.amberDaysHelp}
-          value={form.awaitingReviewAmberDays}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            set("awaitingReviewAmberDays", e.target.value)
-          }
-        />
+          label={copy.maxLeadCeiling}
+          hint={copy.maxLeadCeilingHelp}
+        >
+          <Input
+            type="number"
+            inputMode="decimal"
+            min={1}
+            value={form.maxLeadCeilingUsd}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              set("maxLeadCeilingUsd", e.target.value)
+            }
+          />
+        </Field>
+        <Field id="roadmap-amber-days" label={copy.amberDays} hint={copy.amberDaysHelp}>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={60}
+            value={form.awaitingReviewAmberDays}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              set("awaitingReviewAmberDays", e.target.value)
+            }
+          />
+        </Field>
       </fieldset>
       {!patch && !windowBad && <p className="m-0 text-sm text-red-700">{copy.invalidNumbers}</p>}
       <div>
@@ -339,9 +363,7 @@ export const RoadmapSettingsPage: React.FC = () => {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className={`mx-auto flex max-w-4xl flex-col gap-8 px-4 py-6 ${phone ? "pb-24" : ""}`}>
           {!phone && <p className="m-0 text-sm text-typography-600">{copy.intro}</p>}
-          {isError && (
-            <InlineNotification kind="error" lowContrast hideCloseButton title={copy.loadFailed} />
-          )}
+          {isError && <InlineMessage tone="danger">{copy.loadFailed}</InlineMessage>}
           {!phone && emergency}
 
           <Group id="settings-roadmap" title={copy.groups.roadmap} help={copy.groupHelp.roadmap}>
@@ -384,7 +406,7 @@ export const RoadmapSettingsPage: React.FC = () => {
 
           <Group id="settings-agent" title={copy.groups.agent} help={copy.groupHelp.agent}>
             {isLoading ? (
-              <SkeletonText paragraph lineCount={6} />
+              <Skeleton lines={6} />
             ) : (
               <>
                 <h3 className="m-0 mt-2 text-base font-semibold text-typography-900">

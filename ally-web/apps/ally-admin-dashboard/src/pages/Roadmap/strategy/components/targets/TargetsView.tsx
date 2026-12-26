@@ -2,10 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Dialog, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStrategyTargetsSummaryQuery, useRemoveStrategyTargetsMutation } from "@api";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { getErrorMessage } from "@utils";
 
 import { TargetsFocus } from "./TargetsFocus";
@@ -45,7 +43,7 @@ export const TargetsView: React.FC = () => {
   if (isLoading || (!summary && !isError)) {
     return (
       <div aria-busy="true" aria-label={t.loading}>
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       </div>
     );
   }
@@ -115,19 +113,26 @@ export const TargetsView: React.FC = () => {
         </Button>
       </div>
       {confirming && (
-        <Modal
+        <Dialog
           open
-          danger
           size="sm"
-          modalHeading={t.removeTitle}
-          primaryButtonText={t.remove}
-          secondaryButtonText={t.cancel}
-          primaryButtonDisabled={removing}
-          onRequestClose={() => setConfirming(false)}
-          onRequestSubmit={() => void removeList()}
+          title={t.removeTitle}
+          onOpenChange={open => {
+            if (!open) setConfirming(false);
+          }}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setConfirming(false)}>
+                {t.cancel}
+              </Button>
+              <Button variant="danger" disabled={removing} onClick={() => void removeList()}>
+                {t.remove}
+              </Button>
+            </>
+          }
         >
           <p className="text-sm text-typography-800">{t.removeBody(summary.total)}</p>
-        </Modal>
+        </Dialog>
       )}
     </div>
   );

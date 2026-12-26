@@ -6,9 +6,15 @@ import { useSearchParams } from "react-router-dom";
 import "@carbon/charts/styles.css";
 import "./analytics-carbon.scss";
 
-import { Button as DsButton, Checkbox, Input, Tabs } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Checkbox,
+  Combobox,
+  Input,
+  Select,
+  Tabs,
+} from "@ally-ui-mono/design-system";
 import { AnalyticsWindowQuery, useGetScenarioLanguagesQuery, useGetTenantsQuery } from "@api";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en, FeatureToggleKey } from "@constants";
 import { RootState } from "@store";
 import { hasFeature } from "@utils";
@@ -496,52 +502,39 @@ export const Analytics = () => {
                   (TabDef.orgScoped): a picker that changed nothing would lie. */}
               {(restricted ? orgItems.length > 1 : activeTab.orgScoped && orgItems.length > 0) && (
                 <div className="w-full sm:w-56">
-                  <Dropdown
+                  <Combobox
                     id="analytics-org"
-                    size="md"
-                    titleText="Organisation"
-                    hideLabel
-                    label="Organisation"
-                    items={restricted ? orgItems : [ALL_ORGS_ITEM, ...orgItems]}
-                    selectedItem={selectedOrg ?? (restricted ? undefined : ALL_ORGS_ITEM)}
-                    itemToString={item => item?.label ?? ""}
-                    onChange={({ selectedItem }) => {
-                      if (selectedItem) setPickedOrgId(selectedItem.id);
-                    }}
+                    aria-label="Organisation"
+                    placeholder="Organisation"
+                    options={(restricted ? orgItems : [ALL_ORGS_ITEM, ...orgItems]).map(o => ({
+                      value: o.id,
+                      label: o.label,
+                    }))}
+                    value={(selectedOrg ?? (restricted ? undefined : ALL_ORGS_ITEM))?.id}
+                    onValueChange={setPickedOrgId}
                   />
                 </div>
               )}
               {activeTab.uses.language && (
                 <div className="w-full sm:w-44">
-                  <Dropdown
+                  <Combobox
                     id="analytics-language"
-                    size="md"
-                    titleText="Language"
-                    hideLabel
-                    label="Language"
-                    items={languageItems}
-                    selectedItem={selectedLanguage}
-                    itemToString={item => item?.label ?? ""}
-                    onChange={({ selectedItem }) => {
-                      if (selectedItem) setLanguage(selectedItem.id);
-                    }}
+                    aria-label="Language"
+                    placeholder="Language"
+                    options={languageItems.map(l => ({ value: l.id, label: l.label }))}
+                    value={selectedLanguage?.id}
+                    onValueChange={setLanguage}
                   />
                 </div>
               )}
               {activeTab.uses.range && (
                 <div className="w-full sm:w-48">
-                  <Dropdown
+                  <Select
                     id="analytics-range"
-                    size="md"
-                    titleText="Time range"
-                    hideLabel
-                    label="Time range"
-                    items={RANGE_ITEMS}
-                    selectedItem={selectedRange}
-                    itemToString={item => item?.label ?? ""}
-                    onChange={({ selectedItem }) => {
-                      if (selectedItem) setRange(selectedItem.id);
-                    }}
+                    aria-label="Time range"
+                    options={RANGE_ITEMS.map(r => ({ value: r.id, label: r.label }))}
+                    value={selectedRange.id}
+                    onValueChange={v => setRange(v as RangeChoice)}
                   />
                 </div>
               )}

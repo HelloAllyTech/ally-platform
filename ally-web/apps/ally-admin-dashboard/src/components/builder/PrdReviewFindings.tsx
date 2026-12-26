@@ -2,9 +2,14 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Tag,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tag, TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderPrdReview, BuilderPrdReviewFinding } from "@types";
 
@@ -50,15 +55,17 @@ export const PrdReviewFindings: React.FC<PrdReviewFindingsProps> = ({
   const heading = (
     <div className="flex items-center gap-1.5">
       <h4 className="text-xs font-medium tracking-wide text-typography-500">{strings.heading}</h4>
-      <Tooltip label={strings.tooltip} align="bottom">
-        <DsButton
-          variant="ghost"
-          size="sm"
-          iconOnly
-          aria-label={strings.tooltip}
-          icon={<TooltipIcon />}
-        />
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={strings.tooltip}>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={strings.tooltip}
+            icon={<TooltipIcon />}
+          />
+        </Tooltip>
+      </TooltipProvider>
     </div>
   );
 
@@ -98,9 +105,7 @@ export const PrdReviewFindings: React.FC<PrdReviewFindingsProps> = ({
     <li key={finding.id} className="rounded border border-neutral-200 p-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="shrink-0">
-          <Tag type="red" size="sm">
-            {strings.categories[finding.category] ?? finding.category}
-          </Tag>
+          <Tag tone="danger">{strings.categories[finding.category] ?? finding.category}</Tag>
         </span>
         <span className="text-xs text-typography-500">
           {strings.sectionLabel(sectionNames[finding.section] ?? finding.section)}
@@ -126,18 +131,23 @@ export const PrdReviewFindings: React.FC<PrdReviewFindingsProps> = ({
       )}
       {editable && onDismiss && dismissingId === finding.id && (
         <div className="mt-2 flex flex-col gap-2">
-          <TextArea
-            id={`prd-review-dismiss-${finding.id}`}
-            labelText={strings.dismissPlaceholder}
-            hideLabel
-            placeholder={strings.dismissPlaceholder}
-            helperText={strings.dismissHint(DISMISS_REASON_MIN_CHARS)}
-            rows={2}
-            value={reason}
-            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setReason(event.target.value)
-            }
-          />
+          <div className="flex flex-col gap-ds-1">
+            <Textarea
+              id={`prd-review-dismiss-${finding.id}`}
+              aria-label={strings.dismissPlaceholder}
+              aria-describedby={`prd-review-dismiss-${finding.id}-msg`}
+              placeholder={strings.dismissPlaceholder}
+              rows={2}
+              value={reason}
+              onChange={event => setReason(event.target.value)}
+            />
+            <p
+              id={`prd-review-dismiss-${finding.id}-msg`}
+              className="ds-type-caption text-ds-muted"
+            >
+              {strings.dismissHint(DISMISS_REASON_MIN_CHARS)}
+            </p>
+          </div>
           <div className="flex justify-end gap-2">
             <DsButton
               variant="secondary"
@@ -164,7 +174,7 @@ export const PrdReviewFindings: React.FC<PrdReviewFindingsProps> = ({
   const renderResolved = (finding: BuilderPrdReviewFinding) => (
     <li key={finding.id} className="flex items-start gap-2">
       <span className="shrink-0">
-        <Tag type={finding.status === "fixed" ? "green" : "warm-gray"} size="sm">
+        <Tag tone={finding.status === "fixed" ? "success" : "warning"}>
           {finding.status === "fixed" ? strings.fixed : strings.dismissed}
         </Tag>
       </span>

@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import { useCaptureAllyGuideBaselineMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { getErrorMessage } from "@utils";
 
@@ -59,27 +59,33 @@ export const CaptureBaselineDialog: React.FC<{ isOpen: boolean; onClose: () => v
       onClose={onClose}
     >
       <p>{strings.body}</p>
-      <TextInput
+      <Field
         id="ally-baseline-window"
-        labelText={strings.windowLabel}
-        helperText={strings.windowHelp(BASELINE_WINDOW_MIN, BASELINE_WINDOW_MAX)}
-        inputMode="numeric"
-        invalid={windowDays === null}
-        invalidText={strings.windowInvalid(BASELINE_WINDOW_MIN, BASELINE_WINDOW_MAX)}
-        value={windowText}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>) => setWindowText(event.target.value)}
-      />
-      <TextArea
-        id="ally-baseline-note"
-        labelText={strings.noteLabel}
-        helperText={strings.noteHint}
-        placeholder={strings.notePlaceholder}
-        rows={3}
-        maxCount={NOTE_MAX}
-        enableCounter
-        value={note}
-        onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setNote(event.target.value)}
-      />
+        label={strings.windowLabel}
+        hint={strings.windowHelp(BASELINE_WINDOW_MIN, BASELINE_WINDOW_MAX)}
+        error={
+          windowDays === null
+            ? strings.windowInvalid(BASELINE_WINDOW_MIN, BASELINE_WINDOW_MAX)
+            : undefined
+        }
+      >
+        <Input
+          inputMode="numeric"
+          value={windowText}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+            setWindowText(event.target.value)
+          }
+        />
+      </Field>
+      <Field id="ally-baseline-note" label={strings.noteLabel} hint={strings.noteHint}>
+        <Textarea
+          placeholder={strings.notePlaceholder}
+          rows={3}
+          maxLength={NOTE_MAX}
+          value={note}
+          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setNote(event.target.value)}
+        />
+      </Field>
     </ConfirmDialog>
   );
 };

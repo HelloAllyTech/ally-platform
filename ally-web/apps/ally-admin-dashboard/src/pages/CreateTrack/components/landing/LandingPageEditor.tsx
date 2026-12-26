@@ -3,10 +3,10 @@ import { FC, useMemo, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useDraftTrackLandingPageMutation } from "@api";
 import { Launch, WandStars } from "@assets";
 import { Button } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { buildPublicLink } from "@components/organization-access-details/text-helpline/helpers";
 import { ButtonVariant } from "@components/types";
 import { en, getCourseSharePath } from "@constants";
@@ -139,34 +139,38 @@ export const LandingPageEditor: FC<LandingPageEditorProps> = ({
           </span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {trackId && canUseCourseCopilot && (
-              <Tooltip label={draftTooltip} align="top">
+              <TooltipProvider>
+                <Tooltip label={draftTooltip}>
+                  <span>
+                    <Button
+                      variant={ButtonVariant.TEXT}
+                      disabled={isDirty || isDrafting}
+                      onClick={() => void handleDraft()}
+                      aria-busy={isDrafting}
+                      className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
+                    >
+                      <WandStars className="w-4 h-4" />
+                      {isDrafting ? copy.drafting : copy.draftWithCopilot}
+                    </Button>
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            <TooltipProvider>
+              <Tooltip label={openPageBlocker ?? copy.openPageHint}>
                 <span>
                   <Button
                     variant={ButtonVariant.TEXT}
-                    disabled={isDirty || isDrafting}
-                    onClick={() => void handleDraft()}
-                    aria-busy={isDrafting}
+                    disabled={openPageBlocker !== null}
+                    onClick={openPage}
                     className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
                   >
-                    <WandStars className="w-4 h-4" />
-                    {isDrafting ? copy.drafting : copy.draftWithCopilot}
+                    <Launch className="w-4 h-4" />
+                    {copy.openPage}
                   </Button>
                 </span>
               </Tooltip>
-            )}
-            <Tooltip label={openPageBlocker ?? copy.openPageHint} align="top">
-              <span>
-                <Button
-                  variant={ButtonVariant.TEXT}
-                  disabled={openPageBlocker !== null}
-                  onClick={openPage}
-                  className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
-                >
-                  <Launch className="w-4 h-4" />
-                  {copy.openPage}
-                </Button>
-              </span>
-            </Tooltip>
+            </TooltipProvider>
           </div>
         </div>
       </div>

@@ -1,7 +1,6 @@
 import { FC, ReactNode } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Button, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { AndroidProductionStatusResponse, MobileReleaseRun } from "@types";
 import { formatDateTime } from "@utils";
 
@@ -27,6 +26,18 @@ interface AndroidReleasePipelineProps {
   isMinAndroidVersionLoading: boolean;
   onUpdateMinVersion: () => void;
 }
+
+// The release helpers name a tag's colour in Carbon's words; the design system's tag takes a tone.
+const TAG_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  cyan: "accent",
+  teal: "accent",
+  purple: "accent",
+  "warm-gray": "warning",
+};
 
 interface Stage {
   title: string;
@@ -187,9 +198,7 @@ export const AndroidReleasePipeline: FC<AndroidReleasePipelineProps> = ({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-medium text-typography-900">{stage.title}</p>
-                <Tag type={stage.tag.type} size="sm">
-                  {stage.tag.label}
-                </Tag>
+                <Tag tone={TAG_TONE[stage.tag.type] ?? "neutral"}>{stage.tag.label}</Tag>
               </div>
               {stage.date && (
                 <span className="text-xs text-typography-600 whitespace-nowrap">

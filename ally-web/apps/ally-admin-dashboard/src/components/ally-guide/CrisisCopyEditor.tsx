@@ -3,8 +3,7 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Button, TabStrip } from "@ally-ui-mono/design-system";
-import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button, TabStrip, Field, Textarea, Checkbox } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { AllyGuideCrisisResponse, AllyGuideLanguage, AllyGuideSupportLine } from "@types";
@@ -147,18 +146,19 @@ const CrisisCopyCard: React.FC<CardProps> = ({
         </p>
       </div>
 
-      <TextArea
+      <Field
         id={textAreaId}
-        labelText={strings.bodyLabel(languageName)}
-        hideLabel
-        rows={5}
-        value={draft}
-        disabled={!canEdit}
-        invalid={showInvalid}
-        invalidText={invalidText}
-        helperText={helperText}
-        onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setDraft(event.target.value)}
-      />
+        label={strings.bodyLabel(languageName)}
+        hint={helperText}
+        error={showInvalid ? (invalidText ?? "Check this field") : undefined}
+      >
+        <Textarea
+          rows={5}
+          value={draft}
+          disabled={!canEdit}
+          onChange={event => setDraft(event.target.value)}
+        />
+      </Field>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {canEdit && (
@@ -217,10 +217,9 @@ const CrisisCopyCard: React.FC<CardProps> = ({
         </blockquote>
         <div>
           <Checkbox
-            id={`${textAreaId}-approved`}
-            labelText={strings.saveDialog.approvalLabel}
+            label={strings.saveDialog.approvalLabel}
             checked={approved}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) => setApproved(checked)}
+            onCheckedChange={setApproved}
           />
           <p className="mt-1 pl-7 text-xs text-typography-700">{strings.saveDialog.approvalHelp}</p>
         </div>

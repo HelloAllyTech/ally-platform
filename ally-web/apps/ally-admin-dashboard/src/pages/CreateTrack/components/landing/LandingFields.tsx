@@ -1,8 +1,7 @@
 import { FC, ReactNode, useId } from "react";
 
-import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Input, Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 export const labelClass = "text-sm font-medium text-typography-800";
@@ -10,17 +9,19 @@ export const hintClass = "text-xs text-typography-500";
 
 /** The help-icon pattern from ally-web's CLAUDE.md. */
 export const HelpTooltip: FC<{ label: string; name: string }> = ({ label, name }) => (
-  <Tooltip label={label} align="top">
-    <span className="inline-flex items-center">
-      <Button
-        variant="ghost"
-        size="sm"
-        iconOnly
-        icon={<TooltipIcon />}
-        aria-label={`Help: ${name}`}
-      />
-    </span>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <span className="inline-flex items-center">
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={<TooltipIcon />}
+          aria-label={`Help: ${name}`}
+        />
+      </span>
+    </Tooltip>
+  </TooltipProvider>
 );
 
 interface LandingTextFieldProps {

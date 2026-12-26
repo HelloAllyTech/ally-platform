@@ -1,8 +1,7 @@
 import React from "react";
 
+import { Dialog, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetMyRoadmapBugReportsQuery } from "@api";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { shortDate } from "../utils/copy";
@@ -22,17 +21,17 @@ export const MyBugReportsModal: React.FC<MyBugReportsModalProps> = ({ open, onCl
   const { data, isLoading, isError } = useGetMyRoadmapBugReportsQuery(undefined, { skip: !open });
   const reports = Array.isArray(data?.reports) ? data.reports : [];
   return (
-    <Modal
+    <Dialog
       open={open}
-      passiveModal
       size="sm"
-      modalHeading={copy.title}
-      onRequestClose={onClose}
-      closeButtonLabel={copy.close}
+      title={copy.title}
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
     >
       <p className="mb-3 text-sm text-typography-secondary">{copy.intro}</p>
       {isLoading ? (
-        <SkeletonText paragraph lineCount={3} />
+        <Skeleton lines={3} />
       ) : isError ? (
         <p className="m-0 text-sm text-typography-primary" role="alert">
           {copy.loadError}
@@ -57,6 +56,6 @@ export const MyBugReportsModal: React.FC<MyBugReportsModalProps> = ({ open, onCl
           ))}
         </ul>
       )}
-    </Modal>
+    </Dialog>
   );
 };

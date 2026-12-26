@@ -22,7 +22,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Card, Skeleton } from "@ally-ui-mono/design-system";
+import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useGetOrganizationMetricsQuery,
@@ -32,7 +32,6 @@ import {
 import { ToggleButtonGroup } from "@components";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS, Permissions } from "@constants";
 import { useAnalytics, useUser } from "@hooks";
-import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
 import { OrganizationMetricsRange, ORGANIZATION_METRICS_RANGES } from "@types";
 
 import { ChartCard, PALETTE, lineOpts, timeBarOpts } from "./chartKit";
@@ -295,12 +294,7 @@ export const OrganizationMetrics: FunctionComponent = () => {
   if (!canView) {
     return (
       <div className="py-4" data-testid="organization-metrics-no-access">
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
-          title={t("organizationMetrics.states.noAccess")}
-        />
+        <InlineMessage tone="info">{t("organizationMetrics.states.noAccess")}</InlineMessage>
       </div>
     );
   }

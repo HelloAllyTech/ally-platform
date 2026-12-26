@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
+import { Combobox, Select } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { DebriefFilterOptions, DebriefMetricsFilter, DebriefPassRateSegment } from "@types";
 
@@ -11,7 +11,7 @@ import { groupLabel } from "./MetricsQualitySection";
 /**
  * The pass rate's own filters, under its heading: the segments it used to list as breakdowns.
  * They narrow only the pass rate (the backend applies them to it alone), so they sit with it
- * rather than in the page's row. Same Carbon dropdowns as the page's filters; each offers only
+ * rather than in the page's row. Same selects as the page's filters; each offers only
  * values seen in the window, and a filter with nothing to offer is left out.
  */
 export const SegmentBar: React.FC<{
@@ -88,19 +88,23 @@ export const SegmentBar: React.FC<{
         key={d.id}
         data-testid={`metrics-segment-${d.id}`}
       >
-        <Dropdown
-          id={`debrief-pass-rate-${d.id}`}
-          size="md"
-          titleText={d.label}
-          hideLabel
-          label={d.label}
-          items={items}
-          selectedItem={items.find(i => i.id === valueOf(d)) ?? items[0]}
-          itemToString={(item: Item | null) => item?.label ?? ""}
-          onChange={({ selectedItem }: { selectedItem: Item | null }) =>
-            d.onChange(selectedItem?.id ?? "")
-          }
-        />
+        {items.length >= 8 ? (
+          <Combobox
+            id={`debrief-pass-rate-${d.id}`}
+            aria-label={d.label}
+            options={items.map(i => ({ value: i.id, label: i.label }))}
+            value={(items.find(i => i.id === valueOf(d)) ?? items[0]).id}
+            onValueChange={v => d.onChange(v)}
+          />
+        ) : (
+          <Select
+            id={`debrief-pass-rate-${d.id}`}
+            aria-label={d.label}
+            options={items.map(i => ({ value: i.id, label: i.label }))}
+            value={(items.find(i => i.id === valueOf(d)) ?? items[0]).id}
+            onValueChange={v => d.onChange(v)}
+          />
+        )}
       </div>
     );
   };
@@ -257,19 +261,23 @@ export const FilterBar: React.FC<{
         key={d.id}
         data-testid={`metrics-filter-${d.id}`}
       >
-        <Dropdown
-          id={`debrief-metrics-${d.id}`}
-          size="md"
-          titleText={d.label}
-          hideLabel
-          label={d.label}
-          items={items}
-          selectedItem={items.find(i => i.id === valueOf(d)) ?? items[0]}
-          itemToString={(item: Item | null) => item?.label ?? ""}
-          onChange={({ selectedItem }: { selectedItem: Item | null }) =>
-            d.onChange(selectedItem?.id ?? "")
-          }
-        />
+        {items.length >= 8 ? (
+          <Combobox
+            id={`debrief-metrics-${d.id}`}
+            aria-label={d.label}
+            options={items.map(i => ({ value: i.id, label: i.label }))}
+            value={(items.find(i => i.id === valueOf(d)) ?? items[0]).id}
+            onValueChange={v => d.onChange(v)}
+          />
+        ) : (
+          <Select
+            id={`debrief-metrics-${d.id}`}
+            aria-label={d.label}
+            options={items.map(i => ({ value: i.id, label: i.label }))}
+            value={(items.find(i => i.id === valueOf(d)) ?? items[0]).id}
+            onValueChange={v => d.onChange(v)}
+          />
+        )}
       </div>
     );
   };

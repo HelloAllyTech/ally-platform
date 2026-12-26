@@ -2,7 +2,13 @@ import { FunctionComponent, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button as DsButton, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  InlineMessage,
+  Spinner,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { useGetLearnerUsageTableQuery } from "@api";
@@ -10,7 +16,7 @@ import { Download, NoResults } from "@assets";
 import { Button, Chip, ChipConfig, FallbackUI } from "@components";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
+import { DesignSystemV2Scope } from "@src/design-system-v2/DesignSystemV2Scope";
 import {
   GetLearnerUsageTableRequest,
   LEARNER_USAGE_STATUSES,
@@ -400,30 +406,42 @@ export const LearnerUsageTable: FunctionComponent<LearnerUsageTableProps> = ({ r
       key: "scenarioAttempts",
       header: "",
       render: (_value, row) => (
-        <Tooltip label={t("organizationMetrics.scenarioAttempts.actionTooltip")} align="top">
-          <Button
-            variant="text"
-            onClick={() => setAttemptsLearner({ id: row.id, name: row.name })}
-            data-testid={`scenario-attempts-action-${row.id}`}
-          >
-            {t("organizationMetrics.scenarioAttempts.action")}
-          </Button>
-        </Tooltip>
+        <DesignSystemV2Scope>
+          <TooltipProvider>
+            <Tooltip label={t("organizationMetrics.scenarioAttempts.actionTooltip")}>
+              <span className="inline-flex">
+                <Button
+                  variant="text"
+                  onClick={() => setAttemptsLearner({ id: row.id, name: row.name })}
+                  data-testid={`scenario-attempts-action-${row.id}`}
+                >
+                  {t("organizationMetrics.scenarioAttempts.action")}
+                </Button>
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+        </DesignSystemV2Scope>
       ),
     });
     columns.push({
       key: "courses",
       header: "",
       render: (_value, row) => (
-        <Tooltip label={t("organizationMetrics.learnerCourses.actionTooltip")} align="top">
-          <Button
-            variant="text"
-            onClick={() => setCoursesLearner({ id: row.id, name: row.name })}
-            data-testid={`learner-courses-action-${row.id}`}
-          >
-            {t("organizationMetrics.learnerCourses.action")}
-          </Button>
-        </Tooltip>
+        <DesignSystemV2Scope>
+          <TooltipProvider>
+            <Tooltip label={t("organizationMetrics.learnerCourses.actionTooltip")}>
+              <span className="inline-flex">
+                <Button
+                  variant="text"
+                  onClick={() => setCoursesLearner({ id: row.id, name: row.name })}
+                  data-testid={`learner-courses-action-${row.id}`}
+                >
+                  {t("organizationMetrics.learnerCourses.action")}
+                </Button>
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+        </DesignSystemV2Scope>
       ),
     });
   }

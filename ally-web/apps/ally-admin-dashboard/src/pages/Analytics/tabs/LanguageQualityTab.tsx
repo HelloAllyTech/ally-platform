@@ -14,10 +14,10 @@ import {
   TableHeader,
   TableRow,
   Button,
+  Select,
 } from "@ally-ui-mono/design-system";
 import { useGetLanguageQualityQuery, useSetLanguageReferenceMutation } from "@api";
 import { LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import { LanguageRateByExperiment } from "@types";
 
@@ -714,17 +714,14 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       <div className="flex flex-wrap items-center justify-between mt-6 mb-3">
         <h3 className="text-base font-medium text-typography-900">By experiment</h3>
         <div className="w-56">
-          <Dropdown
+          <Select
             id="language-experiment-dim"
-            size="sm"
-            titleText="Experiment dimension"
-            hideLabel
-            label="Experiment dimension"
-            items={[...EXPERIMENT_DIMS]}
-            selectedItem={experimentDim}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) setExperimentDim(selectedItem);
+            aria-label="Experiment dimension"
+            options={EXPERIMENT_DIMS.map(d => ({ value: d.id, label: d.label }))}
+            value={experimentDim.id}
+            onValueChange={v => {
+              const next = EXPERIMENT_DIMS.find(d => d.id === v);
+              if (next) setExperimentDim(next);
             }}
           />
         </div>

@@ -2,15 +2,20 @@ import React, { useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Button, SidePanel } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  SidePanel,
+  Skeleton,
+  Tag,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useGetHandbookVersionQuery,
   useGetHandbookVersionsQuery,
   type HandbookVersionReview,
   type HandbookVersionRow,
 } from "@api";
-import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { shortDate, summaryLine, usd } from "./handbookRun";
@@ -57,7 +62,7 @@ export const VersionsTab: React.FC<HandbookTabContext> = ({ slug, overview, run 
       </div>
 
       {list.isLoading ? (
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       ) : list.isError ? (
         <LoadFailed onRetry={() => void list.refetch()} />
       ) : versions.length === 0 ? (
@@ -130,15 +135,9 @@ const VersionRow: React.FC<{
             {copy.row(version.number, shortDate(version.publishedAt))}
           </span>
           {version.status === "published" && (
-            <Tag type={live ? "green" : "gray"} size="sm">
-              {live ? copy.live : copy.currentHidden}
-            </Tag>
+            <Tag tone={live ? "success" : "neutral"}>{live ? copy.live : copy.currentHidden}</Tag>
           )}
-          {version.status === "draft" && (
-            <Tag type="warm-gray" size="sm">
-              {copy.held}
-            </Tag>
-          )}
+          {version.status === "draft" && <Tag tone="warning">{copy.held}</Tag>}
         </span>
         <span className="text-sm text-typography-700" data-testid="handbook-version-summary">
           {summaryLine(version.summary)}
@@ -155,16 +154,15 @@ const VersionRow: React.FC<{
           {copy.open}
         </Button>
         {version.status === "superseded" && (
-          <Tooltip
-            description={updateRunning ? copy.restoreUnavailableRunning : copy.restoreTip}
-            align="top"
-          >
-            <span className="inline-flex">
-              <Button variant="secondary" size="sm" disabled={updateRunning} onClick={onRestore}>
-                {copy.restore}
-              </Button>
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={updateRunning ? copy.restoreUnavailableRunning : copy.restoreTip}>
+              <span className="inline-flex">
+                <Button variant="secondary" size="sm" disabled={updateRunning} onClick={onRestore}>
+                  {copy.restore}
+                </Button>
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         )}
       </div>
     </li>
@@ -183,7 +181,7 @@ const Review: React.FC<{ slug: string; id: string }> = ({ slug, id }) => {
   const copy = en.handbook.versions;
   const query = useGetHandbookVersionQuery({ slug, id });
 
-  if (query.isLoading) return <SkeletonText paragraph lineCount={5} />;
+  if (query.isLoading) return <Skeleton lines={5} />;
   if (query.isError || !query.data) {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-4">
@@ -218,11 +216,7 @@ const Review: React.FC<{ slug: string; id: string }> = ({ slug, id }) => {
                 >
                   <span className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
                     {change.title}
-                    {change.grade && (
-                      <Tag type="cool-gray" size="sm">
-                        {en.handbook.grades[change.grade] ?? change.grade}
-                      </Tag>
-                    )}
+                    {change.grade && <Tag>{en.handbook.grades[change.grade] ?? change.grade}</Tag>}
                   </span>
                   {change.whatChanged && (
                     <span className="text-xs text-typography-700">{change.whatChanged}</span>

@@ -3,10 +3,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Card, RowButton } from "@ally-ui-mono/design-system";
+import { Button, Card, RowButton, Skeleton, Tag } from "@ally-ui-mono/design-system";
 import { useAnswerBuilderDecisionMutation, useGetBuilderDecisionsQuery } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import { BuilderDecision } from "@types";
 import { formatRelativeTime, getErrorMessage } from "@utils";
@@ -286,9 +284,7 @@ export const BuilderDecisions: React.FC = () => {
             {/* The sitting's score. Only once there are two answers to measure between. */}
             {stats.decided > 0 && <span>{strings.stats.decided(stats.decided)}</span>}
             {stats.perHour !== null && (
-              <Tag type="green" size="sm">
-                {strings.stats.perHour(stats.perHour)}
-              </Tag>
+              <Tag tone="success">{strings.stats.perHour(stats.perHour)}</Tag>
             )}
             {stats.averageSeconds !== null && (
               <span>{strings.stats.average(formatDuration(stats.averageSeconds))}</span>
@@ -338,7 +334,7 @@ export const BuilderDecisions: React.FC = () => {
       </header>
 
       {isLoading ? (
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       ) : loadFailed ? (
         renderLoadFailed()
       ) : !active ? (

@@ -3,13 +3,12 @@ import React, { useMemo, useRef, useState } from "react";
 import { Close, Filter } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import {
   useGetRoadmapFacetsQuery,
   useGetRoadmapItemsQuery,
   useGetRoadmapProductGoalsQuery,
 } from "@api";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { FilterDropdown } from "@components/filters";
 import type { FilterSectionConfig } from "@components/types";
 import { en } from "@constants";
@@ -316,12 +315,9 @@ export const FilterSheet: React.FC<{
               {section.options.map(option => (
                 <div key={option.value} className="flex min-h-11 items-center">
                   <Checkbox
-                    id={`roadmap-filter-${id}-${option.value}`}
-                    labelText={option.label}
+                    label={option.label}
                     checked={(draft[id] ?? []).includes(option.value)}
-                    onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                      toggle(id, option.value, checked)
-                    }
+                    onCheckedChange={checked => toggle(id, option.value, checked)}
                   />
                 </div>
               ))}

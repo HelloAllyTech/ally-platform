@@ -15,14 +15,17 @@ import {
   Accordion,
   Button,
   Card,
+  InlineMessage,
   RowButton,
   Skeleton,
+  Tag,
   TableBody,
   TableCell,
   TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@ally-ui-mono/design-system";
 import {
   useAskAnalyticsAgentMutation,
@@ -33,8 +36,6 @@ import {
 } from "@api";
 import { sharedMarkdownComponents } from "@components";
 import { LineChart, ScatterChart, SimpleBarChart, StackedBarChart } from "@components/charts";
-import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import {
   AnalyticsAgentConversationDetail,
@@ -126,22 +127,19 @@ const AgentChart = ({ model }: { model: AgentChartModel }) => {
 const OutcomeNotice = ({ response }: { response: AskAnalyticsAgentResponse }) => {
   const strings = en.analyticsAgent;
   const byOutcome = {
-    clarify: { kind: "info" as const, title: strings.clarifyTitle },
-    refused: { kind: "info" as const, title: strings.refusedTitle },
-    rejected: { kind: "warning" as const, title: strings.rejectedTitle },
-    failed: { kind: "error" as const, title: strings.failedTitle },
+    clarify: { tone: "info" as const, title: strings.clarifyTitle },
+    refused: { tone: "info" as const, title: strings.refusedTitle },
+    rejected: { tone: "warning" as const, title: strings.rejectedTitle },
+    failed: { tone: "danger" as const, title: strings.failedTitle },
   };
   const config = byOutcome[response.outcome as keyof typeof byOutcome];
   if (!config) return null;
   return (
-    <InlineNotification
-      kind={config.kind}
-      lowContrast
-      hideCloseButton
-      title={config.title}
-      subtitle={response.message}
-      className="max-w-full"
-    />
+    <div className="max-w-full">
+      <InlineMessage tone={config.tone} title={config.title}>
+        {response.message}
+      </InlineMessage>
+    </div>
   );
 };
 
@@ -182,14 +180,11 @@ const ResultTable = ({ response }: { response: AskAnalyticsAgentResponse }) => {
       {/* A capped result must say so where the numbers are, not in a tooltip:
           a total read off a truncated table is wrong by an unknown amount. */}
       {response.truncated && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title=""
-          subtitle={fill(strings.truncatedNotice, { count: response.rowCount })}
-          className="max-w-full mb-2"
-        />
+        <div className="max-w-full mb-2">
+          <InlineMessage tone="warning">
+            {fill(strings.truncatedNotice, { count: response.rowCount })}
+          </InlineMessage>
+        </div>
       )}
       <div>
         <div
@@ -437,9 +432,9 @@ const ScopePanel = () => {
                   </p>
                   <div className="flex flex-wrap gap-1 mt-2">
                     {data.tables.map(table => (
-                      <Tag key={table.name} type="cool-gray" title={table.purpose}>
-                        {table.name}
-                      </Tag>
+                      <span key={table.name} title={table.purpose}>
+                        <Tag>{table.name}</Tag>
+                      </span>
                     ))}
                   </div>
                   <p className="text-xs text-typography-600 mt-3">{strings.scopeDeniedIntro}</p>
@@ -686,14 +681,9 @@ export const AnalyticsAgentTab = () => {
         </div>
 
         {openFailed && (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title=""
-            subtitle={strings.conversationLoadFailed}
-            className="max-w-full mb-4"
-          />
+          <div className="max-w-full mb-4">
+            <InlineMessage tone="danger">{strings.conversationLoadFailed}</InlineMessage>
+          </div>
         )}
 
         {opening ? (
@@ -736,14 +726,11 @@ export const AnalyticsAgentTab = () => {
                       </div>
                     )}
                     {message.status === "error" && (
-                      <InlineNotification
-                        kind="error"
-                        lowContrast
-                        hideCloseButton
-                        title={strings.failedTitle}
-                        subtitle={message.message}
-                        className="max-w-full"
-                      />
+                      <div className="max-w-full">
+                        <InlineMessage tone="danger" title={strings.failedTitle}>
+                          {message.message}
+                        </InlineMessage>
+                      </div>
                     )}
                     {message.status === "done" && (
                       <AgentAnswer
@@ -767,10 +754,9 @@ export const AnalyticsAgentTab = () => {
           above the keyboard) however long the thread grows. */}
         <div className="flex items-end gap-2 border-t border-border-light pt-3 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-white max-md:pb-3">
           <div className="flex-1 min-w-0">
-            <TextArea
+            <Textarea
               id="analytics-agent-question"
-              labelText={strings.inputPlaceholder}
-              hideLabel
+              aria-label={strings.inputPlaceholder}
               value={draft}
               onChange={event => setDraft(event.target.value)}
               placeholder={strings.inputPlaceholder}

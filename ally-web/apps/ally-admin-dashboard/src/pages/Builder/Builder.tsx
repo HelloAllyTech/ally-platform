@@ -4,7 +4,14 @@ import { BarChart3, Book, Chemistry, MachineLearningModel, Settings, Timer } fro
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Card } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Card,
+  Checkbox,
+  Skeleton,
+  Tag,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveBuilderSessionMutation,
@@ -17,8 +24,6 @@ import {
 } from "@api";
 import { FilterDropdown, ListPagination, ListToolbar } from "@components";
 import { BuilderNotificationBell } from "@components/builder";
-import { Checkbox, Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { FilterChipProps } from "@components/types";
 import { en, ROUTES } from "@constants";
 import { BuilderSession, BuilderSessionStatus } from "@types";
@@ -29,6 +34,17 @@ import {
   prefersReducedMotion,
   staggerDelayMs,
 } from "../../motion/builderMotion";
+
+/** The old tag colours in the design system's words. */
+const STATUS_TONE: Record<string, TagTone> = {
+  blue: "accent",
+  teal: "accent",
+  purple: "accent",
+  magenta: "danger",
+  green: "success",
+  red: "danger",
+  "cool-gray": "neutral",
+};
 
 /** Sessions the agent cannot move forward without a person. */
 const NEEDS_YOU: BuilderSessionStatus[] = ["WAITING_FOR_INPUT", "PRD_READY", "FAILED"];
@@ -103,7 +119,7 @@ const SessionCard: React.FC<{
             )}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <Tag type={BUILDER_STATUS_TAG_TYPE[session.status]} size="sm">
+            <Tag tone={STATUS_TONE[BUILDER_STATUS_TAG_TYPE[session.status]] ?? "neutral"}>
               {strings.status[session.status] ?? session.status}
             </Tag>
             {/* Only shown once something has actually been spent — a "$0.00" on
@@ -439,19 +455,17 @@ export const Builder: React.FC = () => {
 
       <div className="mb-4 flex flex-col gap-4">
         <Checkbox
-          id="builder-show-archived"
-          labelText={strings.showArchivedLabel}
+          label={strings.showArchivedLabel}
           checked={showArchived}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+          onCheckedChange={checked => {
             setShowArchived(checked);
             setArchivedOffset(0);
           }}
         />
         <Checkbox
-          id="builder-mine-only"
-          labelText={strings.showMineOnlyLabel}
+          label={strings.showMineOnlyLabel}
           checked={mineOnly}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+          onCheckedChange={checked => {
             setMineOnly(checked);
             setArchivedOffset(0);
           }}
@@ -490,7 +504,7 @@ export const Builder: React.FC = () => {
       </div>
 
       {isCurrentLoading ? (
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       ) : showArchived ? (
         visibleSessions.length ? (
           <>

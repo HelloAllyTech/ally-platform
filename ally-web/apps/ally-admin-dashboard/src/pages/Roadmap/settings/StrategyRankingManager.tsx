@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Field, Input, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useAssessMissingRoadmapGoalImpactMutation,
   useCreateRoadmapStrategyGoalMutation,
@@ -12,8 +13,6 @@ import {
   useUpdateRoadmapRankWeightsMutation,
 } from "@api";
 import { Button } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { RoadmapRankFactorKey, RoadmapStrategyGoal } from "@types";
 
@@ -243,16 +242,16 @@ export const StrategyRankingManager: React.FC<{ showWeights?: boolean }> = ({
 
         <div className="flex items-end gap-2">
           <div className="min-w-0 grow">
-            <TextInput
-              id="new-strategy-goal"
-              labelText="Add a goal"
-              placeholder="e.g. Cut time-to-first-value"
-              value={newName}
-              onChange={event => setNewName(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === "Enter") add();
-              }}
-            />
+            <Field id="new-strategy-goal" label="Add a goal">
+              <Input
+                placeholder="e.g. Cut time-to-first-value"
+                value={newName}
+                onChange={event => setNewName(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === "Enter") add();
+                }}
+              />
+            </Field>
           </div>
           <Button
             variant={ButtonVariant.PRIMARY}
@@ -264,7 +263,7 @@ export const StrategyRankingManager: React.FC<{ showWeights?: boolean }> = ({
         </div>
 
         {isLoading ? (
-          <SkeletonText paragraph lineCount={3} />
+          <Skeleton lines={3} />
         ) : goals.length === 0 ? (
           // The empty state has to say what it COSTS to stay empty, or the coverage column on
           // every card reads as a bug rather than as an unanswered question.
@@ -285,10 +284,9 @@ export const StrategyRankingManager: React.FC<{ showWeights?: boolean }> = ({
                   {isEditing ? (
                     <>
                       <div className="min-w-0 grow">
-                        <TextInput
+                        <Input
                           id={`strategy-goal-${goal.id}`}
-                          labelText="Goal name"
-                          hideLabel
+                          aria-label="Goal name"
                           value={editingName}
                           autoFocus
                           onChange={event => setEditingName(event.target.value)}
@@ -391,7 +389,7 @@ export const StrategyRankingManager: React.FC<{ showWeights?: boolean }> = ({
           </div>
 
           {isWeightsLoading || !weights ? (
-            <SkeletonText paragraph lineCount={4} />
+            <Skeleton lines={4} />
           ) : (
             <ul className="flex flex-col gap-3">
               {factors.map(factor => {
@@ -407,22 +405,32 @@ export const StrategyRankingManager: React.FC<{ showWeights?: boolean }> = ({
                       <p className="text-typography-secondary mt-0.5 text-xs">{factor.hint}</p>
                     </div>
                     <div className="w-20 shrink-0">
-                      <TextInput
+                      <Input
                         id={`weight-${factor.key}`}
-                        labelText={factor.label}
-                        hideLabel
+                        aria-label={factor.label}
+                        aria-invalid={!!invalidWeightKeys[factor.key] || undefined}
+                        aria-describedby={
+                          invalidWeightKeys[factor.key] ? `weight-${factor.key}-msg` : undefined
+                        }
                         type="number"
                         inputMode="numeric"
                         min={0}
                         max={10}
                         value={weightDrafts[factor.key] ?? String(value)}
-                        invalid={!!invalidWeightKeys[factor.key]}
-                        invalidText="Enter a whole number between 0 and 10."
                         onChange={event =>
                           setWeightDrafts(prev => ({ ...prev, [factor.key]: event.target.value }))
                         }
                         onBlur={event => commitWeight(factor.key, event.target.value)}
                       />
+                      {invalidWeightKeys[factor.key] && (
+                        <p
+                          id={`weight-${factor.key}-msg`}
+                          role="alert"
+                          className="ds-type-caption text-ds-danger"
+                        >
+                          Enter a whole number between 0 and 10.
+                        </p>
+                      )}
                     </div>
                     <span className="text-typography-secondary w-10 shrink-0 pt-2 text-right text-xs">
                       {share}%

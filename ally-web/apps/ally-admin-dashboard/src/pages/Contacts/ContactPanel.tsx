@@ -2,7 +2,13 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Input,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   CrmContactBody,
   CrmContactDetail,
@@ -15,13 +21,11 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup, Button, EntitySidePanel } from "@components";
-import { TextArea, TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 
 import { ChoiceDropdown } from "./ChoiceDropdown";
 import { ContactLog } from "./ContactLog";
-import { useIsMobile } from "./useIsMobile";
 
 interface FormValues {
   fullName: string;
@@ -81,7 +85,6 @@ interface ContactPanelProps {
 /** Create or edit one contact, with its conversation log underneath once it exists. */
 export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, onClose }) => {
   const t = en.crm.panel;
-  const isMobile = useIsMobile();
   const isNew = contactId === null;
 
   const {
@@ -213,11 +216,8 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
               <label htmlFor="crm-full-name" className="text-xs text-typography-700">
                 {t.fullName}
               </label>
-              <TextInput
+              <Input
                 id="crm-full-name"
-                size={isMobile ? "md" : "sm"}
-                labelText={t.fullName}
-                hideLabel
                 maxLength={200}
                 value={values.fullName}
                 onChange={e => set("fullName", e.target.value)}
@@ -257,11 +257,8 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
               <label htmlFor="crm-organization" className="text-xs text-typography-700">
                 {t.organization}
               </label>
-              <TextInput
+              <Input
                 id="crm-organization"
-                size={isMobile ? "md" : "sm"}
-                labelText={t.organization}
-                hideLabel
                 maxLength={200}
                 value={values.organization}
                 onChange={e => set("organization", e.target.value)}
@@ -272,11 +269,8 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
               <label htmlFor="crm-job-title" className="text-xs text-typography-700">
                 {t.jobTitle}
               </label>
-              <TextInput
+              <Input
                 id="crm-job-title"
-                size={isMobile ? "md" : "sm"}
-                labelText={t.jobTitle}
-                hideLabel
                 maxLength={200}
                 value={values.jobTitle}
                 onChange={e => set("jobTitle", e.target.value)}
@@ -288,17 +282,18 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
                 id="crm-manager"
                 label={t.manager}
                 labelAddon={
-                  <Tooltip label={t.managerHelp} align="top">
-                    <DsButton
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      aria-label={t.managerHelp}
-                      icon={<TooltipIcon />}
-                    />
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={t.managerHelp}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={t.managerHelp}
+                        icon={<TooltipIcon />}
+                      />
+                    </Tooltip>
+                  </TooltipProvider>
                 }
-                size={isMobile ? "md" : "sm"}
                 choices={[{ value: "", label: t.noManager }, ...managerOptions]}
                 value={values.managerId}
                 onChange={managerId => set("managerId", managerId)}
@@ -309,10 +304,8 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
               <label htmlFor="crm-notes" className="text-xs text-typography-700">
                 {t.notes}
               </label>
-              <TextArea
+              <Textarea
                 id="crm-notes"
-                labelText={t.notes}
-                hideLabel
                 rows={2}
                 placeholder={t.notesPlaceholder}
                 value={values.notes}

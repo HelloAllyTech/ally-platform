@@ -1,7 +1,6 @@
 import React from "react";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { RowButton, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderBuildRun } from "@types";
 
@@ -9,6 +8,20 @@ import { CollapsibleSection } from "./CollapsibleSection";
 import { isIssueRun, issueRunRepo } from "./issueBuild";
 import { formatCostUsd, formatRunDuration, runDidNothing, totalCostUsd } from "./runFormat";
 import { BUILDER_RUN_STATUS_TAG_TYPE } from "../../motion/builderMotion";
+
+// Carbon tag colours in the design system's words: green is good, red is bad, the cool colours
+// are the accent, everything else is quiet.
+const TAG_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  cyan: "accent",
+  teal: "accent",
+  purple: "accent",
+  "warm-gray": "warning",
+};
+const tagTone = (type: string | undefined): TagTone => TAG_TONE[type ?? ""] ?? "neutral";
 
 interface RunHistoryRailProps {
   runs: BuilderBuildRun[];
@@ -98,15 +111,13 @@ export const RunHistoryRail: React.FC<RunHistoryRailProps> = ({
                           )
                         : strings.runLabel(run.sequence, run.mode)}
                     </span>
-                    <Tag
-                      type={BUILDER_RUN_STATUS_TAG_TYPE[run.status]}
-                      size="sm"
-                      className="shrink-0"
-                    >
-                      {run.status === "QUEUED" && run.githubRunUrl
-                        ? strings.runStatusLabels.STARTING
-                        : (strings.runStatusLabels[run.status] ?? run.status)}
-                    </Tag>
+                    <span className="shrink-0">
+                      <Tag tone={tagTone(BUILDER_RUN_STATUS_TAG_TYPE[run.status])}>
+                        {run.status === "QUEUED" && run.githubRunUrl
+                          ? strings.runStatusLabels.STARTING
+                          : (strings.runStatusLabels[run.status] ?? run.status)}
+                      </Tag>
+                    </span>
                   </div>
                   {!quiet && (
                     <div className="flex items-center gap-2 text-xs text-ds-muted">

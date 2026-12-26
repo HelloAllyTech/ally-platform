@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
+import { Button, Skeleton, Spinner } from "@ally-ui-mono/design-system";
 import type { StrategyAgentState } from "@types";
 
 import { copy } from "../copy";
@@ -20,7 +18,11 @@ const Panel: React.FC<{
   <div className="flex flex-col items-start gap-2 rounded-md border border-border-light bg-neutral-50 p-6">
     {title && (
       <div className="flex items-center gap-2">
-        {busy && <InlineLoading aria-hidden description="" className="!min-h-0 !w-auto" />}
+        {busy && (
+          <span aria-hidden>
+            <Spinner size="sm" label="" />
+          </span>
+        )}
         <p className="m-0 text-base font-semibold text-typography-900">{title}</p>
       </div>
     )}
@@ -47,7 +49,7 @@ export const QuestionsView: React.FC<{
     if (isLoading || !isError) {
       return (
         <div aria-busy="true" aria-label={copy.loading}>
-          <SkeletonText paragraph lineCount={6} />
+          <Skeleton lines={6} />
         </div>
       );
     }

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Banner, Button, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useAcceptPmAgentCardMutation,
   useAnswerPmAgentCardMutation,
@@ -16,7 +16,6 @@ import {
   useSkipPmAgentCardMutation,
   useUndoPmAgentCardMutation,
 } from "@api";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { PmAgentStateResponse, PmCard, PmReasonChip } from "@types";
 
 import { usePmAgentAccess } from "./access";
@@ -552,23 +551,12 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         {announcement}
       </div>
       {statusBanner}
-      {!online && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title={copy.offline}
-          role="status"
-        />
-      )}
+      {!online && <Banner tone="warning">{copy.offline}</Banner>}
       {online && loadFailed && (
         <div className="flex flex-wrap items-center gap-3">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={data ? copy.loadErrorCached : copy.loadError}
-          />
+          <InlineMessage tone="danger">
+            {data ? copy.loadErrorCached : copy.loadError}
+          </InlineMessage>
           <Button variant="secondary" size="sm" onClick={() => refetch()}>
             {copy.retryLoad}
           </Button>
@@ -577,7 +565,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
       {isLoading ? (
         <div role="status" aria-label={copy.loading}>
-          <SkeletonText paragraph lineCount={4} />
+          <Skeleton lines={4} />
         </div>
       ) : visible.length === 0 ? (
         <EmptyPanel

@@ -3,9 +3,15 @@ import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Input,
+  Select,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { Close, Delete, Plus } from "@assets";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en, ENHANCE_TYPE } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 
@@ -148,16 +154,18 @@ export const KnowledgeSource: React.FC<KnowledgeSourceProps> = ({
             <span className="text-typography-900 text-md">
               Documents ({knowledgeSources.length})
             </span>
-            <Tooltip label={en.knowledgeSource.addNewTab} align="top">
-              <Button
-                variant="secondary"
-                size="sm"
-                iconOnly
-                onClick={handleAddTab}
-                aria-label={en.knowledgeSource.addNewTab}
-                icon={<Plus className="w-4 h-4" />}
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={en.knowledgeSource.addNewTab}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  iconOnly
+                  onClick={handleAddTab}
+                  aria-label={en.knowledgeSource.addNewTab}
+                  icon={<Plus className="w-4 h-4" />}
+                />
+              </Tooltip>
+            </TooltipProvider>
           </div>
 
           {/* Search Input */}
@@ -204,16 +212,18 @@ export const KnowledgeSource: React.FC<KnowledgeSourceProps> = ({
                   )}
 
                   <span className="flex-shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                    <Tooltip label={en.knowledgeSource.remove} align="top">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        iconOnly
-                        onClick={event => handleRemoveTab(event, item.id)}
-                        aria-label={en.knowledgeSource.remove}
-                        icon={<Close className="w-4 h-4" />}
-                      />
-                    </Tooltip>
+                    <TooltipProvider>
+                      <Tooltip label={en.knowledgeSource.remove}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          onClick={event => handleRemoveTab(event, item.id)}
+                          aria-label={en.knowledgeSource.remove}
+                          icon={<Close className="w-4 h-4" />}
+                        />
+                      </Tooltip>
+                    </TooltipProvider>
                   </span>
                 </div>
               </div>
@@ -268,16 +278,14 @@ export const KnowledgeSource: React.FC<KnowledgeSourceProps> = ({
             )}
 
             <div className="flex-1 min-h-0 flex flex-col">
-              <TextArea
+              <Textarea
                 id="knowledge-source-content"
-                labelText={en.knowledgeSource.content}
-                hideLabel
+                aria-label={en.knowledgeSource.content}
                 maxLength={MAX_CONTENT_LENGTH}
                 value={activeTab.content}
                 onChange={handleContentChange}
                 placeholder={en.knowledgeSource.content}
                 rows={12}
-                className="w-full flex-1 min-h-0"
               />
 
               {/* Character Count and Delete Button */}
@@ -285,16 +293,18 @@ export const KnowledgeSource: React.FC<KnowledgeSourceProps> = ({
                 <span className="text-typography-500 text-sm">
                   {activeTab.content.length}/{MAX_CONTENT_LENGTH}
                 </span>
-                <Tooltip label={en.knowledgeSource.deleteContent} align="top">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    onClick={handleDeleteAllContent}
-                    aria-label={en.knowledgeSource.deleteContent}
-                    icon={<Delete className="w-4 h-4" />}
-                  />
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={en.knowledgeSource.deleteContent}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      onClick={handleDeleteAllContent}
+                      aria-label={en.knowledgeSource.deleteContent}
+                      icon={<Delete className="w-4 h-4" />}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
               </div>
             </div>
           </div>

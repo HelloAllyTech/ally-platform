@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { TextInput as CarbonTextInput } from "@components/design-system-v2/adapters/Controls";
+import { Button, Input } from "@ally-ui-mono/design-system";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import { errorCode, Field, keyFromName, Select, TextInput } from "./fields";
@@ -78,15 +77,20 @@ export const NewTemplateForm: React.FC<{
         </Field>
       )}
       {fromBot && (
-        <Field label={N.bot} tip={N.botTip}>
-          <CarbonTextInput
+        <Field
+          label={N.bot}
+          tip={N.botTip}
+          issues={
+            bot.trim() !== "" && !botId
+              ? [{ severity: "error", path: "bot", message: N.botInvalid }]
+              : []
+          }
+        >
+          <Input
             id="new-template-bot"
-            labelText={N.bot}
-            hideLabel
             value={bot}
             data-testid="new-template-bot"
-            invalid={bot.trim() !== "" && !botId}
-            invalidText={N.botInvalid}
+            aria-invalid={bot.trim() !== "" && !botId ? true : undefined}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBot(e.target.value)}
           />
         </Field>

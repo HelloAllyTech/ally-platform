@@ -2,7 +2,15 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Combobox, Input } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Combobox,
+  InlineMessage,
+  Input,
+  Skeleton,
+  Switch,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import {
   type ModelRouterJob,
   useGetModelRouterLiveQuery,
@@ -16,9 +24,6 @@ import {
   useSetModelRouterKeyMutation,
   useTestModelRouterKeyMutation,
 } from "@api";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 /** MESH1: Assistants admin → Models & routing. // COPY: needs approval */
 const C = {
@@ -186,8 +191,8 @@ export const ModelsLivePanel: React.FC = () => {
           </DsButton>
         ))}
       </div>
-      {isLoading && <SkeletonText paragraph lineCount={4} />}
-      {isError && <InlineNotification kind="error" lowContrast hideCloseButton title={C.failed} />}
+      {isLoading && <Skeleton lines={4} />}
+      {isError && <InlineMessage tone="danger">{C.failed}</InlineMessage>}
       {data && !data.jobs.length && <p className="aa__lede">{C.live.empty}</p>}
       {data && data.jobs.length > 0 && (
         <div className="overflow-x-auto">
@@ -324,14 +329,11 @@ const JobRow: React.FC<{ job: ModelRouterJob; models: readonly string[] }> = ({ 
       )}
       <td className="pr-3">
         {job.path === "openrouter" && !job.alwaysDirect ? (
-          <CarbonToggle
-            id={`mr-${job.id}-route`}
-            labelText={`${job.id}: ${C.map.cols[3]}`}
-            hideLabel
-            size="sm"
-            toggled={job.onOpenRouter}
+          <Switch
+            label={<span className="sr-only">{`${job.id}: ${C.map.cols[3]}`}</span>}
+            checked={job.onOpenRouter}
             disabled={routing}
-            onToggle={(on: boolean) =>
+            onCheckedChange={(on: boolean) =>
               void save(() => setRoute({ id: job.id, onOpenRouter: on }).unwrap())
             }
           />
@@ -401,9 +403,8 @@ export const ModelMapPanel: React.FC = () => {
     data?.jobs.forEach(j => out.get(j.stage)?.push(j));
     return [...out].filter(([, jobs]) => jobs.length);
   }, [data]);
-  if (isLoading) return <SkeletonText paragraph lineCount={6} />;
-  if (isError || !data)
-    return <InlineNotification kind="error" lowContrast hideCloseButton title={C.failed} />;
+  if (isLoading) return <Skeleton lines={6} />;
+  if (isError || !data) return <InlineMessage tone="danger">{C.failed}</InlineMessage>;
   return (
     <section data-testid="mr-map">
       <StatusBar />
@@ -440,9 +441,8 @@ export const ModelListPanel: React.FC = () => {
   const save = useSave();
   const [draft, setDraft] = useState<string[] | null>(null);
   const [adding, setAdding] = useState("");
-  if (isLoading) return <SkeletonText paragraph lineCount={4} />;
-  if (isError || !data)
-    return <InlineNotification kind="error" lowContrast hideCloseButton title={C.failed} />;
+  if (isLoading) return <Skeleton lines={4} />;
+  if (isError || !data) return <InlineMessage tone="danger">{C.failed}</InlineMessage>;
   const list = draft ?? [...data.models.list];
   const expired = new Set(data.models.expired);
   const noStrict = new Set(data.models.noStrictProvider);
@@ -460,16 +460,8 @@ export const ModelListPanel: React.FC = () => {
             data-testid={`mr-model-${m}`}
           >
             <span className="font-medium">{m}</span>
-            {expired.has(m) && (
-              <Tag type="red" size="sm">
-                {C.list.expired}
-              </Tag>
-            )}
-            {noStrict.has(m) && (
-              <Tag type="warm-gray" size="sm">
-                {C.list.noStrict}
-              </Tag>
-            )}
+            {expired.has(m) && <Tag tone="danger">{C.list.expired}</Tag>}
+            {noStrict.has(m) && <Tag tone="warning">{C.list.noStrict}</Tag>}
             <DsButton
               size="sm"
               variant="secondary"
@@ -536,9 +528,8 @@ export const ModelKeyPanel: React.FC = () => {
   const save = useSave();
   const [value, setValue] = useState("");
   const [confirming, setConfirming] = useState(false);
-  if (isLoading) return <SkeletonText paragraph lineCount={3} />;
-  if (isError || !data)
-    return <InlineNotification kind="error" lowContrast hideCloseButton title={C.failed} />;
+  if (isLoading) return <Skeleton lines={3} />;
+  if (isError || !data) return <InlineMessage tone="danger">{C.failed}</InlineMessage>;
   const k = data.status.key;
   return (
     <section data-testid="mr-key">
@@ -548,9 +539,7 @@ export const ModelKeyPanel: React.FC = () => {
           ? C.key.none
           : `${C.key.from(k.source)} · …${k.last4}${k.setAt ? ` · ${C.key.setBy(when(k.setAt))}` : ""}`}
       </p>
-      {!k.canStore && (
-        <InlineNotification kind="warning" lowContrast hideCloseButton title={C.key.cantStore} />
-      )}
+      {!k.canStore && <InlineMessage tone="warning">{C.key.cantStore}</InlineMessage>}
       <form
         className="mt-3 flex flex-wrap gap-2"
         onSubmit={e => {
@@ -649,19 +638,16 @@ export const ModelKeyPanel: React.FC = () => {
 export const ModelEmergencyPanel: React.FC = () => {
   const { data, isLoading, isError } = useGetModelRouterOverviewQuery();
   const [setEmergency, { isLoading: saving }] = useSetModelRouterEmergencyMutation();
-  if (isLoading) return <SkeletonText paragraph lineCount={2} />;
-  if (isError || !data)
-    return <InlineNotification kind="error" lowContrast hideCloseButton title={C.failed} />;
+  if (isLoading) return <Skeleton lines={2} />;
+  if (isError || !data) return <InlineMessage tone="danger">{C.failed}</InlineMessage>;
   return (
     <section data-testid="mr-emergency">
       <p className="aa__lede">{C.emergency.lede}</p>
-      <CarbonToggle
-        id="mr-emergency-toggle"
-        labelText={C.emergency.label}
-        size="sm"
-        toggled={data.status.sendAllDirect}
+      <Switch
+        label={C.emergency.label}
+        checked={data.status.sendAllDirect}
         disabled={saving}
-        onToggle={async (on: boolean) => {
+        onCheckedChange={async (on: boolean) => {
           try {
             await setEmergency(on).unwrap();
             toast.success(on ? C.emergency.on : C.emergency.off);

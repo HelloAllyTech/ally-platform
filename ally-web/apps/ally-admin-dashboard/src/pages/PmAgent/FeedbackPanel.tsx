@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Textarea, Field } from "@ally-ui-mono/design-system";
 
 import { copy } from "./copy";
 import { InfoTip } from "../../components/ally-guide/InfoTip";
@@ -69,20 +68,18 @@ export const FeedbackPanel: React.FC<FeedbackPanelProps> = ({
           );
         })}
       </div>
-      <TextArea
-        id="pm-feedback-text"
-        labelText={copy.feedbackLabel}
-        placeholder={copy.feedbackPlaceholder}
-        rows={3}
-        value={draft.text}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-          onChange({ ...draft, text: e.target.value });
-          if (error) setError(null);
-        }}
-        invalid={Boolean(error)}
-        invalidText={error ?? ""}
-        autoFocus
-      />
+      <Field label={copy.feedbackLabel} error={error || undefined} id="pm-feedback-text">
+        <Textarea
+          placeholder={copy.feedbackPlaceholder}
+          rows={3}
+          value={draft.text}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+            onChange({ ...draft, text: e.target.value });
+            if (error) setError(null);
+          }}
+          autoFocus
+        />
+      </Field>
       <div className="flex flex-wrap items-center gap-2">
         <DsButton disabled={disabled} onClick={() => send(false)}>
           {copy.feedbackSend}

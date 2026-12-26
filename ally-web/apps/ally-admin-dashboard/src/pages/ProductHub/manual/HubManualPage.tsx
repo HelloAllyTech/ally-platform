@@ -5,10 +5,9 @@ import { MoreVertical } from "lucide-react";
 import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { Button as DsButton, Menu, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Menu, Skeleton, Textarea } from "@ally-ui-mono/design-system";
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { TAG_TYPES, en } from "@constants";
 import { ChangeLogPanel } from "@pages/Roadmap/manual/components/ChangeLogPanel";
 import { ChatPanel } from "@pages/Roadmap/manual/components/ChatPanel";
@@ -250,9 +249,13 @@ const PageBody: React.FC<{
   if (isLoading || (isFetching && page?.slug !== slug)) {
     return (
       <div className="flex flex-col gap-3 p-6" aria-busy="true" aria-label={p().loading}>
-        <SkeletonText width="30%" />
-        <SkeletonText heading width="60%" />
-        <SkeletonText paragraph lineCount={8} />
+        <div className="w-1/3">
+          <Skeleton lines={1} />
+        </div>
+        <div className="w-3/5">
+          <Skeleton lines={1} />
+        </div>
+        <Skeleton lines={8} />
       </div>
     );
   }

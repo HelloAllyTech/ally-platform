@@ -3,9 +3,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, SidePanel } from "@ally-ui-mono/design-system";
+import { Button, Field, Input, SidePanel, Tag, Textarea } from "@ally-ui-mono/design-system";
 import { useDeleteBuilderEvalFixtureMutation, useUpdateBuilderEvalFixtureMutation } from "@api";
-import { Tag, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import type { BuilderEvalChecklistItem, BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
@@ -86,9 +85,9 @@ const FixtureForm: React.FC<FixtureFormProps> = ({ fixture, onClose }) => {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        <Tag type={isInterview ? "blue" : "purple"} size="sm" className="shrink-0">
-          {en.builder.eval.kind[fixture.kind] ?? fixture.kind}
-        </Tag>
+        <span className="shrink-0">
+          <Tag tone="accent">{en.builder.eval.kind[fixture.kind] ?? fixture.kind}</Tag>
+        </span>
         {fixture.sourceSessionId && (
           <span className="flex min-w-0 flex-1 items-center gap-1 text-xs text-typography-600">
             <span className="truncate">
@@ -105,24 +104,26 @@ const FixtureForm: React.FC<FixtureFormProps> = ({ fixture, onClose }) => {
         )}
       </div>
 
-      <TextInput
-        id="builder-eval-fixture-name"
-        labelText={strings.nameLabel}
-        maxLength={MAX_FIXTURE_NAME}
-        value={name}
-        onChange={event => setName(event.target.value)}
-      />
+      <Field id="builder-eval-fixture-name" label={strings.nameLabel}>
+        <Input
+          maxLength={MAX_FIXTURE_NAME}
+          value={name}
+          onChange={event => setName(event.target.value)}
+        />
+      </Field>
 
-      <TextArea
+      <Field
         id="builder-eval-fixture-notes"
-        labelText={strings.notesLabel}
-        helperText={strings.notesHelper}
-        rows={3}
-        maxCount={MAX_FIXTURE_NOTES}
-        enableCounter
-        value={notes}
-        onChange={event => setNotes(event.target.value)}
-      />
+        label={strings.notesLabel}
+        hint={`${strings.notesHelper} (${notes.length}/${MAX_FIXTURE_NOTES})`}
+      >
+        <Textarea
+          rows={3}
+          maxLength={MAX_FIXTURE_NOTES}
+          value={notes}
+          onChange={event => setNotes(event.target.value)}
+        />
+      </Field>
 
       {isInterview && context && (
         <section className="flex flex-col gap-1">

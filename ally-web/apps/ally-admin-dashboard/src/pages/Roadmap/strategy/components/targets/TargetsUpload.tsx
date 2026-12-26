@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, FilePicker } from "@ally-ui-mono/design-system";
+import { Button, FilePicker, Spinner } from "@ally-ui-mono/design-system";
 import { useImportStrategyTargetsMutation } from "@api";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyTargetsImportResult } from "@types";
 import { getErrorMessage } from "@utils";
 
@@ -89,7 +88,7 @@ export const TargetsUpload: React.FC<{ primary?: boolean }> = ({ primary = false
         />
         <InfoTip label={t.uploadTip} ariaLabel="About uploading a list" />
       </div>
-      {busy === "checking" && <InlineLoading description={t.checking} />}
+      {busy === "checking" && <Spinner size="sm" showLabel label={t.checking} />}
       {error && (
         <p role="alert" className="m-0 text-sm text-support-error">
           {error}

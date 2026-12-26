@@ -4,8 +4,11 @@ import { toast } from "sonner";
 
 import {
   Button,
+  Checkbox,
   Combobox,
   Field,
+  InlineMessage,
+  Input,
   Select,
   TableBody,
   TableCell,
@@ -14,8 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideConfigLayerField, AllyGuideConfigLayerView } from "@types";
 import { formatDateTime } from "@utils";
@@ -178,13 +179,9 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
 
       {failure?.kind === "stale" && (
         <div className="flex flex-col items-start gap-2" data-testid="config-stale">
-          <InlineNotification
-            kind="warning"
-            lowContrast
-            hideCloseButton
-            title={strings.staleTitle}
-            subtitle={strings.staleBody}
-          />
+          <InlineMessage tone="warning" title={strings.staleTitle}>
+            {strings.staleBody}
+          </InlineMessage>
           <Button variant="secondary" size="sm" onClick={onReload}>
             {strings.reload}
           </Button>
@@ -192,13 +189,7 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
       )}
       {failure?.kind === "refused" && (
         <div data-testid="config-refused">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={strings.refusedTitle}
-            subtitle=""
-          />
+          <InlineMessage tone="danger">{strings.refusedTitle}</InlineMessage>
           <ul className="list-disc pl-6 text-sm text-destructive-600">
             {failure.messages.map(message => (
               <li key={message}>{message}</li>
@@ -274,13 +265,10 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                   <div className="flex flex-col gap-2">
                     {field.type === "boolean" ? (
                       <Checkbox
-                        id={id}
-                        labelText={field.key}
+                        label={field.key}
                         checked={input === true}
                         disabled={disabled}
-                        onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                          edit(field.key, checked)
-                        }
+                        onCheckedChange={checked => edit(field.key, checked)}
                       />
                     ) : field.type === "enum" ? (
                       <Field label={field.key} error={flagged ? invalidText : undefined}>
@@ -301,18 +289,20 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                         )}
                       </Field>
                     ) : (
-                      <TextInput
+                      <Field
                         id={id}
-                        labelText={field.key}
-                        inputMode={field.type === "int" ? "numeric" : "decimal"}
-                        value={typeof input === "string" ? input : ""}
-                        disabled={disabled}
-                        invalid={flagged}
-                        invalidText={invalidText}
-                        onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                          edit(field.key, event.target.value)
-                        }
-                      />
+                        label={field.key}
+                        error={flagged ? invalidText || "Check this field" : undefined}
+                      >
+                        <Input
+                          inputMode={field.type === "int" ? "numeric" : "decimal"}
+                          value={typeof input === "string" ? input : ""}
+                          disabled={disabled}
+                          onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                            edit(field.key, event.target.value)
+                          }
+                        />
+                      </Field>
                     )}
                     {hint && field.type !== "boolean" && field.type !== "enum" && (
                       <p

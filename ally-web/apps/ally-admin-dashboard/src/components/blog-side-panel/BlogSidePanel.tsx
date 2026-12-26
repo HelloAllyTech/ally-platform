@@ -3,12 +3,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
-import { Button as DsButton, FilePicker, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, FilePicker, Input, Textarea } from "@ally-ui-mono/design-system";
 import { BlogPost, useGetBlogImageUploadUrlMutation } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
 import { BlogPostPreview } from "@components/blog-post-preview";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { RichTextEditor } from "@components/rich-text-editor";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
@@ -253,34 +252,29 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
           </div>
 
           <Field label="Slug" hint="Leave blank to auto-generate from the title.">
-            <TextInput
+            <Input
               id="blog-slug"
-              labelText="Slug"
-              hideLabel
+              aria-label="Slug"
               value={form.slug}
               onChange={e => setField("slug", e.target.value)}
               placeholder="my-post-slug"
-              className="w-full"
             />
           </Field>
 
           <Field label="Author name" hint="Shown as the byline on the public post.">
-            <TextInput
+            <Input
               id="blog-author-name"
-              labelText="Author name"
-              hideLabel
+              aria-label="Author name"
               value={form.authorName}
               onChange={e => setField("authorName", e.target.value)}
               placeholder="e.g. Jane Doe"
-              className="w-full"
             />
           </Field>
 
           <Field label="TL;DR" hint="Short summary shown in the blog listing.">
-            <TextArea
+            <Textarea
               id="blog-tldr"
-              labelText="TL;DR"
-              hideLabel
+              aria-label="TL;DR"
               value={form.tldr}
               onChange={e => setField("tldr", e.target.value)}
               placeholder="A one or two line summary..."
@@ -290,10 +284,9 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
 
           <Field label="Tags" hint="Press Enter or comma to add a tag.">
             <div>
-              <TextInput
+              <Input
                 id="blog-tags"
-                labelText="Tags"
-                hideLabel
+                aria-label="Tags"
                 value={tagInput}
                 onChange={e => setTagInput(e.target.value)}
                 onKeyDown={e => {
@@ -304,7 +297,6 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
                 }}
                 onBlur={commitTag}
                 placeholder="Add a tag..."
-                className="w-full"
               />
               {form.tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-2">

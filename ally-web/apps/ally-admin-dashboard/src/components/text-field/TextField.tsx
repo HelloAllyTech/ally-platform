@@ -1,19 +1,19 @@
 import { FC, useId } from "react";
 
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Field, Input, Textarea } from "@ally-ui-mono/design-system";
 
 import { TextFieldProps } from "../types";
-
-const sizeMap = { small: "sm", medium: "md", large: "lg" } as const;
 
 export const TextField: FC<TextFieldProps> = ({
   className,
   disabled,
   errorMessage,
   errors,
-  fieldSize = "small",
+  // The library control has one size; the prop stays so callers do not change.
+  fieldSize: _fieldSize = "small",
   fullWidth = true,
-  inputStyles,
+  // The library controls take no style; the prop stays so callers do not change.
+  inputStyles: _inputStyles,
   label,
   multiline = false,
   name,
@@ -25,6 +25,9 @@ export const TextField: FC<TextFieldProps> = ({
   hideError = true,
   ...props
 }) => {
+  // The library controls have one size and take no style; the props stay so callers do not change.
+  void _fieldSize;
+  void _inputStyles;
   const generatedId = useId();
   const fieldId = name || generatedId;
 
@@ -32,37 +35,37 @@ export const TextField: FC<TextFieldProps> = ({
   const invalidText = (name && (errors?.[name]?.message as string)) || errorMessage || undefined;
   const registerProps = register && name ? register(name) : {};
 
-  // Carbon inputs render their own (visually hidden) label for a11y; the
-  // component keeps its own styled label span above the field, so Carbon's
-  // label is hidden via `hideLabel`.
   const sharedProps = {
     id: fieldId,
-    labelText: label ?? "",
-    hideLabel: true,
+    "aria-label": label ?? "",
+    "aria-invalid": isInvalid || undefined,
+    bare: !showBorder,
     disabled,
-    invalid: isInvalid,
-    invalidText: hideError ? undefined : invalidText,
-    style: inputStyles,
     value,
     ...registerProps,
     ...(onChange && { onChange }),
-    // Remaining native input attributes (type, inputMode, placeholder, …) are
-    // forwarded to the underlying Carbon input. Cast to `any` because the
-    // generic HTMLInputElement handler types are wider than Carbon's.
+    // Remaining native input attributes (type, inputMode, placeholder, ...) are forwarded to the
+    // underlying control. Cast because the input handler types are wider than the textarea's.
     ...(props as any),
   };
 
+  const control = multiline ? (
+    <Textarea {...sharedProps} rows={rows} />
+  ) : (
+    <Input {...sharedProps} />
+  );
+
+  const showError = isInvalid && !hideError && Boolean(invalidText);
+
   return (
-    <div
-      className={`flex flex-col ${fullWidth ? "w-full" : ""} ${
-        !showBorder ? "[&_.cds--text-input]:border-none [&_.cds--text-area]:border-none" : ""
-      } ${className ?? ""}`}
-    >
-      {label && <span className="text-xs text-typography-800">{label}</span>}
-      {multiline ? (
-        <TextArea {...sharedProps} rows={rows} />
+    <div className={`flex flex-col ${fullWidth ? "w-full" : ""} ${className ?? ""}`}>
+      {label && !showError && <span className="text-xs text-typography-800">{label}</span>}
+      {showError ? (
+        <Field id={fieldId} label={label ?? ""} error={invalidText}>
+          {control}
+        </Field>
       ) : (
-        <TextInput {...sharedProps} size={sizeMap[fieldSize]} />
+        control
       )}
     </div>
   );

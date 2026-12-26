@@ -2,10 +2,16 @@ import { FC, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Field,
+  RadioGroup,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useRecordBugHunterV2VerdictMutation } from "@api";
 import { TooltipIcon } from "@assets";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   BugHunterV2AiDraft,
@@ -26,9 +32,11 @@ const DIAGNOSES: BugHunterV2Diagnosis[] = ["correct", "wrong", "not_a_bug"];
 const FIXES: BugHunterV2FixVerdict[] = ["worked", "needed_edits", "wrong", "none"];
 
 const Help: FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /**
@@ -128,20 +136,23 @@ export const VerdictForm: FC<VerdictFormProps> = ({ reportId, hasPatch, current,
           }))}
         />
       </div>
-      <TextArea
+      <Field
         id={`reason-${reportId}`}
-        labelText={strings.reason}
-        placeholder={strings.reasonPlaceholder}
-        value={reason}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-          setReason(e.target.value);
-          if (e.target.value.trim()) setShowReasonError(false);
-        }}
-        invalid={showReasonError}
-        invalidText={strings.reasonRequired}
-        maxCount={2000}
-        rows={3}
-      />
+        label={strings.reason}
+        hint={`${reason.length}/2000`}
+        error={showReasonError ? strings.reasonRequired : undefined}
+      >
+        <Textarea
+          placeholder={strings.reasonPlaceholder}
+          value={reason}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+            setReason(e.target.value);
+            if (e.target.value.trim()) setShowReasonError(false);
+          }}
+          maxLength={2000}
+          rows={3}
+        />
+      </Field>
       <div>
         <DsButton
           onClick={submit}

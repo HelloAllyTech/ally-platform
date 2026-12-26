@@ -2,9 +2,8 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { useRefreshStrategyAgentMutation } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyAgentState, StrategyBudgetLevel } from "@types";
 
 import { InfoTip } from "../../../../components/ally-guide/InfoTip";
@@ -12,10 +11,10 @@ import { copy } from "../copy";
 
 const s = copy.status;
 
-const LEVEL_TAG: Record<StrategyBudgetLevel, "green" | "warm-gray" | "red"> = {
-  normal: "green",
-  degraded: "warm-gray",
-  exhausted: "red",
+const LEVEL_TAG: Record<StrategyBudgetLevel, TagTone> = {
+  normal: "success",
+  degraded: "warning",
+  exhausted: "danger",
 };
 
 const statusOf = (error: unknown): unknown =>
@@ -51,14 +50,8 @@ export const StatusStrip: React.FC<{ state: StrategyAgentState }> = ({ state }) 
       className="flex flex-col gap-2 rounded-md border border-border-light bg-neutral-50 p-3"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-typography-800">
-        <Tag type={LEVEL_TAG[level] ?? "gray"} size="sm">
-          {s.budgetTag[level] ?? level}
-        </Tag>
-        {state.paused && (
-          <Tag type="gray" size="sm">
-            {s.pausedTag}
-          </Tag>
-        )}
+        <Tag tone={LEVEL_TAG[level] ?? "neutral"}>{s.budgetTag[level] ?? level}</Tag>
+        {state.paused && <Tag>{s.pausedTag}</Tag>}
         {runKind && <span>{s.working(runKind)}</span>}
         {state.queuedAnswers > 0 && <span>{s.queued(state.queuedAnswers)}</span>}
         {state.answersPerDeepPass > 0 && (

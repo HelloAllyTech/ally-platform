@@ -3,8 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button as DsButton, Card, RowButton } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Card, RowButton, Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderBuildEvent } from "@types";
 import { asAgentText, asAgentTextList, formatRelativeTime, formatTimestamp } from "@utils";
@@ -197,9 +196,7 @@ const FileEditRow: React.FC<{ payload: Record<string, any>; createdAt: string }>
     <div className="rounded border border-neutral-200 text-xs">
       <RowButton onClick={() => setOpen(prev => !prev)}>
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <Tag type="purple" size="sm">
-            {payload.operation === "write" ? "new" : "edit"}
-          </Tag>
+          <Tag tone="accent">{payload.operation === "write" ? "new" : "edit"}</Tag>
           <span className="min-w-0 flex-1 truncate font-mono text-typography-700">
             {String(payload.path ?? "")}
           </span>
@@ -477,9 +474,11 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
                 <span className="text-xs font-semibold tracking-wide text-typography-500">
                   {heading}
                 </span>
-                <Tag type={passed ? "green" : "red"} size="sm" className="shrink-0">
-                  {passed ? strings.gatePassed : strings.gateFailed}
-                </Tag>
+                <span className="shrink-0">
+                  <Tag tone={passed ? "success" : "danger"}>
+                    {passed ? strings.gatePassed : strings.gateFailed}
+                  </Tag>
+                </span>
                 <span className="text-xs text-typography-400">{strings.gateVerified}</span>
                 <span className="ml-auto">
                   <EventTimestamp createdAt={event.createdAt} />
@@ -528,7 +527,7 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
         const state = asAgentText(payload.state);
         const failedChecks = asAgentTextList(payload.failed);
         const tone =
-          state === "success" ? "green" : state === "failure" ? "red" : ("blue" as const);
+          state === "success" ? "success" : state === "failure" ? "danger" : ("accent" as const);
         const prNumber = asAgentText(payload.prNumber);
         const prUrl = asAgentText(payload.prUrl);
         const sha = asAgentText(payload.sha);
@@ -568,9 +567,9 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
                     </span>
                   )
                 ) : null}
-                <Tag type={tone} size="sm" className="shrink-0">
-                  {strings.ciStatus[state] ?? state}
-                </Tag>
+                <span className="shrink-0">
+                  <Tag tone={tone}>{strings.ciStatus[state] ?? state}</Tag>
+                </span>
                 <span className="text-xs text-typography-400">{strings.ciResultVerified}</span>
                 <span className="ml-auto">
                   <EventTimestamp createdAt={event.createdAt} />
@@ -617,9 +616,11 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
                   {round ? strings.verificationRoundHeading(round) : strings.verificationHeading}
                 </span>
                 {verdict ? (
-                  <Tag type={failed ? "magenta" : "green"} size="sm" className="shrink-0">
-                    {failed ? strings.verificationFailed : strings.verificationPassed}
-                  </Tag>
+                  <span className="shrink-0">
+                    <Tag tone={failed ? "danger" : "success"}>
+                      {failed ? strings.verificationFailed : strings.verificationPassed}
+                    </Tag>
+                  </span>
                 ) : null}
                 <span className="ml-auto">
                   <EventTimestamp createdAt={event.createdAt} />
@@ -645,13 +646,17 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
                     return (
                       <li key={`${event.id}-objection-${objectionIndex}`} className="text-sm">
                         <div className="flex items-start gap-2">
-                          <Tag
-                            type={asAgentText(objection.severity) === "blocking" ? "red" : "gray"}
-                            size="sm"
-                            className="mt-0.5 shrink-0"
-                          >
-                            {asAgentText(objection.severity) || "concern"}
-                          </Tag>
+                          <span className="mt-0.5 shrink-0">
+                            <Tag
+                              tone={
+                                asAgentText(objection.severity) === "blocking"
+                                  ? "danger"
+                                  : "neutral"
+                              }
+                            >
+                              {asAgentText(objection.severity) || "concern"}
+                            </Tag>
+                          </span>
                           <div className="min-w-0 flex-1">
                             <p className="font-medium">{asAgentText(objection.summary)}</p>
                             {where ? (

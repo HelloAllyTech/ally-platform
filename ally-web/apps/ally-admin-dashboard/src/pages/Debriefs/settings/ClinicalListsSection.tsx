@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Tabs } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Field, Input, Tabs } from "@ally-ui-mono/design-system";
 import { useGetDebriefClinicalListsQuery, useUpdateDebriefClinicalListMutation } from "@api";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefClinicalListKind } from "@types";
 import { getErrorMessage } from "@utils";
@@ -84,16 +83,16 @@ export const ClinicalListsSection: React.FC<{ canEdit: boolean }> = ({ canEdit }
       {canEdit && (
         <div className="flex flex-nowrap items-end gap-2">
           <div className="min-w-0 flex-1">
-            <TextInput
-              id="clinical-add"
-              labelText={s.addLabel}
-              value={adding}
-              maxLength={80}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAdding(e.target.value)}
-              onKeyDown={(e: React.KeyboardEvent) => {
-                if (e.key === "Enter") add();
-              }}
-            />
+            <Field id="clinical-add" label={s.addLabel}>
+              <Input
+                value={adding}
+                maxLength={80}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAdding(e.target.value)}
+                onKeyDown={(e: React.KeyboardEvent) => {
+                  if (e.key === "Enter") add();
+                }}
+              />
+            </Field>
           </div>
           <DsButton variant="secondary" size="md" onClick={add} disabled={!adding.trim()}>
             {s.add}

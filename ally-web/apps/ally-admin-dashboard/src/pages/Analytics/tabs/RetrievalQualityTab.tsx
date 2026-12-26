@@ -8,10 +8,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Skeleton,
+  InlineMessage,
 } from "@ally-ui-mono/design-system";
 import { Card } from "@ally-ui-mono/design-system";
 import { useGetRagQualityQuery } from "@api";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { RagFloorPoint, RagQualityResponse } from "@types";
 
@@ -125,8 +126,8 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
     corpus,
   });
 
-  if (isLoading) return <SkeletonText paragraph />;
-  if (isError || !data) return <InlineNotification kind="error" title={en.ragQuality.failed} />;
+  if (isLoading) return <Skeleton lines={3} />;
+  if (isError || !data) return <InlineMessage tone="danger">{en.ragQuality.failed}</InlineMessage>;
 
   const d: RagQualityResponse = data;
   const suppress = d.coverage.belowReportingFloor;
@@ -171,23 +172,22 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
       </div>
 
       {/* Coverage before any number, so nobody reads a rate without knowing what it is over. */}
-      {/* The testid sits on markup we own: InlineNotification is Carbon's, and whether it
-          forwards unknown props is not a contract worth a test depending on. */}
+      {/* The testid sits on a wrapper we own: the message component does not forward test ids. */}
       {suppress && (
         <div data-testid="rag-small-sample">
-          <InlineNotification kind="info" title={en.ragQuality.smallSample} />
+          <InlineMessage tone="info">{en.ragQuality.smallSample}</InlineMessage>
         </div>
       )}
 
       {corpus && UNJUDGED_CORPORA.includes(corpus) && (
         <div data-testid="rag-unjudged-corpus">
-          <InlineNotification kind="info" title={en.ragQuality.notJudged} />
+          <InlineMessage tone="info">{en.ragQuality.notJudged}</InlineMessage>
         </div>
       )}
 
       {d.judgeVersions.length > 1 && (
         <div data-testid="rag-mixed-judges">
-          <InlineNotification kind="warning" title={en.ragQuality.mixedJudges} />
+          <InlineMessage tone="warning">{en.ragQuality.mixedJudges}</InlineMessage>
         </div>
       )}
 

@@ -4,8 +4,7 @@ import { MotionConfig } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import type { FilterSectionConfig } from "@components/types";
 import { ROUTES, en } from "@constants";
 
@@ -156,8 +155,12 @@ export const RoadmapDraftsPage: React.FC = () => {
           <ul aria-busy="true" className="m-0 list-none p-0">
             {[0, 1, 2].map(i => (
               <li key={i} className="border-b border-border-light px-6 py-3">
-                <SkeletonText width="50%" />
-                <SkeletonText width="25%" />
+                <div className="w-1/2">
+                  <Skeleton lines={1} />
+                </div>
+                <div className="w-1/4">
+                  <Skeleton lines={1} />
+                </div>
               </li>
             ))}
           </ul>

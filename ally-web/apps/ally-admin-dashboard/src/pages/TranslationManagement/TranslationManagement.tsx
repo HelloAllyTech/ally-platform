@@ -11,6 +11,7 @@ import {
   Input,
   Select,
   type SelectOption,
+  Textarea,
 } from "@ally-ui-mono/design-system";
 import {
   Table,
@@ -30,7 +31,6 @@ import {
   useUpdateI18nTranslationsMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
@@ -737,10 +737,9 @@ export const TranslationManagement: React.FC = () => {
                               dirty ? "bg-amber-50" : ""
                             }`}
                           >
-                            <TextArea
+                            <Textarea
                               id={`i18n-cell-${row.fullKey}-${lang}`}
-                              labelText={`${labelForLanguage(lang)} translation`}
-                              hideLabel
+                              aria-label={`${labelForLanguage(lang)} translation`}
                               value={value}
                               onChange={event => setEdit(row.fullKey, lang, event.target.value)}
                               onBlur={() => {
@@ -751,7 +750,6 @@ export const TranslationManagement: React.FC = () => {
                                 lang === "en" ? "" : `Translate to ${labelForLanguage(lang)}`
                               }
                               rows={2}
-                              className="min-h-[56px] w-full"
                             />
                             {dirty && placeholderMismatch && (
                               <div className="mt-1 text-xs text-red-600">
@@ -933,10 +931,9 @@ export const TranslationManagement: React.FC = () => {
                         {labelForLanguage(lang)}
                         {lang === "en" && <span className="ml-1 text-red-600">*</span>}
                       </label>
-                      <TextArea
+                      <Textarea
                         id={`add-key-value-${lang}`}
-                        labelText={labelForLanguage(lang)}
-                        hideLabel
+                        aria-label={labelForLanguage(lang)}
                         value={addKeyValues[lang] ?? ""}
                         onChange={event =>
                           setAddKeyValues(prev => ({ ...prev, [lang]: event.target.value }))
@@ -947,7 +944,6 @@ export const TranslationManagement: React.FC = () => {
                             : `Optional — leave blank to skip ${labelForLanguage(lang)}`
                         }
                         rows={2}
-                        className="mt-1 min-h-[56px] w-full"
                         disabled={addingKey}
                       />
                     </div>

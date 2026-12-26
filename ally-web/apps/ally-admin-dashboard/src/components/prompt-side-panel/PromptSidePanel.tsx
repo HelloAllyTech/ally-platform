@@ -10,6 +10,8 @@ import {
   Input,
   RowButton,
   Slider,
+  Tooltip,
+  TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
@@ -33,7 +35,6 @@ import {
   TooltipIcon,
 } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import {
   en,
@@ -1394,18 +1395,17 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                       checked={isVisibleInStudio}
                       onCheckedChange={checked => handleFieldChange("visibleInStudio", checked)}
                     />
-                    <Tooltip
-                      label="Controls whether authors can choose this version for new simulations. Switching it off changes nothing for simulations that already use it — they keep running on this exact prompt."
-                      align="top"
-                    >
-                      <DsButton
-                        variant="ghost"
-                        size="sm"
-                        iconOnly
-                        aria-label="About studio availability"
-                        icon={<TooltipIcon />}
-                      />
-                    </Tooltip>
+                    <TooltipProvider>
+                      <Tooltip label="Controls whether authors can choose this version for new simulations. Switching it off changes nothing for simulations that already use it — they keep running on this exact prompt.">
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label="About studio availability"
+                          icon={<TooltipIcon />}
+                        />
+                      </Tooltip>
+                    </TooltipProvider>
                   </div>
                   <span className="text-typography-500 text-sm">
                     {isUsageLoading
@@ -1641,15 +1641,17 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                             // font-sans: the chip is monospace for the
                             // placeholder name, not for the explanation.
                             <span className="font-sans inline-flex">
-                              <Tooltip label={note} align="top">
-                                <DsButton
-                                  variant="ghost"
-                                  size="xs"
-                                  iconOnly
-                                  aria-label={note}
-                                  icon={<TooltipIcon />}
-                                />
-                              </Tooltip>
+                              <TooltipProvider>
+                                <Tooltip label={note}>
+                                  <DsButton
+                                    variant="ghost"
+                                    size="xs"
+                                    iconOnly
+                                    aria-label={note}
+                                    icon={<TooltipIcon />}
+                                  />
+                                </Tooltip>
+                              </TooltipProvider>
                             </span>
                           )}
                         </span>

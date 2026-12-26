@@ -3,8 +3,7 @@ import React, { useMemo, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, Menu, type MenuItem } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Button, Menu, type MenuItem, Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapTransfer } from "@types";
 
@@ -182,9 +181,7 @@ export const TransferPending: React.FC<{ pending?: RoadmapTransfer; currentUserI
   const label = copy.pendingHandover(pending.to.name);
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <Tag type="warm-gray" size="sm" className="!m-0">
-        {label}
-      </Tag>
+      <Tag tone="warning">{label}</Tag>
       {mine && (
         <>
           <Button

@@ -11,13 +11,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Field,
+  Textarea,
 } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideAdviceQuery, useModerateAllyGuideAdviceMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideAdviceLine, AllyGuideAdviceStatus } from "@types";
@@ -207,19 +208,19 @@ export const AdviceTab: React.FC = () => {
         onClose={closeReject}
       >
         <p>{strings.rejectDialog.body}</p>
-        <TextArea
+        <Field
           id="ally-advice-reject-reason"
-          labelText={strings.rejectDialog.reasonLabel}
-          helperText={strings.rejectDialog.reasonHint}
-          placeholder={strings.rejectDialog.reasonPlaceholder}
-          rows={3}
-          maxCount={200}
-          enableCounter
-          value={reason}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-            setReason(event.target.value)
-          }
-        />
+          label={strings.rejectDialog.reasonLabel}
+          hint={`${strings.rejectDialog.reasonHint} ${reason.length}/200`}
+        >
+          <Textarea
+            placeholder={strings.rejectDialog.reasonPlaceholder}
+            rows={3}
+            maxLength={200}
+            value={reason}
+            onChange={event => setReason(event.target.value)}
+          />
+        </Field>
       </ConfirmDialog>
     </div>
   );

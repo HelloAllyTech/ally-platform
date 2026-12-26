@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { Timer } from "@icons";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { InlineLoading, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { formatDateTime } from "@utils";
 
 interface NextCheckPanelProps {
@@ -31,23 +30,25 @@ export const NextCheckPanel: FC<NextCheckPanelProps> = ({
       <div className="flex items-center gap-1.5">
         <Timer size={18} className="text-typography-600" />
         <p className="text-sm font-medium text-typography-900">Automated release check</p>
-        <Tooltip
-          label="A daily job that bumps the version and ships a build automatically — but only if there are new commits since the last release and tests are green. It never runs a second time before both platforms have finished the previous run."
-          align="top"
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label="About the next check"
-            icon={<TooltipIcon />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label="A daily job that bumps the version and ships a build automatically — but only if there are new commits since the last release and tests are green. It never runs a second time before both platforms have finished the previous run.">
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="About the next check"
+              icon={<TooltipIcon />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {isReleaseInProgress ? (
         <div className="mt-3">
-          <InlineLoading description="A release is running right now — see Release History for progress." />
+          <Spinner
+            label="A release is running right now — see Release History for progress."
+            showLabel
+          />
         </div>
       ) : isVersionsLoading ? (
         <p className="text-typography-700 mt-3">Loading…</p>

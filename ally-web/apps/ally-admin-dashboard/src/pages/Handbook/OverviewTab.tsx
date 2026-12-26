@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useCancelHandbookUpdateMutation,
   useGetHandbookVersionsQuery,
@@ -8,7 +8,6 @@ import {
   type HandbookRun,
   type HandbookVersionRow,
 } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -84,7 +83,11 @@ export const OverviewTab: React.FC<HandbookTabContext> = ({
   }, [view]);
 
   if (overview.isLoading) {
-    return <SkeletonText paragraph lineCount={4} data-testid="handbook-overview-loading" />;
+    return (
+      <div data-testid="handbook-overview-loading">
+        <Skeleton lines={4} />
+      </div>
+    );
   }
   if (overview.isError || !data || !view) return <LoadFailed onRetry={overview.refetch} />;
 

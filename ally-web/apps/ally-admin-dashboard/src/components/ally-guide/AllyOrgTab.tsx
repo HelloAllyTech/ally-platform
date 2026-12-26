@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Input, Switch, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideOrgCrisisResponsesQuery,
   useDeleteAllyGuideOrgCrisisResponseMutation,
@@ -12,8 +12,6 @@ import {
   useSaveAllyGuideOrgProfileMutation,
 } from "@api";
 import { ContextCollectionLink } from "@components/context-collection-link";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -205,11 +203,9 @@ export const AllyOrgTab: React.FC<AllyOrgTabProps> = ({ tenantId }) => {
                 text={strings.supervisor.contact}
                 help={strings.supervisor.contactHelp}
               />
-              <TextInput
+              <Input
                 id="ally-org-supervisor-contact"
-                labelText={strings.supervisor.contact}
-                hideLabel
-                size="md"
+                aria-label={strings.supervisor.contact}
                 placeholder={strings.supervisor.contactPlaceholder}
                 value={draft.supervisorContact}
                 maxLength={LIMITS.supervisorContact}
@@ -225,20 +221,21 @@ export const AllyOrgTab: React.FC<AllyOrgTabProps> = ({ tenantId }) => {
                 text={strings.supervisor.wording}
                 help={strings.supervisor.wordingHelp}
               />
-              <TextArea
+              <Textarea
                 id="ally-org-supervisor-wording"
-                labelText={strings.supervisor.wording}
-                hideLabel
+                aria-label={strings.supervisor.wording}
                 rows={3}
                 placeholder={strings.supervisor.wordingPlaceholder}
                 value={draft.supervisorWording}
-                maxCount={LIMITS.supervisorWording}
-                enableCounter
+                maxLength={LIMITS.supervisorWording}
                 disabled={disabled}
                 onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
                   patch({ supervisorWording: event.target.value })
                 }
               />
+              <p className="ds-type-caption mt-1 text-right text-ds-muted">
+                {draft.supervisorWording.length}/{LIMITS.supervisorWording}
+              </p>
             </div>
           </div>
         </Section>
@@ -251,20 +248,21 @@ export const AllyOrgTab: React.FC<AllyOrgTabProps> = ({ tenantId }) => {
                 text={strings.guidance.protocols}
                 help={strings.guidance.protocolsHelp}
               />
-              <TextArea
+              <Textarea
                 id="ally-org-protocols"
-                labelText={strings.guidance.protocols}
-                hideLabel
+                aria-label={strings.guidance.protocols}
                 rows={6}
                 placeholder={strings.guidance.protocolsPlaceholder}
                 value={draft.protocols}
-                maxCount={LIMITS.protocols}
-                enableCounter
+                maxLength={LIMITS.protocols}
                 disabled={disabled}
                 onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
                   patch({ protocols: event.target.value })
                 }
               />
+              <p className="ds-type-caption mt-1 text-right text-ds-muted">
+                {draft.protocols.length}/{LIMITS.protocols}
+              </p>
             </div>
             <div>
               <FieldLabel
@@ -272,20 +270,21 @@ export const AllyOrgTab: React.FC<AllyOrgTabProps> = ({ tenantId }) => {
                 text={strings.guidance.tone}
                 help={strings.guidance.toneHelp}
               />
-              <TextArea
+              <Textarea
                 id="ally-org-tone"
-                labelText={strings.guidance.tone}
-                hideLabel
+                aria-label={strings.guidance.tone}
                 rows={3}
                 placeholder={strings.guidance.tonePlaceholder}
                 value={draft.toneNotes}
-                maxCount={LIMITS.toneNotes}
-                enableCounter
+                maxLength={LIMITS.toneNotes}
                 disabled={disabled}
                 onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
                   patch({ toneNotes: event.target.value })
                 }
               />
+              <p className="ds-type-caption mt-1 text-right text-ds-muted">
+                {draft.toneNotes.length}/{LIMITS.toneNotes}
+              </p>
             </div>
             <div className="flex flex-col gap-2">
               <FieldLabel
@@ -332,24 +331,20 @@ export const AllyOrgTab: React.FC<AllyOrgTabProps> = ({ tenantId }) => {
         <Section id="ally-org-outreach" heading={strings.outreach.heading}>
           <div className="flex max-w-3xl flex-col gap-4">
             <div className="flex items-start gap-1">
-              <CarbonToggle
-                id="ally-org-outreach-enabled"
-                size="sm"
-                labelText={strings.outreach.outreach}
-                toggled={draft.outreachEnabled}
+              <Switch
+                label={strings.outreach.outreach}
+                checked={draft.outreachEnabled}
                 disabled={disabled}
-                onToggle={(checked: boolean) => patch({ outreachEnabled: checked })}
+                onCheckedChange={(checked: boolean) => patch({ outreachEnabled: checked })}
               />
               <InfoTip label={strings.outreach.outreachHelp} ariaLabel="About outreach" />
             </div>
             <div className="flex items-start gap-1">
-              <CarbonToggle
-                id="ally-org-email-enabled"
-                size="sm"
-                labelText={strings.outreach.email}
-                toggled={draft.emailEnabled}
+              <Switch
+                label={strings.outreach.email}
+                checked={draft.emailEnabled}
                 disabled={disabled || !draft.outreachEnabled}
-                onToggle={(checked: boolean) => patch({ emailEnabled: checked })}
+                onCheckedChange={(checked: boolean) => patch({ emailEnabled: checked })}
               />
               <InfoTip label={strings.outreach.emailHelp} ariaLabel="About email outreach" />
             </div>
