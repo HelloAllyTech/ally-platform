@@ -89,7 +89,7 @@ vi.mock("@components", () => ({
   ),
 }));
 
-vi.mock("@carbon/charts-react", () => ({
+vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => ({
   LineChart: () => <div data-testid="line-chart" />,
   SimpleBarChart: () => <div data-testid="bar-chart" />,
 }));

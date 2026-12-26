@@ -8,7 +8,7 @@ vi.mock("@api", () => ({
     useGetVoiceLatencyByScenarioQueryMock(...args),
 }));
 
-vi.mock("@carbon/charts-react", () => ({
+vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => ({
   SimpleBarChart: () => <div data-testid="bar-chart" />,
 }));
 

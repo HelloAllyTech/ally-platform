@@ -8,11 +8,11 @@ import {
   useState,
 } from "react";
 
-import { LineChart } from "@carbon/charts-react";
 import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import { LineChart } from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts";
 import { useGetStatisticsChartQuery } from "@api";
 import type {
   ActivationData,
