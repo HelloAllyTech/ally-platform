@@ -544,6 +544,16 @@ export const DesignSystemTab = () => {
               <Tooltip label="A short explanation on hover or focus">
                 <Button variant="ghost">Hover me</Button>
               </Tooltip>
+              <Tooltip
+                label={
+                  <ul className="m-0 list-disc pl-ds-4">
+                    <li>A few points, as markup</li>
+                    <li>Still hover or focus only</li>
+                  </ul>
+                }
+              >
+                <Button variant="ghost">Hover for a list</Button>
+              </Tooltip>
               <Menu
                 trigger={<Button variant="secondary">Actions</Button>}
                 items={[

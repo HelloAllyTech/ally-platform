@@ -12,8 +12,11 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
   return <TooltipPrimitive.Provider delayDuration={300}>{children}</TooltipPrimitive.Provider>;
 }
 
-/** One short line on hover or focus. Anything longer, or with a link, belongs in HelpPopover. */
-export function Tooltip({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * A short note on hover or focus: a line of text, or a few lines of markup (a list, a caption with
+ * its source). Anything with a link, or that must work on touch, belongs in HelpPopover.
+ */
+export function Tooltip({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <TooltipPrimitive.Root>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
