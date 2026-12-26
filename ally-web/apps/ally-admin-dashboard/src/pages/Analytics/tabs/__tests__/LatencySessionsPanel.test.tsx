@@ -48,7 +48,7 @@ vi.mock("../../chartKit", () => ({
   single: (label: string) => ({ [label]: "#000000" }),
 }));
 
-vi.mock("@carbon/charts-react", () => ({
+vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => ({
   LineChart: ({ data }: any) => <div data-testid="latency-trend-chart">{data.length}</div>,
 }));
 

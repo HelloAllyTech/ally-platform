@@ -78,11 +78,12 @@ describe("GlossaryAdherenceTab", () => {
         />,
       );
 
-      expect(screen.getByText("Malayalam (India)")).toBeInTheDocument();
+      expect(screen.getAllByText("Malayalam (India)").length).toBeGreaterThan(0);
       // "44" appears both as the KPI tile value and the table row's cell.
       expect(screen.getAllByText("44").length).toBeGreaterThanOrEqual(2);
 
-      fireEvent.click(screen.getByText("Malayalam (India)"));
+      // The language is also a row header in the chart's table of numbers; click the page's own row.
+      fireEvent.click(screen.getAllByText("Malayalam (India)")[0] as HTMLElement);
       expect(onSelectLanguage).toHaveBeenCalledWith("ml-IN");
     });
 

@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
   }[],
 }));
 
-vi.mock("@carbon/charts-react", () => {
+vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => {
   const chart =
     (kind: string) =>
     ({ data }: { data: { group: string; key: string; value: number | null }[] }) => {

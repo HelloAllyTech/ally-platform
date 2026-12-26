@@ -448,7 +448,6 @@ export function LineChart(props: LineChartProps) {
               strokeWidth={2}
               dot={dots ? { r: 3, fill: s.colour, strokeWidth: 0 } : false}
               activeDot={{ r: 4 }}
-              connectNulls
               isAnimationActive={!c.reduced}
             />
           ))}
@@ -493,7 +492,6 @@ export function AreaChart(props: AreaChartProps) {
               strokeWidth={2}
               fill={s.colour}
               fillOpacity={0.18}
-              connectNulls
               isAnimationActive={!c.reduced}
             />
           ))}
@@ -628,7 +626,6 @@ export function ComboChart(props: ComboChartProps) {
                 strokeWidth={2}
                 fill={s.colour}
                 fillOpacity={0.18}
-                connectNulls
                 isAnimationActive={!c.reduced}
               />
             ))}
@@ -658,7 +655,6 @@ export function ComboChart(props: ComboChartProps) {
                 stroke={s.colour}
                 strokeWidth={2}
                 dot={{ r: 3, fill: s.colour, strokeWidth: 0 }}
-                connectNulls
                 isAnimationActive={!c.reduced}
               />
             ))}

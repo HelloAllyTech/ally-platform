@@ -3,7 +3,6 @@ import { FunctionComponent, ReactNode, useMemo, useState } from "react";
 import "@carbon/charts/styles.css";
 import "./organization-metrics.scss";
 
-import { LineChart, SimpleBarChart } from "@carbon/charts-react";
 import {
   DndContext,
   DragEndEvent,
@@ -24,6 +23,10 @@ import { toast } from "sonner";
 
 import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { logger } from "@ally-ui-mono/ui-shared";
+import {
+  LineChart,
+  SimpleBarChart,
+} from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts";
 import {
   useGetOrganizationMetricsQuery,
   useGetUserPreferencesQuery,
