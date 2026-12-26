@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useCreateReviewMutation,
   useGetAvailableLanguagesQuery,
@@ -37,7 +37,6 @@ import {
   useSimulationSummaryPolling,
 } from "@containers";
 import { useAnalytics, useContinueTrack, useNextChallenge } from "@hooks";
-import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import {
   ActiveTrackContext,
   SessionType,
@@ -559,15 +558,16 @@ export const PostSimulationSummary: FC = () => {
               </div>
             ) : (
               <>
-                <Tabs
-                  items={tabList.map(tab => ({ id: String(tab.id), label: tab.label }))}
-                  activeId={String(selectedTab)}
-                  onChange={id => handleTabChange(Number(id))}
-                  // Sticky so switching tabs stays reachable once a long note or
-                  // transcript has been scrolled past.
-                  className="sticky top-0 z-20 w-full shrink-0 border-b border-ds-line bg-white font-primary"
-                  showCount={false}
-                />
+                {/* Sticky so switching tabs stays reachable once a long note or
+                    transcript has been scrolled past. */}
+                <div className="sticky top-0 z-20 w-full shrink-0 bg-ds-surface">
+                  <TabStrip
+                    label="Feedback sections"
+                    items={tabList.map(tab => ({ value: String(tab.id), label: tab.label }))}
+                    value={String(selectedTab)}
+                    onValueChange={id => handleTabChange(Number(id))}
+                  />
+                </div>
                 <div className="flex w-full flex-1 flex-col" data-testid="post-sim-tab-panel">
                   {getTabContent()}
                 </div>

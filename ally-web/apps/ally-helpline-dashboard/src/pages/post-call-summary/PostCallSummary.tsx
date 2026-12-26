@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams, useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { Button, TabStrip, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/ui-shared";
 import {
   useCreateScribeReviewMutation,
@@ -16,7 +16,6 @@ import {
 import { BackCircle, Comment } from "@assets";
 import { REVIEW_PRIVACY_OPTIONS_VALUES, ROUTES } from "@constants";
 import { ShareForReview, ToggleSwitch, TranscriptListing } from "@src/components";
-import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { ShareForReviewsScribeInput, TranscriptMessage } from "@types";
 import { updateQueryParamListWithoutReload } from "@utils";
 
@@ -303,12 +302,11 @@ export const PostCallSummary = () => {
         <>
           <div className="w-full border-b border-ds-line">
             {header}
-            <Tabs
-              items={summaryTabs.map(tab => ({ id: tab.value, label: tab.label }))}
-              activeId={selectedTab}
-              onChange={newId => onTabChange(null, newId as SectionType)}
-              className="border-none w-full text-base font-primary"
-              showCount={false}
+            <TabStrip
+              label="Summary sections"
+              items={summaryTabs.map(tab => ({ value: tab.value, label: tab.label }))}
+              value={selectedTab}
+              onValueChange={newId => onTabChange(null, newId as SectionType)}
             />
           </div>
           {content}

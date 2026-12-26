@@ -62,11 +62,9 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-// The MUI Tabs/Tab were replaced by the shared Carbon `Tabs` from
-// @ally-ui-mono/ui-shared. That component is rendered for real here (no mock):
-// it exposes a `data-testid="tabs"` container and one `data-testid="tab-${id}"`
-// button per item (driven by items/activeId/onChange). The assertions below
-// query those testids and the active-tab styling rather than MUI roles/attrs.
+// The tab row is the design system's `TabStrip`, rendered for real here (no mock):
+// a `tablist` with one `tab` per item. The assertions below query it by role and
+// read the selected tab from `aria-selected`.
 
 // Mock containers. SimulationSummary (the old Session Review tab) is no
 // longer imported by the page — Debrief replaced it — so it is dropped here.
@@ -518,7 +516,7 @@ describe("PostSimulationSummary Component", () => {
       // Back to Debrief, then the same chip again: a reader who has scrolled
       // away should be taken back to the moment rather than ignored because
       // the id has not changed.
-      fireEvent.click(screen.getByTestId("tab-6"));
+      fireEvent.click(screen.getByRole("tab", { name: "Debrief" }));
       fireEvent.click(screen.getByTestId("debrief-open-moment"));
 
       const transcriptTab = screen.getByTestId("simulation-transcript-tab");
@@ -539,7 +537,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
     });
 
     it("should render Debrief tab", () => {
@@ -549,8 +547,8 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tab-6")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-6")).toHaveTextContent("Debrief");
+      expect(screen.getByRole("tab", { name: "Debrief" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Debrief" })).toHaveTextContent("Debrief");
     });
 
     it("should render Transcription tab", () => {
@@ -560,8 +558,8 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tab-2")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-2")).toHaveTextContent("Transcript");
+      expect(screen.getByRole("tab", { name: "Transcript" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Transcript" })).toHaveTextContent("Transcript");
     });
 
     it("should have Debrief tab selected by default", () => {
@@ -571,11 +569,10 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      // Carbon Tabs marks the active tab via styling rather than a data-value
-      // attribute; Debrief leads the shared tab order and so is the landing
+      // The selected tab carries aria-selected; Debrief leads the shared tab order and so is the landing
       // tab, highlighted by default.
-      const debriefTab = screen.getByTestId("tab-6");
-      expect(debriefTab.className).toContain("text-primary-500");
+      const debriefTab = screen.getByRole("tab", { name: "Debrief" });
+      expect(debriefTab).toHaveAttribute("aria-selected", "true");
     });
 
     it("should display DebriefTab content by default", () => {
@@ -595,7 +592,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      const transcriptionTab = screen.getByTestId("tab-2");
+      const transcriptionTab = screen.getByRole("tab", { name: "Transcript" });
       fireEvent.click(transcriptionTab);
 
       // After clicking, the transcription tab content should be visible
@@ -613,7 +610,7 @@ describe("PostSimulationSummary Component", () => {
       expect(screen.getByTestId("debrief-tab")).toBeInTheDocument();
 
       // Click Transcription tab
-      const transcriptionTab = screen.getByTestId("tab-2");
+      const transcriptionTab = screen.getByRole("tab", { name: "Transcript" });
       fireEvent.click(transcriptionTab);
 
       // Debrief should no longer be visible
@@ -628,13 +625,13 @@ describe("PostSimulationSummary Component", () => {
       );
 
       // Click Transcription tab first
-      const transcriptionTab = screen.getByTestId("tab-2");
+      const transcriptionTab = screen.getByRole("tab", { name: "Transcript" });
       fireEvent.click(transcriptionTab);
 
       expect(screen.getByTestId("simulation-transcript-tab")).toBeInTheDocument();
 
       // Click Debrief tab
-      const debriefTab = screen.getByTestId("tab-6");
+      const debriefTab = screen.getByRole("tab", { name: "Debrief" });
       fireEvent.click(debriefTab);
 
       expect(screen.getByTestId("debrief-tab")).toBeInTheDocument();
@@ -647,11 +644,12 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      const tabs = screen.getByTestId("tabs");
-      expect(tabs).toHaveClass("w-full");
-      expect(tabs).toHaveClass("shrink-0");
+      const tabs = screen.getByRole("tablist");
       expect(tabs).toHaveClass("border-b");
       expect(tabs).toHaveClass("border-ds-line");
+      expect(tabs.parentElement).toHaveClass("sticky");
+      expect(tabs.parentElement).toHaveClass("w-full");
+      expect(tabs.parentElement).toHaveClass("shrink-0");
     });
 
     it("should render all tab buttons", () => {
@@ -661,11 +659,10 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      // Carbon Tabs renders each item as a `tab-${id}` button (no ARIA tab
-      // role). With no session data loaded, feedbackTabs falls back to the
+      // TabStrip renders each item as a role=tab button. With no session data loaded, feedbackTabs falls back to the
       // default (Debrief, Transcript — Skills is off by default) and there is
       // no Up Next tab since there's no scenarioPathSessionItemId/caseSessionItemId.
-      const tabButtons = screen.getAllByTestId(/^tab-\d+$/);
+      const tabButtons = screen.getAllByRole("tab");
       expect(tabButtons).toHaveLength(2);
     });
   });
@@ -682,7 +679,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      const transcriptionTab = screen.getByTestId("tab-2");
+      const transcriptionTab = screen.getByRole("tab", { name: "Transcript" });
       fireEvent.click(transcriptionTab);
 
       expect(screen.getByTestId("simulation-transcript-tab")).toBeInTheDocument();
@@ -695,7 +692,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      const transcriptionTab = screen.getByTestId("tab-2");
+      const transcriptionTab = screen.getByRole("tab", { name: "Transcript" });
       fireEvent.click(transcriptionTab);
 
       expect(screen.getByTestId("transcript-session-id")).toHaveTextContent("123");
@@ -708,7 +705,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      const transcriptionTab = screen.getByTestId("tab-2");
+      const transcriptionTab = screen.getByRole("tab", { name: "Transcript" });
       fireEvent.click(transcriptionTab);
 
       const transcriptTab = screen.getByTestId("simulation-transcript-tab");
@@ -725,7 +722,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      const transcriptionTab = screen.getByTestId("tab-2");
+      const transcriptionTab = screen.getByRole("tab", { name: "Transcript" });
       fireEvent.click(transcriptionTab);
 
       expect(screen.getByTestId("transcript-session-id")).toHaveTextContent("789");
@@ -762,11 +759,11 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tab-6")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-2")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Debrief" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Transcript" })).toBeInTheDocument();
       // Skills (5) and the legacy Up next (3) were retired on 2026-08-31.
-      expect(screen.queryByTestId("tab-5")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("tab-3")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: /skills/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: /up next/i })).not.toBeInTheDocument();
     });
 
     it("should have Debrief as first tab with id 6", () => {
@@ -776,7 +773,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      const debriefTab = screen.getByTestId("tab-6");
+      const debriefTab = screen.getByRole("tab", { name: "Debrief" });
       expect(debriefTab).toHaveTextContent("Debrief");
     });
 
@@ -799,10 +796,10 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.queryByTestId("tab-5")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: /skills/i })).not.toBeInTheDocument();
       expect(screen.queryByTestId("skills-tab")).not.toBeInTheDocument();
-      expect(screen.getByTestId("tab-6")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-2")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Debrief" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Transcript" })).toBeInTheDocument();
     });
 
     it("should have Transcript as a tab with id 2", () => {
@@ -812,7 +809,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      const transcriptionTab = screen.getByTestId("tab-2");
+      const transcriptionTab = screen.getByRole("tab", { name: "Transcript" });
       expect(transcriptionTab).toHaveTextContent("Transcript");
     });
   });
@@ -947,7 +944,7 @@ describe("PostSimulationSummary Component", () => {
       );
 
       expect(screen.queryByTestId("debrief-tab")).toBeNull();
-      expect(screen.queryByTestId("tabs")).toBeNull();
+      expect(screen.queryByRole("tablist")).toBeNull();
       expect(screen.queryByTestId("feedback-dialog")).toBeNull();
     });
 
@@ -965,7 +962,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
       // Debrief is the landing tab, so its content is visible immediately.
       expect(screen.getByTestId("debrief-tab")).toBeInTheDocument();
     });
@@ -981,7 +978,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
     });
 
     it("hides the evaluation summary and only prompts for a rating when feedback is disabled", () => {
@@ -998,7 +995,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.queryByTestId("tabs")).toBeNull();
+      expect(screen.queryByRole("tablist")).toBeNull();
       expect(screen.queryByTestId("debrief-tab")).toBeNull();
       expect(screen.getByTestId("feedback-dialog")).toBeInTheDocument();
     });
@@ -1038,7 +1035,7 @@ describe("PostSimulationSummary Component", () => {
       );
 
       expect(mockNavigate).toHaveBeenCalledWith(ROUTES.LEARN);
-      expect(screen.queryByTestId("tabs")).toBeNull();
+      expect(screen.queryByRole("tablist")).toBeNull();
     });
 
     it("returns to the course, not the role-play list, when the roleplay was played inside one", () => {
@@ -1093,8 +1090,8 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tab-6")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-2")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Debrief" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Transcript" })).toBeInTheDocument();
       // Debrief still leads, and is still the landing tab.
       expect(screen.getByTestId("debrief-tab")).toBeInTheDocument();
     });
@@ -1115,10 +1112,13 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.queryByTestId("tab-6")).not.toBeInTheDocument();
-      expect(screen.getByTestId("tab-2")).toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Debrief" })).not.toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Transcript" })).toBeInTheDocument();
       // Transcript is now the only tab, so the page lands there.
-      expect(screen.getByTestId("tab-2").className).toContain("text-primary-500");
+      expect(screen.getByRole("tab", { name: "Transcript" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
     });
 
     it("renders only Debrief when transcript is off", () => {
@@ -1137,8 +1137,8 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tab-6")).toBeInTheDocument();
-      expect(screen.queryByTestId("tab-2")).not.toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Debrief" })).toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Transcript" })).not.toBeInTheDocument();
       expect(screen.getByTestId("debrief-tab")).toBeInTheDocument();
       // No transcript tab exists to jump to, so the moment-open callback is
       // never wired up.
@@ -1165,10 +1165,10 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tab-6")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-2")).toBeInTheDocument();
-      expect(screen.queryByTestId("tab-3")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("tab-5")).not.toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Debrief" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Transcript" })).toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: /up next/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: /skills/i })).not.toBeInTheDocument();
     });
 
     it("falls through to the rating-only branch when both toggles are off", () => {
@@ -1188,7 +1188,7 @@ describe("PostSimulationSummary Component", () => {
       );
 
       // The wholesale opt-out — only the star-rating dialog.
-      expect(screen.queryByTestId("tabs")).toBeNull();
+      expect(screen.queryByRole("tablist")).toBeNull();
       expect(screen.queryByTestId("debrief-tab")).toBeNull();
       expect(screen.getByTestId("feedback-dialog")).toBeInTheDocument();
     });
@@ -1209,7 +1209,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tab-6").className).toContain("text-primary-500");
+      expect(screen.getByRole("tab", { name: "Debrief" })).toHaveAttribute("aria-selected", "true");
       expect(screen.getByTestId("debrief-tab")).toBeInTheDocument();
     });
   });
@@ -1335,7 +1335,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
       expect(screen.getByTestId("debrief-tab")).toBeInTheDocument();
     });
   });
@@ -1421,7 +1421,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.queryByTestId("tabs")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
       expect(
         within(screen.getByTestId("post-sim-debrief-column")).getByTestId("debrief-tab"),
       ).toBeInTheDocument();
@@ -1459,7 +1459,7 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
       expect(screen.queryByTestId("post-sim-beside")).not.toBeInTheDocument();
       expect(screen.queryByTestId("simulation-transcript-tab")).not.toBeInTheDocument();
     });

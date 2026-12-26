@@ -78,17 +78,25 @@ exports[`PostCallSummary Component > Snapshot Testing > should match snapshot fo
           />
         </div>
         <div
-          data-testid="tabs"
+          aria-label="Summary sections"
+          class="flex gap-ds-5 border-b border-ds-line"
+          role="tablist"
         >
           <button
-            class="active"
-            data-testid="tab-Box breathing"
+            aria-selected="true"
+            class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-ds-accent text-ds-ink"
+            role="tab"
+            tabindex="0"
+            type="button"
           >
             Return to Self
           </button>
           <button
-            class=""
-            data-testid="tab-Session summary"
+            aria-selected="false"
+            class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-transparent"
+            role="tab"
+            tabindex="-1"
+            type="button"
           >
             Session summary
           </button>
@@ -199,17 +207,25 @@ exports[`PostCallSummary Component > Snapshot Testing > should match snapshot fo
           />
         </div>
         <div
-          data-testid="tabs"
+          aria-label="Summary sections"
+          class="flex gap-ds-5 border-b border-ds-line"
+          role="tablist"
         >
           <button
-            class=""
-            data-testid="tab-Box breathing"
+            aria-selected="false"
+            class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-transparent"
+            role="tab"
+            tabindex="-1"
+            type="button"
           >
             Return to Self
           </button>
           <button
-            class="active"
-            data-testid="tab-Session summary"
+            aria-selected="true"
+            class="inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50 hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent ds-type-label -mb-px border-b-2 pb-ds-2 border-ds-accent text-ds-ink"
+            role="tab"
+            tabindex="0"
+            type="button"
           >
             Session summary
           </button>

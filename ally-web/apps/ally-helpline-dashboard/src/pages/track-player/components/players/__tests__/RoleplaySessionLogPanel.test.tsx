@@ -22,18 +22,6 @@ vi.mock("../../../../calls/components", () => ({
   SimulationTranscriptTab: () => <div data-testid="transcript-tab">Transcript content</div>,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tabs: ({ items, activeId, onChange }: any) => (
-    <div>
-      {items.map((item: any) => (
-        <button key={item.id} onClick={() => onChange(item.id)}>
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
-}));
-
 describe("RoleplaySessionLogPanel", () => {
   it("resyncs the selected tab once real data reveals Debrief is off, instead of showing a blank panel", () => {
     // Before useGetSimulationSummaryQuery resolves, `summary` is undefined, so
