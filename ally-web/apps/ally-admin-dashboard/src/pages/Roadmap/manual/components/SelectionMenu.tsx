@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 
-import { Chat, Idea } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Lightbulb, MessageSquare } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@ally-ui-mono/design-system";
@@ -70,11 +70,21 @@ export const SelectionMenu: React.FC<{
           // Keep the selection: a mousedown here would otherwise collapse it before the click lands.
           onMouseDown={event => event.preventDefault()}
         >
-          <Button variant="ghost" size="sm" icon={<Chat size={14} aria-hidden />} onClick={onAsk}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<MessageSquare size={14} aria-hidden />}
+            onClick={onAsk}
+          >
             {copy.ask}
           </Button>
           <span className="h-5 w-px bg-ds-line" aria-hidden />
-          <Button variant="ghost" size="sm" icon={<Idea size={14} aria-hidden />} onClick={onDraft}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Lightbulb size={14} aria-hidden />}
+            onClick={onDraft}
+          >
             {copy.draft}
           </Button>
         </motion.div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { Chat, Search, Time } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Clock, MessageSquare, Search } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { Input } from "@ally-ui-mono/design-system";
@@ -242,13 +242,13 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
                       )}
                       {row.kind === "recent" && (
                         <span className="flex items-center gap-2 text-sm text-typography-900">
-                          <Time size={14} aria-hidden className="text-typography-500" />
+                          <Clock size={14} aria-hidden className="text-typography-500" />
                           {row.page.title}
                         </span>
                       )}
                       {row.kind === "ask" && (
                         <span className="flex items-center gap-2 text-sm text-primary-700">
-                          <Chat size={14} aria-hidden />
+                          <MessageSquare size={14} aria-hidden />
                           {row.query ? copy.ask(row.query) : copy.askEmpty}
                         </span>
                       )}

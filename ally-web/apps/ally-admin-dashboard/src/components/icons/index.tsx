@@ -1,335 +1,329 @@
 /**
  * Central icon library for the admin dashboard.
  *
- * All generic UI icons are backed by IBM Carbon (`@carbon/icons-react`) using
- * Carbon's thin-line outline style. Brand / domain-specific icons that have no
- * good Carbon equivalent continue to render the original custom SVGs under
- * `src/assets/svg/` (those files are intentionally preserved on disk).
+ * All generic UI icons are backed by lucide-react. Brand / domain-specific
+ * icons continue to render the custom SVGs under `src/assets/svg/`.
  *
  * The legacy `@assets` barrel (`src/assets/svg/index.ts`) re-exports everything
  * from here, so existing `import { Add } from "@assets"` call sites resolve to
- * these Carbon-backed components with no edits.
+ * these components with no edits.
  *
- * `createCarbonIcon` adapts the legacy SVGR prop surface (`width`/`height`,
- * `className`, `onClick`) onto Carbon's single `size` prop. Carbon renders
- * an svg with `fill="currentColor"`, so colour is driven by CSS `color` /
- * Tailwind text-colour classes; Tailwind width/height classes still override
- * the size attributes.
+ * `createIcon` adapts the legacy SVGR prop surface (`width`/`height`,
+ * `className`, `onClick`) onto lucide's single `size` prop. Colour is driven
+ * by CSS `color` / Tailwind text-colour classes.
  */
 import type { SVGProps } from "react";
 
 import {
-  Add as CAdd,
-  Asleep as CAsleep,
-  Alarm as CAlarm,
-  Archive as CArchive,
-  ArrowLeft as CArrowLeft,
-  ArrowRight as CArrowRight,
-  Badge as CBadge,
-  Book as CBook,
-  Branch as CBranch,
-  Calendar as CCalendar,
-  ChartBar as CChartBar,
-  Chat as CChat,
-  ChatBot as CChatBot,
-  UserSpeaker as CUserSpeaker,
-  Chemistry as CChemistry,
-  Roadmap as CRoadmap,
-  Tools as CTools,
-  Idea as CIdea,
-  Debug as CDebug,
-  Pin as CPin,
-  PinFilled as CPinFilled,
-  Split as CSplit,
-  Merge as CMerge,
-  Bullhorn as CBullhorn,
-  Launch as CLaunch,
-  Light as CLight,
-  Link as CLink,
-  SortAscending as CSortAscending,
-  SortDescending as CSortDescending,
-  Currency as CCurrency,
-  Checkmark as CCheckmark,
-  CheckmarkFilled as CCheckmarkFilled,
-  CheckmarkOutline as CCheckmarkOutline,
-  ChevronDown as CChevronDown,
-  ChevronRight as CChevronRight,
-  ChevronUp as CChevronUp,
-  Close as CClose,
-  CloudUpload as CCloudUpload,
-  Copy as CCopy,
-  DataTable as CDataTable,
-  Document as CDocument,
-  DotMark as CDotMark,
-  Download as CDownload,
-  Draggable as CDraggable,
-  Edit as CEdit,
-  Filter as CFilter,
-  FaceSatisfied as CFaceSatisfied,
-  Flag as CFlag,
-  Report as CReport,
-  Flash as CFlash,
-  FlowConnection as CFlowConnection,
-  Globe as CGlobe,
-  Group as CGroup,
-  Help as CHelp,
-  Image as CImage,
-  Information as CInformation,
-  ListBulleted as CListBulleted,
-  ListNumbered as CListNumbered,
-  Logout as CLogout,
-  Maximize as CMaximize,
-  Menu as CMenu,
-  Microphone as CMicrophone,
-  Minimize as CMinimize,
-  Misuse as CMisuse,
-  OpenPanelRight as COpenPanelRight,
-  OverflowMenuHorizontal as COverflowMenuHorizontal,
-  Pause as CPause,
-  Play as CPlay,
-  Quotes as CQuotes,
-  RadioButtonChecked as CRadioButtonChecked,
-  Renew as CRenew,
-  Restart as CRestart,
-  Save as CSave,
-  Search as CSearch,
-  Settings as CSettings,
-  Star as CStarOutline,
-  StarFilled as CStarFilled,
-  SkillLevel as CSkillLevel,
-  Subtract as CSubtract,
-  Terminal as CTerminal,
-  Plug as CPlug,
-  TextBold as CTextBold,
-  TextItalic as CTextItalic,
-  TextStrikethrough as CTextStrikethrough,
-  TextUnderline as CTextUnderline,
-  Time as CTime,
-  Translate as CTranslate,
-  TrashCan as CTrashCan,
-  Tree as CTree,
-  Upload as CUpload,
-  UserAvatar as CUserAvatar,
-  UserMultiple as CUserMultiple,
-  Video as CVideo,
-  View as CView,
-  ViewOff as CViewOff,
-  WarningAlt as CWarningAlt,
-  ZoomIn as CZoomIn,
-  MachineLearningModel as CMachineLearningModel,
-  Catalog as CCatalog,
-  Security as CSecurity,
-  Locked as CLocked,
-  Mobile as CMobile,
-  Notification as CNotification,
-  Template as CTemplate,
-  LogoGithub as CLogoGithub,
-  PullRequest as CPullRequest,
-  ThumbsUp as CThumbsUp,
-  ThumbsDown as CThumbsDown,
-} from "@carbon/icons-react";
-import { Heading1 as LHeading1, Heading2 as LHeading2, Heading3 as LHeading3 } from "lucide-react";
-
-import type { CarbonIconType } from "@carbon/icons-react";
-
-// Carbon has no H1/H2/H3 glyphs; keep lucide's for level distinction in the
-// rich-text toolbar, routed through this central module so the import surface
-// stays unified.
+  AlarmClock as LAlarmClock,
+  Archive as LArchive,
+  ArrowDownNarrowWide as LArrowDownNarrowWide,
+  ArrowLeft as LArrowLeft,
+  ArrowRight as LArrowRight,
+  ArrowUpNarrowWide as LArrowUpNarrowWide,
+  Badge as LBadge,
+  Bell as LBell,
+  Bold as LBold,
+  Book as LBook,
+  BookOpen as LBookOpen,
+  Bot as LBot,
+  BrainCircuit as LBrainCircuit,
+  Bug as LBug,
+  Calendar as LCalendar,
+  ChartColumn as LChartColumn,
+  Check as LCheck,
+  ChevronDown as LChevronDown,
+  ChevronRight as LChevronRight,
+  ChevronUp as LChevronUp,
+  CircleCheck as LCircleCheck,
+  CircleDollarSign as LCircleDollarSign,
+  CircleDot as LCircleDot,
+  CircleHelp as LCircleHelp,
+  CircleUser as LCircleUser,
+  CircleX as LCircleX,
+  Clock as LClock,
+  CloudUpload as LCloudUpload,
+  Copy as LCopy,
+  Dot as LDot,
+  Download as LDownload,
+  Ellipsis as LEllipsis,
+  ExternalLink as LExternalLink,
+  Eye as LEye,
+  EyeOff as LEyeOff,
+  FileText as LFileText,
+  Filter as LFilter,
+  Flag as LFlag,
+  FlaskConical as LFlaskConical,
+  GitBranch as LGitBranch,
+  GitMerge as LGitMerge,
+  GitPullRequest as LGitPullRequest,
+  Github as LGithub,
+  Globe as LGlobe,
+  GripVertical as LGripVertical,
+  Heading1 as LHeading1,
+  Heading2 as LHeading2,
+  Heading3 as LHeading3,
+  Image as LImage,
+  Info as LInfo,
+  Italic as LItalic,
+  Languages as LLanguages,
+  LayoutTemplate as LLayoutTemplate,
+  Lightbulb as LLightbulb,
+  Link as LLink,
+  List as LList,
+  ListOrdered as LListOrdered,
+  ListTree as LListTree,
+  Lock as LLock,
+  LogOut as LLogOut,
+  Map as LMap,
+  Maximize2 as LMaximize2,
+  Megaphone as LMegaphone,
+  Menu as LMenu,
+  MessageSquare as LMessageSquare,
+  Mic as LMic,
+  Minimize2 as LMinimize2,
+  Minus as LMinus,
+  Moon as LMoon,
+  PanelRight as LPanelRight,
+  Pause as LPause,
+  Pencil as LPencil,
+  Pin as LPin,
+  Play as LPlay,
+  Plug as LPlug,
+  Plus as LPlus,
+  Quote as LQuote,
+  RefreshCw as LRefreshCw,
+  RotateCcw as LRotateCcw,
+  Save as LSave,
+  Search as LSearch,
+  Settings as LSettings,
+  ShieldCheck as LShieldCheck,
+  Signal as LSignal,
+  Smartphone as LSmartphone,
+  Smile as LSmile,
+  Speech as LSpeech,
+  Split as LSplit,
+  Star as LStar,
+  Strikethrough as LStrikethrough,
+  Sun as LSun,
+  Table as LTable,
+  Terminal as LTerminal,
+  ThumbsDown as LThumbsDown,
+  ThumbsUp as LThumbsUp,
+  Trash2 as LTrash2,
+  TriangleAlert as LTriangleAlert,
+  Underline as LUnderline,
+  Upload as LUpload,
+  Users as LUsers,
+  Video as LVideo,
+  Workflow as LWorkflow,
+  Wrench as LWrench,
+  X as LX,
+  Zap as LZap,
+  ZoomIn as LZoomIn,
+  type LucideIcon,
+} from "lucide-react";
 
 const DEFAULT_SIZE = 16;
 
-type CarbonIconProps = {
+type BaseIconProps = {
   size?: number | string;
 } & Omit<SVGProps<SVGSVGElement>, "ref">;
 
 /** Superset of the legacy SVGR prop surface used across the app. */
-export type IconProps = CarbonIconProps & {
+export type IconProps = BaseIconProps & {
   width?: number | string;
   height?: number | string;
 };
 
 /**
- * Wrap a Carbon icon so it accepts the legacy `width`/`height` props and an
+ * Wrap a lucide icon so it accepts the legacy `width`/`height` props and an
  * optional baked-in className (used to preserve the colour of variant icons
- * such as `TrashRed`).
+ * such as `TrashRed`) and fill (for the solid variants).
  */
-function createCarbonIcon(CarbonComp: CarbonIconType, options?: { className?: string }) {
+function createIcon(IconComp: LucideIcon, options?: { className?: string; fill?: string }) {
   function Icon({ size, width, height, className, ...rest }: IconProps) {
     const resolvedSize = size ?? width ?? height ?? DEFAULT_SIZE;
     const mergedClassName = [options?.className, className].filter(Boolean).join(" ") || undefined;
-    return <CarbonComp size={resolvedSize} className={mergedClassName} {...rest} />;
+    return (
+      <IconComp
+        size={resolvedSize}
+        className={mergedClassName}
+        fill={options?.fill}
+        {...(rest as object)}
+      />
+    );
   }
-  Icon.displayName = CarbonComp.displayName ?? "CarbonIcon";
+  Icon.displayName = IconComp.displayName ?? "Icon";
   return Icon;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Generic UI icons (Carbon outline)                                          */
+/* Generic UI icons (lucide outline)                                          */
 /* -------------------------------------------------------------------------- */
 
-export const AccountTree = createCarbonIcon(CTree);
-export const Add = createCarbonIcon(CAdd);
-export const AlarmOn = createCarbonIcon(CAlarm);
-export const Archive = createCarbonIcon(CArchive);
-export const ArrowDown = createCarbonIcon(CChevronDown);
-export const ArrowDownFilled = createCarbonIcon(CChevronDown);
-export const ArrowUp = createCarbonIcon(CChevronUp);
-export const ArrowSolid = createCarbonIcon(CArrowRight);
-export const BackCircle = createCarbonIcon(CArrowLeft);
-export const BackIcon = createCarbonIcon(CArrowLeft);
-export const Badge = createCarbonIcon(CBadge);
-export const Bolt = createCarbonIcon(CFlash);
-export const Book = createCarbonIcon(CBook);
-export const Branch = createCarbonIcon(CBranch);
+export const AccountTree = createIcon(LListTree);
+export const Add = createIcon(LPlus);
+export const AlarmOn = createIcon(LAlarmClock);
+export const Archive = createIcon(LArchive);
+export const ArrowDown = createIcon(LChevronDown);
+export const ArrowDownFilled = createIcon(LChevronDown);
+export const ArrowUp = createIcon(LChevronUp);
+export const ArrowSolid = createIcon(LArrowRight);
+export const BackCircle = createIcon(LArrowLeft);
+export const BackIcon = createIcon(LArrowLeft);
+export const Badge = createIcon(LBadge);
+export const Bolt = createIcon(LZap);
+export const Book = createIcon(LBook);
+export const Branch = createIcon(LGitBranch);
 /** "Opens elsewhere" — the icon a link to GitHub wears instead of a "View PR" label. */
-export const Launch = createCarbonIcon(CLaunch);
-export const Calendar = createCarbonIcon(CCalendar);
-export const Cancel = createCarbonIcon(CClose);
-export const Chat = createCarbonIcon(CChat);
+export const Launch = createIcon(LExternalLink);
+export const Calendar = createIcon(LCalendar);
+export const Cancel = createIcon(LX);
+export const Chat = createIcon(LMessageSquare);
 /** Ally Console tab — the companion, distinct from the plain Chat bubble the WhatsApp Bot wears. */
-export const ChatBot = createCarbonIcon(CChatBot);
-export const Chemistry = createCarbonIcon(CChemistry);
-export const Roadmap = createCarbonIcon(CRoadmap);
-export const Tools = createCarbonIcon(CTools);
-export const Idea = createCarbonIcon(CIdea);
-// NOTE: @carbon/icons-react has no `Bug`. Debug is the bug glyph.
-export const Debug = createCarbonIcon(CDebug);
-export const Pin = createCarbonIcon(CPin);
-export const PinFilled = createCarbonIcon(CPinFilled);
-export const Split = createCarbonIcon(CSplit);
-export const Merge = createCarbonIcon(CMerge);
-export const Bullhorn = createCarbonIcon(CBullhorn);
-export const Link = createCarbonIcon(CLink);
-export const Locked = createCarbonIcon(CLocked);
-export const SortAscending = createCarbonIcon(CSortAscending);
-export const SortDescending = createCarbonIcon(CSortDescending);
-export const Currency = createCarbonIcon(CCurrency);
-export const CheckCircle = createCarbonIcon(CCheckmarkOutline);
-export const Close = createCarbonIcon(CClose);
-export const Menu = createCarbonIcon(CMenu);
+export const ChatBot = createIcon(LBot);
+export const Chemistry = createIcon(LFlaskConical);
+export const Roadmap = createIcon(LMap);
+export const Tools = createIcon(LWrench);
+export const Idea = createIcon(LLightbulb);
+export const Debug = createIcon(LBug);
+export const Pin = createIcon(LPin);
+export const PinFilled = createIcon(LPin, { fill: "currentColor" });
+export const Split = createIcon(LSplit);
+export const Merge = createIcon(LGitMerge);
+export const Bullhorn = createIcon(LMegaphone);
+export const Link = createIcon(LLink);
+export const Locked = createIcon(LLock);
+export const SortAscending = createIcon(LArrowUpNarrowWide);
+export const SortDescending = createIcon(LArrowDownNarrowWide);
+export const Currency = createIcon(LCircleDollarSign);
+export const CheckCircle = createIcon(LCircleCheck);
+export const Close = createIcon(LX);
+export const Menu = createIcon(LMenu);
 /** Top-bar colour-mode switch: the moon offers dark mode, the sun offers light mode. */
-export const Moon = createCarbonIcon(CAsleep);
-export const Sun = createCarbonIcon(CLight);
-export const Compress = createCarbonIcon(CMinimize);
-export const Copy = createCarbonIcon(CCopy);
-export const Delete = createCarbonIcon(CTrashCan);
-export const DockToRight = createCarbonIcon(COpenPanelRight);
-export const Document = createCarbonIcon(CDocument);
-export const Dot = createCarbonIcon(CDotMark);
-export const DoubleArrowRight = createCarbonIcon(CChevronRight);
-export const Download = createCarbonIcon(CDownload);
-export const DragIndicator = createCarbonIcon(CDraggable);
-export const DragUpload = createCarbonIcon(CUpload);
-export const Edit = createCarbonIcon(CEdit);
-export const Eye = createCarbonIcon(CView);
-export const FailIcon = createCarbonIcon(CMisuse);
-export const Filter = createCarbonIcon(CFilter);
-export const FocusLens = createCarbonIcon(CZoomIn);
-export const Globe = createCarbonIcon(CGlobe);
+export const Moon = createIcon(LMoon);
+export const Sun = createIcon(LSun);
+export const Compress = createIcon(LMinimize2);
+export const Copy = createIcon(LCopy);
+export const Delete = createIcon(LTrash2);
+export const DockToRight = createIcon(LPanelRight);
+export const Document = createIcon(LFileText);
+export const Dot = createIcon(LDot);
+export const DoubleArrowRight = createIcon(LChevronRight);
+export const Download = createIcon(LDownload);
+export const DragIndicator = createIcon(LGripVertical);
+export const DragUpload = createIcon(LUpload);
+export const Edit = createIcon(LPencil);
+export const Eye = createIcon(LEye);
+export const FailIcon = createIcon(LCircleX);
+export const Filter = createIcon(LFilter);
+export const FocusLens = createIcon(LZoomIn);
+export const Globe = createIcon(LGlobe);
 /** Voices (TTS) — a persona with a speaker, i.e. the side that talks. The
  *  microphone belongs to Speech Recognition, the side that listens. */
-export const UserSpeaker = createCarbonIcon(CUserSpeaker);
+export const UserSpeaker = createIcon(LSpeech);
 /** Language Model (LLM) registry. */
-export const MachineLearningModel = createCarbonIcon(CMachineLearningModel);
+export const MachineLearningModel = createIcon(LBrainCircuit);
 /** Model Catalog tab — the list of models, distinct from Language Model configs. */
-export const Catalog = createCarbonIcon(CCatalog);
+export const Catalog = createIcon(LBookOpen);
 /** Guardrails tab — Carbon's shield-with-a-checkmark, the same metaphor as the
  *  Material Symbols glyph it replaces. Not left as a custom SVG: that one was
  *  drawn on a 24-unit grid with 2-unit strokes and sized 21x23, so in the
  *  sidebar it rendered visibly heavier than the thin-line Carbon glyphs around
  *  it. */
-export const Guardrails = createCarbonIcon(CSecurity);
-export const GroupBranch = createCarbonIcon(CFlowConnection);
-export const HappyEmoji = createCarbonIcon(CFaceSatisfied);
-export const ImageIcon = createCarbonIcon(CImage);
-export const InfoIcon = createCarbonIcon(CInformation);
-export const Logout = createCarbonIcon(CLogout);
-export const ManageAccounts = createCarbonIcon(CUserMultiple);
-export const Maximize = createCarbonIcon(CMaximize);
-export const Mic = createCarbonIcon(CMicrophone);
-export const PauseIcon = createCarbonIcon(CPause);
-export const Play = createCarbonIcon(CPlay);
-export const PlayIcon = createCarbonIcon(CPlay);
-export const Plus = createCarbonIcon(CAdd);
-export const Refresh = createCarbonIcon(CRenew);
-export const Save = createCarbonIcon(CSave);
-export const Search = createCarbonIcon(CSearch);
-export const TableIcon = createCarbonIcon(CDataTable);
-export const ThumbsUp = createCarbonIcon(CThumbsUp);
-export const ThumbsDown = createCarbonIcon(CThumbsDown);
-export const ThreeDot = createCarbonIcon(COverflowMenuHorizontal);
-export const Tick = createCarbonIcon(CCheckmark);
-export const Timer = createCarbonIcon(CTime);
-export const Trash = createCarbonIcon(CTrashCan);
-export const Unarchive = createCarbonIcon(CArchive);
-export const Unpublish = createCarbonIcon(CViewOff);
-export const Upload = createCarbonIcon(CUpload);
-export const UploadImage = createCarbonIcon(CUpload);
-export const User = createCarbonIcon(CUserAvatar);
-export const Users = createCarbonIcon(CGroup);
-export const VideoCamera = createCarbonIcon(CVideo);
-export const WarningAlt = createCarbonIcon(CWarningAlt);
+export const Guardrails = createIcon(LShieldCheck);
+export const GroupBranch = createIcon(LWorkflow);
+export const HappyEmoji = createIcon(LSmile);
+export const ImageIcon = createIcon(LImage);
+export const InfoIcon = createIcon(LInfo);
+export const Logout = createIcon(LLogOut);
+export const ManageAccounts = createIcon(LUsers);
+export const Maximize = createIcon(LMaximize2);
+export const Mic = createIcon(LMic);
+export const PauseIcon = createIcon(LPause);
+export const Play = createIcon(LPlay);
+export const PlayIcon = createIcon(LPlay);
+export const Plus = createIcon(LPlus);
+export const Refresh = createIcon(LRefreshCw);
+export const Save = createIcon(LSave);
+export const Search = createIcon(LSearch);
+export const TableIcon = createIcon(LTable);
+export const ThumbsUp = createIcon(LThumbsUp);
+export const ThumbsDown = createIcon(LThumbsDown);
+export const ThreeDot = createIcon(LEllipsis);
+export const Tick = createIcon(LCheck);
+export const Timer = createIcon(LClock);
+export const Trash = createIcon(LTrash2);
+export const Unarchive = createIcon(LArchive);
+export const Unpublish = createIcon(LEyeOff);
+export const Upload = createIcon(LUpload);
+export const UploadImage = createIcon(LUpload);
+export const User = createIcon(LCircleUser);
+export const Users = createIcon(LUsers);
+export const VideoCamera = createIcon(LVideo);
+export const WarningAlt = createIcon(LTriangleAlert);
 
 /* -------------------------------------------------------------------------- */
-/* Colour variants — same Carbon glyph, original colour preserved via CSS     */
+/* Colour variants — same lucide glyph, original colour preserved via CSS     */
 /* -------------------------------------------------------------------------- */
 
-export const AddBlue = createCarbonIcon(CAdd, { className: "text-blue-600" });
-export const BlueAdd = createCarbonIcon(CAdd, { className: "text-blue-600" });
-export const CloseRed = createCarbonIcon(CClose, { className: "text-[#F93535]" });
-export const TrashRed = createCarbonIcon(CTrashCan, { className: "text-[#FE6F64]" });
-export const BookWhite = createCarbonIcon(CBook, { className: "text-white" });
-export const BlackTick = createCarbonIcon(CCheckmark, { className: "text-typography-900" });
-export const TickGreenBackground = createCarbonIcon(CCheckmarkFilled, {
-  className: "text-[#66BB6A]",
+export const AddBlue = createIcon(LPlus, { className: "text-blue-600" });
+export const BlueAdd = createIcon(LPlus, { className: "text-blue-600" });
+export const CloseRed = createIcon(LX, { className: "text-[#F93535]" });
+export const TrashRed = createIcon(LTrash2, { className: "text-[#FE6F64]" });
+export const BookWhite = createIcon(LBook, { className: "text-white" });
+export const BlackTick = createIcon(LCheck, { className: "text-typography-900" });
+export const TickGreenBackground = createIcon(LCircleCheck, {
+  className: "text-[#66BB6A] stroke-white",
+  fill: "currentColor",
 });
 
 /* -------------------------------------------------------------------------- */
-/* lucide / Material-Symbols / inline-SVG replacements (Carbon)               */
+/* lucide / Material-Symbols / inline-SVG replacements (lucide)               */
 /* -------------------------------------------------------------------------- */
 
-export const BarChart3 = createCarbonIcon(CChartBar);
-export const Info = createCarbonIcon(CInformation);
-export const HelpIcon = createCarbonIcon(CHelp);
-export const Languages = createCarbonIcon(CTranslate);
-export const Settings = createCarbonIcon(CSettings);
-export const Flag = createCarbonIcon(CFlag);
-export const Report = createCarbonIcon(CReport);
-export const SkillLevel = createCarbonIcon(CSkillLevel);
-export const Bold = createCarbonIcon(CTextBold);
-export const Italic = createCarbonIcon(CTextItalic);
-export const Underline = createCarbonIcon(CTextUnderline);
-export const Strikethrough = createCarbonIcon(CTextStrikethrough);
-export const List = createCarbonIcon(CListBulleted);
-export const ListOrdered = createCarbonIcon(CListNumbered);
-export const Quote = createCarbonIcon(CQuotes);
+export const BarChart3 = createIcon(LChartColumn);
+export const Info = createIcon(LInfo);
+export const HelpIcon = createIcon(LCircleHelp);
+export const Languages = createIcon(LLanguages);
+export const Settings = createIcon(LSettings);
+export const Flag = createIcon(LFlag);
+export const Report = createIcon(LFileText);
+export const SkillLevel = createIcon(LSignal);
+export const Bold = createIcon(LBold);
+export const Italic = createIcon(LItalic);
+export const Underline = createIcon(LUnderline);
+export const Strikethrough = createIcon(LStrikethrough);
+export const List = createIcon(LList);
+export const ListOrdered = createIcon(LListOrdered);
+export const Quote = createIcon(LQuote);
 /** Inline article question block — a filled radio reads as "pick one answer". */
-export const McqBlock = createCarbonIcon(CRadioButtonChecked);
-export const Minus = createCarbonIcon(CSubtract);
-export const RefreshCw = createCarbonIcon(CRenew);
-export const RotateCcw = createCarbonIcon(CRestart);
+export const McqBlock = createIcon(LCircleDot);
+export const Minus = createIcon(LMinus);
+export const RefreshCw = createIcon(LRefreshCw);
+export const RotateCcw = createIcon(LRotateCcw);
 
-/** Carbon line star and filled star — the Prod Director's priority toggle. */
-export const StarOutline = createCarbonIcon(CStarOutline);
-export const StarSolid = createCarbonIcon(CStarFilled);
-export const UploadCloud = createCarbonIcon(CCloudUpload);
-export const Terminal = createCarbonIcon(CTerminal);
+/** Line star and filled star — the Prod Director's priority toggle. */
+export const StarOutline = createIcon(LStar);
+export const StarSolid = createIcon(LStar, { fill: "currentColor" });
+export const UploadCloud = createIcon(LCloudUpload);
+export const Terminal = createIcon(LTerminal);
 // Connect Claude Code (profile menu): plugging an agent into Ally.
-export const Plug = createCarbonIcon(CPlug);
-export const Mobile = createCarbonIcon(CMobile);
-export const Notification = createCarbonIcon(CNotification);
-export const LogoGithub = createCarbonIcon(CLogoGithub);
-export const PullRequest = createCarbonIcon(CPullRequest);
+export const Plug = createIcon(LPlug);
+export const Mobile = createIcon(LSmartphone);
+export const Notification = createIcon(LBell);
+export const LogoGithub = createIcon(LGithub);
+export const PullRequest = createIcon(LGitPullRequest);
 // Component Library — a "template" glyph reads directly as "reusable content
 // template", which is exactly what the sidebar entry links to.
-export const Template = createCarbonIcon(CTemplate);
+export const Template = createIcon(LLayoutTemplate);
 /** Inline-SVG trash replacement (kept distinct name for the call site). */
-export const TrashCan = createCarbonIcon(CTrashCan);
+export const TrashCan = createIcon(LTrash2);
 
-// Heading levels: lucide (no Carbon equivalent). Already accept `size`/`className`.
-export const Heading1 = LHeading1;
-export const Heading2 = LHeading2;
-export const Heading3 = LHeading3;
+export const Heading1 = createIcon(LHeading1);
+export const Heading2 = createIcon(LHeading2);
+export const Heading3 = createIcon(LHeading3);
 
 /* -------------------------------------------------------------------------- */
 /* Tooltip trigger glyph — Material Symbols "sticky_note" (thin)               */
@@ -353,14 +347,14 @@ export const Heading3 = LHeading3;
 /**
  * Renders one Material Symbol.
  *
- * Takes `size` like the Carbon wrappers above so a symbol and a Carbon icon are interchangeable
+ * Takes `size` like the icon wrappers above so a symbol and a Carbon icon are interchangeable
  * at a call site — `<Icon size={18} />` has to mean the same thing whichever set it came from,
  * or every icon map needs to know which kind each entry is. Size lands as font-size because a
  * symbol is a glyph, not an svg.
  */
 const materialSymbol = (name: string) => {
   function Symbol({ size, width, height, className }: IconProps) {
-    // size ?? width ?? height, the same precedence createCarbonIcon uses — so a call site can
+    // size ?? width ?? height, the same precedence createIcon uses — so a call site can
     // pass whichever it likes and a Carbon icon, an SVGR asset and a symbol stay interchangeable.
     const resolved = size ?? width ?? height ?? DEFAULT_SIZE;
     return (

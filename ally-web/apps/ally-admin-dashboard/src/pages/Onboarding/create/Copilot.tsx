@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Attachment } from "@carbon/icons-react";
+import { Paperclip } from "lucide-react";
 
 import { useApplyBotDraftChangeMutation, useProposeBotDraftChangeMutation } from "@api";
 import type { DraftChangeProposal, ProposedChange } from "@api";
@@ -537,7 +537,7 @@ export const Copilot: React.FC<{
           disabled={off || busy}
           onClick={() => fileRef.current?.click()}
         >
-          <Attachment size={20} aria-hidden="true" />
+          <Paperclip size={20} aria-hidden="true" />
         </Button>
         <Input
           aria-label={C.inputLabel}

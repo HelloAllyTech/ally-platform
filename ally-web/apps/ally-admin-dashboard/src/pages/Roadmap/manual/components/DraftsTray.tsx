@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
-import { ChevronUp } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ChevronUp } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button, RowButton, Input, Textarea, Field } from "@ally-ui-mono/design-system";

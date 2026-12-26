@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 
-import { ArrowLeft, ArrowRight } from "@carbon/icons-react";
 import { motion } from "framer-motion";
-import { MoreVertical } from "lucide-react";
+import { ArrowLeft, ArrowRight, MoreVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button as DsButton, Menu, Skeleton, Tag } from "@ally-ui-mono/design-system";

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Information } from "@carbon/icons-react";
+import { Info } from "lucide-react";
 
 import { SidePanel, Tag } from "@ally-ui-mono/design-system";
 import { Link } from "@ally-ui-mono/ui-shared";
@@ -127,7 +127,7 @@ export const AboutTemplateButton: React.FC<{
         onClick={() => setOpen(true)}
         data-testid={testId}
       >
-        <Information size={16} aria-hidden="true" />
+        <Info size={16} aria-hidden="true" />
         {C.open}
       </Button>
       <SidePanel

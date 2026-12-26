@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Send, StopFilled } from "@carbon/icons-react";
+import { Send, Square } from "lucide-react";
 
 import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
@@ -49,7 +49,12 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       </div>
       {isStreaming ? (
         <div className="shrink-0">
-          <Button variant="secondary" size="md" icon={<StopFilled aria-hidden />} onClick={onStop}>
+          <Button
+            variant="secondary"
+            size="md"
+            icon={<Square aria-hidden fill="currentColor" />}
+            onClick={onStop}
+          >
             {strings.stop}
           </Button>
         </div>

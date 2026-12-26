@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  Add,
-  Send,
-  ThumbsDown,
-  ThumbsDownFilled,
-  ThumbsUp,
-  ThumbsUpFilled,
-} from "@carbon/icons-react";
+import { Plus, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -262,7 +255,13 @@ const FeedbackButtons = ({
           size="sm"
           iconOnly
           aria-label={strings.feedbackUp}
-          icon={value === "up" ? <ThumbsUpFilled aria-hidden /> : <ThumbsUp aria-hidden />}
+          icon={
+            value === "up" ? (
+              <ThumbsUp size={16} aria-hidden fill="currentColor" />
+            ) : (
+              <ThumbsUp size={16} aria-hidden />
+            )
+          }
           aria-pressed={value === "up"}
           disabled={isLoading}
           onClick={() => void choose("up")}
@@ -272,7 +271,13 @@ const FeedbackButtons = ({
           size="sm"
           iconOnly
           aria-label={strings.feedbackDown}
-          icon={value === "down" ? <ThumbsDownFilled aria-hidden /> : <ThumbsDown aria-hidden />}
+          icon={
+            value === "down" ? (
+              <ThumbsDown size={16} aria-hidden fill="currentColor" />
+            ) : (
+              <ThumbsDown size={16} aria-hidden />
+            )
+          }
           aria-pressed={value === "down"}
           disabled={isLoading}
           onClick={() => void choose("down")}
@@ -479,7 +484,7 @@ const ConversationSidebar = ({
         fullWidth
         variant="secondary"
         size="sm"
-        icon={<Add aria-hidden />}
+        icon={<Plus size={16} aria-hidden />}
         disabled={disabled}
         onClick={onNew}
       >
@@ -776,7 +781,7 @@ export const AnalyticsAgentTab = () => {
             <Button
               variant="primary"
               size="md"
-              icon={<Send aria-hidden />}
+              icon={<Send size={16} aria-hidden />}
               disabled={isLoading || opening || !draft.trim()}
               onClick={() => void submit(draft)}
             >

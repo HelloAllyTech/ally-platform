@@ -1,6 +1,6 @@
 import React, { useCallback, useRef } from "react";
 
-import { Upload } from "@carbon/icons-react";
+import { Upload } from "lucide-react";
 
 import { Button, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
