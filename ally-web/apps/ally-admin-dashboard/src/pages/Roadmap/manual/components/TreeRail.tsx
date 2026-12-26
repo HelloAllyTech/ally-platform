@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { ChevronRight } from "@carbon/icons-react";
 import { motion } from "framer-motion";
+import { ChevronRight } from "lucide-react";
 
 import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";

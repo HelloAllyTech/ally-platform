@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Filter, Search } from "@carbon/icons-react";
+import { Filter, Search } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";

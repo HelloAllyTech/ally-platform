@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { ChevronRight } from "@carbon/icons-react";
+import { ChevronRight } from "lucide-react";
 
 import { Button, Combobox, RowButton, Spinner } from "@ally-ui-mono/design-system";
 import {
@@ -45,7 +45,7 @@ const Row: React.FC<{
           <span className="truncate text-base text-typography-900">{name}</span>
           <span className="truncate text-sm text-typography-700">{short}</span>
         </span>
-        {!readOnly && <ChevronRight className="shrink-0 self-center" />}
+        {!readOnly && <ChevronRight size={16} className="shrink-0 self-center" />}
       </>
     );
     return (

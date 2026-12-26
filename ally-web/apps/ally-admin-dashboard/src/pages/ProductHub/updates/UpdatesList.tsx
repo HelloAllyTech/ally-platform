@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { Filter } from "@carbon/icons-react";
+import { Filter } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import {

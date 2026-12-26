@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Close } from "@carbon/icons-react";
+import { X } from "lucide-react";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 
@@ -46,7 +46,7 @@ export const SaveNotice: React.FC<{
       iconOnly
       aria-label={hubCopy.settings.dismiss}
       onClick={onClose}
-      icon={<Close size={16} aria-hidden />}
+      icon={<X size={16} aria-hidden />}
     />
   </div>
 );

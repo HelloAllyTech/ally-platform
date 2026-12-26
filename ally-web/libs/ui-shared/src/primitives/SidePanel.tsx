@@ -6,8 +6,8 @@ import { useEffect, useId, useRef } from "react";
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-import { Close } from "@carbon/icons-react";
 import { IconButton } from "@carbon/react";
+import { X } from "lucide-react";
 
 export interface SidePanelProps {
   /** Whether the panel is visible. */
@@ -181,7 +181,7 @@ export function SidePanel({
               autoAlign flips it back into view (Carbon's IconButton defaults
               autoAlign to false, unlike the shared Tooltip). */}
           <IconButton label={closeLabel} kind="ghost" size="sm" autoAlign onClick={onClose}>
-            <Close />
+            <X size={16} />
           </IconButton>
         </div>
         <div

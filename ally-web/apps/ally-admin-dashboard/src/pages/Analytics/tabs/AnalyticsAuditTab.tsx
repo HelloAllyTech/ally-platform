@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Add, Play } from "@carbon/icons-react";
+import { Play, Plus } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -307,7 +307,7 @@ const AuditSidebar = ({
         variant="secondary"
         size="sm"
         fullWidth
-        icon={<Add aria-hidden />}
+        icon={<Plus size={16} aria-hidden />}
         aria-current={activeId === null ? "true" : undefined}
         onClick={onNew}
       >
@@ -484,7 +484,7 @@ export const AnalyticsAuditTab = () => {
               <DsButton
                 variant="primary"
                 size="md"
-                icon={<Play aria-hidden />}
+                icon={<Play size={16} aria-hidden />}
                 disabled={starting || anyRunning}
                 onClick={() => void onStart()}
               >

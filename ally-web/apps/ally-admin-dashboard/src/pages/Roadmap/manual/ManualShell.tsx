@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { Chat, Close, Launch, Menu, Search, Settings } from "@carbon/icons-react";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { ExternalLink, Menu, MessageSquare, Search, Settings, X } from "lucide-react";
 import { ReactReduxContext } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
@@ -309,7 +309,7 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
             aria-label={en.roadmapV2Tools.concepts.button}
             title={en.roadmapV2Tools.concepts.tooltip}
           >
-            <Launch size={16} aria-hidden />
+            <ExternalLink size={16} aria-hidden />
             {!compact && en.roadmapV2Tools.concepts.button}
           </a>
           <Button
@@ -319,7 +319,7 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
             aria-label={copy.askAria}
             title={copy.askAria}
             onClick={() => (split ? closeSplit() : openSplit())}
-            icon={split ? <Close size={16} aria-hidden /> : <Chat size={16} aria-hidden />}
+            icon={split ? <X size={16} aria-hidden /> : <MessageSquare size={16} aria-hidden />}
           >
             {copy.ask}
           </Button>

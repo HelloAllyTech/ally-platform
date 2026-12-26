@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 
-import { ArrowUp, ArrowDown, Filter, SortAscending } from "@carbon/icons-react";
 import { Popover, PopoverContent } from "@carbon/react";
+import { ArrowDown, ArrowUp, ArrowUpNarrowWide, Filter } from "lucide-react";
 
 import FilterPopover from "./FilterPopover";
 import HeaderTooltip from "./HeaderTooltip";
@@ -177,7 +177,7 @@ const TableHeader = <T extends Record<string, any>>({
                 className="flex flex-row items-center cursor-pointer px-4 py-[14px] min-w-[200px] hover:bg-[#f0eee7] text-[#6e6656]"
                 onClick={handleSortClick}
               >
-                <SortAscending size={16} className="mr-2" />
+                <ArrowUpNarrowWide size={16} className="mr-2" />
                 <div>Sort</div>
               </div>
             )}

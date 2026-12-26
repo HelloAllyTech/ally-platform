@@ -1,6 +1,6 @@
 import { FC, useState, useEffect, useMemo } from "react";
 
-import { Add, ArrowDown, ArrowUp, TrashCan } from "@carbon/icons-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
@@ -254,7 +254,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                           size="sm"
                           iconOnly
                           aria-label={t("customFields.moveUp")}
-                          icon={<ArrowUp aria-hidden />}
+                          icon={<ChevronUp size={16} aria-hidden />}
                           onClick={() => handleMoveOption(idx, "up")}
                           disabled={idx === 0}
                         />
@@ -265,7 +265,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                           size="sm"
                           iconOnly
                           aria-label={t("customFields.moveDown")}
-                          icon={<ArrowDown aria-hidden />}
+                          icon={<ChevronDown size={16} aria-hidden />}
                           onClick={() => handleMoveOption(idx, "down")}
                           disabled={idx === options.length - 1}
                         />
@@ -276,7 +276,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                           size="sm"
                           iconOnly
                           aria-label={t("customFields.deleteOption")}
-                          icon={<TrashCan aria-hidden />}
+                          icon={<Trash2 size={16} aria-hidden />}
                           onClick={() => handleDeleteOption(opt.id)}
                           disabled={options.length === 1}
                         />
@@ -286,7 +286,12 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                 </div>
               </TooltipProvider>
               <div className="mt-2">
-                <DsButton variant="link" size="sm" icon={<Add />} onClick={handleAddOption}>
+                <DsButton
+                  variant="link"
+                  size="sm"
+                  icon={<Plus size={16} />}
+                  onClick={handleAddOption}
+                >
                   {t("customFields.addOption")}
                 </DsButton>
               </div>

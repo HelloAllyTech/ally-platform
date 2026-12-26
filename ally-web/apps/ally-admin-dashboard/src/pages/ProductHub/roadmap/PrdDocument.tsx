@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { Edit } from "@carbon/icons-react";
+import { Pencil } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Link } from "react-router-dom";
 import remarkGfm from "remark-gfm";
@@ -947,7 +947,7 @@ export const PrdDocumentView: React.FC<{
               onClick={() => setEditing(s.key)}
               data-testid={`prd-edit-${s.key}`}
             >
-              {phone ? <Edit size={20} /> : d.edit}
+              {phone ? <Pencil size={20} /> : d.edit}
             </Button>
           ) : null;
         // With a Hub version waiting too, who edited it is part of that choice (`EditedNote`).

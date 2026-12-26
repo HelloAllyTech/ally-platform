@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { ChatBot } from "@carbon/icons-react";
+import { Bot } from "lucide-react";
 
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
@@ -809,7 +809,7 @@ export const DraftTestPane: React.FC<{
                 className="ally-v2 ally-gb ally-dt__builder ally-dt__empty"
                 data-testid="draft-test-empty"
               >
-                <ChatBot size={32} aria-hidden="true" className="ally-dt__empty-icon" />
+                <Bot size={32} aria-hidden="true" className="ally-dt__empty-icon" />
                 <p className="ally-dt__empty-title">{BUILD_COPY.testEmpty.title}</p>
                 <p className="ally-small">{BUILD_COPY.testEmpty.body}</p>
               </div>

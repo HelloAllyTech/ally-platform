@@ -2,8 +2,8 @@
 
 import { FC, useState, useEffect } from "react";
 
-import { Search as SearchIcon } from "@carbon/icons-react";
 import { Search } from "@carbon/react";
+import { Search as SearchIcon } from "lucide-react";
 
 import { searchBarStyles } from "./constants";
 import { SearchVariant } from "../../types";

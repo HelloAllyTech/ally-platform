@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { ChevronRight } from "@carbon/icons-react";
+import { ChevronRight } from "lucide-react";
 
 import { Button, Checkbox, Field, Input, RowButton } from "@ally-ui-mono/design-system";
 
@@ -83,7 +83,7 @@ export const SettingsBlock: React.FC<{
                 {summary}
               </span>
             </span>
-            <ChevronRight aria-hidden className={`shrink-0 ${open ? "rotate-90" : ""}`} />
+            <ChevronRight size={16} aria-hidden className={`shrink-0 ${open ? "rotate-90" : ""}`} />
           </span>
         </RowButton>
       </h3>

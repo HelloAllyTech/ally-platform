@@ -1,8 +1,8 @@
 "use client";
 import { FC, useState, useRef, useEffect } from "react";
 
-import { ChevronDown } from "@carbon/icons-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown } from "lucide-react";
 
 import { SearchVariant } from "../../types";
 import Badge from "../badge";

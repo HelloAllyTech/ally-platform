@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { ArrowLeft } from "@carbon/icons-react";
+import { ArrowLeft } from "lucide-react";
 
 import { useGetChatbotDocumentsQuery, useGetUseCaseAnswersMutation } from "@api";
 import type { FoundSetupAnswer } from "@api";

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Add, Close, Send, StopFilledAlt, TrashCan } from "@carbon/icons-react";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Plus, Send, Square, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button, Dialog, Menu, RowButton, Textarea } from "@ally-ui-mono/design-system";
@@ -163,7 +162,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             setDraft("");
             inputRef.current?.focus();
           }}
-          icon={<Add size={16} aria-hidden />}
+          icon={<Plus size={16} aria-hidden />}
         />
         <Button
           variant="ghost"
@@ -173,7 +172,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           title={copy.deleteChat}
           disabled={!state.conversationId || state.streaming}
           onClick={() => setConfirmDelete(true)}
-          icon={<TrashCan size={16} aria-hidden />}
+          icon={<Trash2 size={16} aria-hidden />}
         />
         <Button
           variant="ghost"
@@ -182,7 +181,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           aria-label={en.productManual.closeAsk}
           title={en.productManual.closeAsk}
           onClick={onClose}
-          icon={<Close size={16} aria-hidden />}
+          icon={<X size={16} aria-hidden />}
         />
       </header>
 
@@ -265,7 +264,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             onClick={stop}
             aria-label={copy.stop}
             title={copy.stop}
-            icon={<StopFilledAlt size={16} aria-hidden />}
+            icon={<Square size={16} fill="currentColor" aria-hidden />}
           />
         ) : (
           <Button
