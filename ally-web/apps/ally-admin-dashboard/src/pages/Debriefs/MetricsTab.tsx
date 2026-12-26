@@ -1,4 +1,3 @@
-import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 import React, { useState } from "react";
 
