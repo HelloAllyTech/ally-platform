@@ -10,6 +10,24 @@ import { IV } from "./copy";
  * opens the interview at once. No third door: the form is reached only through them, or through
  * the interview's emergency exit (A4). Only shown where the saved copilot is on.
  */
+/** A ready answer on the opening question: the library chip's look, with a test id. */
+const OpenChip: React.FC<{
+  onPick: () => void;
+  disabled?: boolean;
+  testId: string;
+  children: React.ReactNode;
+}> = ({ onPick, disabled, testId, children }) => (
+  <Button
+    variant="bare"
+    className="ally-chip ally-press"
+    disabled={disabled}
+    onClick={onPick}
+    data-testid={testId}
+  >
+    {children}
+  </Button>
+);
+
 export const BookStart: React.FC<{
   busy: boolean;
   problem: string | null;
@@ -20,10 +38,96 @@ export const BookStart: React.FC<{
   initialView?: "template";
   /** Set up with forms: the form pane, which does everything, so nothing waits on the copilot. */
   onForms?: () => void;
-}> = ({ busy, problem, onScratch, renderTemplates, initialView, onForms }) => {
+  /** The templates offered as chips in the Copilot's first question, most used first. */
+  templates?: { id: string; name: string }[];
+  /** A template chip tapped: applied at once, its questions then asked one at a time. */
+  onPickTemplate?: (templateId: string) => void;
+}> = ({
+  busy,
+  problem,
+  onScratch,
+  renderTemplates,
+  initialView,
+  onForms,
+  templates,
+  onPickTemplate,
+}) => {
   const [view, setView] = useState<"choose" | "template">(initialView ?? "choose");
   if (view === "template") {
     return <>{renderTemplates(() => setView("choose"))}</>;
+  }
+  // Build in minutes (25 Dec): a new bot opens straight in the builder. The Copilot asks what to
+  // make, with the most used templates as chips; a tap applies one at once.
+  if (templates?.length && onPickTemplate) {
+    return (
+      <section
+        className="ally-v2 ally-gb ally-iv-open"
+        data-testid="book-start"
+        aria-labelledby="book-start-h"
+      >
+        <div className="ally-iv-open__pane ally-iv-open__pane--preview" aria-hidden="true">
+          <p className="ally-iv-open__head">
+            <strong>{IV.open.preview}</strong>{" "}
+            <span className="ally-small">{IV.open.previewSub}</span>
+          </p>
+          <p className="ally-small ally-iv-open__empty">{IV.open.previewEmpty}</p>
+        </div>
+        <div className="ally-iv-open__pane">
+          <p className="ally-iv-open__head">
+            <strong>{IV.open.copilot}</strong>{" "}
+            <span className="ally-small">{IV.open.copilotSub}</span>
+          </p>
+          <div className="ally-iv-open__card">
+            <h2 id="book-start-h" className="ally-iv-open__ask">
+              {IV.open.ask}
+            </h2>
+            <p className="ally-small">{busy ? IV.start.starting : IV.open.hint}</p>
+            <div
+              className="ally-iv__chips ally-iv-open__chips"
+              role="group"
+              aria-labelledby="book-start-h"
+            >
+              {templates.slice(0, 6).map(t => (
+                <OpenChip
+                  key={t.id}
+                  disabled={busy}
+                  onPick={() => onPickTemplate(t.id)}
+                  testId={`book-start-pick-${t.id}`}
+                >
+                  {t.name}
+                </OpenChip>
+              ))}
+              <OpenChip
+                disabled={busy}
+                onPick={() => setView("template")}
+                testId="book-start-template"
+              >
+                {IV.open.all}
+              </OpenChip>
+              <OpenChip disabled={busy} onPick={onScratch} testId="book-start-scratch">
+                {IV.open.blank}
+              </OpenChip>
+            </div>
+            {onForms && (
+              <Button
+                variant="ghost"
+                className="ally-iv-open__forms"
+                disabled={busy}
+                onClick={onForms}
+                data-testid="book-start-forms"
+              >
+                {IV.open.forms}
+              </Button>
+            )}
+            {problem && (
+              <p className="ally-small ally-error" role="alert">
+                {problem}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+    );
   }
   return (
     <section

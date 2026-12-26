@@ -6,7 +6,7 @@ import {
   resetTables,
   seedChatbot,
 } from '../../../whatsapp/shared-store/test/shared-store.pg';
-import { FEEDBACK_UPSERT } from '../answer-feedback.sql';
+import { FEEDBACK_OF_MESSAGES, FEEDBACK_UPSERT } from '../answer-feedback.sql';
 
 /**
  * The thumbs-down note on real Postgres (Q3d; prod 18 Nov). The bot page sends a bare thumbs down
@@ -120,5 +120,22 @@ describePg('Answer feedback upsert (Postgres)', () => {
       status: 'open',
       note: 'Still wrong',
     });
+  });
+  it('S-168: a resumed chat reads back the rating, only for its own messages', async () => {
+    await rate('down', 'wrong_info');
+    const rows = await dataSource.query(FEEDBACK_OF_MESSAGES, [
+      conversation,
+      [answer],
+    ]);
+    expect(rows).toEqual([{ message_id: answer, rating: 'down' }]);
+    const [other] = await dataSource.query(
+      `INSERT INTO chatbot_conversations (chatbot_id, contact_id, channel, started_at, last_message_at)
+       SELECT chatbot_id, contact_id, 'web', now(), now() FROM chatbot_conversations WHERE id = $1
+       RETURNING id`,
+      [conversation],
+    );
+    expect(
+      await dataSource.query(FEEDBACK_OF_MESSAGES, [other.id, [answer]]),
+    ).toEqual([]);
   });
 });

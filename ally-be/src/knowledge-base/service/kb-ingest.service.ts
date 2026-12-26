@@ -43,6 +43,7 @@ import {
   embeddingMirrorsFor,
   markEmbeddingStale,
 } from 'src/llm/router/recipe/embedding-mirrors';
+import { OneAtATime } from '../util/one-at-a-time';
 
 /** The paused-job kind for indexing (stage 6, `credit_paused_jobs.kind`). */
 export const INDEXING_JOB = 'indexing';
@@ -143,6 +144,12 @@ export class KbIngestService {
   }
 
   /**
+   * One job per document at a time: a document re-read twice within seconds (two notes saved one
+   * after the other) otherwise ends with no passages at all, each job deleting the other's.
+   */
+  private readonly perDocument = new OneAtATime();
+
+  /**
    * Full ingest: extract, chunk, index.
    *
    * `reindex` skips extraction and re-chunks the retained rawText instead. That is the whole reason
@@ -150,6 +157,15 @@ export class KbIngestService {
    * differently the second time, and needs an S3 object that may no longer exist.
    */
   async run(documentId: string, action: 'ingest' | 'reindex'): Promise<void> {
+    return this.perDocument.run(documentId, () =>
+      this.runOne(documentId, action),
+    );
+  }
+
+  private async runOne(
+    documentId: string,
+    action: 'ingest' | 'reindex',
+  ): Promise<void> {
     const document = await this.documentRepository.findOne({
       where: { id: documentId },
     });

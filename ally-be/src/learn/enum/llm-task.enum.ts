@@ -507,6 +507,8 @@ export enum LlmTask {
   SESSION_LIBRARY_SUGGEST = 'session_library_suggest',
   ASSISTANT_COPILOT_CATCH_UP = 'assistant_copilot_catch_up',
   ASSISTANT_COPILOT_INTERVIEW_TURN = 'assistant_copilot_interview_turn',
+  /** Build in minutes: the one quick read of a message typed during setup. */
+  ASSISTANT_COPILOT_SETUP_READ = 'assistant_copilot_setup_read',
   // The copilot evaluation set (Good Bots phase 2): every model call a run makes. The sandboxed
   // copilot's turns and Researcher calls are relabelled to it (metadata.evalOf keeps the original
   // task) so eval spend is never reported as real copilot use; the judge records under it too.

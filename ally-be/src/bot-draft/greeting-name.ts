@@ -1,3 +1,4 @@
+import { isDefaultName } from './name-placeholders';
 import { LIBRARY_TEMPLATES } from './templates/library-templates';
 import { STARTER_COPY } from './service/starter-bot';
 
@@ -42,4 +43,23 @@ export function greetingAfterRename(
     if (fill(generated, before).trim() === text) return fill(generated, after);
   }
   return null;
+}
+
+/**
+ * A template's instructions with the bot's real name, when they still carry the default name it
+ * had when the template was applied ("You answer for Untitled good bot, …"): a bot started from a
+ * template is named a few questions later. Null when the old name was a real one (the words may
+ * be the builder's own), the instructions don't carry it, or nothing changed.
+ */
+export function instructionsAfterRename(
+  instructions: unknown,
+  oldName: string | null | undefined,
+  newName: string | null | undefined,
+): string | null {
+  const before = (oldName ?? '').trim();
+  const after = (newName ?? '').trim();
+  if (typeof instructions !== 'string' || !before || !after) return null;
+  if (before === after || !isDefaultName(before)) return null;
+  if (!instructions.includes(before)) return null;
+  return instructions.split(before).join(after);
 }

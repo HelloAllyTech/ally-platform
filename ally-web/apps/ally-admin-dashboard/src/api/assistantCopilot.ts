@@ -50,6 +50,8 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, _e, { chatbotId }) => [
         { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+        // S-201: a card can make, change or delete a list; the Lists screen reads them again.
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:lists` },
       ],
     }),
 
@@ -143,6 +145,12 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
         url: ApiEndpoints.ASSISTANT_COPILOT.MODEL_PARTS(chatbotId),
         method: HttpMethod.GET,
       }),
+      // S-201: the parts list counts lists and sessions from this map, so a list made or deleted
+      // on the Lists screen, or a change the Copilot applies, reads it again ("Lists (0)" stayed).
+      providesTags: (_r, _e, chatbotId) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:lists` },
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+      ],
     }),
 
     // MESH4: a model or cost card as the server keeps it. A running test is polled.

@@ -782,6 +782,8 @@ const AssistantCopilotThreadView: React.FC<
   );
   const interviewTopic =
     openInterviewCard?.question?.interview &&
+    // A go-live step or a "fix this answer" step is not a setup topic: it has no put-off link.
+    !["golive", "fix"].includes(openInterviewCard.question.interview.topic) &&
     !openInterviewCard.answeredWith &&
     !openInterviewCard.answeredAnswer
       ? openInterviewCard.question.interview
@@ -844,18 +846,24 @@ const AssistantCopilotThreadView: React.FC<
 
   const renderExtras = (message: AssistantCopilotFeedItem) => (
     <div className="ally-copilot__extras">
-      {interviewTopic && message.id === openInterviewCard?.id && !readOnly && (
-        <div>
-          <Button
-            variant="ghost"
-            disabled={busy}
-            data-testid="copilot-interview-skip"
-            onClick={skipTopic}
-          >
-            {skipLabel}
-          </Button>
-        </div>
-      )}
+      {interviewTopic &&
+        message.id === openInterviewCard?.id &&
+        !readOnly &&
+        // Build lane: a required step that already shows answers to tap needs no "I don't know
+        // yet" (it only offered the same answers again, and read like a stray line).
+        // Build in minutes: nor a step whose own answers already end in "Skip for now".
+        !(interviewTopic.topic !== "knowledge" && (message.question?.options?.length ?? 0) > 0) && (
+          <div>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              data-testid="copilot-interview-skip"
+              onClick={skipTopic}
+            >
+              {skipLabel}
+            </Button>
+          </div>
+        )}
       <AssistantCopilotQuotes quotes={message.quotes ?? []} />
       {!message.question && renderChanges(message)}
       {(message.confirmations ?? []).map(card => (
@@ -974,24 +982,6 @@ const AssistantCopilotThreadView: React.FC<
         </div>
       </div>
 
-      <AssistantCopilotCheckCard
-        chatbotId={chatbotId}
-        busy={busy}
-        readOnly={readOnly}
-        onLookInto={() => void stream.send(S.check.weekMessage, { context, learn, mode: "check" })}
-      />
-
-      {catchUp && (
-        <div className="ally-copilot__card" role="region" aria-label={S.catchUp.heading}>
-          <p className="ally-copilot__strong">{S.catchUp.heading}</p>
-          <ul className="ally-copilot__bullets">
-            {catchUp.lines.map((line, index) => (
-              <li key={`${line.text}-${index}`}>{line.text}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {notice && <Notice kind="warning" title={notice} onClose={() => setNotice(null)} />}
 
       <div
@@ -1047,6 +1037,16 @@ const AssistantCopilotThreadView: React.FC<
               <>
                 {/* FX15 D-11: a turn that saved something and asks the next question shows what was
                   saved first, so the question is last and the owner reads down to it. */}
+                {/* Build lane (25 Dec): what the Copilot said with its question (the test
+                  result, "it's ready") is shown above the card, not dropped. */}
+                {message.question &&
+                  typeof message.content === "string" &&
+                  message.content.trim() &&
+                  !/^(Saved\.|Kept as it is\.)$/.test(message.content.trim()) && (
+                    <div className="ally-chat__tile" data-testid="copilot-turn-said">
+                      {message.content}
+                    </div>
+                  )}
                 {message.question && (message.changes?.length ?? 0) > 0 && (
                   <div className="ally-copilot__extras" data-testid="copilot-turn-changes">
                     {renderChanges(message)}
@@ -1073,6 +1073,27 @@ const AssistantCopilotThreadView: React.FC<
             {renderExtras(message)}
           </div>
         ))}
+        {/* S-159: the weekly check and the catch-up sit at the end of the conversation and scroll
+            with it; pinned above the log they took most of the panel and left the talk a sliver. */}
+        <AssistantCopilotCheckCard
+          chatbotId={chatbotId}
+          busy={busy}
+          readOnly={readOnly}
+          onLookInto={() =>
+            void stream.send(S.check.weekMessage, { context, learn, mode: "check" })
+          }
+        />
+
+        {catchUp && (
+          <div className="ally-copilot__card" role="region" aria-label={S.catchUp.heading}>
+            <p className="ally-copilot__strong">{S.catchUp.heading}</p>
+            <ul className="ally-copilot__bullets">
+              {catchUp.lines.map((line, index) => (
+                <li key={`${line.text}-${index}`}>{line.text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <AgentAnnouncer announcement={announcement} skipInitial={false} />

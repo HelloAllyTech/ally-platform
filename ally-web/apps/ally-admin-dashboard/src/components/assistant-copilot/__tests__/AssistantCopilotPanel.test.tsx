@@ -9,6 +9,7 @@ import { visibleLeak } from "@utils/ownerLeak";
 
 const h = vi.hoisted(() => ({
   thread: null as unknown,
+  check: undefined as unknown,
   undo: vi.fn(),
   undoOperation: vi.fn(),
   confirm: vi.fn(),
@@ -40,7 +41,7 @@ vi.mock("@api", async importOriginal => ({
   useLazyGetAssistantCopilotCatchUpQuery: h.unwrapping(arg => h.catchUp(arg)),
   useGetAssistantCopilotBeforeAfterQuery: (arg: unknown, opts: unknown) => h.beforeAfter(arg, opts),
   useLazyGetAssistantCopilotExplainQuery: () => [vi.fn(), { isFetching: false, isError: false }],
-  useGetAssistantCopilotCheckQuery: () => ({ data: undefined }),
+  useGetAssistantCopilotCheckQuery: () => ({ data: h.check }),
   useSetAssistantCopilotReadingMutation: () => [vi.fn(), { isLoading: false }],
   useAddAssistantCopilotReviewNoticeMutation: () => [vi.fn(), { isLoading: false }],
 }));
@@ -99,6 +100,7 @@ describe("AssistantCopilotPanel", () => {
     h.catchUp.mockReset();
     h.beforeAfter.mockReset();
     h.beforeAfter.mockReturnValue({ data: undefined });
+    h.check = undefined;
   });
 
   it("at $0, opens the form once (Good Bots phase 2)", async () => {
@@ -447,6 +449,32 @@ describe("AssistantCopilotPanel", () => {
     });
     renderPanel();
     await waitFor(() => expect(screen.getByText("It serves volunteers.")).toBeInTheDocument());
+  });
+
+  it("the weekly check and the catch-up scroll with the conversation, after it (S-159)", async () => {
+    window.localStorage.clear();
+    h.check = {
+      live: true,
+      counts: { conversations: 16, unanswered: 0 },
+      reading: "on",
+      canManage: true,
+    };
+    h.thread = thread({ firstVisit: true, messages: [message({})] });
+    h.catchUp.mockReturnValue({
+      kind: "catch_up",
+      lines: [{ text: "It serves volunteers.", source: null }],
+      reused: true,
+      builtAt: null,
+    });
+    renderPanel();
+    const log = screen.getByTestId("copilot-log");
+    const card = screen.getByTestId("copilot-check-card");
+    // Pinned above the log, the card took most of the panel and left the talk a sliver.
+    expect(log).toContainElement(card);
+    const lastTurn = log.querySelector(".ally-copilot__turn:last-of-type") as HTMLElement;
+    expect(lastTurn.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const catchUp = await screen.findByRole("region", { name: S.catchUp.heading });
+    expect(log).toContainElement(catchUp);
   });
 
   it("a knowledge change (K10) says Live now and is undone by its operation", async () => {

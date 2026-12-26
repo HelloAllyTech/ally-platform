@@ -35,9 +35,15 @@
     min-height: var(--ally-h);
   }
 }
+/* S-202: an outlined danger button needs its own background, or core's solid red stays under the
+   red text ("Delete list" read as a blank red box), on hover too. */
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--danger {
+  background: var(--ally-surface);
   color: var(--ally-danger);
   border-color: color-mix(in srgb, var(--ally-danger) 40%, var(--ally-line-strong));
+}
+:where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ally-danger) 8%, var(--ally-surface));
 }
 
 /* Inputs: the screen's UI font token (Plex Serif here, like the dashboard), digits included. */

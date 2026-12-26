@@ -235,6 +235,13 @@
   flex-direction: column;
   gap: 4px;
 }
+/* Build in minutes (25 Dec): a field the Copilot just filled or changed. */
+.ally-ws__field[data-copilot-changed],
+[data-field][data-copilot-changed] {
+  border-radius: var(--ally-radius-sm);
+  outline: 2px solid var(--ally-accent);
+  background: var(--ally-accent-soft);
+}
 .ally-ws__field-head {
   display: flex;
   align-items: center;

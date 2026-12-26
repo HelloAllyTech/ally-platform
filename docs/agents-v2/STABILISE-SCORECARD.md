@@ -115,3 +115,49 @@ Legend: ✅ meets bar · 🟡 partly · ❌ fails · ⬜ not measured yet (the m
 - ally-ai pytest: 4,316 passed, 76 skipped. 87 s.
 - ally-web: all passed (55 + 448 + 4,647 + 14,695), 7 skipped.
 - Crisis suite: 24/24 × 3 runs, 0 false alarms.
+
+## Batch 3 test results (25 Dec)
+- ally-ai pytest: 4,324 passed, 76 skipped; flake8 clean.
+- ally-be: specs for the Copilot, lists and assistant Copilot 1,478 passed; WhatsApp and runner specs 341 passed; tsc and build clean.
+- Crisis suite, 5 runs: no false alarms in any run; 2 runs all 24/24; 3 runs each missed one or two indirect cases because the classifier ran past its 6 s budget (`classifierFailed`, 6,003 to 6,006 ms). Batch 3 changes nothing on the crisis path; this is S-12's open timeout, seen again.
+- Flaky: ally-ai `test_metering_map.py::test_search_emits_an_embedding_search_row` failed once in a commit hook's full run (two usage rows where it waits for one: a row from another test reaches its queue); 6 of 6 alone and in the earlier full run.
+
+## New-bot flow results (25 Dec, after merging master)
+- ally-be Jest: 31,791 passed, 843 skipped, 0 failed; tsc and lint clean.
+- ally-web: all passed (14,713 admin, 448 design system); tsc clean. `npm run lint` reports 6 errors and `format:check` 41 files, none in a file this branch changed.
+- Crisis suite: 3 of 3 runs passed, all four languages.
+- Chrome at 1440: Helpline and blank built through the Copilot up to the go-live steps; test questions listed, "Fix them now" adds the answer. Not yet done: a bot taken to live, 390 (creation is blocked under 1280), the form path, Hindi and Marathi runs.
+
+## Every template to live through the Copilot (25 Dec, Chrome at 1440)
+"Make a bot" to "It's live", every step in the Copilot, taps and typing driven by a script (a person reading each card takes about 3 to 4 minutes). Seconds are start to live.
+
+| Start | Seconds | Refused at Turn it on |
+|---|---|---|
+| Blank | 54 | 0 |
+| Helpline | 88 | 0 |
+| Services | 87 | 0 |
+| Donors and volunteers | 88 | 0 |
+| Staff onboarding | 67 | 0 |
+| Campaigns | 77 | 0 |
+| Wellbeing pulse | 92 | 0 |
+| Mental health directory | 86 | 0 |
+| Support groups | 85 | 0 |
+| Carers | 85 | 0 after the template fix |
+| Waitlist | 82 | 0 |
+| Workshops | 91 | 1 before the check's scope changed |
+| Partners | 98 | 0 |
+| Guided sessions (9) | 121 to 158 | 0 after the check's scope changed (2 of 9 were refused before) |
+| Care team | not live in the chat | terms and safety test in the chat (80 s); the clinical lead's sign-off and the must-pass checkup stay on the Safety screen |
+
+- What changed to get here: the first go-live text check now judges what the builder wrote, not Ally's own template text or setup questions (Shehbaz's decision, 25 Dec); two templates lost a sentence the check refused; a templated bot's instructions take its real name.
+- Not done: 390 (creation is blocked under 1280), the form path, Hindi and Marathi runs, the live-bot rename check, the field highlight check.
+
+## Checks after the template runs (26 Dec, Chrome at 1440)
+- Live-bot rename through the Copilot: the working copy became "Umang", the live bot stayed "Saathi", and the Copilot said "Not published yet · Undo". Pass.
+- What the Copilot changes is named and findable: each save shows "Saved: field · Was / Now · Open this setting · Undo", and "Open this setting" lands on the field, focused. Pass.
+- Hinglish: one message ("iska naam Umeed rakho, hum subah 9 se raat 9 baje tak khule hain, aur helpline number …") filled the name, the hours and the phone number; the bot then went live in the chat. The hours were kept in the builder's words, and the Copilot's own lines stayed in English.
+- Form path: "or set it up with forms" to "It's live" in 111 s (name, what it is for, age group, a phone number, "I agree", the safety test, "Turn it on"). It used to land on the Copilot; it now opens on the form.
+- Fixed on the way: the Copilot asked an optional setup question ("How should it sound?") under a change on a finished or live bot; the header line said "Step: Knowledge · 2 of 6 done" whatever was blocking.
+- Seen, not fixed: on one bot the Copilot answered a rename with "do it in Settings" instead of a card; one template's instructions show a literal `{name}` on the form; the Channels section shows a block of raw settings text; the Copilot's lines are English after a Hinglish message.
+- Not done: 390 (creating a bot is blocked under 1280), a Marathi run.
+

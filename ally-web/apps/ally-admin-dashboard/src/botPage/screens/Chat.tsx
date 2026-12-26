@@ -53,6 +53,8 @@ export interface ChatItem {
   citations: PublicCitation[];
   /** "Was this helpful?" shows under it (chunk Q2a). */
   rateable?: boolean;
+  /** S-168: the rating they gave it before a reload, shown pressed. */
+  rating?: "up" | "down";
   /** CP1: a crisis reply, in the fixed crisis style: no picture, no look. */
   crisis?: boolean;
   /** What the assistant did for it (chunk 6b): the collapsed "what I did" line. */
@@ -370,7 +372,11 @@ export function Chat({
                   <StepsDone lines={doneLines(m.steps, copy, business)} copy={copy} />
                 )}
                 {m.rateable && onRate && (
-                  <Feedback copy={copy} onRate={feedback => onRate(m.id, feedback)} />
+                  <Feedback
+                    copy={copy}
+                    rated={m.rating}
+                    onRate={feedback => onRate(m.id, feedback)}
+                  />
                 )}
               </li>
             ),
@@ -536,10 +542,12 @@ export function ShareLine({ share, copy }: { share: PublicShare; copy: BotPageCo
     );
   }
   const left = Math.min(100, Math.max(0, Number(share.pctLeft) || 0));
+  // S-157 (Shehbaz, 25 Dec): a line that reads "97% of your share left" tells a visitor nothing,
+  // so the share shows only once it runs low (under 20%), in the same approved words.
+  if (left >= SHARE_LOW_PCT) return null;
   const text = left > 0 && left < 1 ? t.underOne : fill(t.left, { pct: Math.floor(left) });
-  const low = left < SHARE_LOW_PCT;
   return (
-    <p className="bp-signed-in bp-share" data-testid="bp-share" data-state={low ? "low" : "ok"}>
+    <p className="bp-signed-in bp-share" data-testid="bp-share" data-state="low">
       <span
         className="bp-share__bar"
         role="meter"
@@ -550,10 +558,7 @@ export function ShareLine({ share, copy }: { share: PublicShare; copy: BotPageCo
         aria-label={text}
         data-testid="bp-share-bar"
       >
-        <span
-          className={`bp-share__fill${low ? " bp-share__fill--low" : ""}`}
-          style={{ width: `${left}%` }}
-        />
+        <span className="bp-share__fill bp-share__fill--low" style={{ width: `${left}%` }} />
       </span>
       <span data-testid="bp-share-text">{text}</span>
     </p>

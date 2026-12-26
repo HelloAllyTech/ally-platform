@@ -1031,6 +1031,36 @@ describe('BotPagePublicService', () => {
       });
     });
 
+    it('S-168: a resumed reply keeps the thumb the visitor pressed', async () => {
+      const h = harness(BotPageAccess.PUBLIC);
+      h.setVisitor({});
+      h.conversations.recentMessages.mockResolvedValue([
+        {
+          id: 'm1',
+          role: 'user',
+          text: 'how much?',
+          citations: null,
+          createdAt: new Date('2026-11-07T10:00:00Z'),
+        },
+        {
+          id: 'm2',
+          role: 'assistant',
+          text: 'Sessions cost 1500.',
+          citations: null,
+          handledBy: 'rag',
+          createdAt: new Date('2026-11-07T10:00:05Z'),
+        },
+      ]);
+      h.db.query.mockResolvedValueOnce([{ message_id: 'm2', rating: 'down' }]);
+      const resumed = await h.service.conversation('sunrise', h.req);
+      expect(resumed.messages[1]).toMatchObject({ id: 'm2', rating: 'down' });
+      expect(resumed.messages[0]).not.toHaveProperty('rating');
+      const [sql, params] = h.db.query.mock.calls[0];
+      expect(sql).toContain('chatbot_message_feedback');
+      // Only the replies that can be rated are looked up, in this conversation.
+      expect(params[1]).toEqual(['m2']);
+    });
+
     it('a resumed reply draws its card again, from what was kept with it (N-11)', async () => {
       const h = harness(BotPageAccess.PUBLIC);
       h.setVisitor({});

@@ -6587,7 +6587,17 @@ export const en = {
       answer: "Your answer",
     },
     confirm: {
-      heading: (label: string) => `Change ${label.toLowerCase()}?`,
+      // S-169: a setting's name reads "Change instructions?"; a screen tool's label is already an
+      // action or a sentence ("Make a list …", "Here's how I'll build …") and is shown as it is,
+      // never "Change make a list …?".
+      heading: (label: string) =>
+        /^(add|answer|bring|change|delete|dismiss|here['’]s|it|make|move|remove|rename|save|take|turn|upgrade|use)\b/i.test(
+          label,
+        )
+          ? /[.?!]$/.test(label)
+            ? label
+            : `${label}?`
+          : `Change ${label.toLowerCase()}?`,
       // COPY: needs approval (K10: "Delete 2 passages?", "Change a passage?")
       knowledgeHeading: (label: string) => `${label}?`,
       // COPY: needs approval (Good Bots phase 2: a batch card, e.g. "First draft: 6 changes")

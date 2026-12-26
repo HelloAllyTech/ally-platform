@@ -33,11 +33,20 @@ export class CustomExceptionFilter implements ExceptionFilter {
     // Error's `message`/`stack` are non-enumerable, so logging the raw
     // exception object stringifies to `{}` and hides the real failure.
     // Log a serializable representation (name + message + stack) instead.
-    this.logger.error(
-      exception instanceof Error
-        ? `${request?.method} ${request?.url} -> ${exception.name}: ${exception.message}\n${exception.stack}`
-        : exception,
-    );
+    // S-197: a refusal the code chose (a 4xx: not found, not allowed, bad input) is expected, so it
+    // is a one-line warning with no stack. Only a server failure (5xx, or anything that isn't an
+    // HttpException) is an error with its stack, so the error log holds only what needs fixing.
+    if (exception instanceof HttpException && exception.getStatus() < 500) {
+      this.logger.warn(
+        `${request?.method} ${request?.url} -> ${exception.getStatus()} ${exception.name}: ${exception.message}`,
+      );
+    } else {
+      this.logger.error(
+        exception instanceof Error
+          ? `${request?.method} ${request?.url} -> ${exception.name}: ${exception.message}\n${exception.stack}`
+          : exception,
+      );
+    }
     const response = ctx.getResponse<Response>();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;

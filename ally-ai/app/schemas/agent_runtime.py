@@ -249,6 +249,14 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "little longer. Unset: AGENT_RUNTIME__RUN_TIMEOUT_SECONDS."
         ),
     )
+    today: str = Field(
+        "",
+        max_length=120,
+        description=(
+            "S-57: today where the business is, on every run, for the agent's "
+            "instructions. Empty: the instructions say no date."
+        ),
+    )
     log_retrieval: bool = Field(
         True,
         description=(
@@ -436,6 +444,9 @@ class AgentRunRequest(KnowledgeAnswerRequest):
         }
         if self.activity:
             bot["activity"] = True
+        # S-57: only when sent, so a run without it is today's.
+        if self.today:
+            bot["today"] = self.today
         if self.gateway:
             bot["gateway_tools"] = list(self.gateway.tools)
             # Only when there are some, so a run without list tools is today's.

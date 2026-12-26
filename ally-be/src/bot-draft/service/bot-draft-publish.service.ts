@@ -21,6 +21,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SWITCHES, switchOn } from '../../chatbot/safety/switches';
+import { builderWritten } from '../templates/ally-own-texts';
 import {
   JUDGED_OWNER_TEXT_FIELDS,
   SAFETY_APPLY_CHECK,
@@ -161,8 +162,15 @@ export class BotDraftPublishService {
       chatbot.status === ChatbotStatus.DRAFT;
     if (!first) return;
     const values = workingValues(config);
+    // The check reads what the builder wrote. A text that is exactly one of Ally's own template
+    // texts (the instructions, rules and decline line a template installs) is Ally's, reviewed
+    // with the template, and is not sent; one the builder changed or added to is.
+    const names = [config.name, config.assistantName, chatbot.name].filter(
+      (n): n is string => typeof n === 'string' && Boolean(n.trim()),
+    );
     const changes = Object.entries(values)
       .filter(([field]) => JUDGED_OWNER_TEXT_FIELDS.has(field))
+      .map(([field, value]) => [field, builderWritten(value, names)] as const)
       .filter(([, value]) =>
         Array.isArray(value) ? value.length > 0 : Boolean(value),
       )

@@ -6,7 +6,7 @@ import { Button, Input } from "@components/v2";
 
 import { BUILD_COPY, PAUSED_REASON_COPY, PausedKind, pausedKindOf } from "./copy";
 import { crawlFailureText, isCreditsRequired, codeOf, messageOf, isInternalSource } from "./logic";
-import { SOURCE_ACCEPT, filesOk } from "./useSources";
+import { SOURCE_ACCEPT, filesOk, readableFiles } from "./useSources";
 import { isUploadFailure, uploadErrorText } from "../../../components/knowledge-book/upload";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
 import { Review as KnowledgeReview } from "../../AssistantHome/sections/KnowledgeTools";
@@ -208,13 +208,16 @@ export const SourcesSection: React.FC<{
         accept={SOURCE_ACCEPT}
         data-testid="sources-upload"
         onChange={event => {
-          const files = Array.from(event.target.files ?? []);
+          const { files, leftOut } = readableFiles(Array.from(event.target.files ?? []));
           event.target.value = "";
           if (!filesOk(files)) {
             setProblem(BUILD_COPY.start.fileLimits);
             return;
           }
-          void run(() => addFiles(files));
+          void run(() => addFiles(files)).then(added => {
+            if (added && leftOut.length)
+              setProblem(fill(BUILD_COPY.start.leftOut, { names: leftOut.join(", ") }));
+          });
         }}
       />
       <Button

@@ -187,6 +187,13 @@ function shownFor(
         ? 'still there'
         : null;
     case 'add_rule':
+    case 'replace_rule':
+      // S-98: a replaced rule reads back only once the old one is gone.
+      if (
+        plan.op === 'replace_rule' &&
+        list.rules.some((r) => r.id === plan.ruleId)
+      )
+        return 'still there';
       return list.rules.some(
         (r) =>
           r.kind === plan.rule.kind && sameRule(r.config, plan.rule.config),
@@ -269,6 +276,9 @@ const createList: ScreenTool = {
         label,
         type,
         ...(f?.required ? { required: true } : {}),
+        // S-96: a detail the Copilot makes is one the bot asks for, so it may fill it in; whether
+        // the bot adds or changes entries is still the list's switches. "No" keeps it off.
+        agent_write: f?.agent_write !== false,
         ...(type === ListFieldType.SELECT && Array.isArray(f?.options)
           ? { options: { choices: f!.options.map(String).slice(0, 30) } }
           : {}),
@@ -600,6 +610,37 @@ const setListRule: ScreenTool = {
       const max = Number(v.max);
       if (!Number.isInteger(max) || max < 1)
         return refuse('Give max: a whole number.');
+      // S-98: a new limit replaces the one there, keeping when it counts (booked, not cancelled);
+      // adding a second one beside it meant the lower one still won.
+      const was = list.rules.find(
+        (r) =>
+          r.kind === ListConstraintKind.LIMIT_PER_PERSON &&
+          (r.config as { field?: string })?.field === person,
+      );
+      if (was) {
+        const before = was.config as { max?: number };
+        if (before.max === max)
+          return refuse('It already has that rule.', 'unchanged');
+        const rule = { kind: was.kind, config: { ...was.config, max } };
+        return {
+          part: partOf(list),
+          label: `Change a rule of ${list.name}`,
+          before: ruleText(was, list),
+          after: ruleText(rule, list),
+          plan: { op: 'replace_rule', key: list.key, ruleId: was.id, rule },
+          version: versionOf(list),
+          inverse: {
+            tool: 'set_list_rule',
+            args: {
+              list: list.key,
+              op: 'add',
+              value: { kind: was.kind, max: before.max },
+            },
+          },
+          // A higher limit lets more through: the stronger confirm.
+          ...(max > Number(before.max) ? { kind: 'confirm' as const } : {}),
+        };
+      }
       Object.assign(config, { field: person, max });
     } else {
       const named = Array.isArray(v.fields) ? v.fields : [v.field];
@@ -631,6 +672,11 @@ const setListRule: ScreenTool = {
       return {};
     }
     await lists.addRule(chatbotId, userId, plan.key, plan.rule);
+    // The new limit is in before the old one goes, so there is never a moment with none.
+    if (plan.op === 'replace_rule') {
+      await lists.removeRule(chatbotId, userId, plan.key, plan.ruleId);
+      return {}; // its Undo puts the old limit back (the card's inverse)
+    }
     const list = (await lists.all(chatbotId, userId)).find(
       (l) => l.key === plan.key,
     );
