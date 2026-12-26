@@ -66,6 +66,14 @@ import {
   useToast,
   type FileInputHandle,
 } from "@ally-ui-mono/design-system";
+import {
+  AreaChart,
+  ColumnChart,
+  ComboChart,
+  DonutChart,
+  LineChart,
+  ScatterChart,
+} from "@ally-ui-mono/design-system/charts";
 import "@ally-ui-mono/design-system/tokens.css";
 import "@ally-ui-mono/design-system/fonts.css";
 
@@ -85,6 +93,26 @@ const Section = ({ id, title, children }: { id: string; title: string; children:
     {children}
   </section>
 );
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const trend = (series: string, values: number[]) =>
+  values.map((y, i) => ({ x: DAYS[i] as string, y, series }));
+const CHART_SERIES = {
+  Chats: { tone: 1 as const },
+  Escalations: { tone: "danger" as const },
+};
+const LINE_DATA = [...trend("Chats", [8, 12, 5, 14, 11]), ...trend("Escalations", [1, 0, 2, 1, 0])];
+const COLUMN_DATA = [
+  ...trend("Chats", [8, 12, 5, 14, 11]),
+  ...trend("Escalations", [1, 0, 2, 1, 0]),
+];
+const SCATTER_DATA = [
+  { x: 2, y: 61, series: "Counsellors" },
+  { x: 5, y: 72, series: "Counsellors" },
+  { x: 9, y: 84, series: "Counsellors" },
+  { x: 3, y: 58, series: "Supervisors" },
+  { x: 8, y: 77, series: "Supervisors" },
+];
 
 const Row = ({ children }: { children: ReactNode }) => (
   <div className="flex flex-wrap items-center gap-ds-3">{children}</div>
@@ -416,6 +444,73 @@ export const DesignSystemTab = () => {
                 { label: "Wed", value: 5 },
               ]}
             />
+          </Section>
+
+          <Section id="charts" title="Charts">
+            <p className="ds-type-body m-0 max-w-prose text-ds-ink-2">
+              Every chart takes the same rows (x, y and an optional series), names itself with a
+              title, and carries a table of its numbers for screen readers. Series use the eight
+              chart colours, or a meaning colour (accent, success, warning, danger, muted).
+            </p>
+            <div className="grid gap-ds-6 md:grid-cols-2">
+              <LineChart
+                title="Line: chats and escalations"
+                data={LINE_DATA}
+                series={CHART_SERIES}
+                height={240}
+              />
+              <AreaChart
+                title="Area, stacked"
+                data={LINE_DATA}
+                series={CHART_SERIES}
+                stacked
+                height={240}
+              />
+              <ColumnChart
+                title="Columns, grouped"
+                data={COLUMN_DATA}
+                series={CHART_SERIES}
+                height={240}
+              />
+              <ColumnChart
+                title="Columns, stacked"
+                data={COLUMN_DATA}
+                series={CHART_SERIES}
+                mode="stacked"
+                height={240}
+              />
+              <ColumnChart
+                title="Bars, horizontal"
+                data={trend("Chats", [8, 12, 5, 14, 11])}
+                horizontal
+                height={240}
+              />
+              <ComboChart
+                title="Combo: chats as bars, escalations as a line"
+                data={COLUMN_DATA}
+                series={{
+                  Chats: { tone: 1, kind: "bar" },
+                  Escalations: { tone: "danger", kind: "line" },
+                }}
+                height={240}
+              />
+              <ScatterChart
+                title="Scatter: sessions against score"
+                data={SCATTER_DATA}
+                xTitle="Sessions completed"
+                yTitle="Average score"
+                height={240}
+              />
+              <DonutChart
+                title="Donut: chats by outcome"
+                data={[
+                  { label: "Resolved", value: 62, tone: "success" },
+                  { label: "Escalated", value: 9, tone: "danger" },
+                  { label: "Abandoned", value: 14, tone: "muted" },
+                ]}
+                centerLabel="chats"
+              />
+            </div>
           </Section>
 
           <Section id="navigation" title="Navigation and layout">

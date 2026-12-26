@@ -14,7 +14,12 @@
     "./fonts.css": "./src/fonts.css",
     "./tailwind-preset": "./src/generated/tailwind-preset.cjs",
     "./package.json": "./package.json",
-    "./components.css": "./src/generated/components.css"
+    "./components.css": "./src/generated/components.css",
+    "./charts": {
+      "types": "./src/charts.ts",
+      "import": "./src/charts.ts",
+      "default": "./src/charts.ts"
+    }
   },
   "scripts": {
     "tokens:build": "node tokens/build.mjs",

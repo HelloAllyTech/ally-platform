@@ -93,11 +93,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .-mb-px {
     margin-bottom: -1px
 }
+.mb-ds-1 {
+    margin-bottom: var(--ds-space-1)
+}
 .mb-ds-2 {
     margin-bottom: var(--ds-space-2)
 }
 .ml-1 {
     margin-left: 0.25rem
+}
+.ml-auto {
+    margin-left: auto
 }
 .mt-0 {
     margin-top: 0px
@@ -107,6 +113,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .mt-1 {
     margin-top: 0.25rem
+}
+.mt-ds-1 {
+    margin-top: var(--ds-space-1)
 }
 .mt-ds-2 {
     margin-top: var(--ds-space-2)
@@ -425,6 +434,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .gap-ds-5 {
     gap: var(--ds-space-5)
 }
+.gap-x-ds-4 {
+    column-gap: var(--ds-space-4)
+}
+.gap-y-ds-1 {
+    row-gap: var(--ds-space-1)
+}
 .divide-y > :not([hidden]) ~ :not([hidden]) {
     --tw-divide-y-reverse: 0;
     border-top-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
@@ -660,6 +675,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .pl-ds-2 {
     padding-left: var(--ds-space-2)
 }
+.pl-ds-3 {
+    padding-left: var(--ds-space-3)
+}
 .pr-ds-1 {
     padding-right: var(--ds-space-1)
 }
@@ -693,11 +711,18 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .align-middle {
     vertical-align: middle
 }
+.font-medium {
+    font-weight: 500
+}
 .font-semibold {
     font-weight: 600
 }
 .uppercase {
     text-transform: uppercase
+}
+.tabular-nums {
+    --tw-numeric-spacing: tabular-nums;
+    font-variant-numeric: var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)
 }
 .text-ds-accent {
     color: var(--ds-accent)
