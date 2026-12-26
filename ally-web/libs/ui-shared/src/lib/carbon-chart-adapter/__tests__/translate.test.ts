@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import {
   pixels,
-  toneForHex,
+  registerChartColours,
+  toneForColour,
   translateCartesian,
   translateCombo,
   translateDonut,
@@ -11,18 +12,18 @@ import {
 } from "../translate";
 
 describe("Carbon options to library chart props", () => {
+  beforeAll(() => registerChartColours({ "Brand-Blue": "accent", "ok-green": "success" }));
+
   it("reads pixel heights and leaves anything else to the library", () => {
     expect(pixels("300px")).toBe(300);
     expect(pixels(460)).toBe(460);
     expect(pixels("100%")).toBeUndefined();
   });
 
-  it("maps Carbon-era hexes to the nearest design-system colour", () => {
-    expect(toneForHex("#264D8E")).toBe("accent");
-    expect(toneForHex("#42be65")).toBe("success");
-    expect(toneForHex("#fa4d56")).toBe("danger");
-    expect(toneForHex("#8d8d8d")).toBe("muted");
-    expect(toneForHex("#123456")).toBeUndefined();
+  it("maps the colours an app registered to design-system colours, and nothing else", () => {
+    expect(toneForColour("brand-blue")).toBe("accent");
+    expect(toneForColour("ok-green")).toBe("success");
+    expect(toneForColour("never-registered")).toBeUndefined();
   });
 
   it("turns long-form rows into points, dropping missing values so the line shows a gap", () => {
@@ -39,7 +40,7 @@ describe("Carbon options to library chart props", () => {
           left: { mapsTo: "value", title: "Count", domain: [0, 10], ticks: { values: [0, 5, 10] } },
           bottom: { mapsTo: "key", title: "Day" },
         },
-        color: { scale: { A: "#42be65" } },
+        color: { scale: { A: "ok-green" } },
         legend: { enabled: true },
       },
     );
@@ -135,7 +136,7 @@ describe("Carbon options to library chart props", () => {
     ).toEqual([{ x: 1, y: 2, series: "g" }]);
     const d = translateDonut([{ group: "Done", value: 3 }], {
       donut: { center: { label: "chats" } },
-      color: { scale: { Done: "#42be65" } },
+      color: { scale: { Done: "ok-green" } },
     });
     expect(d).toMatchObject({
       centerLabel: "chats",

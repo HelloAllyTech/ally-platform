@@ -3,6 +3,7 @@ import { ReactNode } from "react";
 import { ScaleTypes } from "@carbon/charts";
 
 import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { registerChartColours } from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/translate";
 
 /**
  * Analytics chart kit for the Organization Metrics dashboard — adapted from
@@ -29,6 +30,21 @@ export const PALETTE = {
   gold: "#d2a106",
   gray: "#928b7c",
 };
+
+// Each named colour in design-system terms, so charts drawn from these keep their meaning.
+registerChartColours({
+  [PALETTE.blue]: "accent",
+  [PALETTE.cyan]: 5,
+  [PALETTE.teal]: 5,
+  [PALETTE.green]: "success",
+  [PALETTE.purple]: 4,
+  [PALETTE.indigo]: 4,
+  [PALETTE.magenta]: 7,
+  [PALETTE.red]: "danger",
+  [PALETTE.orange]: 2,
+  [PALETTE.gold]: "warning",
+  [PALETTE.gray]: "muted",
+});
 
 type ColorScale = Record<string, string>;
 

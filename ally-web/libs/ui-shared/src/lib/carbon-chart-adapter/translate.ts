@@ -50,35 +50,20 @@ export interface CarbonOptions {
   [option: string]: unknown;
 }
 
-/** The design-system colour nearest to a Carbon-era hex, by hue. Unknown hexes get none. */
-const TONE_BY_HEX: Record<string, ChartTone> = {
-  "#264d8e": "accent",
-  "#1192e8": 1,
-  "#4589ff": 1,
-  "#0043ce": 1,
-  "#a6c8ff": 1,
-  "#33b1ff": 5,
-  "#08bdba": 5,
-  "#005d5d": 5,
-  "#42be65": "success",
-  "#24a148": "success",
-  "#fa4d56": "danger",
-  "#a2191f": "danger",
-  "#da1e28": "danger",
-  "#ff832b": 2,
-  "#d2a106": "warning",
-  "#f1c21b": "warning",
-  "#8a3ffc": 4,
-  "#6929c4": 4,
-  "#9f1853": 7,
-  "#8d8d8d": "muted",
-  "#928b7c": "muted",
-  "#c6c6c6": "muted",
-  "#525252": "muted",
+/**
+ * The design-system colour for a Carbon-era series colour. The adapter holds no colours of its
+ * own: each app registers its own palette once (by name, e.g. its blue is the accent), so a
+ * series coloured with one of those gets the matching design-system colour. A colour nobody
+ * registered falls back to the chart's own colour order.
+ */
+const toneByColour = new Map<string, ChartTone>();
+
+export const registerChartColours = (colours: Record<string, ChartTone>): void => {
+  Object.entries(colours).forEach(([colour, tone]) => toneByColour.set(colour.toLowerCase(), tone));
 };
 
-export const toneForHex = (hex: string | undefined): ChartTone | undefined =>
-  hex ? TONE_BY_HEX[hex.toLowerCase()] : undefined;
+export const toneForColour = (colour: string | undefined): ChartTone | undefined =>
+  colour ? toneByColour.get(colour.toLowerCase()) : undefined;
 
 /** `"300px"` or `300` to pixels; anything else (a percentage) is left to the library default. */
 export const pixels = (height: string | number | undefined): number | undefined => {
@@ -102,7 +87,7 @@ const seriesMeta = (
 ): Record<string, ChartSeriesMeta> => {
   const out: Record<string, ChartSeriesMeta> = {};
   groups.forEach(g => {
-    const tone = toneForHex(options.color?.scale?.[g]);
+    const tone = toneForColour(options.color?.scale?.[g]);
     out[g] = { ...(tone !== undefined ? { tone } : {}), ...extra(g) };
   });
   return out;
@@ -152,7 +137,9 @@ export const translateCartesian = (
   const valAxis = horizontal ? options.axes?.bottom : options.axes?.left;
   const catAxis = horizontal ? options.axes?.left : options.axes?.bottom;
   const byGroup = (catAxis?.mapsTo ?? "key") === "group";
-  const firstTone = byGroup ? toneForHex(Object.values(options.color?.scale ?? {})[0]) : undefined;
+  const firstTone = byGroup
+    ? toneForColour(Object.values(options.color?.scale ?? {})[0])
+    : undefined;
   return {
     title: options.title ?? "Chart",
     data: toPoints(rows, options, horizontal),
@@ -259,7 +246,7 @@ export const translateDonut = (
   data: rows
     .filter(r => typeof r.value === "number")
     .map(r => {
-      const tone = toneForHex(options.color?.scale?.[r.group ?? ""]);
+      const tone = toneForColour(options.color?.scale?.[r.group ?? ""]);
       return {
         label: r.group ?? "",
         value: r.value as number,
