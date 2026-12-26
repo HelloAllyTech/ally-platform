@@ -3,11 +3,10 @@ import React, { useState } from "react";
 import { Debug } from "@icons";
 import { createPortal } from "react-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { MyBugReportsModal } from "@pages/Roadmap/components/MyBugReportsModal";
 import { ReportBugModal } from "@pages/Roadmap/components/ReportBugModal";
-
-import { Button } from "../HubButton";
 
 /**
  * "Report a bug". Product Hub holders get it as a button at the top right of Hub Home (owner,
@@ -25,18 +24,16 @@ export const ReportBugButton: React.FC<{ icon?: boolean }> = ({ icon = false }) 
     <>
       {icon ? (
         <Button
-          kind="ghost"
-          size="md"
-          hasIconOnly
-          renderIcon={Debug}
-          iconDescription={label}
-          tooltipAlignment="start"
+          variant="ghost"
+          iconOnly
+          icon={<Debug aria-hidden />}
+          aria-label={label}
           onClick={() => setFormOpen(true)}
           data-testid="report-bug-button"
         />
       ) : (
         <Button
-          kind="tertiary"
+          variant="secondary"
           size="sm"
           onClick={() => setFormOpen(true)}
           data-testid="report-bug-button"

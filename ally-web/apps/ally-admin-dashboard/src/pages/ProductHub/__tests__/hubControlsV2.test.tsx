@@ -3,15 +3,21 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { Button } from "../HubButton";
-import { Checkbox, InlineLoading, Modal, Select, TextInput } from "../HubControls";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  Field,
+  Input,
+  Select,
+  Spinner,
+} from "@ally-ui-mono/design-system";
 
-describe("the Hub's controls draw the design system for everyone", () => {
+describe("the Hub draws the design-system controls", () => {
   it("draws the design-system button and it still clicks", () => {
     const onClick = vi.fn();
     render(
-      <Button kind="tertiary" size="sm" onClick={onClick}>
+      <Button variant="secondary" size="sm" onClick={onClick}>
         Save
       </Button>,
     );
@@ -26,42 +32,55 @@ describe("the Hub's controls draw the design system for everyone", () => {
     const onCheck = vi.fn();
     render(
       <>
-        <TextInput id="t" labelText="Name" value="" onChange={onText} />
-        <Checkbox id="c" labelText="Required" checked={false} onChange={onCheck} />
+        <Field id="t" label="Name">
+          <Input value="" onChange={onText} />
+        </Field>
+        <Checkbox label="Required" checked={false} onCheckedChange={onCheck} />
       </>,
     );
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "x" } });
     expect(onText).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("checkbox", { name: "Required" }));
-    expect(onCheck).toHaveBeenCalledWith(undefined, { checked: true, id: "c" });
+    expect(onCheck).toHaveBeenCalledWith(true);
   });
 
-  it("shows a select's current choice, and an empty value reads as the empty row", () => {
-    const onChange = vi.fn();
+  it("shows a select's current choice", () => {
     render(
-      <Select id="s" labelText="Owner" hideLabel value="" onChange={onChange}>
-        <SelectItem value="" text="Add person" />
-        <SelectItem value="7" text="Asha" />
-      </Select>,
+      <Select
+        id="s"
+        aria-label="Owner"
+        value="7"
+        options={[
+          { value: "5", label: "Add person" },
+          { value: "7", label: "Asha" },
+        ]}
+        onValueChange={vi.fn()}
+      />,
     );
-    const box = screen.getByRole("combobox", { name: "Owner" });
-    expect(box).toHaveTextContent("Add person");
+    expect(screen.getByRole("combobox", { name: "Owner" })).toHaveTextContent("Asha");
   });
 
-  it("draws a dialog with Carbon-style props, and its buttons call the same handlers", () => {
+  it("draws a dialog whose buttons call their handlers", () => {
     const onSubmit = vi.fn();
     const onClose = vi.fn();
     render(
-      <Modal
+      <Dialog
         open
-        modalHeading="Edit check"
-        primaryButtonText="Save"
-        secondaryButtonText="Cancel"
-        onRequestSubmit={onSubmit}
-        onRequestClose={onClose}
+        title="Edit check"
+        onOpenChange={o => {
+          if (!o) onClose();
+        }}
+        footer={
+          <>
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button onClick={onSubmit}>Save</Button>
+          </>
+        }
       >
         body
-      </Modal>,
+      </Dialog>,
     );
     expect(screen.getByRole("dialog", { name: "Edit check" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -71,7 +90,7 @@ describe("the Hub's controls draw the design system for everyone", () => {
   });
 
   it("keeps the loading words for screen readers", () => {
-    render(<InlineLoading description="Loading settings" />);
+    render(<Spinner label="Loading settings" />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading settings");
   });
 });

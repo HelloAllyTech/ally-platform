@@ -2,11 +2,10 @@ import React, { useState } from "react";
 
 import { ArrowDown, ArrowUp, Close, User } from "@carbon/icons-react";
 
-import { Button as DsButton, Combobox, RowButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Combobox, Field, Input, RowButton } from "@ally-ui-mono/design-system";
 import type { HubJob, HubJobHolder, HubRolesView } from "@api/productHub";
 
 import { peopleCopy as c } from "../copy";
-import { TextInput } from "../HubControls";
 import { holderFromKey, holderKey, jobName, type PeopleLabels } from "./people.rules";
 
 /** Beside someone who can't open the Hub. */
@@ -149,24 +148,24 @@ export const AddPicker: React.FC<{
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
     >
-      <TextInput
-        id={id}
-        labelText={label}
-        placeholder={c.job.search}
-        value={q}
-        autoComplete="off"
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-          setQ(e.target.value);
-          setOpen(true);
-        }}
-        onKeyDown={(e: React.KeyboardEvent) => {
-          const first = shown[0]?.options[0];
-          if (e.key === "Enter" && wanted && first) {
-            e.preventDefault();
-            pick(first.key);
-          }
-        }}
-      />
+      <Field id={id} label={label}>
+        <Input
+          placeholder={c.job.search}
+          value={q}
+          autoComplete="off"
+          onChange={e => {
+            setQ(e.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={e => {
+            const first = shown[0]?.options[0];
+            if (e.key === "Enter" && wanted && first) {
+              e.preventDefault();
+              pick(first.key);
+            }
+          }}
+        />
+      </Field>
       {open && (
         <div
           data-testid={`${id}-list`}

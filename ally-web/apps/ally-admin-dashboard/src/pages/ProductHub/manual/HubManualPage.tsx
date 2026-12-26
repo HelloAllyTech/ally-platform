@@ -5,7 +5,7 @@ import { MoreVertical } from "lucide-react";
 import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { Button as DsButton, Menu, Skeleton, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Menu, Skeleton, Spinner, Textarea } from "@ally-ui-mono/design-system";
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
 import { TAG_TYPES, en } from "@constants";
@@ -33,12 +33,10 @@ import "../../../components/v2/core/tokens.css";
 import "../../Roadmap/manual/manual.css";
 
 import { shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { useManualAccess } from "./access";
 import { manualCopy as c } from "./copy";
 import { setHubManualUi, useHubManualData, useHubManualUi } from "./useHubManual";
-import { InlineLoading } from "../HubControls";
 
 const p = () => en.productManual;
 
@@ -207,12 +205,12 @@ const AskBar: React.FC<{
             }}
           />
         </div>
-        <Button kind="primary" size="md" type="submit" disabled={!draft.trim()}>
+        <Button variant="primary" size="md" type="submit" disabled={!draft.trim()}>
           {c.ask.send}
         </Button>
       </div>
       {stream.state.messages.length > 0 && (
-        <Button kind="ghost" size="sm" onClick={() => setOpen(true)}>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
           {c.ask.reopen}
         </Button>
       )}
@@ -322,7 +320,7 @@ const PageBody: React.FC<{
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="sm"
             onClick={() => setHubManualUi({ changes: { open: true, slug: page.slug } })}
           >
@@ -330,7 +328,7 @@ const PageBody: React.FC<{
           </Button>
           <Menu
             trigger={
-              <DsButton
+              <Button
                 variant="ghost"
                 size="sm"
                 iconOnly
@@ -524,7 +522,7 @@ const HubManualReader: React.FC = () => {
   if (tree.isLoading) {
     main = (
       <div className="p-6">
-        <InlineLoading description={c.loading} />
+        <Spinner label={c.loading} showLabel />
       </div>
     );
   } else if (tree.isError) {
@@ -578,9 +576,9 @@ const HubManualReader: React.FC = () => {
         {/* On a phone the panel (and its search field) is in the drawer: search sits here too. */}
         <div className="flex shrink-0 justify-end border-0 border-b border-solid border-border-light bg-white px-4 py-1.5 lg:hidden">
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
-            renderIcon={Search}
+            icon={<Search size={16} aria-hidden />}
             onClick={() => setHubManualUi({ paletteOpen: true })}
           >
             {c.search}

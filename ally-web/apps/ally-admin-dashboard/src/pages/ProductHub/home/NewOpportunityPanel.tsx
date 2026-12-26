@@ -4,14 +4,13 @@ import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button, Dialog, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useSendHubComposerMutation } from "@api/productHubFrontDoor";
 import { type HubIdea, useDeleteHubIdeaMutation } from "@api/productHubIdeas";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeCopy } from "../copy";
-import { Button } from "../HubButton";
-import { Modal, TextArea } from "../HubControls";
 import { useStartIdea } from "./IdeaParts";
 import { InterviewFlow } from "./InterviewFlow";
 
@@ -88,7 +87,7 @@ export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose
         <h2 className="m-0 min-w-0 flex-1 text-base font-semibold text-typography-900">
           {c.heading}
         </h2>
-        <Button kind="ghost" size="sm" onClick={tryClose} data-testid="new-opportunity-close">
+        <Button variant="ghost" size="sm" onClick={tryClose} data-testid="new-opportunity-close">
           {c.close}
         </Button>
       </header>
@@ -115,18 +114,18 @@ export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose
               </h3>
               <p className="m-0 text-sm text-typography-700">{c.explain}</p>
             </div>
-            <TextArea
+            <Textarea
               id="new-opportunity-words"
-              labelText={c.label}
-              hideLabel
+              aria-label={c.label}
               placeholder={c.placeholder}
               rows={4}
               value={text}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
+              onChange={e => setText(e.target.value)}
             />
             <div className="flex items-center gap-3">
               <Button
-                kind="primary"
+                variant="primary"
+                size="sm"
                 disabled={!text.trim() || busy}
                 onClick={() => void submit()}
                 data-testid="new-opportunity-next"
@@ -138,18 +137,26 @@ export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose
           </div>
         )}
       </div>
-      <Modal
+      <Dialog
         open={asking}
-        modalHeading={c.leave.title}
-        primaryButtonText={c.leave.confirm}
-        secondaryButtonText={c.leave.stay}
-        danger
-        onRequestSubmit={() => void discard()}
-        onRequestClose={() => setAsking(false)}
+        onOpenChange={o => {
+          if (!o) setAsking(false);
+        }}
+        title={c.leave.title}
         size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setAsking(false)}>
+              {c.leave.stay}
+            </Button>
+            <Button variant="danger" onClick={() => void discard()}>
+              {c.leave.confirm}
+            </Button>
+          </>
+        }
       >
         <p className="m-0 text-sm text-typography-700">{c.leave.body}</p>
-      </Modal>
+      </Dialog>
     </aside>,
     document.body,
   );

@@ -12,7 +12,6 @@ import {
 } from "@api/productHubRoadmap";
 
 import { boardCopy as c, parityCopy, roadmapCopy, shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { HubSearch } from "../HubSearch";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
@@ -167,9 +166,9 @@ export const RoadmapBoard: React.FC = () => {
     return (
       <div className="flex items-center gap-3 p-6 text-sm" role="alert">
         <span>{roadmapCopy.failed}</span>
-        <Button kind="ghost" size="sm" onClick={() => refetch()}>
+        <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
           {roadmapCopy.retry}
-        </Button>
+        </DsButton>
       </div>
     );
 
@@ -646,9 +645,11 @@ const BoardColumn: React.FC<{
         );
       })}
       {items.length > SHOWN && (
-        <Button kind="ghost" size="sm" onClick={() => setAll(v => !v)} className="self-start">
-          {all ? c.fewer : c.more(items.length - SHOWN)}
-        </Button>
+        <div className="self-start">
+          <DsButton variant="ghost" size="sm" onClick={() => setAll(v => !v)}>
+            {all ? c.fewer : c.more(items.length - SHOWN)}
+          </DsButton>
+        </div>
       )}
     </section>
   );

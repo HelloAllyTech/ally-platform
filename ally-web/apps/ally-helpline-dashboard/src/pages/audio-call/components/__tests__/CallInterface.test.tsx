@@ -39,12 +39,13 @@ vi.mock("react-audio-visualize", () => ({
   ),
 }));
 
-// Mock @ally-ui-mono/ui-shared. The Carbon Tooltip takes its content via a
-// `label` prop and its position via `align` (replacing MUI's `title` /
-// `placement` / `arrow`).
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children, label, align }: any) => (
-    <div data-testid="tooltip" data-align={align}>
+// The design-system tooltip shows its content only on hover, so it is replaced by a stub that
+// renders the label beside its trigger; the rest of the library stays real.
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  TooltipProvider: ({ children }: any) => <>{children}</>,
+  Tooltip: ({ children, label }: any) => (
+    <div data-testid="tooltip">
       {children}
       <div data-testid="tooltip-content">{label}</div>
     </div>
@@ -198,7 +199,6 @@ describe("CallInterface Component", () => {
 
       const tooltip = screen.getByTestId("tooltip");
       expect(tooltip).toBeInTheDocument();
-      expect(tooltip).toHaveAttribute("data-align", "top");
     });
 
     it("should render tooltip content with privacy information", () => {

@@ -1,11 +1,9 @@
 import React, { useState } from "react";
 
-import { RadioGroup } from "@ally-ui-mono/design-system";
+import { RadioGroup, Button, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import type { DecisionRules } from "@api/productHubDecisionRules";
 
 import { decisionRulesCopy, peopleCopy } from "../copy";
-import { Button } from "../HubButton";
-import { TextArea, TextInput } from "../HubControls";
 import { andList } from "./people.rules";
 import { AddPicker } from "./PeopleParts";
 import { Tick } from "./SettingsParts";
@@ -77,8 +75,6 @@ export const CheckPanel: React.FC<{
       footer={
         <>
           <Button
-            kind="primary"
-            size="md"
             disabled={incomplete || !!problem}
             onClick={() =>
               onDone({ ...now, who, label: now.label.trim(), check: now.check.trim() })
@@ -86,33 +82,29 @@ export const CheckPanel: React.FC<{
           >
             {p.done}
           </Button>
-          <Button kind="tertiary" size="md" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             {p.cancel}
           </Button>
           <span className="flex-1" />
           {row && (
-            <Button kind="danger--ghost" size="md" onClick={onRemove}>
+            <Button variant="ghost" onClick={onRemove}>
               {p.remove}
             </Button>
           )}
         </>
       }
     >
-      <TextInput
-        id="hub-check-label"
-        labelText={p.label}
-        value={now.label}
-        maxLength={200}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => set({ label: e.target.value })}
-      />
-      <TextArea
-        id="hub-check-what"
-        labelText={p.what}
-        value={now.check}
-        rows={5}
-        maxLength={2000}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set({ check: e.target.value })}
-      />
+      <Field id="hub-check-label" label={p.label}>
+        <Input value={now.label} maxLength={200} onChange={e => set({ label: e.target.value })} />
+      </Field>
+      <Field id="hub-check-what" label={p.what}>
+        <Textarea
+          value={now.check}
+          rows={5}
+          maxLength={2000}
+          onChange={e => set({ check: e.target.value })}
+        />
+      </Field>
       <Group legend={p.appliesTo}>
         <Tick
           id="hub-check-manual"
@@ -161,7 +153,7 @@ export const CheckPanel: React.FC<{
             <div className="flex items-center gap-3 pl-8 text-base">
               <span className="min-w-0 truncate">{names.whoName({ ...now, who })}</span>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() => set({ askRoleId: null, askUserId: null })}
               >

@@ -3,7 +3,15 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Filter } from "@carbon/icons-react";
 import { Link, useLocation } from "react-router-dom";
 
-import { Button as DsButton, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Checkbox,
+  Input,
+  RadioGroup,
+  Spinner,
+  Tag,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import type { ProductUpdate, ProductUpdateKind } from "@api";
 import { en } from "@constants";
 import {
@@ -13,8 +21,6 @@ import {
 } from "@pages/ProductUpdates/options";
 
 import { shortDate } from "../copy";
-import { Button } from "../HubButton";
-import { Tag, InlineLoading } from "../HubControls";
 import { hubPath } from "../hubRoutes";
 import { updatesCopy as c } from "./copy";
 import {
@@ -26,11 +32,10 @@ import {
   useHubUpdatesList,
 } from "./useHubUpdates";
 
-type TagType = "blue" | "teal" | "green" | "cool-gray";
-const KIND_TAG: Record<ProductUpdateKind, TagType> = {
-  new: "blue",
-  improved: "teal",
-  fixed: "green",
+const KIND_TAG: Record<ProductUpdateKind, TagTone> = {
+  new: "accent",
+  improved: "accent",
+  fixed: "success",
 };
 
 /** "Public · Web app, Mobile app · 8 Dec": audience, surfaces and the day it went live. */
@@ -73,22 +78,16 @@ const Row: React.FC<{ update: ProductUpdate; open: boolean; onNavigate?: () => v
         {u.title}
       </span>
       <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        <Tag type={KIND_TAG[u.kind]} size="sm" className="!m-0">
-          {en.productUpdates.kindLabels[u.kind]}
-        </Tag>
-        <Tag type={u.liveAt ? "green" : "cool-gray"} size="sm" className="!m-0">
+        <Tag tone={KIND_TAG[u.kind]}>{en.productUpdates.kindLabels[u.kind]}</Tag>
+        <Tag tone={u.liveAt ? "success" : "neutral"}>
           {u.liveAt ? c.chips.live : c.chips.waiting}
         </Tag>
         {u.editedFields.length > 0 && (
-          <Tag type="cool-gray" size="sm" className="!m-0" title={c.editedTitle}>
-            {c.chips.edited}
-          </Tag>
+          <span title={c.editedTitle}>
+            <Tag tone="neutral">{c.chips.edited}</Tag>
+          </span>
         )}
-        {u.hidden && (
-          <Tag type="cool-gray" size="sm" className="!m-0">
-            {c.chips.hidden}
-          </Tag>
-        )}
+        {u.hidden && <Tag tone="neutral">{c.chips.hidden}</Tag>}
         <span className="text-xs text-typography-700">{metaLine(u)}</span>
       </span>
     </Link>
@@ -288,11 +287,11 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
         {list.canLoadMore && (
           <div className="px-4 pb-3">
             {list.isFetchingMore ? (
-              <InlineLoading />
+              <Spinner label="Loading" />
             ) : (
-              <Button kind="ghost" size="sm" onClick={list.loadMore}>
+              <DsButton variant="ghost" size="sm" onClick={list.loadMore}>
                 {c.loadMore}
-              </Button>
+              </DsButton>
             )}
           </div>
         )}
@@ -302,15 +301,15 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
     body = (
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.failed}{" "}
-        <Button kind="ghost" size="sm" onClick={() => void list.refetch()}>
+        <DsButton variant="ghost" size="sm" onClick={() => void list.refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </p>
     );
   } else if (!list.loaded) {
     body = (
       <div className="px-4 py-3">
-        <InlineLoading />
+        <Spinner label="Loading" />
       </div>
     );
   } else if (q) {
@@ -320,9 +319,9 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.emptyFiltered}{" "}
         {on > 0 && (
-          <Button kind="ghost" size="sm" onClick={() => setFilters(NO_UPDATE_FILTERS)}>
+          <DsButton variant="ghost" size="sm" onClick={() => setFilters(NO_UPDATE_FILTERS)}>
             {c.clearFilters}
-          </Button>
+          </DsButton>
         )}
       </p>
     );
@@ -479,14 +478,14 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
                 <span className="flex-1 text-sm font-semibold text-typography-900">
                   {c.filters.title}
                 </span>
-                <Button
-                  kind="ghost"
+                <DsButton
+                  variant="ghost"
                   size="sm"
                   disabled={!on}
                   onClick={() => setFilters(NO_UPDATE_FILTERS)}
                 >
                   {c.filters.clear}
-                </Button>
+                </DsButton>
               </div>
               <FilterPanel filters={filters} onChange={setFilters} />
             </div>

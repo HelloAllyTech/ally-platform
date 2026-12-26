@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Select, Textarea } from "@ally-ui-mono/design-system";
+import { Select, Textarea, Button } from "@ally-ui-mono/design-system";
 import {
   type HubCandidate,
   type HubCandidateReaction,
@@ -9,7 +9,6 @@ import {
 } from "@api/productHubGenerator";
 
 import { hubAgentCopy } from "../copy";
-import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { ACTION, type DecisionRow } from "./decisionRows";
@@ -152,14 +151,11 @@ const Card: React.FC<{
       )}
       {x.signals.length > 0 && (
         <div className="flex flex-col gap-2 border-0 border-t border-solid border-border-light pt-3">
-          <Button
-            kind="ghost"
-            size="sm"
-            onClick={() => setEvidence(v => !v)}
-            className="self-start"
-          >
-            {evidence ? c.hideEvidence : c.showEvidence}
-          </Button>
+          <div className="self-start">
+            <Button variant="ghost" size="sm" onClick={() => setEvidence(v => !v)}>
+              {evidence ? c.hideEvidence : c.showEvidence}
+            </Button>
+          </div>
           {evidence && (
             <ul className="m-0 flex list-none flex-col gap-1.5 border-0 border-l-2 border-solid border-border-light py-0 pl-3">
               {x.signals.map((s, i) => (
@@ -195,24 +191,29 @@ const Card: React.FC<{
           />
           <div className="flex flex-wrap gap-2">
             <Button
-              kind="primary"
+              variant="primary"
               size="sm"
               disabled={isLoading || (!reason && !note.trim())}
               onClick={() => void send("down")}
             >
               {c.downGo}
             </Button>
-            <Button kind="tertiary" size="sm" onClick={() => setAsking(false)}>
+            <Button variant="secondary" size="sm" onClick={() => setAsking(false)}>
               {c.cancel}
             </Button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2 border-0 border-t border-solid border-border-light pt-4">
-          <Button kind="primary" size="md" disabled={isLoading} onClick={() => void send("up")}>
+          <Button variant="primary" size="md" disabled={isLoading} onClick={() => void send("up")}>
             {c.up}
           </Button>
-          <Button kind="tertiary" size="md" disabled={isLoading} onClick={() => setAsking(true)}>
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={isLoading}
+            onClick={() => setAsking(true)}
+          >
             {c.down}
           </Button>
           <span className="text-sm text-typography-700">{c.notSure}</span>

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { decisionRulesCopy as c, peopleCopy } from "../copy";
-import { Button } from "../HubButton";
 import { usePhone } from "../usePhone";
 
 /**
@@ -56,7 +57,7 @@ export const SidePanel: React.FC<{
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6 max-md:px-4">
           {footer && phone && (
             <div className="-ml-3">
-              <Button kind="ghost" size="sm" onClick={onClose}>
+              <Button variant="ghost" size="sm" onClick={onClose}>
                 {peopleCopy.back}
               </Button>
             </div>
@@ -64,7 +65,7 @@ export const SidePanel: React.FC<{
           <div className="flex items-center justify-between gap-3">
             <h2 className="m-0 min-w-0 text-lg font-semibold">{title}</h2>
             {!footer && (
-              <Button kind="ghost" size="sm" onClick={onClose}>
+              <Button variant="ghost" size="sm" onClick={onClose}>
                 {c.panel.close}
               </Button>
             )}

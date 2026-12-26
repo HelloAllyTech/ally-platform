@@ -25,26 +25,6 @@ vi.mock("../home/InterviewFlow", () => ({ InterviewFlow: () => <div>interview fl
 vi.mock("@api/productHubIdeas", () => ({
   useDeleteHubIdeaMutation: () => [() => ({ unwrap: () => Promise.resolve() })],
 }));
-vi.mock("../HubControls", () => ({
-  Modal: (p: {
-    open: boolean;
-    modalHeading: string;
-    primaryButtonText: string;
-    onRequestSubmit: () => void;
-    children: React.ReactNode;
-  }) =>
-    p.open ? (
-      <div role="alertdialog" aria-label={p.modalHeading}>
-        {p.children}
-        <button onClick={p.onRequestSubmit}>{p.primaryButtonText}</button>
-      </div>
-    ) : null,
-  TextArea: (p: {
-    labelText: string;
-    value: string;
-    onChange: React.ChangeEventHandler<HTMLTextAreaElement>;
-  }) => <textarea aria-label={p.labelText} value={p.value} onChange={p.onChange} />,
-}));
 vi.mock("@pages/Roadmap/components/bugReportContext", () => ({
   collectBugReportContext: () => ({}),
 }));
@@ -83,7 +63,7 @@ describe("Full Opportunity", () => {
     renderIt();
     fireEvent.click(screen.getByTestId("full-opportunity"));
     fireEvent.click(screen.getByTestId("new-opportunity-close"));
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Leave this interview?" })).toBeNull();
     expect(screen.queryByTestId("new-opportunity")).toBeNull();
 
     fireEvent.click(screen.getByTestId("full-opportunity"));
@@ -91,7 +71,7 @@ describe("Full Opportunity", () => {
       target: { value: "half a thought" },
     });
     fireEvent.click(screen.getByTestId("new-opportunity-close"));
-    expect(screen.getByRole("alertdialog", { name: "Leave this interview?" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Leave this interview?" })).toBeTruthy();
     expect(screen.getByTestId("new-opportunity")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close and lose progress" }));
     expect(screen.queryByTestId("new-opportunity")).toBeNull();

@@ -2,11 +2,10 @@ import React, { Suspense, lazy } from "react";
 
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { useGetHubSettingsQuery } from "@api/productHub";
 
 import { hubCopy } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 import { hubPath } from "../hubRoutes";
 import { useLooksAfterSettings, useSettingsHome } from "./access";
 import { HubAgentRunPage, HubAgentRuns } from "./AgentRuns";
@@ -58,11 +57,11 @@ export const HubSettings: React.FC = () => {
     // Not the Hub's own Settings: its own reads and its own gate, whatever Hub Settings say.
     // Wait for the access read before sending anyone away: a direct link used to land on People.
     body = manual ? (
-      <Suspense fallback={<InlineLoading description={s.loading} />}>
+      <Suspense fallback={<Spinner label={s.loading} />}>
         <ManualSettings />
       </Suspense>
     ) : !accessKnown || !known ? (
-      <InlineLoading description={s.loading} />
+      <Spinner label={s.loading} />
     ) : (
       <Navigate to={home} replace />
     );
@@ -74,7 +73,7 @@ export const HubSettings: React.FC = () => {
       >
         <p className="m-0 text-base">{s.loadFailed}</p>
         <Button
-          kind="tertiary"
+          variant="secondary"
           size="sm"
           onClick={() => {
             retry();
@@ -86,7 +85,7 @@ export const HubSettings: React.FC = () => {
       </div>
     );
   } else if (!known || !data) {
-    body = <InlineLoading description={s.loading} />;
+    body = <Spinner label={s.loading} />;
   } else {
     const away = <Navigate to={home} replace />;
     const tab = (node: React.ReactNode) => (mine ? node : away);

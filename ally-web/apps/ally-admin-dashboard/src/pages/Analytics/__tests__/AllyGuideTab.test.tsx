@@ -1,8 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
@@ -231,7 +231,7 @@ describe("AllyGuideTab", () => {
     expect(screen.getByTestId("ally-paired-none")).toBeInTheDocument();
   });
 
-  it("plots a withheld rate as a gap, and says why the gap is there", () => {
+  it("plots a withheld rate as a gap, and says why the gap is there", async () => {
     h.weekly.mockReturnValue(
       ok({
         ...base,
@@ -249,9 +249,21 @@ describe("AllyGuideTab", () => {
       call => call.data.length === 2 && call.data.every(point => point.group === "Spoke to Ally"),
     );
     expect(voice?.data.map(point => point.value)).toEqual([10, null]);
-    expect(
-      screen.getByText("Fewer than 5 learners, so the rate is withheld.", { selector: "*" }),
-    ).toBeInTheDocument();
+    // The note rides in a card's help tooltip, which opens on hover (one open at a time).
+    const user = userEvent.setup();
+    const note = "Fewer than 5 learners, so the rate is withheld.";
+    let shown = false;
+    for (const btn of screen.getAllByRole("button", { name: /^About / })) {
+      await user.hover(btn);
+      shown = await waitFor(() => expect(screen.getAllByText(note).length).toBeGreaterThan(0), {
+        timeout: 700,
+      }).then(
+        () => true,
+        () => false,
+      );
+      if (shown) break;
+    }
+    expect(shown).toBe(true);
   });
 
   it("says a chart is withheld, not empty, when every rate was withheld", () => {

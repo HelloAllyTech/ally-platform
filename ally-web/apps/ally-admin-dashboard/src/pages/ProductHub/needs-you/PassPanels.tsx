@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubPassPerson,
@@ -11,8 +12,6 @@ import {
 
 import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 import { pickerLabeller } from "../pickerLabels";
 
 const countsWord = (p: HubPassPerson) =>
@@ -60,12 +59,10 @@ export const PassPanel: React.FC<{
   if (isLoading)
     return (
       <div
-        role="status"
         data-testid="product-hub-pass"
-        className="flex items-center gap-2 border border-solid border-border-light bg-white px-3.5 py-3 text-sm text-typography-700"
+        className="border border-solid border-border-light bg-white px-3.5 py-3 text-sm text-typography-700"
       >
-        <InlineLoading />
-        <span>{c.pass.loading}</span>
+        <Spinner label={c.pass.loading} showLabel />
       </div>
     );
   if (people.length === 0)
@@ -76,9 +73,11 @@ export const PassPanel: React.FC<{
       >
         <p className="m-0 text-sm text-typography-700">{c.pass.nobody}</p>
         {whenNobody}
-        <Button kind="ghost" size="sm" className="self-start" onClick={onCancel}>
-          {c.cancel}
-        </Button>
+        <div className="self-start">
+          <Button variant="ghost" size="sm" onClick={onCancel}>
+            {c.cancel}
+          </Button>
+        </div>
       </div>
     );
   return (
@@ -93,9 +92,11 @@ export const PassPanel: React.FC<{
       busy={passing.isLoading}
       after={
         !shown && options.length > 4 ? (
-          <Button kind="ghost" size="sm" className="self-start" onClick={() => setShown(true)}>
-            {c.pass.everyone} ({options.length - 4})
-          </Button>
+          <div className="self-start">
+            <Button variant="ghost" size="sm" onClick={() => setShown(true)}>
+              {c.pass.everyone} ({options.length - 4})
+            </Button>
+          </div>
         ) : null
       }
       primary={{

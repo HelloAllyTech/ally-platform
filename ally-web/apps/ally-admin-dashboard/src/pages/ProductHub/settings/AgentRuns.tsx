@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, useParams } from "react-router-dom";
 
+import { Spinner } from "@ally-ui-mono/design-system";
 import {
   type HubAgentRun,
   type HubAgentRunDetail,
@@ -10,7 +11,6 @@ import {
 } from "@api/productHubGenerator";
 
 import { hubAgentCopy } from "../copy";
-import { InlineLoading } from "../HubControls";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { SettingsHead, SettingsPage } from "./SettingsParts";
@@ -102,7 +102,7 @@ export const HubAgentRuns: React.FC = () => {
       </Link>
       <SettingsHead title={c.runs.title} intro={c.runs.intro} />
       {isLoading ? (
-        <InlineLoading description="" />
+        <Spinner label="Loading" />
       ) : isError && !data ? (
         <p role="alert" className="m-0 text-base">
           {c.runs.failed}
@@ -183,7 +183,7 @@ const DraftRows: React.FC<{ drafts: HubAgentRunDetail["drafts"] }> = ({ drafts }
 export const HubAgentRunPage: React.FC = () => {
   const { id = "" } = useParams();
   const { data: run, isLoading, isError } = useGetHubAgentRunQuery(id, { skip: !id });
-  if (isLoading) return <InlineLoading description="" />;
+  if (isLoading) return <Spinner label="Loading" />;
   if (isError || !run) return <p className="m-0 text-sm">{r.notFound}</p>;
   // An idea waiting for an answer isn't written up yet.
   const waiting = run.drafts.filter(d => d.state === "waiting");

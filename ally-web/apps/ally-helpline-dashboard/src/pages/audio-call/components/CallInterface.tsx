@@ -5,10 +5,9 @@ import { X } from "lucide-react";
 import { LiveAudioVisualizer } from "react-audio-visualize";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Lock, WarningTriangle } from "@assets";
 import { CallProvider } from "@constants";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 import { ErrorScreen } from ".";
 import { CallInterfaceProps } from "../types";
@@ -134,11 +133,13 @@ const CallInterface: FC<CallInterfaceProps> = ({
           )}
           <div className="text-white flex justify-center items-center flex-col gap-2">
             <div className="flex items-center gap-2 font-primary font-medium">
-              <Tooltip label={<PrivacyTooltip />} align="top">
-                <span>
-                  <Lock />
-                </span>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={<PrivacyTooltip />}>
+                  <span>
+                    <Lock />
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
               {t("audioCall.status.takingNotes")}
             </div>
             <div className="text-base font-semibold font-tertiary">{formatTime(seconds)}</div>

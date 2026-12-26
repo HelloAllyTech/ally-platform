@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IdeaPage } from "../home/IdeaPage";
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 
 /**
  * Chunk 10i: the owner deletes a note for good from the ⋯ beside Details. The item shows only when

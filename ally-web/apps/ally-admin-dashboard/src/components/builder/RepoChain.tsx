@@ -1,7 +1,6 @@
 import React from "react";
 
 import { Button, Tag, type TagTone } from "@ally-ui-mono/design-system";
-import { Button as LinkButton } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BuilderBuildRun, BuilderMilestone, BuilderPrFeedback, BuilderPullRequest } from "@types";
 
@@ -207,15 +206,14 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                   {/* When the first unmerged pull request needs a person, the
                       page's one prominent action is reading it, not merging. */}
                   {row.reviewFirst && pr?.url && (
-                    <LinkButton
-                      size="sm"
-                      kind="primary"
+                    <a
                       href={pr.url}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
+                      className="ds-type-body-compact text-ds-accent underline underline-offset-4 hover:text-ds-accent-hover"
                     >
                       {strings.reviewOnGithub}
-                    </LinkButton>
+                    </a>
                   )}
                   {onMerge &&
                     prRow &&

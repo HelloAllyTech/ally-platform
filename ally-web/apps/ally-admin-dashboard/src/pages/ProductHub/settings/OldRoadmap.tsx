@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, RowButton, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton, Select, Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   OLD_ROADMAP_LANDINGS,
@@ -37,8 +37,6 @@ import {
   usd,
   usdSmall,
 } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 
 /** How often a running check is re-read. Owner-only screen, one small read each. */
 /** Radix Select cannot hold an empty value: "none picked" is this stand-in. */
@@ -204,14 +202,14 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
   });
   const [review, { isLoading: saving }] = useReviewOldRoadmapItemMutation();
 
-  if (isLoading) return <InlineLoading description={c.loading} />;
+  if (isLoading) return <Spinner label={c.loading} showLabel />;
   if (isError || !item) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p className="m-0 text-base">{c.itemLoadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </div>
     );
   }
@@ -400,21 +398,21 @@ const RunHeader: React.FC<{ run: OldRoadmapRunSummary }> = ({ run }) => {
       </div>
       {running ? (
         <>
-          <InlineLoading description="" />
-          <Button kind="tertiary" size="sm" onClick={onStop} disabled={stopping}>
+          <Spinner label="Loading" />
+          <DsButton variant="secondary" size="sm" onClick={onStop} disabled={stopping}>
             {stopping ? c.stopping : c.stop}
-          </Button>
+          </DsButton>
         </>
       ) : (
-        <Button
-          kind="tertiary"
+        <DsButton
+          variant="secondary"
           size="sm"
           onClick={onStart}
           disabled={starting}
           title={c.startAgainHint}
         >
           {starting ? c.starting : c.startAgain}
-        </Button>
+        </DsButton>
       )}
     </div>
   );
@@ -452,13 +450,13 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
         <p className="m-0 text-base">{c.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </div>
     );
   }
-  if (!run) return <InlineLoading description={c.loading} />;
+  if (!run) return <Spinner label={c.loading} showLabel />;
 
   const count = (l: OldRoadmapLanding) => run.byLanding[l]?.items ?? 0;
   const leftOut = OLD_ROADMAP_LANDINGS.reduce((n, l) => n + (run.byLanding[l]?.leftOut ?? 0), 0);
@@ -674,13 +672,13 @@ const ImportPanel: React.FC<{
           </p>
         </div>
         {running ? (
-          <Button kind="secondary" size="md" onClick={onStop} disabled={stopping}>
+          <DsButton variant="secondary" onClick={onStop} disabled={stopping}>
             {k.stop}
-          </Button>
+          </DsButton>
         ) : (
-          <Button kind="primary" size="md" onClick={onStart} disabled={starting}>
+          <DsButton onClick={onStart} disabled={starting}>
             {state.imported ? k.refresh : k.bring}
-          </Button>
+          </DsButton>
         )}
       </div>
       {counts && (
@@ -769,7 +767,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       </p>
     );
   } else if (isLoading) {
-    body = <InlineLoading description={c.loading} />;
+    body = <Spinner label={c.loading} showLabel />;
   } else if (isError || !runs) {
     body = (
       <div
@@ -777,9 +775,9 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
         <p className="m-0 text-base">{c.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </div>
     );
   } else if (!runs.length) {
@@ -787,9 +785,9 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       <section className="flex flex-col items-start gap-3 border border-border-light bg-white p-6">
         <h3 className="m-0 text-base font-medium">{c.empty.title}</h3>
         <p className="m-0 max-w-[60ch] text-base text-typography-700">{c.empty.body(cap)}</p>
-        <Button kind="primary" size="md" onClick={onStart} disabled={starting}>
+        <DsButton onClick={onStart} disabled={starting}>
           {starting ? c.starting : c.start}
-        </Button>
+        </DsButton>
       </section>
     );
   } else {
@@ -801,9 +799,9 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       importState.latest?.status !== "running" &&
       runs[0].status !== "running" &&
       runs[0].status !== "failed" ? (
-        <Button kind="primary" onClick={onImport} disabled={importing}>
+        <DsButton size="sm" onClick={onImport} disabled={importing}>
           {c.bringOverButton}
-        </Button>
+        </DsButton>
       ) : null;
     body = <RunView key={runs[0].id} runId={runs[0].id} bring={firstBring} />;
   }

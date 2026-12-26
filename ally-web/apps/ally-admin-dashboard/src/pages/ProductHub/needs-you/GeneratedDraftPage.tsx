@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dialog, RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubGeneratedDraft,
@@ -20,8 +20,6 @@ import {
 } from "@api/productHubOwnerDecisions";
 
 import { hubAgentCopy, shortDate } from "../copy";
-import { Button } from "../HubButton";
-import { Modal } from "../HubControls";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { draftQuestionWhy } from "./decisionRows";
@@ -460,17 +458,17 @@ export const QuestionCard: React.FC<{
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button kind="primary" size="sm" disabled={!ready || busy} onClick={() => void send()}>
+        <Button variant="primary" size="sm" disabled={!ready || busy} onClick={() => void send()}>
           {answering.isLoading ? c.question.sending : c.question.send}
         </Button>
-        <Button kind="tertiary" size="sm" onClick={() => setPassing(true)}>
+        <Button variant="secondary" size="sm" onClick={() => setPassing(true)}>
           {c.question.pass}
         </Button>
       </div>
       {/* An ally-be from before 12-25 has no "I don't know", and no `askedBefore`. */}
       {q.askedBefore && (
         <div>
-          <Button kind="ghost" size="sm" disabled={busy} onClick={() => void dontKnow()}>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => void dontKnow()}>
             {c.question.unsure}
           </Button>
         </div>
@@ -507,15 +505,23 @@ const PassDialog: React.FC<{ draftId: string; questionId: string; onClose: () =>
     }
   };
   return (
-    <Modal
+    <Dialog
       open
-      modalHeading={c.question.passTitle}
-      primaryButtonText={c.question.passGo}
-      secondaryButtonText={c.question.cancel}
-      primaryButtonDisabled={!to || passing.isLoading}
-      onRequestSubmit={() => void go()}
-      onRequestClose={onClose}
+      title={c.question.passTitle}
       size="sm"
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {c.question.cancel}
+          </Button>
+          <Button variant="primary" disabled={!to || passing.isLoading} onClick={() => void go()}>
+            {c.question.passGo}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-3" data-testid="hub-draft-pass-dialog">
         <label className="flex flex-col gap-1 text-sm">
@@ -538,7 +544,7 @@ const PassDialog: React.FC<{ draftId: string; questionId: string; onClose: () =>
           <Textarea value={note} maxLength={500} rows={2} onChange={e => setNote(e.target.value)} />
         </label>
       </div>
-    </Modal>
+    </Dialog>
   );
 };
 
@@ -595,10 +601,10 @@ const Decide: React.FC<{ decisionId: string }> = ({ decisionId }) => {
   return (
     <section className="contents flex-col gap-2 md:flex" data-testid="hub-generated-decide">
       <div className="order-1 sticky top-0 z-10 flex flex-wrap gap-2 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:static md:order-none md:border-b-0 md:p-0">
-        <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
+        <Button variant="primary" size="sm" onClick={() => setDialog("accept")}>
           {c.decide.accept}
         </Button>
-        <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
+        <Button variant="secondary" size="sm" onClick={() => setDialog("reject")}>
           {c.decide.reject}
         </Button>
       </div>
@@ -630,15 +636,27 @@ export const DraftAcceptDialog: React.FC<{ id: string; onClose: () => void; stay
     }
   };
   return (
-    <Modal
+    <Dialog
       open
-      modalHeading={c.decide.acceptTitle}
-      primaryButtonText={accepting.isLoading ? c.decide.accepting : c.decide.acceptGo}
-      secondaryButtonText={c.question.cancel}
-      primaryButtonDisabled={!person || accepting.isLoading}
-      onRequestSubmit={() => void go()}
-      onRequestClose={onClose}
+      title={c.decide.acceptTitle}
       size="sm"
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {c.question.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!person || accepting.isLoading}
+            onClick={() => void go()}
+          >
+            {accepting.isLoading ? c.decide.accepting : c.decide.acceptGo}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-3" data-testid="hub-generated-accept">
         <p className="m-0 text-sm text-typography-900">{c.decide.acceptWho}</p>
@@ -656,7 +674,7 @@ export const DraftAcceptDialog: React.FC<{ id: string; onClose: () => void; stay
         </label>
         <p className="m-0 text-xs text-typography-700">{c.decide.firstWins}</p>
       </div>
-    </Modal>
+    </Dialog>
   );
 };
 
@@ -680,16 +698,27 @@ export const DraftRejectDialog: React.FC<{ id: string; onClose: () => void }> = 
     }
   };
   return (
-    <Modal
+    <Dialog
       open
-      danger
-      modalHeading={c.decide.rejectTitle}
-      primaryButtonText={rejecting.isLoading ? c.decide.rejecting : c.decide.rejectGo}
-      secondaryButtonText={c.question.cancel}
-      primaryButtonDisabled={!ready || rejecting.isLoading}
-      onRequestSubmit={() => void go()}
-      onRequestClose={onClose}
+      title={c.decide.rejectTitle}
       size="sm"
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {c.question.cancel}
+          </Button>
+          <Button
+            variant="danger"
+            disabled={!ready || rejecting.isLoading}
+            onClick={() => void go()}
+          >
+            {rejecting.isLoading ? c.decide.rejecting : c.decide.rejectGo}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-3" data-testid="hub-generated-reject">
         <p className="m-0 text-sm text-typography-900">{c.decide.rejectBody}</p>
@@ -703,6 +732,6 @@ export const DraftRejectDialog: React.FC<{ id: string; onClose: () => void }> = 
           />
         </label>
       </div>
-    </Modal>
+    </Dialog>
   );
 };

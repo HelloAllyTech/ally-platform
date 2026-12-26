@@ -3,9 +3,16 @@ import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useSt
 import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
-import { Button, Card, InlineMessage, Select, Skeleton } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Card,
+  InlineMessage,
+  Select,
+  Skeleton,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { AnalyticsGrain } from "@types";
 
 import { GROUPING_LABEL } from "./analyticsGrouping";
@@ -1250,26 +1257,27 @@ export const ChartCard = ({
   const resolvedTitleHelp =
     titleHelp ??
     (folded ? (
-      <Tooltip
-        label={
-          <div style={{ maxWidth: "22rem" }} className="text-xs leading-relaxed">
-            {caption && <p>{caption}</p>}
-            {metaExtra && <div className={caption ? "mt-2" : undefined}>{metaExtra}</div>}
-            {source && <p className="mt-2 text-typography-400">{source}</p>}
-          </div>
-        }
-        align="bottom"
-      >
-        <span className="inline-flex">
-          <Button
-            variant="ghost"
-            size="xs"
-            iconOnly
-            aria-label={typeof title === "string" ? `About ${title}` : "About this chart"}
-            icon={<TooltipIcon />}
-          />
-        </span>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip
+          label={
+            <div className="ds-type-caption leading-relaxed">
+              {caption && <p>{caption}</p>}
+              {metaExtra && <div className={caption ? "mt-2" : undefined}>{metaExtra}</div>}
+              {source && <p className="mt-2 text-ds-muted">{source}</p>}
+            </div>
+          }
+        >
+          <span className="inline-flex">
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label={typeof title === "string" ? `About ${title}` : "About this chart"}
+              icon={<TooltipIcon />}
+            />
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     ) : null);
 
   const body = (

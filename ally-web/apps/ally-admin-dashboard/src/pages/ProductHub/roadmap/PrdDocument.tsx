@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, Select, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, Select, Textarea, Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -19,7 +19,6 @@ import {
   useWriteHubPrdDocumentMutation,
 } from "@api/productHubRoadmap";
 
-import { Button } from "../HubButton";
 import { AddSection, Lock, download, prdSections } from "./Prd";
 import { DecisionCard } from "../components/DecisionCard";
 import { InfoDetails } from "../components/InfoDetails";
@@ -545,7 +544,7 @@ const SectionEditor: React.FC<{
         />
       </label>
       <div className="flex gap-2">
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+        <Button variant="primary" size="sm" type="submit" disabled={isLoading}>
           {isLoading ? d.saving : d.save}
         </Button>
         <DsButton variant="secondary" size="sm" onClick={onClose} disabled={isLoading}>
@@ -657,7 +656,7 @@ const EditedNote: React.FC<{
             {" · "}
             <span className="text-warning-500">{d.hubHasNew}</span>
             {" · "}
-            <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+            <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>
               {open ? d.hideReview : d.review}
             </Button>
           </>
@@ -903,7 +902,7 @@ export const PrdDocumentView: React.FC<{
           {doc.status === "failed" && (
             <p role="alert" className="m-0 text-base text-typography-900">
               {d.failed} ·{" "}
-              <Button kind="ghost" size="sm" disabled={retrying} onClick={onRetry}>
+              <Button variant="ghost" size="sm" disabled={retrying} onClick={onRetry}>
                 {retrying ? liveCopy.saving : liveCopy.retry}
               </Button>
             </p>
@@ -942,7 +941,7 @@ export const PrdDocumentView: React.FC<{
         const editButton =
           editable && editing !== s.key ? (
             <Button
-              kind="ghost"
+              variant="ghost"
               size="sm"
               aria-label={d.editLabel(s.heading)}
               onClick={() => setEditing(s.key)}

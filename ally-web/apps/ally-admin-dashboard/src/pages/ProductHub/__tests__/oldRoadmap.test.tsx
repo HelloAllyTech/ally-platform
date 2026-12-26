@@ -2,7 +2,7 @@ import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 
 // Every read is a query whose answer the test sets; every write is a mutation it records.
 const api = vi.hoisted(() => {
