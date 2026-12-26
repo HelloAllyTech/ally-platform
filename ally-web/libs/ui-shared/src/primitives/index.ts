@@ -12,50 +12,13 @@
  * a small wrapper lives alongside this file and is re-exported here.
  */
 
-// --- Still used by the apps (everything else was removed once nothing imported it) ---
+// --- Still used by the apps. Each of these is waiting on a design-system capability before its
+// last screen can move (see docs/design-system/COMPONENT-MAP.md); delete a line when its last importer goes. ---
 export { Button } from "@carbon/react";
-export { TextInput, TextArea } from "@carbon/react";
-
-// `Dropdown` and `Toggle` are aliased with a `Carbon` prefix because the lib
-// already exports its own (feature-level) `Dropdown`/`Toggle` under those names.
-export {
-  Dropdown as CarbonDropdown,
-  ComboBox,
-  Select,
-  SelectItem,
-  Checkbox,
-  Toggle as CarbonToggle,
-} from "@carbon/react";
-
-export {
-  Modal,
-  ComposedModal,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  OverflowMenu,
-  OverflowMenuItem,
-} from "@carbon/react";
-
-export {
-  Tag,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  TableHeader,
-  Link,
-} from "@carbon/react";
-
-export { InlineLoading, InlineNotification, SkeletonText } from "@carbon/react";
-export { ContentSwitcher, Switch } from "@carbon/react";
+export { ComboBox } from "@carbon/react";
+export { ComposedModal, ModalBody } from "@carbon/react";
+export { Table, TableHead, TableBody, TableRow, TableCell, TableHeader, Link } from "@carbon/react";
 export { Theme } from "@carbon/react";
 
 // --- Custom primitives (no Carbon core equivalent) ----------------------
 export { SidePanel } from "./SidePanel";
-
-// `Tooltip` is a thin wrapper (not a plain re-export) so the whole monorepo
-// gets `autoAlign` on by default — top-of-viewport tooltips flip into view
-// instead of clipping off-screen. See ./Tooltip.
-export { Tooltip } from "./Tooltip";
