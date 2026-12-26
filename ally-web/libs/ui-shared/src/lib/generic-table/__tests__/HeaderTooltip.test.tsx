@@ -91,10 +91,9 @@ describe("column tooltips", () => {
       />,
     );
 
-    // Carbon's Popover always renders its children and toggles an "open"
-    // class, so the Sort/Filter labels are in the DOM either way — the open
-    // state is what has to stay false.
-    const openPopovers = () => document.querySelectorAll(".cds--popover--open").length;
+    // The column menu only renders while it is open, so its "Sort" and "Filter" entries being on
+    // the page is what "open" means.
+    const openPopovers = () => screen.queryAllByText(/^(Sort|Filter)$/).length;
 
     expect(openPopovers()).toBe(0);
 

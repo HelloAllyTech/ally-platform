@@ -1,7 +1,7 @@
 "use client";
 import { FC, useRef, useCallback, useEffect, useState } from "react";
 
-import { Loading } from "@carbon/react";
+import { Spinner } from "@ally-ui-mono/design-system";
 
 import {
   ResourceSearchBar,
@@ -137,7 +137,7 @@ const ResourceSearch: FC<ResourceSearchProps> = ({
   const renderNoResults = () => {
     return (
       <div className="w-full text-left px-4 pt-[10px]">
-        <span className="text-[#ADADAD]">
+        <span className="text-ds-muted">
           {noResultsLabel
             ? noResultsLabel.replace("{{query}}", searchQuery ?? "")
             : `No results found for "${searchQuery ?? ""}"`}
@@ -221,7 +221,7 @@ const ResourceSearch: FC<ResourceSearchProps> = ({
             ) : (
               !isLoading && renderNoResults()
             )}
-            {isLoading && <Loading withOverlay={false} small />}
+            {isLoading && <Spinner size="sm" label="Loading" />}
           </div>
         </>
       );
