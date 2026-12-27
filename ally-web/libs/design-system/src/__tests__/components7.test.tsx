@@ -240,3 +240,31 @@ describe("Table pinned columns and changed cells", () => {
     expect(screen.getByText("Hindi").closest("th")).not.toHaveClass("sticky");
   });
 });
+
+describe("Table row cursor, mouse-only rows and fill columns", () => {
+  it("marks the cursor row, keeps a mouse-only row out of the tab order, and fills a column", async () => {
+    const onClick = vi.fn();
+    render(
+      <TableFrame aria-label="Findings" pageScroll stickyHeader>
+        <TableHead>
+          <TableRow header>
+            <TableHeader width="fill">Title</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          <TableRow current mouseOnly onClick={onClick}>
+            <TableCell width="fill">A bug</TableCell>
+          </TableRow>
+        </TableBody>
+      </TableFrame>,
+    );
+    const row = screen.getByText("A bug").closest("tr")!;
+    expect(row).toHaveClass("outline-ds-accent");
+    expect(row).not.toHaveAttribute("tabindex");
+    expect(screen.getByText("A bug").closest("td")).toHaveClass("max-w-0");
+    expect(screen.getByText("Title").closest("th")).not.toHaveClass("max-w-0");
+    row.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("table").parentElement).not.toHaveClass("overflow-auto");
+  });
+});

@@ -26,6 +26,8 @@ export interface TableFrameProps extends NoStyle<TableHTMLAttributes<HTMLTableEl
   bare?: boolean;
   /** Keep the table wide and scroll sideways, for grids with many columns (pin the first ones). */
   wide?: boolean;
+  /** Let the page scroll the rows, so the sticky header sticks to the page instead of to the table. */
+  pageScroll?: boolean;
 }
 
 export function TableFrame({
@@ -33,13 +35,15 @@ export function TableFrame({
   stickyHeader,
   bare,
   wide,
+  pageScroll,
   children,
   ...props
 }: TableFrameProps & { children?: ReactNode }) {
   return (
     <div
       className={cx(
-        "overflow-auto bg-ds-surface",
+        "bg-ds-surface",
+        !pageScroll && "overflow-auto",
         !bare && "rounded-ds-card border border-ds-line",
         stickyHeader && "max-h-full",
       )}
@@ -85,23 +89,33 @@ export interface TableRowProps extends NoStyle<HTMLAttributes<HTMLTableRowElemen
   header?: boolean;
   /** Shows the row at reduced emphasis: an inactive, archived or disabled record. */
   dimmed?: boolean;
+  /** Marks the row the keyboard cursor is on. */
+  current?: boolean;
+  /**
+   * Clicking the row is a mouse shortcut only: the row gets no focus stop and no Enter handling,
+   * because a button inside it already does the same thing for the keyboard.
+   */
+  mouseOnly?: boolean;
 }
 
 export function TableRow({
   selected,
   header,
   dimmed,
+  current,
+  mouseOnly,
   onClick,
   onKeyDown,
   children,
   ...props
 }: TableRowProps) {
-  const clickable = Boolean(onClick);
+  const clickable = Boolean(onClick) && !mouseOnly;
   return (
     <tr
       {...stripStyle(props)}
       tabIndex={clickable ? 0 : props.tabIndex}
       onClick={onClick}
+      data-clickable={onClick ? "" : undefined}
       onKeyDown={e => {
         onKeyDown?.(e);
         if (clickable && e.key === "Enter" && e.target === e.currentTarget) {
@@ -114,6 +128,10 @@ export function TableRow({
         header && "border-b-ds-line-strong",
         selected && "bg-ds-accent-soft",
         dimmed && "opacity-60",
+        current && "outline outline-2 -outline-offset-2 outline-ds-accent",
+        mouseOnly &&
+          onClick &&
+          "cursor-pointer transition-colors duration-ds-fast hover:bg-ds-sunken",
         clickable &&
           "cursor-pointer transition-colors duration-ds-fast hover:bg-ds-sunken focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-accent",
       )}
@@ -137,6 +155,8 @@ const PIN: Record<Pin, string> = {
   second: "md:sticky md:left-40 z-10 w-[280px] min-w-[280px] border-r border-ds-line bg-ds-surface",
 };
 const WIDTH = {
+  /** Takes the width the other columns leave (cells truncate what does not fit). */
+  fill: "w-full",
   /** Shrinks to its content and never wraps (checkbox, status, actions columns). */
   shrink: "w-px whitespace-nowrap",
 } as const;
@@ -229,6 +249,7 @@ export function TableCell({
         muted ? "text-ds-muted" : "text-ds-ink",
         ALIGN[align],
         width && WIDTH[width],
+        width === "fill" && "max-w-0",
         pin && PIN[pin],
         changed && "bg-ds-warning-bg",
       )}
