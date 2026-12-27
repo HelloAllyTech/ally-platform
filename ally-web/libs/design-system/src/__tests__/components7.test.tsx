@@ -4,7 +4,16 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { Link, TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "../index";
+import {
+  Link,
+  SidePanel,
+  TableBody,
+  TableCell,
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../index";
 
 describe("composable table", () => {
   it("renders a named table with sortable header and clickable row", () => {
@@ -266,5 +275,14 @@ describe("Table row cursor, mouse-only rows and fill columns", () => {
     row.click();
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("table").parentElement).not.toHaveClass("overflow-auto");
+  });
+});
+
+describe("SidePanel side", () => {
+  it("opens on the right by default and on the left when asked", () => {
+    const { rerender } = render(<SidePanel open onOpenChange={() => undefined} title="Panel" />);
+    expect(screen.getByRole("dialog")).toHaveClass("right-0");
+    rerender(<SidePanel open onOpenChange={() => undefined} title="Panel" side="left" />);
+    expect(screen.getByRole("dialog")).toHaveClass("left-0");
   });
 });
