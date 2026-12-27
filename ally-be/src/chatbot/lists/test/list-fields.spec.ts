@@ -50,6 +50,26 @@ describe('list fields (chunk 5a)', () => {
     expect(normaliseValue(field(type), raw)).toEqual(expected);
   });
 
+  it.each([
+    ['Free', 0],
+    ['free of charge', 0],
+    ['मुफ़्त', 0],
+    ['मोफत', 0],
+    ['₹500', 500],
+    ['Rs. 1,500', 1500],
+    ['1,00,000', 100000],
+    ['250/-', 250],
+  ])('SV3-23 (E-23b): a fee written "%s" is %s', (raw, expected) => {
+    expect(normaliseValue(field(ListFieldType.MONEY), raw)).toBe(expected);
+  });
+
+  it('SV3-23: words that are not money are still refused, and other numbers stay strict', () => {
+    expect(why(ListFieldType.MONEY, 'ask us')).not.toBeNull();
+    expect(why(ListFieldType.MONEY, '₹')).not.toBeNull();
+    expect(why(ListFieldType.NUMBER, 'Free')).not.toBeNull();
+    expect(why(ListFieldType.NUMBER, '1,500')).not.toBeNull();
+  });
+
   it('treats empty as null', () => {
     expect(normaliseValue(field(ListFieldType.NUMBER), '')).toBeNull();
     expect(normaliseValue(field(ListFieldType.TEXT), undefined)).toBeNull();
