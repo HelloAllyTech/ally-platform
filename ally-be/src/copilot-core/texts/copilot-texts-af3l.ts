@@ -178,4 +178,19 @@ export const COPILOT_TEXTS_AF3L: Record<
     hinglish: '{bot} par live hone ke liye kuch bhi baaki nahi hai.',
     mr: '{bot} वर लाइव्ह होण्यासाठी काहीही बाकी नाही.',
   },
+  // COPY: needs approval (SV3-4, E-29/E-29b). English in every language until the four are approved.
+  'BD-16': {
+    en: "{what} can't be published as it is: {why} Change it in Edit, then ask me again. No check was run.",
+    hi: "{what} can't be published as it is: {why} Change it in Edit, then ask me again. No check was run.",
+    hinglish:
+      "{what} can't be published as it is: {why} Change it in Edit, then ask me again. No check was run.",
+    mr: "{what} can't be published as it is: {why} Change it in Edit, then ask me again. No check was run.",
+  },
+  'BD-17': {
+    en: 'Ally pays for this check, not your credits. Checks left today after it: {left}.',
+    hi: 'Ally pays for this check, not your credits. Checks left today after it: {left}.',
+    hinglish:
+      'Ally pays for this check, not your credits. Checks left today after it: {left}.',
+    mr: 'Ally pays for this check, not your credits. Checks left today after it: {left}.',
+  },
 };

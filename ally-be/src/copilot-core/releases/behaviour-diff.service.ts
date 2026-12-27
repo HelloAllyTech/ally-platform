@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { AssistantCopilotRole } from 'src/assistant-copilot/enum/assistant-copilot.enum';
@@ -7,6 +7,11 @@ import {
   AssistantCopilotSessionRepository,
 } from 'src/assistant-copilot/repository/assistant-copilot.repository';
 import { versionOf } from 'src/bot-draft/home/home-fields';
+import {
+  JUDGED_OWNER_TEXT_FIELDS,
+  SAFETY_APPLY_CHECK,
+  type SafetyApplyCheck,
+} from 'src/bot-draft/working-copy/safety-apply-check';
 import type { PendingChange } from 'src/bot-draft/working-copy/staged-fields';
 import {
   WorkingCopyService,
@@ -79,13 +84,18 @@ export interface DiffRow {
 }
 
 export type DiffStart =
-  | { started: true; id: string }
+  | { started: true; id: string; checksLeft?: number }
   | { running: true; id: string }
   /** A finished check for exactly these changes, still fresh: its result, not a new run. */
   | { fresh: true; id: string; result: DiffResult }
   | { nothing: true }
   | { notLive: true }
-  | { capped: true; left: number };
+  | { capped: true; left: number }
+  /**
+   * SV3-4 (E-29b): an owner text among the waiting changes was refused by the safety judge, so
+   * Publish could never pass: said now, and no check is run or counted.
+   */
+  | { refused: true; field: string; message: string };
 
 /**
  * AF3-L (chunk-af3 §3 AF3-L 2): the behaviour diff. The same conversations are played on the live
@@ -113,6 +123,9 @@ export class BehaviourDiffService {
     private readonly cap: DiffCapService,
     private readonly sessions: AssistantCopilotSessionRepository,
     private readonly messages: AssistantCopilotMessageRepository,
+    @Optional()
+    @Inject(SAFETY_APPLY_CHECK)
+    private readonly ownerText?: SafetyApplyCheck,
   ) {}
 
   /** The newest diff of a bot (a stale "running" one reads as failed). */
@@ -185,6 +198,8 @@ export class BehaviourDiffService {
       Date.now() - last.createdAt.getTime() <= DIFF_FRESH_MS
     )
       return { fresh: true, id: last.id, result: last.result };
+    const refused = await this.ownerTextRefusal(ctx, changes, language);
+    if (refused) return refused;
     const hold = await this.cap.hold(userId);
     if (!hold.ok) return { capped: true, left: hold.left };
     const base = await this.releases.ensureBaseline(chatbotId);
@@ -208,7 +223,46 @@ export class BehaviourDiffService {
         { path: 'af3-behaviour-diff' },
       );
     });
-    return { started: true, id };
+    return {
+      started: true,
+      id,
+      checksLeft: Math.floor(hold.left / DIFF_CEILING),
+    };
+  }
+
+  /**
+   * SV3-4 (E-29b): Publish judges the owner's texts; judge them first, so a check is never spent on
+   * changes that can't be published. Only owner texts (the language crisis suite waits for
+   * Publish). A text that passed on a card is remembered and not judged again. When the judge
+   * can't be reached the check goes ahead: Publish still checks, failing closed.
+   */
+  private async ownerTextRefusal(
+    ctx: Awaited<ReturnType<WorkingCopyService['forChatbot']>>,
+    changes: PendingChange[],
+    language: CopilotTextLanguage,
+  ): Promise<{ refused: true; field: string; message: string } | null> {
+    if (!this.ownerText) return null;
+    const texts = changes.filter((c) => JUDGED_OWNER_TEXT_FIELDS.has(c.field));
+    if (!texts.length) return null;
+    const result = await this.ownerText
+      .check({
+        chatbotId: ctx.chatbot.id,
+        draftId: ctx.draft.id,
+        builderUserId: ctx.chatbot.createdBy ?? null,
+        safetyPackId:
+          (ctx.draft.draftConfig as { safetyPackId?: string | null })
+            ?.safetyPackId ?? null,
+        changes: texts.map((c) => ({
+          field: c.field,
+          live: c.live,
+          working: c.working,
+        })),
+        language,
+      })
+      .catch(() => null);
+    if (result && !result.ok && result.errorCode === 'safety_conflict')
+      return { refused: true, field: result.field, message: result.message };
+    return null;
   }
 
   private async run(

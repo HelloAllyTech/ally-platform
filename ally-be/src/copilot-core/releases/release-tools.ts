@@ -60,6 +60,21 @@ async function botName(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
   }
 }
 
+/**
+ * SV3-4 (E-29): the owner texts the judge reads, in the words the home uses for them.
+ * COPY: needs approval (English until the four languages are approved).
+ */
+const JUDGED_FIELD_LABELS: Record<string, string> = {
+  instructions: 'Your instructions',
+  tone: 'The tone',
+  assistantName: "Your good bot's name",
+  declineText: "What it says when it doesn't know",
+  extraNever: 'Things it must never say',
+  packRules: 'Your safety rules',
+  ownerNotes: 'Your notes',
+  exactAnswers: 'Exact answers',
+};
+
 export async function checkChangesTool(
   deps: CopilotCoreDeps,
   claims: CopilotRunClaims,
@@ -83,6 +98,15 @@ export async function checkChangesTool(
   if ('nothing' in started)
     return { ok: true, items: [item('BD-15', { bot })] };
   if ('capped' in started) return { ok: true, items: [item('BD-9')] };
+  if ('refused' in started)
+    return {
+      ok: false,
+      refused: copilotText('BD-16', lang, {
+        what: JUDGED_FIELD_LABELS[started.field] ?? started.field,
+        why: started.message,
+      }),
+      field: started.field,
+    };
   if ('running' in started)
     return { ok: true, running: true, items: [item('BD-13')] };
   if ('fresh' in started) {
@@ -102,7 +126,16 @@ export async function checkChangesTool(
       ],
     };
   }
-  return { ok: true, started: true, items: [item('BD-12', { bot })] };
+  return {
+    ok: true,
+    started: true,
+    items: [
+      item('BD-12', { bot }),
+      ...(started.checksLeft === undefined
+        ? []
+        : [item('BD-17', { left: started.checksLeft })]),
+    ],
+  };
 }
 
 export async function myReleasesTool(
