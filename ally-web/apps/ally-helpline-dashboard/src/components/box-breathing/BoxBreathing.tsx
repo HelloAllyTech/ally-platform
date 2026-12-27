@@ -3,7 +3,7 @@ import { FC, useState, useRef, useEffect } from "react";
 import { X, Minimize, Maximize } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
+import { FullScreenOverlay } from "@ally-ui-mono/design-system";
 import {
   BoxBreathingBottomGradient,
   BoxBreathingTopGradient,
@@ -182,14 +182,15 @@ const BoxBreathing: FC<BoxBreathingProps> = ({
   );
 
   return isMaximized ? (
-    <ComposedModal
+    <FullScreenOverlay
       open
-      onClose={onClose}
-      size="lg"
-      className="[&_.cds--modal-container]:h-dvh [&_.cds--modal-container]:max-h-dvh [&_.cds--modal-container]:w-screen [&_.cds--modal-container]:max-w-full"
+      onOpenChange={open => {
+        if (!open) onClose?.();
+      }}
+      title={t("stressBuster.returnToSelf")}
     >
-      <ModalBody className="p-0 h-full">{BoxBreathingComponent}</ModalBody>
-    </ComposedModal>
+      {BoxBreathingComponent}
+    </FullScreenOverlay>
   ) : (
     BoxBreathingComponent
   );

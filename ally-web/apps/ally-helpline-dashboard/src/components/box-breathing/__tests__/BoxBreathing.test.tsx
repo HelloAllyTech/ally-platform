@@ -127,11 +127,18 @@ describe("BoxBreathing", () => {
 
   it("clicking sizing control calls onClose in full screen mode", () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <BoxBreathing isFullScreenMode onClose={onClose} onViewSummary={vi.fn()} />,
-    );
-    const sizing = container.querySelector(".cursor-pointer") as HTMLElement;
+    render(<BoxBreathing isFullScreenMode onClose={onClose} onViewSummary={vi.fn()} />);
+    // The full-screen view is an overlay drawn outside the render container.
+    const sizing = document.body.querySelector(".cursor-pointer") as HTMLElement;
     fireEvent.click(sizing);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("is a named full-screen dialog that Escape closes", () => {
+    const onClose = vi.fn();
+    render(<BoxBreathing isFullScreenMode onClose={onClose} onViewSummary={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Return to self" })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });
 });
