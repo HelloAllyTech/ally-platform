@@ -24,12 +24,15 @@ export interface TableFrameProps extends NoStyle<TableHTMLAttributes<HTMLTableEl
   stickyHeader?: boolean;
   /** Drop the outer frame, for tables already inside a card. */
   bare?: boolean;
+  /** Keep the table wide and scroll sideways, for grids with many columns (pin the first ones). */
+  wide?: boolean;
 }
 
 export function TableFrame({
   dense,
   stickyHeader,
   bare,
+  wide,
   children,
   ...props
 }: TableFrameProps & { children?: ReactNode }) {
@@ -46,8 +49,9 @@ export function TableFrame({
         data-dense={dense ? "" : undefined}
         data-sticky={stickyHeader ? "" : undefined}
         className={cx(
-          "ds-type-body-compact group w-full border-collapse text-left",
-          "[&[data-sticky]_thead]:sticky [&[data-sticky]_thead]:top-0 [&[data-sticky]_thead]:z-10",
+          "ds-type-body-compact group w-full text-left",
+          wide ? "min-w-[1800px] border-separate border-spacing-0" : "border-collapse",
+          "[&[data-sticky]_thead]:sticky [&[data-sticky]_thead]:top-0 [&[data-sticky]_thead]:z-20",
         )}
       >
         {children}
@@ -125,6 +129,13 @@ const ALIGN: Record<Align, string> = {
   center: "text-center",
   right: "text-right",
 };
+/** Columns that stay in view while the table scrolls sideways. `first` hugs the edge; `second` sits
+ * after it (phones pin only `first`, so the data columns keep room). */
+type Pin = "first" | "second";
+const PIN: Record<Pin, string> = {
+  first: "sticky left-0 z-10 w-40 min-w-40 bg-ds-surface",
+  second: "md:sticky md:left-40 z-10 w-[280px] min-w-[280px] border-r border-ds-line bg-ds-surface",
+};
 const WIDTH = {
   /** Shrinks to its content and never wraps (checkbox, status, actions columns). */
   shrink: "w-px whitespace-nowrap",
@@ -136,6 +147,8 @@ export interface TableHeaderProps extends NoStyle<ThHTMLAttributes<HTMLTableCell
   /** Makes the header a sort button: `none` shows it as sortable, `asc`/`desc` as the active sort. */
   sort?: "none" | "asc" | "desc";
   onSort?: () => void;
+  /** Keeps this column in view while the table scrolls sideways. */
+  pin?: Pin;
 }
 
 export function TableHeader({
@@ -143,6 +156,7 @@ export function TableHeader({
   width,
   sort,
   onSort,
+  pin,
   children,
   ...props
 }: TableHeaderProps) {
@@ -163,6 +177,8 @@ export function TableHeader({
         "ds-type-label px-ds-3 py-ds-2 align-middle text-ds-muted group-data-[dense]:py-ds-1",
         ALIGN[align],
         width && WIDTH[width],
+        pin && PIN[pin],
+        pin && "z-30",
       )}
     >
       {onSort ? (
@@ -188,6 +204,10 @@ export interface TableCellProps extends NoStyle<TdHTMLAttributes<HTMLTableCellEl
   top?: boolean;
   /** Secondary text colour. */
   muted?: boolean;
+  /** Keeps this column in view while the table scrolls sideways. */
+  pin?: Pin;
+  /** Marks a cell with an unsaved change. */
+  changed?: boolean;
 }
 
 export function TableCell({
@@ -195,6 +215,8 @@ export function TableCell({
   width,
   top,
   muted,
+  pin,
+  changed,
   children,
   ...props
 }: TableCellProps) {
@@ -207,6 +229,8 @@ export function TableCell({
         muted ? "text-ds-muted" : "text-ds-ink",
         ALIGN[align],
         width && WIDTH[width],
+        pin && PIN[pin],
+        changed && "bg-ds-warning-bg",
       )}
     >
       {children}

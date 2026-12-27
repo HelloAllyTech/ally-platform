@@ -69,6 +69,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .z-10 {
     z-index: 10
 }
+.z-30 {
+    z-index: 30
+}
 .z-40 {
     z-index: 40
 }
@@ -240,6 +243,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-4 {
     width: 1rem
 }
+.w-40 {
+    width: 10rem
+}
 .w-5 {
     width: 1.25rem
 }
@@ -257,6 +263,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .w-96 {
     width: 24rem
+}
+.w-\[280px\] {
+    width: 280px
 }
 .w-\[calc\(100vw-2rem\)\] {
     width: calc(100vw - 2rem)
@@ -279,8 +288,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .min-w-4 {
     min-width: 1rem
 }
+.min-w-40 {
+    min-width: 10rem
+}
 .min-w-44 {
     min-width: 11rem
+}
+.min-w-\[1800px\] {
+    min-width: 1800px
+}
+.min-w-\[280px\] {
+    min-width: 280px
 }
 .min-w-\[var\(--radix-select-trigger-width\)\] {
     min-width: var(--radix-select-trigger-width)
@@ -341,6 +359,14 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .border-collapse {
     border-collapse: collapse
+}
+.border-separate {
+    border-collapse: separate
+}
+.border-spacing-0 {
+    --tw-border-spacing-x: 0px;
+    --tw-border-spacing-y: 0px;
+    border-spacing: var(--tw-border-spacing-x) var(--tw-border-spacing-y)
 }
 .origin-left {
     transform-origin: left
@@ -1035,6 +1061,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
 }
 @media (min-width: 768px) {
+    .md\:sticky {
+        position: sticky
+    }
+    .md\:left-40 {
+        left: 10rem
+    }
     .md\:flex {
         display: flex
     }
@@ -1048,8 +1080,8 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .\[\&\[data-sticky\]_thead\]\:top-0[data-sticky] thead {
     top: 0px
 }
-.\[\&\[data-sticky\]_thead\]\:z-10[data-sticky] thead {
-    z-index: 10
+.\[\&\[data-sticky\]_thead\]\:z-20[data-sticky] thead {
+    z-index: 20
 }
 .\[\&_a\]\:text-ds-accent a {
     color: var(--ds-accent)

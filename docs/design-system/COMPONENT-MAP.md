@@ -48,6 +48,7 @@ These exist because real screens needed them; each has an example in the admin D
 - **Popover**: a small panel that opens from a control and holds interactive content (the Tooltip is for text only); **HelpPopover** is the "?" version.
 - **Link**: a real anchor for running text (accent, underlined, focus ring); `target="_blank"` always gets `rel="noopener noreferrer"`, and `newTabLabel` tells a screen reader.
 - **FullScreenOverlay**: fills the screen with only its content (no title bar, padding or close button) for content that draws its own controls; Escape closes it and a hidden `title` names it.
+- **Table pinned columns**: `pin="first"|"second"` on TableHeader/TableCell keeps the first columns in view while a `wide` TableFrame scrolls sideways (the second pins from `md` up only); `changed` on a TableCell marks an unsaved edit.
 - **TableRow `dimmed`**: shows an inactive or archived record at reduced emphasis.
 - **Icons**: `lucide-react` everywhere; the admin's `src/components/icons` module wraps it with the old size/width/height props.
 

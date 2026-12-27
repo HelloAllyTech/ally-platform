@@ -213,3 +213,30 @@ describe("TableRow dimmed", () => {
     expect(screen.getByText("Live doc").closest("tr")).not.toHaveClass("opacity-60");
   });
 });
+
+describe("Table pinned columns and changed cells", () => {
+  it("pins the first columns and marks a changed cell", () => {
+    render(
+      <TableFrame aria-label="Grid" wide stickyHeader>
+        <TableHead>
+          <TableRow header>
+            <TableHeader pin="first">Section</TableHeader>
+            <TableHeader pin="second">Key</TableHeader>
+            <TableHeader>Hindi</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell pin="first">home</TableCell>
+            <TableCell pin="second">home.title</TableCell>
+            <TableCell changed>नमस्ते</TableCell>
+          </TableRow>
+        </TableBody>
+      </TableFrame>,
+    );
+    expect(screen.getByText("Section").closest("th")).toHaveClass("sticky");
+    expect(screen.getByText("home.title").closest("td")).toHaveClass("md:sticky");
+    expect(screen.getByText("नमस्ते").closest("td")).toHaveClass("bg-ds-warning-bg");
+    expect(screen.getByText("Hindi").closest("th")).not.toHaveClass("sticky");
+  });
+});
