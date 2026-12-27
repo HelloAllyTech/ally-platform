@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { Logger } from '@nestjs/common';
 import { buildAgentQuestion } from 'src/llm-agent/runtime/agent-question.util';
 import type { AgentTurnFrame } from 'src/llm-agent/runtime/agent-turn.types';
 import {
@@ -302,6 +303,7 @@ function fixable<
 }
 
 export class BuildLane {
+  private readonly logger = new Logger(BuildLane.name);
   constructor(private readonly deps: BuildLaneDeps) {}
 
   /**
@@ -592,14 +594,14 @@ export class BuildLane {
         text.length < 40 && !/[.!?।]/.test(text)
           ? `I’m not sure about that. Please get in touch with ${text} for help.`
           : text;
-      // The words alone: the registry puts them into the lever's "says" part (declineText is
-      // retired into noAnswerMode), keeping what it does.
+      // SV3-26 (E-4): the words go into the lever's "says" part, keeping what it does.
+      // declineText is retired into noAnswerMode: reading or writing it throws "isn't a setting".
       return this.settingSaver(
         chatbotId,
         userId,
         step,
-        'declineText',
-        says,
+        'noAnswerMode',
+        { says },
         says,
       );
     }
@@ -874,9 +876,19 @@ export class BuildLane {
     const before = await this.deps.interview.snapshot(chatbotId, userId);
     const saves = Array.isArray(save) ? save : [save];
     const changes: Record<string, unknown>[] = [];
+    let failed = 0;
     for (const one of saves) {
-      const change = await one();
-      if (change) changes.push(change);
+      // SV3-26 (E-4, E-5): a save that throws is said in the reply and the next step still comes.
+      // It used to throw mid-stream, which ended the turn with no word and no next card.
+      try {
+        const change = await one();
+        if (change) changes.push(change);
+      } catch (error) {
+        failed += 1;
+        this.logger.warn(
+          `setup save failed for ${chatbotId}: ${error instanceof Error ? error.message : 'unknown'}`,
+        );
+      }
     }
     const { state } = await this.deps.interview.snapshot(chatbotId, userId);
     const next = state.next;
@@ -884,9 +896,14 @@ export class BuildLane {
     // The reply names what went in, and what it replaced: never a silent overwrite.
     let lead = changes.length
       ? namedChanges(changes)
-      : saves.length
+      : saves.length && !failed
         ? 'Kept as it is.'
         : '';
+    if (failed) {
+      // COPY: needs approval (SV3-26)
+      lead =
+        `${lead} I couldn’t save that, so nothing changed there. Try again, or change it on the form.`.trim();
+    }
     for (const u of unsure) {
       // COPY: needs approval (build in minutes, 25 Dec)
       lead = `${lead} ${

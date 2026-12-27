@@ -129,6 +129,51 @@ describe('build lane', () => {
     expect(question.options.map((o: any) => o.label)).toContain('English');
   });
 
+  it('SV3-26 (E-4): the "when it doesn\'t know" words go into its lever, keeping what it does', async () => {
+    const { deps, lane } = make(
+      [state('decline'), state('decline'), state('rules')],
+      { does: 'offer_person', says: '' },
+    );
+    const frames = await run(
+      await lane.take('b1', 7, {
+        message: 'Please call our office on 0712-555 0142 for anything else.',
+        questionId: 'q1',
+      }),
+    );
+    // declineText is retired into noAnswerMode: writing it threw "isn't a setting", mid-stream.
+    expect(deps.registry.read).not.toHaveBeenCalledWith('b1', 'declineText');
+    expect(deps.registry.write).toHaveBeenCalledWith(
+      'b1',
+      'noAnswerMode',
+      {
+        does: 'offer_person',
+        says: 'Please call our office on 0712-555 0142 for anything else.',
+      },
+      expect.anything(),
+    );
+    expect(frames.map((f) => f.event)).toContain('question');
+  });
+
+  it('SV3-26 (E-5): a save that fails is said in the reply and the next step is still asked', async () => {
+    const { deps, lane } = make(
+      [state('name'), state('name'), state('language')],
+      {
+        name: 'Untitled good bot',
+        nameInChat: null,
+      },
+    );
+    deps.registry.write.mockRejectedValueOnce(new Error('boom'));
+    const frames = await run(
+      await lane.take('b1', 7, {
+        message: 'Saathi Helpline',
+        questionId: 'q1',
+      }),
+    );
+    expect(JSON.stringify(frames)).toContain('I couldn’t save that');
+    expect(frames.map((f) => f.event)).toContain('question');
+    expect(frames.map((f) => f.event)).toContain('done');
+  });
+
   it('saves a template phone answer as just the number and marks it answered', async () => {
     const { deps, lane } = make([
       state('template:helpline'),
