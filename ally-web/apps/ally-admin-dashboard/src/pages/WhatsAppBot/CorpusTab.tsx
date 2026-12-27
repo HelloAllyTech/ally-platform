@@ -408,7 +408,8 @@ export const CorpusTab: React.FC = () => {
               setSort(next);
               setOffset(0);
             }}
-            rowClassName={doc => (doc.isArchived ? "opacity-60" : "")}
+            isRowDimmed={doc => doc.isArchived}
+            label="Documents"
             actions={[
               {
                 key: "retry",

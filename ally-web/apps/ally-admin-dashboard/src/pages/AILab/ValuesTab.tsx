@@ -118,13 +118,11 @@ export const ValuesTab: React.FC = () => {
       render: row => (
         <span className="font-mono text-sm">{row.variable ? `{{${row.variable.name}}}` : "—"}</span>
       ),
-      className: "w-[24%]",
     },
     {
       key: "label",
       label: en.aiLab.values.columnLabel,
       render: row => <span className="text-typography-700">{row.label || "—"}</span>,
-      className: "w-[22%]",
     },
     {
       key: "value",
@@ -171,7 +169,13 @@ export const ValuesTab: React.FC = () => {
             hideActionButton={!hasVariables}
           />
         ) : (
-          <LabTable columns={columns} rows={values} onEdit={openEdit} onDelete={setDeleteTarget} />
+          <LabTable
+            label="Values"
+            columns={columns}
+            rows={values}
+            onEdit={openEdit}
+            onDelete={setDeleteTarget}
+          />
         )}
       </div>
 
