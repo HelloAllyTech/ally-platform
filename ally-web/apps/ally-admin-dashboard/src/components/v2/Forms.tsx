@@ -74,6 +74,13 @@ export const Select: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // SV3-23 (E-23b): the active option is in view, so a list of times opens at the one chosen,
+  // not at 00:00, and the arrow keys never move off screen. "nearest" leaves a visible one put.
+  useEffect(() => {
+    if (open)
+      document.getElementById(`${id}-opt-${active}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, active, id]);
+
   const pick = (index: number) => {
     const option = options[index];
     if (option) onChange(option.value);
