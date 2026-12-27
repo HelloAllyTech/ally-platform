@@ -306,6 +306,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .min-w-ds-8 {
     min-width: var(--ds-space-8)
 }
+.max-w-0 {
+    max-width: 0px
+}
 .max-w-2xl {
     max-width: 42rem
 }
@@ -491,6 +494,11 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .overflow-x-auto {
     overflow-x: auto
+}
+.truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
 }
 .whitespace-normal {
     white-space: normal
@@ -841,6 +849,15 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .outline {
     outline-style: solid
+}
+.outline-2 {
+    outline-width: 2px
+}
+.-outline-offset-2 {
+    outline-offset: -2px
+}
+.outline-ds-accent {
+    outline-color: var(--ds-accent)
 }
 .ring {
     --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
