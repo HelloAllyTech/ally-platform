@@ -79,9 +79,21 @@ export function Dialog({ size = "md", ...props }: OverlayProps) {
   );
 }
 
-/** Right-hand panel: for editing something while keeping the page behind it in view. */
-export function SidePanel({ size = "md", ...props }: OverlayProps) {
-  return <Shell {...props} panel={`inset-y-0 right-0 w-full ${PANEL_WIDTH[size]}`} />;
+/**
+ * Side panel: for editing something, or browsing a list, while keeping the page behind it in view.
+ * It opens on the right; `side="left"` is for navigation (a tree or menu on a narrow screen).
+ */
+export function SidePanel({
+  size = "md",
+  side = "right",
+  ...props
+}: OverlayProps & { side?: "left" | "right" }) {
+  return (
+    <Shell
+      {...props}
+      panel={`inset-y-0 ${side === "left" ? "left-0" : "right-0"} w-full ${PANEL_WIDTH[size]}`}
+    />
+  );
 }
 
 export interface FullScreenOverlayProps {
