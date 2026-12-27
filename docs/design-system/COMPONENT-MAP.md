@@ -50,6 +50,7 @@ These exist because real screens needed them; each has an example in the admin D
 - **FullScreenOverlay**: fills the screen with only its content (no title bar, padding or close button) for content that draws its own controls; Escape closes it and a hidden `title` names it.
 - **Table pinned columns**: `pin="first"|"second"` on TableHeader/TableCell keeps the first columns in view while a `wide` TableFrame scrolls sideways (the second pins from `md` up only); `changed` on a TableCell marks an unsaved edit.
 - **Table for long, page-scrolled lists**: `pageScroll` on the frame lets the page scroll the rows so the sticky header sticks to the page; `width="fill"` gives a column the leftover width (cells truncate); a row can be `current` (keyboard cursor) and `mouseOnly` (click shortcut with no focus stop, for rows whose own button does the same for the keyboard).
+- **SidePanel `side`**: opens on the right by default; `side="left"` is for navigation (a tree or menu on a narrow screen).
 - **Combobox `onQueryChange`**: for lists too long to load whole; it reports what is typed and shows the options as the server returned them (keep the chosen option in `options`).
 - **TableRow `dimmed`**: shows an inactive or archived record at reduced emphasis.
 - **Icons**: `lucide-react` everywhere; the admin's `src/components/icons` module wraps it with the old size/width/height props.
