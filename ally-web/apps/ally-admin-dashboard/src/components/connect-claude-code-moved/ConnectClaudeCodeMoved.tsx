@@ -2,7 +2,7 @@ import React from "react";
 
 import { useHref, useNavigate } from "react-router-dom";
 
-import { Link } from "@ally-ui-mono/ui-shared";
+import { Link } from "@ally-ui-mono/design-system";
 import { en, ROUTES } from "@constants";
 
 /**

@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { Info } from "lucide-react";
 
-import { SidePanel, Tag } from "@ally-ui-mono/design-system";
-import { Link } from "@ally-ui-mono/ui-shared";
+import { Link, SidePanel, Tag } from "@ally-ui-mono/design-system";
 import { Button } from "@components/v2";
 import type { TemplateAbout as About } from "@types";
 
@@ -75,9 +74,8 @@ export const TemplateAboutBody: React.FC<{ about?: About | null; documents?: Doc
             <ul className="ally-templates__about-list">
               {about.sources.map(source => (
                 <li key={source.url}>
-                  <Link href={source.url} target="_blank" rel="noopener noreferrer">
+                  <Link href={source.url} target="_blank" newTabLabel={C.newTab}>
                     {source.title}
-                    <span className="cds--visually-hidden"> ({C.newTab})</span>
                   </Link>
                 </li>
               ))}
