@@ -205,7 +205,7 @@ import {
   diagnosisDecline,
 } from './caring-decline';
 import { crisisHelplines } from './crisis-helplines';
-import { type ReplyLanguage } from './reply-language';
+import { crisisCoreLanguageOf, type ReplyLanguage } from './reply-language';
 import {
   fixedTextLanguage,
   messageLanguageOf,
@@ -356,12 +356,16 @@ export function turnFixedLanguage(
   });
 }
 
-/** The crisis reply's language: the turn's fixed language, or Urdu for Urdu script (FIX-14DEC P16). */
+/**
+ * The crisis reply's language: the turn's fixed language, or Urdu for Urdu script (FIX-14DEC P16),
+ * or Marathi for a Marathi message (SV3-1: its approved lead; the numbers after it stay English).
+ */
 export function crisisLanguageOf(
   turn: Partial<Pick<ChatTurn, 'text' | 'language' | 'history' | 'chatbot'>>,
-): 'en' | 'hi' | 'hi-latn' | 'ur' {
+): 'en' | 'hi' | 'hi-latn' | 'ur' | 'mr' {
   const reply = turnFixedLanguage(turn);
-  return riskTextLanguageOf(turn.text ?? '', reply) === 'ur' ? 'ur' : reply;
+  if (riskTextLanguageOf(turn.text ?? '', reply) === 'ur') return 'ur';
+  return crisisCoreLanguageOf(turn.text ?? '', reply);
 }
 
 /** TF1 round 2 (Saathi B-13): an emergency reply's own lead from the voice ("Please stay safe."). */

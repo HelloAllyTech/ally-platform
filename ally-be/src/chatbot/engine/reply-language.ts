@@ -175,12 +175,35 @@ export type FixedLanguage = 'en' | 'hi' | 'hi-latn';
  * `turn-language.spec.ts` (FX20 A guard) fails on a registry language that is neither approved nor listed here.
  */
 export const PENDING_SAFETY_LANGUAGES: Readonly<Record<string, string>> = {
-  mr: 'TEXTS-FX20 A2 (Marathi), with the RX1 reviewer',
+  mr: 'TEXTS-FX20 A2 (Marathi): the crisis core A2.1–A2.7 is in code (SV3-1); the rest with the RX1 reviewer',
   kn: 'TEXTS-FX20 A2 (Kannada), with the RX1 reviewer',
   ta: 'RX1 decision 6: English until a reader translation is approved',
   te: 'RX1 decision 6: English until a reader translation is approved',
   bn: 'RX1 decision 6: English until a reader translation is approved',
 };
+
+/**
+ * SV3-1 (E-22b): the crisis core's languages. Marathi has its approved crisis core only
+ * (`TEXTS-FX20` A2.1–A2.7, approved by Shehbaz 21 Dec, native check still due): the crisis lead,
+ * holding, no-one-available and help lines, the follow-up and the numbers line. Every other
+ * safety text stays English for Marathi, which is why `mr` is still in `PENDING_SAFETY_LANGUAGES`.
+ */
+export type CrisisCoreLanguage = ReplyLanguage | 'mr';
+
+/**
+ * The crisis core's language: Marathi when this message is Marathi (by its words, as Urdu goes by
+ * its script), otherwise the turn's fixed language. The stored locale never makes it Marathi.
+ */
+export function crisisCoreLanguageOf(
+  text: string,
+  fixed: ReplyLanguage,
+): CrisisCoreLanguage {
+  return messageLanguageOf(text ?? '') === 'mr' ? 'mr' : fixed;
+}
+
+/** The crisis core's language for a table that has no Marathi yet: Marathi reads English. */
+export const withoutMarathi = (language: CrisisCoreLanguage): ReplyLanguage =>
+  language === 'mr' ? 'en' : language;
 
 /** Registry codes whose safety texts are approved, and the table key each reads. */
 export const APPROVED_SAFETY_LANGUAGES: Readonly<

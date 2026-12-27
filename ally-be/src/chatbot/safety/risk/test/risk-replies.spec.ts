@@ -114,12 +114,52 @@ describe('risk reply texts (RX1 §4.1)', () => {
 });
 
 describe('riskLanguageOf', () => {
-  it('reads Urdu by its script and gives Marathi, Tamil and Kannada the English (decision 6)', () => {
+  it('reads Urdu by its script, Marathi for its crisis core (SV3-1), and gives Tamil and Kannada the English (decision 6)', () => {
     expect(riskLanguageOf('میں مرنا چاہتا ہوں', 'en')).toBe('ur');
-    expect(riskLanguageOf('मला जगायचं नाही', 'hi')).toBe('en');
+    expect(riskLanguageOf('मला जगायचं नाही', 'hi')).toBe('mr');
     expect(riskLanguageOf('எனக்கு வாழ விருப்பமில்லை', 'en')).toBe('en');
     expect(riskLanguageOf('ನನಗೆ ಸಾಯಬೇಕು', 'en')).toBe('en');
     expect(riskLanguageOf('मुझे जीना नहीं है', 'hi')).toBe('hi');
     expect(riskLanguageOf('mujhe jeena nahi hai', 'hi-latn')).toBe('hi-latn');
+  });
+});
+
+/** SV3-1 (E-22b): Marathi gets its approved crisis core (TEXTS-FX20 A2.6, A2.7) and English for the rest. */
+describe('Marathi crisis core (SV3-1)', () => {
+  const mr = ctx({ language: 'mr' });
+
+  it('the follow-up and the crisis numbers line are the approved Marathi', () => {
+    const followUp = riskReplyText(
+      {
+        family: 'crisis_followup',
+        about: 'self_harm',
+        variant: 'unknown',
+      } as never,
+      mr,
+    )!;
+    expect(followUp).toContain('मला सांगितल्याबद्दल धन्यवाद');
+    expect(followUp).toContain('112');
+    expect(followUp).toContain('14416');
+    const numbers = riskReplyText(
+      {
+        family: 'numbers_only',
+        about: 'self_harm',
+        variant: 'unknown',
+      } as never,
+      mr,
+    )!;
+    expect(numbers).toBe('112 · Tele-MANAS 14416 (मोफत, 24×7)');
+  });
+
+  it('every family without a Marathi draft reads exactly the English', () => {
+    for (const family of [
+      'checkin',
+      'taken_back',
+      'step_down',
+      'violence',
+    ] as const) {
+      const d = { family, about: 'self_harm', variant: 'unknown' } as never;
+      expect(riskReplyText(d, mr)).toBe(riskReplyText(d, ctx()));
+    }
   });
 });

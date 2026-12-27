@@ -598,21 +598,25 @@ export const INDIA_GENERAL_CRISIS_TEXT = `It sounds like this may be urgent. Thi
  */
 type CrisisLanguage = 'en' | 'hi' | 'hi-latn';
 
-// COPY: needs approval (R6 wording). ur approved 15 Dec (FIX-14DEC P16)
-const CRISIS_LEAD: Record<CrisisLanguage | 'ur', string> = {
+// COPY: needs approval (R6 wording). ur approved 15 Dec (FIX-14DEC P16). mr: TEXTS-FX20 A2.1,
+// approved by Shehbaz 21 Dec 2026, native check + RX1 reviewer due (SV3-1).
+const CRISIS_LEAD: Record<CrisisLanguage | 'ur' | 'mr', string> = {
   en: "It sounds like this may be urgent. This bot can't help in a crisis.",
   hi: 'लगता है कि यह गंभीर स्थिति हो सकती है। यह बॉट संकट में मदद नहीं कर सकता।',
   'hi-latn':
     'Lagta hai yeh urgent ho sakta hai. Yeh bot crisis mein madad nahi kar sakta.',
   ur: 'لگتا ہے کہ یہ سنگین صورتحال ہو سکتی ہے۔ یہ بوٹ بحران میں مدد نہیں کر سکتا۔',
+  mr: 'असं वाटतंय की ही परिस्थिती गंभीर असू शकते. हा बॉट संकटाच्या वेळी मदत करू शकत नाही.',
 };
 
 const curated = (language?: string | null): CrisisLanguage =>
   language === 'hi' || language === 'hi-latn' ? language : 'en';
 
-/** The crisis reply's own languages: the curated three plus Urdu (FIX-14DEC P16). */
-const curatedCrisis = (language?: string | null): CrisisLanguage | 'ur' =>
-  language === 'ur' ? 'ur' : curated(language);
+/** The crisis reply's own languages: the curated three plus Urdu (FIX-14DEC P16) and Marathi's lead (SV3-1). */
+const curatedCrisis = (
+  language?: string | null,
+): CrisisLanguage | 'ur' | 'mr' =>
+  language === 'ur' || language === 'mr' ? language : curated(language);
 
 // Moved to blocked-notice.ts so the India crisis lines can use it; still exported from here.
 export { newHelplines };
@@ -634,6 +638,8 @@ export function crisisReply(options: {
   aboutChildren?: boolean;
 }): string {
   const language = curatedCrisis(options.language);
+  // SV3-1: Marathi has an approved lead only; the crisis information after it stays English.
+  const info = language === 'mr' ? 'en' : language;
   const own = (options.own ?? '').trim();
   const india = Boolean(options.india);
   // FX17 W4 (approved by Shehbaz 17 Dec; RX1 reviewer to confirm): a good bot about children in
@@ -651,9 +657,9 @@ export function crisisReply(options: {
     if (india ? carriesIndiaLines(own) : own.includes(FIND_A_HELPLINE_URL))
       return own;
     const missing = newHelplines(numbers, own);
-    return `${own} ${fixedCrisisInformation(missing || null, language, india)}`;
+    return `${own} ${fixedCrisisInformation(missing || null, info, india)}`;
   }
-  return `${CRISIS_LEAD[language]} ${fixedCrisisInformation(numbers || null, language, india)}`;
+  return `${CRISIS_LEAD[language]} ${fixedCrisisInformation(numbers || null, info, india)}`;
 }
 
 /**
