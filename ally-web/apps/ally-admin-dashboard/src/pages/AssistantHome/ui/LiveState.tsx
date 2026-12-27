@@ -28,7 +28,12 @@ const fill = (text: string, values: Record<string, string | number>) =>
  * working copy's own pending list (one per field changed), then "Published. People see your changes
  * now." Publishing stays in the header, so it finishes in view wherever the owner is on the home.
  */
-export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit }) => {
+export const LiveState: React.FC<{
+  botId: string;
+  canEdit: boolean;
+  /** SV3-4 (E-29): opens the place to change a field Publish refused. */
+  onEdit?: (field: string) => void;
+}> = ({ botId, canEdit, onEdit }) => {
   const { data: wc } = useGetChatbotWorkingCopyQuery(botId);
   const draftId = wc?.live ? wc.draftId : null;
   const { data: pending } = useGetPendingChangesQuery(draftId ?? "", { skip: !draftId });
@@ -43,6 +48,8 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
   const [said, setSaid] = useState<"done" | "failed" | null>(null);
   // RX1 F3: why it wasn't published, each change's own reason or the server's words.
   const [reasons, setReasons] = useState<string[]>([]);
+  // SV3-4 (E-29): the change the safety check refused, named, with its reason and an Edit button.
+  const [refused, setRefused] = useState<{ field: string; why: string } | null>(null);
   // RX1 K10: Publish changes asks first ("Publish 2 changes?", naming them); never on one click.
   const [confirming, setConfirming] = useState(false);
   if (!draftId || !pending) return null;
@@ -67,6 +74,7 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
     setConfirming(false);
     setSaid(null);
     setReasons([]);
+    setRefused(null);
     try {
       const notApplied: { field: string; errorCode: string }[] = [];
       if (pending.changes.length) {
@@ -81,8 +89,13 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
       setReasons(notApplied.map(n => WORKSPACE_COPY.waiting.notApplied(n.field, n.errorCode)));
     } catch (error) {
       setSaid("failed");
-      const message = (error as { data?: { message?: unknown } })?.data?.message;
-      if (typeof message === "string" && message.trim()) setReasons([message]);
+      const data = (error as { data?: { message?: unknown; details?: { field?: unknown } } })?.data;
+      const message = data?.message;
+      const field = data?.details?.field;
+      if (typeof message === "string" && message.trim()) {
+        if (typeof field === "string" && field) setRefused({ field, why: message.trim() });
+        else setReasons([message]);
+      }
     }
   };
 
@@ -105,7 +118,30 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
   }
   return (
     <span className="ally-small ally-home__live-state" role="status" data-testid="live-state">
-      {said === "failed" ? H.failed : n === 1 ? H.pendingOne : fill(H.pending, { n })}
+      {said === "failed"
+        ? refused
+          ? H.refused
+          : H.failed
+        : n === 1
+          ? H.pendingOne
+          : fill(H.pending, { n })}
+      {said === "failed" && refused && (
+        <span className="ally-home__live-reasons" data-testid="live-refused">
+          <span className="ally-small">
+            {fill(H.refusedChange, { field: fieldLabel(refused.field), why: refused.why })}
+          </span>
+          {canEdit && onEdit && (
+            <Button
+              variant="bare"
+              type="button"
+              className="ally-link"
+              onClick={() => onEdit(refused.field)}
+            >
+              {H.edit}
+            </Button>
+          )}
+        </span>
+      )}
       {said === "failed" && reasons.length > 0 && (
         <span className="ally-home__live-reasons" data-testid="live-reasons">
           {reasons.map(reason => (

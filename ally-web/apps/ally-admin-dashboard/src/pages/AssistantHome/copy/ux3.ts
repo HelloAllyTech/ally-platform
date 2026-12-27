@@ -17,6 +17,10 @@ export const UX3_COPY = {
     publishing: "Publishing…",
     done: "Published. People see your changes now.",
     failed: "Not published. Open Edit to see why.",
+    // COPY: needs approval (SV3-4, E-29): the refused change is named, with its reason and Edit.
+    refused: "Not published.",
+    refusedChange: "{field}: {why}",
+    edit: "Edit",
     // COPY: needs approval (RX1 K10) — Publish changes asks first, naming what goes live.
     confirmOne: "Publish 1 change?",
     confirmMany: "Publish {n} changes?",
