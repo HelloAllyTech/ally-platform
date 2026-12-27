@@ -17,7 +17,7 @@
 export { Button } from "@carbon/react";
 export { ComboBox } from "@carbon/react";
 export { ComposedModal, ModalBody } from "@carbon/react";
-export { Table, TableHead, TableBody, TableRow, TableCell, TableHeader, Link } from "@carbon/react";
+export { Table, TableHead, TableBody, TableRow, TableCell, TableHeader } from "@carbon/react";
 export { Theme } from "@carbon/react";
 
 // --- Custom primitives (no Carbon core equivalent) ----------------------
