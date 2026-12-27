@@ -283,3 +283,22 @@ describe("Slider", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(6);
   });
 });
+
+describe("Combobox server search", () => {
+  it("reports what is typed and shows the options as the server returned them", async () => {
+    const onQueryChange = vi.fn();
+    render(
+      <Combobox
+        aria-label="Organization"
+        options={[{ value: "a", label: "Zed Corp" }]}
+        onValueChange={() => undefined}
+        onQueryChange={onQueryChange}
+      />,
+    );
+    const input = screen.getByRole("combobox", { name: "Organization" });
+    await userEvent.type(input, "ab");
+    expect(onQueryChange).toHaveBeenLastCalledWith("ab");
+    // "Zed Corp" does not contain "ab", yet it stays: the server already did the narrowing.
+    expect(screen.getByRole("option", { name: "Zed Corp" })).toBeInTheDocument();
+  });
+});
