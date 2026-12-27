@@ -194,3 +194,22 @@ describe("Link", () => {
     expect(a).toHaveAttribute("rel", "noopener noreferrer");
   });
 });
+
+describe("TableRow dimmed", () => {
+  it("shows an inactive row at reduced emphasis", () => {
+    render(
+      <TableFrame aria-label="Docs">
+        <TableBody>
+          <TableRow dimmed>
+            <TableCell>Archived doc</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell>Live doc</TableCell>
+          </TableRow>
+        </TableBody>
+      </TableFrame>,
+    );
+    expect(screen.getByText("Archived doc").closest("tr")).toHaveClass("opacity-60");
+    expect(screen.getByText("Live doc").closest("tr")).not.toHaveClass("opacity-60");
+  });
+});

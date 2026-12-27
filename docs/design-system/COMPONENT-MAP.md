@@ -46,6 +46,9 @@ These exist because real screens needed them; each has an example in the admin D
 - **Charts**: line, area, column (simple, grouped, stacked, horizontal), combo (bars, lines and areas, with an optional second value axis), scatter and donut, drawn with Recharts on their own import path, `@ally-ui-mono/design-system/charts`, so only screens with a chart load the charting library. Colours are the eight `--ds-chart-*` tokens (light and dark) or a meaning (accent, success, warning, danger, muted). Each chart is a named image with a hidden table of its numbers, respects reduced motion, leaves a gap where a value is missing, and starts the value axis at zero unless given `yDomain`. Also `yTicks`, `thresholds`, `yRightTitle`/`yRightTicks`, and `hideTitle` for a chart whose card already shows the title.
 - **Dialog and SidePanel `closeLabel`**: the accessible name of the close button, for screens not in English.
 - **Popover**: a small panel that opens from a control and holds interactive content (the Tooltip is for text only); **HelpPopover** is the "?" version.
+- **Link**: a real anchor for running text (accent, underlined, focus ring); `target="_blank"` always gets `rel="noopener noreferrer"`, and `newTabLabel` tells a screen reader.
+- **FullScreenOverlay**: fills the screen with only its content (no title bar, padding or close button) for content that draws its own controls; Escape closes it and a hidden `title` names it.
+- **TableRow `dimmed`**: shows an inactive or archived record at reduced emphasis.
 - **Icons**: `lucide-react` everywhere; the admin's `src/components/icons` module wraps it with the old size/width/height props.
 
 ## Carbon-shaped chart adapter

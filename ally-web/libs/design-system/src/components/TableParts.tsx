@@ -79,11 +79,14 @@ export interface TableRowProps extends NoStyle<HTMLAttributes<HTMLTableRowElemen
   selected?: boolean;
   /** Marks the header row, which gets the heavier rule. */
   header?: boolean;
+  /** Shows the row at reduced emphasis: an inactive, archived or disabled record. */
+  dimmed?: boolean;
 }
 
 export function TableRow({
   selected,
   header,
+  dimmed,
   onClick,
   onKeyDown,
   children,
@@ -106,6 +109,7 @@ export function TableRow({
         "border-b border-ds-line last:border-b-0",
         header && "border-b-ds-line-strong",
         selected && "bg-ds-accent-soft",
+        dimmed && "opacity-60",
         clickable &&
           "cursor-pointer transition-colors duration-ds-fast hover:bg-ds-sunken focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-accent",
       )}
