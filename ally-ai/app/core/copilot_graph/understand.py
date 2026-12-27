@@ -222,8 +222,9 @@ REPORT_ARG_KEYS = (
     "once",
 )
 
-#: AF3-L: publish a live bot's waiting changes (after its diff) and roll back.
-RELEASE_TOOLS = ("publish_changes", "roll_back")
+#: AF3-L: roll back. SV3-6 (E-32): no publish_changes; publishing is
+#: the owner's button (R-6).
+RELEASE_TOOLS = ("roll_back",)
 
 #: AF2 step 4: a chat page change's typed parts.
 PAGE_ARG_KEYS = ("part", "title", "send", "emails")

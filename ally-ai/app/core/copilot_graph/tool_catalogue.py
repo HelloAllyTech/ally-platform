@@ -867,7 +867,7 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "check_changes",
             "look",
-            "check_changes {} checks how a live bot would answer differently with its waiting changes (saved test chats, Ally's safety checks, recent topics with names hidden; Ally pays). It takes minutes: it starts now and posts its result in this chat. Use it before publish_changes. Look.",  # noqa: E501
+            "check_changes {} checks how a live bot would answer differently with its waiting changes (saved test chats, Ally's safety checks, recent topics with names hidden; Ally pays). It takes minutes: it starts now and posts its result in this chat. The person then publishes with the Publish button. Look.",  # noqa: E501
             words=(
                 "what would change",
                 "what changes",
@@ -878,21 +878,6 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "क्या बदलेगा",
                 "kya badlega",
                 "काय बदलेल",
-            ),
-        ),
-        ToolSpec(
-            "publish_changes",
-            "change",
-            "publish_changes {} publishes a live bot's waiting changes as a new release, only after check_changes found no safety check worse (no override). The person approves it on a card.",  # noqa: E501
-            words=(
-                "publish",
-                "go live with",
-                "make it live",
-                "apply the changes",
-                "पब्लिश",
-                "लाइव करो",
-                "live karo",
-                "लाइव्ह कर",
             ),
         ),
         ToolSpec(
