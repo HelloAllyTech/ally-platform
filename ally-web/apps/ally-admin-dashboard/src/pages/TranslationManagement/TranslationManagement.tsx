@@ -11,16 +11,14 @@ import {
   Input,
   Select,
   type SelectOption,
-  Textarea,
-} from "@ally-ui-mono/design-system";
-import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useAutoTranslateI18nMutation,
   useGetAllI18nTranslationsQuery,
@@ -629,27 +627,17 @@ export const TranslationManagement: React.FC = () => {
             <div className="min-h-0 flex-1 overflow-auto">
               {/* Below md only Section stays pinned: pinning Key as well (440px together) would
                   cover a phone screen and leave no room for the language columns. */}
-              <Table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-sm">
-                <TableHead className="sticky top-0 z-20 bg-neutral-50 text-xs text-typography-600">
+              <TableFrame aria-label="Translations" bare wide stickyHeader>
+                <TableHead>
                   <TableRow>
-                    <TableHeader className="sticky left-0 z-30 w-[160px] min-w-[160px] border-b border-neutral-200 bg-neutral-50 px-3 py-3">
-                      Section
-                    </TableHeader>
-                    <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-neutral-50 px-3 py-3">
-                      Key
-                    </TableHeader>
+                    <TableHeader pin="first">Section</TableHeader>
+                    <TableHeader pin="second">Key</TableHeader>
                     {languages.map(lang => (
-                      <TableHeader
-                        key={lang}
-                        className="border-b border-neutral-200 px-3 py-3"
-                        style={{ minWidth: 280 }}
-                      >
-                        {labelForLanguage(lang)}
-                      </TableHeader>
+                      <TableHeader key={lang}>{labelForLanguage(lang)}</TableHeader>
                     ))}
                   </TableRow>
-                  <TableRow className="bg-white">
-                    <TableHeader className="sticky left-0 z-30 w-[160px] min-w-[160px] border-b border-neutral-200 bg-white px-2 py-2">
+                  <TableRow>
+                    <TableHeader pin="first">
                       <div className="w-full">
                         <OptionPicker
                           id="i18n-section-filter"
@@ -663,7 +651,7 @@ export const TranslationManagement: React.FC = () => {
                         />
                       </div>
                     </TableHeader>
-                    <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-white px-2 py-2">
+                    <TableHeader pin="second">
                       <Input
                         value={filters[KEY_FILTER_KEY] ?? ""}
                         onChange={event => setFilter(KEY_FILTER_KEY, event.target.value)}
@@ -671,7 +659,7 @@ export const TranslationManagement: React.FC = () => {
                       />
                     </TableHeader>
                     {languages.map(lang => (
-                      <TableHeader key={lang} className="border-b border-neutral-200 px-2 py-2">
+                      <TableHeader key={lang}>
                         <Input
                           value={filters[lang] ?? ""}
                           onChange={event => setFilter(lang, event.target.value)}
@@ -684,33 +672,27 @@ export const TranslationManagement: React.FC = () => {
                 <TableBody>
                   {isFetching && rows.length === 0 && (
                     <TableRow>
-                      <TableCell
-                        className="px-3 py-6 text-typography-600"
-                        colSpan={2 + languages.length}
-                      >
+                      <TableCell muted colSpan={2 + languages.length}>
                         Loading translations...
                       </TableCell>
                     </TableRow>
                   )}
                   {!isFetching && filteredRows.length === 0 && (
                     <TableRow>
-                      <TableCell
-                        className="px-3 py-6 text-typography-600"
-                        colSpan={2 + languages.length}
-                      >
+                      <TableCell muted colSpan={2 + languages.length}>
                         No translations match your filters
                       </TableCell>
                     </TableRow>
                   )}
                   {filteredRows.map(row => (
-                    <TableRow key={row.fullKey} className="group align-top">
-                      <TableCell className="sticky left-0 z-10 w-[160px] min-w-[160px] border-b border-neutral-100 bg-white px-3 py-3 text-typography-700 group-hover:bg-neutral-50">
+                    <TableRow key={row.fullKey}>
+                      <TableCell pin="first" top>
                         <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs">
                           {row.namespace}
                         </span>
                       </TableCell>
-                      <TableCell className="md:sticky md:left-[160px] z-10 w-[280px] min-w-[280px] border-b border-r border-neutral-100 bg-white px-3 py-3 font-mono text-xs text-typography-700 group-hover:bg-neutral-50">
-                        {row.fullKey}
+                      <TableCell pin="second" top>
+                        <span className="font-mono text-xs">{row.fullKey}</span>
                         {row.placeholders.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
                             {row.placeholders.map(placeholder => (
@@ -731,12 +713,7 @@ export const TranslationManagement: React.FC = () => {
                         const trailing =
                           lang === SOURCE_LANGUAGE ? languagesTrailingSource(row) : [];
                         return (
-                          <TableCell
-                            key={lang}
-                            className={`border-b border-neutral-100 px-2 py-2 ${
-                              dirty ? "bg-amber-50" : ""
-                            }`}
-                          >
+                          <TableCell key={lang} top changed={dirty}>
                             <Textarea
                               id={`i18n-cell-${row.fullKey}-${lang}`}
                               aria-label={`${labelForLanguage(lang)} translation`}
@@ -767,7 +744,7 @@ export const TranslationManagement: React.FC = () => {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 px-3 py-2 text-xs text-typography-600">
               <span>
