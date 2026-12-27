@@ -153,6 +153,8 @@ export function Chat({
   }
 
   useEffect(() => {
+    // SV3-E27: nothing to follow yet; the greeting stays at the top.
+    if (!messages.length && !pending) return;
     endRef.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length, pending?.text, pending?.status]);
 
@@ -399,63 +401,66 @@ export function Chat({
           )}
         </ol>
         <div ref={endRef} />
+        {/* SV3-E27: before the first message these scroll with the greeting, so a phone shows the
+            greeting and AI notice first instead of squeezing the thread to nothing. */}
+        {!messages.length && !pending && (
+          <div className="bp-thread__start" data-testid="bp-thread-start">
+            {(page.languageChoice?.length ?? 0) > 0 && (
+              <div className="bp-suggested" data-testid="language-choice">
+                <div className="ally-chips">
+                  {page.languageChoice!.map(c => (
+                    <Button
+                      key={c.label}
+                      variant="secondary"
+                      size="sm"
+                      lang={c.label === "हिंदी" ? "hi" : "en"}
+                      onClick={() => send(c.text)}
+                      disabled={busy}
+                    >
+                      {c.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <LazyStartCards
+              cards={page.startCards ?? []}
+              copy={copy}
+              business={business}
+              busy={busy}
+              onSend={send}
+              onAskPerson={personCard}
+            />
+            {page.suggestedQuestions.length > 0 && (
+              <div className={withCards ? "bp-suggested bp-suggested--quiet" : "bp-suggested"}>
+                {withCards ? (
+                  <p className="bp-suggested__label">{copy.chat.start.orAsk}</p>
+                ) : (
+                  <p className="ally-sr-only">{copy.chat.suggested}</p>
+                )}
+                <div className="ally-chips" role="group" aria-label={copy.look.suggested}>
+                  {questions.map(q => (
+                    <button
+                      key={q}
+                      type="button"
+                      className="ally-chip ally-press"
+                      onClick={() => send(q)}
+                      disabled={busy}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </main>
 
       <p role="status" aria-live="polite" className="ally-sr-only">
         {stepText ??
           (pending && !pending.text && pending.status ? copy.chat.status[pending.status] : "")}
       </p>
-
-      {!messages.length && !pending && (page.languageChoice?.length ?? 0) > 0 && (
-        <div className="bp-suggested" data-testid="language-choice">
-          <div className="ally-chips">
-            {page.languageChoice!.map(c => (
-              <Button
-                key={c.label}
-                variant="secondary"
-                size="sm"
-                lang={c.label === "हिंदी" ? "hi" : "en"}
-                onClick={() => send(c.text)}
-                disabled={busy}
-              >
-                {c.label}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-      {!messages.length && !pending && (
-        <LazyStartCards
-          cards={page.startCards ?? []}
-          copy={copy}
-          business={business}
-          busy={busy}
-          onSend={send}
-          onAskPerson={personCard}
-        />
-      )}
-      {!messages.length && !pending && page.suggestedQuestions.length > 0 && (
-        <div className={withCards ? "bp-suggested bp-suggested--quiet" : "bp-suggested"}>
-          {withCards ? (
-            <p className="bp-suggested__label">{copy.chat.start.orAsk}</p>
-          ) : (
-            <p className="ally-sr-only">{copy.chat.suggested}</p>
-          )}
-          <div className="ally-chips" role="group" aria-label={copy.look.suggested}>
-            {questions.map(q => (
-              <button
-                key={q}
-                type="button"
-                className="ally-chip ally-press"
-                onClick={() => send(q)}
-                disabled={busy}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       <form
         className="bp-composer"

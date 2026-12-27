@@ -250,4 +250,26 @@ describe("act by tap on the bot page", () => {
     await user.click(within(choice).getByRole("button", { name: "हिंदी" }));
     expect(send.mock.calls[0][1]).toBe("कृपया हिंदी में जवाब दें।");
   });
+
+  it("SV3-E27: the language chips scroll with the greeting, after it, so a phone shows the greeting first", async () => {
+    const user = userEvent.setup();
+    const { api } = fakeApi([], {
+      ...PAGE,
+      branding: { ...PAGE.branding, welcome: "Namaste! Ask me about our camps." },
+      languageChoice: [
+        { label: "English", text: "Please reply in English." },
+        { label: "हिंदी", text: "कृपया हिंदी में जवाब दें।" },
+      ],
+    } as PublicBotPage);
+    render(<BotPageApp slug="rha" api={api} />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+    const choice = await screen.findByTestId("language-choice");
+    const thread = choice.closest("main.bp-thread");
+    // Outside the thread the chips took the height and squeezed the greeting out of view at 390.
+    expect(thread).not.toBeNull();
+    const greeting = within(thread as HTMLElement).getByText("Namaste! Ask me about our camps.");
+    expect(
+      greeting.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });
