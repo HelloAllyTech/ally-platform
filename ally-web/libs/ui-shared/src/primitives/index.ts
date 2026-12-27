@@ -15,7 +15,6 @@
 // --- Still used by the apps. Each of these is waiting on a design-system capability before its
 // last screen can move (see docs/design-system/COMPONENT-MAP.md); delete a line when its last importer goes. ---
 export { Button } from "@carbon/react";
-export { ComboBox } from "@carbon/react";
 export { Table, TableHead, TableBody, TableRow, TableCell, TableHeader } from "@carbon/react";
 export { Theme } from "@carbon/react";
 
