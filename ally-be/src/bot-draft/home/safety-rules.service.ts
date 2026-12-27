@@ -1,4 +1,11 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Optional,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { AiService } from '../../ai/service/ai.service';
 import { usageContext } from '../../billing/context/usage-context';
 import { UsageChannel, UsageKind } from '../../billing/enum/billing.enum';
@@ -19,6 +26,10 @@ import {
 } from '../safety-pack/owner-rules';
 import { allRulesFor, type PackRule } from '../safety-pack/pack-rules';
 import { packFor } from '../safety-pack/safety-packs';
+import {
+  SAFETY_APPLY_CHECK,
+  type SafetyApplyCheck,
+} from '../working-copy/safety-apply-check';
 import { fieldVersion } from '../working-copy/staged-fields';
 import {
   WorkingCopyService,
@@ -114,6 +125,10 @@ export class SafetyRulesService {
     private readonly workingCopy: WorkingCopyService,
     private readonly chatbots: ChatbotService,
     @Optional() private readonly ai?: AiService,
+    // SV3-4 (E-29): the Copilot's rule card is judged as it is confirmed, by Apply's own check.
+    @Optional()
+    @Inject(SAFETY_APPLY_CHECK)
+    private readonly ownerText?: SafetyApplyCheck,
   ) {}
 
   async view(chatbotId: string): Promise<SafetyRulesView> {
@@ -128,6 +143,13 @@ export class SafetyRulesService {
     chatbotId: string,
     change: OwnerRuleChange,
     version: string,
+    /**
+     * SV3-4 (E-29): `judge` (the Copilot's card) runs Apply's owner-text check on the new rules
+     * before they are written, as the card's other texts are. Before this the card wrote straight
+     * to the working copy unjudged, so a rule "accepted on a card" was judged first at Publish.
+     * The same value and pack Apply reads, so its pass is remembered and Publish honours it.
+     */
+    options: { judge?: boolean; language?: string } = {},
   ): Promise<SafetyRulesView> {
     const role = LOOSENING_RULE_OPS.has(change.op)
       ? ChatbotMemberRole.OWNER
@@ -163,6 +185,8 @@ export class SafetyRulesService {
         if (error instanceof OwnerRuleRefused) this.refuse(error);
         throw error;
       }
+      if (options.judge && !LOOSENING_RULE_OPS.has(change.op))
+        await this.judge(ctx, config.packRules, next, options.language);
       await this.workingCopy.editField(ctx, 'packRules', next, version);
     }
     return this.viewOf(
@@ -307,6 +331,38 @@ export class SafetyRulesService {
         own.filter((r) => r.pending).length +
         removed,
     };
+  }
+
+  /** SV3-4: Apply's owner-text check on the new rules; fails closed, as the card's texts do. */
+  private async judge(
+    ctx: Awaited<ReturnType<WorkingCopyService['forChatbot']>>,
+    live: unknown,
+    working: PackRulesState,
+    language: string | undefined,
+  ): Promise<void> {
+    if (!this.ownerText) return;
+    const result = await this.ownerText
+      .check({
+        chatbotId: ctx.chatbot.id,
+        draftId: ctx.draft.id,
+        builderUserId: ctx.chatbot.createdBy ?? null,
+        safetyPackId: ctx.draft.draftConfig.safetyPackId ?? null,
+        changes: [{ field: 'packRules', live, working }],
+        language,
+      })
+      .catch(() => null);
+    if (result?.ok) return;
+    const body = {
+      errorCode: result && !result.ok ? result.errorCode : 'check_unavailable',
+      message:
+        result && !result.ok
+          ? result.message
+          : "Couldn't check this right now. Try again in a minute.",
+      details: { field: 'packRules' },
+    };
+    throw body.errorCode === 'safety_conflict'
+      ? new UnprocessableEntityException(body)
+      : new ServiceUnavailableException(body);
   }
 
   private refuse(error: OwnerRuleRefused): never {

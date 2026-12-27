@@ -993,7 +993,10 @@ export class CopilotLiveScreens {
       },
       changeRule: async (chatbotId, userId, change, version) => {
         await gate(chatbotId, userId, ChatbotMemberRole.EDITOR);
-        await safetyRules.change(chatbotId, change as never, version);
+        // SV3-4 (E-29): the card's rule is judged as it is confirmed.
+        await safetyRules.change(chatbotId, change as never, version, {
+          judge: true,
+        });
       },
       tryRule: async (chatbotId, userId, rule, message) => {
         await gate(chatbotId, userId, ChatbotMemberRole.EDITOR);
