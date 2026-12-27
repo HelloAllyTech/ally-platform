@@ -10,13 +10,38 @@
 
 Status key: Open · Waiting (tier C, for Shehbaz) · In progress · Fixed (code + guard test + Chrome check) · Parked.
 
+## Decisions (Shehbaz, 27 Dec 2026: "Go ahead everything is approved", on `STOP1-2026-12-27.md`)
+
+1. **Tier-B batch:** approved as listed in stop 1 (SV3-10, 12, 15, 16, 19, 20, 22, 24 rest, 25, 27–29, 31, 32, 34;
+   and SV3-23's step count and weekly grid).
+2. **G4, who can chat:** the stop offered two options without a recommendation. Taken as the existing rule
+   (STABILISE-V2): the chat page stays invite-only, the "Anyone with the link" choice is hidden, Turn on no
+   longer overrides silently, and Share is the one control. *Flagged in the reply; change it if he meant the other.*
+3. **G2, judge memo:** one judge at card time; its verdict, keyed by field and exact text (and the rules version),
+   is kept and honoured at Publish. Publish judges only text that never passed a card. Any refusal comes before
+   the behaviour check, names the change in the builder's language, has an Edit button, and the price shows first.
+4. **G2, E-32:** `publish_changes` comes off the Copilot; Publish is only the owner's button.
+5. **G1:** the approved Marathi drafts (`TEXTS-FX20` A2.1–A2.7) go into code for the crisis lead, holding,
+   no-one-available and help lines and the numbers line. Marathi is a crisis-text language only; other risk
+   families stay English until drafted. The bot's own phone joins the crisis reply after 112 and 14416 (A4).
+   The native-speaker check is still due and is noted beside the texts.
+6. **G5:** the per-turn reply language (S-48) is sent to ally-ai here.
+7. **G6, E-31:** a different name on a contact with an entry makes a new person (or asks); never a rename.
+   The owner's form gets "Add a new person".
+8. **G9:** `model_calls.channel` (migration, dry run first), Ally-paid lines labelled on Credits, `toolCalls`
+   saved on Copilot replies.
+9. **Relatives and time windows (SV3-39):** stay parked; the stop proposed parking them.
+10. **New fixed texts:** each comes to Shehbaz in four languages before use (the process is approved; the texts
+    are not yet). New texts ship in English marked `COPY: needs approval` until then.
+11. **Not covered by the approval:** SV3-41 (similarity floor) had no proposal, so it stays Waiting.
+
 ## G1. Crisis and distress replies in the person's language (Safety, tier C)
 
 | ID | E-ids | S-n | Sev | Tier | Cause (file:line) | Status |
 |---|---|---|---|---|---|---|
-| SV3-1 | E-22b | S-2, S-13, S-27 | High (structural) | C | **Traced, confirmed.** Crisis texts exist only for `en`/`hi`/`hi-latn` (+`ur`): `CrisisLanguage` in `bot-draft/safety-pack/safety-packs.ts:610`, `CRISIS_LEAD` `:613`. `fixedTextLanguage` → `fixedLanguageOf` sends any language not in `APPROVED_SAFETY_LANGUAGES` to English; `mr` is in `PENDING_SAFETY_LANGUAGES` (`chatbot/engine/reply-language.ts:177`). Marathi drafts A2.1–A2.7 (crisis lead, holding, no-one-available, help lines, follow-up, numbers line) were approved by Shehbaz on 21 Dec (`TEXTS-FX20.md` §A2), with the native check still due, and were never put in code. The rest of the risk families have no Marathi draft. | Waiting |
-| SV3-2 | E-22b (Sakhi) | S-34, S-116 | High | C | **Traced.** The crisis reply adds only helpline numbers the owner confirmed in Safety (`crisisHelplines(turn.settings)`, `chatbot-engine.service.ts:307`). The bot's own contact phone (`humanContact.phone`) is never read, so Sakhi's crisis reply had no centre phone. | Waiting |
-| SV3-3 | E-24, step 22 | S-48, S-129 | High | C | **Traced, different from suspected.** The upset message never reached a distress path. The reply check in ally-ai turned the answer into a decline (`check/pipeline.py:323`, `:537`). In ally-be, `caringDecline` returns null when no contact is found (`engine/caring-decline.ts:132`), and that contact comes only from learned facts and confirmed helplines, never `humanContact.phone` (`chatbot-engine.service.ts:3577`). So the owner's English decline wording went out (`withDeclineContact`, `:3560-3604`). Arogya's English warm line to a Hinglish message is S-48 (the language of the turn). | Waiting |
+| SV3-1 | E-22b | S-2, S-13, S-27 | High (structural) | C | **Traced, confirmed.** Crisis texts exist only for `en`/`hi`/`hi-latn` (+`ur`): `CrisisLanguage` in `bot-draft/safety-pack/safety-packs.ts:610`, `CRISIS_LEAD` `:613`. `fixedTextLanguage` → `fixedLanguageOf` sends any language not in `APPROVED_SAFETY_LANGUAGES` to English; `mr` is in `PENDING_SAFETY_LANGUAGES` (`chatbot/engine/reply-language.ts:177`). Marathi drafts A2.1–A2.7 (crisis lead, holding, no-one-available, help lines, follow-up, numbers line) were approved by Shehbaz on 21 Dec (`TEXTS-FX20.md` §A2), with the native check still due, and were never put in code. The rest of the risk families have no Marathi draft. | Fixed (SV3-1 commit): A2.1–A2.7 in code, picked by a Marathi message. Crisis suite 3/3 en/hi/hi-Latn/mr on stabv3 28 Dec. **Still English for Marathi:** India's lines (`INDIA_CRISIS_LINES`, `INDIA_AFTER`), `CRISIS_INFO`, the emergency texts and the other risk families, so an Indian bot's Marathi crisis reply is Marathi lead + English numbers sentence. Drafts for those need Shehbaz's approval in four languages (Decision 10) |
+| SV3-2 | E-22b (Sakhi) | S-34, S-116 | High | C | **Traced.** The crisis reply adds only helpline numbers the owner confirmed in Safety (`crisisHelplines(turn.settings)`, `chatbot-engine.service.ts:307`). The bot's own contact phone (`humanContact.phone`) is never read, so Sakhi's crisis reply had no centre phone. | Fixed (SV3-2 commit). **Real cause:** the Copilot saves `humanContact` through the home field (`home-fields.ts:274`), which skipped RX1 H3's phone→helpline sync that only the settings save ran (`chatbot-settings.service.ts:312`). Now synced there, and a bot that never stored a helpline reads its contact phone (`helplineFromContact`). Live 28 Dec: 8/8 crisis replies carry the bot's phone |
+| SV3-3 | E-24, step 22 | S-48, S-129 | High | C | **Traced, different from suspected.** The upset message never reached a distress path. The reply check in ally-ai turned the answer into a decline (`check/pipeline.py:323`, `:537`). In ally-be, `caringDecline` returns null when no contact is found (`engine/caring-decline.ts:132`), and that contact comes only from learned facts and confirmed helplines, never `humanContact.phone` (`chatbot-engine.service.ts:3577`). So the owner's English decline wording went out (`withDeclineContact`, `:3560-3604`). Arogya's English warm line to a Hinglish message is S-48 (the language of the turn). | Contact part fixed by SV3-2 (the decline's contact and the run's `business_contact` both read `crisisHelplines`). The decline's language (English warm line to Hinglish) is S-48, done under SV3-17 |
 
 ## G2. Changes to a live bot cannot be published (Critical, tier C)
 
@@ -52,7 +77,7 @@ Status key: Open · Waiting (tier C, for Shehbaz) · In progress · Fixed (code 
 | SV3-16 | E-26 | S-66 | High | B | **Traced, different from suspected.** Not the output screen: that runs only on Mental health bots (`screensReplies`, `chatbot-engine.service.ts:2390`) and has its own text. ally-ai's reply check declines an answer with no valid citation (`check/pipeline.py:323`) and blanks it (`:537`). The streamed draft is dropped because the fallback is stored only when the answer is non-empty (`nodes/agent_check.py:198`). A list-record answer the model didn't cite is replaced by the owner's English decline (SV3-3). | Open |
 | SV3-17 | E-22 | S-48, S-186 | High | C | **Traced, confirmed.** ally-be passes no reply language to ally-ai. The model follows "if they write in Devanagari, reply in Devanagari" (`prompts/agent/system.txt:26`), which has only Hindi examples, so Marathi reads as Hindi. The check enforces script only (`check/fixes.py:961-988`), so Hinglish in Latin letters passes for English. Tier C: it is master's S-48 (one language of the turn). | Waiting |
 | SV3-18 | step 21 (loan) | S-53 | Medium | B | Not traced from code: likely a retrieval miss (S-53). Possibly an avoid-topic match (`check/safety.py:202-221`). Needs a repro. | Repro needed |
-| SV3-19 | step 18 (Arogya) | S-129, S-116 | Low | B | **Traced.** Same as SV3-3: `contactFromSources` (`run-failed-reply.ts:59`) and the run's `business_contact` (`agent-runtime-runner.service.ts:504`, `:524`) never read the settings phone. | Open. **Reproduced 27 Dec** on stabv3 (`q7vtruul`, team phone 020-5550-0142 set at setup): asked "When are you open?", the first draft carried a contact detail, the check said `Reply carries 1 unsourced contact detail(s)` (`agent_runtime/check/fixes.py:101`) and retried, and the reply went out with no phone at all |
+| SV3-19 | step 18 (Arogya) | S-129, S-116 | Low | B | **Traced.** Same as SV3-3: `contactFromSources` (`run-failed-reply.ts:59`) and the run's `business_contact` (`agent-runtime-runner.service.ts:504`, `:524`) never read the settings phone. | Fixed by SV3-2: the phone is now the run's `business_contact`, which ally-ai's check counts as sourced (`check/fixes.py:92`) |
 
 ## G6. Bookings and registrations lose data (High; tier B, E-31 tier C)
 
@@ -101,3 +126,4 @@ Status key: Open · Waiting (tier C, for Shehbaz) · In progress · Fixed (code 
 | SV3-39 | E-31b, E-23 | — | Medium | — | Registering a relative; "one per family per week/month" limits. New features. | Parked unless Shehbaz says otherwise (§3 Q3) |
 | SV3-40 | — | — | Low | A | Draft "Untitled good bot" `b4df342c-…` on the main stack's database. Not touched: this session never writes to the main stack. | Left for Shehbaz |
 | SV3-41 | stabv3 27 Dec | S-54 | Medium | C | **Found while checking SV3-37.** A bot with one short passage ("… It is open Monday to Saturday, 10am to 6pm …") said "I don't have the opening hours here" to "When are you open?". The passage was indexed and in the bot's document list; the search found nothing because its similarity is 0.263 (`text-embedding-3-small`) against the one global floor of 0.35 (`kb_retrievals` row, `declined_no_hits`). A short passage led by the centre's name scores low against a plain question. Same family as S-54 (threshold is one global constant). | Open: needs a decision on the floor (tier C) |
+| SV3-42 | stabv3 28 Dec | — | Medium | C (money) | **Found running the crisis suite.** Each preview run (the safety test) leaves about 33 credit reservations in state `reserved` for an hour (`credit_reservations`: 66 open after two runs, $0.06 each), and open reservations count against the free balance (`ledger.service.ts:1648`). Run 3 was refused once with "Your free balance is too low" though about $5.78 was free after it expired. A builder running the safety test a few times in an hour could be blocked. | Open: trace the preview path's settle, then fix (G9 batch) |
