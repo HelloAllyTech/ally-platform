@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "../index";
+import { Link, TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "../index";
 
 describe("composable table", () => {
   it("renders a named table with sortable header and clickable row", () => {
@@ -167,5 +167,30 @@ describe("Popover", () => {
       </Popover>,
     );
     expect(await screen.findByText("Already open")).toBeTruthy();
+  });
+});
+
+describe("Link", () => {
+  it("is a real anchor that keeps its href and click handler", async () => {
+    const onClick = vi.fn((e: React.MouseEvent) => e.preventDefault());
+    render(
+      <Link href="/somewhere" onClick={onClick}>
+        Go
+      </Link>,
+    );
+    const a = screen.getByRole("link", { name: "Go" });
+    expect(a).toHaveAttribute("href", "/somewhere");
+    expect(a).not.toHaveAttribute("rel");
+    await userEvent.click(a);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+  it("opens a new tab safely and says so", () => {
+    render(
+      <Link href="https://example.com" target="_blank" newTabLabel="opens in a new tab">
+        Docs
+      </Link>,
+    );
+    const a = screen.getByRole("link", { name: "Docs (opens in a new tab)" });
+    expect(a).toHaveAttribute("rel", "noopener noreferrer");
   });
 });
