@@ -31,6 +31,7 @@ import {
   MediaCard,
   Menu,
   NumberField,
+  Link,
   Popover,
   PageHeader,
   Pagination,
@@ -650,6 +651,13 @@ export const DesignSystemTab = () => {
               >
                 <Button variant="ghost">Hover for a list</Button>
               </Tooltip>
+              <p className="ds-type-body text-ds-ink">
+                Read the <Link href="#">full guide</Link>, or the{" "}
+                <Link href="https://example.com" target="_blank" newTabLabel="opens in a new tab">
+                  reference
+                </Link>
+                .
+              </p>
               <Popover trigger={<Button variant="secondary">Open a popover</Button>}>
                 <p className="m-0 ds-type-caption">Small forms and pickers open here, on click.</p>
               </Popover>
