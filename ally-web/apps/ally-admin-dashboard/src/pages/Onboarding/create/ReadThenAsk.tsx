@@ -9,7 +9,7 @@ import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { READ_FIRST_COPY as C } from "./copy";
 import { useReportStage } from "./CreateProgress";
-import { SOURCE_ACCEPT, filesOk } from "./useSources";
+import { SOURCE_ACCEPT, filesOk, readableFiles } from "./useSources";
 import { AboutTemplateButton } from "../../Templates/TemplateAbout";
 import { SetupQuestion } from "../../Templates/TemplateSetup";
 import { fill } from "../copy";
@@ -174,7 +174,7 @@ export const ReadThenAsk: React.FC<{
           onDragOver={event => event.preventDefault()}
           onDrop={event => {
             event.preventDefault();
-            const files = Array.from(event.dataTransfer.files ?? []);
+            const { files } = readableFiles(Array.from(event.dataTransfer.files ?? []));
             if (files.length && filesOk(files)) void addFiles(files);
           }}
         >
@@ -188,7 +188,7 @@ export const ReadThenAsk: React.FC<{
             accept={SOURCE_ACCEPT}
             data-testid="read-first-files"
             onChange={event => {
-              const files = Array.from(event.target.files ?? []);
+              const { files } = readableFiles(Array.from(event.target.files ?? []));
               event.target.value = "";
               if (files.length && filesOk(files)) void addFiles(files);
             }}

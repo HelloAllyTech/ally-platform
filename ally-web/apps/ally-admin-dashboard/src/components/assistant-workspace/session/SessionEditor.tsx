@@ -38,6 +38,27 @@ export const CHECK_DELAY_MS = 400;
 
 type Status = "idle" | "saving" | "saved" | "stale" | { error: string };
 
+/** S-163: an unsaved step edit, kept for this browser tab (sessionStorage) per assistant. */
+const draftKey = (chatbotId: string) => `ally.goodBots.sessionDraft.${chatbotId}`;
+type KeptDraft = { draft: SessionScript; base: string };
+const keptDraft = (chatbotId: string): KeptDraft | null => {
+  try {
+    const raw = window.sessionStorage.getItem(draftKey(chatbotId));
+    const kept = raw ? (JSON.parse(raw) as KeptDraft) : null;
+    return kept?.draft && typeof kept.base === "string" ? kept : null;
+  } catch {
+    return null;
+  }
+};
+const keepDraft = (chatbotId: string, kept: KeptDraft | null) => {
+  try {
+    if (kept) window.sessionStorage.setItem(draftKey(chatbotId), JSON.stringify(kept));
+    else window.sessionStorage.removeItem(draftKey(chatbotId));
+  } catch {
+    // Private mode or full storage: the edit just isn't kept, as before.
+  }
+};
+
 /**
  * SS1 S11: the guided session's step editor, in place of the raw JSON box. Each step's kind, text
  * and options; the server's own checks, live as you type; a preview of what a person sees; Save
@@ -62,8 +83,13 @@ export const SessionEditor: React.FC<{
 }> = ({ chatbotId, field, disabledReason, save, isOwner, practice = false, orgName }) => {
   // What is saved now: from the server, and from this editor's own saves before a refetch.
   const [saved, setSaved] = useState<SessionScript | null>(() => asScript(field.value));
-  const [draft, setDraft] = useState<SessionScript | null>(saved);
-  const [base, setBase] = useState(field.version);
+  // S-163: an edit left unsaved (opening History, another section) comes back with the version it
+  // started from, so saving it still notices a newer save by someone else.
+  const [kept] = useState(() => keptDraft(chatbotId));
+  const back = kept && changedFrom(kept.draft, saved) ? kept : null;
+  const restored = Boolean(back);
+  const [draft, setDraft] = useState<SessionScript | null>(back ? back.draft : saved);
+  const [base, setBase] = useState(back ? back.base : field.version);
   const [status, setStatus] = useState<Status>("idle");
   const [problems, setProblems] = useState<SessionProblem[] | null>(null);
   const [check] = useCheckSessionScriptMutation();
@@ -73,6 +99,19 @@ export const SessionEditor: React.FC<{
   const dirty = draft !== null && changedFrom(draft, saved);
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+
+  // S-163: the home saves as it goes and has no leave prompt, so an unsaved step edit is kept for
+  // this browser tab until it is saved or undone; closing the tab asks first.
+  useEffect(() => {
+    keepDraft(chatbotId, dirty && draft ? { draft, base } : null);
+    if (!dirty) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [chatbotId, dirty, draft, base]);
 
   // A newer saved value (the copilot, a teammate, Undo) replaces the draft unless it has edits.
   useEffect(() => {
@@ -254,6 +293,7 @@ export const SessionEditor: React.FC<{
             </div>
           )}
           <p className="ally-small ally-ws__status" aria-live="polite">
+            {restored && dirty && status === "idle" ? S.restored : ""}
             {status === "saved" && !dirty ? (field.staged ? S.savedWaiting : S.saved) : ""}
             {status === "stale" ? S.stale : ""}
           </p>

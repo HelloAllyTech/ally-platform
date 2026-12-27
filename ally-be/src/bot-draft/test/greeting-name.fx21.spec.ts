@@ -50,3 +50,33 @@ describe('greetingAfterRename (FX21 TA-24)', () => {
     expect(greetingAfterRename(filled('A'), '', 'B')).toBeNull();
   });
 });
+
+describe('a template’s instructions take the bot’s real name on its first rename', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { instructionsAfterRename } = require('../greeting-name');
+  const text = 'You answer for Untitled good bot, a support service.';
+
+  it('replaces the default name everywhere', () => {
+    expect(
+      instructionsAfterRename(
+        `${text} Untitled good bot offers a callback.`,
+        'Untitled good bot',
+        'Saathi',
+      ),
+    ).toBe(
+      'You answer for Saathi, a support service. Saathi offers a callback.',
+    );
+  });
+
+  it('leaves the builder’s own words alone when the old name was a real one', () => {
+    expect(
+      instructionsAfterRename('You answer for Asha.', 'Asha', 'Saathi'),
+    ).toBeNull();
+  });
+
+  it('does nothing when the instructions do not carry the name', () => {
+    expect(
+      instructionsAfterRename('Be kind.', 'Untitled good bot', 'Saathi'),
+    ).toBeNull();
+  });
+});

@@ -280,7 +280,7 @@ describe("parseSse", () => {
   });
 
   describe("Was this helpful? (chunk Q2a)", () => {
-    const resumed = (rateable: boolean) =>
+    const resumed = (rateable: boolean, rating?: "up" | "down") =>
       fakeApi({
         conversation: vi.fn().mockResolvedValue({
           conversationId: "c1",
@@ -293,6 +293,7 @@ describe("parseSse", () => {
               citations: [],
               createdAt: "",
               rateable,
+              ...(rating ? { rating } : {}),
             },
           ],
         }),
@@ -332,6 +333,20 @@ describe("parseSse", () => {
         "true",
       );
       expect(screen.queryByText("What was wrong?")).not.toBeInTheDocument();
+    });
+
+    it("S-168: after a reload, the thumb they pressed is still pressed, and nothing is sent", async () => {
+      const api = resumed(true, "up");
+      render(<BotPageApp slug="sunrise-mind" api={api} />);
+      expect(await screen.findByRole("button", { name: "Helpful" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: "Not helpful" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      expect(api.feedback).not.toHaveBeenCalled();
     });
 
     it("isn't shown under a reply that can't be rated, like a crisis reply", async () => {

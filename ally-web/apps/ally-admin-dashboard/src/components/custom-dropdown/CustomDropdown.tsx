@@ -17,6 +17,11 @@ interface CustomDropdownProps {
   placeholder?: string;
   required?: boolean;
   searchable?: boolean;
+  /**
+   * S-151: options are names (an organisation's), shown exactly as typed. Without it an option is
+   * read as a code ("SUPER_ADMIN" → "Super admin"), which lower-cases a name after its first letter.
+   */
+  verbatim?: boolean;
 }
 
 export const CustomDropdown: React.FC<CustomDropdownProps> = ({
@@ -27,6 +32,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   placeholder = en.userManagement.selectOrg,
   required = false,
   searchable = false,
+  verbatim = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -154,7 +160,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                         onClick={() => handleSelect(optionId)}
                       >
                         <div className="ds-type-body-compact flex items-center justify-between">
-                          <span>{formatCapitalizedEnum(optionValue)}</span>
+                          <span>{verbatim ? optionValue : formatCapitalizedEnum(optionValue)}</span>
                         </div>
                       </div>
                     );

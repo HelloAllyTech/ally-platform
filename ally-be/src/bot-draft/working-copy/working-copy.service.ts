@@ -113,7 +113,7 @@ import {
 import { packRulesOf } from '../safety-pack/owner-rules';
 import { enabledLanguagesOf } from '../../chatbot/languages/reply-language-for';
 import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
-import { greetingAfterRename } from '../greeting-name';
+import { greetingAfterRename, instructionsAfterRename } from '../greeting-name';
 import {
   type ExactAnswer,
   EXACT_ANSWER_CRISIS,
@@ -592,6 +592,16 @@ export class WorkingCopyService {
               value,
             )
           : null;
+      // A bot started from a template is named after the template is applied: its instructions
+      // still say the default name. Before it is live they take the real name in the same edit.
+      const instructionsAfter =
+        field === 'name' && typeof value === 'string' && !ctx.live
+          ? instructionsAfterRename(
+              draft.draftConfig.instructions,
+              typeof current === 'string' ? current : null,
+              value,
+            )
+          : null;
       try {
         const { draft: saved } = await this.drafts.applyPatch(
           draft,
@@ -609,6 +619,15 @@ export class WorkingCopyService {
                     op: 'replace' as const,
                     path: '/introduction',
                     value: introAfter,
+                  },
+                ]
+              : []),
+            ...(instructionsAfter !== null
+              ? [
+                  {
+                    op: 'replace' as const,
+                    path: '/instructions',
+                    value: instructionsAfter,
                   },
                 ]
               : []),

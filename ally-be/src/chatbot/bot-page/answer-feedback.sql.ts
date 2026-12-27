@@ -28,3 +28,11 @@ export const FEEDBACK_UPSERT = `INSERT INTO chatbot_message_feedback AS f
      handled_by = CASE WHEN ${FEEDBACK_CHANGED} THEN NULL ELSE f.handled_by END,
      handled_at = CASE WHEN ${FEEDBACK_CHANGED} THEN NULL ELSE f.handled_at END,
      "updatedAt" = now()`;
+
+/**
+ * S-168: the visitor's own ratings on a resumed chat (`$1` conversation, `$2` message ids), so the
+ * thumb they pressed still shows pressed after a reload.
+ */
+export const FEEDBACK_OF_MESSAGES = `SELECT message_id, rating
+   FROM chatbot_message_feedback
+  WHERE conversation_id = $1 AND message_id = ANY($2)`;

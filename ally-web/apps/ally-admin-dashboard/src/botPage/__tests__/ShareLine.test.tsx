@@ -19,16 +19,22 @@ const share = (over: Partial<PublicShare> = {}): PublicShare => ({
 });
 
 describe("ShareLine", () => {
+  it("S-157: shows nothing while 20% or more is left", () => {
+    const { container } = render(<ShareLine share={share({ pctLeft: 97 })} copy={en} />);
+    expect(container).toBeEmptyDOMElement();
+    render(<ShareLine share={share({ pctLeft: 20 })} copy={en} />);
+    expect(screen.queryByTestId("bp-share")).toBeNull();
+  });
+
   it("shows the share left, rounded down, with a bar beside it (C5)", () => {
-    render(<ShareLine share={share({ pctLeft: 60.75 })} copy={en} />);
-    expect(screen.getByTestId("bp-share-text")).toHaveTextContent("60% of your share left");
+    render(<ShareLine share={share({ pctLeft: 15.75 })} copy={en} />);
+    expect(screen.getByTestId("bp-share-text")).toHaveTextContent("15% of your share left");
     const bar = screen.getByTestId("bp-share-bar");
     expect(bar).toHaveAttribute("role", "meter");
-    expect(bar).toHaveAttribute("aria-valuenow", "60");
+    expect(bar).toHaveAttribute("aria-valuenow", "15");
     expect(bar).toHaveAttribute("aria-valuemin", "0");
     expect(bar).toHaveAttribute("aria-valuemax", "100");
-    expect(bar).toHaveAttribute("aria-valuetext", "60% of your share left");
-    expect(screen.getByTestId("bp-share")).toHaveAttribute("data-state", "ok");
+    expect(bar).toHaveAttribute("aria-valuetext", "15% of your share left");
     expect(screen.getByTestId("bp-share").textContent).not.toMatch(/\$/);
   });
 
@@ -62,8 +68,8 @@ describe("ShareLine", () => {
   });
 
   it("speaks Hindi", () => {
-    const { unmount } = render(<ShareLine share={share({ pctLeft: 45 })} copy={hi} />);
-    expect(screen.getByTestId("bp-share-text")).toHaveTextContent("आपके हिस्से का 45% बाकी है");
+    const { unmount } = render(<ShareLine share={share({ pctLeft: 12 })} copy={hi} />);
+    expect(screen.getByTestId("bp-share-text")).toHaveTextContent("आपके हिस्से का 12% बाकी है");
     unmount();
     render(<ShareLine share={share({ usedUp: true })} copy={hi} />);
     expect(screen.getByTestId("bp-share")).toHaveTextContent(
@@ -129,11 +135,13 @@ describe("the chat page's share line", () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as never;
   });
 
-  it("shows a signed-in invited person their share, and reads it again after each reply", async () => {
+  it("shows a signed-in invited person their share once it runs low, read again after each reply", async () => {
     const user = userEvent.setup();
     const api = fakeApi([session(share({ pctLeft: 60 })), session(share({ pctLeft: 15.2 }))]);
     render(<BotPageApp slug="sunrise-mind" api={api} />);
-    expect(await screen.findByTestId("bp-share-text")).toHaveTextContent("60% of your share left");
+    expect(await screen.findByRole("textbox")).toBeInTheDocument();
+    // S-157: 60% left says nothing useful, so no line yet.
+    expect(screen.queryByTestId("bp-share")).toBeNull();
     await user.type(screen.getByRole("textbox"), "What are your fees?");
     await user.keyboard("{Enter}");
     await screen.findByText("Sessions cost 1500.");

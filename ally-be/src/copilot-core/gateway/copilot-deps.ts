@@ -92,8 +92,17 @@ export interface CopilotCoreDeps {
       id: string,
       patch: Record<string, unknown>,
     ): Promise<unknown>;
+    /** S-199: the answered card on its message, so a reload doesn't show it open. */
+    settleCard?(
+      messageId: string,
+      confirmationId: string,
+      answer: 'confirmed' | 'declined' | 'not_made',
+      userId: number,
+    ): Promise<unknown>;
   };
   registry: {
+    /** Whether the bot has gone live (its changes then wait for Publish). */
+    isLive?(chatbotId: string): Promise<boolean>;
     snapshot(chatbotId: string, userId: number): Promise<ConfigSnapshot>;
     read(
       chatbotId: string,
@@ -254,6 +263,23 @@ export interface CopilotCoreDeps {
       text: string,
       by: { kind: MemoryWriter; userId?: number | null; reason: string },
     ): Promise<MemoryLineCheck & { version?: number }>;
+  } | null;
+  /** Build lane: a template's setup questions, for the setup step's own words and choices. */
+  templates?: {
+    setupQuestionOf(
+      chatbotId: string,
+      key: string,
+    ): Promise<{
+      ask: string;
+      yes: string | null;
+      kind?: string;
+      choices?: string[];
+      hint?: string | null;
+      suggestions?: string[];
+      why?: string | null;
+      check?: 'phone' | 'hours' | 'email' | 'link' | null;
+      skip?: boolean;
+    } | null>;
   } | null;
   /** The setup interview, when the bot has one running (the interview screen's own service). */
   interview: {

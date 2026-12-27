@@ -62,6 +62,7 @@ const toItem = (m: PublicMessage): ChatItem => ({
   text: m.text,
   citations: m.citations,
   rateable: m.rateable,
+  ...(m.rating ? { rating: m.rating } : {}),
   ...(m.crisis ? { crisis: true } : {}),
   ...(m.sender ? { sender: m.sender } : {}),
   // TF1 round 2 (Sahyog N-11): the card the reply showed, drawn again after a reload.

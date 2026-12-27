@@ -689,6 +689,14 @@ export class ConfigRegistryService {
     return out;
   }
 
+  /**
+   * Whether the bot has gone live: its changes then wait in the working copy for Publish. The
+   * Copilot's "save at once" applies only while this is false (25 Dec, build in minutes).
+   */
+  async isLive(chatbotId: string): Promise<boolean> {
+    return (await this.workingCopy.forChatbot(chatbotId)).live;
+  }
+
   /** One field's current value and version. */
   async read(
     chatbotId: string,

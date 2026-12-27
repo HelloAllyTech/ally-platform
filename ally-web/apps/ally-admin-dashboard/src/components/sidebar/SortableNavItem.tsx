@@ -82,8 +82,11 @@ export const SortableNavItem: FC<SortableNavItemProps> = ({
         title={!isExpanded ? item.label : undefined}
         aria-label={!isExpanded ? item.label : undefined}
       >
+        {/* S-165: as tall as the label (24px), so a row is the same height collapsed and expanded
+            and the tabs don't slide under the pointer when the sidebar opens on hover. */}
         <span
-          className={`w-6 flex items-center justify-center ${isExpanded ? "mr-3" : "mx-auto"} ${isActive ? "text-typography-800" : "text-typography-600"}`}
+          data-testid="nav-icon"
+          className={`w-6 h-6 flex items-center justify-center ${isExpanded ? "mr-3" : "mx-auto"} ${isActive ? "text-typography-800" : "text-typography-600"}`}
         >
           {icon}
         </span>

@@ -28,3 +28,15 @@ export function managerEnabled(): boolean {
     .toLowerCase();
   return !(raw === 'false' || raw === '0' || raw === 'off');
 }
+
+/**
+ * Whether a message typed during setup is read by the one quick model call (build lane). Off by
+ * default; when off, or when the call fails, the lane's word patterns read it. Read per call, so
+ * a flip needs no restart.
+ */
+export function setupReadEnabled(): boolean {
+  const raw = String(process.env.COPILOT_SETUP_READ_ENABLED ?? '')
+    .trim()
+    .toLowerCase();
+  return raw === 'true' || raw === '1' || raw === 'on';
+}

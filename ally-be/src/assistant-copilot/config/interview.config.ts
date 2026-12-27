@@ -50,6 +50,18 @@ export interface InterviewTopic {
   fields: string[];
   /** What to find out, for the copilot. It asks in its own words, never this sentence verbatim. */
   ask: string;
+  // COPY: needs approval (build in minutes, 25 Dec): every `prompt`, `suggestions`, `why` and `hint`.
+  /**
+   * The question as the author reads it when code asks it (the build lane), with ready answers to
+   * tap, one line on why it matters and a hint. The same four things a template's setup question
+   * carries (`SetupQuestion`), so a blank start and a template start are asked the same way.
+   */
+  prompt: string;
+  suggestions?: string[];
+  why?: string;
+  hint?: string;
+  /** `false`: the form waits for it, so it is never offered "Skip for now". */
+  skip?: boolean;
   answerStyle: InterviewAnswerStyle;
   dontKnow: InterviewDontKnow;
   /**
@@ -77,6 +89,15 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   // ── Essentials (B3) ──
   {
     id: 'purpose',
+    prompt: 'What should your good bot help people with?',
+    why: 'Everything else follows from this.',
+    suggestions: [
+      'Answer questions about our services',
+      'Help people find support near them',
+      'Take callback requests',
+      'Share our hours and how to reach us',
+    ],
+    skip: false,
     stage: 'essentials',
     label: 'What it is for',
     fields: ['purposeNote', 'purpose'],
@@ -86,6 +107,15 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   },
   {
     id: 'audience',
+    prompt: 'Who will use it?',
+    why: 'It sets how it speaks and what it assumes.',
+    suggestions: [
+      'People who contact our helpline',
+      'Young people (16 to 25)',
+      'Families and carers',
+      'Our volunteers and staff',
+    ],
+    skip: false,
     stage: 'essentials',
     label: 'Who it serves',
     // D1: a new audience text field. `audienceAge` alone is a safety setting, not an answer.
@@ -96,6 +126,12 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   },
   {
     id: 'name',
+    prompt: 'What should we call it?',
+    why: 'It’s the name people see when they chat.',
+    // COPY: needs approval (build in minutes, 25 Dec)
+    suggestions: ['Saathi', 'Umeed', 'Sahara', 'Mitra'],
+    hint: 'Saathi means companion, Umeed hope, Sahara support, Mitra friend. Or type your own, like “Saathi Helpline”.',
+    skip: false,
     stage: 'essentials',
     label: 'Name',
     fields: ['name'],
@@ -105,6 +141,16 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   },
   {
     id: 'language',
+    prompt: 'Which languages should it answer in?',
+    why: 'It answers in the language each person writes in.',
+    suggestions: [
+      'English',
+      'Hindi',
+      'Marathi',
+      'Hinglish',
+      'English and Hindi',
+    ],
+    skip: false,
     stage: 'essentials',
     label: 'Language',
     fields: ['languages'],
@@ -115,6 +161,9 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   },
   {
     id: 'knowledge',
+    prompt:
+      'Now give it something to know: paste some text about your service here, add a document or a link, or add it later.',
+    why: 'It answers from what you give it, not from guesses.',
     stage: 'essentials',
     label: 'Something it knows',
     fields: [SOURCES_FIELD],
@@ -128,6 +177,9 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   // ── Going deeper ──
   {
     id: 'tone',
+    prompt: 'How should it sound?',
+    why: 'The same answer lands differently in a different voice.',
+    suggestions: ['Warm', 'Friendly', 'Professional', 'Formal'],
     stage: 'deeper',
     label: 'Tone',
     fields: ['tone'],
@@ -138,6 +190,10 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   },
   {
     id: 'answerMode',
+    prompt:
+      'Should it answer only from what you give it, or also from general knowledge?',
+    why: 'Only from what you give it is safer; general knowledge covers more.',
+    suggestions: ['Only from what I give it', 'Also from general knowledge'],
     stage: 'deeper',
     label: 'How it answers',
     fields: ['answerMode'],
@@ -148,6 +204,9 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   },
   {
     id: 'greeting',
+    prompt: 'What should it say first, when someone starts a chat?',
+    why: 'A clear first line tells people what they can ask.',
+    hint: 'One or two lines, like “Hello, I can help you find free legal aid near you.”',
     stage: 'deeper',
     label: 'Greeting',
     fields: ['introduction'],
@@ -157,6 +216,14 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   },
   {
     id: 'decline',
+    prompt:
+      'What should it say when it doesn’t know, and where should it point people?',
+    why: 'A good “I don’t know” still gets the person to help.',
+    suggestions: [
+      'I’m not sure about that. Would you like someone from our team to call you back?',
+      'I don’t know that one yet. Please call our helpline and we’ll help.',
+      'I can’t answer that here. Please contact our team directly.',
+    ],
     stage: 'deeper',
     label: 'When it cannot answer',
     // Good Bots phase 1: what it says is a part of "When it doesn't know".
@@ -167,6 +234,13 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
   },
   {
     id: 'rules',
+    prompt: 'Is there anything it must never do or say?',
+    why: 'These are lines it won’t cross, whatever it is asked.',
+    suggestions: [
+      'Never give medical or legal advice',
+      'Never ask for someone’s address or ID number',
+      'Never promise an outcome or a time',
+    ],
     stage: 'deeper',
     label: 'Your own rules',
     fields: ['extraNever'],

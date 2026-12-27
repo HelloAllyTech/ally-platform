@@ -398,6 +398,10 @@ class AgentSystemInputs(PromptInputs):
     message: str
     passages: str
     searches: Optional[str] = None
+    #: S-57: today where the business is ("Saturday 14 Nov 2026, 11:58
+    #: (Asia/Kolkata, UTC+05:30)"), on every run. Supplied by the code before
+    #: the text uses it.
+    today: Optional[str] = None
     tool_budget: Optional[str] = None
     tools: Optional[str] = None
 

@@ -81,7 +81,9 @@ const setSafetyPack: ScreenTool = {
     const before = [now.name ?? 'No pack'];
     return {
       part: { kind: 'safety_pack', key: 'safetyPack', label: 'Safety pack' },
-      label: `Use the ${next.name} safety pack (stricter)`,
+      // S-169: pack names end in "safety" ("Mental health safety"), so the label doesn't add
+      // "safety pack" after the name ("the Mental health safety safety pack").
+      label: `Use ${next.name}, a stricter safety pack`,
       before,
       after: [next.name],
       plan: { pack: next.id },

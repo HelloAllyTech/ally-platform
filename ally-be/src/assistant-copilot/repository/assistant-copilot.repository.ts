@@ -178,6 +178,38 @@ export class AssistantCopilotMessageRepository extends Repository<AssistantCopil
     await this.update(messageId, patch);
   }
 
+  /**
+   * S-199: marks one card on a message answered, so the thread read after a reload shows it settled
+   * and not with a live Confirm (whose second press finds no card and fails).
+   */
+  async settleCard(
+    messageId: string,
+    confirmationId: string,
+    answer: 'confirmed' | 'declined' | 'not_made',
+    userId: number,
+  ): Promise<void> {
+    if (!messageId) return;
+    const row = await this.findOne({ where: { id: messageId } });
+    const cards = row?.metadata?.confirmations as
+      | Record<string, unknown>[]
+      | undefined;
+    if (!Array.isArray(cards) || !cards.some((c) => c?.id === confirmationId))
+      return;
+    const confirmations = cards.map((card) =>
+      card.id === confirmationId
+        ? {
+            ...card,
+            answer,
+            answeredBy: userId,
+            answeredAt: new Date().toISOString(),
+          }
+        : card,
+    );
+    await this.update(messageId, {
+      metadata: { ...row!.metadata, confirmations },
+    });
+  }
+
   /** Close rows a turn left streaming (a restart, a closed tab). Run at the next turn's start. */
   async closeInterruptedMessages(
     sessionId: string,

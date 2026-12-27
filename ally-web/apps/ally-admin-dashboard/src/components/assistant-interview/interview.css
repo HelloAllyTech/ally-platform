@@ -369,3 +369,61 @@ button.ally-iv__step--done:hover:not(:disabled) {
   list-style: none;
   margin-bottom: 8px;
 }
+
+/* Build in minutes (25 Dec): a new bot opens in the builder, the Copilot asking what to make. */
+.ally-iv-open {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  min-height: calc(100vh - 160px);
+  border-top: 1px solid var(--ally-line);
+}
+.ally-iv-open__pane {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+}
+.ally-iv-open__pane--preview {
+  border-right: 1px solid var(--ally-line);
+}
+.ally-iv-open__head {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ally-line);
+  font: 400 16px/1.4 var(--ally-font-ui);
+}
+.ally-iv-open__head strong {
+  font-weight: 600;
+}
+.ally-iv-open__empty {
+  margin: auto;
+  max-width: 28ch;
+  text-align: center;
+}
+.ally-iv-open__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  max-width: 720px;
+  padding: 20px;
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+}
+.ally-iv-open__ask {
+  margin: 0;
+  font: 600 20px/1.3 var(--ally-font-ui);
+}
+.ally-iv-open__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 671px) {
+  .ally-iv-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ally-iv-open__pane--preview {
+    display: none;
+  }
+}

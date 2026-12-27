@@ -62,6 +62,12 @@ import type { BotDraftView, PatchOp } from "../types";
 
 import "./build.css";
 
+/**
+ * Build in minutes (25 Dec): a blank start opens in the builder too, Preview beside the Copilot,
+ * and the Copilot asks the setup questions there. The full-screen step screen is no longer opened.
+ */
+const SCRATCH_IN_BUILDER = true;
+
 const B = BUILD_COPY;
 
 const snapshotKey = (draftId: string) => `ally.build.template.${draftId}`;
@@ -167,6 +173,7 @@ export const BuildScreen: React.FC<{
   const [inInterview, setInInterview] = useState(false);
   const [makeItYours, setMakeItYours] = useState<AssistantCopilotRequest | null>(null);
   useEffect(() => {
+    if (SCRATCH_IN_BUILDER) return;
     if (interview?.started && interview.mode === "scratch" && !interview.unlocked) {
       setInInterview(true);
     }
@@ -337,7 +344,17 @@ export const BuildScreen: React.FC<{
     setStartProblem(null);
     try {
       await startInterview({ chatbotId: wc.chatbotId, mode: "scratch" }).unwrap();
-      setInInterview(true);
+      if (SCRATCH_IN_BUILDER) {
+        // The Copilot asks the first question in its panel, as it does after a template.
+        setMakeItYours({
+          id: `make-it-yours-${Date.now()}`,
+          message: INTERVIEW_COPY.makeItYours,
+          context: { screen: "workspace" },
+          interview: { resume: true },
+        });
+      } else {
+        setInInterview(true);
+      }
       setStartedPath("interview");
       await chooseMode("copilot", "interview");
       refreshAll();
@@ -667,6 +684,16 @@ export const BuildScreen: React.FC<{
           problem={startProblem}
           onScratch={() => void onScratch()}
           onForms={onForms}
+          // Build in minutes (25 Dec): the Copilot's first question offers the first templates
+          // as chips; a tap applies one at once, and its questions come one at a time after.
+          templates={
+            templatesOffered && wc.blank && !wc.template
+              ? (catalogue.data?.groups ?? [])
+                  .flatMap(g => g.templates)
+                  .map(t => ({ id: t.id, name: t.name }))
+              : undefined
+          }
+          onPickTemplate={id => onUseCase(id, {})}
           renderTemplates={back => (
             <div className="ally-build__left ally-build__left--create">
               <StartPanel
@@ -679,6 +706,8 @@ export const BuildScreen: React.FC<{
                 onWebsite={onWebsite}
                 onDocuments={onDocuments}
                 onInterview={() => void onScratch()}
+                // No separate question page: the template is applied on the tap.
+                onChooseExample={card => onUseCase(card.id, {})}
                 initialView="template"
                 onBack={back}
               />
@@ -690,6 +719,7 @@ export const BuildScreen: React.FC<{
   }
 
   if (
+    !SCRATCH_IN_BUILDER &&
     copilotOn &&
     wc.chatbotId &&
     interview?.started &&

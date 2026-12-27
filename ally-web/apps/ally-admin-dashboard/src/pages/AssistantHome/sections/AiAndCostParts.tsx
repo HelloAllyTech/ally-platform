@@ -128,6 +128,11 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
           <p className="ally-error" role="alert">
             {fill(E.failed, { model: current })}
           </p>
+          {job.failureReason && E.reasons[job.failureReason] && (
+            <p className="ally-field__hint" data-testid="knowledge-reading-reason">
+              {E.reasons[job.failureReason]}
+            </p>
+          )}
           {!data.readOnly && (
             <Button
               variant="secondary"
@@ -135,7 +140,7 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
               disabled={isLoading}
               data-testid="knowledge-reading-retry"
             >
-              {E.start}
+              {E.retry}
             </Button>
           )}
         </div>

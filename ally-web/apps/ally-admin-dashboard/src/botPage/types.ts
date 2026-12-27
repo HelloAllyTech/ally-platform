@@ -220,6 +220,8 @@ export interface PublicMessage {
   createdAt: string;
   /** "Was this helpful?" shows under it (chunk Q2a); never on a crisis reply. */
   rateable?: boolean;
+  /** S-168: the visitor's own rating of it, so a resumed chat shows the thumb still pressed. */
+  rating?: "up" | "down";
   /** CP1: a crisis reply, drawn in the fixed crisis style. */
   crisis?: boolean;
   /** TF1 round 2 (Sahyog N-11): the card and parts the reply showed, drawn again after a reload. */

@@ -35,6 +35,8 @@ export const BUILD_COPY = {
     upload: "Add these files",
     removeFile: "Remove {name}",
     fileLimits: "PDF or Word files, up to 10 at a time, 50 MB each.",
+    /** S-67: the rest of the selection is added; these are named, not silently dropped. */
+    leftOut: "Left out {names}: only PDF and Word files can be read here.",
   },
   /** The four steps across the top of the Create screen. */
   progress: {

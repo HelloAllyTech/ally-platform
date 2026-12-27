@@ -649,6 +649,26 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     });
   });
 
+  it('S-57: every run knows today where the business is, lists or not', async () => {
+    identityService.identify.mockResolvedValue({
+      ...contact,
+      tenantId: TENANT_A,
+    });
+    aiService.runAgent.mockResolvedValue(ANSWER);
+
+    await service.handle(inbound('Are you open today?'));
+
+    const body = aiService.runAgent.mock.calls[0]?.[0] as {
+      today?: string;
+      gateway?: { definitions?: unknown[] };
+    };
+    // "Thursday 24 Dec 2026, 18:05 (Asia/Kolkata, UTC+05:30)", sent even with no list tools.
+    expect(body.today).toMatch(
+      /^[A-Z][a-z]+day \d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} \(.+\)$/,
+    );
+    expect(body.gateway?.definitions ?? []).toEqual([]);
+  });
+
   it('a chat-page verify message never reaches the engine, the Inbox or wa_messages (WA-C §4)', async () => {
     waSignIn.intercept.mockResolvedValue(true);
 

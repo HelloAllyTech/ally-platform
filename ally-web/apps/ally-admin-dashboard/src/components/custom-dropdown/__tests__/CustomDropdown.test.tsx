@@ -615,4 +615,30 @@ describe("CustomDropdown", () => {
       expect(arrowContainer).toHaveClass("transition-transform");
     });
   });
+
+  describe("names shown as typed (S-151)", () => {
+    const orgs = [{ id: "t1", value: "Stab Sahyog Food Trust" }];
+    const open = (verbatim?: boolean) => {
+      render(
+        <CustomDropdown
+          label="Assign Organization"
+          options={orgs}
+          value=""
+          onChange={vi.fn()}
+          verbatim={verbatim}
+        />,
+      );
+      fireEvent.click(screen.getByText("Select Organization"));
+    };
+
+    it("an organisation's name keeps its capitals", () => {
+      open(true);
+      expect(screen.getByText("Stab Sahyog Food Trust")).toBeInTheDocument();
+    });
+
+    it("without it, an option still reads as a code", () => {
+      open();
+      expect(screen.getByText("Stab sahyog food trust")).toBeInTheDocument();
+    });
+  });
 });

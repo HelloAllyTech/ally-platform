@@ -28,6 +28,8 @@ from app.core.knowledge_agent.prompt import (
 #: Where the passages found for each question go, as the owner reads it.
 PASSAGES_PLACEHOLDER = "(the parts of your pages it finds for each question)"
 QUESTION_PLACEHOLDER = "(the visitor's message)"
+#: S-57: the date each run is given, where the business is.
+TODAY_PLACEHOLDER = "(today's date and time, where you are)"
 
 #: The parts of the text the owner writes (and can edit in place).
 OWNER_LAYERS = {"business", "tone", "instructions", "avoid"}
@@ -57,6 +59,7 @@ def first_step_prompt(bot: Dict[str, Any]) -> str:
         takes_details=takes_details(bot.get("gateway_definitions")),
         channel=bot.get("channel"),
         media_items=bot.get("media_items"),
+        run_today=TODAY_PLACEHOLDER,
     )
 
 

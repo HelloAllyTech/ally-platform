@@ -449,3 +449,24 @@
   font: 400 12px/1.4 var(--ally-font-ui);
   color: var(--ally-muted);
 }
+
+/* Build in minutes (25 Dec): a setup step in the Copilot. Ready answers are chips to tap. */
+.ally-chat__step {
+  margin: 0 0 4px;
+  color: var(--ally-muted);
+  font: 400 13px/1.4 var(--ally-font-ui);
+}
+.ally-chat__body--chips {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 8px;
+}
+.ally-chat__body--chips .ally-chat__option,
+.ally-chat__body--chips .ally-btn.ally-chat__option {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--ally-radius-pill);
+}

@@ -424,6 +424,18 @@ export function computeInterviewState(input: {
       (topicById(meta.revisit) || meta.revisit.startsWith('template:'))
     ) {
       next = nextFor(meta.revisit, true);
+    } else if (
+      stage === 'essentials' &&
+      meta.mode === 'template' &&
+      templateViews.some((v) => !v.done && !v.skipped && !v.proposed)
+    ) {
+      // Build lane (25 Dec): on a template, its own questions (the helpline's number, the
+      // services) come first; they are what the template needs. The generic steps follow.
+      const open = templateViews.find(
+        (v) => !v.done && !v.skipped && !v.proposed,
+      )!;
+      if (asked.deeper >= limits.deeper) limitReached = true;
+      else next = nextFor(open.id, false);
     } else if (stage === 'essentials') {
       // RX1 C8a: a topic whose answer is on a waiting card is not asked again.
       const open = essentialViews.find((v) => !v.done && !v.proposed);

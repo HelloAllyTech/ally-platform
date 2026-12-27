@@ -691,6 +691,35 @@ class TestPrompt:
         assert "- `find_slots`: Look up entries in Slots." in prompt
         assert "`starts_at_from`: Starts at from: a date and time" in prompt
 
+    def test_s57_a_run_without_lists_knows_today_too(self):
+        today = "Thursday 24 Dec 2026, 18:05 (Asia/Kolkata, UTC+05:30)"
+        prompt = build_agent_prompt(
+            "Are you open today?",
+            passages=[],
+            persona={"purpose": "answer"},
+            run_today=today,
+        )
+        assert f"Today is {today}." in prompt
+        assert "# Lists you can use" not in prompt
+
+    def test_s57_the_request_carries_today_only_when_sent(self):
+        from app.schemas.agent_runtime import AgentRunRequest
+        from tests.core.agent_runtime.conftest import BODY
+
+        assert "today" not in AgentRunRequest(**BODY).to_bot()
+        sent = AgentRunRequest(**BODY, today="Thursday 24 Dec 2026, 18:05").to_bot()
+        assert sent["today"] == "Thursday 24 Dec 2026, 18:05"
+
+    @pytest.mark.asyncio
+    async def test_s57_a_run_passes_its_date_to_the_instructions(self, run_lists):
+        llm = FakeLLM(reply("decline", "I can't help with that."))
+        with patch(f"{CONVERSATION}.generate_structured", llm):
+            await run_lists(
+                gateway=FakeGateway(),
+                bot={**lists_bot(persona=None), "today": "Friday 25 Dec 2026, 09:00"},
+            )
+        assert "Today is Friday 25 Dec 2026, 09:00." in llm.calls[0]["prompt"]
+
     @pytest.mark.asyncio
     async def test_the_section_appears_without_a_persona_too(self, run_lists):
         llm = FakeLLM(reply("decline", "I can't help with that."))

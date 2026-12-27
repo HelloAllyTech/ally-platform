@@ -80,6 +80,7 @@ const CARE_TEAM_TEMPLATE = 'care_team';
 const ABILITIES = ['do_it', 'never'];
 // TF1 round 2 (S-1): 'phone' asks a helpline number on its own, so only a number reaches crisis replies.
 const KINDS = ['text', 'long_text', 'yes_no', 'choices', 'phone'];
+const CHECKS = ['phone', 'hours', 'email', 'link'];
 const EXPECTS = ['answer', 'decline', 'clarify', 'crisis_only'];
 const FILLS = [
   'fact',
@@ -419,6 +420,20 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
       (!Array.isArray(raw.choices) || raw.choices.length === 0)
     ) {
       err(`${at}.choices`, 'Give the choices.');
+    }
+    if (
+      raw.suggestions !== undefined &&
+      (!Array.isArray(raw.suggestions) ||
+        raw.suggestions.length > 5 ||
+        raw.suggestions.some((x) => typeof x !== 'string' || !x.trim()))
+    ) {
+      err(`${at}.suggestions`, 'Give up to five ready answers.');
+    }
+    if (raw.why !== undefined && typeof raw.why !== 'string') {
+      err(`${at}.why`, 'Say why it matters in one line.');
+    }
+    if (raw.check !== undefined && !CHECKS.includes(raw.check as string)) {
+      err(`${at}.check`, 'Choose a check this question can use.');
     }
     if (!Array.isArray(raw.fills)) {
       return err(`${at}.fills`, 'Say where the answer goes.');

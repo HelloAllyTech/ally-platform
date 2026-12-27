@@ -41,8 +41,10 @@ import {
   installedInstructions,
   isTabSuggested,
   TEMPLATE_GROUPS,
+  type SetupCheck,
   type UseCaseTemplate,
 } from '../../chatbot/templates/templates';
+import { checkOf } from '../../chatbot/templates/setup-check';
 import type { ChatbotSettingsOverride } from '../../chatbot/type/chatbot.type';
 import { LoggerService } from '../../logger/logger.service';
 import { ChatbotCheckupCase } from '../entity/chatbot-checkup.entity';
@@ -156,6 +158,14 @@ export function starterCaseFields(
  * change or cancel the lists allow still needs the person's "yes" in a later message: H1 enforces
  * that in the gateway, whatever a list's line says.
  */
+/** A stored setup answer as a person would read it. */
+function answerInWords(value: unknown): string | null {
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (Array.isArray(value)) return value.length ? value.join(', ') : null;
+  if (typeof value === 'string') return value.trim() || null;
+  return null;
+}
+
 @Injectable()
 export class TemplateService {
   private readonly logger = LoggerService.getInstance(TemplateService.name);
@@ -391,14 +401,42 @@ export class TemplateService {
   async setupQuestionOf(
     chatbotId: string,
     key: string,
-  ): Promise<{ ask: string; yes: string | null } | null> {
+  ): Promise<{
+    ask: string;
+    yes: string | null;
+    kind: string;
+    choices?: string[];
+    hint: string | null;
+    suggestions: string[];
+    why: string | null;
+    check: SetupCheck | null;
+    skip: boolean;
+    /** What is saved for it now, in words; null while it is open. */
+    answer: string | null;
+  } | null> {
     const install = await this.dataSource
       .getRepository(ChatbotTemplateInstall)
       .findOne({ where: { chatbotId }, order: { installedAt: 'ASC' } });
     if (!install) return null;
     const found = await this.registry.byId(install.templateId);
     const question = found?.template.setup.find((q) => q.key === key);
-    return question ? { ask: question.ask, yes: question.yes ?? null } : null;
+    // The build lane asks it in the template's own words, with its choices and hint.
+    return question
+      ? {
+          ask: question.ask,
+          yes: question.yes ?? null,
+          kind: question.kind,
+          ...(question.choices ? { choices: question.choices } : {}),
+          hint: question.hint ?? null,
+          suggestions: question.suggestions ?? [],
+          why: question.why ?? null,
+          check: checkOf(question),
+          skip: question.skip !== false,
+          answer: answerInWords(
+            (install.setupAnswers as Record<string, unknown> | null)?.[key],
+          ),
+        }
+      : null;
   }
 
   async applySetupAnswer(

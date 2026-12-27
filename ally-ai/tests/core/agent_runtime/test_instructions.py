@@ -11,6 +11,7 @@ import pytest
 
 from app.core.agent_runtime.instructions import (
     QUESTION_PLACEHOLDER,
+    TODAY_PLACEHOLDER,
     check_owner_text,
     describe,
 )
@@ -50,7 +51,12 @@ class TestSameAsARun:
         self, client, chunk_service, purpose
     ):
         persona = {**PERSONA, "purpose": purpose, "purpose_note": "Help with bookings."}
-        body = {**INSTRUCTIONS_BODY, "persona": persona}
+        # S-57: a run is given the date; How it works shows its placeholder instead.
+        body = {
+            **INSTRUCTIONS_BODY,
+            "persona": persona,
+            "today": "Friday 25 Dec 2026, 09:00",
+        }
         chunk_service.search.return_value = [passage(CHUNK_A, 0.7)]
         llm = FakeLLM(search("fees"), reply(answer="Hello.", citations=[1]))
         with patch(f"{CONVERSATION}.generate_structured", llm):
@@ -58,7 +64,12 @@ class TestSameAsARun:
 
         shown = describe(bot_of(body))
         sent = llm.calls[0]["prompt"]
-        assert shown["full"].replace(QUESTION_PLACEHOLDER, body["question"]) == sent
+        assert (
+            shown["full"]
+            .replace(QUESTION_PLACEHOLDER, body["question"])
+            .replace(TODAY_PLACEHOLDER, body["today"])
+            == sent
+        )
         # Labelled parts that add up to the same text, owner's parts marked.
         assert "".join(p["text"] for p in shown["parts"]) == shown["full"]
 

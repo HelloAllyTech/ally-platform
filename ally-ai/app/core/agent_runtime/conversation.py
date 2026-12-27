@@ -82,6 +82,7 @@ async def agent_step(
         persona=bot.get("persona"),
         lists=bool(bot.get("gateway_definitions")),
         today=bot.get("gateway_today") or "",
+        run_today=bot.get("today") or "",
         prompts=prompts,
         memory=memory_section(bot, prompts),
         mood=mood_section(bot, prompts),

@@ -158,6 +158,23 @@ ARG_KEYS = (
     "name",
 )
 
+#: S-77: parts ToolArgs declares that `as_dict` used to drop, so test_bot never got its
+#: tier, yes or language, add_source its address, and the shelf its rows or words.
+MORE_ARG_KEYS = (
+    "tier",
+    "language",
+    "template",
+    "answers",
+    "rows",
+    "row",
+    "url",
+    "id",
+    "say",
+    "languages",
+)
+#: S-77: yes/no parts, where false is a value too.
+FLAG_ARG_KEYS = ("yes", "again")
+
 #: AF2 step 4: a list change's typed parts (strict output has no free maps).
 LIST_ARG_KEYS = (
     "label",
@@ -384,8 +401,11 @@ class ToolArgs(BaseModel):
         for key in LIST_ARG_KEYS:
             if getattr(self, key) is not None:
                 out[key] = getattr(self, key)
-        for key in PAGE_ARG_KEYS + RULE_ARG_KEYS + ANALYZE_ARG_KEYS:
+        for key in PAGE_ARG_KEYS + RULE_ARG_KEYS + ANALYZE_ARG_KEYS + MORE_ARG_KEYS:
             if getattr(self, key):
+                out[key] = getattr(self, key)
+        for key in FLAG_ARG_KEYS:
+            if getattr(self, key) is not None:
                 out[key] = getattr(self, key)
         for key in REPORT_ARG_KEYS:
             if getattr(self, key) is not None:

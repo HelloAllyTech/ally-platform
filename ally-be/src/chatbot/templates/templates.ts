@@ -81,6 +81,8 @@ export type SetupFill =
       match?: string;
     };
 
+export type SetupCheck = 'phone' | 'hours' | 'email' | 'link';
+
 export interface SetupQuestion {
   key: string;
   ask: string;
@@ -96,6 +98,18 @@ export interface SetupQuestion {
   rows?: string;
   /** TE1: what a yes adds, said after the owner answers yes (TEXTS-TE1 §2). */
   yes?: string;
+  // COPY: needs approval (build in minutes, 25 Dec): every `suggestions` and `why` below.
+  /** Ready answers the owner can tap instead of typing. Never a made-up phone number or name. */
+  suggestions?: string[];
+  /** One line on why the answer matters, shown under the question. */
+  why?: string;
+  /**
+   * What a typed answer must hold before it is saved. A `phone` question always needs a number;
+   * `hours` needs a time or a day, `email` an address, `link` an address or an upload.
+   */
+  check?: SetupCheck;
+  /** `false` when setup can't go on without it. Every other question offers "Skip for now". */
+  skip?: boolean;
 }
 
 /**
@@ -278,6 +292,7 @@ const SSI_CALLBACK_LINE =
 const ssiHelpline = (ask: string): SetupQuestion => ({
   key: 'helpline',
   ask,
+  why: 'Crisis replies give this number, so it has to be right.',
   kind: 'phone',
   // COPY: needs approval (RX1 H3: a number the owner types is confirmed by typing it)
   hint: 'Just the number, like +91 20 4860 2525. Crisis replies give it beside the national ones. Skip this if you don’t have one.',
@@ -288,6 +303,7 @@ const ssiHelpline = (ask: string): SetupQuestion => ({
 const ssiSupportPeople = (ask: string, hint: string): SetupQuestion => ({
   key: 'support_people',
   ask,
+  why: 'So nobody leaves the session without a person to turn to.',
   kind: 'long_text',
   hint,
   fills: [
@@ -303,6 +319,7 @@ const ssiSupportPeople = (ask: string, hint: string): SetupQuestion => ({
 const SSI_LANGUAGES: SetupQuestion = {
   key: 'languages',
   ask: 'Which languages do the people you serve write in?',
+  why: 'It answers in the language each person writes in.',
   kind: 'choices',
   choices: ['English', 'Hindi', 'Hinglish'],
   hint: 'More languages are coming.',
@@ -482,6 +499,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'helpline',
         ask: 'What’s your helpline phone number?',
+        why: 'Crisis replies give this number, so it has to be right.',
         kind: 'phone',
         // COPY: needs approval (TF1 round 2, S-1)
         // COPY: needs approval (RX1 H3: a number the owner types is confirmed by typing it)
@@ -490,15 +508,39 @@ export const TEMPLATES: UseCaseTemplate[] = [
       },
       // COPY: needs approval (TF1 round 2, S-1)
       {
-        ...fact('hours', 'When is it open?', { kind: 'text' }),
+        ...fact('hours', 'When is it open?', {
+          why: 'It’s the first thing people ask before they call.',
+          suggestions: [
+            'Every day, 9 am to 9 pm',
+            '24 hours, every day',
+            'Monday to Saturday, 10 am to 6 pm',
+          ],
+          check: 'hours',
+          kind: 'text',
+        }),
         // RX1 H4: also the hand-over's opening hours, when the answer reads one way.
         fills: [{ to: 'fact' }, { to: 'hours' }],
       },
-      fact('on_a_call', 'What happens when someone calls? Who picks up?'),
-      fact('not_covered', 'Is there anything your helpline doesn’t cover?'),
+      fact('on_a_call', 'What happens when someone calls? Who picks up?', {
+        why: 'Knowing what to expect makes it easier to call.',
+        suggestions: [
+          'A trained volunteer listens and shares support options',
+          'A counsellor answers and can book a follow-up',
+          'We take a message and call back within a day',
+        ],
+      }),
+      fact('not_covered', 'Is there anything your helpline doesn’t cover?', {
+        why: 'So it never promises help you can’t give.',
+        suggestions: [
+          'We don’t give medical or legal advice',
+          'We are not an emergency service',
+          'We only help people in our city',
+        ],
+      }),
       {
         key: 'books',
         ask: 'Do you also book sessions?',
+        why: 'Yes lets people book a session in the chat.',
         kind: 'yes_no',
         hint: 'Say yes if people can book a session with a counsellor through you. We’ll add a list of free times and a list of booked sessions.',
         yes: 'We’ll add **Free times** and **Booked sessions**. Add your times under What it knows, then Lists.',
@@ -650,6 +692,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'services',
         ask: 'Which services do you offer, and who is each one for?',
+        why: 'It’s what the good bot matches each person to.',
+        suggestions: [
+          'Counselling - anyone over 18',
+          'Food support - families with children',
+          'Legal aid - women and children',
+        ],
         kind: 'long_text',
         hint: 'One per line, like “Food support - families with children”.',
         fills: [
@@ -664,12 +712,24 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'bring',
         ask: 'What should people bring?',
+        why: 'It saves people a wasted trip.',
+        suggestions: [
+          'A photo ID and proof of address',
+          'Nothing, just come',
+          'Any papers about their case',
+        ],
         kind: 'long_text',
         fills: [{ to: 'field', list: 'services', field: 'documents_to_bring' }],
       },
       {
         key: 'where',
         ask: 'Where can people go, and when are you open?',
+        why: 'People ask where and when before anything else.',
+        suggestions: [
+          'Our centre - Monday to Saturday, 10 am to 6 pm',
+          'Any of our clinics - every day, 9 am to 9 pm',
+        ],
+        check: 'hours',
         kind: 'long_text',
         hint: 'One place per line, like “Centre 1 - 12 Station Road - Mon–Fri 10–5”.',
         fills: [
@@ -683,6 +743,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'benefits',
         ask: 'Are any of these benefits, legal aid or financial help?',
+        why: 'Yes adds extra care around legal and money questions.',
         kind: 'yes_no',
         hint: 'Yes adds Legal and financial care.',
         fills: [{ to: 'pack', pack: SafetyPackId.LEGAL_FINANCIAL }],
@@ -831,6 +892,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'give',
         ask: 'How can people give?',
+        why: 'A donor who has to hunt for it often gives up.',
+        suggestions: [
+          'Online - on our website',
+          'UPI or bank transfer - details from our office',
+          'In person - at our office',
+        ],
         kind: 'long_text',
         hint: 'One way per line, like “UPI - scan the code at the office”.',
         fills: [
@@ -866,6 +933,11 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'tax',
         ask: 'Are donations tax-exempt? What should donors know?',
+        why: 'Donors ask this before they give.',
+        suggestions: [
+          'Yes, 80G receipts are sent by email',
+          'No, donations are not tax-exempt',
+        ],
         kind: 'long_text',
         fills: [
           { to: 'field', list: 'ways_to_give', field: 'tax_exemption' },
@@ -875,6 +947,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'activities',
         ask: 'What do volunteers do with you?',
+        why: 'People sign up when they can picture the work.',
+        suggestions: [
+          'Answer calls on the helpline',
+          'Help at events',
+          'Teach or mentor',
+        ],
         kind: 'long_text',
         hint: 'A few words each, one per line or separated by commas.',
         fills: [
@@ -883,6 +961,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
         ],
       },
       fact('shifts', 'Do you have volunteer shifts coming up?', {
+        why: 'So it can offer a real shift, not a vague “get in touch”.',
+        suggestions: ['Yes, I’ll add the times in Lists', 'Not right now'],
         // COPY: approved 3 Dec (FX1 U24)
         hint: 'You can add their times in Lists, with Repeat weekly.',
         rows: 'volunteer_shifts',
@@ -982,16 +1062,23 @@ export const TEMPLATES: UseCaseTemplate[] = [
     ],
     setup: [
       fact('guides', 'Upload your policies and guides, or paste a link.', {
+        why: 'It answers only from these, so new teammates get your rules, not guesses.',
+        check: 'link',
         kind: 'text',
         hint: 'You can add more in What it knows.',
       }),
       fact(
         'ask_who',
         'Who should new teammates ask when the guides don’t cover it?',
+        {
+          why: 'So nobody is left stuck when the guides run out.',
+          suggestions: ['Their manager', 'The HR team', 'Their team lead'],
+        },
       ),
       {
         key: 'collect',
         ask: 'Collect questions the guides don’t answer?',
+        why: 'Yes shows you what to add to the guides next.',
         kind: 'yes_no',
         fills: [{ to: 'list' }],
       },
@@ -1080,6 +1167,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'latest',
         ask: 'What’s changed recently that people should know?',
+        why: 'It’s the news the good bot leads with.',
+        suggestions: [
+          'New opening hours - we now open at 9 am',
+          'New service - a new service has started',
+          'Nothing new right now',
+        ],
         kind: 'long_text',
         hint: 'A short title, then what changed, like “Office closed - closed on Friday for the holiday”.',
         fills: [
@@ -1093,10 +1186,17 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'affects',
         ask: 'Who does it affect, and until when?',
+        why: 'So it tells only the people it matters to, and stops when it’s over.',
+        suggestions: [
+          'Everyone we serve, until further notice',
+          'New sign-ups only, this month',
+        ],
         kind: 'text',
         fills: [{ to: 'field', list: 'updates', field: 'who_it_affects' }],
       },
       fact('keeper', 'Who will keep the updates current?', {
+        why: 'Old news is worse than none; one person should own it.',
+        suggestions: ['I will', 'Our communications team'],
         kind: 'text',
         // COPY: approved 3 Dec (FX1 U24)
         hint: 'They can change them any time in Lists → Updates.',
@@ -1192,6 +1292,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'helpline',
         ask: 'What’s the number your staff can call for support?',
+        why: 'Crisis replies give this number, so it has to be right.',
         kind: 'phone',
         // COPY: needs approval (RX1 H3: a number the owner types is confirmed by typing it)
         hint: 'Your staff support line or EAP, like +91 20 4860 2525. Crisis replies give it beside the national ones. Skip this if you don’t have one.',
@@ -1200,6 +1301,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'support_people',
         ask: 'Who else can your staff turn to? One per line.',
+        why: 'So nobody leaves the chat without a person to turn to.',
         kind: 'long_text',
         hint: 'Name - what they help with - phone - when. Like: Priya (HR) - someone to talk to at work - +91 90000 00000 - weekdays 10 to 6',
         fills: [
@@ -1217,6 +1319,11 @@ export const TEMPLATES: UseCaseTemplate[] = [
         key: 'who_sees',
         // COPY: needs approval (RX1 H9)
         ask: 'Who at work can see what people write in check-ins?',
+        why: 'Staff answer honestly only if they know who reads it.',
+        suggestions: [
+          'No one at work sees your answers.',
+          'No one at work sees your answers. The wellbeing lead sees a monthly summary with no names.',
+        ],
         kind: 'long_text',
         // COPY: needs approval (RX1 H9)
         hint: 'In your words, as your staff should read it. Like: No one at work sees your answers. HR sees a monthly summary with no names.',
@@ -1235,11 +1342,18 @@ export const TEMPLATES: UseCaseTemplate[] = [
         ],
       },
       fact('work', 'What work do your staff do, and when?', {
+        why: 'So its check-ins fit their day.',
+        suggestions: [
+          'Counsellors on day and night shifts',
+          'Field workers, weekdays',
+          'Helpline volunteers in the evenings',
+        ],
         hint: 'Like: delivery riders on day and night shifts, or community health workers visiting homes.',
       }),
       {
         key: 'languages',
         ask: 'Which languages do your staff write in?',
+        why: 'It answers in the language each person writes in.',
         kind: 'choices',
         choices: ['English', 'Hindi', 'Hinglish'],
         hint: 'More languages are coming.',
@@ -1376,6 +1490,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'helpline',
         ask: 'What’s the helpline number people should call if they need to talk to someone now?',
+        why: 'Crisis replies give this number, so it has to be right.',
         kind: 'phone',
         // COPY: needs approval (RX1 H3: a number the owner types is confirmed by typing it)
         hint: 'Just the number, like +91 20 4860 2525. Crisis replies give it beside the national ones. Skip this if you don’t have one.',
@@ -1384,6 +1499,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'resources',
         ask: 'Which services are in your directory? One per line.',
+        why: 'These are the places it can point people to.',
         kind: 'long_text',
         hint: 'Name - what it helps with - city or area - phone - hours. Like: City Counselling Centre - anxiety, grief - Pune - +91 20 4860 2525 - Mon to Sat 10 to 6. You can add websites, languages and costs in Lists.',
         fills: [
@@ -1398,6 +1514,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'languages',
         ask: 'Which languages do the people you serve write in?',
+        why: 'It answers in the language each person writes in.',
         kind: 'choices',
         choices: ['English', 'Hindi', 'Hinglish'],
         hint: 'More languages are coming.',
@@ -1406,6 +1523,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'channel',
         ask: 'Where do people look for services?',
+        why: 'So it’s set up for the place people will find it.',
         kind: 'choices',
         choices: ['WhatsApp', 'Your website'],
         fills: [{ to: 'channel' }],
@@ -1521,6 +1639,11 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'groups',
         ask: 'Which groups do you run? One per line.',
+        why: 'So it can match each person to a group that fits.',
+        suggestions: [
+          'Peer support group - adults - Tuesdays 6 to 7:30 pm - Online',
+          'Carers’ group - family members - first Saturday of the month - Our centre',
+        ],
         kind: 'long_text',
         hint: 'Name - who it’s for - when - where. Like: Grief support - adults who have lost someone - Tuesdays 6 to 7:30 pm - Centre 1, or Online',
         fills: [
@@ -1535,12 +1658,18 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'first_time',
         'What happens at a first meeting? What should people know before they come?',
         {
+          why: 'The first visit is the hardest; this makes it easier.',
+          suggestions: [
+            'Come 10 minutes early. You don’t have to talk, and it’s free.',
+            'You can bring someone with you. Just listening is fine.',
+          ],
           hint: 'Like: come 10 minutes early, you don’t have to talk, it’s free, you can bring someone with you.',
         },
       ),
       {
         key: 'helpline',
         ask: 'What number can people call if they need to talk to someone between meetings?',
+        why: 'Crisis replies give this number, so it has to be right.',
         kind: 'phone',
         // COPY: needs approval (RX1 H3: a number the owner types is confirmed by typing it)
         hint: 'Just the number, like +91 20 4860 2525. Crisis replies give it beside the national ones. Skip this if you don’t have one.',
@@ -1647,7 +1776,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
     // Carers talk about someone else: nothing about that person is kept between chats.
     memory: false,
     instructions:
-      'You answer for {name}, for the families, friends and carers of someone who is struggling. From what {name} has written down, explain how to support someone, what to do when you are worried about their safety, how to help them get care, and the support {name} offers carers themselves. Never diagnose or label the person they care for from what they describe, and don’t advise about medicines. When someone is worried about another person’s safety right now, give a number to call now first. When a carer wants to talk to someone, give the support contacts or offer a callback.',
+      'You answer for {name}, for the families, friends and carers of someone who is struggling. From what {name} has written down, explain how to support someone, what to do when you are worried about their safety, how to help them get care, and the support {name} offers carers themselves. Never diagnose or label the person they care for from what they describe, and don’t advise about medicines. When a carer wants to talk to someone, give the support contacts or offer a callback.',
     lists: [
       {
         key: 'support_contacts',
@@ -1664,6 +1793,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'helpline',
         ask: 'What number can families and carers call for support?',
+        why: 'Crisis replies give this number, so it has to be right.',
         kind: 'phone',
         // COPY: needs approval (RX1 H3: a number the owner types is confirmed by typing it)
         hint: 'Just the number, like +91 20 4860 2525. Crisis replies give it beside the national ones. Skip this if you don’t have one.',
@@ -1672,6 +1802,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'support_people',
         ask: 'Who else can carers turn to? One per line.',
+        why: 'So nobody leaves the chat without a person to turn to.',
         kind: 'long_text',
         hint: 'Name - what they help with - phone - when. Like: Carers’ group - meet other carers - +91 90000 00000 - first Saturday of the month',
         fills: [
@@ -1683,6 +1814,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
         ],
       },
       fact('offer', 'What do you offer families and carers?', {
+        why: 'Carers often don’t know help exists for them too.',
+        suggestions: [
+          'A monthly carers’ group',
+          'One-to-one sessions for family members',
+          'Guides on talking about mental health',
+        ],
         hint: 'Like: a monthly carers’ group, one-to-one sessions for family members, a guide to talking about mental health.',
       }),
     ],
@@ -1782,6 +1919,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'helpline',
         ask: 'What number can people call while they wait, if they need to talk to someone?',
+        why: 'Crisis replies give this number, so it has to be right.',
         kind: 'phone',
         // COPY: needs approval (RX1 H3: a number the owner types is confirmed by typing it)
         hint: 'Just the number, like +91 20 4860 2525. Crisis replies give it beside the national ones. Skip this if you don’t have one.',
@@ -1791,13 +1929,30 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'how_to_start',
         'How does someone get a first appointment, and who is it for?',
         {
+          why: 'So people know what happens next after they sign up.',
+          suggestions: [
+            'Anyone over 18. We call within 3 working days, then book a first session.',
+            'Fill in the form on our website and we’ll call you.',
+          ],
           hint: 'Like: anyone over 18 in the city. We call within 3 working days for a short chat, then book a first session.',
         },
       ),
       fact('wait', 'How long is the wait usually, and what does it cost?', {
+        why: 'An honest wait time keeps people from giving up.',
+        suggestions: [
+          'About two weeks, and it’s free',
+          'About four weeks. Free, or what you can afford.',
+          'It varies; we’ll tell them when they sign up',
+        ],
         hint: 'Like: about 4 weeks. Free, or what you can afford.',
       }),
       fact('meantime', 'What can people use while they wait?', {
+        why: 'Waiting is easier with something to do today.',
+        suggestions: [
+          'Self-help guides on our website',
+          'Our weekly drop-in group',
+          'Our helpline',
+        ],
         hint: 'Like: a weekly drop-in group, self-help guides on our website, our helpline.',
       }),
     ],
@@ -1884,13 +2039,13 @@ export const TEMPLATES: UseCaseTemplate[] = [
     hand_over: false,
     memory: false,
     instructions:
-      'You answer for {name}. Tell people about upcoming workshops, talks and events: what each is about, who it is for, when and where, the fee and how many seats are left, from the Events list. Register a person for an event they choose, and cancel their own registration when they ask. If an event is full or registration is closed, say so and suggest another.',
+      'You answer for {name}. Tell people about upcoming workshops, talks and events: what each is about, who it is for, when and where, and the fee and seats left only as the Events list shows them; never guess a fee or a number of seats. Register a person for an event they choose, and cancel their own registration when they ask. If an event is full or registration is closed, say so and suggest another.',
     lists: [
       {
         key: 'events',
         ...reference,
         // COPY: needs approval (RX1 I3)
-        line: 'Answer what’s on, when, where, the fee and seats left from here. Only offer events that haven’t happened yet and are open for registration. If a detail is empty, search the information; if it isn’t there either, say you don’t have it.',
+        line: 'Answer what’s on, when, where, the fee and seats left only from here; never guess them. Only offer events that haven’t happened yet and are open for registration. If a detail is empty, search the information; if it isn’t there either, say you don’t have it.',
       },
       {
         key: 'registrations',
@@ -1900,6 +2055,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
     ],
     setup: [
       fact('kinds', 'What kinds of events do you run, and how often?', {
+        why: 'So it can tell people what’s on and what suits them.',
+        suggestions: [
+          'Monthly awareness sessions',
+          'Weekly support meetings',
+          'A training course every quarter',
+        ],
         hint: 'Like: a monthly awareness talk and a Mental Health First Aid course every quarter. Add each event with its date and seats under What it knows, then Lists.',
       }),
       // RX1 H7: Events was empty unless typed in under Lists. The answer is a fact the bot knows,
@@ -1909,6 +2070,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'upcoming',
         'Which events are coming up? One a line: the name, the date and time, and where.',
         {
+          why: 'People can only sign up for events it knows about.',
           // COPY: needs approval (RX1 H7)
           hint: 'Like: Mental Health First Aid - 18 Jan, 10 am - Centre 1. You can add these as events with one click later.',
           rows: 'events',
@@ -1918,6 +2080,11 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'audience',
         'Who are your events for, and what should people know before they come?',
         {
+          why: 'So the right people come, and come prepared.',
+          suggestions: [
+            'Open to anyone over 18. No booking needed.',
+            'For our members. We send the joining link the day before.',
+          ],
           hint: 'Like: open to anyone over 18. We send the link for online events by WhatsApp the day before.',
         },
       ),
@@ -1925,6 +2092,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'access',
         'Are your venues accessible? Can people get help to join?',
         {
+          why: 'Some people won’t come unless they know this first.',
+          suggestions: [
+            'Yes, step-free entry at all our venues',
+            'Some are. Ask us and we’ll help you join.',
+            'Our events are online',
+          ],
           hint: 'Like: step-free entry and a ramp at Centre 1; sign-language interpretation on request.',
         },
       ),
@@ -2026,6 +2199,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'impact',
         'What does your organisation do, for whom, and what has it achieved?',
         {
+          why: 'It’s the first thing a funder wants to know. Only figures you can stand behind.',
           hint: 'Like: since 2015 we have trained 2,000 community counsellors in 40 villages. Only figures you can stand behind.',
         },
       ),
@@ -2033,13 +2207,26 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'registrations',
         'Which registrations and documents can funders ask you for?',
         {
+          why: 'Funders check these before they talk further.',
+          suggestions: [
+            'Registered trust, 12A and 80G',
+            '12A, 80G, CSR-1 and audited accounts for 3 years',
+            '12A, 80G, CSR-1 and FCRA',
+          ],
           hint: 'Like: registered trust, 12A and 80G, CSR-1, FCRA, audited accounts for the last 3 years.',
         },
       ),
       fact('ways', 'How can companies and funders work with you?', {
+        why: 'A clear ask gets a faster yes.',
+        suggestions: [
+          'Fund a programme',
+          'Employee volunteering days',
+          'Gifts in kind',
+        ],
         hint: 'Like: fund a programme, employee volunteering days, gifts in kind.',
       }),
       fact('contact', 'Who should partners talk to?', {
+        why: 'A named person gets more replies than a general inbox.',
         kind: 'text',
         hint: 'A name and an email, like: Anita, partnerships@yourorg.org',
       }),
@@ -2147,6 +2334,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'Name - what they help with - phone - when. Like: Our counselling team - someone to talk to - +91 90000 00000 - weekdays 10 to 6',
       ),
       fact('audience', 'Who is the session for, and where will they find it?', {
+        why: 'So the session speaks to the people who will open it.',
+        suggestions: [
+          'Anyone who wants it, from a link on our website',
+          'People who contact our helpline, sent the link on WhatsApp',
+          'People waiting for a first appointment, sent the link on WhatsApp',
+        ],
         hint: 'Like: people waiting for their first counselling appointment, sent the link by WhatsApp.',
       }),
       SSI_LANGUAGES,
@@ -2226,6 +2419,11 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'Name - what they help with - phone - when. Like: School counsellor - someone to talk to - Room 12 - school days 9 to 3',
       ),
       fact('audience', 'Which students is it for, and how will they use it?', {
+        why: 'So the session speaks to the students who will open it.',
+        suggestions: [
+          'Classes 8 to 12, on the school’s website in a wellbeing period',
+          'College students, from a link we share',
+        ],
         hint: 'Like: Class 8 to 12 at our schools, on the school’s website during a wellbeing period.',
       }),
       SSI_LANGUAGES,
@@ -2308,6 +2506,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'Name - what they help with - phone - when. Like: Our counselling team - someone to talk to - +91 90000 00000 - weekdays 10 to 6',
       ),
       fact('audience', 'Who is the session for, and where will they find it?', {
+        why: 'So the session speaks to the people who will open it.',
+        suggestions: [
+          'Anyone who wants it, from a link on our website',
+          'People who contact our helpline, sent the link on WhatsApp',
+          'People waiting for a first appointment, sent the link on WhatsApp',
+        ],
         hint: 'Like: students after exam results, from a link on our website.',
       }),
       SSI_LANGUAGES,
@@ -2385,6 +2589,11 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'audience',
         'Which parents is it for, and where will they find it?',
         {
+          why: 'So the session speaks to the parents who will open it.',
+          suggestions: [
+            'Parents of children aged 6 to 14, sent the link on WhatsApp',
+            'Parents at our school, from a link on the school’s website',
+          ],
           hint: 'Like: parents of children aged 6 to 14 on our waitlist, sent the link by WhatsApp.',
         },
       ),
@@ -2470,6 +2679,11 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'how_it_works',
         'How do your sessions work? Walk-in or booked, how long, online or in person, and the cost.',
         {
+          why: 'People come when they know what will happen.',
+          suggestions: [
+            'Booked, 50 minutes, online. Free.',
+            'Walk in on weekdays, 45 minutes, in person. Free.',
+          ],
           hint: 'Like: walk in Tuesday and Thursday 2 to 6, or book a 50-minute online session. Free for students. Many people find one session is enough, and you can always come back.',
         },
       ),
@@ -2558,6 +2772,11 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'Name - what they help with - phone - when. Like: Student counselling service - someone to talk to - +91 90000 00000 - weekdays 9 to 5',
       ),
       fact('audience', 'Which students is it for, and when will they use it?', {
+        why: 'So the session speaks to the students who will open it.',
+        suggestions: [
+          'First-year students, two weeks before exams',
+          'Classes 9 to 12, during exam season',
+        ],
         hint: 'Like: first-year students, sent the link two weeks before exams.',
       }),
       SSI_LANGUAGES,
@@ -2646,6 +2865,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'Name - what they help with - phone - when. Like: Youth centre counsellor - someone to talk to - +91 90000 00000 - Monday to Saturday 10 to 5',
       ),
       fact('audience', 'Who is the session for, and where will they find it?', {
+        why: 'So the session speaks to the people who will open it.',
+        suggestions: [
+          'Anyone who wants it, from a link on our website',
+          'People who contact our helpline, sent the link on WhatsApp',
+          'People waiting for a first appointment, sent the link on WhatsApp',
+        ],
         hint: 'Like: young people in our community programme, sent the link on WhatsApp.',
       }),
       SSI_LANGUAGES,
@@ -2730,6 +2955,12 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'Name - what they help with - phone - when. Like: Our counselling team - someone to talk to - +91 90000 00000 - weekdays 10 to 6',
       ),
       fact('audience', 'Who is the session for, and where will they find it?', {
+        why: 'So the session speaks to the people who will open it.',
+        suggestions: [
+          'Anyone who wants it, from a link on our website',
+          'People who contact our helpline, sent the link on WhatsApp',
+          'People waiting for a first appointment, sent the link on WhatsApp',
+        ],
         hint: 'Like: people who message our helpline after hours, or staff who haven’t used our counselling service.',
       }),
       SSI_LANGUAGES,
@@ -2807,6 +3038,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
         'documents',
         'Upload your protocols, care pathways, therapy manuals and guidelines, or paste a link.',
         {
+          why: 'Staff get answers only from documents your clinical lead approved.',
+          check: 'link',
           kind: 'text',
           hint: 'Your clinical lead approves them before staff can use the good bot.',
         },
@@ -2814,6 +3047,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'clinical_lead',
         ask: 'Who is your clinical lead? Their name and work email.',
+        why: 'They approve the documents and hear when a client is at risk.',
+        check: 'email',
         kind: 'text',
         hint: 'They approve the documents and are told when staff describe a client at risk.',
         fills: [{ to: 'care_team', field: 'clinical_lead' }],
@@ -2821,12 +3056,19 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'procedure',
         ask: 'What is your supervisor and crisis procedure? Who staff call, in what order.',
+        why: 'When a client is at risk, staff must know who to call first.',
+        suggestions: [
+          'Call the supervisor on duty, then the clinical lead',
+          'Follow our written crisis procedure (I’ll upload it)',
+        ],
         kind: 'long_text',
         fills: [{ to: 'care_team', field: 'procedure' }, { to: 'fact' }],
       },
       {
         key: 'staff',
         ask: 'Which staff should use it? Their work emails, one per line.',
+        why: 'Only the people you list here can sign in.',
+        check: 'email',
         kind: 'long_text',
         hint: 'Only people in your organisation can sign in.',
         fills: [{ to: 'care_team', field: 'staff' }],

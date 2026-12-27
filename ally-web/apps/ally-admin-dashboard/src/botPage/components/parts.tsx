@@ -169,13 +169,16 @@ const REASONS = ["wrong_info", "not_answered", "other"] as const;
  */
 export function Feedback({
   copy,
+  rated,
   onRate,
 }: {
   copy: BotPageCopy;
+  /** S-168: the rating they gave before a reload, shown pressed; nothing is sent again. */
+  rated?: "up" | "down";
   onRate(feedback: AnswerFeedback): void;
 }) {
   const t = copy.chat.feedback;
-  const [rating, setRating] = useState<"up" | "down" | null>(null);
+  const [rating, setRating] = useState<"up" | "down" | null>(rated ?? null);
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState<AnswerFeedback["reason"]>();
   const [note, setNote] = useState("");

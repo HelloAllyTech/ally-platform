@@ -241,6 +241,41 @@ describe('AF2 list tools (gateway over the eval sandbox)', () => {
     expect((await h.list())!.abilities.create).toBe('never');
   });
 
+  it('S-98: a new per-person limit replaces the old one and keeps when it counts', async () => {
+    const h = harness();
+    await h.approve('set_list', {
+      list: 'sessions',
+      op: 'identity',
+      field: 'Person',
+    });
+    // As a template installs it: counted only while the entry is live.
+    const where = { field: 'slot', in: ['morning'] };
+    await h.stores.lists.addRule(h.stores.chatbotId, 1, 'sessions', {
+      kind: 'limit_per_person',
+      config: { field: 'person', max: 1, where },
+    } as any);
+    const three = await h.approve('set_list_rule', {
+      list: 'sessions',
+      value: { kind: 'limit_per_person', max: 3 },
+    });
+    expect(three.receipt.checks[0].ok).toBe(true);
+    const limits = (await h.list())!.rules.filter(
+      (r) => r.kind === 'limit_per_person',
+    );
+    expect(limits).toHaveLength(1);
+    expect(limits[0].config).toMatchObject({ max: 3, where });
+    const same = await h.gateway.propose('set_list_rule', 'Bearer x', {
+      list: 'sessions',
+      value: { kind: 'limit_per_person', max: 3 },
+    });
+    expect(same).toMatchObject({ code: 'unchanged' });
+    await h.undoLast();
+    const back = (await h.list())!.rules.filter(
+      (r) => r.kind === 'limit_per_person',
+    );
+    expect(back.map((r) => (r.config as any).max)).toEqual([1]);
+  });
+
   it('create_list: makes a list with its details; Undo deletes it while it is empty', async () => {
     const h = harness();
     const made = await h.approve('create_list', {
@@ -262,5 +297,27 @@ describe('AF2 list tools (gateway over the eval sandbox)', () => {
     const undo = await h.undoLast();
     expect(undo.receipt.checks[0].ok).toBe(true);
     expect(await h.list('waiting_list')).toBeUndefined();
+  });
+
+  it('S-96: a list the Copilot makes can then take entries from the bot', async () => {
+    const h = harness();
+    await h.approve('create_list', {
+      name: 'Bookings',
+      value: JSON.stringify([
+        { label: 'Day', type: 'date', required: true },
+        { label: 'Staff note', type: 'text', agent_write: false },
+        'Reason',
+      ]),
+    });
+    const made = (await h.list('bookings'))!;
+    const fills = Object.fromEntries(
+      made.fields.map((f: any) => [f.key, f.agent_write]),
+    );
+    expect(fills).toEqual({ day: true, staff_note: false, reason: true });
+    const card = await h.gateway.propose('set_list_abilities', 'Bearer x', {
+      list: 'bookings',
+      value: { add: 'on' },
+    });
+    expect(card).toMatchObject({ ok: true });
   });
 });
