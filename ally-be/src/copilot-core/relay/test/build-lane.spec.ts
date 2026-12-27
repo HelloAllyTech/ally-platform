@@ -504,6 +504,29 @@ describe('build lane', () => {
     expect(tapped.reader.read).not.toHaveBeenCalled();
   });
 
+  it('SV3-24 (E-1): text pasted on the knowledge step is knowledge, never read as answers', async () => {
+    const { deps, lane, reader } = withReader(
+      [reading('knowledge'), reading('knowledge'), state(null)],
+      answers(
+        ['name', 'Saathi Test Centre', 0.95],
+        ['audience', 'people in Pune', 0.9],
+      ),
+    );
+    const add = jest.fn().mockResolvedValue({ operationId: 'op1' });
+    Object.assign(deps.registry, { addPassageMade: add });
+    const text =
+      'Saathi Test Centre is an invented helpline in Pune. Open Monday to Saturday, 10am to 6pm.';
+    await run(await lane.take('b1', 7, { message: text, questionId: 'q5' }));
+    expect(reader.read).not.toHaveBeenCalled();
+    expect(deps.registry.write).not.toHaveBeenCalled();
+    expect(add).toHaveBeenCalledWith(
+      'b1',
+      7,
+      { text },
+      expect.objectContaining({ copilotMessageId: null }),
+    );
+  });
+
   it('with the switch off the read is never made', async () => {
     const { lane, reader } = withReader(
       [reading('name'), reading('name'), reading('audience')],

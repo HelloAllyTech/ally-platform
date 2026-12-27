@@ -809,6 +809,10 @@ export class BuildLane {
     ask: SetupAsk,
     text: string,
   ): Promise<undefined | null | (() => AsyncGenerator<AgentTurnFrame>)> {
+    // SV3-24 (E-1, E-2): pasted text on the knowledge step is knowledge. Read against the
+    // checklist, a paragraph about the service came back as answers ("Saathi Test Centre",
+    // "free listening sessions") and overwrote the name and purpose already given.
+    if (step.id === 'knowledge') return undefined;
     const steps = [
       ...state.templateQuestions,
       ...state.essentials,
