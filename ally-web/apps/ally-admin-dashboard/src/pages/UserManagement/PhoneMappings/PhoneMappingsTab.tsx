@@ -180,6 +180,7 @@ export const PhoneMappingsTab: React.FC<{ tenantId?: string }> = ({ tenantId }) 
       {mappings.length > 0 && (
         <>
           <EntityTable
+            label="Phone mappings"
             columns={columns}
             rows={mappings}
             onEdit={mapping => {

@@ -150,7 +150,6 @@ export const SkillsTab: React.FC = () => {
     {
       key: "name",
       label: en.aiLab.skills.nameLabel,
-      className: "font-medium w-[22%]",
     },
     {
       key: "model",
@@ -160,7 +159,6 @@ export const SkillsTab: React.FC = () => {
           {row.model || DEFAULT_AUTOFILL_MODEL}
         </span>
       ),
-      className: "w-[16%]",
     },
     {
       key: "description",
@@ -168,7 +166,6 @@ export const SkillsTab: React.FC = () => {
       render: row => (
         <span className="text-typography-700 line-clamp-2">{row.description || "—"}</span>
       ),
-      className: "w-[26%]",
     },
     {
       key: "content",
@@ -206,7 +203,13 @@ export const SkillsTab: React.FC = () => {
             onAction={openCreate}
           />
         ) : (
-          <LabTable columns={columns} rows={skills} onEdit={openEdit} onDelete={setDeleteTarget} />
+          <LabTable
+            label="Skills"
+            columns={columns}
+            rows={skills}
+            onEdit={openEdit}
+            onDelete={setDeleteTarget}
+          />
         )}
       </div>
 

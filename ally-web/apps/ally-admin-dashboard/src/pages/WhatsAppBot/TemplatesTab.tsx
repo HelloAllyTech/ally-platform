@@ -273,7 +273,8 @@ export const TemplatesTab: React.FC<{ canEdit?: boolean }> = ({ canEdit = true }
         <EntityTable
           columns={columns}
           rows={templates}
-          rowClassName={row => (row.active ? "" : "opacity-60")}
+          isRowDimmed={row => !row.active}
+          label="Message templates"
           actions={
             canEdit
               ? [

@@ -97,7 +97,6 @@ export const VariablesTab: React.FC = () => {
       key: "name",
       label: en.aiLab.variables.nameLabel,
       render: row => <span className="font-mono text-sm">{`{{${row.name}}}`}</span>,
-      className: "w-[30%]",
     },
     {
       key: "description",
@@ -134,6 +133,7 @@ export const VariablesTab: React.FC = () => {
           />
         ) : (
           <LabTable
+            label="Variables"
             columns={columns}
             rows={variables}
             onEdit={openEdit}
