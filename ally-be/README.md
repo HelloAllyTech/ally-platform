@@ -171,6 +171,19 @@ Make sure the SQS URLs in your `.env` file match the ones shown in the Docker ou
 
 > **Note**: The app service in Docker requires manual execution. Follow the steps below to run it.
 
+#### Local email goes to LocalStack, never to a real inbox
+
+LocalStack runs SES, and the app reaches it through `AWS_ENDPOINT_URL`. Every email the local stack sends (sign-in codes, crisis and hand-over alerts, new-entry notices) is kept there and never leaves the machine. To read them:
+
+```bash
+curl -s http://localhost:4566/_aws/ses | jq '.messages[] | {Destination, Subject}'
+```
+
+- Keep `ses` in LocalStack's `SERVICES`. The setup job verifies `SOURCE_EMAIL` as a sender.
+- An app run on the host needs `AWS_ENDPOINT_URL` pointing at LocalStack too.
+- Don't blank the `SMTP_*` values to stop email. Failed alert sends retry, and a crisis alert that can't be sent falls back to the staff Slack channel.
+- To hold alerts entirely (no email, WhatsApp or Slack), set `ASSISTANT_ALERT_SENDING_ENABLED=false`. Sign-in codes still go to LocalStack.
+
 ### 4. Run Database Migrations
 
 ```bash
