@@ -138,4 +138,14 @@ describe("LandingPageFormDialog", () => {
     });
     expect(screen.getByText(/already has a landing page with that address/)).toBeTruthy();
   });
+
+  it("picks the organization by searching, and submits its id", async () => {
+    const onSubmit = vi.fn();
+    render(<LandingPageFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
+    await userEvent.type(screen.getByRole("combobox", { name: "Organization" }), "aga");
+    await userEvent.click(screen.getByRole("option", { name: "Agatsu Foundation (agatsu)" }));
+    fireEvent.change(screen.getByLabelText("Page name"), { target: { value: "Campaign" } });
+    submit("Create page");
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "t1" }));
+  });
 });

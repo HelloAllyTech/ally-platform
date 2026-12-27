@@ -5,11 +5,11 @@ import {
   Select,
   Button,
   Checkbox,
+  Combobox,
   Dialog,
   Input,
   Switch,
 } from "@ally-ui-mono/design-system";
-import { ComboBox } from "@ally-ui-mono/ui-shared";
 
 import {
   blankLandingPageForm,
@@ -60,18 +60,37 @@ export const LandingPageFormDialog: FC<LandingPageFormDialogProps> = ({
   const [slugTouched, setSlugTouched] = useState(mode === "settings");
   const [showErrors, setShowErrors] = useState(false);
   const [tenantSearch, setTenantSearch] = useState("");
+  const [chosenTenant, setChosenTenant] = useState<{
+    id: string;
+    name: string;
+    code: string;
+  } | null>(null);
 
   const { data: tenantData } = useGetTenantsQuery(
     { limit: 50, search: tenantSearch || undefined },
     { skip: mode !== "create" || !open },
   );
   const tenants = useMemo(() => tenantData?.data ?? [], [tenantData]);
+  // Keep the chosen organization in the list: a later search can narrow it out, and its name
+  // would vanish from the field.
+  const tenantOptions = useMemo(() => {
+    const options = tenants.map(tenant => ({
+      value: tenant.id,
+      label: `${tenant.name} (${tenant.code})`,
+    }));
+    if (values.tenantId && !options.some(option => option.value === values.tenantId)) {
+      const chosen = chosenTenant;
+      if (chosen) options.unshift({ value: chosen.id, label: `${chosen.name} (${chosen.code})` });
+    }
+    return options;
+  }, [tenants, values.tenantId, chosenTenant]);
 
   useEffect(() => {
     if (open) {
       setValues(initial ?? blankLandingPageForm());
       setSlugTouched(mode === "settings");
       setShowErrors(false);
+      setChosenTenant(null);
     }
     // Reset only when the dialog opens, not on every change to `initial`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,21 +141,22 @@ export const LandingPageFormDialog: FC<LandingPageFormDialogProps> = ({
     >
       <div className="flex flex-col gap-5">
         {mode === "create" ? (
-          <ComboBox
+          <Field
             id="landing-form-tenant"
-            titleText="Organization"
-            placeholder="Search organizations"
-            items={tenants}
-            itemToString={(tenant: { name: string; code: string } | null) =>
-              tenant ? `${tenant.name} (${tenant.code})` : ""
-            }
-            onInputChange={(text: string) => setTenantSearch(text)}
-            onChange={({ selectedItem }: { selectedItem: { id: string } | null }) =>
-              set({ tenantId: selectedItem?.id ?? "" })
-            }
-            invalid={showErrors && !!errors.tenantId}
-            invalidText={errors.tenantId}
-          />
+            label="Organization"
+            error={showErrors && errors.tenantId ? errors.tenantId : undefined}
+          >
+            <Combobox
+              placeholder="Search organizations"
+              options={tenantOptions}
+              value={values.tenantId || undefined}
+              onQueryChange={setTenantSearch}
+              onValueChange={tenantId => {
+                setChosenTenant(tenants.find(tenant => tenant.id === tenantId) ?? null);
+                set({ tenantId });
+              }}
+            />
+          </Field>
         ) : (
           <p>
             <strong>Organization:</strong> {tenantLabel}
