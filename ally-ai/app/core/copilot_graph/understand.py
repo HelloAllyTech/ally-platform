@@ -113,6 +113,13 @@ READ_LABELS = {
     "my_releases": "your bot's releases",
     "action_log": "History",
     SEARCH_TOOLS: "the Copilot's tools",
+    # SV3-11 (E-17): every look tool has a plain source, one ally-be words in four
+    # languages; an unlabelled one showed its tool name ("(from read_bot_files)").
+    "read_bot_files": "your bot's settings",
+    "run_safety_check": "your bot's records",
+    "test_bot": "your bot's records",
+    "read_evidence": "your bot's records",
+    "load_skill": "the Copilot's notes",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
 REFUSAL_TEXTS = {
@@ -885,7 +892,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     len(result.get("tables") or []),
                     len(result.get("charts") or []),
                 )
-            label = result.get("label") or READ_LABELS.get(tool, tool)
+            label = result.get("label") or READ_LABELS.get(tool, "your bot's settings")
             reads.append(
                 {"tool": tool, "args": args, "result": result, "source": label}
             )
