@@ -6,7 +6,7 @@ import type { Chatbot, ReadyMadeCatalogue, ReadyMadeItem, UserList } from "@type
 
 import { HOME, fill } from "../copy";
 import { AssistantBlock } from "./AssistantBlock";
-import { datedField, human, lower, withTyped } from "./format";
+import { datedField, human, lower, withArticle, withTyped } from "./format";
 import { RepeatWeekly } from "./RepeatWeekly";
 
 const t = () => HOME.userLists;
@@ -367,8 +367,12 @@ const MakeItYours: React.FC<{
           </div>
           <div className="ally-details__add-choice">
             <Input
-              aria-label={fill(t().setup.choicePlaceholder, { detail: lower(need.label) })}
-              placeholder={fill(t().setup.choicePlaceholder, { detail: lower(need.label) })}
+              aria-label={fill(t().setup.choicePlaceholder, {
+                detail: withArticle(lower(need.label)),
+              })}
+              placeholder={fill(t().setup.choicePlaceholder, {
+                detail: withArticle(lower(need.label)),
+              })}
               value={typed}
               onChange={e => setTyped(e.target.value)}
               onKeyDown={e => {

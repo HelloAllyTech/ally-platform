@@ -21,6 +21,9 @@ export const human = (value: string): string => {
 };
 
 /** Mid-sentence, a label reads in lower case ("per slot"), as the engine's §26 messages do. */
+/** SV3-23 (E-23b): "a camp", "an event", never "a event". By the first letter only. */
+export const withArticle = (s: string): string => `${/^[aeiou]/i.test(s) ? "an" : "a"} ${s}`;
+
 export const lower = (s: string): string =>
   s && s[0] !== s[0].toLowerCase() && s.slice(1) === s.slice(1).toLowerCase()
     ? s[0].toLowerCase() + s.slice(1)
