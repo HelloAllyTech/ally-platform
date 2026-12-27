@@ -5,8 +5,7 @@ import { ExternalLink, Menu, MessageSquare, Search, Settings, X } from "lucide-r
 import { ReactReduxContext } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button, RowButton, SidePanel } from "@ally-ui-mono/design-system";
 import {
   productManualAPI,
   useGetManualPageQuery,
@@ -397,9 +396,9 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
       {compact && (
         <SidePanel
           open={drawerOpen}
-          onClose={() => setDrawerOpen(false)}
+          onOpenChange={open => setDrawerOpen(open)}
           side="left"
-          width="20rem"
+          size="sm"
           title={copy.tree.label}
           closeLabel={copy.chat.cancel}
         >
