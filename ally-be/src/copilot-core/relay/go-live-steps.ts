@@ -88,7 +88,9 @@ export function contactOf(
     return { link: /^https?:\/\//i.test(clean) ? clean : `https://${clean}` };
   }
   const phone = t.match(/\+?\d[\d\s().-]{6,}\d/)?.[0];
-  if (phone && phone.replace(/\D/g, '').length >= 8) {
+  // Ten to fifteen digits, as the contact's own rule has it (`validateHumanContact`).
+  const count = phone ? phone.replace(/\D/g, '').length : 0;
+  if (phone && count >= 10 && count <= 15) {
     return { phone: phone.replace(/\s+/g, ' ').trim() };
   }
   return null;

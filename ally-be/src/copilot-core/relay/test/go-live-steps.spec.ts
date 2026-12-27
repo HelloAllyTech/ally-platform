@@ -126,6 +126,8 @@ describe('go-live steps after setup', () => {
       link: 'https://www.saathi.example/contact',
     });
     expect(contactOf('our own company')).toBeNull();
+    // Shorter than the contact's own rule allows: asked again, never sent to a save that refuses it.
+    expect(contactOf('2754 6669')).toBeNull();
   });
   it('does the terms and the safety test in the chat first when a template adds steps of its own', () => {
     const base = readiness(['purpose', 'audience_age', 'human_contact']);

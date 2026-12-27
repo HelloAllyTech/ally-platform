@@ -247,12 +247,25 @@ export class ChatbotSettingsService {
     ) {
       overrides = normaliseSessionSettings(overrides);
     }
-    const invalid =
-      validateSafetySettings(overrides) ??
-      validateHumanContact(
-        (overrides as { humanContact?: unknown })?.humanContact,
-      );
+    const invalid = validateSafetySettings(overrides);
     if (invalid) throw new BadRequestException(invalid);
+    // Only a changed contact is refused, so a save that sends every stored key back (the age, a
+    // tone) still goes through for a bot whose contact was stored before the rule. An invalid
+    // stored part is never used (`humanContactOf`), and go-live asks for a contact again.
+    const sentContact = (overrides as { humanContact?: unknown })?.humanContact;
+    const contactRefusal = validateHumanContact(sentContact);
+    if (contactRefusal) {
+      const stored =
+        chatbot.settings ??
+        (
+          await this.chatbotRepository
+            .findOne({ where: { id: chatbot.id }, select: ['id', 'settings'] })
+            .catch(() => null)
+        )?.settings;
+      if (!same(sentContact, stored?.humanContact)) {
+        throw new BadRequestException(contactRefusal);
+      }
+    }
     // Stage 4: a changed start notice must keep "an AI and people may read this chat". Wording
     // stored before the rule is left alone until it is changed.
     const disclaimer = overrides?.disclaimerText?.trim();

@@ -164,6 +164,29 @@ describe('ChatbotSettingsService', () => {
       expect(crisisHelplines(stored() as never)).toContain('0731-4091122');
     });
 
+    // 27 Dec: a helpline setup answer once stored a contact phone the rule refuses, and every
+    // later save (the age at go-live) was refused with it.
+    it('saving another setting goes through beside a stored contact the rule refuses', async () => {
+      const settings = { humanContact: { phone: '2754 6669' } };
+      await service.updateChatbotSettings(
+        { id: 'bot-1', settings } as never,
+        { ...settings, audienceAge: 'adults' } as never,
+        { byOwner: true },
+      );
+      expect(stored()).toMatchObject({ audienceAge: 'adults' });
+    });
+
+    it('a changed contact the rule refuses is still refused', async () => {
+      await expect(
+        service.updateChatbotSettings(
+          { id: 'bot-1', settings: {} } as never,
+          { humanContact: { phone: '2754 6669' } } as never,
+          { byOwner: true },
+        ),
+      ).rejects.toThrow('at least ten digits');
+      expect(chatbotRepository.update).not.toHaveBeenCalled();
+    });
+
     it('saving another setting cleans a stored value but never confirms it', async () => {
       const settings = {
         helplineNumbers: SAATHI,

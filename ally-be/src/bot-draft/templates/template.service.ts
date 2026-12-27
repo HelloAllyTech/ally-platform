@@ -34,6 +34,7 @@ import {
   type SetupAnswers,
 } from '../../chatbot/templates/template-plan';
 import { phoneIn } from '../../chatbot/engine/phone-text';
+import { validateHumanContact } from '../../chatbot/safety/safety-terms';
 import type { ExactAnswer } from '../../chatbot/exact-answers/exact-answer';
 import { listDefinition } from '../../chatbot/templates/template-lists';
 import {
@@ -1318,7 +1319,15 @@ export function helplineFromAnswer(
     helplineSource: 'owner',
     helplineConfirmedAt: new Date().toISOString(),
   };
-  if (phone && !contact.phone?.trim()) out.humanContact = { ...contact, phone };
+  // Only a number the contact's own rule accepts: a shorter helpline stays a helpline, and
+  // go-live asks how to reach a person. One it refuses would block every later settings save.
+  if (
+    phone &&
+    !contact.phone?.trim() &&
+    !validateHumanContact({ ...contact, phone })
+  ) {
+    out.humanContact = { ...contact, phone };
+  }
   return out;
 }
 
