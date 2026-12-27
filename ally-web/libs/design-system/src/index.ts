@@ -30,7 +30,13 @@ export { HelpPopover, Popover, Tooltip, TooltipProvider } from "./components/Too
 export { Tag, type TagTone } from "./components/Tag";
 export { Avatar, initialsOf, type AvatarSize } from "./components/Avatar";
 export { Card, type CardProps } from "./components/Card";
-export { Dialog, SidePanel, type OverlayProps } from "./components/Overlay";
+export {
+  Dialog,
+  FullScreenOverlay,
+  SidePanel,
+  type FullScreenOverlayProps,
+  type OverlayProps,
+} from "./components/Overlay";
 export {
   Banner,
   InlineMessage,

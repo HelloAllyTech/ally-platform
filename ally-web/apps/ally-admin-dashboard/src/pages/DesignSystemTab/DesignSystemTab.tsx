@@ -20,6 +20,7 @@ import {
   MultiCombobox,
   DateField,
   Dialog,
+  FullScreenOverlay,
   EmptyState,
   Field,
   FileInput,
@@ -137,6 +138,7 @@ export const DesignSystemTab = () => {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [open, setOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [combo, setCombo] = useState<string>();
   const [kind, setKind] = useState("");
@@ -669,6 +671,21 @@ export const DesignSystemTab = () => {
                 ]}
               />
             </Row>
+            <Row>
+              <Button variant="secondary" onClick={() => setFullOpen(true)}>
+                Open full screen
+              </Button>
+            </Row>
+            <FullScreenOverlay
+              open={fullOpen}
+              onOpenChange={setFullOpen}
+              title="Full-screen example"
+            >
+              <div className="flex h-full flex-col items-center justify-center gap-ds-4">
+                <p className="ds-type-body">Content draws its own controls; Escape also closes.</p>
+                <Button onClick={() => setFullOpen(false)}>Done</Button>
+              </div>
+            </FullScreenOverlay>
             <Dialog
               open={open}
               onOpenChange={setOpen}

@@ -83,3 +83,32 @@ export function Dialog({ size = "md", ...props }: OverlayProps) {
 export function SidePanel({ size = "md", ...props }: OverlayProps) {
   return <Shell {...props} panel={`inset-y-0 right-0 w-full ${PANEL_WIDTH[size]}`} />;
 }
+
+export interface FullScreenOverlayProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Read out to screen readers; not drawn. */
+  title: string;
+  children?: ReactNode;
+}
+
+/**
+ * Covers the whole screen with the content and nothing else: no title bar, padding or close
+ * button, so the content draws its own controls (a guided exercise, a media player). Escape
+ * still closes it, focus stays inside while it is open, and `title` names it for screen readers.
+ */
+export function FullScreenOverlay({ open, onOpenChange, title, children }: FullScreenOverlayProps) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className="fixed inset-0 z-50 h-dvh w-screen max-w-full overflow-auto bg-ds-surface text-ds-ink"
+        >
+          <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}

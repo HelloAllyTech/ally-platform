@@ -186,6 +186,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .h-ds-control {
     height: var(--ds-control-height)
 }
+.h-dvh {
+    height: 100dvh
+}
 .h-full {
     height: 100%
 }
@@ -270,6 +273,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-px {
     width: 1px
 }
+.w-screen {
+    width: 100vw
+}
 .min-w-4 {
     min-width: 1rem
 }
@@ -305,6 +311,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .max-w-\[calc\(100vw-2rem\)\] {
     max-width: calc(100vw - 2rem)
+}
+.max-w-full {
+    max-width: 100%
 }
 .max-w-lg {
     max-width: 32rem
