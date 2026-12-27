@@ -19,6 +19,12 @@ export interface ComboboxProps {
   /** Defaults to the surrounding Field's id, so its label names the input. */
   id?: string;
   "aria-label"?: string;
+  /**
+   * For lists too long to load whole: called as the reader types, and the options are shown as
+   * given (the server has already narrowed them) instead of being filtered here. Include the
+   * chosen option in `options` so its label stays visible after the list narrows.
+   */
+  onQueryChange?: (query: string) => void;
 }
 
 /** Searchable single select, for 8 or more options (WAI-ARIA combobox with a listbox popup). */
@@ -30,6 +36,7 @@ export function Combobox({
   disabled = false,
   id: idProp,
   "aria-label": ariaLabel,
+  onQueryChange,
 }: ComboboxProps) {
   const list = useId();
   const field = useField();
@@ -40,11 +47,14 @@ export function Combobox({
   const [active, setActive] = useState(0);
   const shown = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
-    return q ? options.filter(o => o.label.toLocaleLowerCase().includes(q)) : options;
-  }, [options, query]);
+    return q && !onQueryChange
+      ? options.filter(o => o.label.toLocaleLowerCase().includes(q))
+      : options;
+  }, [options, query, onQueryChange]);
   const pick = (o: ComboboxOption) => {
     onValueChange(o.value);
     setQuery("");
+    onQueryChange?.("");
     setOpen(false);
   };
   return (
@@ -64,6 +74,7 @@ export function Combobox({
         onBlur={() => setOpen(false)}
         onChange={e => {
           setQuery(e.target.value);
+          onQueryChange?.(e.target.value);
           setActive(0);
           setOpen(true);
         }}
