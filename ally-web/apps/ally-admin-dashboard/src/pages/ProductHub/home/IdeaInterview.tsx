@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerResult,
@@ -38,7 +38,6 @@ import {
 import { useGetHubIdeaOwnerDecisionQuery } from "@api/productHubOwnerDecisions";
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
-import { Button } from "../HubButton";
 import { AgentReply } from "./AgentReply";
 import { DecisionCard, type DecisionDraft } from "../components/DecisionCard";
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
@@ -89,7 +88,6 @@ import {
   useDraftChange,
 } from "./OwnerDecision";
 import { ResearchLive } from "./ResearchLive";
-import { InlineLoading } from "../HubControls";
 
 const p = needsYouCopy.idea;
 const homeSend = homeCopy.send;
@@ -487,9 +485,9 @@ const StuckRow: React.FC<{
               questionId={check.questionId}
               onCancel={() => onPassing(false)}
               whenNobody={
-                <Button kind="primary" size="sm" onClick={() => void askAgain()}>
+                <DsButton variant="primary" size="sm" onClick={() => void askAgain()}>
                   {p.answerMyself}
-                </Button>
+                </DsButton>
               }
             />
           ) : null
@@ -572,8 +570,8 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
         <span className="text-success-600">{c.linkedThem}</span>
       ) : (
         <>
-          <Button
-            kind="ghost"
+          <DsButton
+            variant="ghost"
             size="sm"
             disabled={isLoading}
             onClick={() =>
@@ -584,11 +582,11 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
             }
           >
             {c.linkThem}
-          </Button>
+          </DsButton>
           {" · "}
-          <Button kind="ghost" size="sm" onClick={() => setHidden(s.id)}>
+          <DsButton variant="ghost" size="sm" onClick={() => setHidden(s.id)}>
             {c.notRelated}
-          </Button>
+          </DsButton>
         </>
       )}
     </div>
@@ -868,17 +866,17 @@ const AgentTurn: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
                 {homeCopy.undone}
               </span>
             ) : (
-              <Button
-                kind="ghost"
-                size="sm"
-                key={a.index}
-                disabled={isLoading}
-                onClick={() => void doUndo(a.index)}
-                className="ml-2"
-              >
-                {homeCopy.undo}
-                {a.title && undoable.length > 1 && <span className="sr-only">: {a.title}</span>}
-              </Button>
+              <span key={a.index} className="ml-2">
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={isLoading}
+                  onClick={() => void doUndo(a.index)}
+                >
+                  {homeCopy.undo}
+                  {a.title && undoable.length > 1 && <span className="sr-only">: {a.title}</span>}
+                </DsButton>
+              </span>
             ),
           )}
         </div>
@@ -913,7 +911,7 @@ const WorkingLine: React.FC<{ children: React.ReactNode; testId?: string }> = ({
     className={`${agentBubble} flex items-center gap-2 text-sm`}
   >
     <span className="w-6 shrink-0 overflow-hidden">
-      <InlineLoading />
+      <Spinner label="Loading" />
     </span>
     <span className="text-typography-700">{children}</span>
   </div>
@@ -971,9 +969,11 @@ const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneB
       <div className="flex flex-col border border-solid border-border-light">
         <RoundOneByOne ideaId={data.ideaId} batch={batch} looking={data.stillLooking} />
         {batch.length > 1 && (
-          <Button kind="ghost" size="sm" className="self-start" onClick={() => setSingle(false)}>
-            {af.allAtOnce}
-          </Button>
+          <div className="self-start">
+            <DsButton variant="ghost" size="sm" onClick={() => setSingle(false)}>
+              {af.allAtOnce}
+            </DsButton>
+          </div>
         )}
       </div>
     );
@@ -1007,8 +1007,8 @@ const Next: React.FC<{
   const { userId: me } = useHubSignedIn();
   const status = interviewStatus(data, opportunityCode, me, settling);
   const startAgain = (
-    <Button
-      kind="tertiary"
+    <DsButton
+      variant="secondary"
       size="sm"
       disabled={starting.isLoading}
       onClick={() =>
@@ -1018,7 +1018,7 @@ const Next: React.FC<{
       }
     >
       {c.startAgain}
-    </Button>
+    </DsButton>
   );
   switch (status.kind) {
     case "opportunity":
@@ -1205,7 +1205,7 @@ export const IdeaInterview: React.FC<{
     const t = window.setTimeout(() => focusRound(roundRef.current), 0);
     return () => window.clearTimeout(t);
   }, [toRound, hasRound]);
-  if (isLoading) return <InlineLoading />;
+  if (isLoading) return <Spinner label="Loading" />;
   // An older ally-be has no interview route (404): the page shows the idea without it. Any other
   // failure says so, with Retry, instead of a blank chat (audit 12-10 #13).
   if (!data)

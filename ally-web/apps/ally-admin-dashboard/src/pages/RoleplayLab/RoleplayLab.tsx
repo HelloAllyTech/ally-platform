@@ -3,10 +3,9 @@ import React, { useState } from "react";
 import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { useSearchParams } from "react-router-dom";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRoleplay } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { BuildView } from "./BuildView";
@@ -109,7 +108,7 @@ export const RoleplayLab: React.FC = () => {
                 key={item}
                 role="tab"
                 aria-selected={view === item}
-                kind={view === item ? "primary" : "tertiary"}
+                variant={view === item ? "primary" : "secondary"}
                 size="sm"
                 onClick={() => go(item === "roleplays" ? {} : { view: item })}
               >
@@ -216,7 +215,7 @@ const Catalog: React.FC<{
     return (
       <div className="flex flex-col items-start gap-3">
         <ErrorNote>{t.loadFailed}</ErrorNote>
-        <Button kind="tertiary" size="md" onClick={() => refetch()}>
+        <Button variant="secondary" size="md" onClick={() => refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -228,10 +227,9 @@ const Catalog: React.FC<{
       {roleplays.length > 0 && (
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full max-w-md">
-            <TextInput
+            <Input
               id="roleplay-lab-search"
-              labelText={t.search}
-              hideLabel
+              aria-label={t.search}
               placeholder={t.searchPlaceholder}
               value={search}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>

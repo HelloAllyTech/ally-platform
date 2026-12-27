@@ -2,10 +2,9 @@ import { FC, useMemo, useState } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Button, MultiCombobox } from "@ally-ui-mono/design-system";
+import { Button, MultiCombobox, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetCompetenciesQuery } from "@api";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TRACK_MAX_COMPETENCIES } from "@constants";
 import { Competency, TrackFormValues } from "@types";
 
@@ -60,15 +59,17 @@ export const TrackCompetenciesField: FC = () => {
     <div className="flex flex-col gap-1.5">
       <span className="inline-flex items-center gap-1">
         <span className={labelClass}>{TRACK_COMPETENCIES_LABEL}</span>
-        <Tooltip label={TRACK_COMPETENCIES_TOOLTIP} align="top">
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon={<TooltipIcon />}
-            aria-label="About competencies"
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={TRACK_COMPETENCIES_TOOLTIP}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label="About competencies"
+            />
+          </Tooltip>
+        </TooltipProvider>
       </span>
       <span className="text-xs text-typography-500">{TRACK_COMPETENCIES_HELP}</span>
       <Controller

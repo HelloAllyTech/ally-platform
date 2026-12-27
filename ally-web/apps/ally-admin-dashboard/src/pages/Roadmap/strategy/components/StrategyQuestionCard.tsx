@@ -12,7 +12,6 @@ import {
   Tag,
   Textarea,
 } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import type { StrategyAnswerBody, StrategyQuestionOption, StrategyQuestionView } from "@types";
 
 import { InfoTip } from "../../../../components/ally-guide/InfoTip";
@@ -551,11 +550,11 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
             />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="md" disabled={sending}>
+            <DsButton type="submit" size="md" disabled={sending}>
               {q.sendAnswer}
-            </Button>
-            <Button
-              kind="ghost"
+            </DsButton>
+            <DsButton
+              variant="ghost"
               size="md"
               disabled={sending}
               onClick={() => {
@@ -564,30 +563,35 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
               }}
             >
               {q.cancel}
-            </Button>
+            </DsButton>
           </div>
         </form>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="md" disabled={sending} onClick={submit}>
+        <DsButton size="md" disabled={sending} onClick={submit}>
           {q.submit}
-        </Button>
+        </DsButton>
         {!customOpen && (
-          <Button kind="tertiary" size="md" disabled={sending} onClick={() => setCustomOpen(true)}>
+          <DsButton
+            variant="secondary"
+            size="md"
+            disabled={sending}
+            onClick={() => setCustomOpen(true)}
+          >
             {q.somethingElse}
-          </Button>
+          </DsButton>
         )}
         <span className="inline-flex items-center gap-1">
-          <Button kind="ghost" size="md" disabled={sending} onClick={() => onAnswer(NOT_SURE)}>
+          <DsButton variant="ghost" size="md" disabled={sending} onClick={() => onAnswer(NOT_SURE)}>
             {q.notSure}
-          </Button>
+          </DsButton>
           <InfoTip label={q.notSureTip} ariaLabel={`About ${q.notSure.toLowerCase()}`} />
         </span>
         <span className="inline-flex items-center gap-1">
-          <Button kind="ghost" size="md" disabled={sending} onClick={() => onAnswer(SKIP)}>
+          <DsButton variant="ghost" size="md" disabled={sending} onClick={() => onAnswer(SKIP)}>
             {q.skip}
-          </Button>
+          </DsButton>
           <InfoTip label={q.skipTip} ariaLabel={`About ${q.skip.toLowerCase()}`} />
         </span>
       </div>

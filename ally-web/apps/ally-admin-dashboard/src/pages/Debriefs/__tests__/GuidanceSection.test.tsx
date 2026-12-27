@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.

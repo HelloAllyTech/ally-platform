@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import {
   usePreviewHandbookUpdateMutation,
   useStartHandbookUpdateMutation,
   type HandbookPreview,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { capProblem, usdRange } from "../handbookRun";
@@ -106,7 +105,9 @@ export const UpdatePanel: React.FC<UpdatePanelProps> = ({ slug, onClose, onStart
       data-testid="handbook-update-panel"
     >
       {previewState.isLoading && !preview && (
-        <InlineLoading description={copy.working} data-testid="handbook-preview-loading" />
+        <span data-testid="handbook-preview-loading">
+          <Spinner size="sm" showLabel label={copy.working} />
+        </span>
       )}
 
       {message && (
@@ -117,7 +118,7 @@ export const UpdatePanel: React.FC<UpdatePanelProps> = ({ slug, onClose, onStart
         >
           <p className="text-sm text-typography-900">{message}</p>
           {(problem === "failed" || problem === "stale") && (
-            <Button kind="tertiary" size="sm" onClick={load}>
+            <Button variant="secondary" size="sm" onClick={load}>
               {problem === "stale" ? copy.previewAgain : en.handbook.overview.tryAgain}
             </Button>
           )}
@@ -129,12 +130,12 @@ export const UpdatePanel: React.FC<UpdatePanelProps> = ({ slug, onClose, onStart
       {preview && <Confirm preview={preview} cap={cap} setCap={setCap} />}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button kind="tertiary" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose}>
           {preview && hasWork(preview) ? copy.cancel : copy.close}
         </Button>
         {preview && hasWork(preview) && (
           <Button
-            kind="primary"
+            variant="primary"
             disabled={startState.isLoading || cap === null || Boolean(capProblem(cap))}
             onClick={confirm}
             data-testid="handbook-update-confirm"

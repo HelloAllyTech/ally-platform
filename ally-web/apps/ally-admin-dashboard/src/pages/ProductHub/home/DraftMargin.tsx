@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Textarea } from "@ally-ui-mono/design-system";
+import { Textarea, Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDraftNote,
@@ -14,7 +14,6 @@ import {
 } from "@api/productHubDraftNotes";
 
 import { draftCopy } from "../copy";
-import { Button } from "../HubButton";
 
 const c = draftCopy.margin;
 
@@ -78,14 +77,11 @@ export const DraftMargin: React.FC<{
         <Thread key={n.id} ideaId={ideaId} note={n} />
       ))}
       {resolved.length > 0 && (
-        <Button
-          kind="ghost"
-          size="sm"
-          className="self-start"
-          onClick={() => setShowResolved(v => !v)}
-        >
-          {showResolved ? c.hideResolved : c.resolved(resolved.length)}
-        </Button>
+        <div className="self-start">
+          <Button variant="ghost" size="sm" onClick={() => setShowResolved(v => !v)}>
+            {showResolved ? c.hideResolved : c.resolved(resolved.length)}
+          </Button>
+        </div>
       )}
       {showResolved && resolved.map(n => <Thread key={n.id} ideaId={ideaId} note={n} />)}
       <span className="px-0.5 py-1 text-xs text-typography-700">{c.hint}</span>
@@ -142,10 +138,15 @@ const NoteComposer: React.FC<{
       />
       <div className="flex items-center gap-3">
         <span className="flex-1 text-xs text-typography-700">{hub ? c.toHub : c.forPeople}</span>
-        <Button kind="ghost" size="sm" onClick={onDone}>
+        <Button variant="ghost" size="sm" onClick={onDone}>
           {c.cancel}
         </Button>
-        <Button kind="primary" size="sm" disabled={!body.trim() || adding.isLoading} onClick={send}>
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={!body.trim() || adding.isLoading}
+          onClick={send}
+        >
           {hub ? c.ask : c.comment}
         </Button>
       </div>
@@ -208,11 +209,11 @@ const Thread: React.FC<{ ideaId: string; note: HubDraftNote }> = ({ ideaId, note
             }}
           />
           <div className="flex justify-end gap-3">
-            <Button kind="ghost" size="sm" onClick={() => setReplying(false)}>
+            <Button variant="ghost" size="sm" onClick={() => setReplying(false)}>
               {c.cancel}
             </Button>
             <Button
-              kind="primary"
+              variant="primary"
               size="sm"
               disabled={!body.trim() || sending.isLoading}
               onClick={send}
@@ -224,12 +225,12 @@ const Thread: React.FC<{ ideaId: string; note: HubDraftNote }> = ({ ideaId, note
       ) : (
         !n.resolvedAt && (
           <div className="flex gap-3">
-            <Button kind="ghost" size="sm" onClick={() => setReplying(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setReplying(true)}>
               {c.reply}
             </Button>
             {n.canResolve && (
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() =>
                   void resolve({ ideaId, noteId: n.id })

@@ -22,6 +22,8 @@ export interface ButtonProps extends NoStyle<ButtonHTMLAttributes<HTMLButtonElem
   align?: "start" | "center";
   /** Lets a long label wrap onto several lines; the button grows in height instead of clipping. */
   wrap?: boolean;
+  /** Stretches to the width of its container (a form's submit, a card's action row). */
+  fullWidth?: boolean;
 }
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -61,6 +63,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       iconOnly = false,
       align = "center",
       wrap = false,
+      fullWidth = false,
       children,
       disabled,
       type = "button",
@@ -90,6 +93,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           VARIANT[variant],
           iconOnly ? ICON_ONLY[size] : wrap ? cx(growing(size), "h-auto py-ds-2") : SIZE[size],
           variant === "link" && "h-auto",
+          fullWidth && "w-full",
         )}
         {...rest}
       >

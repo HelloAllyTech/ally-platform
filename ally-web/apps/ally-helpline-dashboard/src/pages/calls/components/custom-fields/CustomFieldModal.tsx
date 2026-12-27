@@ -1,6 +1,6 @@
 import { FC, useState, useEffect, useMemo } from "react";
 
-import { Add, ArrowDown, ArrowUp, TrashCan } from "@carbon/icons-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
@@ -15,6 +15,7 @@ import {
   Switch as DsSwitch,
   Tooltip,
   TooltipProvider,
+  Input,
 } from "@ally-ui-mono/design-system";
 import {
   useCreateCustomFieldDefinitionMutation,
@@ -22,7 +23,6 @@ import {
   useGetEnabledCustomFieldTypesQuery,
 } from "@api";
 import { getSummarySections } from "@pages/post-call-summary/constants";
-import { TextInput } from "@src/design-system-v2/adapters/Controls";
 import {
   CustomFieldDefinition,
   CustomFieldEditPermission,
@@ -220,14 +220,14 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
 
       {step === 2 && (
         <div className="flex flex-col gap-4 py-2">
-          <TextInput
-            id="cf-name"
-            labelText={t("customFields.fieldName")}
-            value={name}
-            onChange={e => setName(e.target.value)}
-            maxLength={100}
-            placeholder={t("customFields.fieldNamePlaceholder")}
-          />
+          <Field label={t("customFields.fieldName")} id="cf-name">
+            <Input
+              value={name}
+              onChange={e => setName(e.target.value)}
+              maxLength={100}
+              placeholder={t("customFields.fieldNamePlaceholder")}
+            />
+          </Field>
 
           {TYPES_WITH_OPTIONS.includes(selectedType) && (
             <div>
@@ -239,10 +239,9 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                   {options.map((opt, idx) => (
                     <div key={opt.id} className="flex items-center gap-2">
                       <div className="flex-1">
-                        <TextInput
+                        <Input
                           id={`cf-option-${opt.id}`}
-                          labelText={`${t("customFields.options")} ${idx + 1}`}
-                          hideLabel
+                          aria-label={`${t("customFields.options")} ${idx + 1}`}
                           value={opt.label}
                           onChange={e => handleOptionLabelChange(opt.id, e.target.value)}
                           placeholder={`${t("customFields.optionPlaceholder")} ${idx + 1}`}
@@ -255,7 +254,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                           size="sm"
                           iconOnly
                           aria-label={t("customFields.moveUp")}
-                          icon={<ArrowUp aria-hidden />}
+                          icon={<ChevronUp size={16} aria-hidden />}
                           onClick={() => handleMoveOption(idx, "up")}
                           disabled={idx === 0}
                         />
@@ -266,7 +265,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                           size="sm"
                           iconOnly
                           aria-label={t("customFields.moveDown")}
-                          icon={<ArrowDown aria-hidden />}
+                          icon={<ChevronDown size={16} aria-hidden />}
                           onClick={() => handleMoveOption(idx, "down")}
                           disabled={idx === options.length - 1}
                         />
@@ -277,7 +276,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                           size="sm"
                           iconOnly
                           aria-label={t("customFields.deleteOption")}
-                          icon={<TrashCan aria-hidden />}
+                          icon={<Trash2 size={16} aria-hidden />}
                           onClick={() => handleDeleteOption(opt.id)}
                           disabled={options.length === 1}
                         />
@@ -287,7 +286,12 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                 </div>
               </TooltipProvider>
               <div className="mt-2">
-                <DsButton variant="link" size="sm" icon={<Add />} onClick={handleAddOption}>
+                <DsButton
+                  variant="link"
+                  size="sm"
+                  icon={<Plus size={16} />}
+                  onClick={handleAddOption}
+                >
                   {t("customFields.addOption")}
                 </DsButton>
               </div>

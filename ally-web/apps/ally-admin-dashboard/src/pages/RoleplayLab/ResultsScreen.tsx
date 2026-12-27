@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { Tabs } from "@ally-ui-mono/design-system";
+import { Tabs, Button, Tag } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabRunQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CommentableTranscript } from "./CommentableTranscript";
@@ -192,17 +190,13 @@ export const ResultsScreen: React.FC<{
           ) : (
             roleplay.code && <CopyRef value={roleplay.code} help={t.codeHelp(roleplay.code)} />
           )}
-          <Tag type="gray" size="sm" className="!m-0">
-            {t.status.ended}
-          </Tag>
+          <Tag>{t.status.ended}</Tag>
         </div>
         <div className="flex items-center gap-2">
-          <Button kind="tertiary" size="md" onClick={onBack}>
+          <Button variant="secondary" onClick={onBack}>
             {t.back}
           </Button>
-          <Button kind="primary" size="md" onClick={onPlayAgain}>
-            {t.playAgain}
-          </Button>
+          <Button onClick={onPlayAgain}>{t.playAgain}</Button>
         </div>
       </div>
       {lab.error ? (

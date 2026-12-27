@@ -4,8 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 
@@ -117,7 +116,7 @@ export const DraftList: React.FC<DraftListProps> = ({
               </div>
               {row.archivedAt && mine && (
                 <Button
-                  kind="tertiary"
+                  variant="secondary"
                   size={touch ? "md" : "sm"}
                   onClick={async () => {
                     try {
@@ -135,7 +134,7 @@ export const DraftList: React.FC<DraftListProps> = ({
               {/* Your own draft: put it away yourself. Nothing archives a draft for you. */}
               {mine && !row.archivedAt && (
                 <Button
-                  kind="tertiary"
+                  variant="secondary"
                   size={touch ? "md" : "sm"}
                   aria-label={copy.archiveLabel(title)}
                   onClick={async () => {

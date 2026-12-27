@@ -2,11 +2,17 @@ import { FC } from "react";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Input, Select, Slider } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Input,
+  Select,
+  Slider,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useGetAssessmentPairCompatQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
-import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { DEFAULT_VIDEO_WATCH_PCT, MAX_VIDEO_WATCH_PCT, MIN_VIDEO_WATCH_PCT } from "@constants";
 import {
   AssessmentPhase,
@@ -296,12 +302,11 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
           <span id={`${base}.type-label`} className={fieldLabel}>
             Roleplay type
           </span>
-          <Tooltip
-            label="What a learner's roleplay attempt must reach before this item counts as complete and the next one unlocks. Everything here can be changed after learners have enrolled: it applies from their next attempt and never undoes an item they have already completed."
-            align="top"
-          >
-            {helpButton}
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="What a learner's roleplay attempt must reach before this item counts as complete and the next one unlocks. Everything here can be changed after learners have enrolled: it applies from their next attempt and never undoes an item they have already completed.">
+              {helpButton}
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <div
           role="radiogroup"
@@ -309,18 +314,22 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
           className="inline-flex w-fit gap-1"
         >
           {ROLEPLAY_TYPE_OPTIONS.map(option => (
-            <Tooltip key={option.value} label={option.hint} align="top">
-              <Button
-                role="radio"
-                aria-checked={type === option.value}
-                variant={type === option.value ? "primary" : "secondary"}
-                size="sm"
-                disabled={disabled}
-                onClick={() => handleType(option.value)}
-              >
-                {option.label}
-              </Button>
-            </Tooltip>
+            <TooltipProvider key={option.value}>
+              <Tooltip label={option.hint}>
+                <span className="inline-flex">
+                  <Button
+                    role="radio"
+                    aria-checked={type === option.value}
+                    variant={type === option.value ? "primary" : "secondary"}
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => handleType(option.value)}
+                  >
+                    {option.label}
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           ))}
         </div>
         {typeHint && <span className="text-xs text-typography-500">{typeHint}</span>}
@@ -447,21 +456,19 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
         <div className="flex flex-col gap-1" data-testid="roleplay-min-turns-to-count">
           <span className="inline-flex items-center gap-1">
             <span className={fieldLabel}>Turns for an attempt to count</span>
-            <Tooltip
-              label="After 3 counted attempts that miss the pass mark, a learner can mark this roleplay incomplete and go on to the next item; you see it in their course list. An attempt counts only once they take this many turns, so quick tries can't skip the roleplay."
-              align="top"
-            >
-              {helpButton}
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="After 3 counted attempts that miss the pass mark, a learner can mark this roleplay incomplete and go on to the next item; you see it in their course list. An attempt counts only once they take this many turns, so quick tries can't skip the roleplay.">
+                {helpButton}
+              </Tooltip>
+            </TooltipProvider>
           </span>
           <Controller
             control={control}
             name={`${base}.minTurnsToCountAttempt`}
             render={({ field }) => (
-              <TextInput
+              <Input
+                aria-label="Turns for an attempt to count"
                 id={`${base}.minTurnsToCountAttempt`}
-                labelText=""
-                hideLabel
                 type="number"
                 min={MIN_TURNS_TO_COUNT_ATTEMPT}
                 max={MAX_TURNS_TO_COUNT_ATTEMPT}
@@ -488,12 +495,11 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
               <label htmlFor={`${base}.minLearnerTurns`} className={fieldLabel}>
                 Minimum learner turns
               </label>
-              <Tooltip
-                label="A turn is one thing the learner says. Shorter attempts don't count and can be restarted."
-                align="top"
-              >
-                {helpButton}
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="A turn is one thing the learner says. Shorter attempts don't count and can be restarted.">
+                  {helpButton}
+                </Tooltip>
+              </TooltipProvider>
             </span>
             <Controller
               control={control}
@@ -526,12 +532,11 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
               <label htmlFor={`${base}.minScore`} className={fieldLabel}>
                 Pass mark (0 or above, optional)
               </label>
-              <Tooltip
-                label="If set, a learner whose submitted attempt scores below it stays paused at this item until a trainer reopens the attempt. Leave blank to let any submitted attempt unlock the next item."
-                align="top"
-              >
-                {helpButton}
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="If set, a learner whose submitted attempt scores below it stays paused at this item until a trainer reopens the attempt. Leave blank to let any submitted attempt unlock the next item.">
+                  {helpButton}
+                </Tooltip>
+              </TooltipProvider>
             </span>
             <Controller
               control={control}
@@ -561,12 +566,11 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
             <div className="flex flex-col gap-1">
               <span className="inline-flex items-center gap-1">
                 <span className={fieldLabel}>Show results to learner</span>
-                <Tooltip
-                  label="Turn this off for a baseline the learner shouldn't see the score of. Trainers always see results in Analytics."
-                  align="top"
-                >
-                  {helpButton}
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="Turn this off for a baseline the learner shouldn't see the score of. Trainers always see results in Analytics.">
+                    {helpButton}
+                  </Tooltip>
+                </TooltipProvider>
               </span>
               <span className="text-xs text-typography-500">
                 Off: the learner sees &apos;Submitted&apos; with no score or debrief. Trainers
@@ -593,12 +597,11 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
                 <label htmlFor={`${base}.useAs`} className={fieldLabel}>
                   Use as
                 </label>
-                <Tooltip
-                  label="A pre-assessment is taken before the course content and a post-assessment after it, so trainers can see each learner's gain. The post stays locked until the learner submits the pre."
-                  align="top"
-                >
-                  {helpButton}
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="A pre-assessment is taken before the course content and a post-assessment after it, so trainers can see each learner's gain. The post stays locked until the learner submits the pre.">
+                    {helpButton}
+                  </Tooltip>
+                </TooltipProvider>
               </span>
               <div className="w-56">
                 <Select
@@ -619,12 +622,11 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
                 <label htmlFor={`${base}.pairedWith`} className={fieldLabel}>
                   Paired with
                 </label>
-                <Tooltip
-                  label="Another assessment roleplay in this course. Pick it here or on that item: both are linked together, and the other one takes the opposite role."
-                  align="top"
-                >
-                  {helpButton}
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="Another assessment roleplay in this course. Pick it here or on that item: both are linked together, and the other one takes the opposite role.">
+                    {helpButton}
+                  </Tooltip>
+                </TooltipProvider>
               </span>
               <div className="w-72">
                 <Select
@@ -735,12 +737,11 @@ export const CompletionRuleFields: FC<CompletionRuleFieldsProps> = ({
             <label className={fieldLabel}>
               Watch percentage ({MIN_VIDEO_WATCH_PCT}–{MAX_VIDEO_WATCH_PCT}%)
             </label>
-            <Tooltip
-              label="Percentage of the video a learner must watch before this item counts as complete."
-              align="top"
-            >
-              {helpButton}
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="Percentage of the video a learner must watch before this item counts as complete.">
+                {helpButton}
+              </Tooltip>
+            </TooltipProvider>
           </span>
           <Controller
             control={control}

@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Field, Select } from "@ally-ui-mono/design-system";
 import { useGetDebriefGuidanceMetricsQuery } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { LineChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useColorMode } from "@hooks/useColorMode";
 import { GuidanceMetrics, GuidanceMetricsMode } from "@types";
@@ -48,33 +47,23 @@ export const GuidanceSection: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <div className="w-48">
-            <Dropdown
-              id="guidance-days"
-              titleText={s.window}
-              label={s.days(days)}
-              size="sm"
-              items={DAY_CHOICES}
-              itemToString={(x: number | null) => (x ? s.days(x) : "")}
-              selectedItem={days}
-              onChange={({ selectedItem }: { selectedItem: number | null }) =>
-                setDays(selectedItem ?? 30)
-              }
-            />
+            <Field id="guidance-days" label={s.window}>
+              <Select
+                options={DAY_CHOICES.map(x => ({ value: String(x), label: s.days(x) }))}
+                value={String(days)}
+                onValueChange={v => setDays(Number(v))}
+              />
+            </Field>
           </div>
           <div className="flex items-end gap-1">
             <div className="w-40">
-              <Dropdown
-                id="guidance-mode"
-                titleText={s.mode}
-                label={s.modes[mode]}
-                size="sm"
-                items={MODES}
-                itemToString={(x: GuidanceMetricsMode | null) => (x ? s.modes[x] : "")}
-                selectedItem={mode}
-                onChange={({ selectedItem }: { selectedItem: GuidanceMetricsMode | null }) =>
-                  setMode(selectedItem ?? "all")
-                }
-              />
+              <Field id="guidance-mode" label={s.mode}>
+                <Select
+                  options={MODES.map(x => ({ value: x, label: s.modes[x] }))}
+                  value={mode}
+                  onValueChange={v => setMode(v as GuidanceMetricsMode)}
+                />
+              </Field>
             </div>
             <InfoTip label={s.modeHelp} ariaLabel={s.mode} />
           </div>

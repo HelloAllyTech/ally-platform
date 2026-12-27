@@ -2,9 +2,8 @@ import { FC, Fragment, useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { AskAiIcon } from "@assets";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 import { DebriefSection, isLabelledSectionKey, parseDebriefSections } from "./debriefSections";
 
@@ -140,11 +139,13 @@ export const SupervisorNote: FC<SupervisorNoteProps> = ({
           {/* Disclosure sits next to the author, not buried in a footer: a note
               written in a supervisor's voice has to say plainly that a
               supervisor did not write it. */}
-          <Tooltip label={t("postSim.debrief.aiTooltip")} align="top">
-            <span className="cursor-help rounded-full bg-ai-50 px-2 py-0.5 font-primary ds-type-caption font-medium uppercase tracking-wide text-ai-700">
-              {t("postSim.debrief.aiLabel")}
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={t("postSim.debrief.aiTooltip")}>
+              <span className="cursor-help rounded-full bg-ai-50 px-2 py-0.5 font-primary ds-type-caption font-medium uppercase tracking-wide text-ai-700">
+                {t("postSim.debrief.aiLabel")}
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </div>
 
         {/* Sections sit further apart than the paragraphs inside them, which is

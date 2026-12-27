@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Tag } from "@ally-ui-mono/design-system";
+import { Button, Field, Tag, Textarea } from "@ally-ui-mono/design-system";
 import {
   useEscalateDebriefMutation,
   useGetDebriefModelsQuery,
@@ -13,7 +13,6 @@ import {
 } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { DebriefSessionView, ExpertComment, ExpertCommentDraftAnchor } from "@types";
 import { getErrorMessage } from "@utils";
@@ -498,14 +497,17 @@ export const DebriefSessionPage: React.FC = () => {
         onClose={() => setAsking(null)}
       >
         {asking && (
-          <TextArea
+          <Field
             id="session-decision-reason"
-            labelText={s.ask[asking.type].label}
-            helperText={s.ask.learnerReads}
-            rows={3}
-            value={reason}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
-          />
+            label={s.ask[asking.type].label}
+            hint={s.ask.learnerReads}
+          >
+            <Textarea
+              rows={3}
+              value={reason}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
+            />
+          </Field>
         )}
       </ConfirmDialog>
     </div>

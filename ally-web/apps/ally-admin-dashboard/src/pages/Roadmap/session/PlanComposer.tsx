@@ -2,10 +2,13 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderServerMessage, RoadmapItemDetail } from "@types";
 
@@ -68,36 +71,44 @@ export const PlanComposer: React.FC<{
     >
       <div className="flex items-center gap-1">
         <h3 className="m-0 text-xs font-semibold text-typography-primary">{copy.composerLabel}</h3>
-        <Tooltip label={copy.composerHelp} align="top">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon={<TooltipIcon />}
-            aria-label={copy.composerHelp}
-          />
-        </Tooltip>
-      </div>
-      {!spoken && (
-        <div className="flex items-center gap-1">
-          <Button kind="tertiary" size="sm" disabled={isLoading} onClick={() => void submit("")}>
-            {copy.startAgent}
-          </Button>
-          <Tooltip label={copy.startAgentHelp} align="top">
+        <TooltipProvider>
+          <Tooltip label={copy.composerHelp}>
             <DsButton
               variant="ghost"
               size="sm"
               iconOnly
               icon={<TooltipIcon />}
-              aria-label={copy.startAgentHelp}
+              aria-label={copy.composerHelp}
             />
           </Tooltip>
+        </TooltipProvider>
+      </div>
+      {!spoken && (
+        <div className="flex items-center gap-1">
+          <DsButton
+            variant="secondary"
+            size="sm"
+            disabled={isLoading}
+            onClick={() => void submit("")}
+          >
+            {copy.startAgent}
+          </DsButton>
+          <TooltipProvider>
+            <Tooltip label={copy.startAgentHelp}>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={copy.startAgentHelp}
+              />
+            </Tooltip>
+          </TooltipProvider>
         </div>
       )}
-      <TextArea
+      <Textarea
         id={`plan-composer-${item.code}`}
-        labelText={copy.composerLabel}
-        hideLabel
+        aria-label={copy.composerLabel}
         rows={3}
         value={text}
         placeholder={copy.composerPlaceholder}
@@ -113,14 +124,14 @@ export const PlanComposer: React.FC<{
       />
       <PlanAgentStatus item={item} />
       <div className="flex justify-end">
-        <Button
-          kind="primary"
+        <DsButton
+          variant="primary"
           size="sm"
           disabled={isLoading || !text.trim()}
           onClick={() => void submit(text.trim())}
         >
           {isLoading ? copy.sending : copy.send}
-        </Button>
+        </DsButton>
       </div>
     </section>
   );

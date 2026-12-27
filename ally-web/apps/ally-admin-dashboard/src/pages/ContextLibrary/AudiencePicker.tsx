@@ -1,8 +1,14 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Input,
+  RadioGroup,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { ContextAudience } from "@types";
 
@@ -68,15 +74,17 @@ export const AudiencePicker: React.FC<{
     <fieldset className="space-y-2" disabled={disabled} data-testid="cl-audience-picker">
       <legend className="mb-1 flex items-center gap-1 text-xs text-typography-700">
         <span>{strings.pickerLabel}</span>
-        <Tooltip label={help ?? strings.pickerHelp} align="top">
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={help ?? strings.pickerHelp}
-            icon={<TooltipIcon />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={help ?? strings.pickerHelp}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={help ?? strings.pickerHelp}
+              icon={<TooltipIcon />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </legend>
       <RadioGroup
         label={strings.pickerLabel}

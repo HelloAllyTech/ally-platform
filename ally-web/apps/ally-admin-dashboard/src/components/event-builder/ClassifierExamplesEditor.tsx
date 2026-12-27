@@ -1,9 +1,8 @@
 import { FC, useCallback } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { Add, TooltipIcon, Trash } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import type { BinaryClassificationExample } from "@types";
 
 /**
@@ -67,15 +66,17 @@ const ExampleColumn: FC<ExampleColumnProps> = ({
     <div className="flex flex-1 flex-col gap-2 min-w-0">
       <div className="flex items-center gap-2">
         <span className="text-base font-regular text-typography-800">{title}</span>
-        <Tooltip label={tooltip} align="top">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={tooltip}
-            icon={<TooltipIcon />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={tooltip}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={tooltip}
+              icon={<TooltipIcon />}
+            />
+          </Tooltip>
+        </TooltipProvider>
         <span className="ml-auto text-xs text-typography-500">
           {examples.length}/{max}
         </span>

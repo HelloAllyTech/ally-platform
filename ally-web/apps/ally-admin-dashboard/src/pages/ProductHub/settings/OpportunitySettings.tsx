@@ -2,7 +2,13 @@ import React, { useMemo, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Checkbox as DsCheckbox, RowButton, Select } from "@ally-ui-mono/design-system";
+import {
+  Checkbox as DsCheckbox,
+  RowButton,
+  Select,
+  Spinner,
+  Button,
+} from "@ally-ui-mono/design-system";
 import { hubErrorMessage, isHubConflict, useGetHubPeopleOptionsQuery } from "@api/productHub";
 import {
   type DecisionRules,
@@ -14,8 +20,6 @@ import {
 } from "@api/productHubDecisionRules";
 
 import { decisionRulesCopy as c } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 import { hubPath } from "../hubRoutes";
 import { pickerLabeller } from "../pickerLabels";
 import { usePhone } from "../usePhone";
@@ -62,11 +66,11 @@ type Panel =
 export const OpportunitySettings: React.FC = () => {
   const { data, isError, refetch } = useGetDecisionRulesQuery();
   if (data) return <Page rules={data} reload={() => void refetch()} />;
-  if (!isError) return <InlineLoading description={c.loading} />;
+  if (!isError) return <Spinner label={c.loading} showLabel />;
   return (
     <div role="alert" className="flex flex-col items-start gap-3">
       <p className="m-0 text-base">{c.loadFailed}</p>
-      <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+      <Button variant="secondary" size="sm" onClick={() => void refetch()}>
         {c.retry}
       </Button>
     </div>
@@ -279,7 +283,7 @@ const Page: React.FC<{ rules: DecisionRules; reload: () => void }> = ({ rules, r
 };
 
 const EditButton: React.FC<{ label: string; onClick: () => void }> = ({ label, onClick }) => (
-  <Button kind="ghost" size="sm" aria-label={label} onClick={onClick}>
+  <Button variant="ghost" size="sm" aria-label={label} onClick={onClick}>
     {c.edit}
   </Button>
 );
@@ -333,7 +337,7 @@ const GoodOne: React.FC<{ value: HubDefinitions; open: (panel: Panel) => void }>
         <div className="flex items-center justify-between gap-4">
           <SubHead>{w.examples}</SubHead>
           {value.examples.length < DEFINITION_LIMITS.examples && (
-            <Button kind="ghost" size="sm" onClick={() => open({ kind: "example", at: null })}>
+            <Button variant="ghost" size="sm" onClick={() => open({ kind: "example", at: null })}>
               {w.addExample}
             </Button>
           )}
@@ -375,7 +379,7 @@ const Checks: React.FC<{
   const phone = usePhone();
   const k = c.checks;
   const add = (
-    <Button kind="tertiary" size="md" onClick={() => onOpen(null)}>
+    <Button variant="secondary" size="md" onClick={() => onOpen(null)}>
       {k.add}
     </Button>
   );

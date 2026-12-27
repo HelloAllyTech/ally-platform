@@ -2,9 +2,8 @@
 
 import { FC, useMemo } from "react";
 
-import { Tabs, TabList, Tab } from "@carbon/react";
+import { TabStrip } from "@ally-ui-mono/design-system";
 
-import { resourceTabsStyles } from "./constants";
 import { Resource, SearchVariant } from "../../types";
 
 /**
@@ -27,7 +26,6 @@ const ResourceTabs: FC<ResourceTabsProps> = ({
   selectedCategory,
   categoryCountList,
   setSelectedCategory,
-  mode = SearchVariant.LIGHT,
   allLabel,
   translateCategory,
 }) => {
@@ -69,37 +67,23 @@ const ResourceTabs: FC<ResourceTabsProps> = ({
     return ["All"];
   }, [categoryCountList]);
 
-  const selectedIndex = Math.max(categoryList.indexOf(selectedCategory), 0);
+  const items = categoryList.map(category => ({
+    value: category,
+    label: getCategoryLabel(category),
+  }));
+  const value = categoryList.includes(selectedCategory) ? selectedCategory : categoryList[0];
 
   return (
     <div className="relative w-full">
-      <div
-        className="overflow-x-auto"
-        style={{
-          scrollbarWidth: "none" /* Firefox */,
-          msOverflowStyle: "none" /* Internet Explorer 10+ */,
-          WebkitOverflowScrolling: "touch",
-        }}
-      >
-        <Tabs
-          selectedIndex={selectedIndex}
-          onChange={({ selectedIndex: index }) => setSelectedCategory(categoryList[index])}
-        >
-          <TabList
-            aria-label="Resource categories"
-            className={`w-full border-b-[0.5px] min-w-max ${resourceTabsStyles[mode].tabs}`}
-          >
-            {categoryList.map(category => (
-              <Tab
-                key={category}
-                className={`capitalize font-['IBM_Plex_Serif'] sm:text-[12px] md:text-[13px] lg:text-[16px] ${resourceTabsStyles[mode].tab}`}
-                style={{ color: resourceTabsStyles[mode].tabColor }}
-              >
-                {getCategoryLabel(category)}
-              </Tab>
-            ))}
-          </TabList>
-        </Tabs>
+      <div className="overflow-x-auto">
+        <div className="min-w-max capitalize">
+          <TabStrip
+            label="Resource categories"
+            items={items}
+            value={value}
+            onValueChange={category => setSelectedCategory(category)}
+          />
+        </div>
       </div>
     </div>
   );

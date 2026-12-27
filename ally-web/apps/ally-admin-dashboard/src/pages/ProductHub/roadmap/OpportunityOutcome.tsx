@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { RadioGroup, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dialog, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import type {
   HubOpportunity,
   HubOpportunityDetails,
@@ -9,7 +9,6 @@ import type {
 } from "@api/productHubRoadmap";
 
 import { shortDate } from "../copy";
-import { Modal } from "../HubControls";
 import { card, cardHead } from "./OpportunityStage";
 import { outcomesCopy as c } from "./outcomesCopy";
 
@@ -47,21 +46,33 @@ export const ArchiveDialog: React.FC<{
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <Modal
+    <Dialog
       open
-      modalHeading={c.stop.title}
-      primaryButtonText={c.stop.confirm}
-      secondaryButtonText={c.stop.cancel}
-      primaryButtonDisabled={!stopReason || busy}
-      onRequestSubmit={async () => {
-        if (!stopReason) return;
-        setBusy(true);
-        const ok = await onConfirm({ stopReason, note: note.trim() || undefined });
-        setBusy(false);
-        if (ok) onClose();
-      }}
-      onRequestClose={onClose}
+      title={c.stop.title}
       size="sm"
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {c.stop.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!stopReason || busy}
+            onClick={async () => {
+              if (!stopReason) return;
+              setBusy(true);
+              const ok = await onConfirm({ stopReason, note: note.trim() || undefined });
+              setBusy(false);
+              if (ok) onClose();
+            }}
+          >
+            {c.stop.confirm}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-3" data-testid="archive-dialog">
         <StopReasonChoice value={stopReason} onChange={setStopReason} />
@@ -75,7 +86,7 @@ export const ArchiveDialog: React.FC<{
           />
         </label>
       </div>
-    </Modal>
+    </Dialog>
   );
 };
 

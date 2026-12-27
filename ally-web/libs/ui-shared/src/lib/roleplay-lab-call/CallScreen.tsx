@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { Button, Dialog, Tag } from "@ally-ui-mono/design-system";
+
 import { CallIcon, type CallIconName } from "./CallIcons";
 import { CallOverview } from "./CallOverview";
 import {
@@ -15,7 +17,6 @@ import { LabPortrait } from "./LabPortrait";
 import { behindTheScenes, coachNotes } from "./labProtocol";
 import { LAB_CALL_STRINGS } from "./strings";
 import { useMicLevel, useNow } from "./useCallMedia";
-import { Modal, Tag } from "../../primitives";
 import { SupervisorNotes } from "../simulation/SupervisorNotes";
 
 import type { UseLabCallSession } from "./useLabCallSession";
@@ -203,9 +204,7 @@ export const CallScreen: React.FC<CallScreenProps> = ({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h2 className="truncate font-secondary text-base text-white">{roleplay.title}</h2>
             {badge}
-            <Tag type={live ? "green" : "gray"} size="sm" className="!m-0">
-              {t.status[lab.phase]}
-            </Tag>
+            <Tag tone={live ? "success" : "neutral"}>{t.status[lab.phase]}</Tag>
           </div>
           <span
             role="timer"
@@ -385,21 +384,32 @@ export const CallScreen: React.FC<CallScreenProps> = ({
         </div>
       </section>
       {confirmEnd && (
-        <Modal
+        <Dialog
           open
-          danger
-          size="xs"
-          modalHeading={c.endTitle}
-          primaryButtonText={c.endConfirm}
-          secondaryButtonText={c.keepTalking}
-          onRequestClose={() => setConfirmEnd(false)}
-          onRequestSubmit={() => {
-            setConfirmEnd(false);
-            void lab.stop();
+          size="sm"
+          title={c.endTitle}
+          onOpenChange={open => {
+            if (!open) setConfirmEnd(false);
           }}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setConfirmEnd(false)}>
+                {c.keepTalking}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setConfirmEnd(false);
+                  void lab.stop();
+                }}
+              >
+                {c.endConfirm}
+              </Button>
+            </>
+          }
         >
           <p className="text-sm text-typography-700">{c.endBody}</p>
-        </Modal>
+        </Dialog>
       )}
     </div>
   );

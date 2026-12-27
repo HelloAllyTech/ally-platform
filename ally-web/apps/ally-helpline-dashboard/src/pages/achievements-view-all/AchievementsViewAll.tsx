@@ -4,13 +4,12 @@ import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetAvailableBadgesQuery } from "@api";
 import { ArrowLeft, Info, NoResults } from "@assets";
 import { AchievementItem, FallbackUI, ToggleButtonGroup } from "@components";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics } from "@hooks";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { AchievementItemData, BadgeCategory, LockedStatus } from "@types";
 
 // Badge type display labels
@@ -143,19 +142,17 @@ export const AchievementsViewAll: FC = () => {
             <div className="text-typography-900 text-lg font-medium font-primary">
               {t("achievements.badges")}
             </div>
-            <Tooltip
-              label={<div className="ds-type-caption">{t("achievements.badgesTooltip")}</div>}
-              align="bottom"
-              autoAlign
-            >
-              <Button
-                variant="ghost"
-                size="xs"
-                iconOnly
-                aria-label={t("achievements.badges")}
-                icon={<Info className="w-5 h-5" />}
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={t("achievements.badgesTooltip")}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  aria-label={t("achievements.badges")}
+                  icon={<Info className="w-5 h-5" />}
+                />
+              </Tooltip>
+            </TooltipProvider>
           </div>
           <ToggleButtonGroup
             className="font-primary text-xs sm:text-sm leading-[1.5]"
@@ -171,29 +168,24 @@ export const AchievementsViewAll: FC = () => {
   };
 
   const renderSectionLabel = (category: BadgeCategory) => {
-    const tooltipContent = (
-      <div className="flex flex-col gap-1">
-        <div className="ds-type-label">
-          {`${getBadgeTypeLabels(t)[category]} ${t("achievements.badgeTypes.suffix")}`}
-        </div>
-        <div className="ds-type-caption">{getBadgeTypeTooltipLabels(t)[category]}</div>
-      </div>
-    );
+    const tooltipContent = `${getBadgeTypeLabels(t)[category]} ${t("achievements.badgeTypes.suffix")}: ${getBadgeTypeTooltipLabels(t)[category]}`;
 
     return (
       <div className="flex items-center gap-1">
         <div className="font-primary text-xs leading-5 font-normal text-typography-600 max-md:whitespace-nowrap">
           {getBadgeTypeLabels(t)[category]}
         </div>
-        <Tooltip label={tooltipContent} align="top" autoAlign>
-          <Button
-            variant="ghost"
-            size="xs"
-            iconOnly
-            aria-label={getBadgeTypeLabels(t)[category]}
-            icon={<Info className="w-5 h-5" />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={tooltipContent}>
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label={getBadgeTypeLabels(t)[category]}
+              icon={<Info className="w-5 h-5" />}
+            />
+          </Tooltip>
+        </TooltipProvider>
         <div className="border-t-[0.5px] ml-2 border-ds-line w-full" />
       </div>
     );

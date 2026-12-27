@@ -6,7 +6,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useCreateReviewMutation,
   useGetAvailableLanguagesQuery,
@@ -17,7 +17,6 @@ import { Comment } from "@assets";
 import { DebriefTab, SessionRatingTrigger, ToggleSwitch, ShareForReview } from "@components";
 import { Permissions, REVIEW_PRIVACY_OPTIONS_VALUES, ROUTES } from "@constants";
 import { FeedbackDialog, useSimulationSummaryPolling } from "@containers";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { RootState } from "@store";
 import { SessionType, ShareForReviewsInput, TranscriptFocusRequest } from "@types";
 import { resolveFeedbackTabs } from "@utils";
@@ -193,19 +192,21 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
           {summary?.reviewId && (
             <>
               <div className="border-l border-border h-5" />
-              <Tooltip label="Comments" align="top">
-                <Button
-                  variant="ghost"
-                  iconOnly
-                  icon={<Comment className="w-6 h-6 shrink-0" />}
-                  onClick={() =>
-                    navigate(
-                      ROUTES.SIMULATION_REVIEW_DETAILS?.replace(":reviewId", summary.reviewId),
-                    )
-                  }
-                  aria-label={t("postCallSummary.header.comments")}
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Comments">
+                  <Button
+                    variant="ghost"
+                    iconOnly
+                    icon={<Comment className="w-6 h-6 shrink-0" />}
+                    onClick={() =>
+                      navigate(
+                        ROUTES.SIMULATION_REVIEW_DETAILS?.replace(":reviewId", summary.reviewId),
+                      )
+                    }
+                    aria-label={t("postCallSummary.header.comments")}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </>
           )}
         </div>

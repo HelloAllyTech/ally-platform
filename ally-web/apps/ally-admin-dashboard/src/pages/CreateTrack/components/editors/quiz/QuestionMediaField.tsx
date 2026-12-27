@@ -8,10 +8,11 @@ import {
   FileInput,
   type FileInputHandle,
   Input,
+  Tooltip,
+  TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, SegmentedToggle } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { courseSlotPrefix, ImageSourceField, useCourseImage } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
 import {
@@ -196,20 +197,21 @@ export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }
     <div className="flex flex-col gap-2">
       <span className="inline-flex items-center gap-1">
         <label className="text-sm font-medium text-typography-800">Media (optional)</label>
-        <Tooltip
-          label={`A photo or short clip shown with the question, so you can ask what the learner notices — not just what they can recall. Images up to ${formatMb(MAX_QUESTION_IMAGE_BYTES)}, uploaded videos up to ${formatMb(MAX_QUESTION_VIDEO_BYTES)} and ${MAX_QUESTION_VIDEO_SECONDS / 60} minutes. Keep it small: the learner has to load it before they can answer.`}
-          align="top"
-        >
-          <span className="inline-flex items-center">
-            <DsButton
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<TooltipIcon />}
-              aria-label="More information"
-            />
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip
+            label={`A photo or short clip shown with the question, so you can ask what the learner notices — not just what they can recall. Images up to ${formatMb(MAX_QUESTION_IMAGE_BYTES)}, uploaded videos up to ${formatMb(MAX_QUESTION_VIDEO_BYTES)} and ${MAX_QUESTION_VIDEO_SECONDS / 60} minutes. Keep it small: the learner has to load it before they can answer.`}
+          >
+            <span className="inline-flex items-center">
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </span>
 
       <FileInput
@@ -259,20 +261,19 @@ export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }
                   Describe the image
                 </label>
                 <span className="text-xs text-destructive-500">*</span>
-                <Tooltip
-                  label="Required. Read aloud to learners using a screen reader, and shown if the image fails to load. Describe what the picture shows — not what the answer is."
-                  align="top"
-                >
-                  <span className="inline-flex items-center">
-                    <DsButton
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      icon={<TooltipIcon />}
-                      aria-label="More information"
-                    />
-                  </span>
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="Required. Read aloud to learners using a screen reader, and shown if the image fails to load. Describe what the picture shows — not what the answer is.">
+                    <span className="inline-flex items-center">
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={<TooltipIcon />}
+                        aria-label="More information"
+                      />
+                    </span>
+                  </Tooltip>
+                </TooltipProvider>
               </span>
               <Input
                 id={`${questionPath}.media.alt`}

@@ -3,10 +3,10 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { useGetAvailableLanguagesQuery, useGetSimulationSummaryQuery } from "@api";
 import { DebriefTab } from "@components";
 import { useSimulationSummaryPolling } from "@containers";
-import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { resolveFeedbackTabs } from "@utils";
 
 import { SimulationTranscriptTab } from "../../../calls/components";
@@ -112,13 +112,14 @@ export const RoleplaySessionLogPanel: FC<RoleplaySessionLogPanelProps> = ({ sess
 
   return (
     <div className="mt-4 w-full max-w-2xl rounded-2xl border border-border-light bg-white text-left">
-      <Tabs
-        items={tabList.map(tab => ({ id: tab.id, label: tab.label }))}
-        activeId={selectedTab}
-        onChange={setSelectedTab}
-        className="px-4"
-        showCount={false}
-      />
+      <div className="px-4">
+        <TabStrip
+          label="Session log"
+          items={tabList.map(tab => ({ value: tab.id, label: tab.label }))}
+          value={selectedTab}
+          onValueChange={setSelectedTab}
+        />
+      </div>
       <div className="max-h-[50dvh] touch-pan-y overflow-y-auto p-4">{activeContent}</div>
     </div>
   );

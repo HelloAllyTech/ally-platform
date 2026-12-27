@@ -64,6 +64,7 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
   noCredits = false,
   triggerWarnings,
   attemptCount = 0,
+  beforeStart,
 }) => {
   const { t } = useTranslation();
   const [imageError, setImageError] = useState(false);
@@ -254,6 +255,7 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
             the page scrolls instead, so the footer sticks to the screen's
             bottom edge (hence overflow-visible on the card below md). */}
         <div className="shrink-0 border-t border-ds-line p-5 font-primary max-md:sticky max-md:bottom-0 max-md:z-10 max-md:rounded-b-lg max-md:bg-white">
+          {beforeStart && <div className="mb-4">{beforeStart}</div>}
           <AppTooltip location={TooltipLocation.START_SIMULATION_BUTTON}>
             <Button
               onClick={handleStartSimulation}

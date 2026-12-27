@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetXpLevelReachedQuery } from "@api";
 import { GroupedBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { withoutInProgress } from "./analyticsGrouping";
 import { ChartDetailModal } from "./ChartDetailModal";
@@ -161,31 +161,25 @@ export const XpLevelReachedCard = () => {
           // for the same note.
           <div className="relative flex gap-2">
             <div className="w-32">
-              <Dropdown
+              <Select
                 id="xp-level-reached-range"
-                size="sm"
-                titleText="Levels"
-                hideLabel
-                label="Levels"
-                items={LEVEL_RANGES}
-                selectedItem={levelRange}
-                itemToString={item => item?.label ?? ""}
-                onChange={({ selectedItem: picked }) => {
+                aria-label="Levels"
+                options={LEVEL_RANGES.map(r => ({ value: r.key, label: r.label }))}
+                value={levelRange.key}
+                onValueChange={v => {
+                  const picked = LEVEL_RANGES.find(r => r.key === v);
                   if (picked) setLevelRange(picked);
                 }}
               />
             </div>
             <div className="w-28">
-              <Dropdown
+              <Select
                 id="xp-level-reached-grain"
-                size="sm"
-                titleText="Group by"
-                hideLabel
-                label="Group by"
-                items={GRAIN_ITEMS}
-                selectedItem={selectedGrainItem}
-                itemToString={item => item?.label ?? ""}
-                onChange={({ selectedItem: picked }) => {
+                aria-label="Group by"
+                options={GRAIN_ITEMS.map(i => ({ value: i.key, label: i.label }))}
+                value={selectedGrainItem.key}
+                onValueChange={v => {
+                  const picked = GRAIN_ITEMS.find(i => i.key === v);
                   if (picked) setGrain(picked.key);
                 }}
               />

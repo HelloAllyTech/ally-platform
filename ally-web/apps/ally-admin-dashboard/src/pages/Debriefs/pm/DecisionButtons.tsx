@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Field, Input } from "@ally-ui-mono/design-system";
 import { useApproveDebriefChangeMutation, useTurnDownDebriefChangeMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefChange } from "@types";
 import { getErrorMessage } from "@utils";
@@ -57,12 +56,11 @@ export const DecisionButtons: React.FC<{
   return (
     <div className="flex flex-col gap-2" data-testid="decision-buttons">
       <div className="flex flex-nowrap items-center gap-3">
-        <Button kind="primary" size="md" disabled={busy} onClick={() => void onApprove()}>
+        <Button disabled={busy} onClick={() => void onApprove()}>
           {t.approve}
         </Button>
         <Button
-          kind="danger--tertiary"
-          size="md"
+          variant="danger"
           disabled={busy}
           aria-expanded={reasonOpen}
           onClick={() => setReasonOpen(o => !o)}
@@ -73,17 +71,16 @@ export const DecisionButtons: React.FC<{
       {reasonOpen && (
         <div className="flex flex-nowrap items-end gap-2" data-testid="decision-reason">
           <div className="min-w-0 flex-1">
-            <TextInput
-              id={`turn-down-${change.id}`}
-              labelText={t.reasonLabel}
-              placeholder={t.reasonPlaceholder}
-              value={reason}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
-            />
+            <Field id={`turn-down-${change.id}`} label={t.reasonLabel}>
+              <Input
+                placeholder={t.reasonPlaceholder}
+                value={reason}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
+              />
+            </Field>
           </div>
           <Button
-            kind="danger"
-            size="md"
+            variant="danger"
             disabled={busy || !reason.trim()}
             onClick={() => void onTurnDown()}
           >

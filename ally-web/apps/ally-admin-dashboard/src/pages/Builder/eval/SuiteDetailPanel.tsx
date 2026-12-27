@@ -2,11 +2,15 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SidePanel } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  SidePanel,
+  Tag,
+  type TagTone,
+  Skeleton,
+  InlineMessage,
+} from "@ally-ui-mono/design-system";
 import { useCancelBuilderEvalSuiteMutation, useGetBuilderEvalSuiteQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type {
   BuilderEvalFixture,
@@ -34,6 +38,20 @@ import {
   SUITE_TRIGGER_TAG_TYPE,
 } from "./evalFormat";
 import { EvalTranscript } from "./EvalTranscript";
+
+// Carbon tag colours in the design system's words: green is good, red is bad, the cool colours
+// are the accent, everything else is quiet.
+const TAG_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  cyan: "accent",
+  teal: "accent",
+  purple: "accent",
+  "warm-gray": "warning",
+};
+const tagTone = (type: string | undefined): TagTone => TAG_TONE[type ?? ""] ?? "neutral";
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="flex flex-col">
@@ -78,9 +96,11 @@ const RunCard: React.FC<RunCardProps> = ({ run, kind, checklistText }) => {
         <span className="text-sm font-medium text-typography-900">
           {strings.run(run.repetition)}
         </span>
-        <Tag type={RUN_STATUS_TAG_TYPE[run.status] ?? "cool-gray"} size="sm" className="shrink-0">
-          {strings.status[run.status] ?? run.status}
-        </Tag>
+        <span className="shrink-0">
+          <Tag tone={tagTone(RUN_STATUS_TAG_TYPE[run.status] ?? "cool-gray")}>
+            {strings.status[run.status] ?? run.status}
+          </Tag>
+        </span>
         <span className="text-xs text-typography-600">
           {formatRunDuration(metrics?.durationMs)}
         </span>
@@ -113,7 +133,7 @@ const RunCard: React.FC<RunCardProps> = ({ run, kind, checklistText }) => {
         )}
         <span className="flex-1" />
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           aria-expanded={expanded}
           onClick={() => setExpanded(current => !current)}
@@ -128,12 +148,14 @@ const RunCard: React.FC<RunCardProps> = ({ run, kind, checklistText }) => {
             <span className="text-xs text-typography-600">{strings.gatesClean}</span>
           ) : (
             failingGates.map(gate => (
-              <Tag key={gate.key} type="red" size="sm" className="shrink-0">
-                {strings.gateFailing(
-                  en.builder.eval.gates[gate.key].label,
-                  typeof gate.value === "number" ? gate.value : null,
-                )}
-              </Tag>
+              <span key={gate.key} className="shrink-0">
+                <Tag tone="danger">
+                  {strings.gateFailing(
+                    en.builder.eval.gates[gate.key].label,
+                    typeof gate.value === "number" ? gate.value : null,
+                  )}
+                </Tag>
+              </span>
             ))
           )}
         </div>
@@ -333,20 +355,16 @@ const SuiteBody: React.FC<{
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        <Tag
-          type={SUITE_TRIGGER_TAG_TYPE[suite.trigger] ?? "cool-gray"}
-          size="sm"
-          className="shrink-0"
-        >
-          {en.builder.eval.trigger[suite.trigger] ?? suite.trigger}
-        </Tag>
-        <Tag
-          type={SUITE_STATUS_TAG_TYPE[suite.status] ?? "cool-gray"}
-          size="sm"
-          className="shrink-0"
-        >
-          {en.builder.eval.suiteStatus[suite.status] ?? suite.status}
-        </Tag>
+        <span className="shrink-0">
+          <Tag tone={tagTone(SUITE_TRIGGER_TAG_TYPE[suite.trigger] ?? "cool-gray")}>
+            {en.builder.eval.trigger[suite.trigger] ?? suite.trigger}
+          </Tag>
+        </span>
+        <span className="shrink-0">
+          <Tag tone={tagTone(SUITE_STATUS_TAG_TYPE[suite.status] ?? "cool-gray")}>
+            {en.builder.eval.suiteStatus[suite.status] ?? suite.status}
+          </Tag>
+        </span>
         <span className="text-xs text-typography-600">
           {strings.startedAt(formatStarted(suite.createdAt))} ·{" "}
           {strings.shape(asArray(suite.fixtureIds).length, suite.repetitions)}
@@ -375,7 +393,7 @@ const SuiteBody: React.FC<{
             <>
               <p className="w-full text-sm text-typography-700">{strings.cancelAsk}</p>
               <Button
-                kind="danger"
+                variant="danger"
                 size="sm"
                 disabled={cancelling}
                 onClick={async () => {
@@ -391,7 +409,7 @@ const SuiteBody: React.FC<{
                 {strings.cancelConfirm}
               </Button>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 disabled={cancelling}
                 onClick={() => setConfirmingCancel(false)}
@@ -400,7 +418,7 @@ const SuiteBody: React.FC<{
               </Button>
             </>
           ) : (
-            <Button kind="danger--ghost" size="sm" onClick={() => setConfirmingCancel(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmingCancel(true)}>
               {strings.cancel}
             </Button>
           )}
@@ -408,13 +426,12 @@ const SuiteBody: React.FC<{
       )}
 
       {suite.error && (
-        <InlineNotification
-          kind={suite.status === "cancelled" ? "info" : "error"}
-          lowContrast
-          hideCloseButton
+        <InlineMessage
+          tone={suite.status === "cancelled" ? "info" : "danger"}
           title={suite.status === "cancelled" ? strings.cancelledTitle : strings.errored}
-          subtitle={asAgentText(suite.error)}
-        />
+        >
+          {asAgentText(suite.error)}
+        </InlineMessage>
       )}
 
       {summary && (
@@ -449,9 +466,11 @@ const SuiteBody: React.FC<{
           {suite.verdict ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <Tag type={suite.verdict.pass ? "green" : "red"} size="sm" className="shrink-0">
-                  {suite.verdict.pass ? strings.verdictPass : strings.verdictFail}
-                </Tag>
+                <span className="shrink-0">
+                  <Tag tone={tagTone(suite.verdict.pass ? "green" : "red")}>
+                    {suite.verdict.pass ? strings.verdictPass : strings.verdictFail}
+                  </Tag>
+                </span>
                 <span className="text-xs text-typography-600">
                   {suite.publishedAt
                     ? strings.published(formatStarted(suite.publishedAt))
@@ -470,7 +489,7 @@ const SuiteBody: React.FC<{
               {suite.verdict.baselineSuiteId && (
                 <div>
                   <Button
-                    kind="ghost"
+                    variant="ghost"
                     size="sm"
                     onClick={() => onOpenSuite(suite.verdict?.baselineSuiteId as string)}
                   >
@@ -518,9 +537,9 @@ const SuiteBody: React.FC<{
                   {group.name ?? strings.deletedFixture}
                 </h4>
                 {group.expectsNothingToBuild && (
-                  <Tag type="cool-gray" size="sm" className="shrink-0">
-                    {strings.expectsNothingToBuild}
-                  </Tag>
+                  <span className="shrink-0">
+                    <Tag tone="neutral">{strings.expectsNothingToBuild}</Tag>
+                  </span>
                 )}
                 <span className="shrink-0 text-xs text-typography-600">
                   {strings.fixturePassed(group.passed, group.runs.length)}
@@ -582,11 +601,11 @@ export const SuiteDetailPanel: React.FC<SuiteDetailPanelProps> = ({
       size="lg"
     >
       {isLoading ? (
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       ) : isError || !data ? (
         <div className="flex flex-col items-start gap-2">
-          <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
-          <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
             {strings.retry}
           </Button>
         </div>

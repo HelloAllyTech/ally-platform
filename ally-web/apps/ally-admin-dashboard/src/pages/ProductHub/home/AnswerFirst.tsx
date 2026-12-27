@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubAnswerVia,
@@ -25,7 +26,6 @@ import {
   firstDraft as firstPicks,
 } from "../components/DecisionCard";
 import { answerFirstCopy as a, decisionCardCopy as dc } from "../copy";
-import { Button } from "../HubButton";
 import { ResearchLines, sourcesLookedAt } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
 
@@ -95,7 +95,7 @@ export const ResearchStrip: React.FC<{
         </span>
         <span data-testid="research-count">{dc.research.lookedAt(count)}</span>
         <span aria-hidden="true">·</span>
-        <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+        <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
           {open ? dc.research.hide : dc.research.see}
         </Button>
       </div>
@@ -217,15 +217,11 @@ export const WorkedRow: React.FC<{ ideaId: string; row: HubCheckRow }> = ({ idea
           {row.quote ? ` ${row.quote}` : ""} <Chips chips={row.chips} />
         </span>
         {row.canReopen && (
-          <Button
-            kind="ghost"
-            size="sm"
-            className="shrink-0 whitespace-nowrap"
-            aria-expanded={open}
-            onClick={() => setOpen(v => !v)}
-          >
-            {a.notQuite}
-          </Button>
+          <div className="shrink-0">
+            <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+              {a.notQuite}
+            </Button>
+          </div>
         )}
       </div>
       {open && <NotQuiteCard ideaId={ideaId} row={row} onClose={() => setOpen(false)} />}
@@ -249,7 +245,7 @@ export const WorkedOut: React.FC<{ ideaId: string; rail: HubChecksRail }> = ({ i
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-base font-semibold text-typography-900">{a.workedOut}</span>
         <CountLine rail={rail} />
-        <Button kind="ghost" size="sm" aria-expanded={seeAll} onClick={() => setSeeAll(v => !v)}>
+        <Button variant="ghost" size="sm" aria-expanded={seeAll} onClick={() => setSeeAll(v => !v)}>
           {seeAll ? a.seeLess : a.seeChecks}
         </Button>
         <span className="flex-1" />
@@ -489,7 +485,7 @@ export const FoundSince: React.FC<{
       </span>
       {!added && (
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           onClick={() => onOwn([own.trim(), found.text].filter(Boolean).join(" "))}
         >
@@ -708,13 +704,11 @@ export const RoundAllAtOnce: React.FC<{
           {allRecommended && <span className="text-typography-700"> · {a.allRecommended}</span>}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-3">
-          <Button kind="tertiary" size="sm" onClick={onOneByOne}>
+          <Button variant="secondary" size="sm" onClick={onOneByOne}>
             {a.oneAtATime}
           </Button>
           <Button
-            kind="primary"
             size="sm"
-            className="whitespace-nowrap"
             data-round-send=""
             disabled={!ready.length || sending.isLoading}
             onClick={send}

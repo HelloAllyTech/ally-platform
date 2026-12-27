@@ -4,20 +4,21 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
-  TableFrame,
+  Button,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  Field,
+  Textarea,
 } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideDelegationQuery, useSetAllyGuideDelegationMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -143,17 +144,12 @@ export const DelegationPanel: React.FC = () => {
         <div className="flex flex-col gap-2" data-testid="delegation-actions">
           <div className="flex flex-wrap gap-2">
             {data.stage < 3 && (
-              <Button kind="primary" size="md" disabled={!canRaise} onClick={() => setTarget(next)}>
+              <Button disabled={!canRaise} onClick={() => setTarget(next)}>
                 {strings.raise(next)}
               </Button>
             )}
             {lowerStages.map(stage => (
-              <Button
-                key={stage}
-                kind="danger--tertiary"
-                size="md"
-                onClick={() => setTarget(stage)}
-              >
+              <Button key={stage} variant="danger" onClick={() => setTarget(stage)}>
                 {strings.lower(stage)}
               </Button>
             ))}
@@ -232,19 +228,22 @@ export const DelegationPanel: React.FC = () => {
             ? (strings.dialog.raiseBody[target] ?? "")
             : strings.dialog.lowerBody}
         </p>
-        <TextArea
+        <Field
           id="delegation-reason"
-          labelText={strings.dialog.reasonLabel}
-          helperText={strings.dialog.reasonHint}
-          placeholder={strings.dialog.reasonPlaceholder}
-          rows={3}
-          maxCount={2000}
-          enableCounter
-          value={reason}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-            setReason(event.target.value)
-          }
-        />
+          label={strings.dialog.reasonLabel}
+          hint={strings.dialog.reasonHint}
+        >
+          <Textarea
+            placeholder={strings.dialog.reasonPlaceholder}
+            rows={3}
+            maxLength={2000}
+            value={reason}
+            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+              setReason(event.target.value)
+            }
+          />
+        </Field>
+        <p className="ds-type-caption mt-1 text-right text-ds-muted">{reason.length}/2000</p>
       </ConfirmDialog>
     </section>
   );

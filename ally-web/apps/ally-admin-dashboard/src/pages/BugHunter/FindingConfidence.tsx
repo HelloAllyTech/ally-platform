@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { Launch } from "@icons";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BUG_FINDING_LOW_CONFIDENCE_THRESHOLD, BugFindingDetail } from "@types";
 import { formatDateTime } from "@utils";
@@ -13,9 +12,11 @@ import { BUG_FINDING_MISS_REASON_LABELS, BUG_FINDING_MISS_SENSE_LABELS } from ".
 
 /** The drawer's help icon: one short sentence on hover, never a paragraph. */
 export const InfoTip: FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <Button variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** One labelled line of a study or post-mortem. `emphasis` marks the line a retry acts on. */

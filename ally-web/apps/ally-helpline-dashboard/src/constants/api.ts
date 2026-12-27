@@ -195,6 +195,7 @@ export const ApiEndpoints = {
     BRANCHING_RESULT: (itemId: string) => `/v1/learn/tracks/items/${itemId}/branching-result`,
     JOURNAL_DRAFT: (itemId: string) => `/v1/learn/tracks/items/${itemId}/journal`,
     JOURNAL_SUBMIT: (itemId: string) => `/v1/learn/tracks/items/${itemId}/journal/submit`,
+    JOURNAL_DICTATION: (itemId: string) => `/v1/learn/tracks/items/${itemId}/journal/dictation`,
     ANNOTATION_ATTEMPTS: (itemId: string) => `/v1/learn/tracks/items/${itemId}/annotation-attempts`,
   },
   // Ally guide: the guided course experience at /journey/:trackId.

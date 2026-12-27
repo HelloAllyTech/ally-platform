@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
+import { Field, Select } from "@ally-ui-mono/design-system";
 import { useGetRoadmapDeliveryQuery } from "@api";
 import { StackedBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { ChartDetailModal } from "./ChartDetailModal";
 import { ChartCard, ScrollableChart, buildSource, stackedBarOpts } from "./chartKit";
@@ -119,18 +119,16 @@ export const RoadmapDeliveryCard = () => {
               container and inflates an ancestor's scrollHeight into a phantom
               second scrollbar. */}
           <div className="relative w-full sm:w-80">
-            <Dropdown
-              id="roadmap-delivery-type"
-              size="md"
-              titleText="Counting"
-              label="Counting"
-              items={items}
-              selectedItem={selectedItem}
-              itemToString={item => item?.label ?? ""}
-              onChange={({ selectedItem: picked }) => {
-                if (picked) setFilter(picked.key);
-              }}
-            />
+            <Field id="roadmap-delivery-type" label="Counting">
+              <Select
+                options={items.map(i => ({ value: i.key, label: i.label }))}
+                value={selectedItem.key}
+                onValueChange={v => {
+                  const picked = items.find(i => i.key === v);
+                  if (picked) setFilter(picked.key);
+                }}
+              />
+            </Field>
           </div>
 
           <ScrollableChart data={series}>

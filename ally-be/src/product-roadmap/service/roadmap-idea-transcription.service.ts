@@ -40,7 +40,10 @@ export class RoadmapIdeaTranscriptionService {
   }
 
   /** The words in one clip; '' when nothing intelligible was said. */
-  async transcribe(audio: Express.Multer.File | undefined): Promise<string> {
+  async transcribe(
+    audio: Express.Multer.File | undefined,
+    logTag = 'IDEA_CAPTURE',
+  ): Promise<string> {
     if (!audio?.buffer?.length) {
       throw new BadRequestException('No audio was provided.');
     }
@@ -54,13 +57,13 @@ export class RoadmapIdeaTranscriptionService {
       });
       const text = (result.text ?? '').trim();
       this.logger.info(
-        `[IDEA_CAPTURE] transcribed model=${this.model} bytes=${audio.size} ` +
+        `[${logTag}] transcribed model=${this.model} bytes=${audio.size} ` +
           `chars=${text.length} elapsedMs=${Date.now() - startedAt}`,
       );
       return text;
     } catch (error) {
       this.logger.error(
-        `[IDEA_CAPTURE] transcription failed model=${this.model} ` +
+        `[${logTag}] transcription failed model=${this.model} ` +
           `elapsedMs=${Date.now() - startedAt}: ${(error as Error)?.message ?? error}`,
         error as Error,
       );

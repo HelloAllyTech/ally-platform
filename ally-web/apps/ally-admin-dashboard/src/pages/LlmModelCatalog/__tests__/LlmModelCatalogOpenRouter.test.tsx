@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@assets", () => ({

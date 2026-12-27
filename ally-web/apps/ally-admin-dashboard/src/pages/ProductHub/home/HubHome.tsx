@@ -24,7 +24,6 @@ import { collectBugReportContext } from "@pages/Roadmap/components/bugReportCont
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, historyCopy, interviewCopy, shellCopy } from "../copy";
-import { Button } from "../HubButton";
 import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
@@ -512,9 +511,9 @@ export const HubHome: React.FC = () => {
                   : null))}
           </span>
           {fresh ? (
-            <Button kind="ghost" size="sm" onClick={() => setFresh(false)}>
+            <DsButton variant="ghost" size="sm" onClick={() => setFresh(false)}>
               {c.replyInstead}
-            </Button>
+            </DsButton>
           ) : (
             <DsButton variant="secondary" size="sm" disabled={isLoading} onClick={startNew}>
               {c.newIdeaInstead}

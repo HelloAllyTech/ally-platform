@@ -34,6 +34,13 @@ export const notificationTargetRoute = (notification: NotificationItemType): str
       ? ROUTES.SIMULATION_SUMMARY_FULL.replace(":sessionId", sessionId)
       : null;
   }
+  if (notification.type === "ENGAGEMENT_REMINDER") {
+    // OPP-0987: the first-practice reminder opens the practice list; a plain
+    // "we miss you" reminder has nowhere specific to go.
+    return (notification.data ?? {}).screen === "Simulations"
+      ? `${ROUTES.LEARN}?tab=simulations`
+      : null;
+  }
   if (notification.type === "COURSE_REMINDER") {
     // OPP-1055: a reminder about a course the learner started opens that course.
     const trackId = (notification.data ?? {}).trackId;

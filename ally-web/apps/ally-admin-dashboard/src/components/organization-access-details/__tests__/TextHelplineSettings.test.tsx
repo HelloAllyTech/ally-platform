@@ -17,19 +17,21 @@ const { mockQuery, mockUpdate, mockRefetch, mockToastSuccess, mockToastError } =
 
 vi.mock("sonner", () => ({ toast: { success: mockToastSuccess, error: mockToastError } }));
 
-// Carbon's Tooltip, as far as accessible names go: `label` points the trigger's aria-labelledby at
-// the tooltip text (which then outranks its aria-label), `description` points aria-describedby.
+// The library Tooltip, as far as accessible names go: the trigger keeps its own aria-label as its
+// name and the tooltip text describes it (aria-describedby).
 // The real icon is used on purpose (no `@src/assets` mock): it is what a regression to a
 // text-rendered icon would show up in.
-vi.mock("@ally-ui-mono/ui-shared", async () => {
+vi.mock("@ally-ui-mono/design-system", async importOriginal => {
   const { cloneElement, useId } = await import("react");
   return {
+    ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+    TooltipProvider: ({ children }: any) => children,
     Tooltip: ({ children, label, description }: any) => {
       const id = useId();
       const text = label ?? description;
       return (
         <span data-tooltip={text}>
-          {cloneElement(children, label ? { "aria-labelledby": id } : { "aria-describedby": id })}
+          {cloneElement(children, { "aria-describedby": id })}
           <span id={id} hidden>
             {text}
           </span>

@@ -3,13 +3,14 @@ import { FC, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { useSaveJournalDraftMutation, useSubmitJournalMutation } from "@api";
 import { Cloud, RoundCheckmark, CrossRedBackground, TickGreenBackground } from "@assets";
 import { useDebounce } from "@hooks";
-import { TextArea } from "@src/design-system-v2/adapters/Controls";
 import { StartJournalItemPayload, TrackItemCompletionResult } from "@types";
+
+import { JournalVoiceInput } from "./JournalVoiceInput";
 
 interface JournalItemPlayerProps {
   payload: StartJournalItemPayload;
@@ -40,6 +41,8 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [submitted, setSubmitted] = useState(alreadyCompleted);
+  // OPP-0628: the prompt whose mic is recording or transcribing; one at a time.
+  const [voicePromptId, setVoicePromptId] = useState<string | null>(null);
   const responsesRef = useRef(responses);
   responsesRef.current = responses;
 
@@ -73,6 +76,12 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
       return next;
     });
     if (!submitted) debouncedPersist();
+  };
+
+  /** Spoken words go after whatever the learner already wrote. */
+  const appendSpoken = (index: number, text: string) => {
+    const current = responsesRef.current[index] ?? "";
+    updateResponse(index, current.trim() ? `${current.trimEnd()} ${text}` : text);
   };
 
   const allRequiredAnswered = prompts.every(
@@ -185,17 +194,29 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
                   )}
                 </div>
               ) : (
-                <TextArea
+                <Textarea
                   id={`journal-response-${prompt.id}`}
-                  labelText={prompt.prompt}
                   aria-label={prompt.prompt}
-                  hideLabel
                   value={responses[index] ?? ""}
                   onChange={e => updateResponse(index, e.target.value)}
                   placeholder={prompt.placeholder ?? t("tracks2.journal.placeholder")}
                   rows={4}
-                  className="w-full"
                 />
+              )}
+              {!submitted && (
+                <div className="mt-2 flex justify-end">
+                  <JournalVoiceInput
+                    itemId={itemId}
+                    promptId={prompt.id}
+                    disabled={voicePromptId !== null && voicePromptId !== prompt.id}
+                    onBusyChange={busy =>
+                      setVoicePromptId(current =>
+                        busy ? prompt.id : current === prompt.id ? null : current,
+                      )
+                    }
+                    onText={text => appendSpoken(index, text)}
+                  />
+                </div>
               )}
             </div>
           ))}
@@ -210,7 +231,10 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
           </span>
         ) : (
           <div className="w-full sm:w-auto max-sm:[&>button]:w-full">
-            <Button onClick={handleSubmit} disabled={!allRequiredAnswered || isSubmitting}>
+            <Button
+              onClick={handleSubmit}
+              disabled={!allRequiredAnswered || isSubmitting || voicePromptId !== null}
+            >
               {t("tracks2.journal.submit")}
             </Button>
           </div>

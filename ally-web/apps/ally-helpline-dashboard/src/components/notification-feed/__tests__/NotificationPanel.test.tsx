@@ -57,6 +57,23 @@ describe("notificationTargetRoute", () => {
     ).toBeNull();
   });
 
+  it("opens the practice list for the first-practice reminder (OPP-0987)", () => {
+    expect(
+      notificationTargetRoute({
+        ...notification(),
+        type: "ENGAGEMENT_REMINDER",
+        data: { kind: "FIRST_PRACTICE", screen: "Simulations" },
+      } as any),
+    ).toBe("/learn?tab=simulations");
+    expect(
+      notificationTargetRoute({
+        ...notification(),
+        type: "ENGAGEMENT_REMINDER",
+        data: null,
+      } as any),
+    ).toBeNull();
+  });
+
   it("maps a course-discussion reply to the track item with the post highlighted", () => {
     expect(notificationTargetRoute(notification() as any)).toBe("/track/t1/item/i1?post=p9");
   });

@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useHubIdeaActionMutation } from "@api/productHubIdeas";
 import {
@@ -17,7 +17,6 @@ import {
 } from "@api/productHubOwnerDecisions";
 
 import { ownerDecisionCopy as o } from "../copy";
-import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { DraftParts } from "./DraftParts";
@@ -113,7 +112,8 @@ export const OwnerDecisionNext: React.FC<{
         <DraftParts parts={data.parts ?? []} ideaId={ideaId} />
         <div>
           <Button
-            kind="primary"
+            variant="primary"
+            size="sm"
             disabled={sending.isLoading}
             onClick={() =>
               sendAgain(ideaId)
@@ -132,7 +132,7 @@ export const OwnerDecisionNext: React.FC<{
         <p className="m-0">{o.chat.sendAgainAsk}</p>
         <div>
           <Button
-            kind="primary"
+            variant="primary"
             size="sm"
             disabled={sending.isLoading}
             onClick={() =>
@@ -226,8 +226,9 @@ export const OwnerDecisionTrail: React.FC<{ ideaId: string; closed: boolean }> =
         <div className="flex flex-col gap-2 self-start" data-testid="owner-rejected-next">
           <p className="m-0 text-sm text-typography-700">{o.chat.rejectedNext}</p>
           <div>
-            <DsButton
+            <Button
               variant="secondary"
+              size="sm"
               disabled={reopening.isLoading}
               onClick={() =>
                 act({ id: ideaId, action: "reopen" })
@@ -236,7 +237,7 @@ export const OwnerDecisionTrail: React.FC<{ ideaId: string; closed: boolean }> =
               }
             >
               {o.chat.reopen}
-            </DsButton>
+            </Button>
           </div>
         </div>
       )}

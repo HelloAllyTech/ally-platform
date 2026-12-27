@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Combobox, Field, Select, Switch } from "@ally-ui-mono/design-system";
+import { Button, Combobox, Field, Select, Switch } from "@ally-ui-mono/design-system";
 import {
   hubErrorMessage,
   type HubModelRole,
@@ -19,7 +19,6 @@ import {
 } from "@api/productHubGenerator";
 
 import { hubAgentCopy, hubModelsCopy, settingsBarCopy } from "../copy";
-import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import {
@@ -399,7 +398,7 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
                     {c.fine.movedTo[to] ?? to}
                   </span>
                   <Button
-                    kind="ghost"
+                    variant="ghost"
                     size="sm"
                     onClick={() => {
                       const next = { ...values.themeBuckets };
@@ -466,7 +465,7 @@ const Strip: React.FC<{
         </div>
         <div className="flex shrink-0 items-center gap-4">
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="md"
             data-testid="hub-agent-run-now"
             disabled={unsaved || starting.isLoading || !!data?.running}

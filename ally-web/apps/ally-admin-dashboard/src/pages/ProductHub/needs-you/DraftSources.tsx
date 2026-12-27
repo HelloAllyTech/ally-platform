@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { type HubGeneratedDraft, useGetHubGeneratedDraftQuery } from "@api/productHubGenerator";
 
 import { hubAgentCopy, shortDate } from "../copy";
-import { Button } from "../HubButton";
 
 const c = hubAgentCopy.draft;
 
@@ -88,7 +88,7 @@ export const WhereFrom: React.FC<{ draftId: string }> = ({ draftId }) => {
       </ul>
       {!all && signals.length > SHOWN && (
         <div className="border-0 border-t border-solid border-border-light pt-2">
-          <Button kind="ghost" size="sm" onClick={() => setAll(true)}>
+          <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
             {c.moreSources(signals.length - SHOWN)}
           </Button>
         </div>
@@ -136,7 +136,7 @@ export const SourcesButton: React.FC<{ section: string; signals: DraftSignal[] }
       onPointerLeave={() => setOver(false)}
     >
       <Button
-        kind="ghost"
+        variant="ghost"
         size="sm"
         aria-expanded={open}
         aria-label={c.sourcesOf(signals.length, section)}

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox, Field, Textarea } from "@ally-ui-mono/design-system";
 import {
   useEmergencyStopDebriefTenantMutation,
   useGetDebriefTenantsQuery,
@@ -13,8 +13,6 @@ import {
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefTenantRow } from "@types";
 import { getErrorMessage } from "@utils";
@@ -191,20 +189,20 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
               <div className="justify-self-end">
                 {t.live
                   ? access.emergencyStop && (
-                      <Button kind="danger--tertiary" size="sm" onClick={() => setTarget(t)}>
+                      <DsButton variant="danger" size="sm" onClick={() => setTarget(t)}>
                         {t2.emergencyStop}
-                      </Button>
+                      </DsButton>
                     )
                   : access.switchOn && (
-                      <Button
-                        kind="tertiary"
+                      <DsButton
+                        variant="secondary"
                         size="sm"
                         disabled={blocked(t)}
                         title={blocked(t) ? s.needsSupportLine : undefined}
                         onClick={() => setTarget(t)}
                       >
                         {s.switchOn}
-                      </Button>
+                      </DsButton>
                     )}
               </div>
             </div>
@@ -224,13 +222,13 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
       >
         <p>{target?.live ? t2.stopBody : s.onBody}</p>
         {target?.live && (
-          <TextArea
-            id="emergency-stop-reason"
-            labelText={t2.stopReason}
-            rows={2}
-            value={reason}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
-          />
+          <Field label={t2.stopReason} id="emergency-stop-reason">
+            <Textarea
+              rows={2}
+              value={reason}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
+            />
+          </Field>
         )}
       </ConfirmDialog>
       <ConfirmDialog
@@ -248,10 +246,9 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
           {APPROVED_PROVIDERS.map(p => (
             <Checkbox
               key={p}
-              id={`provider-${p}`}
-              labelText={s.providerNames[p] ?? p}
+              label={s.providerNames[p] ?? p}
               checked={picked.includes(p)}
-              onChange={(_event: unknown, { checked }: { checked: boolean }) =>
+              onCheckedChange={checked =>
                 setPicked(previous => (checked ? [...previous, p] : previous.filter(x => x !== p)))
               }
             />

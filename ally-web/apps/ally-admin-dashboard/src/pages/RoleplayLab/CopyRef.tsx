@@ -2,8 +2,7 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 /** Copy text to the clipboard, with a toast either way. */
@@ -24,15 +23,17 @@ export const copyToClipboard = async (value: string): Promise<void> => {
 export const CopyRef: React.FC<{ value: string; help: string }> = ({ value, help }) => {
   const t = en.roleplayLab;
   return (
-    <Tooltip description={help} align="bottom">
-      <DsButton
-        variant="secondary"
-        size="sm"
-        aria-label={t.copy(value)}
-        onClick={() => void copyToClipboard(value)}
-      >
-        {value}
-      </DsButton>
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip label={help}>
+        <DsButton
+          variant="secondary"
+          size="sm"
+          aria-label={t.copy(value)}
+          onClick={() => void copyToClipboard(value)}
+        >
+          {value}
+        </DsButton>
+      </Tooltip>
+    </TooltipProvider>
   );
 };

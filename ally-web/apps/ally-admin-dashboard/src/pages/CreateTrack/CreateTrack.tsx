@@ -4,11 +4,19 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Combobox, Select } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Combobox,
+  Select,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { ANALYTICS_EVENTS, useAnalytics } from "@ally-ui-mono/ui-shared";
 import {
   useCreateTrackMutation,
   useGetTrackTranslationsQuery,
+  useResetTrackPreviewMutation,
+  useStartTrackPreviewMutation,
   useLazyGetTrackByIdQuery,
   useUpdateTrackByIdMutation,
   useUpdateTrackStructureMutation,
@@ -16,8 +24,8 @@ import {
 } from "@api";
 import { WandStars, WarningAlt } from "@assets";
 import { ActionConfirmationPopup, Button, Header } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { CourseImageContext, CourseImageContextValue } from "@components/image-studio";
+import { getConsumerAppUrl } from "@components/organization-access-details/text-helpline/helpers";
 import { ButtonVariant } from "@components/types";
 import { DEFAULT_TRACK_FORM_VALUES, ROUTES, TRACK_ENTITY_LABEL, en } from "@constants";
 import { useAllyGuideAccess, useCanUseCourseCopilot, useContentAuthoring } from "@hooks";
@@ -498,17 +506,16 @@ export const CreateTrack: FC = () => {
           <div className="flex items-center justify-end gap-4 px-4 pt-2">
             {sections.length > 1 && (
               <div className="flex items-center gap-1.5" data-testid="move-item-section">
-                <Tooltip
-                  label="Moves this component to the end of the section you pick. You can also drag it in the outline onto a spot in any section."
-                  align="top"
-                >
-                  <span
-                    tabIndex={0}
-                    className="whitespace-nowrap text-xs text-typography-600 underline decoration-dotted cursor-help"
-                  >
-                    Move to section
-                  </span>
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="Moves this component to the end of the section you pick. You can also drag it in the outline onto a spot in any section.">
+                    <span
+                      tabIndex={0}
+                      className="whitespace-nowrap text-xs text-typography-600 underline decoration-dotted cursor-help"
+                    >
+                      Move to section
+                    </span>
+                  </Tooltip>
+                </TooltipProvider>
                 <div className="w-64">
                   {(() => {
                     const moveOptions = sections.map((section, index) => ({
@@ -569,24 +576,82 @@ export const CreateTrack: FC = () => {
   // Only for a course that exists on the server: the copilot binds to the saved course, not to
   // whatever is in the form. Unsaved edits would be dropped on the way out (or the copilot would
   // edit a stale version), so the button waits for a save and says why.
-  const askCopilotButton =
-    trackId && canUseCourseCopilot ? (
-      <Tooltip
-        label={isDirty ? en.courseCopilot.askCopilotUnsaved : en.courseCopilot.askCopilotHint}
-        align="top"
-      >
+  // OPP-0818: a course builder plays the saved, unpublished course as a learner.
+  const [startTrackPreview, { isLoading: isOpeningPreview }] = useStartTrackPreviewMutation();
+  const [resetTrackPreview, { isLoading: isResettingPreview }] = useResetTrackPreviewMutation();
+  const [hasOpenedPreview, setHasOpenedPreview] = useState(false);
+  const canPreview =
+    !!trackId && !isViewOnly && !!trackDetail && trackDetail.status !== SimulationStatus.ACTIVE;
+  const handlePreview = async () => {
+    if (!trackId) return;
+    // Opened before the request, so the browser treats it as the click's own window.
+    const tab = window.open("about:blank", "_blank");
+    try {
+      await startTrackPreview(trackId).unwrap();
+      const url = `${getConsumerAppUrl()}/track/${trackId}`;
+      if (tab) tab.location.href = url;
+      else window.open(url, "_blank");
+      setHasOpenedPreview(true);
+    } catch (error: any) {
+      tab?.close();
+      toast.error(error?.data?.message || en.coursePreview.failed);
+    }
+  };
+  const handleStartPreviewOver = async () => {
+    if (!trackId) return;
+    try {
+      await resetTrackPreview(trackId).unwrap();
+      toast.success(en.coursePreview.startOverDone);
+    } catch (error: any) {
+      toast.error(error?.data?.message || en.coursePreview.failed);
+    }
+  };
+  const previewButtons = canPreview ? (
+    <>
+      <Tooltip label={isDirty ? en.coursePreview.unsavedHint : en.coursePreview.hint}>
         <span>
           <Button
             variant={ButtonVariant.TEXT}
-            disabled={isDirty}
-            onClick={() => navigate(`${ROUTES.COURSE_COPILOT_NEW}?trackId=${trackId}`)}
+            disabled={isDirty || isOpeningPreview}
+            onClick={handlePreview}
             className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
           >
-            <WandStars className="w-4 h-4" />
-            {en.courseCopilot.askCopilot}
+            {en.coursePreview.button}
           </Button>
         </span>
       </Tooltip>
+      {hasOpenedPreview && (
+        <Button
+          variant={ButtonVariant.TEXT}
+          disabled={isResettingPreview}
+          onClick={handleStartPreviewOver}
+          className="inline-flex items-center px-4 py-1 h-[36px] text-primary-500"
+        >
+          {en.coursePreview.startOver}
+        </Button>
+      )}
+    </>
+  ) : undefined;
+
+  const askCopilotButton =
+    trackId && canUseCourseCopilot ? (
+      <TooltipProvider>
+        <Tooltip
+          label={isDirty ? en.courseCopilot.askCopilotUnsaved : en.courseCopilot.askCopilotHint}
+        >
+          <span>
+            <Button
+              variant={ButtonVariant.TEXT}
+              disabled={isDirty}
+              onClick={() => navigate(`${ROUTES.COURSE_COPILOT_NEW}?trackId=${trackId}`)}
+              className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
+            >
+              <WandStars className="w-4 h-4" />
+              {en.courseCopilot.askCopilot}
+            </Button>
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     ) : undefined;
 
   // Under Save and Publish, inside the header row (see Header's `actionsFooter`), so it can never
@@ -634,7 +699,14 @@ export const CreateTrack: FC = () => {
             title={title}
             showPreview={false}
             type="Track"
-            extraActions={askCopilotButton}
+            extraActions={
+              previewButtons || askCopilotButton ? (
+                <>
+                  {previewButtons}
+                  {askCopilotButton}
+                </>
+              ) : undefined
+            }
             actionsFooter={publishIssues}
             viewOnly={
               isViewOnly

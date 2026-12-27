@@ -6,7 +6,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Spinner } from "@ally-ui-mono/design-system";
+import { Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useGetSummaryFieldsQuery,
@@ -33,7 +33,7 @@ import {
 import type { PendingEdits } from "@hooks";
 import CustomFieldValuesPanel from "@pages/calls/components/custom-fields/CustomFieldValuesPanel";
 import { missingRequiredFields } from "@pages/calls/components/custom-fields/requiredFields";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
+import { DesignSystemV2Scope } from "@src/design-system-v2/DesignSystemV2Scope";
 import { RootState } from "@store";
 import { ChatSummaryStatus, SessionType, SummaryFieldKey } from "@types";
 import { CustomFieldEditPermission, CustomFieldValue } from "@types";
@@ -402,15 +402,19 @@ const CallSummary: FC<CallSummaryProps> = ({
         // leaving almost no room below it — a "bottom"-aligned tooltip ended
         // up overlapping the button it was meant to label, blocking clicks
         // on it entirely. "top" opens away from the edge the button sits on.
-        <Tooltip label={t("summary.enhance")} align="top">
-          <span className="absolute bottom-2 right-2">
-            <EnhanceButton
-              fieldName={field.key}
-              inputText={value}
-              updateValue={text => handleSummaryFieldChange(field.key, text)}
-            />
-          </span>
-        </Tooltip>
+        <DesignSystemV2Scope>
+          <TooltipProvider>
+            <Tooltip label={t("summary.enhance")}>
+              <span className="absolute bottom-2 right-2">
+                <EnhanceButton
+                  fieldName={field.key}
+                  inputText={value}
+                  updateValue={text => handleSummaryFieldChange(field.key, text)}
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+        </DesignSystemV2Scope>
       ) : undefined;
 
     return (

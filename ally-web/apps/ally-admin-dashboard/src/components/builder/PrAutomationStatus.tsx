@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderPullRequest } from "@types";
 
@@ -75,9 +75,7 @@ export const isUnhealthyRelease = (pullRequest: BuilderPullRequest | null | unde
 
 /** The red tag for a release whose health check is failing. */
 export const UnhealthyReleaseTag: React.FC = () => (
-  <Tag type="red" size="sm">
-    {en.builder.build.releaseUnhealthy}
-  </Tag>
+  <Tag tone="danger">{en.builder.build.releaseUnhealthy}</Tag>
 );
 
 /** What it means: Builder has stopped itself, and someone should look. */

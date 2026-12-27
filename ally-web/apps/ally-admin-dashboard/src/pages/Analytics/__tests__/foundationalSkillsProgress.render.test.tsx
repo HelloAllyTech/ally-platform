@@ -1,18 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-/**
- * d3 captures `requestAnimationFrame` at import time and its transition
- * callbacks touch SVG `.baseVal`, which jsdom does not implement — so the stub
- * is hoisted above the Carbon imports (same block as the other render tests).
- */
-vi.hoisted(() => {
-  if (typeof window !== "undefined") {
-    window.requestAnimationFrame = (() => 0) as typeof window.requestAnimationFrame;
-  }
-});
-
-import { ScaleTypes } from "@carbon/charts";
-import { AreaChart, StackedBarChart } from "@carbon/charts-react";
+import { AreaChart, StackedBarChart } from "../../../components/charts";
 import { render } from "@testing-library/react";
 
 import { BenchmarkSlope } from "../BenchmarkSlope";
@@ -96,7 +84,7 @@ describe("Helping skills charts render", () => {
         })}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("renders learners-with-a-chance as horizontal stacked bars", () => {
@@ -106,10 +94,10 @@ describe("Helping skills charts render", () => {
         options={{
           height: "300px",
           axes: {
-            left: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: "" },
+            left: { mapsTo: "key", scaleType: "labels", title: "" },
             bottom: {
               mapsTo: "value",
-              scaleType: ScaleTypes.LINEAR,
+              scaleType: "linear",
               stacked: true,
               title: "Learners",
               includeZero: true,
@@ -121,7 +109,7 @@ describe("Helping skills charts render", () => {
         }}
       />,
     );
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("renders change whiskers with the value and interval in text", () => {

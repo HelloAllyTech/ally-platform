@@ -3,11 +3,17 @@ import { FC, ReactNode, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button, Input, Tag } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Input,
+  Tag,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useCreateComponentTemplateMutation } from "@api";
 import { Save, TooltipIcon, Trash } from "@assets";
 import { ActionConfirmationPopup, ToggleSwitch } from "@components";
-import { TextArea, TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import {
   en,
@@ -154,15 +160,13 @@ export const ItemEditorFrame: FC<ItemEditorFrameProps> = ({
           control={control}
           name={`${base}.description`}
           render={({ field }) => (
-            <TextArea
+            <Textarea
               id={`${base}.description`}
-              labelText="Description"
-              hideLabel
+              aria-label="Description"
               {...field}
               disabled={disabled}
               rows={2}
               placeholder="Optional description shown to the learner"
-              className="w-full"
             />
           )}
         />
@@ -182,18 +186,17 @@ export const ItemEditorFrame: FC<ItemEditorFrameProps> = ({
           <div className="flex flex-col">
             <span className="inline-flex items-center gap-1">
               <span className={labelClass}>Enable discussion</span>
-              <Tooltip
-                label="Learners who can open this item can post and reply beneath it. Visible only to learners in the same organisation."
-                align="bottom"
-              >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label="About discussion"
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Learners who can open this item can post and reply beneath it. Visible only to learners in the same organisation.">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About discussion"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
             {serverId && hasDiscussion && canModerateDiscussion && (
               <div className="self-start mt-1">
@@ -243,14 +246,12 @@ export const ItemEditorFrame: FC<ItemEditorFrameProps> = ({
             variant: ButtonVariant.SECONDARY,
           }}
         >
-          <TextInput
+          <Input
             id="save-as-template-name"
-            labelText={en.componentLibrary.templateNameLabel}
-            hideLabel
+            aria-label={en.componentLibrary.templateNameLabel}
             value={templateName}
             onChange={event => setTemplateName(event.target.value)}
             placeholder={en.componentLibrary.templateNamePlaceholder}
-            className="w-full"
           />
         </ActionConfirmationPopup>
       )}

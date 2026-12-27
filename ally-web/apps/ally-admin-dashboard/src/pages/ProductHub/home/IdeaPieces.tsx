@@ -9,6 +9,8 @@ import {
   RowButton,
   Select,
   Textarea,
+  Button,
+  Spinner,
 } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
@@ -31,8 +33,6 @@ import {
 
 import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
 import { decisionCardCopy as dc, homeCopy, piecesCopy as c, shortDate } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 import { sourceDisplay } from "../sourceRefs";
 
 const labelCls = "flex flex-col gap-1 text-xs text-typography-700";
@@ -138,9 +138,11 @@ const EvidenceItem: React.FC<{
         </span>
       )}
       {!e.withdrawn && piece.state === "open" && !asking && (
-        <Button kind="ghost" size="sm" className="self-start" onClick={() => setAsking(true)}>
-          {c.withdraw}
-        </Button>
+        <div className="self-start">
+          <Button variant="ghost" size="sm" onClick={() => setAsking(true)}>
+            {c.withdraw}
+          </Button>
+        </div>
       )}
       {asking && (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
@@ -148,10 +150,10 @@ const EvidenceItem: React.FC<{
             {c.withdrawReason}
             <Input id={reasonId} value={reason} onChange={ev => setReason(ev.target.value)} />
           </label>
-          <Button kind="tertiary" size="sm" type="submit" disabled={isLoading}>
+          <Button variant="secondary" size="sm" type="submit" disabled={isLoading}>
             {c.withdraw}
           </Button>
-          <Button kind="ghost" size="sm" onClick={() => setAsking(false)}>
+          <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
             {c.cancel}
           </Button>
         </form>
@@ -224,9 +226,11 @@ const AddEvidence: React.FC<{
 
   if (!open)
     return (
-      <Button kind="ghost" size="sm" className="self-start" onClick={() => setOpen(true)}>
-        {c.addEvidence}
-      </Button>
+      <div className="self-start">
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+          {c.addEvidence}
+        </Button>
+      </div>
     );
 
   return (
@@ -309,10 +313,10 @@ const AddEvidence: React.FC<{
         />
       </label>
       <div className="flex gap-3">
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+        <Button size="sm" type="submit" disabled={isLoading}>
           {c.save}
         </Button>
-        <Button kind="ghost" size="sm" onClick={reset}>
+        <Button variant="ghost" size="sm" onClick={reset}>
           {c.cancel}
         </Button>
       </div>
@@ -366,14 +370,11 @@ const Criterion: React.FC<{
       )}
       {withdrawn.length > 0 && (
         <>
-          <Button
-            kind="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() => setShowWithdrawn(s => !s)}
-          >
-            {showWithdrawn ? c.hideWithdrawn : c.showWithdrawn(withdrawn.length)}
-          </Button>
+          <div className="self-start">
+            <Button variant="ghost" size="sm" onClick={() => setShowWithdrawn(s => !s)}>
+              {showWithdrawn ? c.hideWithdrawn : c.showWithdrawn(withdrawn.length)}
+            </Button>
+          </div>
           {showWithdrawn && (
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {withdrawn.map(e => (
@@ -441,10 +442,10 @@ const ReopenForm: React.FC<{ ideaId: string; piece: HubIdeaPiece; onDone: () => 
       </label>
       <p className="m-0 text-xs text-typography-700">{c.reopenHint}</p>
       <div className="flex gap-3">
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+        <Button size="sm" type="submit" disabled={isLoading}>
           {c.reopen}
         </Button>
-        <Button kind="ghost" size="sm" onClick={onDone}>
+        <Button variant="ghost" size="sm" onClick={onDone}>
           {c.cancel}
         </Button>
       </div>
@@ -598,15 +599,16 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
             <div className="flex flex-col gap-2 border border-border-light bg-primary-50 p-3 text-sm">
               <span>{c.newerVersion(piece.newerVersion)}</span>
               <span className="text-xs text-typography-700">{c.moveHint}</span>
-              <Button
-                kind="tertiary"
-                size="sm"
-                disabled={moving.isLoading}
-                className="self-start"
-                onClick={() => void moveUp()}
-              >
-                {c.moveTo(piece.newerVersion)}
-              </Button>
+              <div className="self-start">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={moving.isLoading}
+                  onClick={() => void moveUp()}
+                >
+                  {c.moveTo(piece.newerVersion)}
+                </Button>
+              </div>
             </div>
           )}
           {piece.proposals.map(p => (
@@ -617,14 +619,11 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
               reopening ? (
                 <ReopenForm ideaId={ideaId} piece={piece} onDone={() => setReopening(false)} />
               ) : (
-                <Button
-                  kind="tertiary"
-                  size="sm"
-                  className="self-start"
-                  onClick={() => setReopening(true)}
-                >
-                  {c.reopen}
-                </Button>
+                <div className="self-start">
+                  <Button variant="secondary" size="sm" onClick={() => setReopening(true)}>
+                    {c.reopen}
+                  </Button>
+                </div>
               )
             ) : (
               <span className="text-xs text-typography-700">{c.noReopen}</span>
@@ -678,12 +677,12 @@ export const IdeaPieces: React.FC<{ ideaId: string }> = ({ ideaId }) => {
   const [setUp, setting] = useSetUpHubPiecesMutation();
 
   const body = () => {
-    if (isLoading) return <InlineLoading />;
+    if (isLoading) return <Spinner label="Loading" />;
     if (isError || !data)
       return (
         <p className="m-0 text-sm text-typography-700">
           {c.loadFailed}{" "}
-          <Button kind="ghost" size="sm" onClick={() => void refetch()}>
+          <Button variant="ghost" size="sm" onClick={() => void refetch()}>
             {homeCopy.retry}
           </Button>
         </p>
@@ -694,19 +693,20 @@ export const IdeaPieces: React.FC<{ ideaId: string }> = ({ ideaId }) => {
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm text-typography-700">{c.waiting[why]}</p>
           {why === "setup" && (
-            <Button
-              kind="tertiary"
-              size="sm"
-              disabled={setting.isLoading}
-              className="self-start"
-              onClick={() =>
-                void setUp(ideaId)
-                  .unwrap()
-                  .catch(error => toast.error(hubErrorMessage(error, c.setUpFailed)))
-              }
-            >
-              {c.setUp}
-            </Button>
+            <div className="self-start">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={setting.isLoading}
+                onClick={() =>
+                  void setUp(ideaId)
+                    .unwrap()
+                    .catch(error => toast.error(hubErrorMessage(error, c.setUpFailed)))
+                }
+              >
+                {c.setUp}
+              </Button>
+            </div>
           )}
         </div>
       );

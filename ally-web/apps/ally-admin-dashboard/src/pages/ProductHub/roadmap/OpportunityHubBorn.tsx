@@ -2,7 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, Select, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Input,
+  Select,
+  Textarea,
+  Button,
+  Dialog,
+} from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -25,7 +32,6 @@ import {
   shortDate,
   stageLabel,
 } from "../copy";
-import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { pickerLabeller } from "../pickerLabels";
 import { OpportunityOrder } from "./OpportunityOrder";
@@ -41,7 +47,6 @@ import {
   monthOptions,
 } from "./OpportunityStage";
 import { HubBuildCard, useSendToBuilder } from "./SendToBuilder";
-import { Modal } from "../HubControls";
 
 /**
  * A Hub-born Opportunity's cards (chunk 10d): its stage, details, build note, menu and comments.
@@ -149,7 +154,7 @@ export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = (
           }`}
         >
           <Button
-            kind="primary"
+            variant="primary"
             size="sm"
             disabled={busy}
             data-testid="stage-accept"
@@ -158,7 +163,7 @@ export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = (
             {boardCopy.panel.accept}
           </Button>
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="sm"
             disabled={busy}
             data-testid="stage-not-pursuing"
@@ -239,7 +244,7 @@ export const HubBornStageCard: React.FC<{
         <h2 className={cardHead}>{p.stage.title}</h2>
         {canEdit && open && (
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             onClick={() => setPicking(v => !v)}
             aria-expanded={picking}
@@ -256,7 +261,7 @@ export const HubBornStageCard: React.FC<{
         <div className="flex flex-wrap gap-2" role="group" aria-label={p.stage.pick}>
           {(["to_build", "accepted", "building"] as const).map(s => (
             <Button
-              kind="tertiary"
+              variant="secondary"
               size="sm"
               key={s}
               disabled={busy || s === stage}
@@ -290,25 +295,37 @@ export const HandOverDialog: React.FC<{
   const person = people.find(x => x.userId === picked) ?? null;
   const labelOf = pickerLabeller(people);
   return (
-    <Modal
+    <Dialog
       open={open}
-      modalHeading={p.handOver.title}
-      primaryButtonText={p.handOver.confirm(person?.name ?? "them")}
-      secondaryButtonText={p.handOver.cancel}
-      primaryButtonDisabled={!person || busy}
-      onRequestSubmit={async () => {
-        if (!person) return;
-        if (
-          await act(
-            "leader/hand-over",
-            { toUserId: person.userId },
-            p.handOver.done(person.name ?? "They"),
-          )
-        ) {
-          onClose();
-        }
+      onOpenChange={o => {
+        if (!o) onClose();
       }}
-      onRequestClose={onClose}
+      title={p.handOver.title}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {p.handOver.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!person || busy}
+            onClick={async () => {
+              if (!person) return;
+              if (
+                await act(
+                  "leader/hand-over",
+                  { toUserId: person.userId },
+                  p.handOver.done(person.name ?? "They"),
+                )
+              ) {
+                onClose();
+              }
+            }}
+          >
+            {p.handOver.confirm(person?.name ?? "them")}
+          </Button>
+        </>
+      }
       size="sm"
     >
       <div className="flex flex-col gap-3" data-testid="hand-over-dialog">
@@ -333,7 +350,7 @@ export const HandOverDialog: React.FC<{
           />
         </label>
       </div>
-    </Modal>
+    </Dialog>
   );
 };
 
@@ -386,11 +403,11 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         )}
         {leader && canEdit && (
           <span className="flex gap-3">
-            <Button kind="ghost" size="sm" onClick={() => setHandOver(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setHandOver(true)}>
               {p.details.handOver}
             </Button>
             <Button
-              kind="ghost"
+              variant="ghost"
               size="sm"
               disabled={busy}
               onClick={() => void act("leader/remove", undefined, p.handOver.removed)}
@@ -466,24 +483,35 @@ export const NotPursuingDialog: React.FC<{
   const [busy, setBusy] = useState(false);
   const text = reason.trim();
   return (
-    <Modal
+    <Dialog
       open={open}
-      modalHeading={p.notPursuing.title}
-      primaryButtonText={p.notPursuing.confirm}
-      secondaryButtonText={p.notPursuing.cancel}
-      primaryButtonDisabled={!text || text.length > 300 || (askType && !stopReason) || busy}
-      danger
-      onRequestSubmit={async () => {
-        setBusy(true);
-        const ok = await onConfirm(text, stopReason ?? undefined);
-        setBusy(false);
-        if (ok) {
-          setReason("");
-          setStopReason(null);
-          onClose();
-        }
+      onOpenChange={o => {
+        if (!o) onClose();
       }}
-      onRequestClose={onClose}
+      title={p.notPursuing.title}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {p.notPursuing.cancel}
+          </Button>
+          <Button
+            variant="danger"
+            disabled={!text || text.length > 300 || (askType && !stopReason) || busy}
+            onClick={async () => {
+              setBusy(true);
+              const ok = await onConfirm(text, stopReason ?? undefined);
+              setBusy(false);
+              if (ok) {
+                setReason("");
+                setStopReason(null);
+                onClose();
+              }
+            }}
+          >
+            {p.notPursuing.confirm}
+          </Button>
+        </>
+      }
       size="sm"
     >
       <div className="flex flex-col gap-3" data-testid="not-pursuing-dialog">
@@ -506,7 +534,7 @@ export const NotPursuingDialog: React.FC<{
           />
         </label>
       </div>
-    </Modal>
+    </Dialog>
   );
 };
 
@@ -730,15 +758,16 @@ export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
           }}
         />
-        <Button
-          kind="primary"
-          size="sm"
-          disabled={!text.trim() || state.isLoading}
-          className="self-end"
-          onClick={() => void send()}
-        >
-          {p.comments.send}
-        </Button>
+        <div className="self-end">
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!text.trim() || state.isLoading}
+            onClick={() => void send()}
+          >
+            {p.comments.send}
+          </Button>
+        </div>
       </div>
     </section>
   );
@@ -790,10 +819,10 @@ export const TitleEdit: React.FC<{
           }}
         />
       </span>
-      <Button kind="primary" size="sm" disabled={busy} onClick={() => void save()}>
+      <Button variant="primary" size="sm" disabled={busy} onClick={() => void save()}>
         {p.title.save}
       </Button>
-      <Button kind="ghost" size="sm" onClick={() => setEditing(false)}>
+      <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
         {p.title.cancel}
       </Button>
     </span>

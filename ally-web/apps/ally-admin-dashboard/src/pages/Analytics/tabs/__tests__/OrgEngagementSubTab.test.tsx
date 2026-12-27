@@ -81,7 +81,7 @@ describe("OrgEngagementSubTab", () => {
     // (The count card behind the modal keeps its own copy on the page, so this
     // has to be scoped to the dialog rather than the whole document.)
     expect(modal.queryByText("All orgs")).not.toBeInTheDocument();
-    expect(modal.getByText("Active share")).toBeInTheDocument();
+    expect(modal.getAllByText("Active share").length).toBeGreaterThan(0);
   });
 
   it("still opens the raw-count chart's own detail when that card is expanded", async () => {

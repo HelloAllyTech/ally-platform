@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Field, InlineMessage, Input } from "@ally-ui-mono/design-system";
 import {
   useCheckWaNumberMutation,
   useConnectWaNumberMutation,
@@ -10,8 +11,6 @@ import {
   useSubscribeWaNumberMutation,
 } from "@api";
 import { Button, useConfirm } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { WaBusinessNumber, WaBusinessNumberStatus } from "@types";
@@ -303,7 +302,7 @@ const DetailsStep: React.FC<{ onReady: () => void }> = ({ onReady }) => (
       <li>{t.step1Item3}</li>
       <li>{t.step1Item4}</li>
     </ul>
-    <InlineNotification kind="info" title={t.step1Warning} lowContrast hideCloseButton />
+    <InlineMessage tone="info">{t.step1Warning}</InlineMessage>
     <div>
       <Button variant={ButtonVariant.PRIMARY} onClick={onReady}>
         {t.step1Next}
@@ -342,47 +341,32 @@ const ConnectStep: React.FC<{ chatbotId?: string; onConnected: (numberId: string
 
   return (
     <>
-      <TextInput
-        id="wa-number-phone-number-id"
-        labelText={c.phoneNumberIdLabel}
-        helperText={c.phoneNumberIdHelp}
-        value={form.phoneNumberId}
-        inputMode="numeric"
-        onChange={set("phoneNumberId")}
-      />
-      <TextInput
-        id="wa-number-waba-id"
-        labelText={c.wabaIdLabel}
-        value={form.wabaId}
-        inputMode="numeric"
-        onChange={set("wabaId")}
-      />
-      <TextInput
-        id="wa-number-access-token"
-        labelText={c.accessTokenLabel}
-        helperText={c.accessTokenHelp}
-        type="password"
-        autoComplete="off"
-        value={form.accessToken}
-        onChange={set("accessToken")}
-      />
-      <TextInput
-        id="wa-number-app-secret"
-        labelText={c.appSecretLabel}
-        helperText={c.appSecretHelp}
-        type="password"
-        autoComplete="off"
-        value={form.appSecret}
-        onChange={set("appSecret")}
-      />
-      {error && (
-        <InlineNotification
-          kind="error"
-          title={c.connectFailed}
-          subtitle={error}
-          lowContrast
-          hideCloseButton
+      <Field id="wa-number-phone-number-id" label={c.phoneNumberIdLabel} hint={c.phoneNumberIdHelp}>
+        <Input value={form.phoneNumberId} inputMode="numeric" onChange={set("phoneNumberId")} />
+      </Field>
+      <Field id="wa-number-waba-id" label={c.wabaIdLabel}>
+        <Input value={form.wabaId} inputMode="numeric" onChange={set("wabaId")} />
+      </Field>
+      <Field id="wa-number-access-token" label={c.accessTokenLabel} hint={c.accessTokenHelp}>
+        <Input
+          type="password"
+          autoComplete="off"
+          value={form.accessToken}
+          onChange={set("accessToken")}
         />
+      </Field>
+      <Field id="wa-number-app-secret" label={c.appSecretLabel} hint={c.appSecretHelp}>
+        <Input
+          type="password"
+          autoComplete="off"
+          value={form.appSecret}
+          onChange={set("appSecret")}
+        />
+      </Field>
+      {error && (
+        <InlineMessage tone="danger" title={c.connectFailed}>
+          {error}
+        </InlineMessage>
       )}
       <div>
         <Button
@@ -403,7 +387,7 @@ const WebhookStep: React.FC<{ number: WaBusinessNumber }> = ({ number }) => (
     {number.callbackUrl && <CopyField label={c.callbackUrlLabel} value={number.callbackUrl} />}
     {number.verifyToken && <CopyField label={c.verifyTokenLabel} value={number.verifyToken} />}
     <p className="text-sm text-typography-700">{t.step3Fields}</p>
-    <InlineNotification kind="info" title={t.step3Waiting} lowContrast hideCloseButton />
+    <InlineMessage tone="info">{t.step3Waiting}</InlineMessage>
   </>
 );
 
@@ -422,7 +406,7 @@ const TestStep: React.FC<{ number: WaBusinessNumber }> = ({ number }) => {
       <p className="text-sm text-typography-700">
         {fill(t.step4Body, { number: number.displayPhoneNumber ?? "your number" })}
       </p>
-      <InlineNotification kind="info" title={t.step4Waiting} lowContrast hideCloseButton />
+      <InlineMessage tone="info">{t.step4Waiting}</InlineMessage>
       <div>
         <Button
           variant={ButtonVariant.SECONDARY}

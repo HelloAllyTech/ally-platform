@@ -2,9 +2,8 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { TabStrip } from "@ally-ui-mono/design-system";
+import { TabStrip, Button } from "@ally-ui-mono/design-system";
 import { useGetPmAgentFeedStateQuery, useGetPmAgentMemoryQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { usePmAgentAccess } from "./access";
 import { AgentView } from "./AgentView";
@@ -62,8 +61,7 @@ export const PmAgentFeed: React.FC = () => {
           )}
           {canConfigure && (
             <Button
-              kind="tertiary"
-              size="md"
+              variant="secondary"
               disabled={controls.running || state?.agentState === "running"}
               onClick={controls.runNow}
             >

@@ -1,9 +1,8 @@
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button, ToggleSwitch } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { Tooltip } from "@types";
@@ -151,10 +150,9 @@ export const TooltipSidePanel: React.FC<TooltipSidePanelProps> = ({
           <div className="space-y-3">
             <Field label={en.tooltip.tipText} required multiline={true}>
               <div className="w-full">
-                <TextArea
+                <Textarea
                   id="tooltip-tip-text"
-                  labelText={en.tooltip.tipText}
-                  hideLabel
+                  aria-label={en.tooltip.tipText}
                   value={formData.tipText || ""}
                   onChange={e => handleFieldChange("tipText", e.target.value)}
                   placeholder="Enter tip text..."

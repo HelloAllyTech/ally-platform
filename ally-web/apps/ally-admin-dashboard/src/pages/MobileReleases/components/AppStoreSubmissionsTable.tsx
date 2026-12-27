@@ -7,13 +7,27 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
+  type TagTone,
 } from "@ally-ui-mono/design-system";
 import { EmptyState } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { IosAppStoreReviewSubmissionEntry } from "@types";
 import { formatDateTime } from "@utils";
 
-import { getAppStoreReviewSubmissionStatusDisplay } from "../mobileReleaseStatus";
+import {
+  getAppStoreReviewSubmissionStatusDisplay,
+  type MobileReleaseTagType,
+} from "../mobileReleaseStatus";
+
+const TAG_TONE: Record<MobileReleaseTagType, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  teal: "accent",
+  purple: "accent",
+  "cool-gray": "neutral",
+};
 
 interface AppStoreSubmissionsTableProps {
   submissions: IosAppStoreReviewSubmissionEntry[];
@@ -70,17 +84,9 @@ export const AppStoreSubmissionsTable: FC<AppStoreSubmissionsTableProps> = ({
                 <TableCell top>{entry.versionString}</TableCell>
                 <TableCell top>{formatDateTime(entry.submittedDate)}</TableCell>
                 <TableCell top>
-                  <Tag type={statusDisplay.type} size="sm">
-                    {statusDisplay.label}
-                  </Tag>
+                  <Tag tone={TAG_TONE[statusDisplay.type]}>{statusDisplay.label}</Tag>
                 </TableCell>
-                <TableCell top>
-                  {isCurrent && (
-                    <Tag type="blue" size="sm">
-                      Current
-                    </Tag>
-                  )}
-                </TableCell>
+                <TableCell top>{isCurrent && <Tag tone="accent">Current</Tag>}</TableCell>
               </TableRow>
             );
           })}

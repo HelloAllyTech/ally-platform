@@ -3,14 +3,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Check, Pause, Play, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, Slider } from "@ally-ui-mono/design-system";
+import { Button, Slider, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useGetContextLoopSettingsQuery,
   useRunContextLoopsMutation,
   useSetContextLoopSettingsMutation,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { ContextCollection, ContextLoopSettings } from "@types";
 
@@ -30,9 +29,11 @@ import {
 const SAMPLE_RATE_SAVE_MS = 600;
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /**

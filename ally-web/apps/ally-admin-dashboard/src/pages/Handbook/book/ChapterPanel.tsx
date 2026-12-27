@@ -2,16 +2,13 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SidePanel, TabStrip } from "@ally-ui-mono/design-system";
+import { Select, SidePanel, Skeleton, TabStrip, Button } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookChapterQuery,
   useSetHandbookChangeGradeMutation,
   useSetHandbookChapterHiddenMutation,
   type HandbookChapter,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { shortDate } from "../handbookRun";
@@ -50,11 +47,11 @@ export const ChapterPanel: React.FC<ChapterPanelProps> = ({ slug, nodeId, onClos
     >
       <div className="flex flex-col gap-6 p-4" data-testid="handbook-chapter-panel">
         {query.isFetching && !chapter ? (
-          <SkeletonText paragraph lineCount={8} />
+          <Skeleton lines={8} />
         ) : query.isError || !chapter ? (
           <div role="alert" className="flex flex-col items-start gap-2">
             <p className="text-sm text-typography-900">{copy.loadFailed}</p>
-            <Button kind="tertiary" size="sm" onClick={() => void query.refetch()}>
+            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
               {copy.retry}
             </Button>
           </div>
@@ -106,7 +103,7 @@ const ChapterDetail: React.FC<{ slug: string; chapter: HandbookChapter }> = ({ s
         )}
         <div className="flex items-center gap-2">
           <Button
-            kind={chapter.hidden ? "primary" : "danger--tertiary"}
+            variant={chapter.hidden ? "primary" : "danger"}
             size="sm"
             disabled={hiddenState.isLoading}
             onClick={toggleHidden}
@@ -144,19 +141,16 @@ const ChapterDetail: React.FC<{ slug: string; chapter: HandbookChapter }> = ({ s
                 <p className="text-sm text-typography-700">{copy.gradeFirst}</p>
               ) : (
                 <div className="max-w-[16rem]">
-                  <CarbonDropdown
+                  <Select
                     id={`handbook-grade-${chapter.id}`}
-                    titleText={copy.gradeLabel(newest.revision)}
-                    hideLabel
-                    label={copy.gradeLabel(newest.revision)}
-                    items={[...OVERRIDES]}
-                    itemToString={(item: Override | null) =>
-                      item ? (en.handbook.grades[item] ?? item) : ""
-                    }
-                    selectedItem={newest.grade as Override}
+                    aria-label={copy.gradeLabel(newest.revision)}
+                    placeholder={copy.gradeLabel(newest.revision)}
+                    options={OVERRIDES.map(o => ({ value: o, label: en.handbook.grades[o] ?? o }))}
+                    value={newest.grade}
                     disabled={gradeState.isLoading}
-                    onChange={({ selectedItem }: { selectedItem: Override | null }) => {
-                      if (!selectedItem || selectedItem === newest.grade) return;
+                    onValueChange={value => {
+                      const selectedItem = value as Override;
+                      if (selectedItem === newest.grade) return;
                       setGradeFailed(false);
                       setGradeNote(null);
                       setGrade({

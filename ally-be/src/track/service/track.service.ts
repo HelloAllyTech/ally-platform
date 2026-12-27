@@ -447,6 +447,15 @@ export class TrackService {
 
     await this.trackRepository.update(id, updatePayload);
 
+    // Publishing ends builders' previews (OPP-0818): from here learners enrol
+    // for real, and a preview must not mix with them.
+    if (
+      targetStatus === TrackStatus.ACTIVE &&
+      track.status !== TrackStatus.ACTIVE
+    ) {
+      await this.trackEnrollmentRepository.clearPreviews(id);
+    }
+
     if (
       updateTrackDto.isGlobal !== undefined &&
       updateTrackDto.isGlobal !== track.isGlobal
@@ -573,12 +582,11 @@ export class TrackService {
 
     const hasEnrollments =
       await this.trackEnrollmentRepository.existsForTrack(id);
+    const structureChanged =
+      computeStructuralSignature(this.toUpsertShape(existing)) !==
+      computeStructuralSignature(dto.sections);
     if (hasEnrollments) {
-      const existingSignature = computeStructuralSignature(
-        this.toUpsertShape(existing),
-      );
-      const incomingSignature = computeStructuralSignature(dto.sections);
-      if (existingSignature !== incomingSignature) {
+      if (structureChanged) {
         throw new ConflictException(
           'Learners are enrolled in this track, so its structure is locked. Duplicate the track to restructure it, then publish the copy.',
         );
@@ -683,6 +691,11 @@ export class TrackService {
     // Structure edits are the big source change: a reworded question, a new
     // option, a deleted section all move or orphan translations.
     await this.syncTranslationsToSource(id);
+
+    // A builder's preview (OPP-0818) follows the old structure: start it over.
+    if (structureChanged) {
+      await this.trackEnrollmentRepository.clearPreviews(id);
+    }
 
     this.logger.info(`Track ${id} structure saved (${totalItems} items)`);
     return { success: true };

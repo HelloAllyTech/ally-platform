@@ -2,12 +2,11 @@ import React, { useId, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubDraftPart, useCorrectHubDraftPartMutation } from "@api/productHubOwnerDecisions";
 
 import { ownerDecisionCopy } from "../copy";
-import { Button } from "../HubButton";
-import { TextArea } from "../HubControls";
 
 const c = ownerDecisionCopy.parts;
 
@@ -75,7 +74,7 @@ const Part: React.FC<{ part: HubDraftPart; ideaId: string | null; from: string |
           {editable && (
             <div>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() => setWords(part.state === "open" ? "" : part.text)}
                 aria-label={part.state === "open" ? c.answerOf(part.label) : c.changeOf(part.label)}
@@ -87,25 +86,24 @@ const Part: React.FC<{ part: HubDraftPart; ideaId: string | null; from: string |
         </>
       ) : (
         <div className="flex flex-col gap-2">
-          <TextArea
+          <Textarea
             id={`${id}-words`}
-            labelText={part.label}
-            hideLabel
+            aria-label={part.label}
             rows={3}
             autoFocus
             value={words}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setWords(e.target.value)}
+            onChange={e => setWords(e.target.value)}
           />
           <div className="flex gap-2">
             <Button
-              kind="primary"
+              variant="primary"
               size="sm"
               disabled={!words.trim() || saving.isLoading}
               onClick={() => void save()}
             >
               {saving.isLoading ? c.saving : c.save}
             </Button>
-            <Button kind="ghost" size="sm" onClick={() => setWords(null)}>
+            <Button variant="ghost" size="sm" onClick={() => setWords(null)}>
               {c.cancel}
             </Button>
           </div>

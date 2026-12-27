@@ -2,15 +2,17 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Field,
+  Input,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useCreateContextChunkMutation, useUpdateContextChunkMutation } from "@api";
 import { TooltipIcon } from "@assets";
-import {
-  Checkbox,
-  TextArea,
-  TextInput,
-  Tooltip,
-} from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   ContextAttributeSpec,
@@ -48,9 +50,11 @@ const toList = (value: unknown): string[] =>
   Array.isArray(value) ? value.map(String) : value ? [String(value)] : [];
 
 const HelpTip: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /**
@@ -217,46 +221,40 @@ export const EntryForm: React.FC<EntryFormProps> = ({ collection, initial, onSav
         );
       case "bool":
         return (
-          <Checkbox
-            key={key}
-            id={`cl-attr-${key}`}
-            labelText={spec.label}
-            checked={value === true}
-            onChange={(_: unknown, { checked }: { checked: boolean }) => set(checked)}
-          />
+          <Checkbox key={key} label={spec.label} checked={value === true} onCheckedChange={set} />
         );
       case "text[]":
         return (
-          <TextArea
+          <Field
             key={key}
             id={`cl-attr-${key}`}
-            labelText={spec.label}
-            helperText={strings.textListHelp}
-            rows={3}
-            value={toList(value).join("\n")}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-              set(e.target.value.split("\n"))
-            }
-            invalid={Boolean(invalidText)}
-            invalidText={invalidText}
-          />
+            label={spec.label}
+            hint={strings.textListHelp}
+            error={invalidText}
+          >
+            <Textarea
+              rows={3}
+              value={toList(value).join("\n")}
+              onChange={e => set(e.target.value.split("\n"))}
+            />
+          </Field>
         );
       case "text":
       default:
         return (
-          <TextArea
+          <Field
             key={key}
             id={`cl-attr-${key}`}
-            labelText={spec.label}
-            rows={spec.maxChars && spec.maxChars <= 200 ? 2 : 3}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set(e.target.value)}
-            helperText={counter}
-            invalid={Boolean(invalidText)}
-            invalidText={invalidText}
-            warn={!invalidText && Boolean(warnText)}
-            warnText={warnText}
-          />
+            label={spec.label}
+            hint={!invalidText && warnText ? warnText : counter}
+            error={invalidText}
+          >
+            <Textarea
+              rows={spec.maxChars && spec.maxChars <= 200 ? 2 : 3}
+              value={typeof value === "string" ? value : ""}
+              onChange={e => set(e.target.value)}
+            />
+          </Field>
         );
     }
   };
@@ -285,19 +283,18 @@ export const EntryForm: React.FC<EntryFormProps> = ({ collection, initial, onSav
           <span>{strings.statement}</span>
           <HelpTip label={strings.statementHelp} />
         </div>
-        <TextArea
+        <Field
           id="cl-entry-statement"
-          labelText={strings.statement}
-          hideLabel
-          rows={2}
-          value={statement}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setStatement(e.target.value)}
-          helperText={strings.chars(statement.length, collection.statementMaxChars)}
-          invalid={Boolean(statementInvalid)}
-          invalidText={statementInvalid}
-          warn={!statementInvalid && Boolean(statementHint)}
-          warnText={statementHint}
-        />
+          label={strings.statement}
+          hint={
+            !statementInvalid && statementHint
+              ? statementHint
+              : strings.chars(statement.length, collection.statementMaxChars)
+          }
+          error={statementInvalid}
+        >
+          <Textarea rows={2} value={statement} onChange={e => setStatement(e.target.value)} />
+        </Field>
       </div>
 
       <div>
@@ -305,43 +302,46 @@ export const EntryForm: React.FC<EntryFormProps> = ({ collection, initial, onSav
           <span>{strings.body}</span>
           <HelpTip label={strings.bodyHelp} />
         </div>
-        <TextArea
+        <Field
           id="cl-entry-body"
-          labelText={strings.body}
-          hideLabel
-          rows={5}
-          value={body}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setBody(e.target.value)}
-          helperText={body ? strings.chars(body.length, BODY_MAX_CHARS) : undefined}
-          invalid={Boolean(findingFor("body"))}
-          invalidText={findingFor("body")}
-          warn={!findingFor("body") && Boolean(hintFor("body"))}
-          warnText={hintFor("body")}
-        />
+          label={strings.body}
+          hint={
+            !findingFor("body") && hintFor("body")
+              ? hintFor("body")
+              : body
+                ? strings.chars(body.length, BODY_MAX_CHARS)
+                : undefined
+          }
+          error={findingFor("body")}
+        >
+          <Textarea rows={5} value={body} onChange={e => setBody(e.target.value)} />
+        </Field>
       </div>
 
       {Object.entries(collection.facets).map(([key, spec]) => {
         const invalidText = findingFor(key);
         if (!spec.values?.length) {
           return (
-            <TextInput
+            <Field
               key={key}
               id={`cl-facet-${key}`}
-              labelText={spec.label}
-              helperText={strings.freeTextHelp}
-              value={(facets[key] ?? []).join(", ")}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFacets(previous => ({
-                  ...previous,
-                  [key]: e.target.value
-                    .split(",")
-                    .map(v => v.trim())
-                    .filter(Boolean),
-                }))
-              }
-              invalid={Boolean(invalidText)}
-              invalidText={invalidText}
-            />
+              label={spec.label}
+              hint={strings.freeTextHelp}
+              error={invalidText}
+            >
+              <Input
+                value={(facets[key] ?? []).join(", ")}
+                onChange={e =>
+                  setFacets(previous => ({
+                    ...previous,
+                    [key]: e.target.value
+                      .split(",")
+                      .map(v => v.trim())
+                      .filter(Boolean),
+                  }))
+                }
+              />
+            </Field>
           );
         }
         return (
@@ -381,12 +381,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({ collection, initial, onSav
         ))}
 
       <div className="flex items-center gap-1">
-        <Checkbox
-          id="cl-entry-pinned"
-          labelText={strings.pinned}
-          checked={pinned}
-          onChange={(_: unknown, { checked }: { checked: boolean }) => setPinned(checked)}
-        />
+        <Checkbox label={strings.pinned} checked={pinned} onCheckedChange={setPinned} />
         <HelpTip label={strings.pinnedHelp} />
       </div>
 

@@ -1,10 +1,9 @@
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import type { EventBuilderField } from "@api";
 import { CheckCircle, DoubleArrowRight, FailIcon, Refresh, TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 // Imported by path rather than through the `@components` / `@constants`
 // barrels, the same way AgentBuilderCopilotWizard does it. `@constants` reads
 // `cellTypes` from `@components` at module load, so a component that reaches
@@ -93,28 +92,34 @@ const Field: FC<FieldProps> = ({
     <div className={`flex w-full md:w-[40%] items-center gap-2 ${multiline ? "md:mt-[8px]" : ""}`}>
       <span className="text-base font-regular text-typography-800">{label}</span>
       {tooltip && (
-        <Tooltip label={tooltip} align="top">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={tooltip}
-            icon={<TooltipIcon />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={tooltip}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={tooltip}
+              icon={<TooltipIcon />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       )}
       {onRegenerate && (
-        <Tooltip label={`Regenerate ${label.toLowerCase()}`} align="top">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={`Regenerate ${label.toLowerCase()}`}
-            onClick={onRegenerate}
-            disabled={regenerating}
-            icon={<Refresh width={14} height={14} />}
-          />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={`Regenerate ${label.toLowerCase()}`}>
+            <span className="inline-flex">
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={`Regenerate ${label.toLowerCase()}`}
+                onClick={onRegenerate}
+                disabled={regenerating}
+                icon={<Refresh width={14} height={14} />}
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       )}
     </div>
     <div className="flex w-full md:w-[60%] justify-start text-left text-neutral-800">
@@ -221,18 +226,17 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <h3 className="text-base font-medium text-typography-900">Describe what to detect</h3>
-              <Tooltip
-                label="Describe one thing the counsellor does, as it would look in a single sentence they say. The classifier sees one utterance at a time with no history."
-                align="top"
-              >
-                <DsButton
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  aria-label="What to describe"
-                  icon={<TooltipIcon />}
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Describe one thing the counsellor does, as it would look in a single sentence they say. The classifier sees one utterance at a time with no history.">
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label="What to describe"
+                    icon={<TooltipIcon />}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </div>
             <AutoExpandableTextarea
               value={brief}
@@ -339,17 +343,21 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
             <div className="flex flex-col gap-2 pt-2">
               <div className="flex items-center gap-2">
                 <span className="text-base font-regular text-typography-800">Examples</span>
-                <Tooltip label="Regenerate examples" align="top">
-                  <DsButton
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    aria-label="Regenerate examples"
-                    onClick={() => handleRegenerate("examples")}
-                    disabled={isRunning}
-                    icon={<Refresh width={14} height={14} />}
-                  />
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="Regenerate examples">
+                    <span className="inline-flex">
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label="Regenerate examples"
+                        onClick={() => handleRegenerate("examples")}
+                        disabled={isRunning}
+                        icon={<Refresh width={14} height={14} />}
+                      />
+                    </span>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
               <ClassifierExamplesEditor
                 positiveExamples={draft.positiveExamples}

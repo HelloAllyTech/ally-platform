@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { InlineMessage, Skeleton, Tag } from "@ally-ui-mono/design-system";
 import { useDeleteWaPhoneMappingMutation, useGetWaPhoneMappingsQuery } from "@api";
 import {
   ActionConfirmationPopup,
@@ -11,8 +12,6 @@ import {
   ListPagination,
   ListToolbar,
 } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { WaPhoneMapping } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";
@@ -95,13 +94,11 @@ export const PhoneMappingsTab: React.FC<{ tenantId?: string }> = ({ tenantId }) 
                 seeing two organisations against one number needs to know which one the bot
                 actually uses. */}
             {mapping.conflictingTenantName && (
-              <Tag
-                type="blue"
-                size="sm"
+              <span
                 title={en.whatsappBot.phoneMappings.conflictWarning(mapping.conflictingTenantName)}
               >
-                {mapping.conflictingTenantName}
-              </Tag>
+                <Tag tone="accent">{mapping.conflictingTenantName}</Tag>
+              </span>
             )}
           </div>
         ),
@@ -151,16 +148,12 @@ export const PhoneMappingsTab: React.FC<{ tenantId?: string }> = ({ tenantId }) 
       />
 
       {isError && (
-        <InlineNotification
-          kind="error"
-          title={en.whatsappBot.phoneMappings.listError}
-          subtitle={en.whatsappBot.phoneMappings.listErrorSubtitle}
-          lowContrast
-          hideCloseButton
-        />
+        <InlineMessage tone="danger" title={en.whatsappBot.phoneMappings.listError}>
+          {en.whatsappBot.phoneMappings.listErrorSubtitle}
+        </InlineMessage>
       )}
 
-      {isLoading && !mappings.length && <SkeletonText paragraph lineCount={5} />}
+      {isLoading && !mappings.length && <Skeleton lines={5} />}
 
       {!isLoading && !isError && mappings.length === 0 && (
         // Two empty states: an "add your first number" CTA under an active search reads as a bug.

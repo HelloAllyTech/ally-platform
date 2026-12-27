@@ -1,7 +1,7 @@
 import React from "react";
 
+import { Tag } from "@ally-ui-mono/design-system";
 import { useGetPmAgentIdeaCardQuery } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
@@ -25,9 +25,7 @@ export const IdeaOrigin: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
   return (
     <div className="flex flex-col gap-1" aria-label={o.sourceLabel}>
       <div className="flex flex-wrap items-center gap-2 text-sm text-typography-secondary">
-        <Tag type="cyan" size="sm" className="!m-0">
-          {fromPm ? o.pmAgent : o.debrief}
-        </Tag>
+        <Tag tone="accent">{fromPm ? o.pmAgent : o.debrief}</Tag>
         {item.acceptedBy?.name && <span>{o.acceptedBy(item.acceptedBy.name)}</span>}
       </div>
       {fromPm && item.shownStage === "shipped" && data?.card && (

@@ -7,10 +7,8 @@ import { Badge, Book, Globe, Guardrails, HappyEmoji, Mic, Users } from "@icons";
 
 /**
  * The sidebar's glyphs have to read at one weight — a single heavier icon in the
- * rail is the one thing the eye lands on. Guardrails used to render a Material
- * Symbols shield: a 24-unit grid with 2-unit strokes, blown up to 21x23px, next
- * to Carbon glyphs drawn on a 32-unit grid at 16px. That is ~2.7x the on-screen
- * stroke width of every icon above and below it.
+ * rail is the one thing the eye lands on. Every glyph comes from the same icon set
+ * (lucide, a 24-unit grid) at the same 16px box, so none stands out.
  */
 const NAV_GLYPHS: [string, ComponentType][] = [
   ["Book", Book],
@@ -30,8 +28,8 @@ const renderGlyph = (Icon: ComponentType) => {
 };
 
 describe("sidebar icon set", () => {
-  it.each(NAV_GLYPHS)("draws %s on the shared 32-unit grid", (_name, Icon) => {
-    expect(renderGlyph(Icon).getAttribute("viewBox")).toBe("0 0 32 32");
+  it.each(NAV_GLYPHS)("draws %s on the shared 24-unit grid", (_name, Icon) => {
+    expect(renderGlyph(Icon).getAttribute("viewBox")).toBe("0 0 24 24");
   });
 
   it.each(NAV_GLYPHS)("renders %s at the shared default box size", (_name, Icon) => {

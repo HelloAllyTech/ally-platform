@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetScenariosQuery,
   useGetScenarioPathwaysQuery,
@@ -27,7 +27,6 @@ import {
   buildTrackRoute,
 } from "@constants";
 import { useAnalytics, useProgressSummary, useUser } from "@hooks";
-import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { ScenarioStatus } from "@types";
 import { hasPermissions } from "@utils";
 
@@ -202,13 +201,14 @@ export const Learn: FC = () => {
             bar. */}
         {hasPathPermissions && (
           <div className="flex flex-col items-stretch gap-1 border-b border-typography-300 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-            <Tabs
-              items={tabs.map(tab => ({ id: tab.id, label: tab.label }))}
-              activeId={activeTab}
-              onChange={id => handleTabChange(id as LearnTabId)}
-              className="min-w-0 flex-1 border-none font-primary"
-              showCount={false}
-            />
+            <div className="min-w-0 flex-1">
+              <TabStrip
+                label="Learn sections"
+                items={tabs.map(tab => ({ value: tab.id, label: tab.label }))}
+                value={activeTab}
+                onValueChange={id => handleTabChange(id as LearnTabId)}
+              />
+            </div>
 
             <CreditsDisplay />
           </div>

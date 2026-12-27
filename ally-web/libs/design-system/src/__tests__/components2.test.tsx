@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { useState } from "react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -13,6 +14,7 @@ import {
   LoadingRegion,
   Pagination,
   Sidebar,
+  FullScreenOverlay,
   SidePanel,
   Skeleton,
   Table,
@@ -64,6 +66,23 @@ describe("Dialog and SidePanel", () => {
       </SidePanel>,
     );
     expect(screen.getByRole("dialog", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+});
+
+describe("Overlay close label", () => {
+  it("can be named in another language and defaults to Close", () => {
+    const { rerender } = render(
+      <Dialog open onOpenChange={() => {}} title="T" closeLabel="बंद करा">
+        x
+      </Dialog>,
+    );
+    expect(screen.getByRole("button", { name: "बंद करा" })).toBeInTheDocument();
+    rerender(
+      <Dialog open onOpenChange={() => {}} title="T">
+        x
+      </Dialog>,
+    );
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 });
@@ -205,5 +224,30 @@ describe("Sidebar", () => {
     render(<Wrap />);
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     expect(screen.getByRole("dialog", { name: "Menu" })).toBeInTheDocument();
+  });
+});
+
+describe("FullScreenOverlay", () => {
+  it("fills the screen with only its content, named for screen readers, and Escape closes it", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <FullScreenOverlay open onOpenChange={onOpenChange} title="Breathing exercise">
+        <button type="button">Pause</button>
+      </FullScreenOverlay>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Breathing exercise" });
+    expect(dialog).toHaveClass("fixed", "inset-0");
+    expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+  it("renders nothing while closed", () => {
+    render(
+      <FullScreenOverlay open={false} onOpenChange={() => {}} title="Hidden">
+        <p>Inside</p>
+      </FullScreenOverlay>,
+    );
+    expect(screen.queryByText("Inside")).toBeNull();
   });
 });

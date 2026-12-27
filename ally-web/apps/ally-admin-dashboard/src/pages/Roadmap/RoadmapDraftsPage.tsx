@@ -4,8 +4,7 @@ import { MotionConfig } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import type { FilterSectionConfig } from "@components/types";
 import { ROUTES, en } from "@constants";
 
@@ -146,7 +145,7 @@ export const RoadmapDraftsPage: React.FC = () => {
       {canFile && (
         <div className="flex items-center border-b border-border-light px-4 py-2">
           {/* Starts a draft: a new row now, and the draft open beside the list. */}
-          <Button kind="primary" size="sm" disabled={starting} onClick={() => void startDraft()}>
+          <Button variant="primary" size="sm" disabled={starting} onClick={() => void startDraft()}>
             {d.startNew}
           </Button>
         </div>
@@ -156,15 +155,19 @@ export const RoadmapDraftsPage: React.FC = () => {
           <ul aria-busy="true" className="m-0 list-none p-0">
             {[0, 1, 2].map(i => (
               <li key={i} className="border-b border-border-light px-6 py-3">
-                <SkeletonText width="50%" />
-                <SkeletonText width="25%" />
+                <div className="w-1/2">
+                  <Skeleton lines={1} />
+                </div>
+                <div className="w-1/4">
+                  <Skeleton lines={1} />
+                </div>
               </li>
             ))}
           </ul>
         ) : isError ? (
           <div className="flex flex-col items-start gap-3 p-6" role="alert">
             <p className="text-sm text-typography-primary">{d.loadError}</p>
-            <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
               {copy.retry}
             </Button>
           </div>
@@ -175,7 +178,7 @@ export const RoadmapDraftsPage: React.FC = () => {
         ) : shown.length === 0 && narrowed ? (
           <div className="flex flex-col items-start gap-3 p-6">
             <p className="m-0 text-sm text-typography-primary">{d.noMatches}</p>
-            <Button kind="tertiary" size="sm" onClick={() => setList(DEFAULT_DRAFT_LIST)}>
+            <Button variant="secondary" size="sm" onClick={() => setList(DEFAULT_DRAFT_LIST)}>
               {copy.filter.clear}
             </Button>
           </div>

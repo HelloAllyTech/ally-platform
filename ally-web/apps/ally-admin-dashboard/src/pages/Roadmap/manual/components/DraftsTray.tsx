@@ -1,13 +1,11 @@
 import React, { useState } from "react";
 
-import { ChevronUp } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ChevronUp } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton, Input, Textarea, Field } from "@ally-ui-mono/design-system";
 import { useDismissManualDraftMutation, useSaveManualDraftMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 import type { ManualDraftCard } from "@types";
 
@@ -86,22 +84,23 @@ const DraftCardView: React.FC<{
     >
       {editing ? (
         <div className="flex flex-col gap-2">
-          <TextInput
-            id={`manual-draft-title-${draft.id}`}
-            labelText={copy.titleField}
-            size="sm"
-            value={title}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) => setTitle(event.target.value)}
-          />
-          <TextArea
-            id={`manual-draft-text-${draft.id}`}
-            labelText={copy.textField}
-            rows={4}
-            value={text}
-            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setText(event.target.value)
-            }
-          />
+          <Field label={copy.titleField} id={`manual-draft-title-${draft.id}`}>
+            <Input
+              value={title}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setTitle(event.target.value)
+              }
+            />
+          </Field>
+          <Field label={copy.textField} id={`manual-draft-text-${draft.id}`}>
+            <Textarea
+              rows={4}
+              value={text}
+              onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setText(event.target.value)
+              }
+            />
+          </Field>
         </div>
       ) : (
         <>
@@ -141,14 +140,14 @@ const DraftCardView: React.FC<{
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-1">
-          <Button kind="primary" size="sm" onClick={onSave} disabled={saving || !conversationId}>
+          <Button size="sm" onClick={onSave} disabled={saving || !conversationId}>
             {saving ? copy.saving : copy.save}
           </Button>
-          <Button kind="ghost" size="sm" onClick={() => setEditing(value => !value)}>
+          <Button variant="ghost" size="sm" onClick={() => setEditing(value => !value)}>
             {editing ? copy.done : copy.edit}
           </Button>
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             onClick={onDismiss}
             disabled={dismissing || !conversationId}

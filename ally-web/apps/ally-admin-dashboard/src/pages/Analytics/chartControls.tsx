@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetChartPreferencesQuery, useSaveChartPreferencesMutation } from "@api";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { AnalyticsGrain, AnalyticsRange, ChartPreference } from "@types";
 
 import { DEFAULT_GROUPING, grainAsBucket } from "./analyticsGrouping";
@@ -82,18 +82,13 @@ export const RangePicker = ({
 
   return (
     <div className="w-36 shrink-0">
-      <Dropdown
+      <Select
         id={id}
-        size="sm"
-        titleText="Period"
-        hideLabel
-        label="Period"
-        items={items}
-        selectedItem={selected}
-        itemToString={item => item?.label ?? ""}
-        onChange={({ selectedItem }) => {
-          if (selectedItem) onChange(selectedItem.id);
-        }}
+        aria-label="Period"
+        placeholder="Period"
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={selected.id}
+        onValueChange={value => onChange(value as AnalyticsRange)}
       />
     </div>
   );

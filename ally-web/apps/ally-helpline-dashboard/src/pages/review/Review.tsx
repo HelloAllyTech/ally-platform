@@ -4,11 +4,11 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { ToggleButtonGroup } from "@components";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics, useUser } from "@hooks";
-import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { hasPermissions } from "@utils";
 
 import ScribeReview from "./components/ScribeReview";
@@ -192,12 +192,11 @@ const ReviewWithTabs: FC = () => {
         {showTabUI && (
           <div className="w-full max-w-4xl px-4 sm:px-6 lg:px-8 pt-3">
             <div className="flex flex-row items-center justify-between gap-2 border-b border-typography-300">
-              <Tabs
-                items={visibleTabs.map(tab => ({ id: tab.value, label: t(tab.labelKey) }))}
-                activeId={activeTab}
-                onChange={handleTabSwitch}
-                className="border-none max-w-[330px] text-base font-primary"
-                showCount={false}
+              <TabStrip
+                label="Review"
+                items={visibleTabs.map(tab => ({ value: tab.value, label: t(tab.labelKey) }))}
+                value={activeTab}
+                onValueChange={handleTabSwitch}
               />
             </div>
           </div>

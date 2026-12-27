@@ -4,7 +4,6 @@ import { FailIcon, Launch, Minus, PauseIcon, Refresh, Tick, Timer } from "@icons
 
 import { Button as DsButton, InlineMessage } from "@ally-ui-mono/design-system";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type {
   CourseBlueprint,
@@ -297,24 +296,24 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             {retryable > 0 && (
-              <Button
-                kind="tertiary"
+              <DsButton
+                variant="secondary"
                 size="sm"
                 disabled={retryingAll}
                 onClick={() => void retryAll()}
               >
                 {counts.failed > 0 ? strings.retryAll : strings.retrySkipped}
-              </Button>
+              </DsButton>
             )}
             {isBuilding && (
-              <Button
-                kind="danger--tertiary"
+              <DsButton
+                variant="danger"
                 size="sm"
                 disabled={isCancelling}
                 onClick={() => setShowCancel(true)}
               >
                 {strings.cancel}
-              </Button>
+              </DsButton>
             )}
           </div>
         </div>
@@ -517,14 +516,14 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                           </a>
                         )}
                         {canRetry && (
-                          <Button
-                            kind="tertiary"
+                          <DsButton
+                            variant="secondary"
                             size="sm"
                             disabled={retrying.has(job.id) || retryingAll}
                             onClick={() => void retryJob(job.id)}
                           >
                             {strings.retry}
-                          </Button>
+                          </DsButton>
                         )}
                       </div>
                     </li>

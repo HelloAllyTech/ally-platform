@@ -1,8 +1,7 @@
 import React from "react";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import { TrashRed } from "@assets";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { CharacterKnowledgeSource } from "@types";
 
@@ -59,10 +58,9 @@ export const CharacterKnowledgeSourcesField: React.FC<CharacterKnowledgeSourcesF
               icon={<TrashRed className="w-4 h-4 text-destructive-500" />}
             />
           </div>
-          <TextArea
+          <Textarea
             id={`knowledge-source-text-${source.id}`}
-            labelText={source.title || "Knowledge source"}
-            hideLabel
+            aria-label={source.title || "Knowledge source"}
             value={source.text || ""}
             onChange={e => handleTextChange(source.id, e.target.value)}
             placeholder={en.simulation.knowledgeSourceTextPlaceholder}

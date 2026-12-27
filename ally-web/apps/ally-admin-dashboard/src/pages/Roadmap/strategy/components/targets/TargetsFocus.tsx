@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Field, Select as DsSelect } from "@ally-ui-mono/design-system";
+import { Button, Field, Select as DsSelect } from "@ally-ui-mono/design-system";
 import { useSetStrategyTargetsFocusMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import type { StrategyTargetFocus, StrategyTargetsSummary } from "@types";
 import { getErrorMessage } from "@utils";
 
@@ -132,7 +131,7 @@ export const TargetsFocus: React.FC<{ summary: StrategyTargetsSummary }> = ({ su
         </Button>
         {summary.focus && (
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             disabled={saving}
             onClick={() => void save(null, t.focusCleared)}

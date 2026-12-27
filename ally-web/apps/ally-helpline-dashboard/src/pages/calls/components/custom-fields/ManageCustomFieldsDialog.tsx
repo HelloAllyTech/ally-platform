@@ -1,6 +1,6 @@
 import { FC, useState } from "react";
 
-import { ArrowDown, ArrowUp, Edit, Table, TrashCan } from "@carbon/icons-react";
+import { ArrowDown, ArrowUp, Pencil, Table, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
@@ -185,7 +185,7 @@ const ManageCustomFieldsDialog: FC<ManageCustomFieldsDialogProps> = ({ open, onC
                           size="sm"
                           iconOnly
                           aria-label={t("customFields.moveUp")}
-                          icon={<ArrowUp />}
+                          icon={<ArrowUp size={16} />}
                           onClick={() => handleMove(index, "up")}
                           disabled={index === 0}
                         />
@@ -196,7 +196,7 @@ const ManageCustomFieldsDialog: FC<ManageCustomFieldsDialogProps> = ({ open, onC
                           size="sm"
                           iconOnly
                           aria-label={t("customFields.moveDown")}
-                          icon={<ArrowDown />}
+                          icon={<ArrowDown size={16} />}
                           onClick={() => handleMove(index, "down")}
                           disabled={index === definitions.length - 1}
                         />
@@ -220,6 +220,7 @@ const ManageCustomFieldsDialog: FC<ManageCustomFieldsDialogProps> = ({ open, onC
                         }
                         icon={
                           <Table
+                            size={16}
                             className={
                               field.showInTable ? "text-primary-600" : "text-typography-400"
                             }
@@ -234,7 +235,7 @@ const ManageCustomFieldsDialog: FC<ManageCustomFieldsDialogProps> = ({ open, onC
                         size="sm"
                         iconOnly
                         aria-label={t("customFields.edit")}
-                        icon={<Edit />}
+                        icon={<Pencil size={16} />}
                         onClick={() => setFieldToEdit(field)}
                       />
                     </Tooltip>
@@ -244,7 +245,7 @@ const ManageCustomFieldsDialog: FC<ManageCustomFieldsDialogProps> = ({ open, onC
                         size="sm"
                         iconOnly
                         aria-label={t("customFields.delete")}
-                        icon={<TrashCan />}
+                        icon={<Trash2 size={16} />}
                         onClick={() => setFieldToDelete(field)}
                       />
                     </Tooltip>

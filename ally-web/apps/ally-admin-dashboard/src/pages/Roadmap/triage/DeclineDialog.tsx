@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Field, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { useGetRoadmapItemSimilarQuery } from "../../../api/roadmapV2Flow";
@@ -129,20 +128,22 @@ export const DeclineDialog: React.FC<DeclineDialogProps> = ({
             ))}
           </div>
         </div>
-        <TextArea
+        <Field
           id="roadmap-decline-reason"
-          labelText={copy.declineReason}
-          rows={3}
-          maxCount={DECLINE_REASON_MAX}
-          enableCounter
-          value={reason}
-          invalid={touched && !reason.trim()}
-          invalidText={copy.reasonRequired}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => {
-            setTouched(true);
-            setReason(event.target.value.slice(0, DECLINE_REASON_MAX));
-          }}
-        />
+          label={copy.declineReason}
+          hint={`${reason.length}/${DECLINE_REASON_MAX}`}
+          error={touched && !reason.trim() ? copy.reasonRequired : undefined}
+        >
+          <Textarea
+            rows={3}
+            value={reason}
+            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => {
+              setTouched(true);
+              setReason(event.target.value.slice(0, DECLINE_REASON_MAX));
+            }}
+            maxLength={DECLINE_REASON_MAX}
+          />
+        </Field>
         {targets.length > 1 && (
           <details
             open={!!perIdea}
@@ -157,21 +158,24 @@ export const DeclineDialog: React.FC<DeclineDialogProps> = ({
             </summary>
             <div className="mt-2 flex flex-col gap-2">
               {targets.map(t => (
-                <TextArea
+                <Field
                   key={t.code}
                   id={`roadmap-decline-${t.code}`}
-                  labelText={`${t.code} · ${t.title}`}
-                  rows={2}
-                  maxCount={DECLINE_REASON_MAX}
-                  enableCounter
-                  value={perIdea?.[t.code] ?? reason}
-                  onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-                    setPerIdea(p => ({
-                      ...(p ?? {}),
-                      [t.code]: event.target.value.slice(0, DECLINE_REASON_MAX),
-                    }))
-                  }
-                />
+                  label={`${t.code} · ${t.title}`}
+                  hint={`${(perIdea?.[t.code] ?? reason).length}/${DECLINE_REASON_MAX}`}
+                >
+                  <Textarea
+                    rows={2}
+                    value={perIdea?.[t.code] ?? reason}
+                    onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                      setPerIdea(p => ({
+                        ...(p ?? {}),
+                        [t.code]: event.target.value.slice(0, DECLINE_REASON_MAX),
+                      }))
+                    }
+                    maxLength={DECLINE_REASON_MAX}
+                  />
+                </Field>
               ))}
             </div>
           </details>

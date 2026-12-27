@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetVoiceLatencyQuery } from "@api";
 import { LineChart } from "@components/charts";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import { GROUPINGS, bucketTitle, grainAsBucket, groupingNote } from "./analyticsGrouping";
@@ -47,23 +46,25 @@ const LatencyLegend = ({
     {LEGEND_GROUPS.map(group => {
       const on = visible.includes(group);
       return (
-        <Tooltip key={group} label={LATENCY_GROUP_HELP[group]} align="bottom">
-          <span className="inline-flex">
-            <DsButton variant="ghost" size="sm" aria-pressed={on} onClick={() => onToggle(group)}>
-              <span className={`inline-flex items-center gap-2 ${on ? "" : "opacity-50"}`}>
-                <span
-                  aria-hidden
-                  className="inline-block h-3 w-3 border"
-                  style={{
-                    borderColor: LATENCY_STAT_SCALE[group],
-                    backgroundColor: on ? LATENCY_STAT_SCALE[group] : "transparent",
-                  }}
-                />
-                <span className="underline decoration-dotted underline-offset-4">{group}</span>
-              </span>
-            </DsButton>
-          </span>
-        </Tooltip>
+        <TooltipProvider key={group}>
+          <Tooltip label={LATENCY_GROUP_HELP[group]}>
+            <span className="inline-flex">
+              <DsButton variant="ghost" size="sm" aria-pressed={on} onClick={() => onToggle(group)}>
+                <span className={`inline-flex items-center gap-2 ${on ? "" : "opacity-50"}`}>
+                  <span
+                    aria-hidden
+                    className="inline-block h-3 w-3 border"
+                    style={{
+                      borderColor: LATENCY_STAT_SCALE[group],
+                      backgroundColor: on ? LATENCY_STAT_SCALE[group] : "transparent",
+                    }}
+                  />
+                  <span className="underline decoration-dotted underline-offset-4">{group}</span>
+                </span>
+              </DsButton>
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       );
     })}
   </div>

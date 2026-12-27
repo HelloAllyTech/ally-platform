@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetSessionEventsQuery } from "@api";
 import { Delete, GroupBranch, AddBlue } from "@assets";
 import { TriggerConditionDropdown, GeneratedExpressionView } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   getTriggerConditionConfig,
   SESSION_EVENT_STATUS_OPTIONS,
@@ -284,27 +283,31 @@ export const MultiLevelCombinationTriggerConditions: React.FC<
           isInTable={false}
         />
 
-        <Tooltip label="Remove this event" align="top">
-          <Button
-            variant="secondary"
-            size="sm"
-            iconOnly
-            aria-label="Remove this event"
-            onClick={() => handleDeleteCondition(path)}
-            icon={<Delete className="w-[12px] h-[12px]" />}
-          />
-        </Tooltip>
-        {canAddBranch && (
-          <Tooltip label="Create a group and include a new condition" align="top">
+        <TooltipProvider>
+          <Tooltip label="Remove this event">
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => handleAddCondition(path)}
-              icon={<AddBlue className="w-[12px] h-[12px]" />}
-            >
-              Add Leaf
-            </Button>
+              iconOnly
+              aria-label="Remove this event"
+              onClick={() => handleDeleteCondition(path)}
+              icon={<Delete className="w-[12px] h-[12px]" />}
+            />
           </Tooltip>
+        </TooltipProvider>
+        {canAddBranch && (
+          <TooltipProvider>
+            <Tooltip label="Create a group and include a new condition">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleAddCondition(path)}
+                icon={<AddBlue className="w-[12px] h-[12px]" />}
+              >
+                Add Leaf
+              </Button>
+            </Tooltip>
+          </TooltipProvider>
         )}
       </div>
     );
@@ -408,18 +411,20 @@ export const MultiLevelCombinationTriggerConditions: React.FC<
         <div className="flex flex-col gap-1 pl-3">
           <div className="flex flex-col gap-1">{renderExpressionTree(expression)}</div>
           {getTreeDepth(expression) < 5 && (
-            <Tooltip label="add new condition branch to this expression" align="top">
-              <div className="self-start">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => handleAddCondition()}
-                  icon={<GroupBranch className="w-[12px] h-[12px]" />}
-                >
-                  {en.eventConfiguration.addBase}
-                </Button>
-              </div>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="add new condition branch to this expression">
+                <div className="self-start">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleAddCondition()}
+                    icon={<GroupBranch className="w-[12px] h-[12px]" />}
+                  >
+                    {en.eventConfiguration.addBase}
+                  </Button>
+                </div>
+              </Tooltip>
+            </TooltipProvider>
           )}
           <GeneratedExpressionView node={expression} leafNodePaths={leafNodePaths} />
         </div>

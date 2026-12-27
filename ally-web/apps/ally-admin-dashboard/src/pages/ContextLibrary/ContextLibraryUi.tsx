@@ -18,8 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { ContextChunk } from "@types";
 
@@ -140,7 +139,7 @@ export const LoadingRows: React.FC<{ rows?: number }> = ({ rows = 4 }) => {
     <div aria-busy="true" data-testid="cl-loading">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="border-b border-border-light py-3">
-          <SkeletonText paragraph lineCount={2} />
+          <Skeleton lines={2} />
         </div>
       ))}
       {slow && (

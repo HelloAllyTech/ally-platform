@@ -1,12 +1,9 @@
 import React, { useMemo, useState } from "react";
 
-import { FilePicker } from "@ally-ui-mono/design-system";
+import { Combobox, FilePicker, InlineMessage, Switch } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useBulkCreateWaPhoneMappingsMutation, useGetTenantsQuery } from "@api";
 import { Button, EntityField, EntitySidePanel } from "@components";
-import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { BulkWaPhoneMappingsResponse, WaPhoneMappingOutcome } from "@types";
@@ -128,19 +125,18 @@ export const PhoneMappingBulkPanel: React.FC<PhoneMappingBulkPanelProps> = ({
           accidental upload of the same list. */}
       {result ? (
         <div className="flex flex-col gap-4">
-          <InlineNotification
-            kind={attention.length ? "warning" : "success"}
+          <InlineMessage
+            tone={attention.length ? "warning" : "success"}
             title={en.whatsappBot.phoneMappings.bulkSummary}
-            subtitle={[
+          >
+            {[
               `${result.created} ${en.whatsappBot.phoneMappings.bulkOutcome.created.toLowerCase()}`,
               `${result.updated} ${en.whatsappBot.phoneMappings.bulkOutcome.updated.toLowerCase()}`,
               `${result.unchanged} ${en.whatsappBot.phoneMappings.bulkOutcome.unchanged.toLowerCase()}`,
               `${result.conflicts} ${en.whatsappBot.phoneMappings.bulkOutcome.conflict.toLowerCase()}`,
               `${result.invalid + result.duplicates} ${en.whatsappBot.phoneMappings.bulkOutcome.invalid.toLowerCase()}`,
             ].join(" · ")}
-            lowContrast
-            hideCloseButton
-          />
+          </InlineMessage>
 
           {attention.length === 0 ? (
             <p className="text-sm text-typography-600">
@@ -216,30 +212,27 @@ export const PhoneMappingBulkPanel: React.FC<PhoneMappingBulkPanelProps> = ({
 
           {!fixedTenantId && (
             <EntityField label={en.whatsappBot.phoneMappings.bulkDefaultOrganisationLabel}>
-              <CarbonDropdown
+              <Combobox
                 id="wa-bulk-tenant"
-                titleText=""
-                hideLabel
-                label={en.whatsappBot.phoneMappings.organisationLabel}
-                items={tenantOptions}
-                itemToString={(item: TenantOption | null) => item?.label ?? ""}
-                selectedItem={tenantOptions.find(option => option.id === defaultTenantId) ?? null}
-                invalid={needsDefaultOrganisation}
-                invalidText={en.whatsappBot.phoneMappings.validationOrganisation}
-                onChange={({ selectedItem }: { selectedItem?: TenantOption | null }) =>
-                  setDefaultTenantId(selectedItem?.id ?? "")
-                }
+                aria-label={en.whatsappBot.phoneMappings.organisationLabel}
+                placeholder={en.whatsappBot.phoneMappings.organisationLabel}
+                options={tenantOptions.map(option => ({ value: option.id, label: option.label }))}
+                value={defaultTenantId}
+                onValueChange={setDefaultTenantId}
               />
+              {needsDefaultOrganisation && (
+                <p role="alert" className="ds-type-caption text-ds-danger">
+                  {en.whatsappBot.phoneMappings.validationOrganisation}
+                </p>
+              )}
             </EntityField>
           )}
 
           <EntityField label="">
-            <CarbonToggle
-              id="wa-bulk-overwrite"
-              labelText={en.whatsappBot.phoneMappings.bulkOverwriteLabel}
-              size="sm"
-              toggled={overwriteConflicts}
-              onToggle={(checked: boolean) => setOverwriteConflicts(checked)}
+            <Switch
+              label={en.whatsappBot.phoneMappings.bulkOverwriteLabel}
+              checked={overwriteConflicts}
+              onCheckedChange={setOverwriteConflicts}
             />
             <p className="text-xs text-typography-500 pt-1">
               {en.whatsappBot.phoneMappings.bulkOverwriteHelp}
@@ -249,12 +242,9 @@ export const PhoneMappingBulkPanel: React.FC<PhoneMappingBulkPanelProps> = ({
           {/* Before the upload, because only the browser knows which line said "Acme Helth". */}
           {parsed.problems.length > 0 && (
             <div className="flex flex-col gap-2">
-              <InlineNotification
-                kind="warning"
-                title={en.whatsappBot.phoneMappings.bulkParsingProblems(parsed.problems.length)}
-                lowContrast
-                hideCloseButton
-              />
+              <InlineMessage tone="warning">
+                {en.whatsappBot.phoneMappings.bulkParsingProblems(parsed.problems.length)}
+              </InlineMessage>
               <ul className="text-xs text-typography-600 flex flex-col gap-1">
                 {parsed.problems.map(problem => (
                   <li key={problem.line}>
@@ -267,12 +257,7 @@ export const PhoneMappingBulkPanel: React.FC<PhoneMappingBulkPanelProps> = ({
           )}
 
           {failed && (
-            <InlineNotification
-              kind="error"
-              title={en.whatsappBot.phoneMappings.bulkFailed}
-              lowContrast
-              hideCloseButton
-            />
+            <InlineMessage tone="danger">{en.whatsappBot.phoneMappings.bulkFailed}</InlineMessage>
           )}
 
           <div>

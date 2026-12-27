@@ -2,7 +2,7 @@ import { FC, useEffect, useMemo, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useAcceptImageMutation,
   useEstimateImagesMutation,
@@ -12,7 +12,6 @@ import {
 } from "@api";
 import { Close, TooltipIcon } from "@assets";
 import { Button } from "@components/button";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { StyleGallery } from "@components/image-studio/StyleGallery";
 import {
   pickDefaultStyleId,
@@ -57,17 +56,19 @@ const formatUsd = (value: number) =>
   `$${value.toFixed(value > 0 && value < 0.1 ? 3 : 2).replace(/\.?0+$/, "") || "0"}`;
 
 const HelpTip: FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <span className="inline-flex items-center">
-      <DsButton
-        variant="ghost"
-        size="sm"
-        iconOnly
-        icon={<TooltipIcon />}
-        aria-label="More information"
-      />
-    </span>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <span className="inline-flex items-center">
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={<TooltipIcon />}
+          aria-label="More information"
+        />
+      </span>
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /* ---- Cast ----------------------------------------------------------------- */

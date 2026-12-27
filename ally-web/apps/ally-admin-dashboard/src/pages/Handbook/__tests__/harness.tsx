@@ -1,7 +1,7 @@
 import React from "react";
 
 import { configureStore } from "@reduxjs/toolkit";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { configure, fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
@@ -11,6 +11,13 @@ import { baseAPI } from "../../../api/baseApi";
 import { FakeEngine } from "./fakeEngine";
 
 import type { HandbookOverview, HandbookSource } from "../../../api/handbook";
+
+// Every Handbook suite renders the whole page over a fake network. On a busy machine (the full
+// suite, CI) that can take longer than the default one second to settle, so the waits get a
+// generous ceiling. They still return as soon as the page is ready, so a fast run is no slower.
+// Each test file loads this module on its own, so the setting does not leak into other suites.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * A fake of the P1 backend and of the storage host, at the network layer, so the real page, the

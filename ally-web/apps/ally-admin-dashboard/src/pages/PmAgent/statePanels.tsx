@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 
-import { Field, NumberField } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button, Field, NumberField, Textarea } from "@ally-ui-mono/design-system";
 import type { PmAgentStateResponse, PmSettingsPatch } from "@types";
 
 import { copy } from "./copy";
@@ -115,7 +113,7 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({
             {reason}
           </p>
           {canConfigure && (
-            <Button size="sm" kind="tertiary" onClick={onOpenSettings}>
+            <Button size="sm" variant="secondary" onClick={onOpenSettings}>
               {copy.openSettings}
             </Button>
           )}
@@ -173,7 +171,7 @@ export const EmptyPanel: React.FC<{
         {message}
       </p>
       {kind === "none" && canConfigure && (
-        <Button kind="tertiary" size="md" disabled={disabled || running} onClick={onRunNow}>
+        <Button variant="secondary" size="md" disabled={disabled || running} onClick={onRunNow}>
           {copy.runNow}
         </Button>
       )}
@@ -216,16 +214,18 @@ export const SetupPanel: React.FC<SetupPanelProps> = ({ state, saving, onSave })
     >
       <h2 className="text-xl font-semibold text-typography-900">{copy.setupTitle}</h2>
       <p className="text-sm text-typography-700">{copy.setupBody}</p>
-      <TextArea
+      <Field
         id="pm-setup-mandate"
-        labelText={copy.setupMandate}
-        helperText={copy.setupMandateHelp}
-        rows={4}
-        value={mandate}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
-        invalid={Boolean(errors.mandate)}
-        invalidText={errors.mandate ?? ""}
-      />
+        label={copy.setupMandate}
+        hint={copy.setupMandateHelp}
+        error={errors.mandate || undefined}
+      >
+        <Textarea
+          rows={4}
+          value={mandate}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
+        />
+      </Field>
       <div className="flex flex-wrap gap-4">
         <Field id="pm-setup-budget" label={copy.setupBudget} error={errors.budget}>
           <NumberField
@@ -249,7 +249,7 @@ export const SetupPanel: React.FC<SetupPanelProps> = ({ state, saving, onSave })
         </Field>
       </div>
       <div>
-        <Button size="md" disabled={saving} onClick={submit}>
+        <Button disabled={saving} onClick={submit}>
           {copy.setupStart}
         </Button>
       </div>

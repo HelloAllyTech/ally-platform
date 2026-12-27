@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { useGetPmAgentCardQuery } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import type { PmCard, PmRecommendationPayload } from "@types";
 
 import { copy } from "./copy";
@@ -115,17 +114,13 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({ card, fo
   return (
     <article aria-label={card.title} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Tag type="blue" size="sm">
+        <Tag tone="accent">
           <span aria-hidden="true">◆ </span>
           {copy.kind.recommendation}
         </Tag>
-        <Tag type="gray" size="sm">
-          {copy.category[card.category]}
-        </Tag>
-        <Tag type="gray" size="sm">
-          {copy.size[p.size] ?? p.size}
-        </Tag>
-        <Tag type={p.risk === "low" ? "gray" : p.risk === "medium" ? "warm-gray" : "red"} size="sm">
+        <Tag tone="neutral">{copy.category[card.category]}</Tag>
+        <Tag tone="neutral">{copy.size[p.size] ?? p.size}</Tag>
+        <Tag tone={p.risk === "low" ? "neutral" : p.risk === "medium" ? "warning" : "danger"}>
           <span aria-hidden="true">{copy.riskMark[p.risk]} </span>
           {copy.risk[p.risk]}
         </Tag>

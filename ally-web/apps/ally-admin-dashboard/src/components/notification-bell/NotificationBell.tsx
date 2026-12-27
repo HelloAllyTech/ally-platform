@@ -10,7 +10,6 @@ import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { AppNotification } from "@types";
 import { formatDateTime } from "@utils";
@@ -111,14 +110,14 @@ export const NotificationBell: FC<{ placement?: "above" | "below" }> = ({
           <div className="flex items-center justify-between gap-2 border-b border-border-light px-4 py-3">
             <span className="text-sm font-semibold text-typography-900">{strings.title}</span>
             {unread > 0 && (
-              <Button
+              <DsButton
                 size="sm"
-                kind="ghost"
+                variant="ghost"
                 disabled={isClearing}
                 onClick={() => void markAllRead()}
               >
                 {strings.markAllRead}
-              </Button>
+              </DsButton>
             )}
           </div>
           <ul className="custom-scrollbar max-h-80 overflow-y-auto">

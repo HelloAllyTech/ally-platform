@@ -95,15 +95,20 @@ export const Scenario: FC = () => {
     }
   }, [scenario?.engine, id, navigate]);
 
-  // Read availableLanguages from the already-cached scenarios list (v2 endpoint returns it)
-  const { availableLanguages } = useGetScenariosQuery(
+  // The scenario's own detail carries its voiced languages (OPP-0003); the
+  // cached catalog list is only a fallback. Reading the list alone hid the
+  // picker for any scenario outside it (a draft, a course-only roleplay).
+  const { catalogLanguages } = useGetScenariosQuery(
     { isPrivate: isAuthenticated(), languageCode: i18n.language },
     {
       selectFromResult: ({ data }) => ({
-        availableLanguages: data?.data?.find(s => s.id === id)?.availableLanguages ?? [],
+        catalogLanguages: data?.data?.find(s => s.id === id)?.availableLanguages ?? [],
       }),
     },
   );
+  const availableLanguages = scenario?.availableLanguages?.length
+    ? scenario.availableLanguages
+    : catalogLanguages;
   // Cheap count-only probe: decides whether to surface the "watch peers" entry
   // point. The drawer fetches the full list on open. Tenant + IN_REVIEW filtering
   // is applied server-side, so this only counts shared sessions for this scenario.
@@ -318,20 +323,6 @@ export const Scenario: FC = () => {
               exit="exit"
               className="flex flex-1 min-h-0 flex-col justify-start gap-6 w-full max-w-[600px] mx-auto px-4 overflow-y-auto py-4"
             >
-              {/* Language dropdown — shown when scenario has languages from the API */}
-              {(availableLanguages?.length ?? 0) > 0 && (
-                <div className="w-full sm:w-48 self-start">
-                  <div className="relative w-48">
-                    <DropdownField
-                      data-testid="language-dropdown"
-                      options={availableLanguages.map(lang => lang.label)}
-                      value={selectedLanguage?.label || ""}
-                      onChange={handleLanguageChange}
-                      valueClassName="text-typography-900 font-primary"
-                    />
-                  </div>
-                </div>
-              )}
               {textChatAvailable && (
                 <InteractionModePicker
                   className="w-full sm:w-80 self-start"
@@ -362,6 +353,19 @@ export const Scenario: FC = () => {
                   noCredits={buttonDisable}
                   triggerWarnings={scenario?.triggerWarnings}
                   attemptCount={scenario?.completion?.attemptCount}
+                  beforeStart={
+                    (availableLanguages?.length ?? 0) > 0 ? (
+                      <DropdownField
+                        data-testid="language-dropdown"
+                        label={t("tracks2.roleplay.language")}
+                        options={availableLanguages.map(lang => lang.label)}
+                        value={selectedLanguage?.label || ""}
+                        onChange={handleLanguageChange}
+                        valueClassName="text-typography-900 font-primary"
+                        portal
+                      />
+                    ) : undefined
+                  }
                 />
               </div>
               {canSeeSharedReviews && peerSessionCount > 0 && (

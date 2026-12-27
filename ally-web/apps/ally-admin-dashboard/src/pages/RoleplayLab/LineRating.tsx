@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 
-import { Button as DsButton, Checkbox, RadioGroup } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunRatingsQuery,
@@ -9,8 +9,6 @@ import {
   type RoleplayLabRunRatings,
   type RoleplayLabTranscriptLine,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 /** The reasons a line is "not real", as ally-be takes them (RATING_REASONS). */
@@ -165,10 +163,9 @@ const CharacterLineRating: React.FC<{ seq: number; context: RatingsContextValue 
             }}
             options={RATING_REASONS.map(item => ({ value: item, label: t.reasons[item] }))}
           />
-          <TextArea
+          <Textarea
             id={`lab-rating-note-${context.runRef}-${seq}`}
-            labelText={t.notePlaceholder}
-            hideLabel
+            aria-label={t.notePlaceholder}
             placeholder={t.notePlaceholder}
             rows={2}
             maxLength={NOTE_MAX}
@@ -183,12 +180,12 @@ const CharacterLineRating: React.FC<{ seq: number; context: RatingsContextValue 
             </p>
           )}
           <div className="flex gap-2">
-            <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+            <DsButton variant="primary" size="sm" type="submit" disabled={isLoading}>
               {t.save}
-            </Button>
-            <Button kind="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
+            </DsButton>
+            <DsButton variant="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
               {t.cancel}
-            </Button>
+            </DsButton>
           </div>
         </form>
       )}
@@ -279,17 +276,17 @@ const TurnLabels: React.FC<{ seq: number; context: RatingsContextValue }> = ({ s
             </p>
           )}
           <div className="flex gap-2">
-            <Button
-              kind="primary"
+            <DsButton
+              variant="primary"
               size="sm"
               type="submit"
               disabled={isLoading || context.behaviours.length === 0}
             >
               {t.labelSave}
-            </Button>
-            <Button kind="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
+            </DsButton>
+            <DsButton variant="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
               {t.cancel}
-            </Button>
+            </DsButton>
           </div>
         </form>
       )}

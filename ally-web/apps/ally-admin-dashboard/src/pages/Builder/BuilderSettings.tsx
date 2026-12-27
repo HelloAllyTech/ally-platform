@@ -12,6 +12,9 @@ import {
   Select,
   Tooltip as DsTooltip,
   TooltipProvider,
+  InlineMessage,
+  Skeleton,
+  Switch,
 } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderRepoMapsQuery,
@@ -21,9 +24,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import { BuilderAutonomyLevel, BuilderSettings as BuilderSettingsType } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";
@@ -315,20 +315,18 @@ export const BuilderSettings: React.FC = () => {
           this kill switch) stand in for these. */}
       {!embedded && (
         <header>
-          <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+          <DsButton variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
             ← {strings.backToBuilder}
-          </Button>
+          </DsButton>
           <h1 className="mt-2 text-xl font-semibold text-typography-900">{strings.title}</h1>
           <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
         </header>
       )}
 
-      {isError && (
-        <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
-      )}
+      {isError && <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>}
 
       {isLoading || !draft ? (
-        <SkeletonText paragraph lineCount={10} />
+        <Skeleton lines={10} />
       ) : (
         <>
           {/* The kill switch sits first and alone, same as WhatsApp's settings
@@ -336,13 +334,11 @@ export const BuilderSettings: React.FC = () => {
               shouldn't be buried under thresholds. */}
           {!embedded && (
             <section className="rounded-md border border-border-light p-4">
-              <CarbonToggle
-                id="builder-settings-enabled"
-                labelText={strings.enabledLabel}
-                size="sm"
-                toggled={draft.enabled}
+              <Switch
+                label={strings.enabledLabel}
+                checked={draft.enabled}
                 disabled={isSaving}
-                onToggle={(checked: boolean) =>
+                onCheckedChange={(checked: boolean) =>
                   checked
                     ? setConfirmEnable(true)
                     : void applySwitch("enabled", strings.enabledLabel, false)
@@ -360,13 +356,11 @@ export const BuilderSettings: React.FC = () => {
               the server reports the field. */}
           {draft.validatedTurns !== undefined && (
             <section className="rounded-md border border-border-light p-4">
-              <CarbonToggle
-                id="builder-settings-validated-turns"
-                labelText={strings.validatedTurnsLabel}
-                size="sm"
-                toggled={draft.validatedTurns}
+              <Switch
+                label={strings.validatedTurnsLabel}
+                checked={draft.validatedTurns}
                 disabled={isSaving}
-                onToggle={(checked: boolean) =>
+                onCheckedChange={(checked: boolean) =>
                   void applySwitch("validatedTurns", strings.validatedTurnsLabel, checked)
                 }
               />
@@ -375,13 +369,11 @@ export const BuilderSettings: React.FC = () => {
                   when they are off rather than pretending to do something. */}
               {draft.situationBrief !== undefined && (
                 <div className="mt-3 border-t border-border-light pt-3">
-                  <CarbonToggle
-                    id="builder-settings-situation-brief"
-                    labelText={strings.situationBriefLabel}
-                    size="sm"
-                    toggled={draft.situationBrief}
+                  <Switch
+                    label={strings.situationBriefLabel}
+                    checked={draft.situationBrief}
                     disabled={!draft.validatedTurns || isSaving}
-                    onToggle={(checked: boolean) =>
+                    onCheckedChange={(checked: boolean) =>
                       void applySwitch("situationBrief", strings.situationBriefLabel, checked)
                     }
                   />
@@ -475,8 +467,8 @@ export const BuilderSettings: React.FC = () => {
             {data?.suggestedLevel && data.suggestedLevel !== level && (
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-typography-600">
                 <span>{autonomy.suggestion(autonomy.levels[data.suggestedLevel].name)}</span>
-                <Button
-                  kind="tertiary"
+                <DsButton
+                  variant="secondary"
                   size="sm"
                   disabled={isSaving}
                   onClick={() => {
@@ -486,7 +478,7 @@ export const BuilderSettings: React.FC = () => {
                   }}
                 >
                   {autonomy.switchTo(autonomy.levels[data.suggestedLevel].name)}
-                </Button>
+                </DsButton>
               </div>
             )}
           </section>
@@ -506,22 +498,20 @@ export const BuilderSettings: React.FC = () => {
                   a branch someone may be reading. Each is independent, so the
                   middle setting — findings land, nothing pushes — is reachable. */}
               <section className="rounded-md border border-border-light p-4">
-                <CarbonToggle
-                  id="builder-settings-auto-review"
-                  labelText={strings.autoReviewLabel}
-                  size="sm"
-                  toggled={draft.autoReviewEnabled}
-                  onToggle={(checked: boolean) => setSwitch("autoReviewEnabled", checked)}
+                <Switch
+                  label={strings.autoReviewLabel}
+                  checked={draft.autoReviewEnabled}
+                  onCheckedChange={(checked: boolean) => setSwitch("autoReviewEnabled", checked)}
                 />
                 <p className="pt-1 text-xs text-typography-500">{strings.autoReviewHelp}</p>
                 {draft.autoReviewEnabled && (
                   <div className="mt-3 border-t border-border-light pt-3">
-                    <CarbonToggle
-                      id="builder-settings-auto-approve"
-                      labelText={strings.autoApproveLabel}
-                      size="sm"
-                      toggled={draft.autoApproveEnabled}
-                      onToggle={(checked: boolean) => setSwitch("autoApproveEnabled", checked)}
+                    <Switch
+                      label={strings.autoApproveLabel}
+                      checked={draft.autoApproveEnabled}
+                      onCheckedChange={(checked: boolean) =>
+                        setSwitch("autoApproveEnabled", checked)
+                      }
                     />
                     <p className="pt-1 text-xs text-typography-500">{strings.autoApproveHelp}</p>
 
@@ -537,22 +527,20 @@ export const BuilderSettings: React.FC = () => {
                         not true. */}
                     {draft.autoApproveEnabled && (
                       <div className="mt-3 border-t border-border-light pt-3">
-                        <CarbonToggle
-                          id="builder-settings-auto-merge"
-                          labelText={strings.autoMergeLabel}
-                          size="sm"
-                          toggled={draft.autoMergeEnabled}
-                          onToggle={(checked: boolean) => setSwitch("autoMergeEnabled", checked)}
+                        <Switch
+                          label={strings.autoMergeLabel}
+                          checked={draft.autoMergeEnabled}
+                          onCheckedChange={(checked: boolean) =>
+                            setSwitch("autoMergeEnabled", checked)
+                          }
                         />
                         <p className="pt-1 text-xs text-typography-500">{strings.autoMergeHelp}</p>
 
                         <div className="mt-3 border-t border-border-light pt-3">
-                          <CarbonToggle
-                            id="builder-settings-auto-release"
-                            labelText={strings.autoReleaseLabel}
-                            size="sm"
-                            toggled={draft.autoReleaseEnabled}
-                            onToggle={(checked: boolean) =>
+                          <Switch
+                            label={strings.autoReleaseLabel}
+                            checked={draft.autoReleaseEnabled}
+                            onCheckedChange={(checked: boolean) =>
                               setSwitch("autoReleaseEnabled", checked)
                             }
                           />
@@ -573,12 +561,10 @@ export const BuilderSettings: React.FC = () => {
                   now: the field existed, the API accepted it, and the only way to
                   change it was a hand-written PATCH. */}
               <section className="rounded-md border border-border-light p-4">
-                <CarbonToggle
-                  id="builder-settings-auto-fix"
-                  labelText={strings.autoFixLabel}
-                  size="sm"
-                  toggled={draft.autoFixEnabled}
-                  onToggle={(checked: boolean) => setSwitch("autoFixEnabled", checked)}
+                <Switch
+                  label={strings.autoFixLabel}
+                  checked={draft.autoFixEnabled}
+                  onCheckedChange={(checked: boolean) => setSwitch("autoFixEnabled", checked)}
                 />
                 <p className="pt-1 text-xs text-typography-500">{strings.autoFixHelp}</p>
                 {draft.autoFixEnabled && (
@@ -730,15 +716,10 @@ export const BuilderSettings: React.FC = () => {
             )}
           </section>
 
-          <div>
-            <Button
-              kind="primary"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={isSaving}
-              onClick={() => void handleSave()}
-            >
+          <div className="max-sm:[&>button]:w-full">
+            <DsButton variant="primary" disabled={isSaving} onClick={() => void handleSave()}>
               {strings.save}
-            </Button>
+            </DsButton>
           </div>
         </>
       )}

@@ -2,7 +2,14 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, Select, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Input,
+  Select,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useGetTrackTranslationQuery,
@@ -17,7 +24,6 @@ import {
 } from "@api";
 import { TooltipIcon, WarningAlt } from "@assets";
 import { Button } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { useTrackTranslationsSocket } from "@hooks";
 import {
@@ -271,18 +277,17 @@ export const TrackTranslationsEditor: FC<TrackTranslationsEditorProps> = ({ trac
       <div>
         <div className="flex items-center gap-1.5">
           <h2 className="text-lg font-semibold text-typography-900">Languages</h2>
-          <Tooltip
-            label="You author in English. Ally translates into each language you pick here, then you review and publish it. Learners choose from the published languages."
-            align="bottom"
-          >
-            <DsButton
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<TooltipIcon />}
-              aria-label="About languages"
-            />
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="You author in English. Ally translates into each language you pick here, then you review and publish it. Learners choose from the published languages.">
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="About languages"
+              />
+            </Tooltip>
+          </TooltipProvider>
         </div>
         <p className="mt-1 text-sm text-typography-600">
           English is always available. Pick the other languages this course should be offered in —
@@ -386,23 +391,24 @@ export const TrackTranslationsEditor: FC<TrackTranslationsEditorProps> = ({ trac
                       Unpublish
                     </Button>
                   ) : (
-                    <Tooltip
-                      label={summary.blockedReason ?? "Make this language available to learners"}
-                      align="bottom"
-                    >
-                      {/* The tooltip carries the blocked reason, so a disabled
+                    <TooltipProvider>
+                      <Tooltip
+                        label={summary.blockedReason ?? "Make this language available to learners"}
+                      >
+                        {/* The tooltip carries the blocked reason, so a disabled
                           Publish always explains itself. */}
-                      <span className="inline-flex">
-                        <Button
-                          variant={ButtonVariant.PRIMARY}
-                          className="!h-9 !px-3 text-sm"
-                          onClick={() => handlePublish(summary)}
-                          disabled={!summary.canPublish}
-                        >
-                          Publish
-                        </Button>
-                      </span>
-                    </Tooltip>
+                        <span className="inline-flex">
+                          <Button
+                            variant={ButtonVariant.PRIMARY}
+                            className="!h-9 !px-3 text-sm"
+                            onClick={() => handlePublish(summary)}
+                            disabled={!summary.canPublish}
+                          >
+                            Publish
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    </TooltipProvider>
                   )}
                 </div>
               </div>
@@ -625,14 +631,13 @@ const FieldGroup: FC<FieldGroupProps> = ({
                     {KIND_LABEL[field.kind] ?? field.kind}
                   </span>
                   {field.scoring && (
-                    <Tooltip
-                      label="This text decides what counts as a correct answer. It must be confirmed before this language can be published."
-                      align="bottom"
-                    >
-                      <span className="rounded-full bg-warning-50 px-1.5 py-0.5 text-xs text-warning-700">
-                        affects scoring
-                      </span>
-                    </Tooltip>
+                    <TooltipProvider>
+                      <Tooltip label="This text decides what counts as a correct answer. It must be confirmed before this language can be published.">
+                        <span className="rounded-full bg-warning-50 px-1.5 py-0.5 text-xs text-warning-700">
+                          affects scoring
+                        </span>
+                      </Tooltip>
+                    </TooltipProvider>
                   )}
                   {field.needsReview && (
                     <span className="rounded-full bg-warning-100 px-1.5 py-0.5 text-xs text-warning-800">
@@ -645,14 +650,13 @@ const FieldGroup: FC<FieldGroupProps> = ({
                     </span>
                   )}
                   {field.sourceChanged && (
-                    <Tooltip
-                      label="The English changed after this was written. Your wording was kept — check it still matches."
-                      align="bottom"
-                    >
-                      <span className="rounded-full bg-destructive-50 px-1.5 py-0.5 text-xs text-destructive-700">
-                        English changed
-                      </span>
-                    </Tooltip>
+                    <TooltipProvider>
+                      <Tooltip label="The English changed after this was written. Your wording was kept — check it still matches.">
+                        <span className="rounded-full bg-destructive-50 px-1.5 py-0.5 text-xs text-destructive-700">
+                          English changed
+                        </span>
+                      </Tooltip>
+                    </TooltipProvider>
                   )}
                 </div>
                 {field.kind === "HTML" ? (

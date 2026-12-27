@@ -49,7 +49,7 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
 }));
 
 import * as api from "@api";
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 import { BugFinding, BugFindingStatus, BugHunterMode } from "@types";
 
 import { AgentProfileCard } from "../AgentProfileCard";

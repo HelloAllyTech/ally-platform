@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Input, Textarea, Field } from "@ally-ui-mono/design-system";
 import { useCorrectDebriefRunMutation, useResolveDebriefFlagMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefCardCorrection } from "@types";
 import { getErrorMessage } from "@utils";
@@ -74,26 +73,26 @@ export const CorrectInPlace: React.FC<{
       </div>
       {fields.map(f =>
         f === "lead" ? (
-          <TextInput
-            key={f}
-            id={`correct-${id}-${f}`}
-            labelText={en.debriefs.review.fields[f]}
-            value={draft[f] ?? ""}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              setDraft({ ...draft, [f]: e.target.value })
-            }
-          />
+          <Field key={f} label={en.debriefs.review.fields[f]} id={`correct-${id}-${f}`}>
+            <Input
+              key={f}
+              value={draft[f] ?? ""}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setDraft({ ...draft, [f]: e.target.value })
+              }
+            />
+          </Field>
         ) : (
-          <TextArea
-            key={f}
-            id={`correct-${id}-${f}`}
-            labelText={en.debriefs.review.fields[f] ?? f}
-            rows={2}
-            value={draft[f] ?? ""}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setDraft({ ...draft, [f]: e.target.value })
-            }
-          />
+          <Field key={f} label={en.debriefs.review.fields[f] ?? f} id={`correct-${id}-${f}`}>
+            <Textarea
+              key={f}
+              rows={2}
+              value={draft[f] ?? ""}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setDraft({ ...draft, [f]: e.target.value })
+              }
+            />
+          </Field>
         ),
       )}
       {quote && (
@@ -119,12 +118,12 @@ export const CorrectInPlace: React.FC<{
           </div>
         </div>
       )}
-      <TextInput
-        id={`correct-${id}-note`}
-        labelText={s.whatChanged}
-        value={note}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNote(e.target.value)}
-      />
+      <Field label={s.whatChanged} id={`correct-${id}-note`}>
+        <Input
+          value={note}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNote(e.target.value)}
+        />
+      </Field>
       <div
         className="bg-neutral-50 px-3 py-2.5 text-ds-caption text-neutral-700"
         data-testid="correct-preview"
@@ -133,14 +132,12 @@ export const CorrectInPlace: React.FC<{
       </div>
       <div className="flex gap-2">
         <Button
-          kind="primary"
-          size="md"
           disabled={resolving.isLoading || correcting.isLoading || !changed || !note.trim()}
           onClick={() => void save()}
         >
           {s.save(version)}
         </Button>
-        <Button kind="ghost" size="md" onClick={onCancel}>
+        <Button variant="ghost" onClick={onCancel}>
           {en.debriefs.review.cancel}
         </Button>
       </div>

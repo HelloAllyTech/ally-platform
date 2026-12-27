@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubLeaderOption,
@@ -21,7 +22,6 @@ import {
   type DecisionMove,
   type DecisionOption,
 } from "./DecisionCard";
-import { InlineLoading } from "../HubControls";
 
 /** How many people show before typing a name: the suggested one and two more (board A). */
 export const LEADER_ROWS = 3;
@@ -122,7 +122,7 @@ export const LeaderDecisionCard: React.FC<{
 
   const status = isLoading ? (
     <div role="status" className="flex items-center gap-2 text-sm text-typography-700">
-      <InlineLoading />
+      <Spinner label="Loading" />
       <span>{rc.leader.loading}</span>
     </div>
   ) : isError && !data ? (

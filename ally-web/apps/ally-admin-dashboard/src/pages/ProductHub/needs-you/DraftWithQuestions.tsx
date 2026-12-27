@@ -2,10 +2,10 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { type HubGeneratedDraft, useGetHubGeneratedDraftQuery } from "@api/productHubGenerator";
 
 import { hubAgentCopy, needsHeadCopy as c } from "../copy";
-import { Button } from "../HubButton";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { QuestionCard, SECTIONS } from "./GeneratedDraftPage";
@@ -67,7 +67,7 @@ const Body: React.FC<{ draft: HubGeneratedDraft; tag?: React.ReactNode }> = ({ d
         <WrittenOrUnderstood draft={draft}>
           {keys.length > 0 && (
             <div className="lg:hidden">
-              <Button kind="ghost" size="sm" onClick={() => setReading(v => !v)}>
+              <Button variant="ghost" size="sm" onClick={() => setReading(v => !v)}>
                 {reading ? c.hideDraft : c.readDraft(keys.length)}
               </Button>
             </div>

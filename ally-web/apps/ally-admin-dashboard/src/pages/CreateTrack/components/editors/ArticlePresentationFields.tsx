@@ -8,10 +8,11 @@ import {
   type FileInputHandle,
   Input,
   RadioGroup,
+  Tooltip,
+  TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ImageSourceField } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
 import {
@@ -30,15 +31,17 @@ const labelClass = "text-sm font-medium text-typography-800";
 const COVER_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 const HelpTip: FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <DsButton
-      variant="ghost"
-      size="sm"
-      iconOnly
-      icon={<TooltipIcon />}
-      aria-label="More information"
-    />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <DsButton
+        variant="ghost"
+        size="sm"
+        iconOnly
+        icon={<TooltipIcon />}
+        aria-label="More information"
+      />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /* ---- Reading experience ------------------------------------------------- */

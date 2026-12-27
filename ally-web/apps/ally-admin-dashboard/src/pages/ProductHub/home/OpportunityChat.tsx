@@ -21,7 +21,6 @@ import {
 } from "@api/productHubRoadmap";
 
 import { homeCopy, oppChatCopy as c, shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 
@@ -292,14 +291,14 @@ export const OpportunityChat: React.FC<{
         {earlier !== null && (
           <>
             {" · "}
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
               aria-expanded={showEarlier}
               onClick={() => setShowEarlier(v => !v)}
             >
               {showEarlier ? c.hideEarlier : c.showEarlier}
-            </Button>
+            </DsButton>
           </>
         )}
       </p>

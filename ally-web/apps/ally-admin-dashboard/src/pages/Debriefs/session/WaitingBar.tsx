@@ -1,7 +1,6 @@
 import React from "react";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { DebriefDecision, DebriefSessionView } from "@types";
 
@@ -153,16 +152,17 @@ export const WaitingBar: React.FC<{
             </div>
             <div className="flex flex-wrap gap-2">
               {decisions.map(d => (
-                <Button
+                <DsButton
                   key={d}
-                  kind={d === "correct" && item.kind !== "escalated_flag" ? "primary" : "tertiary"}
-                  size="md"
+                  variant={
+                    d === "correct" && item.kind !== "escalated_flag" ? "primary" : "secondary"
+                  }
                   onClick={() =>
                     onDecide({ decision: d, flagId: item.flagId, section: a.cardSection })
                   }
                 >
                   {decisionLabel(d)}
-                </Button>
+                </DsButton>
               ))}
             </div>
           </div>

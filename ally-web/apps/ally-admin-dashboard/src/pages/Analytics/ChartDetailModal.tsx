@@ -11,9 +11,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Button,
 } from "@ally-ui-mono/design-system";
 import { Dialog } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { CHART_HEIGHT_EXPANDED } from "./chartKit";
 
@@ -162,7 +162,12 @@ export const ChartDetailModal = ({
               <Switch label="Zoomed axis" checked={zoomed} onCheckedChange={setZoomed} />
             )}
             {table && (
-              <Button kind="tertiary" size="sm" renderIcon={Download} onClick={onExport}>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download aria-hidden />}
+                onClick={onExport}
+              >
                 Export CSV
               </Button>
             )}

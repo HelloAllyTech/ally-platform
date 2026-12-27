@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import { Button, Input, Select, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { MatchingPair, QuizOption, TrackFormValues } from "@types";
 
 import { QuestionPath } from "../../../trackFormUtils";
@@ -130,20 +129,19 @@ export const MatchingEditor: FC<MatchingEditorProps> = ({ questionPath, graded =
             <label className="text-xs font-medium text-typography-600">
               Extra right options (distractors)
             </label>
-            <Tooltip
-              label="A distractor is a right-side option with no correct match. Add one to make the question harder without changing the number of correct pairs."
-              align="top"
-            >
-              <span className="inline-flex items-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label="More information"
-                />
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="A distractor is a right-side option with no correct match. Add one to make the question harder without changing the number of correct pairs.">
+                <span className="inline-flex items-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="More information"
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           </span>
           {right.slice(left.length).map(entry => (
             <div key={entry.id} className="flex items-center gap-2">

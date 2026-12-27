@@ -1,7 +1,8 @@
 import React, { createContext, useContext } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { decisionStreamCopy, needsHeadCopy as c } from "../copy";
-import { Button } from "../HubButton";
 
 /** Opens the Decided list in place of the card. Null outside Decisions: no button. */
 export const DecidedContext = createContext<(() => void) | null>(null);
@@ -11,7 +12,7 @@ export const DecidedButton: React.FC = () => {
   const open = useContext(DecidedContext);
   if (!open) return null;
   return (
-    <Button kind="ghost" size="sm" onClick={open} data-testid="decisions-decided">
+    <Button variant="ghost" size="sm" onClick={open} data-testid="decisions-decided">
       {decisionStreamCopy.historyTitle}
     </Button>
   );
@@ -43,7 +44,7 @@ export const DecisionsBar: React.FC<{
       <DecidedButton />
       {onPrevious && (
         <Button
-          kind="tertiary"
+          variant="secondary"
           size="sm"
           disabled={busy || position <= 1}
           onClick={() => onPrevious()}
@@ -52,7 +53,7 @@ export const DecisionsBar: React.FC<{
         </Button>
       )}
       {onNext && (
-        <Button kind="tertiary" size="sm" disabled={busy} onClick={() => onNext()}>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onNext()}>
           {c.next}
         </Button>
       )}

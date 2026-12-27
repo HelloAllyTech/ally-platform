@@ -2,12 +2,12 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubComposerTurn } from "@api/productHubFrontDoor";
 import type { HubChecksRail, HubPassedCard, HubQuestionCard } from "@api/productHubInterview";
 
 import { DecisionCard, type DecisionDraft, type DecisionOption } from "../components/DecisionCard";
 import { historyCopy as h, interviewCopy as ic, needsYouCopy } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { cardOptions, WorkedRow } from "./AnswerFirst";
 
@@ -365,9 +365,11 @@ export const RoundReplay: React.FC<{ round: SentRound; note: string | null }> = 
         <span className="h-px flex-1 bg-border-light" aria-hidden="true" />
       </div>
       {hidden > 0 && (
-        <Button kind="ghost" size="sm" onClick={() => setAll(true)} className="self-start">
-          {h.showEarlier(hidden)}
-        </Button>
+        <div className="self-start">
+          <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
+            {h.showEarlier(hidden)}
+          </Button>
+        </div>
       )}
       {items.slice(hidden).map(it =>
         it.kind === "card" ? (
@@ -430,7 +432,7 @@ export const AskedLine: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
           {h.youAsked} {turn.words}
         </span>
         {turn.reply && (
-          <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+          <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
             {open ? h.hideReply : h.seeReply}
           </Button>
         )}
@@ -489,17 +491,13 @@ export const AskedMidRound: React.FC<{
       </>
     ) : (
       onContinue && (
-        <Button
-          kind="primary"
-          size="sm"
-          data-testid="continue-interview"
-          onClick={onContinue}
-          className="self-start"
-        >
-          <span className="md:hidden">{h.continueShort(waiting)}</span>
-          <span className="hidden md:inline">{h.continueInterview(waiting)}</span>{" "}
-          <span aria-hidden="true">{"↑"}</span>
-        </Button>
+        <div className="self-start">
+          <Button variant="primary" size="sm" data-testid="continue-interview" onClick={onContinue}>
+            <span className="md:hidden">{h.continueShort(waiting)}</span>
+            <span className="hidden md:inline">{h.continueInterview(waiting)}</span>{" "}
+            <span aria-hidden="true">{"↑"}</span>
+          </Button>
+        </div>
       )
     )}
   </section>

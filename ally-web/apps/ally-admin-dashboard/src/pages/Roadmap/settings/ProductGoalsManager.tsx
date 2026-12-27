@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Field, Input, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useCreateRoadmapProductGoalMutation,
   useDeleteRoadmapProductGoalMutation,
@@ -9,8 +10,6 @@ import {
   useRenameRoadmapProductGoalMutation,
 } from "@api";
 import { Button } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { RoadmapTaxonomyItem } from "@types";
 
@@ -97,16 +96,16 @@ export const ProductGoalsManager: React.FC<ProductGoalsManagerProps> = ({ goals,
 
       <div className="flex items-end gap-2">
         <div className="min-w-0 grow">
-          <TextInput
-            id="new-product-goal"
-            labelText="Add a goal"
-            placeholder="e.g. Scribe accuracy"
-            value={newName}
-            onChange={event => setNewName(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Enter") add();
-            }}
-          />
+          <Field id="new-product-goal" label="Add a goal">
+            <Input
+              placeholder="e.g. Scribe accuracy"
+              value={newName}
+              onChange={event => setNewName(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Enter") add();
+              }}
+            />
+          </Field>
         </div>
         <Button
           variant={ButtonVariant.PRIMARY}
@@ -118,7 +117,7 @@ export const ProductGoalsManager: React.FC<ProductGoalsManagerProps> = ({ goals,
       </div>
 
       {isLoading ? (
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       ) : goals.length === 0 ? (
         <p className="text-typography-secondary text-sm">
           No goals yet. Add one above before filing opportunities against it.
@@ -137,10 +136,9 @@ export const ProductGoalsManager: React.FC<ProductGoalsManagerProps> = ({ goals,
                 {isEditing ? (
                   <>
                     <div className="min-w-0 grow">
-                      <TextInput
+                      <Input
                         id={`goal-${goal.id}`}
-                        labelText="Goal name"
-                        hideLabel
+                        aria-label="Goal name"
                         value={editingName}
                         autoFocus
                         onChange={event => setEditingName(event.target.value)}

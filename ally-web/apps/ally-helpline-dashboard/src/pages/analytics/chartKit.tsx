@@ -1,9 +1,7 @@
 import { ReactNode } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
-import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
-import { Button } from "@src/design-system-v2/adapters/Button";
+import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { registerChartColours } from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/translate";
 
 /**
  * Analytics chart kit for the Organization Metrics dashboard — adapted from
@@ -31,6 +29,21 @@ export const PALETTE = {
   gray: "#928b7c",
 };
 
+// Each named colour in design-system terms, so charts drawn from these keep their meaning.
+registerChartColours({
+  [PALETTE.blue]: "accent",
+  [PALETTE.cyan]: 5,
+  [PALETTE.teal]: 5,
+  [PALETTE.green]: "success",
+  [PALETTE.purple]: 4,
+  [PALETTE.indigo]: 4,
+  [PALETTE.magenta]: 7,
+  [PALETTE.red]: "danger",
+  [PALETTE.orange]: 2,
+  [PALETTE.gold]: "warning",
+  [PALETTE.gray]: "muted",
+});
+
 type ColorScale = Record<string, string>;
 
 interface AxisOptsBase {
@@ -56,8 +69,8 @@ export const lineOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   curve: "curveMonotoneX",
   ...withColor(colorScale),
@@ -77,8 +90,8 @@ export const barOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "group", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "group", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },
@@ -97,8 +110,8 @@ export const timeBarOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },
@@ -119,11 +132,11 @@ export const stackedBarOpts = ({
   axes: {
     left: {
       mapsTo: "value",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       stacked: true,
       title: leftTitle,
     },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },
@@ -198,7 +211,7 @@ export const ChartCard = ({
             {errorSubtitle}
           </InlineMessage>
           {onRetry && (
-            <Button kind="tertiary" size="sm" onClick={onRetry}>
+            <Button variant="secondary" size="sm" onClick={onRetry}>
               {retryLabel}
             </Button>
           )}

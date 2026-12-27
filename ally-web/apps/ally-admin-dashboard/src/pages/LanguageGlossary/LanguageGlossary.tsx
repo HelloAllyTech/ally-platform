@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, RowButton, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton, Select, Field, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptGlossaryProposalMutation,
@@ -18,7 +18,6 @@ import {
   useUpsertGlossarySectionMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 import { GlossaryInjectionMode, GlossarySectionStatus, LanguageGlossarySection } from "@types";
@@ -465,21 +464,23 @@ export const LanguageGlossary: React.FC = () => {
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_220px] gap-3">
-                <TextInput
-                  id="glossary-title"
-                  labelText="Title"
-                  value={draft.title}
-                  onChange={e => updateDraft({ title: e.target.value })}
-                  placeholder="Section title (shown to the retrieval selector)"
-                />
-                <TextInput
-                  id="glossary-code"
-                  labelText="Section code"
-                  value={draft.sectionCode}
-                  onChange={e => draft.isNew && updateDraft({ sectionCode: e.target.value.trim() })}
-                  placeholder="e.g. clinical_terms"
-                  disabled={!draft.isNew}
-                />
+                <Field id="glossary-title" label="Title">
+                  <Input
+                    value={draft.title}
+                    onChange={e => updateDraft({ title: e.target.value })}
+                    placeholder="Section title (shown to the retrieval selector)"
+                  />
+                </Field>
+                <Field id="glossary-code" label="Section code">
+                  <Input
+                    value={draft.sectionCode}
+                    onChange={e =>
+                      draft.isNew && updateDraft({ sectionCode: e.target.value.trim() })
+                    }
+                    placeholder="e.g. clinical_terms"
+                    disabled={!draft.isNew}
+                  />
+                </Field>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -511,13 +512,16 @@ export const LanguageGlossary: React.FC = () => {
               </div>
 
               {draft.injectionMode === "retrieved" && (
-                <TextInput
+                <Field
                   id="glossary-hint"
-                  labelText="When should this be pulled in? (guides the on-demand lookup)"
-                  value={draft.retrievalHint}
-                  onChange={e => updateDraft({ retrievalHint: e.target.value })}
-                  placeholder="e.g. Retrieve when the reply turns toward diagnosis, symptoms, medication"
-                />
+                  label="When should this be pulled in? (guides the on-demand lookup)"
+                >
+                  <Input
+                    value={draft.retrievalHint}
+                    onChange={e => updateDraft({ retrievalHint: e.target.value })}
+                    placeholder="e.g. Retrieve when the reply turns toward diagnosis, symptoms, medication"
+                  />
+                </Field>
               )}
 
               <div>

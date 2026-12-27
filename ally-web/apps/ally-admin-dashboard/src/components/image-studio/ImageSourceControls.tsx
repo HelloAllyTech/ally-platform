@@ -1,7 +1,6 @@
 import { FC, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ButtonVariant } from "@components/types";
 import { useSlotImageJobs } from "@hooks/useImageStudioJobs";
 
@@ -33,19 +32,23 @@ const ImageSourceControls: FC<ImageSourceControlsProps> = ({ disabled = false, .
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Tooltip label={copy.generateTooltip} align="top">
-        <Button
-          type="button"
-          variant={ButtonVariant.SECONDARY}
-          className="!h-9 text-sm whitespace-nowrap"
-          onClick={() => setIsOpen(true)}
-          disabled={disabled}
-          aria-label={copy.generateAria}
-          aria-haspopup="dialog"
-        >
-          {copy.generate}
-        </Button>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={copy.generateTooltip}>
+          <span className="inline-flex">
+            <Button
+              type="button"
+              variant={ButtonVariant.SECONDARY}
+              className="!h-9 text-sm whitespace-nowrap"
+              onClick={() => setIsOpen(true)}
+              disabled={disabled}
+              aria-label={copy.generateAria}
+              aria-haspopup="dialog"
+            >
+              {copy.generate}
+            </Button>
+          </span>
+        </Tooltip>
+      </TooltipProvider>
       {chip && (
         <DsButton
           variant="secondary"

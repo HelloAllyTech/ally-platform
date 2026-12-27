@@ -12,7 +12,7 @@ import {
   useSettling,
 } from "../hubLive";
 import { DetailSelect } from "../roadmap/OpportunityStage";
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 
 // Audit 12-10: the Hub's shared ways of keeping a screen current and saying how a read went.
 

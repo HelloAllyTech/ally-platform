@@ -55,14 +55,6 @@ vi.mock("@pages/Roadmap/components/RoadmapDropdown", () => ({
     </select>
   ),
 }));
-vi.mock("../HubControls", () => ({
-  TextInput: (p: {
-    id: string;
-    labelText: string;
-    value: string;
-    onChange: React.ChangeEventHandler<HTMLInputElement>;
-  }) => <input id={p.id} aria-label={p.labelText} value={p.value} onChange={p.onChange} />,
-}));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const render = (ui: React.ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);

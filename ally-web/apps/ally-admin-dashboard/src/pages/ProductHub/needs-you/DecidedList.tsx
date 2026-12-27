@@ -3,6 +3,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDecidedCard,
@@ -12,7 +13,6 @@ import {
 import { type HubOwnerDecided, useGetHubOwnerDecidedQuery } from "@api/productHubOwnerDecisions";
 
 import { decidedCopy as c, decisionFormatCopy, decisionStreamCopy, shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { HubLoadFailed, HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { answerSummary } from "./DecisionFormats";
@@ -94,7 +94,7 @@ const CardRow: React.FC<{ card: HubDecidedCard; onReopened: (id: string) => void
     >
       {card.canReopen && (
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           disabled={reopening.isLoading}
           onClick={() =>
@@ -147,7 +147,7 @@ export const DecidedList: React.FC<{
       className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-4 pb-6 pt-4 md:px-6 md:pt-5"
     >
       <div className="-ml-4 self-start">
-        <Button kind="ghost" size="sm" onClick={onBack}>
+        <Button variant="ghost" size="sm" onClick={onBack}>
           {c.back(waiting)}
         </Button>
       </div>

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generatorApi } from "./generatorMock";
 import { TodayShort } from "../needs-you/TodayShort";
 import { ownerApi } from "./ownerDecisionsMock";
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("@api/productHubOwnerDecisions", async () =>

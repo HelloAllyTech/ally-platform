@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox } from "@ally-ui-mono/design-system";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import { Check, Field, issuesOn, Select, TextArea, TextInput } from "./fields";
@@ -99,13 +99,18 @@ export const BasicsForm: React.FC<FormProps> = ({ value: t, onChange, issues, me
               return (
                 <Checkbox
                   key={recipe.id}
-                  id={`recipe-${recipe.id}`}
-                  labelText={recipe.name}
-                  helperText={recipe.waits_for ? B.recipeWaits(recipe.waits_for) : recipe.behaviour}
+                  label={
+                    <span className="flex flex-col">
+                      <span>{recipe.name}</span>
+                      <span className="ds-type-caption text-ds-muted">
+                        {recipe.waits_for ? B.recipeWaits(recipe.waits_for) : recipe.behaviour}
+                      </span>
+                    </span>
+                  }
                   checked={ticked}
                   // A recipe not built yet can't be ticked; one ticked earlier can still be cleared.
                   disabled={Boolean(recipe.waits_for) && !ticked}
-                  onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+                  onCheckedChange={(checked: boolean) => {
                     const next = checked
                       ? [...chosen, recipe.id]
                       : chosen.filter(id => id !== recipe.id);

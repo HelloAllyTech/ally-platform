@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { ReportedBugContext } from "@types";
 
@@ -60,16 +60,17 @@ export const ReportedBugPanel: React.FC<{ report: ReportedBugContext }> = ({ rep
       </h3>
 
       <div className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
-        <Tooltip
-          label={
-            isConsumer ? en.bugHunter.reporterConsumerTooltip : en.bugHunter.reporterStaffTooltip
-          }
-          align="top"
-        >
-          <span className="inline-flex items-center rounded bg-purple-50 px-1.5 text-xs font-semibold text-purple-700 cursor-help">
-            {isConsumer ? en.bugHunter.reporterConsumer : en.bugHunter.reporterStaff}
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip
+            label={
+              isConsumer ? en.bugHunter.reporterConsumerTooltip : en.bugHunter.reporterStaffTooltip
+            }
+          >
+            <span className="inline-flex items-center rounded bg-purple-50 px-1.5 text-xs font-semibold text-purple-700 cursor-help">
+              {isConsumer ? en.bugHunter.reporterConsumer : en.bugHunter.reporterStaff}
+            </span>
+          </Tooltip>
+        </TooltipProvider>
         <span>{report.reportedByName ?? en.bugHunter.reporterUnknown}</span>
         <span className="text-xs text-typography-500">
           · {new Date(report.reportedAt).toLocaleString()}

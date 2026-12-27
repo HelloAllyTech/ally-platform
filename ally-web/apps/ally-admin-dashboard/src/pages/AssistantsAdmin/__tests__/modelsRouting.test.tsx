@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** MESH1: Assistants admin → Models & routing. */
@@ -241,10 +241,10 @@ describe("Models & routing", () => {
       overview = { ...overview, data };
       render(<ModelMapPanel />);
       const crisis = screen.getByTestId("mr-job-whatsapp-crisis-classify");
-      expect(within(crisis).queryByRole("checkbox")).toBeNull();
+      expect(within(crisis).queryByRole("switch")).toBeNull();
       expect(crisis).toHaveTextContent("Always direct");
       const step = screen.getByTestId("mr-job-whatsapp-agent-step");
-      expect(within(step).getByRole("checkbox")).toBeInTheDocument();
+      expect(within(step).getByRole("switch")).toBeInTheDocument();
     });
 
     it("maps a job to a model and a fallback from the list", async () => {

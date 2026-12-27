@@ -1,9 +1,15 @@
 import { FC, useEffect, useMemo, useState } from "react";
 
-import { Field, Select } from "@ally-ui-mono/design-system";
+import {
+  Field,
+  Select,
+  Button,
+  Checkbox,
+  Dialog,
+  Input,
+  Switch,
+} from "@ally-ui-mono/design-system";
 import { ComboBox } from "@ally-ui-mono/ui-shared";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Checkbox, Modal, TextInput } from "@components/design-system-v2/adapters/Controls";
 
 import {
   blankLandingPageForm,
@@ -96,16 +102,23 @@ export const LandingPageFormDialog: FC<LandingPageFormDialogProps> = ({
   };
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      modalHeading={mode === "create" ? "New landing page" : "Page settings"}
-      primaryButtonText={mode === "create" ? "Create page" : "Save settings"}
-      secondaryButtonText="Cancel"
-      primaryButtonDisabled={submitting}
-      onRequestClose={onClose}
-      onRequestSubmit={submit}
-      onSecondarySubmit={onClose}
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      title={mode === "create" ? "New landing page" : "Page settings"}
       size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" disabled={submitting} onClick={submit}>
+            {mode === "create" ? "Create page" : "Save settings"}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-5">
         {mode === "create" ? (
@@ -130,45 +143,46 @@ export const LandingPageFormDialog: FC<LandingPageFormDialogProps> = ({
           </p>
         )}
 
-        <TextInput
+        <Field
           id="landing-form-name"
-          labelText="Page name"
-          helperText="Only you see this. Visitors never do."
-          maxLength={NAME_MAX}
-          value={values.name}
-          invalid={showErrors && !!errors.name}
-          invalidText={errors.name}
-          onChange={event => {
-            const name = event.target.value;
-            set({ name, ...(slugTouched ? {} : { slug: slugify(name) }) });
-          }}
-        />
+          label="Page name"
+          hint="Only you see this. Visitors never do."
+          error={showErrors && errors.name ? errors.name : undefined}
+        >
+          <Input
+            maxLength={NAME_MAX}
+            value={values.name}
+            onChange={event => {
+              const name = event.target.value;
+              set({ name, ...(slugTouched ? {} : { slug: slugify(name) }) });
+            }}
+          />
+        </Field>
 
-        <TextInput
+        <Field
           id="landing-form-slug"
-          labelText="Address"
-          helperText={`Visitors open ${code ? `/${code}` : "/<organization code>"}/${values.slug || "<address>"}`}
-          maxLength={SLUG_MAX}
-          value={values.slug}
-          invalid={showErrors && !!errors.slug}
-          invalidText={errors.slug}
-          onChange={event => {
-            setSlugTouched(true);
-            set({ slug: event.target.value.toLowerCase() });
-          }}
-        />
+          label="Address"
+          hint={`Visitors open ${code ? `/${code}` : "/<organization code>"}/${values.slug || "<address>"}`}
+          error={showErrors && errors.slug ? errors.slug : undefined}
+        >
+          <Input
+            maxLength={SLUG_MAX}
+            value={values.slug}
+            onChange={event => {
+              setSlugTouched(true);
+              set({ slug: event.target.value.toLowerCase() });
+            }}
+          />
+        </Field>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm">Languages the page offers</legend>
           {LANDING_LANGUAGES.map(language => (
             <Checkbox
               key={language}
-              id={`landing-form-lang-${language}`}
-              labelText={`${LANDING_LANGUAGE_NAMES_EN[language]} (${LANDING_LANGUAGE_LABELS[language]})`}
+              label={`${LANDING_LANGUAGE_NAMES_EN[language]} (${LANDING_LANGUAGE_LABELS[language]})`}
               checked={values.languages.includes(language)}
-              onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                toggleLanguage(language, checked)
-              }
+              onCheckedChange={checked => toggleLanguage(language, checked)}
             />
           ))}
           {showErrors && errors.languages && (
@@ -191,13 +205,10 @@ export const LandingPageFormDialog: FC<LandingPageFormDialogProps> = ({
           </Field>
         )}
 
-        <CarbonToggle
-          id="landing-form-signup"
-          labelText="Sign-up"
-          labelA="Visitors can't sign up"
-          labelB="Visitors can sign up"
-          toggled={values.signUpEnabled}
-          onToggle={(on: boolean) => set({ signUpEnabled: on })}
+        <Switch
+          label={values.signUpEnabled ? "Visitors can sign up" : "Visitors can't sign up"}
+          checked={values.signUpEnabled}
+          onCheckedChange={on => set({ signUpEnabled: on })}
         />
         <p className="text-sm">
           Saved with the page. Sign-up itself isn&apos;t built yet, so this does nothing visible
@@ -210,6 +221,6 @@ export const LandingPageFormDialog: FC<LandingPageFormDialogProps> = ({
           </p>
         )}
       </div>
-    </Modal>
+    </Dialog>
   );
 };

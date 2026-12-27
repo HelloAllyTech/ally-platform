@@ -114,32 +114,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       onChange={event => onChange(event.target.value)}
     />
   ),
-  InlineNotification: ({ title, subtitle }: { title: string; subtitle?: string }) => (
-    <div role="alert">
-      {title}
-      {subtitle ? ` ${subtitle}` : ""}
-    </div>
-  ),
-  CarbonDropdown: ({
-    items,
-    onChange,
-  }: {
-    items: { id: string; label: string }[];
-    onChange: (data: { selectedItem: { id: string } }) => void;
-  }) => (
-    <select
-      aria-label="organisation"
-      onChange={event => onChange({ selectedItem: { id: event.target.value } })}
-    >
-      <option value="">none</option>
-      {items.map(item => (
-        <option key={item.id} value={item.id}>
-          {item.label}
-        </option>
-      ))}
-    </select>
-  ),
-  CarbonToggle: ({ labelText }: { labelText: string }) => <span>{labelText}</span>,
 }));
 
 const { PhoneMappingBulkPanel } = await import("../PhoneMappingBulkPanel");
@@ -171,6 +145,11 @@ describe("PhoneMappingBulkPanel", () => {
   const paste = (text: string) =>
     fireEvent.change(screen.getByLabelText("numbers"), { target: { value: text } });
 
+  const pickOrganisation = async (name: string) => {
+    await userEvent.click(screen.getByRole("combobox", { name: strings.organisationLabel }));
+    await userEvent.click(await screen.findByRole("option", { name }));
+  };
+
   it("will not upload until an organisation covers the lines that name none", async () => {
     // Otherwise the server rejects every row for the same reason and the admin has to read 200
     // identical failures to learn one thing.
@@ -185,7 +164,7 @@ describe("PhoneMappingBulkPanel", () => {
   it("uploads with the chosen default organisation", async () => {
     render(<PhoneMappingBulkPanel isOpen onClose={vi.fn()} />);
     paste("919876543210\n919876500000");
-    await userEvent.selectOptions(screen.getByLabelText("organisation"), "tenant-a");
+    await pickOrganisation("Acme Health");
 
     await userEvent.click(screen.getByText(strings.bulkSubmit(2)));
 
@@ -228,7 +207,7 @@ describe("PhoneMappingBulkPanel", () => {
 
     render(<PhoneMappingBulkPanel isOpen onClose={vi.fn()} />);
     paste("919876543210\n919876500000");
-    await userEvent.selectOptions(screen.getByLabelText("organisation"), "tenant-a");
+    await pickOrganisation("Acme Health");
     await userEvent.click(screen.getByText(strings.bulkSubmit(2)));
 
     // The conflict is named with its line, and the form is gone so the same list cannot be
@@ -259,7 +238,7 @@ describe("PhoneMappingBulkPanel", () => {
 
     render(<PhoneMappingBulkPanel isOpen onClose={vi.fn()} />);
     paste("919876543210");
-    await userEvent.selectOptions(screen.getByLabelText("organisation"), "tenant-a");
+    await pickOrganisation("Acme Health");
     await userEvent.click(screen.getByText(strings.bulkSubmit(1)));
 
     await userEvent.click(screen.getByText(strings.bulkRetryWithOverwrite));
@@ -278,7 +257,7 @@ describe("PhoneMappingBulkPanel", () => {
 
     render(<PhoneMappingBulkPanel isOpen onClose={vi.fn()} />);
     paste("919876543210");
-    await userEvent.selectOptions(screen.getByLabelText("organisation"), "tenant-a");
+    await pickOrganisation("Acme Health");
     await userEvent.click(screen.getByText(strings.bulkSubmit(1)));
 
     expect(screen.getByText(strings.bulkAllGood)).toBeInTheDocument();

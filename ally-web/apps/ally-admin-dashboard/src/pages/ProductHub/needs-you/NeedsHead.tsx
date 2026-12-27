@@ -2,9 +2,10 @@ import React, { useState } from "react";
 
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { CardLabelled } from "../components/DecisionCard";
 import { needsHeadCopy as c, ownerDecisionCopy } from "../copy";
-import { Button } from "../HubButton";
 import { ACTION, cardTag, DECISIONS_TAG_PARAM, type DecisionRow } from "./decisionRows";
 import { DecidedButton, DecisionsBar } from "./DecisionsBar";
 import { WhereFrom } from "./DraftSources";
@@ -30,13 +31,13 @@ const DecideHere: React.FC<{ to: string; decide: NonNullable<DecisionRow["decide
   const agent = decide.by === "agent";
   return (
     <div className="flex flex-wrap gap-2" data-testid="hub-decide-here">
-      <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
+      <Button variant="primary" size="sm" onClick={() => setDialog("accept")}>
         {d.accept}
       </Button>
-      <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
+      <Button variant="secondary" size="sm" onClick={() => setDialog("reject")}>
         {d.reject}
       </Button>
-      <Button kind="ghost" size="sm" onClick={() => navigate(to)}>
+      <Button variant="ghost" size="sm" onClick={() => navigate(to)}>
         {d.contextButton}
       </Button>
       {dialog === "accept" &&

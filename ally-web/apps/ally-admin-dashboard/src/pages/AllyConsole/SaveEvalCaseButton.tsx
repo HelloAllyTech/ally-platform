@@ -2,11 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { RadioGroup } from "@ally-ui-mono/design-system";
+import { Button, Field, Input, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { useSaveAllyGuideTurnAsEvalCaseMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { getErrorMessage } from "@utils";
 
@@ -48,7 +46,7 @@ export const SaveEvalCaseButton: React.FC<{ turnId: string }> = ({ turnId }) => 
 
   return (
     <>
-      <Button kind="tertiary" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         {strings.button}
       </Button>
       <ConfirmDialog
@@ -70,24 +68,24 @@ export const SaveEvalCaseButton: React.FC<{ turnId: string }> = ({ turnId }) => 
             options={KINDS.map(option => ({ value: option, label: strings[option] }))}
           />
         </div>
-        <TextInput
-          id={`eval-case-title-${turnId}`}
-          labelText={strings.titleLabel}
-          placeholder={strings.titlePlaceholder}
-          value={title}
-          maxLength={200}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setTitle(event.target.value)}
-        />
-        <TextArea
-          id={`eval-case-notes-${turnId}`}
-          labelText={strings.notesLabel}
-          helperText={strings.notesHint}
-          rows={3}
-          maxCount={2000}
-          enableCounter
-          value={notes}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setNotes(event.target.value)}
-        />
+        <Field id={`eval-case-title-${turnId}`} label={strings.titleLabel}>
+          <Input
+            placeholder={strings.titlePlaceholder}
+            value={title}
+            maxLength={200}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => setTitle(event.target.value)}
+          />
+        </Field>
+        <Field id={`eval-case-notes-${turnId}`} label={strings.notesLabel} hint={strings.notesHint}>
+          <Textarea
+            rows={3}
+            maxLength={2000}
+            value={notes}
+            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+              setNotes(event.target.value)
+            }
+          />
+        </Field>
       </ConfirmDialog>
     </>
   );

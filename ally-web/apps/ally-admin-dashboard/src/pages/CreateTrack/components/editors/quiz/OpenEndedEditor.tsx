@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues } from "@types";
 
 import { QuestionPath } from "../../../trackFormUtils";
@@ -50,15 +49,13 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
             `${questionPath}.rubric.guidance` as `sections.0.items.0.quiz.questions.0.rubric.guidance`
           }
           render={({ field }) => (
-            <TextArea
+            <Textarea
               id="open-ended-grading-guidance"
-              labelText="Grading guidance"
-              hideLabel
+              aria-label="Grading guidance"
               {...field}
               value={field.value ?? ""}
               rows={3}
               placeholder="How should this answer be graded?"
-              className="w-full"
             />
           )}
         />
@@ -67,20 +64,19 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
       <div className="flex items-center gap-3">
         <span className="inline-flex items-center gap-1">
           <label className="text-sm font-medium text-typography-800">Max score</label>
-          <Tooltip
-            label="The highest score a grader (or AI grading) can award for this question."
-            align="top"
-          >
-            <span className="inline-flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="The highest score a grader (or AI grading) can award for this question.">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <Controller
           control={control}
@@ -109,20 +105,19 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
           <label className="text-sm font-medium text-typography-800">
             Rubric criteria (optional)
           </label>
-          <Tooltip
-            label="Each criterion's weight indicates its relative importance when scoring against the max score above."
-            align="top"
-          >
-            <span className="inline-flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Each criterion's weight indicates its relative importance when scoring against the max score above.">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         {fields.map((field, index) => (
           <div key={field.fieldId} className="flex items-center gap-2">

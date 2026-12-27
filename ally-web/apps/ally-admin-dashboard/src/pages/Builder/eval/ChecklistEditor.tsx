@@ -3,14 +3,13 @@ import React from "react";
 import { Add, Delete } from "@icons";
 
 import {
-  Button as DsButton,
+  Button,
   Select,
+  Textarea,
   Tooltip as DsTooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalChecklistItem, BuilderEvalChecklistKind } from "@types";
 
@@ -54,7 +53,7 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
         <h3 className="text-sm font-semibold text-typography-900">{strings.heading}</h3>
         <TooltipProvider>
           <DsTooltip label={strings.hint}>
-            <DsButton
+            <Button
               variant="ghost"
               size="xs"
               iconOnly
@@ -91,13 +90,11 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <TextArea
+                <Textarea
                   id={`builder-eval-checklist-text-${item.id}`}
-                  labelText={strings.textLabel(item.id)}
-                  hideLabel
+                  aria-label={strings.textLabel(item.id)}
                   rows={4}
-                  maxCount={MAX_CHECKLIST_TEXT}
-                  enableCounter
+                  maxLength={MAX_CHECKLIST_TEXT}
                   placeholder={
                     item.kind === "must_not" ? strings.placeholderMustNot : strings.placeholderMust
                   }
@@ -105,13 +102,16 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
                   disabled={disabled}
                   onChange={event => update(item.id, { text: event.target.value })}
                 />
+                <p className="ds-type-caption text-right text-ds-muted">
+                  {item.text.length}/{MAX_CHECKLIST_TEXT}
+                </p>
               </div>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
-                hasIconOnly
-                iconDescription={strings.remove(item.id)}
-                renderIcon={Delete}
+                iconOnly
+                aria-label={strings.remove(item.id)}
+                icon={<Delete aria-hidden />}
                 disabled={disabled}
                 onClick={() => remove(item.id)}
               />
@@ -122,9 +122,9 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
 
       <div className="flex items-center gap-3">
         <Button
-          kind="tertiary"
+          variant="secondary"
           size="sm"
-          renderIcon={Add}
+          icon={<Add aria-hidden />}
           disabled={disabled || atLimit}
           onClick={add}
         >

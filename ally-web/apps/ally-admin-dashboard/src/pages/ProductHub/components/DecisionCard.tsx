@@ -11,7 +11,6 @@ import React, {
 import { Button as DsButton, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 
 import { decisionCardCopy as dc } from "../copy";
-import { Button } from "../HubButton";
 
 /**
  * One shared decision card (board A, "One card for everything that waits on you"): questions,
@@ -171,9 +170,9 @@ export const AnsweredLine: React.FC<{
     <span className="text-typography-700">{label}</span>
     <span className="min-w-0 flex-1 break-words text-typography-900">{text}</span>
     {onUndo && (
-      <Button kind="ghost" size="sm" onClick={onUndo}>
+      <DsButton variant="ghost" size="sm" onClick={onUndo}>
         {dc.undo}
-      </Button>
+      </DsButton>
     )}
   </div>
 );
@@ -398,14 +397,14 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       {(primary || shownMoves.length > 0 || trailing) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {primary && (
-            <Button
-              kind="primary"
+            <DsButton
+              variant="primary"
               size="sm"
               disabled={busy || !ready(draft)}
               onClick={() => primary.onConfirm(draft)}
             >
               {typeof primary.label === "function" ? primary.label(draft) : primary.label}
-            </Button>
+            </DsButton>
           )}
           {shownMoves.map(m => (
             <DsButton

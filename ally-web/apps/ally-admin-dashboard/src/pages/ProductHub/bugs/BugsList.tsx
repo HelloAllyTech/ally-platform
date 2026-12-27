@@ -2,7 +2,15 @@ import React, { useEffect, useId, useRef, useState } from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
-import { Button as DsButton, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Checkbox,
+  Input,
+  RadioGroup,
+  Spinner,
+  Tag,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import { type BugFindingSeverity, type BugFindingSource } from "@types";
 
 import {
@@ -16,36 +24,31 @@ import { ageInDays, formatAge } from "../../BugHunter/triage";
 import { hubPath } from "../hubRoutes";
 import { bugsCopy as c } from "./copy";
 import { useBugsView } from "./useHubBugs";
-import { Button } from "../HubButton";
-import { Tag, InlineLoading } from "../HubControls";
 
-/** Severity and status chips: Carbon tags, the same as the Roadmap's. */
-type TagType = "red" | "blue" | "green" | "teal" | "cool-gray";
-const SEVERITY_TAG: Record<string, TagType> = { high: "red", medium: "teal", low: "cool-gray" };
-const BUCKET_TAG: Record<string, TagType> = {
-  needs_you: "blue",
-  failed: "red",
-  in_progress: "blue",
-  backlog: "cool-gray",
-  merged: "green",
-  done: "cool-gray",
+/** Severity and status chips: design-system tags. */
+const SEVERITY_TAG: Record<string, TagTone> = { high: "danger", medium: "accent", low: "neutral" };
+const BUCKET_TAG: Record<string, TagTone> = {
+  needs_you: "accent",
+  failed: "danger",
+  in_progress: "accent",
+  backlog: "neutral",
+  merged: "success",
+  done: "neutral",
 };
 
-export const Chip: React.FC<{ type: TagType; children: React.ReactNode; label?: string }> = ({
+export const Chip: React.FC<{ type: TagTone; children: React.ReactNode; label?: string }> = ({
   type,
   children,
   label,
 }) => (
-  <Tag type={type} size="sm" aria-label={label} className="!m-0 whitespace-nowrap">
-    {children}
-  </Tag>
+  <span aria-label={label} className="whitespace-nowrap">
+    <Tag tone={type}>{children}</Tag>
+  </span>
 );
 
 export const severityChip = (severity: BugFindingSeverity | null) =>
   severity ? (
-    <Chip type={SEVERITY_TAG[severity] ?? "cool-gray"}>
-      {BUG_FINDING_SEVERITY_LABELS[severity]}
-    </Chip>
+    <Chip type={SEVERITY_TAG[severity] ?? "neutral"}>{BUG_FINDING_SEVERITY_LABELS[severity]}</Chip>
   ) : null;
 
 export const statusChip = (finding: FindingRow["finding"]) => (
@@ -163,7 +166,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                   {severityChip(finding.severity)}
                   {statusChip(finding)}
                   {duplicateCount ? (
-                    <Chip type="cool-gray" label={c.duplicatesLabel(duplicateCount)}>
+                    <Chip type="neutral" label={c.duplicatesLabel(duplicateCount)}>
                       {c.duplicates(duplicateCount)}
                     </Chip>
                   ) : null}
@@ -179,15 +182,15 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
     body = (
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.failed}{" "}
-        <Button kind="ghost" size="sm" onClick={() => void v.refetch()}>
+        <DsButton variant="ghost" size="sm" onClick={() => void v.refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </p>
     );
   } else if (!v.loaded) {
     body = (
       <div className="px-4 py-3">
-        <InlineLoading />
+        <Spinner label="Loading" />
       </div>
     );
   } else {
@@ -338,9 +341,9 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
             >
               <div className="mb-2 flex items-center">
                 <span className="flex-1 text-sm font-semibold">{c.filters}</span>
-                <Button kind="ghost" size="sm" onClick={clear} disabled={!filtering}>
+                <DsButton variant="ghost" size="sm" onClick={clear} disabled={!filtering}>
                   {c.clear}
-                </Button>
+                </DsButton>
               </div>
               {severities.length > 0 && (
                 <fieldset className="m-0 mb-2 border-0 p-0">

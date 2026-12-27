@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton, Checkbox, Dialog, Field, Input } from "@ally-ui-mono/design-system";
 import {
   type HubJob,
   type HubJobHolder,
@@ -12,8 +13,6 @@ import {
 } from "@api/productHub";
 
 import { peopleCopy as c } from "../copy";
-import { Button } from "../HubButton";
-import { Checkbox, Modal, TextInput } from "../HubControls";
 import { runHubSaveOk } from "./feedback";
 import {
   andList,
@@ -51,12 +50,12 @@ const Footer: React.FC<{
   onCancel: () => void;
 }> = ({ save = c.save, saving, disabled, onSave, onCancel }) => (
   <>
-    <Button kind="primary" size="md" disabled={disabled || saving} onClick={onSave}>
+    <DsButton variant="primary" size="md" disabled={disabled || saving} onClick={onSave}>
       {saving ? c.saving : save}
-    </Button>
-    <Button kind="tertiary" size="md" disabled={saving} onClick={onCancel}>
+    </DsButton>
+    <DsButton variant="secondary" size="md" disabled={saving} onClick={onCancel}>
       {c.cancel}
-    </Button>
+    </DsButton>
   </>
 );
 
@@ -213,14 +212,14 @@ export const RolePanel: React.FC<
         />
       }
     >
-      <TextInput
-        id="hub-role-name"
-        labelText={c.role.name}
-        placeholder={role ? undefined : c.role.namePlaceholder}
-        maxLength={60}
-        value={name}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
-      />
+      <Field id="hub-role-name" label={c.role.name}>
+        <Input
+          placeholder={role ? undefined : c.role.namePlaceholder}
+          maxLength={60}
+          value={name}
+          onChange={e => setName(e.target.value)}
+        />
+      </Field>
       <div className="flex flex-col gap-1">
         <h3 className="m-0 text-sm font-semibold">{c.role.people}</h3>
         <p className="m-0 text-sm text-typography-700">{c.role.peopleAbout}</p>
@@ -283,9 +282,9 @@ export const RolePanel: React.FC<
             )}
           </div>
           <div>
-            <Button kind="danger--ghost" size="sm" onClick={() => onRemove(role)}>
+            <DsButton variant="ghost" size="sm" onClick={() => onRemove(role)}>
               {c.role.remove}
-            </Button>
+            </DsButton>
           </div>
         </>
       ) : (
@@ -304,10 +303,9 @@ export const RolePanel: React.FC<
                   .map(j => (
                     <Checkbox
                       key={j.key}
-                      id={`hub-role-job-${j.key}`}
-                      labelText={jobName(j)}
+                      label={jobName(j)}
                       checked={jobs.includes(j.key)}
-                      onChange={(_e: unknown, { checked }: { checked: boolean }) =>
+                      onCheckedChange={checked =>
                         setJobs(ks => (checked ? [...ks, j.key] : ks.filter(k => k !== j.key)))
                       }
                     />
@@ -316,9 +314,9 @@ export const RolePanel: React.FC<
             ))}
           {!all && (
             <div>
-              <Button kind="ghost" size="sm" onClick={() => setAll(true)}>
+              <DsButton variant="ghost" size="sm" onClick={() => setAll(true)}>
                 {c.role.showAll(view.jobs.length)}
-              </Button>
+              </DsButton>
             </div>
           )}
         </div>
@@ -333,19 +331,30 @@ export const DeleteRole: React.FC<Shared & { role: HubRole }> = ({ view, l, role
   const [takeovers, setTakeovers] = useState<Record<string, string>>({});
   const [remove, { isLoading }] = useDeleteHubRoleMutation();
   return (
-    <Modal
+    <Dialog
       open
-      danger
-      modalHeading={c.remove.title(role.name)}
-      primaryButtonText={c.remove.confirm}
-      secondaryButtonText={c.remove.cancel}
-      primaryButtonDisabled={isLoading || alone.some(j => !takeovers[j.key])}
-      onRequestClose={onClose}
-      onRequestSubmit={() =>
-        void runHubSaveOk(
-          () => remove({ id: role.id, takeovers: takeoverList(alone, takeovers) }),
-          c.remove.done(role.name),
-        ).then(ok => ok && onClose())
+      title={c.remove.title(role.name)}
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <DsButton variant="secondary" onClick={onClose}>
+            {c.remove.cancel}
+          </DsButton>
+          <DsButton
+            variant="danger"
+            disabled={isLoading || alone.some(j => !takeovers[j.key])}
+            onClick={() =>
+              void runHubSaveOk(
+                () => remove({ id: role.id, takeovers: takeoverList(alone, takeovers) }),
+                c.remove.done(role.name),
+              ).then(ok => ok && onClose())
+            }
+          >
+            {c.remove.confirm}
+          </DsButton>
+        </>
       }
     >
       <div className="flex flex-col gap-4 text-base">
@@ -364,6 +373,6 @@ export const DeleteRole: React.FC<Shared & { role: HubRole }> = ({ view, l, role
         )}
         <p className="m-0 text-typography-700">{c.remove.keep}</p>
       </div>
-    </Modal>
+    </Dialog>
   );
 };

@@ -1,7 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
+import { Button, Dialog } from "@ally-ui-mono/design-system";
 
 import { BottomSheet } from "./BottomSheet";
 
@@ -21,7 +20,7 @@ interface RoadmapDialogProps {
 }
 
 /**
- * One confirm for the idea flow: Carbon's Modal on a desktop, Roadmap's bottom sheet on touch.
+ * One confirm for the idea flow: the design-system Dialog on a desktop, Roadmap's bottom sheet on touch.
  * Both trap focus and give it back on close (§4.10).
  */
 export const RoadmapDialog: React.FC<RoadmapDialogProps> = ({
@@ -46,13 +45,12 @@ export const RoadmapDialog: React.FC<RoadmapDialogProps> = ({
         closeLabel={closeLabel}
         footer={
           <div className="flex gap-2">
-            <Button kind="secondary" size="lg" className="flex-1 max-w-none" onClick={onClose}>
+            <Button variant="secondary" fullWidth onClick={onClose}>
               {secondaryText}
             </Button>
             <Button
-              kind={danger ? "danger" : "primary"}
-              size="lg"
-              className="flex-1 max-w-none"
+              variant={danger ? "danger" : "primary"}
+              fullWidth
               onClick={onPrimary}
               disabled={primaryDisabled}
             >
@@ -66,21 +64,31 @@ export const RoadmapDialog: React.FC<RoadmapDialogProps> = ({
     );
   }
   return (
-    <Modal
+    <Dialog
       open={open}
-      onRequestClose={onClose}
-      onRequestSubmit={() => {
-        if (!primaryDisabled) onPrimary();
+      onOpenChange={next => {
+        if (!next) onClose();
       }}
-      modalHeading={title}
-      primaryButtonText={primaryText}
-      secondaryButtonText={secondaryText}
-      primaryButtonDisabled={primaryDisabled}
-      danger={danger}
+      title={title}
       size="sm"
-      shouldSubmitOnEnter={false}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {secondaryText}
+          </Button>
+          <Button
+            variant={danger ? "danger" : "primary"}
+            disabled={primaryDisabled}
+            onClick={() => {
+              if (!primaryDisabled) onPrimary();
+            }}
+          >
+            {primaryText}
+          </Button>
+        </>
+      }
     >
       {open ? children : null}
-    </Modal>
+    </Dialog>
   );
 };

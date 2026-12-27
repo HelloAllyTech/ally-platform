@@ -1,4 +1,3 @@
-import "@carbon/charts/styles.css";
 import React, { useMemo } from "react";
 
 import type { CostTrendPoint } from "@api";

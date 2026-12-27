@@ -1,7 +1,7 @@
 "use client";
 import { CSSProperties, FC, useState, useRef, useEffect, useLayoutEffect } from "react";
 
-import { Play } from "@carbon/icons-react";
+import { Play } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { Dropdown } from ".";
@@ -155,7 +155,7 @@ const DropdownField: FC<DropdownFieldProps> = ({
             onClick={() => setIsOpen(prev => !prev)}
             className="cursor-pointer bg-transparent border-0 p-0 flex items-center rounded-dropdown-item focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <Play size={16} className="w-4 h-4 rotate-90" />
+            <Play size={16} fill="currentColor" className="w-4 h-4 rotate-90" />
           </button>
         )}
       </div>

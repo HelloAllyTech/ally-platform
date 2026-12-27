@@ -4,7 +4,7 @@ import { Menu } from "@icons";
 import { useDispatch } from "react-redux";
 import { useLocation } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetUserQuery,
   useGetPermissionsQuery,
@@ -12,7 +12,6 @@ import {
   useGetCharacterLibraryEnabledQuery,
 } from "@api";
 import { Sidebar, AccessDenied, ErrorBoundary } from "@components";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { NotificationBell } from "@components/notification-bell/NotificationBell";
 import ReportUploadProgressDialog from "@components/report-upload-progress-dialog/ReportUploadProgressDialog";
 import { ScenarioReportsSocketProvider } from "@components/scenario-reports-socket-provider/ScenarioReportsSocketProvider";
@@ -319,7 +318,7 @@ export const PrivateLayout: React.FC<PrivateLayoutProps> = ({
       className="flex h-full min-h-[500px] items-center justify-center"
       data-testid="entitlements-loading"
     >
-      <InlineLoading description={en.accessCheck.checking} />
+      <Spinner label={en.accessCheck.checking} size="sm" showLabel />
     </div>
   ) : entitlementsFailed ? (
     <div data-testid="entitlements-failed">

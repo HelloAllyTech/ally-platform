@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, Spinner, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCreateRoadmapInterviewNoteMutation,
   useDeleteRoadmapInterviewNoteMutation,
@@ -14,12 +14,10 @@ import { ButtonVariant } from "@components/types";
 import type { RoadmapInterviewNote } from "@types";
 
 import { shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { interviewsCopy as c } from "./copy";
 import { InterviewsList } from "./InterviewsList";
 import { useInterviewNotes } from "./useInterviewNotes";
-import { InlineLoading } from "../HubControls";
 
 /** The old Roadmap's limits (ally-be ROADMAP_LIMITS), so the form refuses what the API would. */
 const WHO_MAX = 200;
@@ -40,7 +38,7 @@ const NotOpen: React.FC<{ accessKnown: boolean }> = ({ accessKnown }) =>
     <p className="m-0 p-6 text-sm text-typography-700">{c.notOpen}</p>
   ) : (
     <div className="p-6">
-      <InlineLoading />
+      <Spinner label="Loading" />
     </div>
   );
 
@@ -63,15 +61,15 @@ const Waiting: React.FC<{
     return (
       <p className="m-0 p-6 text-sm text-typography-700">
         {c.failed}{" "}
-        <Button kind="ghost" size="sm" onClick={refetch}>
+        <DsButton variant="ghost" size="sm" onClick={refetch}>
           {c.retry}
-        </Button>
+        </DsButton>
       </p>
     );
   if (!loaded || fetching)
     return (
       <div className="p-6">
-        <InlineLoading />
+        <Spinner label="Loading" />
       </div>
     );
   return (
@@ -231,9 +229,12 @@ export const InterviewNotePage: React.FC = () => {
         <span className="flex-1" />
         {change && (
           <>
-            <Button as={Link} to={hubPath.editInterviewNote(note.id)} kind="tertiary" size="sm">
+            <Link
+              to={hubPath.editInterviewNote(note.id)}
+              className="text-sm text-ds-accent underline"
+            >
               {c.edit}
-            </Button>
+            </Link>
             <MoreMenu onDelete={() => setConfirm(true)} />
           </>
         )}
@@ -374,12 +375,17 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
           )}
         </label>
         <div className="flex items-center gap-2.5">
-          <Button type="submit" kind="primary" size="sm" disabled={!whoOk || !textOk || saving}>
+          <DsButton
+            type="submit"
+            variant="primary"
+            size="sm"
+            disabled={!whoOk || !textOk || saving}
+          >
             {saving ? f.saving : f.save}
-          </Button>
-          <Button as={Link} to={back} kind="tertiary" size="sm">
+          </DsButton>
+          <Link to={back} className="text-sm text-ds-accent underline">
             {f.cancel}
-          </Button>
+          </Link>
         </div>
       </div>
       <aside className="order-first border border-solid border-border-light bg-white px-4 py-3.5 text-sm leading-relaxed text-gray-700 xl:order-none xl:w-[300px] xl:shrink-0 xl:self-start">

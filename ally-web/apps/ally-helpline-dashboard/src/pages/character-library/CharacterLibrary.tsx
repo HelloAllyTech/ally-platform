@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button } from "@ally-ui-mono/design-system";
 import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { useGetCharactersQuery } from "@api";
 import { CloseIcon, NoResults, SearchIcon, WandStars } from "@assets";
@@ -10,7 +10,6 @@ import { FallbackUI, Input } from "@components";
 import { CharacterFormPanel } from "@components/character-library";
 import { characterLibraryStrings as strings, ROUTES } from "@constants";
 import { useCanViewCharacterLibrary, useDebounce } from "@hooks";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { CharacterData } from "@types";
 
 // Import AccessDenied from its leaf module (not the @pages barrel) so this
@@ -185,7 +184,7 @@ export const CharacterLibrary: React.FC = () => {
             />
             {searchInput !== "" && (
               <div className="absolute right-1 md:right-2 top-1/2 -translate-y-1/2">
-                <DsButton
+                <Button
                   variant="ghost"
                   size="xs"
                   iconOnly
@@ -197,13 +196,14 @@ export const CharacterLibrary: React.FC = () => {
             )}
           </div>
           <Button
-            kind="tertiary"
-            renderIcon={WandStars}
+            variant="secondary"
+            icon={<WandStars aria-hidden />}
             onClick={() => navigate(ROUTES.CHARACTER_LIBRARY_INTERVIEW)}
+            size="sm"
           >
             {strings.createWithInterviewAgent}
           </Button>
-          <Button kind="primary" onClick={() => setIsFormOpen(true)}>
+          <Button onClick={() => setIsFormOpen(true)} size="sm">
             {strings.createNewCharacter}
           </Button>
         </div>

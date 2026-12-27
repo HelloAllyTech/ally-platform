@@ -43,14 +43,6 @@ vi.mock("@api/productHubOwnerDecisions", () => ({
 vi.mock("@api/productHubIdeas", () => ({ useHubIdeaActionMutation: () => [vi.fn(), {}] }));
 vi.mock("../roadmap/PrdDocument", () => ({ PrdDocumentView: () => null }));
 vi.mock("../home/IdeaInterview", () => ({ useInterviewReply: () => api.reply.current }));
-vi.mock("../HubControls", () => ({
-  InlineLoading: ({ description }: { description: string }) => <p>{description}</p>,
-  TextArea: (p: {
-    labelText: string;
-    value: string;
-    onChange: React.ChangeEventHandler<HTMLTextAreaElement>;
-  }) => <textarea aria-label={p.labelText} value={p.value} onChange={p.onChange} />,
-}));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const idea = { id: "i-1" } as never;

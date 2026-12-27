@@ -1,7 +1,13 @@
 import { FC, ReactNode, useId } from "react";
 
-import { Button, Checkbox, Input, Textarea } from "@ally-ui-mono/design-system";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import {
+  Button,
+  Checkbox,
+  Input,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@src/assets";
 import { en } from "@src/constants";
 
@@ -15,15 +21,17 @@ import { en } from "@src/constants";
  * is about, the hint is read after it. Looks the same.
  */
 export const HelpTip: FC<{ label: string; subject: string }> = ({ label, subject }) => (
-  <Tooltip description={label} align="top">
-    <Button
-      variant="ghost"
-      size="sm"
-      iconOnly
-      icon={<TooltipIcon />}
-      aria-label={en.textHelpline.moreInfoAbout(subject)}
-    />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        icon={<TooltipIcon />}
+        aria-label={en.textHelpline.moreInfoAbout(subject)}
+      />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 export const Section: FC<{

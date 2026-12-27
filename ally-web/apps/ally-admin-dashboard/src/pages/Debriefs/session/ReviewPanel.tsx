@@ -1,7 +1,6 @@
 import React from "react";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { DebriefSessionView, ExpertComment, ExpertReviewDetail } from "@types";
 
@@ -159,10 +158,9 @@ export const ReviewPanel: React.FC<{
               {main.length > 0 && (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {main.map(d => (
-                    <Button
+                    <DsButton
                       key={d}
-                      kind={d === "correct" ? "primary" : "tertiary"}
-                      size="md"
+                      variant={d === "correct" ? "primary" : "secondary"}
                       onClick={() =>
                         props.onDecide({
                           decision: d,
@@ -172,7 +170,7 @@ export const ReviewPanel: React.FC<{
                       }
                     >
                       {decisionLabel(d)}
-                    </Button>
+                    </DsButton>
                   ))}
                 </div>
               )}

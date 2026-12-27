@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
-import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import { Button, Input, Select, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   LIKERT_SCALE_PRESETS,
   MAX_LIKERT_SCALE_POINTS,
@@ -71,20 +70,19 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
             <label className="text-sm font-medium text-typography-800">
               Scale points ({scaleFields.length}/{MAX_LIKERT_SCALE_POINTS})
             </label>
-            <Tooltip
-              label="The rating options shown for every statement below, lowest first — e.g. Strongly disagree … Strongly agree."
-              align="top"
-            >
-              <span className="inline-flex items-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label="More information"
-                />
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="The rating options shown for every statement below, lowest first — e.g. Strongly disagree … Strongly agree.">
+                <span className="inline-flex items-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="More information"
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           </span>
           <div className="w-44">
             <Select
@@ -140,20 +138,19 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
           <label className="text-sm font-medium text-typography-800">
             Statements ({statementFields.length}/{MAX_LIKERT_STATEMENTS})
           </label>
-          <Tooltip
-            label="Each statement is rated by the learner against the scale above — e.g. “I feel confident having this conversation.”"
-            align="top"
-          >
-            <span className="inline-flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Each statement is rated by the learner against the scale above — e.g. “I feel confident having this conversation.”">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         {statementFields.map((field, index) => (
           <div key={field.fieldId} className="flex items-center gap-2">

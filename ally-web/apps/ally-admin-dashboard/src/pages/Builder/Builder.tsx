@@ -4,7 +4,14 @@ import { BarChart3, Book, Chemistry, MachineLearningModel, Settings, Timer } fro
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Card } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Card,
+  Checkbox,
+  Skeleton,
+  Tag,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveBuilderSessionMutation,
@@ -17,9 +24,6 @@ import {
 } from "@api";
 import { FilterDropdown, ListPagination, ListToolbar } from "@components";
 import { BuilderNotificationBell } from "@components/builder";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { FilterChipProps } from "@components/types";
 import { en, ROUTES } from "@constants";
 import { BuilderSession, BuilderSessionStatus } from "@types";
@@ -30,6 +34,17 @@ import {
   prefersReducedMotion,
   staggerDelayMs,
 } from "../../motion/builderMotion";
+
+/** The old tag colours in the design system's words. */
+const STATUS_TONE: Record<string, TagTone> = {
+  blue: "accent",
+  teal: "accent",
+  purple: "accent",
+  magenta: "danger",
+  green: "success",
+  red: "danger",
+  "cool-gray": "neutral",
+};
 
 /** Sessions the agent cannot move forward without a person. */
 const NEEDS_YOU: BuilderSessionStatus[] = ["WAITING_FOR_INPUT", "PRD_READY", "FAILED"];
@@ -104,7 +119,7 @@ const SessionCard: React.FC<{
             )}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <Tag type={BUILDER_STATUS_TAG_TYPE[session.status]} size="sm">
+            <Tag tone={STATUS_TONE[BUILDER_STATUS_TAG_TYPE[session.status]] ?? "neutral"}>
               {strings.status[session.status] ?? session.status}
             </Tag>
             {/* Only shown once something has actually been spent — a "$0.00" on
@@ -121,8 +136,8 @@ const SessionCard: React.FC<{
         )}
         {isArchived ? (
           <div className="mt-2 flex justify-end">
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
               onClick={(event: React.MouseEvent) => {
                 event.stopPropagation();
@@ -130,13 +145,13 @@ const SessionCard: React.FC<{
               }}
             >
               {strings.unarchiveAction}
-            </Button>
+            </DsButton>
           </div>
         ) : (
           ARCHIVABLE.includes(session.status) && (
             <div className="mt-2 flex justify-end">
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 onClick={(event: React.MouseEvent) => {
                   event.stopPropagation();
@@ -144,7 +159,7 @@ const SessionCard: React.FC<{
                 }}
               >
                 {strings.archiveAction}
-              </Button>
+              </DsButton>
             </div>
           )
         )}
@@ -338,60 +353,60 @@ export const Builder: React.FC = () => {
             <p className="mt-1 text-sm text-typography-600">{strings.heroSubtitle}</p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1">
-            <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
+            <DsButton variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
               {strings.decisions.link}
               {pendingDecisions > 0 && (
                 <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white">
                   {pendingDecisions}
                 </span>
               )}
-            </Button>
-            <Button
-              kind="ghost"
+            </DsButton>
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.pipelineLink}
-              renderIcon={Timer}
+              iconOnly
+              aria-label={strings.pipelineLink}
+              icon={<Timer aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_PIPELINE)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.scoreboardLink}
-              renderIcon={BarChart3}
+              iconOnly
+              aria-label={strings.scoreboardLink}
+              icon={<BarChart3 aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_SCOREBOARD)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.knowledgeLink}
-              renderIcon={Book}
+              iconOnly
+              aria-label={strings.knowledgeLink}
+              icon={<Book aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_KNOWLEDGE)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.evalLink}
-              renderIcon={Chemistry}
+              iconOnly
+              aria-label={strings.evalLink}
+              icon={<Chemistry aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_EVAL)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.settingsLink}
-              renderIcon={Settings}
+              iconOnly
+              aria-label={strings.settingsLink}
+              icon={<Settings aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_SETTINGS)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.modelSettingsLink}
-              renderIcon={MachineLearningModel}
+              iconOnly
+              aria-label={strings.modelSettingsLink}
+              icon={<MachineLearningModel aria-hidden />}
               onClick={() => navigate(`${ROUTES.SETTINGS}?tab=ai-models`)}
             />
             <BuilderNotificationBell />
@@ -425,34 +440,32 @@ export const Builder: React.FC = () => {
                 }
               }}
             />
-            <Button
-              kind="primary"
-              size="md"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={!heroValue.trim() || isCreating}
-              onClick={() => void start()}
-            >
-              {strings.heroSubmit}
-            </Button>
+            <div className="max-sm:[&>button]:w-full">
+              <DsButton
+                variant="primary"
+                disabled={!heroValue.trim() || isCreating}
+                onClick={() => void start()}
+              >
+                {strings.heroSubmit}
+              </DsButton>
+            </div>
           </div>
         )}
       </header>
 
       <div className="mb-4 flex flex-col gap-4">
         <Checkbox
-          id="builder-show-archived"
-          labelText={strings.showArchivedLabel}
+          label={strings.showArchivedLabel}
           checked={showArchived}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+          onCheckedChange={checked => {
             setShowArchived(checked);
             setArchivedOffset(0);
           }}
         />
         <Checkbox
-          id="builder-mine-only"
-          labelText={strings.showMineOnlyLabel}
+          label={strings.showMineOnlyLabel}
           checked={mineOnly}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+          onCheckedChange={checked => {
             setMineOnly(checked);
             setArchivedOffset(0);
           }}
@@ -491,7 +504,7 @@ export const Builder: React.FC = () => {
       </div>
 
       {isCurrentLoading ? (
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       ) : showArchived ? (
         visibleSessions.length ? (
           <>
@@ -538,9 +551,13 @@ export const Builder: React.FC = () => {
               <p className="flex-1 text-sm text-typography-900">
                 {strings.decisions.banner(pendingDecisions)}
               </p>
-              <Button kind="primary" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
+              <DsButton
+                variant="primary"
+                size="sm"
+                onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}
+              >
                 {strings.decisions.bannerCta}
-              </Button>
+              </DsButton>
             </div>
           )}
           {renderGroup(strings.needsYouHeading, needsYou, 0)}

@@ -12,7 +12,7 @@ vi.mock("sonner", () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 import { ConfigForm } from "../ConfigForm";
 
 const view = (overrides: Record<string, unknown> = {}) => ({

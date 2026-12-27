@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Add, Close, Send, StopFilledAlt, TrashCan } from "@carbon/icons-react";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Plus, Send, Square, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, Menu, RowButton, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dialog, Menu, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import {
   useDeleteManualConversationMutation,
   useGetManualConversationsQuery,
@@ -12,7 +11,6 @@ import {
   useLazyGetManualConversationQuery,
   useRevertManualPageMutation,
 } from "@api";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ManualChatMessageView } from "./ChatMessage";
@@ -164,7 +162,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             setDraft("");
             inputRef.current?.focus();
           }}
-          icon={<Add size={16} aria-hidden />}
+          icon={<Plus size={16} aria-hidden />}
         />
         <Button
           variant="ghost"
@@ -174,7 +172,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           title={copy.deleteChat}
           disabled={!state.conversationId || state.streaming}
           onClick={() => setConfirmDelete(true)}
-          icon={<TrashCan size={16} aria-hidden />}
+          icon={<Trash2 size={16} aria-hidden />}
         />
         <Button
           variant="ghost"
@@ -183,7 +181,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           aria-label={en.productManual.closeAsk}
           title={en.productManual.closeAsk}
           onClick={onClose}
-          icon={<Close size={16} aria-hidden />}
+          icon={<X size={16} aria-hidden />}
         />
       </header>
 
@@ -266,7 +264,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             onClick={stop}
             aria-label={copy.stop}
             title={copy.stop}
-            icon={<StopFilledAlt size={16} aria-hidden />}
+            icon={<Square size={16} fill="currentColor" aria-hidden />}
           />
         ) : (
           <Button
@@ -280,19 +278,26 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         )}
       </form>
 
-      <Modal
+      <Dialog
         open={confirmDelete}
-        danger
-        size="xs"
-        modalHeading={copy.deleteTitle}
-        primaryButtonText={copy.deleteConfirm}
-        secondaryButtonText={copy.cancel}
-        primaryButtonDisabled={deleting}
-        onRequestClose={() => setConfirmDelete(false)}
-        onRequestSubmit={onDelete}
+        size="sm"
+        title={copy.deleteTitle}
+        onOpenChange={o => {
+          if (!o) setConfirmDelete(false);
+        }}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+              {copy.cancel}
+            </Button>
+            <Button variant="danger" disabled={deleting} onClick={onDelete}>
+              {copy.deleteConfirm}
+            </Button>
+          </>
+        }
       >
         <p className="text-sm text-typography-800">{copy.deleteBody}</p>
-      </Modal>
+      </Dialog>
     </section>
   );
 };

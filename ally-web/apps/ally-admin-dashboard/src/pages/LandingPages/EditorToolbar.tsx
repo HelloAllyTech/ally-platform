@@ -1,14 +1,12 @@
 import { FC } from "react";
 
-import { Button as DsButton, Select } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Select, Tag } from "@ally-ui-mono/design-system";
 import {
   LANDING_LANGUAGE_NAMES_EN,
   LANDING_TEMPLATES,
   LandingLanguage,
   LandingTemplate,
 } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 
 export type EditorView = "latest" | "live";
 
@@ -75,24 +73,22 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
 }) => {
   const editing = view === "latest";
   const status = !published
-    ? { label: "Draft", type: "gray" as const }
+    ? { label: "Draft", tone: "neutral" as const }
     : hasUnpublishedChanges || dirty
-      ? { label: "Live, with unpublished changes", type: "warm-gray" as const }
-      : { label: "Live", type: "green" as const };
+      ? { label: "Live, with unpublished changes", tone: "warning" as const }
+      : { label: "Live", tone: "success" as const };
 
   return (
     <div className="lp-toolbar" role="toolbar" aria-label="Landing page editor">
       <div className="lp-toolbar-group">
-        <Button kind="ghost" size="sm" onClick={onBack}>
+        <DsButton variant="ghost" size="sm" onClick={onBack}>
           ‹ Landing pages
-        </Button>
+        </DsButton>
         <span className="lp-toolbar-title">
           <strong>{name}</strong>
           <span className="lp-toolbar-path ds-type-caption">{path}</span>
         </span>
-        <Tag size="sm" type={status.type}>
-          {status.label}
-        </Tag>
+        <Tag tone={status.tone}>{status.label}</Tag>
       </div>
 
       <div className="lp-toolbar-group">
@@ -137,37 +133,37 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
       </div>
 
       <div className="lp-toolbar-group">
-        <Button kind="ghost" size="sm" onClick={onSettings}>
+        <DsButton variant="ghost" size="sm" onClick={onSettings}>
           Settings
-        </Button>
+        </DsButton>
         {published && (
-          <Button kind="ghost" size="sm" onClick={onOpenLive}>
+          <DsButton variant="ghost" size="sm" onClick={onOpenLive}>
             Open live page
-          </Button>
+          </DsButton>
         )}
         {editing && (
           <>
             <span className="lp-toolbar-state ds-type-caption" role="status">
               {saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
             </span>
-            <Button kind="secondary" size="sm" onClick={onSave} disabled={saving || !dirty}>
+            <DsButton variant="secondary" size="sm" onClick={onSave} disabled={saving || !dirty}>
               Save
-            </Button>
+            </DsButton>
           </>
         )}
         {published && (
-          <Button kind="tertiary" size="sm" onClick={onUnpublish} disabled={publishing}>
+          <DsButton variant="secondary" size="sm" onClick={onUnpublish} disabled={publishing}>
             Unpublish
-          </Button>
+          </DsButton>
         )}
-        <Button
-          kind="primary"
+        <DsButton
+          variant="primary"
           size="sm"
           onClick={onPublish}
           disabled={publishing || saving || (published && !hasUnpublishedChanges && !dirty)}
         >
           {publishing ? "Publishing…" : published ? "Publish changes" : "Publish"}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );

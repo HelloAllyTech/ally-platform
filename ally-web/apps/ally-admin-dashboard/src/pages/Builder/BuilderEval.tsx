@@ -4,15 +4,13 @@ import { Add, Download, Upload } from "@icons";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { TabStrip, Tag } from "@ally-ui-mono/design-system";
+import { Button, TabStrip, Tag, Skeleton, InlineMessage } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderEvalFixturesQuery,
   useGetBuilderEvalSuitesQuery,
   useLazyExportBuilderEvalFixturesQuery,
   useUpdateBuilderEvalFixtureMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
@@ -125,7 +123,7 @@ export const BuilderEval: React.FC = () => {
     <div className="mx-auto flex h-full max-w-6xl flex-col gap-4 overflow-y-auto md:p-6 [&>*]:shrink-0">
       <header>
         {!embedded && (
-          <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
             ← {strings.backToBuilder}
           </Button>
         )}
@@ -133,13 +131,9 @@ export const BuilderEval: React.FC = () => {
         <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
       </header>
 
-      <InlineNotification
-        kind="info"
-        lowContrast
-        hideCloseButton
-        title={strings.privacy.title}
-        subtitle={strings.privacy.body}
-      />
+      <InlineMessage tone="info" title={strings.privacy.title}>
+        {strings.privacy.body}
+      </InlineMessage>
 
       <div className="overflow-x-auto">
         <TabStrip
@@ -163,7 +157,7 @@ export const BuilderEval: React.FC = () => {
             </p>
             {!readOnly && (
               <Button
-                kind="primary"
+                variant="primary"
                 size="md"
                 disabled={fixtureList.length === 0}
                 onClick={() => setRunOpen(true)}
@@ -175,20 +169,15 @@ export const BuilderEval: React.FC = () => {
 
           {isSuitesError && (
             <div className="flex flex-col items-start gap-2">
-              <InlineNotification
-                kind="error"
-                lowContrast
-                hideCloseButton
-                title={strings.suites.loadFailed}
-              />
-              <Button kind="tertiary" size="sm" onClick={() => void refetchSuites()}>
+              <InlineMessage tone="danger">{strings.suites.loadFailed}</InlineMessage>
+              <Button variant="secondary" size="sm" onClick={() => void refetchSuites()}>
                 {strings.retry}
               </Button>
             </div>
           )}
 
           {isLoadingSuites ? (
-            <SkeletonText paragraph lineCount={6} />
+            <Skeleton lines={6} />
           ) : suiteTableRows.length === 0 ? (
             !isSuitesError && (
               <div className="mt-6 text-center">
@@ -214,17 +203,17 @@ export const BuilderEval: React.FC = () => {
               {!readOnly && (
                 <>
                   <Button
-                    kind="tertiary"
+                    variant="secondary"
                     size="md"
-                    renderIcon={Add}
+                    icon={<Add aria-hidden />}
                     onClick={() => setFromSessionOpen(true)}
                   >
                     {strings.fixtures.fromSession}
                   </Button>
                   <Button
-                    kind="tertiary"
+                    variant="secondary"
                     size="md"
-                    renderIcon={Upload}
+                    icon={<Upload aria-hidden />}
                     onClick={() => setPasteOpen(true)}
                   >
                     {strings.fixtures.paste}
@@ -232,9 +221,9 @@ export const BuilderEval: React.FC = () => {
                 </>
               )}
               <Button
-                kind="tertiary"
+                variant="secondary"
                 size="md"
-                renderIcon={Download}
+                icon={<Download aria-hidden />}
                 disabled={isExporting || fixtureList.length === 0}
                 onClick={() => void handleExport()}
               >
@@ -245,20 +234,15 @@ export const BuilderEval: React.FC = () => {
 
           {isFixturesError && (
             <div className="flex flex-col items-start gap-2">
-              <InlineNotification
-                kind="error"
-                lowContrast
-                hideCloseButton
-                title={strings.fixtures.loadFailed}
-              />
-              <Button kind="tertiary" size="sm" onClick={() => void refetchFixtures()}>
+              <InlineMessage tone="danger">{strings.fixtures.loadFailed}</InlineMessage>
+              <Button variant="secondary" size="sm" onClick={() => void refetchFixtures()}>
                 {strings.retry}
               </Button>
             </div>
           )}
 
           {isLoadingFixtures ? (
-            <SkeletonText paragraph lineCount={6} />
+            <Skeleton lines={6} />
           ) : fixtureTableRows.length === 0 ? (
             !isFixturesError && (
               <div className="mt-6 text-center">

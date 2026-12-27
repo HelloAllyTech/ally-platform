@@ -15,7 +15,6 @@ import {
   TableRow,
 } from "@ally-ui-mono/design-system";
 import { Button, EmptyState } from "@components";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { AwsLogLevel, AwsLogService } from "@types";
 import { formatDate } from "@utils";
@@ -95,18 +94,12 @@ export const Logs: FC = () => {
         </div>
 
         <div className="w-full sm:w-52">
-          <Dropdown
+          <Select
             id="aws-logs-range"
-            size="md"
-            titleText="Time range"
-            hideLabel
-            label="Time range"
-            items={RANGE_PRESETS}
-            selectedItem={selectedRange}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) onRangePresetChange(selectedItem.id as RangePresetId);
-            }}
+            aria-label="Time range"
+            options={RANGE_PRESETS.map(p => ({ value: p.id, label: p.label }))}
+            value={selectedRange.id}
+            onValueChange={v => onRangePresetChange(v as RangePresetId)}
           />
         </div>
 

@@ -38,9 +38,6 @@
   "components/toggle-switch/ToggleSwitch.tsx": {
     "raw-<button>": 1
   },
-  "pages/Analytics/analytics-carbon.scss": {
-    "font-family": 1
-  },
   "pages/Builder/room/NowCard.tsx": {
     "raw-<button>": 1
   },

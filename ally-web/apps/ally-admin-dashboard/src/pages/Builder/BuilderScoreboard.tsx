@@ -3,6 +3,12 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
+  Button,
+  Field,
+  InlineMessage,
+  Select,
+  Tag,
+  type TagTone,
   TableBody,
   TableCell,
   TableFrame,
@@ -12,10 +18,6 @@ import {
 } from "@ally-ui-mono/design-system";
 import { useGetBuilderScoreboardQuery } from "@api";
 import { LineChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 
 import { useAgentEmbed } from "./agentEmbed";
@@ -40,6 +42,20 @@ import {
   lineOpts,
   single,
 } from "../Analytics/chartKit";
+
+// Carbon tag colours in the design system's words: green is good, red is bad, the cool colours
+// are the accent, everything else is quiet.
+const TAG_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  cyan: "accent",
+  teal: "accent",
+  purple: "accent",
+  "warm-gray": "warning",
+};
+const tagTone = (type: string | undefined): TagTone => TAG_TONE[type ?? ""] ?? "neutral";
 
 const WINDOW_OPTIONS = [7, 30, 90] as const;
 
@@ -120,7 +136,7 @@ export const BuilderScoreboard: React.FC = () => {
       <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           {!embedded && (
-            <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+            <Button variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
               ← {strings.backToBuilder}
             </Button>
           )}
@@ -128,18 +144,16 @@ export const BuilderScoreboard: React.FC = () => {
           <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
         </div>
         <div className="relative w-40 shrink-0">
-          <Dropdown
-            id="builder-scoreboard-window"
-            size="md"
-            titleText={strings.windowFieldLabel}
-            label={strings.windowFieldLabel}
-            items={windowItems}
-            selectedItem={selectedWindowItem}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) setWindowDays(selectedItem.id);
-            }}
-          />
+          <Field id="builder-scoreboard-window" label={strings.windowFieldLabel}>
+            <Select
+              options={windowItems.map(item => ({ value: String(item.id), label: item.label }))}
+              value={String(selectedWindowItem.id)}
+              onValueChange={v => {
+                const item = windowItems.find(i => String(i.id) === v);
+                if (item) setWindowDays(item.id);
+              }}
+            />
+          </Field>
         </div>
       </header>
 
@@ -147,8 +161,8 @@ export const BuilderScoreboard: React.FC = () => {
 
       {isError ? (
         <div className="flex flex-col items-start gap-2">
-          <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
-          <Button kind="tertiary" size="sm" onClick={refetch}>
+          <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>
+          <Button variant="secondary" size="sm" onClick={refetch}>
             {strings.retry}
           </Button>
         </div>
@@ -365,7 +379,7 @@ export const BuilderScoreboard: React.FC = () => {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Tag type={BUILDER_OUTCOME_TAG_TYPE[build.outcome]} size="sm">
+                        <Tag tone={tagTone(BUILDER_OUTCOME_TAG_TYPE[build.outcome])}>
                           {strings.outcome[build.outcome] ?? build.outcome}
                         </Tag>
                       </TableCell>

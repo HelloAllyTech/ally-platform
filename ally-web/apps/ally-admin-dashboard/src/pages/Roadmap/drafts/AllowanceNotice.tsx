@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Input } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { errorMessage } from "./draftUtils";
@@ -62,7 +61,7 @@ export const AllowanceNotice: React.FC<AllowanceNoticeProps> = ({ draft, touch }
         <>
           <div>
             <Button
-              kind="tertiary"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 setFigure((current + 2).toFixed(2));

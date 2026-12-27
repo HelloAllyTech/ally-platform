@@ -1,11 +1,9 @@
 import React, { useState } from "react";
 
-import { Field, Select } from "@ally-ui-mono/design-system";
+import { Field, Select, Button, Textarea } from "@ally-ui-mono/design-system";
 import type { HubDefinitions, HubExample, HubWord } from "@api/productHubDecisionRules";
 
 import { decisionRulesCopy } from "../copy";
-import { Button } from "../HubButton";
-import { TextArea } from "../HubControls";
 import { DEFINITION_LIMITS, pointsOf } from "./opportunity.rules";
 import { SidePanel } from "./SidePanel";
 
@@ -18,14 +16,14 @@ const Words: React.FC<{
   value: string;
   onChange: (value: string) => void;
 }> = ({ id, label, value, onChange }) => (
-  <TextArea
-    id={id}
-    labelText={label}
-    value={value}
-    rows={5}
-    maxLength={DEFINITION_LIMITS.text}
-    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
-  />
+  <Field id={id} label={label}>
+    <Textarea
+      value={value}
+      rows={5}
+      maxLength={DEFINITION_LIMITS.text}
+      onChange={e => onChange(e.target.value)}
+    />
+  </Field>
 );
 
 /** What makes an opportunity good, and when one is too big or too small. */
@@ -39,19 +37,14 @@ export const GoodPanel: React.FC<{
   const [tooSmall, setTooSmall] = useState(value.tooSmall);
   return (
     <SidePanel wide title={c.good} onClose={onClose}>
-      <TextArea
-        id="hub-good-points"
-        labelText={c.points}
-        helperText={c.pointsHelp}
-        rows={12}
-        value={good}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setGood(e.target.value)}
-      />
+      <Field id="hub-good-points" label={c.points} hint={c.pointsHelp}>
+        <Textarea rows={12} value={good} onChange={e => setGood(e.target.value)} />
+      </Field>
       <Words id="hub-good-too-big" label={c.tooBig} value={tooBig} onChange={setTooBig} />
       <Words id="hub-good-too-small" label={c.tooSmall} value={tooSmall} onChange={setTooSmall} />
       <div>
         <Button
-          kind="primary"
+          variant="primary"
           size="md"
           disabled={!pointsOf(good.split("\n")).length || !tooBig.trim() || !tooSmall.trim()}
           onClick={() =>
@@ -80,7 +73,7 @@ export const WordPanel: React.FC<{
       <Words id="hub-word-is-not" label={c.isNot} value={isNot} onChange={setIsNot} />
       <div>
         <Button
-          kind="primary"
+          variant="primary"
           size="md"
           disabled={!is.trim() || !isNot.trim()}
           onClick={() => onDone({ is: is.trim(), isNot: isNot.trim() })}
@@ -118,7 +111,7 @@ export const ExamplePanel: React.FC<{
       <Words id="hub-example-why" label={c.why} value={why} onChange={setWhy} />
       <div className="flex flex-wrap gap-2">
         <Button
-          kind="primary"
+          variant="primary"
           size="md"
           disabled={!text.trim() || !why.trim()}
           onClick={() => onDone({ text: text.trim(), good, why: why.trim() })}
@@ -126,7 +119,7 @@ export const ExamplePanel: React.FC<{
           {done}
         </Button>
         {example && (
-          <Button kind="danger--tertiary" size="md" onClick={onRemove}>
+          <Button variant="danger" size="md" onClick={onRemove}>
             {c.removeExample}
           </Button>
         )}

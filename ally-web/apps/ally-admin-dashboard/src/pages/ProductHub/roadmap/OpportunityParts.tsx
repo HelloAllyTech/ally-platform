@@ -2,12 +2,11 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadmap";
 
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import { decisionCardCopy as dc, homeCopy, roadmapCopy as c, shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { PrdChecks } from "./Prd";
 
 const chipTone: Record<HubOpportunityStatus, string> = {
@@ -52,7 +51,7 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
             {c.leader.led(l.current.name ?? "Someone")}
           </span>
           {l.canChoose && !changing && (
-            <Button kind="ghost" size="sm" onClick={() => setChanging(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setChanging(true)}>
               {c.leader.changeShort}
             </Button>
           )}
@@ -173,9 +172,9 @@ export const HowDecided: React.FC<{
       ))}
       {o.decisions.length > 3 && (
         <span className={`flex ${row}`}>
-          <DsButton variant="link" size="sm" onClick={() => setAll(v => !v)}>
+          <Button variant="link" size="sm" onClick={() => setAll(v => !v)}>
             {all ? c.decisions.fewer : c.decisions.all(o.answersCount)}
-          </DsButton>
+          </Button>
         </span>
       )}
     </FoldedCard>

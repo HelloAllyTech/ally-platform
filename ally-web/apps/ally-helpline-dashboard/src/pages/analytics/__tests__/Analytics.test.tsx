@@ -49,7 +49,7 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
 }));
 
 // Analytics.tsx React.lazy()s this module, which pulls in the real
-// @carbon/charts-react tree. Resolving that dynamic import can blow past
+// chart library tree. Resolving that dynamic import can blow past
 // findByTestId's default wait under full-suite CPU contention (flaky, not a
 // logic bug) — mock it so this file only exercises Analytics.tsx's own
 // gating logic (tab visibility + native-vs-Metabase content selection).

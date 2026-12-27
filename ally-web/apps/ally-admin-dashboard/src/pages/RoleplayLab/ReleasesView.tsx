@@ -1,6 +1,14 @@
 import React, { useMemo, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Checkbox,
+  Input,
+  Tag,
+  Tooltip,
+  TooltipProvider,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabReleaseHistoryQuery,
   useGetRoleplayLabReleasesQuery,
@@ -12,14 +20,19 @@ import {
   type RoleplayLabReleaseItem,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Tag, TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
 import { audienceSummary, gateTag, historyLine, releaseSummary } from "./labReleases";
 import { ReleaseScorecard } from "./ReleaseScorecard";
 import { LabAudienceControl } from "../../components/organization-access-details/LabAudienceControl";
+
+const GATE_TONE: Record<"green" | "red" | "warm-gray" | "purple", TagTone> = {
+  green: "success",
+  red: "danger",
+  "warm-gray": "warning",
+  purple: "accent",
+};
 
 const cell = "px-3 py-2 text-sm text-typography-900 align-top";
 const head = "px-3 py-2 text-left text-xs font-normal text-typography-500";
@@ -57,9 +70,9 @@ export const ReleasesView: React.FC = () => {
       <ErrorNote>
         <span className="flex items-center gap-3">
           {t.loadFailed}
-          <Button kind="ghost" size="sm" onClick={() => refetch()}>
+          <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
             {en.roleplayLab.retry}
-          </Button>
+          </DsButton>
         </span>
       </ErrorNote>
     );
@@ -104,17 +117,17 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
           ) : null}
         </td>
         <td className={cell}>
-          <Tag type={gate.type} size="sm" className="!m-0" title={item.gate.message}>
-            {gate.label}
-          </Tag>
+          <span title={item.gate.message}>
+            <Tag tone={GATE_TONE[gate.type]}>{gate.label}</Tag>
+          </span>
           <span className="mt-1 block">
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
               onClick={() => setOpen(open === "scorecard" ? "none" : "scorecard")}
             >
               {open === "scorecard" ? t.scorecard.hide : t.scorecard.open}
-            </Button>
+            </DsButton>
           </span>
         </td>
         <td className={cell}>{live ? t.playState[item.playState] : "—"}</td>
@@ -123,23 +136,23 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
           <span className="mt-1 flex flex-wrap gap-1">
             {/* A converted roleplay is Studio's now: the Lab refuses to send or change it. */}
             {release?.status !== "converted" ? (
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 disabled={!item.gate.ok}
                 onClick={() => setOpen(open === "send" ? "none" : "send")}
               >
                 {live ? t.change : release ? t.sendAgain : t.send}
-              </Button>
+              </DsButton>
             ) : null}
             {release ? (
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 onClick={() => setOpen(open === "details" ? "none" : "details")}
               >
                 {open === "details" ? t.hideHistory : `${t.organizations} · ${t.history}`}
-              </Button>
+              </DsButton>
             ) : null}
           </span>
           {!item.gate.ok ? (
@@ -179,24 +192,19 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
  * set when sending and editable after. The debrief engine's own switches still apply.
  */
 const DebriefCheckbox: React.FC<{
-  id: string;
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
-}> = ({ id, checked, disabled, onChange }) => {
+}> = ({ checked, disabled, onChange }) => {
   const t = en.roleplayLabRelease.debrief;
   return (
     <span className="flex items-center gap-1">
-      <Checkbox
-        id={id}
-        labelText={t.label}
-        checked={checked}
-        disabled={disabled}
-        onChange={(_event: unknown, { checked: next }: { checked: boolean }) => onChange(next)}
-      />
-      <Tooltip label={t.help} align="top">
-        <DsButton variant="ghost" size="sm" iconOnly aria-label={t.help} icon={<TooltipIcon />} />
-      </Tooltip>
+      <Checkbox label={t.label} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+      <TooltipProvider>
+        <Tooltip label={t.help}>
+          <DsButton variant="ghost" size="sm" iconOnly aria-label={t.help} icon={<TooltipIcon />} />
+        </Tooltip>
+      </TooltipProvider>
     </span>
   );
 };
@@ -208,7 +216,6 @@ const DebriefControl: React.FC<{ scenarioId: number; on: boolean }> = ({ scenari
   return (
     <div className="flex flex-col gap-1">
       <DebriefCheckbox
-        id={`lab-release-debrief-${scenarioId}`}
         checked={on}
         disabled={state.isLoading}
         onChange={async next => {
@@ -263,20 +270,14 @@ const OrganizationsForm: React.FC<{ item: RoleplayLabReleaseItem; onDone: () => 
 
   return (
     <div className="flex flex-col gap-3">
-      <Checkbox
-        id={`lab-release-all-${item.roleplayId}`}
-        labelText={t.allOrganizations}
-        checked={allTenants}
-        onChange={(_event: unknown, { checked }: { checked: boolean }) => setAllTenants(checked)}
-      />
+      <Checkbox label={t.allOrganizations} checked={allTenants} onCheckedChange={setAllTenants} />
       {!allTenants ? (
         <div className="flex flex-col gap-2">
           <span className="text-xs text-typography-500">{t.pickOrganizations}</span>
           <div className="w-72">
-            <TextInput
+            <Input
               id={`lab-release-search-${item.roleplayId}`}
-              labelText={t.searchOrganizations}
-              hideLabel
+              aria-label={t.searchOrganizations}
               placeholder={t.searchOrganizations}
               value={search}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
@@ -288,10 +289,9 @@ const OrganizationsForm: React.FC<{ item: RoleplayLabReleaseItem; onDone: () => 
             {(tenants?.data ?? []).map(tenant => (
               <Checkbox
                 key={tenant.id}
-                id={`lab-release-${item.roleplayId}-${tenant.id}`}
-                labelText={tenant.name}
+                label={tenant.name}
                 checked={picked.has(tenant.id)}
-                onChange={(_event: unknown, { checked }: { checked: boolean }) =>
+                onCheckedChange={checked =>
                   setPicked(prev => {
                     const next = new Set(prev);
                     if (checked) next.add(tenant.id);
@@ -305,22 +305,15 @@ const OrganizationsForm: React.FC<{ item: RoleplayLabReleaseItem; onDone: () => 
         </div>
       ) : null}
       {/* Sent already: the switch lives with the release's details instead. */}
-      {!live ? (
-        <DebriefCheckbox
-          id={`lab-release-debrief-new-${item.roleplayId}`}
-          checked={debrief}
-          disabled={busy}
-          onChange={setDebrief}
-        />
-      ) : null}
+      {!live ? <DebriefCheckbox checked={debrief} disabled={busy} onChange={setDebrief} /> : null}
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       <div className="flex gap-2">
-        <Button kind="primary" size="sm" disabled={busy} onClick={save}>
+        <DsButton variant="primary" size="sm" disabled={busy} onClick={save}>
           {busy ? t.saving : t.save}
-        </Button>
-        <Button kind="ghost" size="sm" disabled={busy} onClick={onDone}>
+        </DsButton>
+        <DsButton variant="ghost" size="sm" disabled={busy} onClick={onDone}>
           {t.cancel}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );
@@ -368,8 +361,8 @@ const ReleaseDetails: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) =>
       ) : null}
       {live ? (
         <div>
-          <Button
-            kind="danger--ghost"
+          <DsButton
+            variant="ghost"
             size="sm"
             disabled={withdrawing.isLoading}
             onClick={() => {
@@ -377,7 +370,7 @@ const ReleaseDetails: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) =>
             }}
           >
             {t.withdraw}
-          </Button>
+          </DsButton>
           {/* A roleplay still used in a course, case or pathway can't be withdrawn: the server
               names them, so say it here rather than leave the button doing nothing. */}
           {withdrawing.isError ? <ErrorNote>{errorText(withdrawing.error)}</ErrorNote> : null}

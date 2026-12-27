@@ -3,9 +3,9 @@ import { FunctionComponent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Field, Input } from "@ally-ui-mono/design-system";
 import { useUpdateCourseReminderMutation } from "@api";
 import { Button, Drawer, ToggleSwitch } from "@components";
-import { TextInput } from "@src/design-system-v2/adapters/Controls";
 import { CourseReminderSetting } from "@types";
 
 interface CourseRemindersDrawerProps {
@@ -91,16 +91,19 @@ export const CourseRemindersDrawer: FunctionComponent<CourseRemindersDrawerProps
                 />
               </span>
             </div>
-            <TextInput
+            <Field
               id={`course-reminder-due-${trackId}`}
-              type="date"
-              labelText={t("organizationMetrics.courseReminders.dueDate")}
-              helperText={t("organizationMetrics.courseReminders.dueDateHelp")}
-              value={dueDate}
-              disabled={!enabled}
-              onChange={e => setDueDate(e.target.value)}
-              data-testid="course-reminders-due"
-            />
+              label={t("organizationMetrics.courseReminders.dueDate")}
+              hint={t("organizationMetrics.courseReminders.dueDateHelp")}
+            >
+              <Input
+                type="date"
+                value={dueDate}
+                disabled={!enabled}
+                onChange={e => setDueDate(e.target.value)}
+                data-testid="course-reminders-due"
+              />
+            </Field>
             <div className="flex gap-2">
               <Button
                 onClick={onSave}

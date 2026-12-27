@@ -66,14 +66,16 @@ describe("JoinScreen", () => {
       <JoinScreen roleplay={roleplay} error={null} onJoin={onJoin} onCancel={vi.fn()} />,
     );
 
-    const picker = screen.getByLabelText("Microphone");
+    const picker = screen.getByRole("combobox", { name: "Microphone" });
     await waitFor(() => expect(picker).toBeEnabled());
-    expect(screen.getByRole("option", { name: "Built-in microphone" })).toBeInTheDocument();
+    expect(picker).toHaveTextContent("Built-in microphone");
+    await userEvent.click(picker);
+    expect(await screen.findByRole("option", { name: "Built-in microphone" })).toBeInTheDocument();
     // A microphone the browser doesn't name yet still gets one.
     expect(screen.getByRole("option", { name: "Microphone 2" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Camera" })).not.toBeInTheDocument();
 
-    await userEvent.selectOptions(picker, "usb");
+    await userEvent.click(screen.getByRole("option", { name: "Microphone 2" }));
     await waitFor(() =>
       expect(navigator.mediaDevices.getUserMedia).toHaveBeenLastCalledWith({
         audio: { deviceId: { exact: "usb" } },
@@ -100,7 +102,9 @@ describe("JoinScreen", () => {
     expect(
       await screen.findByText("Allow microphone access in your browser, then join."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Default microphone" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Microphone" })).toHaveTextContent(
+      "Default microphone",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Join call" }));
     expect(onJoin).toHaveBeenCalledWith(undefined);
   });

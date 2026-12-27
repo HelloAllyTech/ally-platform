@@ -3,7 +3,7 @@ import React, { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, Select } from "@ally-ui-mono/design-system";
+import { Button, Input, Select } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubIdea,
@@ -16,7 +16,6 @@ import {
 } from "@api/productHubIdeas";
 
 import { homeCopy as c, oldRoadmapCopy, shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 
 /** Radix Select cannot hold an empty value: "nothing picked" is this stand-in. */
@@ -101,12 +100,12 @@ export const IdeaFacts: React.FC<{
               <option key={area} value={area} />
             ))}
           </datalist>
-          <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+          <Button variant="primary" size="sm" type="submit" disabled={isLoading}>
             {c.save}
           </Button>
-          <DsButton variant="link" size="sm" onClick={() => setEditing(null)}>
+          <Button variant="link" size="sm" onClick={() => setEditing(null)}>
             {c.cancel}
-          </DsButton>
+          </Button>
         </form>
       ) : (
         showTitle && (
@@ -117,15 +116,16 @@ export const IdeaFacts: React.FC<{
             >
               {idea.title}
             </p>
-            <Button
-              kind="ghost"
-              size="sm"
-              className="shrink-0"
-              onClick={() => startEdit("title")}
-              aria-label={`${c.edit} ${c.title.toLowerCase()}`}
-            >
-              {c.edit}
-            </Button>
+            <div className="shrink-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => startEdit("title")}
+                aria-label={`${c.edit} ${c.title.toLowerCase()}`}
+              >
+                {c.edit}
+              </Button>
+            </div>
           </div>
         )
       )}
@@ -147,7 +147,7 @@ export const IdeaFacts: React.FC<{
             />
           </span>
         </label>
-        <DsButton
+        <Button
           variant="secondary"
           size="sm"
           aria-label={`${c.edit} ${c.area.toLowerCase()}: ${idea.area ?? c.noArea}`}
@@ -158,7 +158,7 @@ export const IdeaFacts: React.FC<{
             {idea.area ?? c.noArea}
           </span>
           <span aria-hidden>✎</span>
-        </DsButton>
+        </Button>
         {idea.fromOldRoadmap && (
           <span className={`${chip} text-typography-700`} data-testid="idea-from-old-roadmap">
             {oldRoadmapCopy.fromOld(idea.fromOldRoadmap.code)}
@@ -213,7 +213,7 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
               <>
                 <span className="text-success-600">{c.linkedUndo}</span>{" "}
                 <Button
-                  kind="ghost"
+                  variant="ghost"
                   size="sm"
                   disabled={linking || unlinking}
                   onClick={() => void toggle(s)}
@@ -224,7 +224,7 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
             ) : (
               <span className="ms-1 inline-flex flex-wrap gap-3">
                 <Button
-                  kind="ghost"
+                  variant="ghost"
                   size="sm"
                   disabled={linking || unlinking}
                   onClick={() => void toggle(s)}
@@ -232,7 +232,7 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
                   {c.linkEvidence}
                 </Button>
                 <Button
-                  kind="ghost"
+                  variant="ghost"
                   size="sm"
                   onClick={() => setDismissed(prev => new Set(prev).add(s.id))}
                 >

@@ -3,6 +3,9 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button,
+  Field,
+  Input,
   TableBody,
   TableCell,
   TableFrame,
@@ -21,8 +24,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideCriterionAgreement } from "@types";
@@ -84,7 +85,7 @@ export const EvaluatorPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Heading id="evaluator-nights-heading" text={strings.heading} help={strings.help} />
           {canEdit && (
-            <Button kind="tertiary" size="md" onClick={() => setRunOpen(true)}>
+            <Button variant="secondary" size="md" onClick={() => setRunOpen(true)}>
               {strings.run}
             </Button>
           )}
@@ -275,16 +276,18 @@ export const EvaluatorPanel: React.FC = () => {
         onClose={closeRun}
       >
         <p>{strings.runDialog.body}</p>
-        <TextInput
+        <Field
           id="evaluator-run-night"
-          labelText={strings.runDialog.nightLabel}
-          helperText={strings.runDialog.nightHelp}
-          placeholder="2026-10-23"
-          invalid={nightInvalid}
-          invalidText={strings.runDialog.nightInvalid}
-          value={night}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setNight(event.target.value)}
-        />
+          label={strings.runDialog.nightLabel}
+          hint={strings.runDialog.nightHelp}
+          error={nightInvalid ? strings.runDialog.nightInvalid : undefined}
+        >
+          <Input
+            placeholder="2026-10-23"
+            value={night}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => setNight(event.target.value)}
+          />
+        </Field>
       </ConfirmDialog>
     </div>
   );

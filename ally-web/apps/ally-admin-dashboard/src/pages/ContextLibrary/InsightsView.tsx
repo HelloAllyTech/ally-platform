@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useDismissContextGapMutation,
   useGetContextChangesQuery,
@@ -27,7 +27,6 @@ import {
   useGetContextUseCasesQuery,
   useUndoContextChangeMutation,
 } from "@api";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   ContextCollection,
@@ -286,15 +285,17 @@ const HelpingSection: React.FC<{ insights: ContextInsights; collection: ContextC
                   <td className="px-3 py-2 text-right tabular-nums">
                     {row.cited}
                     {row.rejectedCitations > 0 && (
-                      <Tooltip label={strings.rejectedHelp} align="top">
-                        <span
-                          tabIndex={0}
-                          className="ml-1 text-xs text-amber-700"
-                          aria-label={`${strings.rejected(row.rejectedCitations)}. ${strings.rejectedHelp}`}
-                        >
-                          ({strings.rejected(row.rejectedCitations)})
-                        </span>
-                      </Tooltip>
+                      <TooltipProvider>
+                        <Tooltip label={strings.rejectedHelp}>
+                          <span
+                            tabIndex={0}
+                            className="ml-1 text-xs text-amber-700"
+                            aria-label={`${strings.rejected(row.rejectedCitations)}. ${strings.rejectedHelp}`}
+                          >
+                            ({strings.rejected(row.rejectedCitations)})
+                          </span>
+                        </Tooltip>
+                      </TooltipProvider>
                     )}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{row.applied}</td>

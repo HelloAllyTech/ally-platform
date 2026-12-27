@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import type { PmCard } from "@types";
 
 import { copy } from "./copy";
@@ -66,17 +66,17 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       ) : (
         <div className="flex flex-wrap gap-2">
           {canFileAnyway && (
-            <Button size="md" disabled={disabled} onClick={() => onFileAnyway?.(card.id)}>
+            <Button disabled={disabled} onClick={() => onFileAnyway?.(card.id)}>
               {copy.fileAnyway}
             </Button>
           )}
           {canRetry && !canFileAnyway && (
-            <Button size="md" disabled={disabled} onClick={() => onRetry(card.id)}>
+            <Button disabled={disabled} onClick={() => onRetry(card.id)}>
               {copy.retry}
             </Button>
           )}
           {canDismiss && (
-            <Button kind="ghost" size="md" disabled={disabled} onClick={() => onDismiss(card.id)}>
+            <Button variant="ghost" disabled={disabled} onClick={() => onDismiss(card.id)}>
               {copy.dismiss}
             </Button>
           )}

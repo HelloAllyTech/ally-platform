@@ -195,17 +195,20 @@ vi.mock("@components", () => ({
       </button>
     </div>
   )),
-  ScenarioDetailsCard: vi.fn(({ coverImage, isStarting, title, longDescription, onStart }: any) => (
-    <div data-testid="scenario-details-card">
-      <div data-testid="cover-image">{coverImage}</div>
-      <div data-testid="scenario-title">{title}</div>
-      <div data-testid="scenario-description">{longDescription}</div>
-      <div data-testid="is-starting">{isStarting ? "true" : "false"}</div>
-      <button data-testid="start-simulation-btn" onClick={onStart}>
-        Start Simulation
-      </button>
-    </div>
-  )),
+  ScenarioDetailsCard: vi.fn(
+    ({ coverImage, isStarting, title, longDescription, onStart, beforeStart }: any) => (
+      <div data-testid="scenario-details-card">
+        {beforeStart}
+        <div data-testid="cover-image">{coverImage}</div>
+        <div data-testid="scenario-title">{title}</div>
+        <div data-testid="scenario-description">{longDescription}</div>
+        <div data-testid="is-starting">{isStarting ? "true" : "false"}</div>
+        <button data-testid="start-simulation-btn" onClick={onStart}>
+          Start Simulation
+        </button>
+      </div>
+    ),
+  ),
   CreditsDisplay: ({ className }: { className?: string }) => (
     <div data-testid="credits-display" className={className}>
       <div className="font-primary text-base text-typography-700 whitespace-nowrap">
@@ -1004,6 +1007,31 @@ describe("Scenario Component", () => {
       await waitFor(() => {
         expect(screen.getByTestId("language-dropdown")).toHaveValue(ENGLISH.label);
       });
+    });
+
+    it("should offer the scenario's own languages when the catalog list does not have it", async () => {
+      // OPP-0003: a draft or course-only scenario is missing from the learner's
+      // catalog, which hid the picker entirely.
+      mockUseGetScenariosQuery.mockImplementation(() => ({
+        data: { data: [] },
+        isSuccess: true,
+        isLoading: false,
+      }));
+      mockUseGetScenarioQuery.mockReturnValue({
+        data: { ...mockScenario, availableLanguages: [ENGLISH, HINDI] },
+        isSuccess: true,
+        isLoading: false,
+      });
+
+      render(
+        <TestWrapper>
+          <Scenario />
+        </TestWrapper>,
+      );
+
+      const dropdown = screen.getByTestId("language-dropdown") as HTMLSelectElement;
+      expect(dropdown).toHaveValue(ENGLISH.label);
+      expect(Array.from(dropdown.options).map(o => o.value)).toEqual([ENGLISH.label, HINDI.label]);
     });
 
     it("should send the learner's selected languageId when starting a simulation", async () => {

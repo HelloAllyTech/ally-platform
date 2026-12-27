@@ -17,7 +17,6 @@ import {
   useGetRoadmapItemQuery,
   useMarkRoadmapItemReadMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapItemDetail } from "@types";
@@ -278,9 +277,9 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
           {notFound(error) ? copy.itemNotFound : copy.itemLoadError}
         </p>
         {!notFound(error) && (
-          <Button kind="tertiary" size="sm" onClick={() => refetch()} disabled={isFetching}>
+          <DsButton variant="secondary" size="sm" onClick={() => refetch()} disabled={isFetching}>
             {copy.retry}
-          </Button>
+          </DsButton>
         )}
       </div>
     );
@@ -378,9 +377,9 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
         <div className="flex items-center gap-2">
           {primary}
           {mode === "page" && panelMode !== "inline" && (
-            <Button kind="ghost" size="sm" onClick={() => openDetails()}>
+            <DsButton variant="ghost" size="sm" onClick={() => openDetails()}>
               {copy.idea.openDetails}
-            </Button>
+            </DsButton>
           )}
         </div>
       </div>

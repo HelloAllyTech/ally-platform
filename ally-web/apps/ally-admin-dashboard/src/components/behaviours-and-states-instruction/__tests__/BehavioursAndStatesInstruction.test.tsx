@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm, UseFormReturn } from "react-hook-form";
 import { vi, describe, it, expect, beforeEach } from "vitest";
@@ -184,7 +184,8 @@ describe("BehavioursAndStatesInstruction score column", () => {
     await userEvent.click(select);
     await userEvent.click(screen.getByRole("option", { name: "Helper should not do" }));
 
-    expect(scoreInput("Reflects feelings").value).toBe("-10");
+    // The category change lands after the select closes, so wait for the result.
+    await waitFor(() => expect(scoreInput("Reflects feelings").value).toBe("-10"));
     const moved = saved().find(r => r.behaviors.some((b: any) => b.id === "b1"));
     expect(moved.category).toBe("SHOULD_NOT_DO");
     expect(moved.score).toBeUndefined();

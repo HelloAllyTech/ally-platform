@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Spinner, Button } from "@ally-ui-mono/design-system";
 import {
   type HubPersonRef,
   type HubSettingsEdit,
@@ -13,8 +14,6 @@ import {
 } from "@api/productHubDecisionRules";
 
 import { decisionRulesCopy, hubAgentCopy, settingsBarCopy, shortDate } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 import { agentChanges, type AgentValues } from "./agent.rules";
 import { SidePanel } from "./SidePanel";
 
@@ -79,7 +78,7 @@ export const VersionsPanel: React.FC<{
       {isError && !data ? (
         <Failed text={h.loadFailed} />
       ) : (
-        !data && <InlineLoading description={decisionRulesCopy.loading} />
+        !data && <Spinner label={decisionRulesCopy.loading} showLabel />
       )}
       <ul className="m-0 flex list-none flex-col p-0">
         {rows.map(row =>
@@ -104,7 +103,7 @@ export const VersionsPanel: React.FC<{
                 <span className="text-sm font-semibold text-success-600">{h.inUse}</span>
               ) : (
                 <Button
-                  kind="tertiary"
+                  variant="secondary"
                   size="sm"
                   disabled={loading.isFetching}
                   onClick={() => void restore(row.version.version)}
@@ -144,7 +143,7 @@ export const AgentHistoryPanel: React.FC<{
   });
   return (
     <SidePanel title={settingsBarCopy.history} onClose={onClose}>
-      {!data && !isError && <InlineLoading description="" />}
+      {!data && !isError && <Spinner label="Loading" />}
       {isError && !data && <Failed text={a.loadFailed} />}
       {data && !rows.length && <p className="m-0 text-base">{a.none}</p>}
       <ul className="m-0 flex list-none flex-col p-0">

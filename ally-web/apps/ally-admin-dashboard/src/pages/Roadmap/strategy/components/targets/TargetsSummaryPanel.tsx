@@ -1,6 +1,6 @@
 import React from "react";
 
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
+import { Spinner } from "@ally-ui-mono/design-system";
 import type { StrategyTargetDimension, StrategyTargetsSummary } from "@types";
 
 import { InfoTip } from "../../../../../components/ally-guide/InfoTip";
@@ -73,8 +73,9 @@ export const TargetsSummaryPanel: React.FC<{ summary: StrategyTargetsSummary }> 
           {t.totals(summary.total, summary.sorted, summary.researched)}
         </p>
         {activeRun && (
-          <InlineLoading
-            description={
+          <Spinner
+            showLabel
+            label={
               activeRun.status === "pending"
                 ? `${t.run[activeRun.kind] ?? activeRun.kind}: ${t.runWaiting.toLowerCase()}`
                 : (t.run[activeRun.kind] ?? activeRun.kind)

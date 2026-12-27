@@ -6,11 +6,26 @@ import { JournalPrompt, StartJournalItemPayload, TrackItemType } from "../../../
 
 const submitJournal = vi.fn();
 const saveJournalDraft = vi.fn();
+const dictateJournal = vi.fn();
 
 vi.mock("@api", () => ({
   useSubmitJournalMutation: () => [submitJournal, { isLoading: false }],
   useSaveJournalDraftMutation: () => [saveJournalDraft, { isLoading: false }],
+  useDictateJournalMutation: () => [dictateJournal, { isLoading: false }],
 }));
+
+// OPP-0628: a controllable stand-in for the browser recorder.
+const recorder = {
+  status: "idle" as string,
+  isRecording: false,
+  durationMs: 0,
+  blob: null as Blob | null,
+  error: null as string | null,
+  start: vi.fn(),
+  stop: vi.fn(),
+  reset: vi.fn(),
+};
+vi.mock("@src/hooks/useAudioRecorder", () => ({ useAudioRecorder: () => recorder }));
 
 // Mock i18next
 vi.mock("react-i18next", () => ({
@@ -70,6 +85,55 @@ const renderPlayer = (
 describe("JournalItemPlayer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.assign(recorder, {
+      status: "idle",
+      isRecording: false,
+      durationMs: 0,
+      blob: null,
+      error: null,
+    });
+  });
+
+  it("adds the spoken words after what the learner already typed (OPP-0628)", async () => {
+    dictateJournal.mockReturnValue({
+      unwrap: () => Promise.resolve({ text: "I stayed calm." }),
+    });
+    const { rerender } = render(
+      <JournalItemPlayer
+        payload={payload([prompt("q1", { required: true })])}
+        itemId="item-1"
+        alreadyCompleted={false}
+        onCompleted={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "At first" } });
+
+    fireEvent.click(screen.getByTestId("journal-voice-start-q1"));
+    expect(recorder.start).toHaveBeenCalled();
+
+    const clip = new Blob(["a"], { type: "audio/webm" });
+    Object.assign(recorder, { status: "stopped", blob: clip, durationMs: 4200 });
+    rerender(
+      <JournalItemPlayer
+        payload={payload([prompt("q1", { required: true })])}
+        itemId="item-1"
+        alreadyCompleted={false}
+        onCompleted={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("At first I stayed calm."));
+    expect(dictateJournal).toHaveBeenCalledWith({
+      itemId: "item-1",
+      audio: clip,
+      durationMs: 4200,
+    });
+    expect(recorder.reset).toHaveBeenCalled();
+  });
+
+  it("offers no mic once the journal is submitted", () => {
+    renderPlayer([prompt("q1")], vi.fn(), true);
+    expect(screen.queryByTestId("journal-voice-start-q1")).toBeNull();
   });
 
   it("does not submit on open when all prompts are optional: the learner writes, then submits", () => {

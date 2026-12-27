@@ -1,8 +1,8 @@
 import { FC, useState } from "react";
 
+import { Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetScenarioLanguagesQuery } from "@api";
 import { CustomDropdownField, Button, EvaluatorPromptPicker } from "@components";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { REPORT_GENERATION_MESSAGES, TURNS_OPTIONS } from "@constants";
 import { ScenarioLanguage } from "@types";
@@ -72,18 +72,18 @@ const PromptConfiguration: FC<PromptConfigurationProps> = ({
           {REPORT_GENERATION_MESSAGES.HELPER_AGENT_PROMPT}
           <span className="text-red-600 ml-1">*</span>
         </label>
-        <TextArea
-          id="helper-agent-prompt"
-          labelText={REPORT_GENERATION_MESSAGES.HELPER_AGENT_PROMPT}
-          hideLabel
-          value={prompt}
-          onChange={e => onPromptChange?.(e.target.value)}
-          onBlur={() => setTouched(true)}
-          className="px-4 w-full font-primary"
-          rows={14}
-          placeholder={REPORT_GENERATION_MESSAGES.PROMPT_PLACEHOLDER}
-          required
-        />
+        <div className="px-4">
+          <Textarea
+            id="helper-agent-prompt"
+            aria-label={REPORT_GENERATION_MESSAGES.HELPER_AGENT_PROMPT}
+            value={prompt}
+            onChange={e => onPromptChange?.(e.target.value)}
+            onBlur={() => setTouched(true)}
+            rows={14}
+            placeholder={REPORT_GENERATION_MESSAGES.PROMPT_PLACEHOLDER}
+            required
+          />
+        </div>
         {showError && (
           <p className="text-red-600 text-sm px-4 pb-2">Helper Agent prompt is required</p>
         )}
@@ -115,18 +115,20 @@ const PromptConfiguration: FC<PromptConfigurationProps> = ({
 
           <div className="flex-shrink-0 max-md:w-full">
             {buttonDisabled && buttonTooltip ? (
-              <Tooltip label={buttonTooltip} align="top">
-                <span className="max-md:block max-md:w-full">
-                  <Button
-                    variant={ButtonVariant.PRIMARY}
-                    onClick={onButtonClick}
-                    disabled={buttonDisabled}
-                    className="px-6 py-2.5 h-[36px] max-md:w-full"
-                  >
-                    {buttonText}
-                  </Button>
-                </span>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={buttonTooltip}>
+                  <span className="max-md:block max-md:w-full">
+                    <Button
+                      variant={ButtonVariant.PRIMARY}
+                      onClick={onButtonClick}
+                      disabled={buttonDisabled}
+                      className="px-6 py-2.5 h-[36px] max-md:w-full"
+                    >
+                      {buttonText}
+                    </Button>
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
             ) : (
               <Button
                 variant={ButtonVariant.PRIMARY}

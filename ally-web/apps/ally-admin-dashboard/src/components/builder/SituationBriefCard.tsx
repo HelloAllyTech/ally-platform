@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Card } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button, Card, Field, Textarea, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type {
   BuilderBriefLine,
@@ -24,10 +22,10 @@ interface SituationBriefCardProps {
 
 const SECTION_ORDER: BuilderBriefLineKind[] = ["exists", "alreadyMet", "proposal", "repo"];
 
-const APPROACH_TAG: Record<string, "green" | "blue" | "purple"> = {
-  reuse: "green",
-  extend: "blue",
-  new: "purple",
+const APPROACH_TAG: Record<string, TagTone> = {
+  reuse: "success",
+  extend: "accent",
+  new: "accent",
 };
 
 /**
@@ -95,7 +93,7 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
     <div className="flex flex-wrap items-center gap-2">
       {line.kind === "proposal" && line.approach && (
         <span className="shrink-0">
-          <Tag type={APPROACH_TAG[line.approach] ?? "gray"} size="sm">
+          <Tag tone={APPROACH_TAG[line.approach] ?? "neutral"}>
             {strings.approaches[line.approach]}
           </Tag>
         </span>
@@ -139,23 +137,17 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
           verdict?.verdict === "correct" ? (
             <div className="mt-1 flex items-start gap-2">
               <span className="shrink-0">
-                <Tag type="warm-gray" size="sm">
-                  {strings.corrected}
-                </Tag>
+                <Tag tone="warning">{strings.corrected}</Tag>
               </span>
               <p className="text-sm italic text-typography-700">{verdict.correction}</p>
             </div>
           ) : verdict?.verdict === "unverified" || (!verdict && isUnverified(line)) ? (
             <div className="mt-1">
-              <Tag type="warm-gray" size="sm">
-                {strings.unverified}
-              </Tag>
+              <Tag tone="warning">{strings.unverified}</Tag>
             </div>
           ) : (
             <div className="mt-1">
-              <Tag type="green" size="sm">
-                {strings.confirmed}
-              </Tag>
+              <Tag tone="success">{strings.confirmed}</Tag>
             </div>
           )
         ) : (
@@ -163,21 +155,17 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
             <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
               {draft.verdict === "confirm" && (
                 <span className="mr-auto shrink-0">
-                  <Tag type="green" size="sm">
-                    {strings.confirmed}
-                  </Tag>
+                  <Tag tone="success">{strings.confirmed}</Tag>
                 </span>
               )}
               {!draft.verdict && isUnverified(line) && (
                 <span className="mr-auto shrink-0">
-                  <Tag type="warm-gray" size="sm">
-                    {strings.unverified}
-                  </Tag>
+                  <Tag tone="warning">{strings.unverified}</Tag>
                 </span>
               )}
               {draft.verdict ? (
                 <Button
-                  kind="ghost"
+                  variant="ghost"
                   size="sm"
                   disabled={disabled}
                   onClick={() => setDraft(line.id, { verdict: null })}
@@ -188,7 +176,7 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
                 <>
                   {!isUnverified(line) && (
                     <Button
-                      kind="ghost"
+                      variant="ghost"
                       size="sm"
                       disabled={disabled}
                       onClick={() => setDraft(line.id, { verdict: "confirm" })}
@@ -197,7 +185,7 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
                     </Button>
                   )}
                   <Button
-                    kind="ghost"
+                    variant="ghost"
                     size="sm"
                     disabled={disabled}
                     onClick={() => setDraft(line.id, { verdict: "correct" })}
@@ -209,17 +197,20 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
             </div>
             {draft.verdict === "correct" && (
               <div className="mt-1">
-                <TextArea
+                <Field
                   id={`brief-correction-${brief.id}-${line.id}`}
-                  labelText={strings.correctionLabel}
-                  placeholder={strings.correctionPlaceholder}
-                  rows={2}
-                  value={draft.correction}
-                  disabled={disabled}
-                  onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-                    setDraft(line.id, { correction: event.target.value })
-                  }
-                />
+                  label={strings.correctionLabel}
+                >
+                  <Textarea
+                    placeholder={strings.correctionPlaceholder}
+                    rows={2}
+                    value={draft.correction}
+                    disabled={disabled}
+                    onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                      setDraft(line.id, { correction: event.target.value })
+                    }
+                  />
+                </Field>
               </div>
             )}
           </>
@@ -234,11 +225,7 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-typography-900">{strings.heading}</p>
-            {answered && (
-              <Tag type="green" size="sm">
-                {strings.answered}
-              </Tag>
-            )}
+            {answered && <Tag tone="success">{strings.answered}</Tag>}
           </div>
           {!answered && <p className="text-xs text-typography-600">{strings.instructions}</p>}
 
@@ -261,22 +248,22 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
 
           {!answered && (
             <>
-              <TextArea
-                id={`brief-note-${brief.id}`}
-                labelText={strings.noteLabel}
-                rows={2}
-                value={note}
-                disabled={disabled}
-                onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-                  setNote(event.target.value)
-                }
-              />
+              <Field id={`brief-note-${brief.id}`} label={strings.noteLabel}>
+                <Textarea
+                  rows={2}
+                  value={note}
+                  disabled={disabled}
+                  onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                    setNote(event.target.value)
+                  }
+                />
+              </Field>
               {missingCorrection && (
                 <p className="text-xs text-destructive-600">{strings.needsCorrection}</p>
               )}
               <div className="flex justify-end">
                 <Button
-                  kind="primary"
+                  variant="primary"
                   size="sm"
                   disabled={disabled || missingCorrection}
                   onClick={submit}

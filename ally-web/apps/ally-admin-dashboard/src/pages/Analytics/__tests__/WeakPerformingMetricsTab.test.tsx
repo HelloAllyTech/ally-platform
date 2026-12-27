@@ -441,9 +441,9 @@ describe("WeakPerformingMetricsTab", () => {
   it("renders each group with its series", () => {
     render(<WeakPerformingMetricsTab {...filters} />);
     expect(screen.getByText("Conversational progression & resolution")).toBeInTheDocument();
-    expect(screen.getByText("Turns repeating an earlier turn")).toBeInTheDocument();
-    // The chart itself renders through Carbon; asserting the card's presence is
-    // the meaningful check — chart internals belong to the library.
+    // The series name is in the chart's legend and in its table of numbers, so more than one.
+    expect(screen.getAllByText("Turns repeating an earlier turn").length).toBeGreaterThan(0);
+    // The chart is the design system's; asserting the card's presence is the meaningful check.
     expect(screen.getByText(/judge labels/i)).toBeInTheDocument();
   });
 
@@ -925,7 +925,7 @@ describe("WeakPerformingMetricsTab", () => {
     });
     render(<WeakPerformingMetricsTab {...filters} />);
     // A ratio must not be multiplied by 100 like a percent.
-    expect(screen.getByText("Criticisms per compliment")).toBeInTheDocument();
+    expect(screen.getAllByText("Criticisms per compliment").length).toBeGreaterThan(0);
     // A ratio must not be multiplied by 100 the way a percent is.
     expect(screen.getByText("1.31×")).toBeInTheDocument();
     expect(screen.queryByText("131.00%")).not.toBeInTheDocument();

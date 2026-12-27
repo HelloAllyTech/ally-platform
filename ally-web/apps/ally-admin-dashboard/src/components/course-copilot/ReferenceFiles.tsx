@@ -3,13 +3,12 @@ import React, { useState } from "react";
 import { FileText, FileUp, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, FilePicker } from "@ally-ui-mono/design-system";
+import { Button, FilePicker, Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetCourseCopilotSourcesQuery,
   useRemoveCourseCopilotSourceMutation,
   useUploadCourseCopilotSourceMutation,
 } from "@api";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { CourseCopilotSource } from "@types";
 
@@ -174,7 +173,7 @@ export const ReferenceFiles: React.FC<ReferenceFilesProps> = ({
           ))}
           {pending.map(name => (
             <li key={`pending-${name}`} className="px-3 py-1">
-              <InlineLoading description={strings.uploading(name)} />
+              <Spinner label={strings.uploading(name)} size="sm" showLabel />
             </li>
           ))}
         </ul>

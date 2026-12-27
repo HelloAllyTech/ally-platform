@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDecisionAnswer,
@@ -21,7 +22,6 @@ import {
   useUndoableSend,
 } from "../components/DecisionCard";
 import { decisionFormatCopy as fc, decisionStreamCopy as c } from "../copy";
-import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { DecidedList } from "./DecidedList";
 import {
@@ -36,7 +36,6 @@ import {
 import { useOtherWaitingCount } from "./decisionRows";
 import { DecidedContext, DecisionsBar } from "./DecisionsBar";
 import { TodayShort } from "./TodayShort";
-import { InlineLoading } from "../HubControls";
 import { outcomesCopy } from "../roadmap/outcomesCopy";
 
 const sourceName = (s: string) => c.source[s] ?? c.source.other;
@@ -284,16 +283,15 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
 
   if (isLoading)
     return (
-      <div role="status" className="flex items-center gap-2 p-6 text-sm text-typography-700">
-        <InlineLoading />
-        <span>{c.loading}</span>
+      <div className="p-6 text-sm text-typography-700">
+        <Spinner label={c.loading} showLabel />
       </div>
     );
   if (isError || !data)
     return (
       <div className="flex flex-wrap items-center gap-3 p-6 text-sm">
         <span className="text-typography-900">{c.loadFailed}</span>
-        <Button kind="ghost" size="sm" onClick={() => refetch()}>
+        <Button variant="ghost" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
       </div>

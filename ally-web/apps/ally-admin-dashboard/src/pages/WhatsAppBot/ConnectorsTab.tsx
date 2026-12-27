@@ -2,10 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Combobox } from "@ally-ui-mono/design-system";
+import { Combobox, Skeleton } from "@ally-ui-mono/design-system";
 import { useBindConnectorMutation } from "@api";
 import { Button, EmptyState, useConfirm } from "@components";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { Chatbot, WaBusinessNumber } from "@types";
@@ -88,7 +87,7 @@ export const AllConnectorsTab: React.FC<{ bots: Chatbot[]; onCreateAgent: () => 
         }
       >
         {isLoading ? (
-          <SkeletonText paragraph lineCount={3} />
+          <Skeleton lines={3} />
         ) : isError ? (
           <LoadError title={t.failed} onRetry={() => void refetch()} />
         ) : (

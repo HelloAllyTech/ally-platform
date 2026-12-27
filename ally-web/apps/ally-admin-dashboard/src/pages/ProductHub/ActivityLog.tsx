@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   type HubActivityItem,
   useGetHubIdeaActivityQuery,
@@ -7,7 +8,6 @@ import {
 } from "@api/productHubFrontDoor";
 
 import { activityCopy as c, eventWhen } from "./copy";
-import { Button } from "./HubButton";
 
 const who = (item: HubActivityItem): string =>
   item.actor.kind === "person"
@@ -28,7 +28,7 @@ export const ActivityList: React.FC<{
     return (
       <p role="alert" className="m-0 flex items-center gap-3 text-sm">
         {c.failed}
-        <Button kind="ghost" size="sm" onClick={refetch}>
+        <Button variant="ghost" size="sm" onClick={refetch}>
           {c.retry}
         </Button>
       </p>
@@ -73,7 +73,7 @@ export const OpportunityActivity: React.FC<{ code: string; className?: string }>
   const q = useGetHubOpportunityActivityQuery(code, { skip: !open });
   return (
     <section className={className} data-testid="opportunity-activity">
-      <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+      <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
         {open ? c.hide : c.title}
       </Button>
       {open && (

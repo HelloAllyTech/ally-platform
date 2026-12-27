@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { RadioGroup } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
+import { RadioGroup, Skeleton, Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { useGetRoadmapLeadSuggestionsQuery } from "../../../api/roadmapV2Flow";
@@ -90,7 +88,7 @@ export const LeadPicker: React.FC<LeadPickerProps> = ({
     >
       <div className="flex flex-col gap-2">
         <p className="m-0 text-sm text-typography-secondary">{copy.leadIntro}</p>
-        {isLoading && <SkeletonText paragraph lineCount={3} />}
+        {isLoading && <Skeleton lines={3} />}
         {isError && <p className="m-0 text-sm text-typography-primary">{copy.leadLoadError}</p>}
         {!isLoading && !isError && candidates.length === 0 && (
           <p className="m-0 text-sm text-typography-secondary">{copy.leadNone}</p>
@@ -105,9 +103,7 @@ export const LeadPicker: React.FC<LeadPickerProps> = ({
               <span className="flex items-center gap-2">
                 {c.user.name}
                 {c.user.id === data?.suggestedUserId && (
-                  <Tag type="green" size="sm" className="!m-0">
-                    {copy.leadSuggested}
-                  </Tag>
+                  <Tag tone="success">{copy.leadSuggested}</Tag>
                 )}
               </span>
             ),

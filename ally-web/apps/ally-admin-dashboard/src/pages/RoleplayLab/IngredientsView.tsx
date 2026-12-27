@@ -3,14 +3,12 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Field, RowButton, Select } from "@ally-ui-mono/design-system";
+import { Button, Field, RowButton, Select, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabIngredientsQuery,
   type RoleplayLabIngredient,
   type RoleplayLabIngredientStatus,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
@@ -19,10 +17,10 @@ import { sharedMarkdownComponents } from "../../components/markdown/markdownComp
 import "../../components/markdown/markdown.css";
 
 const STATUSES: RoleplayLabIngredientStatus[] = ["ready", "draft", "planned"];
-const STATUS_TAG: Record<RoleplayLabIngredientStatus, "green" | "purple" | "cool-gray"> = {
-  ready: "green",
-  draft: "purple",
-  planned: "cool-gray",
+const STATUS_TAG: Record<RoleplayLabIngredientStatus, TagTone> = {
+  ready: "success",
+  draft: "accent",
+  planned: "neutral",
 };
 
 const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -35,9 +33,7 @@ const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const StatusTag: React.FC<{ status: RoleplayLabIngredientStatus }> = ({ status }) => (
-  <Tag type={STATUS_TAG[status]} size="sm" className="!m-0">
-    {en.roleplayLab.ingredients.status[status]}
-  </Tag>
+  <Tag tone={STATUS_TAG[status]}>{en.roleplayLab.ingredients.status[status]}</Tag>
 );
 
 interface IngredientsViewProps {
@@ -70,7 +66,7 @@ export const IngredientsView: React.FC<IngredientsViewProps> = ({
     return (
       <div className="flex flex-col items-start gap-3">
         <ErrorNote>{t.loadFailed}</ErrorNote>
-        <Button kind="tertiary" size="md" onClick={() => refetch()}>
+        <Button variant="secondary" size="md" onClick={() => refetch()}>
           {en.roleplayLab.retry}
         </Button>
       </div>
@@ -81,7 +77,7 @@ export const IngredientsView: React.FC<IngredientsViewProps> = ({
     return (
       <div className="flex flex-col gap-4">
         <div>
-          <Button kind="ghost" size="sm" onClick={onBack}>
+          <Button variant="ghost" size="sm" onClick={onBack}>
             {t.back}
           </Button>
         </div>
@@ -143,7 +139,7 @@ const IngredientList: React.FC<{
         {forRoleplay && (
           <p className="flex items-center gap-2 text-sm text-typography-700">
             {t.forRoleplay(forRoleplay)}
-            <Button kind="ghost" size="sm" onClick={onShowAll}>
+            <Button variant="ghost" size="sm" onClick={onShowAll}>
               {t.showAll}
             </Button>
           </p>

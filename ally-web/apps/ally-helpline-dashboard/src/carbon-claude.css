@@ -31,10 +31,8 @@
  *
  * SELECTORS ARE DOUBLED ON PURPOSE. Source order is not enough: any Carbon
  * stylesheet imported later re-declares the same tokens and wins. That is not
- * hypothetical — `@carbon/charts/styles.css` redeclares the whole core set
- * (background, layer, border-subtle, text …) and is imported inside the
- * lazily-loaded Organization Metrics page, so it lands after this file and put
- * /analytics back on Carbon greys while every other route stayed warm.
+ * hypothetical — a stylesheet loaded inside a lazily-loaded page lands after this file and
+ * can put that page back on Carbon greys while every other route stays warm.
  * Repeating each selector (`:root:root`, `.cds--white.cds--white`) raises
  * specificity without changing what matches, so a later stylesheet at the
  * normal weight can no longer take these back.
@@ -50,15 +48,7 @@
 .cds--white.cds--white,
 .cds--g10.cds--g10,
 .cds--g90.cds--g90,
-.cds--g100.cds--g100,
-/*
- * Carbon Charts re-declares 434 --cds-* tokens on `.cds--chart-holder`, which
- * resets this whole block for anything inside a chart — /analytics rendered
- * its axes, ticks and grid in Carbon greys while every other route was warm.
- * Listing the holder here (doubled, like the rest) re-applies the retint to
- * that subtree without duplicating a single value.
- */
-.cds--chart-holder.cds--chart-holder {
+.cds--g100.cds--g100 {
   /* --- Interactive: Carbon Blue 60 becomes Ally Blue -------------------- */
   --cds-interactive: #264d8e;
   --cds-focus: #264d8e;

@@ -26,11 +26,17 @@ export {
 export { Select, type SelectOption, type SelectProps } from "./components/Select";
 export { Tabs, type TabItem, type TabsProps } from "./components/Tabs";
 export { TabNav, type TabNavItem, type TabNavProps } from "./components/TabNav";
-export { HelpPopover, Tooltip, TooltipProvider } from "./components/Tooltip";
+export { HelpPopover, Popover, Tooltip, TooltipProvider } from "./components/Tooltip";
 export { Tag, type TagTone } from "./components/Tag";
 export { Avatar, initialsOf, type AvatarSize } from "./components/Avatar";
 export { Card, type CardProps } from "./components/Card";
-export { Dialog, SidePanel, type OverlayProps } from "./components/Overlay";
+export {
+  Dialog,
+  FullScreenOverlay,
+  SidePanel,
+  type FullScreenOverlayProps,
+  type OverlayProps,
+} from "./components/Overlay";
 export {
   Banner,
   InlineMessage,
@@ -74,6 +80,7 @@ export { BarChart, type ChartDatum } from "./components/Chart";
 export { DateField, type DateFieldProps } from "./components/DateField";
 export { Badge, Streak } from "./components/Gamification";
 export { MediaCard } from "./components/MediaCard";
+export { Link, type LinkProps } from "./components/Link";
 export { RowButton, type RowButtonProps } from "./components/RowButton";
 export { FilePicker, type FilePickerProps } from "./components/FilePicker";
 export { Slider, type SliderProps } from "./components/Slider";

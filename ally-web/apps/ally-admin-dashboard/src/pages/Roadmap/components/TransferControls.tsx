@@ -3,9 +3,7 @@ import React, { useMemo, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button as DsButton, Menu, type MenuItem } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Button, Menu, type MenuItem, Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapTransfer } from "@types";
 
@@ -83,7 +81,7 @@ export const TransferMenu: React.FC<{
       {items.length > 0 && (
         <Menu
           trigger={
-            <DsButton
+            <Button
               variant="ghost"
               size="xs"
               iconOnly
@@ -183,13 +181,11 @@ export const TransferPending: React.FC<{ pending?: RoadmapTransfer; currentUserI
   const label = copy.pendingHandover(pending.to.name);
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <Tag type="warm-gray" size="sm" className="!m-0">
-        {label}
-      </Tag>
+      <Tag tone="warning">{label}</Tag>
       {mine && (
         <>
           <Button
-            kind="primary"
+            variant="primary"
             size="sm"
             disabled={isLoading}
             onClick={() => void run(pending, "accept")}
@@ -197,7 +193,7 @@ export const TransferPending: React.FC<{ pending?: RoadmapTransfer; currentUserI
             {copy.accept}
           </Button>
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             disabled={isLoading}
             onClick={() => void run(pending, "decline")}
@@ -235,7 +231,7 @@ export const TransferInbox: React.FC<{ subject?: "card" | "draft" }> = ({ subjec
               {copy.inboxHandover(t.requestedBy.name, t.title)}
             </span>
             <Button
-              kind="primary"
+              variant="primary"
               size="sm"
               disabled={isLoading}
               onClick={() => void run(t, "accept")}
@@ -243,7 +239,7 @@ export const TransferInbox: React.FC<{ subject?: "card" | "draft" }> = ({ subjec
               {copy.accept}
             </Button>
             <Button
-              kind="ghost"
+              variant="ghost"
               size="sm"
               disabled={isLoading}
               onClick={() => void run(t, "decline")}

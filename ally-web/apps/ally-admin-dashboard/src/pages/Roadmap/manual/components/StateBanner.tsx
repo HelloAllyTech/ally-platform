@@ -1,7 +1,6 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
+import { Button, InlineMessage } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { ManualState } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";
@@ -24,16 +23,7 @@ export const lastCheckedAt = (state: ManualState | undefined): string | null => 
  */
 export const StateBanner: React.FC<{ state: ManualState | undefined }> = ({ state }) => {
   if (!state?.banner) return null;
-  return (
-    <InlineNotification
-      kind="info"
-      lowContrast
-      hideCloseButton
-      title=""
-      subtitle={state.banner}
-      className="!m-0 !max-w-none"
-    />
-  );
+  return <InlineMessage tone="info">{state.banner}</InlineMessage>;
 };
 
 /** The rail's footer: "Checked against the code …" and, for those who run the manual, the gaps. */

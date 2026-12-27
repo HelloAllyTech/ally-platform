@@ -2,13 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Skeleton, Switch } from "@ally-ui-mono/design-system";
 import { Field, NumberField } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useGetChatbotSettingsQuery, useUpdateChatbotSettingsMutation } from "@api";
 import { Button } from "@components";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { WaBotSettings, WaOrgSettings } from "@types";
@@ -94,7 +92,7 @@ export const ChatbotSettingsTab: React.FC<{
   );
   useReportUnsaved("general", canEdit && dirty);
 
-  if (isLoading) return <SkeletonText paragraph lineCount={10} />;
+  if (isLoading) return <Skeleton lines={10} />;
   if (isError || !data) {
     return <LoadError title={t.loadFailed} onRetry={() => void refetch()} />;
   }
@@ -160,27 +158,25 @@ export const ChatbotSettingsTab: React.FC<{
 
       <Card title={t.groupBasics}>
         <div className="flex flex-col gap-1">
-          <CarbonToggle
-            id="wa-org-enabled"
-            labelText={t.enabledLabel}
-            size="sm"
-            toggled={draft.enabled !== false && defaults.enabled}
+          <Switch
+            label={t.enabledLabel}
+            checked={draft.enabled !== false && defaults.enabled}
             disabled={!canEdit || !defaults.enabled}
             // Off is the only change an organisation can make; on is simply "follow Ally".
-            onToggle={(checked: boolean) => (checked ? unset("enabled") : set({ enabled: false }))}
+            onCheckedChange={(checked: boolean) =>
+              checked ? unset("enabled") : set({ enabled: false })
+            }
           />
           <span className="text-xs text-typography-500">{t.enabledHelp}</span>
         </div>
         {isPlatformAdmin && (
           <div className="flex flex-col gap-1">
-            <CarbonToggle
-              id="wa-org-show-typing"
-              labelText={t.showTypingLabel}
-              size="sm"
-              toggled={draft.showTyping !== false}
+            <Switch
+              label={t.showTypingLabel}
+              checked={draft.showTyping !== false}
               disabled={!canEdit}
               // On is the default, so it is stored only when switched off.
-              onToggle={(checked: boolean) =>
+              onCheckedChange={(checked: boolean) =>
                 checked ? unset("showTyping") : set({ showTyping: false })
               }
             />

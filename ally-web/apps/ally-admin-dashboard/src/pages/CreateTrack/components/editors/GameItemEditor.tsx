@@ -2,9 +2,14 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Button, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  RadioGroup,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TRACK_GAME_CATALOG } from "@constants";
 import { TrackFormValues, TrackGameKey, TrackItemType } from "@types";
 
@@ -38,18 +43,17 @@ export const GameItemEditor: FC<GameItemEditorProps> = ({ sectionIndex, itemInde
         <div className="flex flex-col gap-2">
           <span className="inline-flex items-center gap-1">
             <label className="text-sm font-medium text-typography-800">Game</label>
-            <Tooltip
-              label="Which game the learner plays. Games are breaks, not exercises — pick one that fits the mood of the section it sits in."
-              align="top"
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="Which game the learner plays. Games are breaks, not exercises — pick one that fits the mood of the section it sits in.">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </Tooltip>
+            </TooltipProvider>
           </span>
 
           <Controller
@@ -78,30 +82,27 @@ export const GameItemEditor: FC<GameItemEditorProps> = ({ sectionIndex, itemInde
         <div className="flex flex-col gap-2">
           <span className="inline-flex items-center gap-1">
             <label className="text-sm font-medium text-typography-800">Intro (optional)</label>
-            <Tooltip
-              label="A line shown above the game, e.g. 'Shake that last call off before the next roleplay.' Leave it blank to show just the game."
-              align="top"
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="A line shown above the game, e.g. 'Shake that last call off before the next roleplay.' Leave it blank to show just the game.">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </Tooltip>
+            </TooltipProvider>
           </span>
           <Controller
             control={control}
             name={`${base}.game.intro`}
             render={({ field }) => (
-              <TextArea
+              <Textarea
                 id={`${base}.game.intro`}
-                labelText="Intro"
-                hideLabel
+                aria-label="Intro"
                 rows={2}
                 placeholder="Shake that last call off before the next roleplay."
-                className="w-full"
                 value={field.value ?? ""}
                 onChange={field.onChange}
               />

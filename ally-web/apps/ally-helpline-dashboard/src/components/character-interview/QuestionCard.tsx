@@ -1,9 +1,14 @@
 import React, { useMemo, useState } from "react";
 
-import { Card, Checkbox, MultiCombobox } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  MultiCombobox,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
-import { Button } from "@src/design-system-v2/adapters/Button";
-import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
 import {
   CharacterInterviewQuestionEvent,
   CharacterInterviewQuestionOption,
@@ -162,24 +167,24 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const renderCustomEntry = (onAdd: () => void) => (
     <div className="mt-2 flex items-end gap-2">
-      <TextInput
-        id={`interview-custom-${question.id}`}
-        labelText={strings.addCustom}
-        hideLabel
-        size="sm"
-        placeholder={strings.addCustomPlaceholder}
-        value={customDraft}
-        disabled={disabled || answered}
-        onChange={event => setCustomDraft(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            onAdd();
-          }
-        }}
-      />
+      <div className="min-w-0 flex-1">
+        <Input
+          id={`interview-custom-${question.id}`}
+          placeholder={strings.addCustomPlaceholder}
+          value={customDraft}
+          disabled={disabled || answered}
+          onChange={event => setCustomDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onAdd();
+            }
+          }}
+          aria-label={strings.addCustom}
+        />
+      </div>
       <Button
-        kind="tertiary"
+        variant="secondary"
         size="sm"
         disabled={disabled || answered || !customDraft.trim()}
         onClick={onAdd}
@@ -198,10 +203,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     if (!isSelect) {
       return (
         <div className="mt-3 flex flex-col gap-2">
-          <TextArea
+          <Textarea
             id={`interview-question-${question.id}`}
-            labelText={strings.freeTextPlaceholder}
-            hideLabel
             value={freeText}
             onChange={event => setFreeText(event.target.value)}
             placeholder={strings.freeTextPlaceholder}
@@ -213,10 +216,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 submitFreeText();
               }
             }}
+            aria-label={strings.freeTextPlaceholder}
           />
           <div className="flex justify-end">
             <Button
-              kind="primary"
+              variant="primary"
               size="sm"
               disabled={disabled || !freeText.trim()}
               onClick={submitFreeText}
@@ -236,7 +240,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {options.map(option => (
               <Button
                 key={option.id}
-                kind="tertiary"
+                variant="secondary"
                 size="sm"
                 disabled={disabled}
                 onClick={() => submitSingle(option)}
@@ -245,7 +249,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               </Button>
             ))}
             {question.allowNone && (
-              <Button kind="ghost" size="sm" disabled={disabled} onClick={submitNone}>
+              <Button variant="ghost" size="sm" disabled={disabled} onClick={submitNone}>
                 {strings.noneOfThese}
               </Button>
             )}
@@ -334,7 +338,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             : ""}
         </span>
         <Button
-          kind="primary"
+          variant="primary"
           size="sm"
           disabled={disabled || !canConfirmMulti}
           onClick={confirmMulti}

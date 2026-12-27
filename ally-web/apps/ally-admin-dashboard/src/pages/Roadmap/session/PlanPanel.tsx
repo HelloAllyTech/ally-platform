@@ -2,17 +2,18 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { RadioGroup } from "@ally-ui-mono/design-system";
-import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import {
-  InlineLoading,
+  Button as DsButton,
+  Field,
+  Input,
+  RadioGroup,
+  Spinner,
   Tag,
-  TextArea,
-  TextInput,
+  Textarea,
   Tooltip,
-} from "@components/design-system-v2/adapters/Controls";
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
+import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
@@ -38,9 +39,11 @@ const HIGH_REASON_MIN = 20;
 const MEASURE_REASON_MIN = 10;
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={label} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={label} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /**
@@ -102,19 +105,19 @@ const FindingRow: React.FC<{
   return (
     <li className="flex flex-col gap-1 border-t border-border-light py-2 first:border-t-0">
       <div className="flex items-start gap-2">
-        <Tag
-          type={
-            finding.severity === "high"
-              ? "red"
-              : finding.severity === "medium"
-                ? "warm-gray"
-                : "gray"
-          }
-          size="sm"
-          className="!m-0 shrink-0"
-        >
-          {copy.severity[finding.severity] ?? finding.severity}
-        </Tag>
+        <div className="shrink-0">
+          <Tag
+            tone={
+              finding.severity === "high"
+                ? "danger"
+                : finding.severity === "medium"
+                  ? "warning"
+                  : "neutral"
+            }
+          >
+            {copy.severity[finding.severity] ?? finding.severity}
+          </Tag>
+        </div>
         <div className="min-w-0 flex-1">
           <p className="m-0 text-sm font-medium text-typography-primary">{finding.title}</p>
           {finding.detail && (
@@ -130,41 +133,44 @@ const FindingRow: React.FC<{
         </div>
         {canResolve && !finding.resolution && !mode && (
           <div className="flex shrink-0 gap-1">
-            <Button kind="tertiary" size="sm" onClick={() => setMode("fixed")}>
+            <DsButton variant="secondary" size="sm" onClick={() => setMode("fixed")}>
               {copy.fix}
-            </Button>
-            <Button kind="ghost" size="sm" onClick={() => setMode("dismissed")}>
+            </DsButton>
+            <DsButton variant="ghost" size="sm" onClick={() => setMode("dismissed")}>
               {copy.dismiss}
-            </Button>
+            </DsButton>
           </div>
         )}
       </div>
       {mode && (
         <div className="flex flex-col gap-1">
-          <TextArea
+          <Field
             id={`finding-${finding.id}`}
-            labelText={mode === "dismissed" ? copy.reasonDismiss : copy.reasonFix}
-            rows={2}
-            value={reason}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setReason(e.target.value.slice(0, 2000))
-            }
-          />
+            label={mode === "dismissed" ? copy.reasonDismiss : copy.reasonFix}
+          >
+            <Textarea
+              rows={2}
+              value={reason}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setReason(e.target.value.slice(0, 2000))
+              }
+            />
+          </Field>
           {finding.severity === "high" && trimmed.length > 0 && trimmed.length < min && (
             <p className="m-0 text-xs text-typography-secondary">{copy.reasonHigh}</p>
           )}
           <div className="flex justify-end gap-2">
-            <Button kind="ghost" size="sm" onClick={() => setMode(null)}>
+            <DsButton variant="ghost" size="sm" onClick={() => setMode(null)}>
               {copy.cancel}
-            </Button>
-            <Button
-              kind="primary"
+            </DsButton>
+            <DsButton
+              variant="primary"
               size="sm"
               disabled={isLoading || trimmed.length < min}
               onClick={() => void save()}
             >
               {copy.save}
-            </Button>
+            </DsButton>
           </div>
         </div>
       )}
@@ -221,15 +227,16 @@ export const PlanChecksPanel: React.FC<{ code: string; state: RoadmapPlanState }
         </h4>
         <Help label={copy.checksHelp} />
         {state.can.runChecks && (
-          <Button
-            kind="tertiary"
-            size="sm"
-            className="ml-auto"
-            disabled={isLoading || state.checksRunning}
-            onClick={() => void start()}
-          >
-            {state.checksRunning ? copy.running : copy.runChecks}
-          </Button>
+          <div className="ml-auto">
+            <DsButton
+              variant="secondary"
+              size="sm"
+              disabled={isLoading || state.checksRunning}
+              onClick={() => void start()}
+            >
+              {state.checksRunning ? copy.running : copy.runChecks}
+            </DsButton>
+          </div>
         )}
       </div>
       {notice && (
@@ -245,18 +252,16 @@ export const PlanChecksPanel: React.FC<{ code: string; state: RoadmapPlanState }
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium text-typography-primary">{check.label}</span>
             {check.status === "running" ? (
-              <InlineLoading className="!min-h-0 !w-auto" description={copy.status.running} />
+              <Spinner size="sm" showLabel label={copy.status.running} />
             ) : (
               <Tag
-                type={
+                tone={
                   check.status === "failed"
-                    ? "red"
+                    ? "danger"
                     : check.status === "resolved"
-                      ? "green"
-                      : "warm-gray"
+                      ? "success"
+                      : "warning"
                 }
-                size="sm"
-                className="!m-0"
               >
                 {copy.status[check.status] ?? check.status}
               </Tag>
@@ -381,17 +386,18 @@ export const SuccessMeasureEditor: React.FC<{ code: string; state: RoadmapPlanSt
         </h4>
         <Help label={copy.measureHelp} />
         {state.can.editMeasure && !editing && (
-          <Button
-            kind="tertiary"
-            size="sm"
-            className="ml-auto"
-            onClick={() => {
-              setForm(measureToForm(state.successMeasure));
-              setEditing(true);
-            }}
-          >
-            {copy.edit}
-          </Button>
+          <div className="ml-auto">
+            <DsButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setForm(measureToForm(state.successMeasure));
+                setEditing(true);
+              }}
+            >
+              {copy.edit}
+            </DsButton>
+          </div>
         )}
       </div>
       {state.measureFrozen && (
@@ -415,35 +421,37 @@ export const SuccessMeasureEditor: React.FC<{ code: string; state: RoadmapPlanSt
         ))}
       {editing && (
         <div className="flex flex-col gap-2">
-          <TextInput
-            id={`measure-metric-${code}`}
-            labelText={copy.metric}
-            value={form.metric}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("metric", e.target.value)}
-          />
-          <TextInput
-            id={`measure-baseline-${code}`}
-            labelText={copy.baseline}
-            helperText={copy.baselineHint}
-            value={form.baseline}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("baseline", e.target.value)}
-          />
-          <TextInput
-            id={`measure-target-${code}`}
-            labelText={copy.target}
-            value={form.target}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("target", e.target.value)}
-          />
-          <TextArea
+          <Field id={`measure-metric-${code}`} label={copy.metric}>
+            <Input
+              value={form.metric}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("metric", e.target.value)}
+            />
+          </Field>
+          <Field id={`measure-baseline-${code}`} label={copy.baseline} hint={copy.baselineHint}>
+            <Input
+              value={form.baseline}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("baseline", e.target.value)}
+            />
+          </Field>
+          <Field id={`measure-target-${code}`} label={copy.target}>
+            <Input
+              value={form.target}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("target", e.target.value)}
+            />
+          </Field>
+          <Field
             id={`measure-guardrails-${code}`}
-            labelText={copy.guardrails}
-            helperText={copy.guardrailsHint}
-            rows={2}
-            value={form.guardrails}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-              set("guardrails", e.target.value)
-            }
-          />
+            label={copy.guardrails}
+            hint={copy.guardrailsHint}
+          >
+            <Textarea
+              rows={2}
+              value={form.guardrails}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                set("guardrails", e.target.value)
+              }
+            />
+          </Field>
           <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
             <legend className="text-xs text-typography-secondary">{copy.method}</legend>
             <RadioGroup
@@ -455,46 +463,46 @@ export const SuccessMeasureEditor: React.FC<{ code: string; state: RoadmapPlanSt
                 label: copy.methodKinds[kind],
               }))}
             />
-            <TextInput
+            <Input
               id={`measure-method-${code}`}
-              labelText={copy.method}
-              hideLabel
               value={form.methodSpec}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                 set("methodSpec", e.target.value)
               }
+              aria-label={copy.method}
             />
           </fieldset>
-          <TextInput
-            id={`measure-days-${code}`}
-            labelText={copy.reviewDays}
-            helperText={copy.reviewDaysHint}
-            value={form.reviewDays}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("reviewDays", e.target.value)}
-          />
-          {needsReason && (
-            <TextArea
-              id={`measure-reason-${code}`}
-              labelText={copy.changeReason}
-              rows={2}
-              value={reason}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                setReason(e.target.value.slice(0, 500))
+          <Field id={`measure-days-${code}`} label={copy.reviewDays} hint={copy.reviewDaysHint}>
+            <Input
+              value={form.reviewDays}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                set("reviewDays", e.target.value)
               }
             />
+          </Field>
+          {needsReason && (
+            <Field id={`measure-reason-${code}`} label={copy.changeReason}>
+              <Textarea
+                rows={2}
+                value={reason}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                  setReason(e.target.value.slice(0, 500))
+                }
+              />
+            </Field>
           )}
           <div className="flex justify-end gap-2">
-            <Button kind="ghost" size="sm" onClick={() => setEditing(false)}>
+            <DsButton variant="ghost" size="sm" onClick={() => setEditing(false)}>
               {copy.cancel}
-            </Button>
-            <Button
-              kind="primary"
+            </DsButton>
+            <DsButton
+              variant="primary"
               size="sm"
               disabled={isLoading || !filled || !reasonOk}
               onClick={() => void submit()}
             >
               {copy.save}
-            </Button>
+            </DsButton>
           </div>
         </div>
       )}
@@ -574,7 +582,7 @@ export const PlanAgentStatus: React.FC<{ item: Pick<RoadmapItemDetail, "code" | 
     <div className="flex flex-col gap-1" data-testid="plan-agent-status">
       {data.agentWorking && (
         <div role="status">
-          <InlineLoading className="!min-h-0 !w-auto" description={copy.agentWorking} />
+          <Spinner size="sm" showLabel label={copy.agentWorking} />
         </div>
       )}
       {spend?.exceeded && (
@@ -585,9 +593,9 @@ export const PlanAgentStatus: React.FC<{ item: Pick<RoadmapItemDetail, "code" | 
           <span>{copy.ceilingReached(usd(spend.spentUsd), usd(spend.ceilingUsd))}</span>
           {data.can.raiseCeiling && !raising && (
             <span className="inline-flex items-center gap-1">
-              <Button kind="tertiary" size="sm" onClick={() => setRaising(true)}>
+              <DsButton variant="secondary" size="sm" onClick={() => setRaising(true)}>
                 {copy.raiseCeiling}
-              </Button>
+              </DsButton>
               <Help label={copy.raiseCeilingHelp} />
             </span>
           )}
@@ -595,15 +603,15 @@ export const PlanAgentStatus: React.FC<{ item: Pick<RoadmapItemDetail, "code" | 
       )}
       {raising && spend && (
         <div className="flex items-end gap-2">
-          <TextInput
-            id={`raise-ceiling-${item.code}`}
-            labelText={copy.raiseCeilingLabel}
-            type="number"
-            value={amount}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
-          />
-          <Button
-            kind="primary"
+          <Field id={`raise-ceiling-${item.code}`} label={copy.raiseCeilingLabel}>
+            <Input
+              type="number"
+              value={amount}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
+            />
+          </Field>
+          <DsButton
+            variant="primary"
             size="sm"
             disabled={isLoading || !valid}
             onClick={async () => {
@@ -621,10 +629,10 @@ export const PlanAgentStatus: React.FC<{ item: Pick<RoadmapItemDetail, "code" | 
             }}
           >
             {copy.save}
-          </Button>
-          <Button kind="ghost" size="sm" onClick={() => setRaising(false)}>
+          </DsButton>
+          <DsButton variant="ghost" size="sm" onClick={() => setRaising(false)}>
             {copy.cancel}
-          </Button>
+          </DsButton>
         </div>
       )}
     </div>

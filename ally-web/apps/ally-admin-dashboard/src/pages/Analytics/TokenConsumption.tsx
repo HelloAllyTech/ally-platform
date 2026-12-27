@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetTokenConsumptionQuery } from "@api";
 import { StackedBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { AnalyticsTabFilters, asOf, windowLabel } from "./analyticsFilters";
 import { ChartDetailModal } from "./ChartDetailModal";
@@ -81,12 +79,12 @@ export const TokenConsumption = ({ query }: AnalyticsTabFilters) => {
       axes: {
         left: {
           mapsTo: "value",
-          scaleType: ScaleTypes.LINEAR,
+          scaleType: "linear",
           stacked: true,
           title: "Estimated cost (USD)",
           ticks: { formatter: (tick: number | Date) => formatUsdCompact(Number(tick)) },
         },
-        bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: xAxisTitle },
+        bottom: { mapsTo: "key", scaleType: "labels", title: xAxisTitle },
       },
       height: CHART_HEIGHT,
       color: { scale: colorScale },
@@ -131,18 +129,12 @@ export const TokenConsumption = ({ query }: AnalyticsTabFilters) => {
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <div className="w-44">
-          <Dropdown
+          <Select
             id="token-dim"
-            size="md"
-            titleText="Breakdown"
-            hideLabel
-            label="Breakdown"
-            items={DIM_ITEMS}
-            selectedItem={selectedDim}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) setDim(selectedItem.id);
-            }}
+            aria-label="Breakdown"
+            options={DIM_ITEMS.map(d => ({ value: d.id, label: d.label }))}
+            value={selectedDim.id}
+            onValueChange={v => setDim(v as TokenDim)}
           />
         </div>
       </div>

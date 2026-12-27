@@ -2,10 +2,9 @@ import { FC, useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { useEnhanceFieldMutation, useGetAutofillModelsQuery } from "@api";
 import { AutofillModelSelect } from "@components/autofill-model-select";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { DEFAULT_AUTOFILL_MODEL, FALLBACK_AUTOFILL_MODEL_OPTIONS, en } from "@constants";
 
 import { AutofillButton } from "../autofill-button";
@@ -153,15 +152,13 @@ export const EnhanceButton: FC<EnhanceButtonProps> = ({
             />
           </div>
 
-          <TextArea
+          <Textarea
             id="enhance-custom-guidance"
-            labelText={en.simulation.enhance.customPlaceholder}
-            hideLabel
+            aria-label={en.simulation.enhance.customPlaceholder}
             value={customText}
             onChange={e => setCustomText(e.target.value)}
             placeholder={en.simulation.enhance.customPlaceholder}
             rows={3}
-            className="w-full"
           />
 
           {/* One action: blank box = auto-improve, typed = custom instruction. */}

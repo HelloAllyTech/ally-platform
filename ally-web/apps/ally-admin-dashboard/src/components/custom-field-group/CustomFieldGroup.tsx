@@ -1,8 +1,7 @@
 import { FC } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
 import { TrashRed } from "@assets";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, FORM_FIELD_IDS } from "@constants";
 import { SimulationCustomField } from "@types";
 
@@ -86,10 +85,9 @@ export const CustomFieldGroup: FC<CustomFieldGroupProps> = ({ formMethods }) => 
                 />
               </div>
             </div>
-            <TextArea
+            <Textarea
               id={`custom-field-value-${field.id}`}
-              labelText={field.name || "Custom field"}
-              hideLabel
+              aria-label={field.name || "Custom field"}
               value={field.value || ""}
               onChange={e => handleFieldChange(field.id, e.target.value)}
               rows={6}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Checkbox, Field, Input, Textarea, InlineMessage } from "@ally-ui-mono/design-system";
 import {
   usePromoteAllyGuideReleaseMutation,
   useRollbackAllyGuideReleaseMutation,
@@ -10,8 +11,6 @@ import {
 } from "@api";
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
-import { Checkbox, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideRollbackTarget } from "@types";
 import { getErrorMessage } from "@utils";
@@ -39,17 +38,19 @@ const ReasonField: React.FC<{
   value: string;
   onChange: (value: string) => void;
 }> = ({ id, strings, value, onChange }) => (
-  <TextArea
+  <Field
     id={id}
-    labelText={strings.reasonLabel}
-    helperText={strings.reasonHint}
-    placeholder={strings.reasonPlaceholder}
-    rows={3}
-    maxCount={ROLLBACK_REASON_MAX}
-    enableCounter
-    value={value}
-    onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value)}
-  />
+    label={strings.reasonLabel}
+    hint={`${strings.reasonHint} ${value.length}/${ROLLBACK_REASON_MAX}`}
+  >
+    <Textarea
+      placeholder={strings.reasonPlaceholder}
+      rows={3}
+      maxLength={ROLLBACK_REASON_MAX}
+      value={value}
+      onChange={event => onChange(event.target.value)}
+    />
+  </Field>
 );
 
 interface EmergencyStrings {
@@ -61,30 +62,21 @@ interface EmergencyStrings {
 
 /** The emergency tick box, with its cost in plain words, and the warning that appears once it is ticked. */
 const EmergencyField: React.FC<{
-  id: string;
   strings: EmergencyStrings;
   checked: boolean;
   onChange: (checked: boolean) => void;
-}> = ({ id, strings, checked, onChange }) => (
+}> = ({ strings, checked, onChange }) => (
   <>
     <div>
-      <Checkbox
-        id={id}
-        labelText={strings.emergencyLabel}
-        checked={checked}
-        onChange={(_event: unknown, { checked: next }: { checked: boolean }) => onChange(next)}
-      />
+      <Checkbox label={strings.emergencyLabel} checked={checked} onCheckedChange={onChange} />
       <p className="mt-1 pl-7 text-xs text-typography-700">{strings.emergencyHelp}</p>
     </div>
     {checked && (
-      <InlineNotification
-        kind="warning"
-        lowContrast
-        hideCloseButton
-        title={strings.emergencyWarningTitle}
-        subtitle={strings.emergencyWarning}
-        data-testid="emergency-warning"
-      />
+      <div data-testid="emergency-warning">
+        <InlineMessage tone="warning" title={strings.emergencyWarningTitle}>
+          {strings.emergencyWarning}
+        </InlineMessage>
+      </div>
     )}
   </>
 );
@@ -225,12 +217,7 @@ export const RollbackReleaseDialog: React.FC<RollbackReleaseDialogProps> = ({
         value={reason}
         onChange={setReason}
       />
-      <EmergencyField
-        id="ally-rollback-emergency"
-        strings={strings}
-        checked={emergency}
-        onChange={setEmergency}
-      />
+      <EmergencyField strings={strings} checked={emergency} onChange={setEmergency} />
     </ConfirmDialog>
   );
 };
@@ -298,16 +285,14 @@ export const StartCanaryDialog: React.FC<StartCanaryDialogProps> = ({ release, l
       onClose={onClose}
     >
       <p>{strings.body(version, live ? releaseVersionLabel(live.version) : null)}</p>
-      <TextInput
+      <Field
         id="ally-canary-share"
-        labelText={strings.shareLabel}
-        helperText={strings.shareHelp(CANARY_MAX_PERCENT)}
-        inputMode="numeric"
-        invalid={percent === null}
-        invalidText={strings.shareInvalid(CANARY_MAX_PERCENT)}
-        value={share}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>) => setShare(event.target.value)}
-      />
+        label={strings.shareLabel}
+        hint={strings.shareHelp(CANARY_MAX_PERCENT)}
+        error={percent === null ? strings.shareInvalid(CANARY_MAX_PERCENT) : undefined}
+      >
+        <Input inputMode="numeric" value={share} onChange={event => setShare(event.target.value)} />
+      </Field>
       <ReasonField id="ally-canary-reason" strings={strings} value={reason} onChange={setReason} />
       <p className="text-typography-700">{strings.oneAtATime}</p>
     </ConfirmDialog>
@@ -375,12 +360,7 @@ export const StopCanaryDialog: React.FC<StopCanaryDialogProps> = ({ canary, live
         value={reason}
         onChange={setReason}
       />
-      <EmergencyField
-        id="ally-canary-stop-emergency"
-        strings={strings}
-        checked={emergency}
-        onChange={setEmergency}
-      />
+      <EmergencyField strings={strings} checked={emergency} onChange={setEmergency} />
     </ConfirmDialog>
   );
 };

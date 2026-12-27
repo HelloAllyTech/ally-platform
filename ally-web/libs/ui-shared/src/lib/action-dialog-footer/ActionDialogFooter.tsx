@@ -1,11 +1,6 @@
 import { FC, ReactNode } from "react";
 
-import { ModalFooter } from "../../primitives";
-
+/** Button row for a dialog footer slot: the actions share the row's width. */
 export const ActionDialogFooter: FC<{ children: ReactNode }> = ({ children }) => {
-  return (
-    <ModalFooter>
-      <div className="flex gap-4 items-center w-full">{children}</div>
-    </ModalFooter>
-  );
+  return <div className="flex w-full items-center gap-ds-4">{children}</div>;
 };

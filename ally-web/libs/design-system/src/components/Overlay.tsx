@@ -15,6 +15,8 @@ export interface OverlayProps {
   footer?: ReactNode;
   /** Width: sm for confirmations, md (default) for short forms, lg for wide content. */
   size?: "sm" | "md" | "lg";
+  /** Name of the close button for screen readers; translate it where the app is. Default "Close". */
+  closeLabel?: string;
 }
 
 const DIALOG_WIDTH = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-3xl" } as const;
@@ -33,6 +35,7 @@ function Shell({
   children,
   footer,
   panel,
+  closeLabel = "Close",
 }: OverlayProps & { panel: string }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -57,7 +60,7 @@ function Shell({
           {footer && (
             <div className="flex justify-end gap-ds-2 border-t border-ds-line p-ds-4">{footer}</div>
           )}
-          <DialogPrimitive.Close aria-label="Close" className={CLOSE}>
+          <DialogPrimitive.Close aria-label={closeLabel} className={CLOSE}>
             <X aria-hidden className="h-4 w-4" />
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>
@@ -79,4 +82,33 @@ export function Dialog({ size = "md", ...props }: OverlayProps) {
 /** Right-hand panel: for editing something while keeping the page behind it in view. */
 export function SidePanel({ size = "md", ...props }: OverlayProps) {
   return <Shell {...props} panel={`inset-y-0 right-0 w-full ${PANEL_WIDTH[size]}`} />;
+}
+
+export interface FullScreenOverlayProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Read out to screen readers; not drawn. */
+  title: string;
+  children?: ReactNode;
+}
+
+/**
+ * Covers the whole screen with the content and nothing else: no title bar, padding or close
+ * button, so the content draws its own controls (a guided exercise, a media player). Escape
+ * still closes it, focus stays inside while it is open, and `title` names it for screen readers.
+ */
+export function FullScreenOverlay({ open, onOpenChange, title, children }: FullScreenOverlayProps) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className="fixed inset-0 z-50 h-dvh w-screen max-w-full overflow-auto bg-ds-surface text-ds-ink"
+        >
+          <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
 }

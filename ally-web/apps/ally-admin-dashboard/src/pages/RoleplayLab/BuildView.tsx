@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button as DsButton, Field, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Field,
+  Input,
+  RowButton,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
@@ -21,8 +29,6 @@ import {
   type RoleplayLabBuildSummary,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -35,9 +41,11 @@ export const BUILD_POLL_MS = 2500;
 export const OFFLINE_READS = 2;
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** The builder writes markdown; show its bold and line breaks, nothing else. */
@@ -441,7 +449,7 @@ export const SuggestedReplies: React.FC<{
       <span className="text-xs font-semibold text-typography-500">{t.label}</span>
       <div className="flex flex-wrap gap-2">
         {data.replies.map(reply => (
-          <DsButton
+          <Button
             key={reply}
             variant="secondary"
             size="sm"
@@ -449,7 +457,7 @@ export const SuggestedReplies: React.FC<{
             onClick={() => onSend(reply)}
           >
             {reply}
-          </DsButton>
+          </Button>
         ))}
       </div>
     </div>
@@ -518,7 +526,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         <p role="alert" className="text-sm text-destructive-700">
           {t.loadFailed}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -555,7 +563,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         <h2 className="text-base font-semibold text-typography-900">{data.title}</h2>
         <BuildProgressCard build={data} />
         <div className="flex items-center gap-1">
-          <Button kind="tertiary" size="sm" onClick={() => setShowTools(on => !on)}>
+          <Button variant="secondary" size="sm" onClick={() => setShowTools(on => !on)}>
             {showTools ? t.hideDetails : t.showDetails}
           </Button>
           <Help label={t.detailsHelp} />
@@ -587,7 +595,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
           >
             <span>{t.inReviewBuild}</span>
             {data.review && onOpenReview && (
-              <Button kind="tertiary" size="sm" onClick={() => onOpenReview(data.review!.id)}>
+              <Button variant="secondary" size="sm" onClick={() => onOpenReview(data.review!.id)}>
                 {t.openReview}
               </Button>
             )}
@@ -609,7 +617,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         {data.busy ? (
           <div className="flex items-center gap-3 text-sm text-typography-500" aria-live="polite">
             <span>{t.working}</span>
-            <Button kind="tertiary" size="sm" onClick={() => void abort(id)}>
+            <Button variant="secondary" size="sm" onClick={() => void abort(id)}>
               {t.stop}
             </Button>
           </div>
@@ -617,7 +625,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
           <div role="alert" className="flex items-center gap-3 text-sm text-destructive-700">
             <span>{t.interrupted}</span>
             <Button
-              kind="tertiary"
+              variant="secondary"
               size="sm"
               disabled={sending}
               onClick={() => void send(t.carryOnMessage)}
@@ -655,7 +663,6 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
           />
           <div className="flex items-center gap-3">
             <Button
-              kind="primary"
               size="sm"
               disabled={!draft.trim() || sending || data.busy || frozen}
               onClick={() => void send()}
@@ -707,7 +714,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         <div className="flex flex-col items-start gap-2">
           <div className="flex items-center gap-1">
             <Button
-              kind="secondary"
+              variant="secondary"
               size="sm"
               disabled={!data.roleplay || data.busy || checking || verifying || frozen}
               onClick={() => {
@@ -735,7 +742,6 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         <div className="flex flex-col items-start gap-2">
           <div className="flex items-center gap-1">
             <Button
-              kind="primary"
               size="sm"
               disabled={
                 !(data.verify?.status === "done" && data.verify.ok) ||
@@ -798,7 +804,7 @@ export const BriefWriter: React.FC<{
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-typography-900">{t.heading}</h3>
-        <Button kind="tertiary" size="sm" onClick={onClose}>
+        <Button variant="secondary" size="sm" onClick={onClose}>
           {t.close}
         </Button>
       </div>
@@ -813,7 +819,7 @@ export const BriefWriter: React.FC<{
       </Field>
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          kind={brief ? "secondary" : "primary"}
+          variant={brief ? "secondary" : "primary"}
           size="sm"
           disabled={writing || idea.trim().length < 3}
           onClick={() => void draft()}
@@ -842,7 +848,6 @@ export const BriefWriter: React.FC<{
           </Field>
           <div>
             <Button
-              kind="primary"
               size="sm"
               disabled={starting || writing || !brief.trim()}
               onClick={() => onStart(title.trim(), brief.trim())}
@@ -918,7 +923,7 @@ export const BuildView: React.FC<{
         <p role="alert" className="text-sm text-destructive-700">
           {t.loadFailed}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -985,11 +990,11 @@ export const BuildView: React.FC<{
                   onChange={event => setTitle(event.target.value)}
                 />
               </Field>
-              <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
+              <Button size="sm" disabled={creating} onClick={() => void start()}>
                 {creating ? t.starting : t.start}
               </Button>
               {!writingBrief && (
-                <Button kind="tertiary" size="sm" onClick={() => setWritingBrief(true)}>
+                <Button variant="secondary" size="sm" onClick={() => setWritingBrief(true)}>
                   {t.briefWriter.open}
                 </Button>
               )}
@@ -1001,15 +1006,12 @@ export const BuildView: React.FC<{
             </div>
           )}
           {data.builds.length > 0 && (
-            <TextInput
+            <Input
               id="roleplay-lab-build-search"
-              labelText={t.search}
-              hideLabel
+              aria-label={t.search}
               placeholder={t.searchPlaceholder}
               value={search}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                setSearch(event.target.value)
-              }
+              onChange={event => setSearch(event.target.value)}
             />
           )}
           {data.builds.length === 0 ? (

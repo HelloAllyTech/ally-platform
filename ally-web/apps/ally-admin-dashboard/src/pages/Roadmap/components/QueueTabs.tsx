@@ -18,8 +18,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
@@ -134,11 +133,7 @@ export const QueueTabs: React.FC<QueueTabsProps> = ({
           }
         >
           {tab.label}
-          {tab.badge ? (
-            <Tag type={selected ? "blue" : "gray"} size="sm" className="!m-0">
-              {tab.badge}
-            </Tag>
-          ) : null}
+          {tab.badge ? <Tag tone={selected ? "accent" : "neutral"}>{tab.badge}</Tag> : null}
         </DsButton>
       </>
     );

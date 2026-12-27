@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { Card } from "@ally-ui-mono/design-system";
+import { Card, Skeleton, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import {
   useGetCostOverviewQuery,
   useGetCreditAccountsQuery,
@@ -10,8 +10,6 @@ import {
   useGetPermissionsQuery,
   useGetUnknownBillingModelsQuery,
 } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES } from "@constants";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "./copy";
@@ -22,11 +20,9 @@ const O = COPY.overview;
 /** Under this a builder is "running low" (the placeholder reserve warning, $5.00). */
 const LOW_BALANCE_USD = 5;
 
-type Tone = "red" | "green" | "gray" | "warm-gray";
-
 interface Attention {
   id: string;
-  tone: Tone;
+  tone: TagTone;
   status: string;
   headline: string;
   hint: string;
@@ -64,7 +60,7 @@ export const OverviewPanel: React.FC = () => {
       ).length;
       out.push({
         id: "credits",
-        tone: empty ? "red" : low ? "warm-gray" : "green",
+        tone: empty ? "danger" : low ? "warning" : "success",
         status: empty ? "Act now" : low ? "Watch" : O.allClear,
         headline: empty ? O.credits.out(empty) : low ? O.credits.low(low) : O.credits.ok,
         hint: O.credits.hint,
@@ -75,7 +71,7 @@ export const OverviewPanel: React.FC = () => {
       const n = unpriced.data.length;
       out.push({
         id: "models",
-        tone: n ? "red" : "green",
+        tone: n ? "danger" : "success",
         status: n ? "Act now" : O.allClear,
         headline: n ? O.models.some(n) : O.models.none,
         hint: O.models.hint,
@@ -86,7 +82,7 @@ export const OverviewPanel: React.FC = () => {
       const n = costs.data.alerts.length;
       out.push({
         id: "costs",
-        tone: n ? "warm-gray" : "green",
+        tone: n ? "warning" : "success",
         status: n ? "Watch" : O.allClear,
         headline: n ? O.costs.some(n) : O.costs.none,
         hint: O.costs.hint,
@@ -97,7 +93,7 @@ export const OverviewPanel: React.FC = () => {
       const live = packs.data.packs.filter(p => p.currentReleaseId).length;
       out.push({
         id: "safety",
-        tone: packs.data.enabled ? "green" : "warm-gray",
+        tone: packs.data.enabled ? "success" : "warning",
         status: packs.data.enabled ? O.allClear : "Check",
         headline: packs.data.enabled ? O.safety.on(live) : O.safety.off,
         hint: packs.data.enabled ? O.safety.hintOn : O.safety.hint,
@@ -126,7 +122,7 @@ export const OverviewPanel: React.FC = () => {
           </h2>
           <p className="aa-ov__sub ds-type-caption">{O.attentionHint}</p>
           {loading && cards.length === 0 ? (
-            <SkeletonText paragraph lineCount={3} />
+            <Skeleton lines={3} />
           ) : (
             <div className="aa-ov__cards">
               {cards.map(card => (
@@ -146,9 +142,7 @@ export const OverviewPanel: React.FC = () => {
                 >
                   <Card>
                     <div className="flex min-h-[168px] flex-col items-start gap-ds-2">
-                      <Tag type={card.tone} size="sm">
-                        {card.status}
-                      </Tag>
+                      <Tag tone={card.tone}>{card.status}</Tag>
                       <p className="aa-ov__headline ds-type-h4">{card.headline}</p>
                       <p className="aa-ov__hint ds-type-caption">{card.hint}</p>
                       <span className="aa-ov__open mt-auto ds-type-caption">{O.open} →</span>

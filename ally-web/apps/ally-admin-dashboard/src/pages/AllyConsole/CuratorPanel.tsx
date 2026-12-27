@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
+  Button,
   Field,
   Select,
   TableBody,
@@ -12,6 +13,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@ally-ui-mono/design-system";
 import {
   useApproveAllyGuideLessonMutation,
@@ -26,8 +28,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -171,14 +171,14 @@ export const CuratorPanel: React.FC = () => {
       decision: Decision;
       label: string;
       aria: string;
-      kind: "primary" | "danger--tertiary" | "tertiary";
+      variant: "primary" | "danger" | "secondary";
     }[] = [];
     if (lesson.status === "quarantined") {
       buttons.push({
         decision: "approve",
         label: strings.approve,
         aria: strings.approveLabel(lesson.text),
-        kind: "primary",
+        variant: "primary",
       });
     }
     if (["quarantined", "approved", "proposed"].includes(lesson.status)) {
@@ -186,7 +186,7 @@ export const CuratorPanel: React.FC = () => {
         decision: "reject",
         label: strings.reject,
         aria: strings.rejectLabel(lesson.text),
-        kind: "danger--tertiary",
+        variant: "danger",
       });
     }
     if (lesson.status === "active") {
@@ -194,7 +194,7 @@ export const CuratorPanel: React.FC = () => {
         decision: "retire",
         label: strings.retire,
         aria: strings.retireLabel(lesson.text),
-        kind: "danger--tertiary",
+        variant: "danger",
       });
     }
     return buttons;
@@ -216,7 +216,7 @@ export const CuratorPanel: React.FC = () => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-sm text-typography-700">{strings.intro}</p>
         {canEdit && (
-          <Button kind="tertiary" size="md" onClick={() => setRunOpen(true)}>
+          <Button variant="secondary" size="md" onClick={() => setRunOpen(true)}>
             {strings.run}
           </Button>
         )}
@@ -325,7 +325,7 @@ export const CuratorPanel: React.FC = () => {
                           {actionsFor(lesson).map(action => (
                             <Button
                               key={action.decision}
-                              kind={action.kind}
+                              variant={action.variant}
                               size="sm"
                               aria-label={action.aria}
                               onClick={() => setDeciding({ lesson, decision: action.decision })}
@@ -401,7 +401,7 @@ export const CuratorPanel: React.FC = () => {
                         <TableCell>
                           {canEdit && isLessonId(lesson.id) && (
                             <Button
-                              kind="danger--tertiary"
+                              variant="danger"
                               size="sm"
                               aria-label={strings.retireLabel(lesson.text)}
                               onClick={() =>
@@ -494,16 +494,20 @@ export const CuratorPanel: React.FC = () => {
       >
         <p className="whitespace-pre-wrap break-words font-medium">{deciding?.lesson.text}</p>
         <p>{decisionCopy[1]}</p>
-        <TextArea
+        <Field
           id="curator-decision-notes"
-          labelText={strings.decisionDialog.notesLabel}
-          helperText={strings.decisionDialog.notesHint}
-          rows={3}
-          maxCount={2000}
-          enableCounter
-          value={notes}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setNotes(event.target.value)}
-        />
+          label={strings.decisionDialog.notesLabel}
+          hint={`${strings.decisionDialog.notesHint} (${notes.length}/2000)`}
+        >
+          <Textarea
+            rows={3}
+            maxLength={2000}
+            value={notes}
+            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+              setNotes(event.target.value)
+            }
+          />
+        </Field>
       </ConfirmDialog>
     </div>
   );

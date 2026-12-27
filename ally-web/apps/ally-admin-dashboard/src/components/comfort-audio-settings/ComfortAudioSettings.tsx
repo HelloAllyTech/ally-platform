@@ -3,7 +3,7 @@ import { useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
-import { Button as DsButton, FilePicker, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Field, FilePicker, Input } from "@ally-ui-mono/design-system";
 import {
   useAddComfortAudioTrackMutation,
   useCreateComfortAudioUploadUrlMutation,
@@ -13,7 +13,6 @@ import {
 } from "@api";
 import { Archive, CheckCircle, Close, Edit, Trash, Unarchive } from "@assets";
 import { Button } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { ComfortAudioTrack } from "@types";
@@ -298,14 +297,13 @@ export const ComfortAudioSettings = ({ hideHeading = false }: ComfortAudioSettin
       )}
 
       <div className="flex flex-col gap-3 max-w-2xl border border-border-light rounded-md p-4">
-        <TextInput
-          id="comfort-audio-name"
-          labelText={en.comfortAudio.uploadNamePlaceholder}
-          value={name}
-          placeholder={en.comfortAudio.uploadNamePlaceholder}
-          onChange={e => setName(e.target.value)}
-          className="w-full"
-        />
+        <Field id="comfort-audio-name" label={en.comfortAudio.uploadNamePlaceholder}>
+          <Input
+            value={name}
+            placeholder={en.comfortAudio.uploadNamePlaceholder}
+            onChange={e => setName(e.target.value)}
+          />
+        </Field>
         <div className="flex items-center gap-3">
           <FilePicker
             label={en.comfortAudio.chooseFile}

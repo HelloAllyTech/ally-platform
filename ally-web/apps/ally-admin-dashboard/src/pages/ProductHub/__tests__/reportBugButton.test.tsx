@@ -32,9 +32,9 @@ describe("ReportBugButton", () => {
     const form = screen.getByTestId("bug-report-form-full-screen");
     expect(form).toBeInTheDocument();
     expect(screen.getByLabelText(/what were you trying to do/i)).toBeInTheDocument();
-    // The title and both buttons sit in the same column as the box, not at the screen's edges.
-    const column = screen.getByLabelText(/what were you trying to do/i).closest(".max-w-2xl");
-    expect(column).not.toBeNull();
+    // The title and both buttons sit in the same dialog as the box, not at the screen's edges.
+    const column = screen.getByRole("dialog");
+    expect(column).toContainElement(screen.getByLabelText(/what were you trying to do/i));
     expect(column?.textContent).toMatch(/report a bug/i);
     expect(column?.textContent).toMatch(/submit bug report/i);
     expect(column?.textContent).toMatch(/cancel/i);

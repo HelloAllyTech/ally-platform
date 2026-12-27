@@ -2,10 +2,8 @@ import React, { useMemo } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { Card } from "@ally-ui-mono/design-system";
+import { Card, Skeleton, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { useGetCourseCopilotSessionsQuery } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { SIDEBAR_ITEMS } from "@constants";
 import { useUser } from "@hooks";
 
@@ -14,7 +12,7 @@ import { learningPath, sectionsFor, type SectionId } from "./sections";
 
 const O = COPY.overview;
 
-type Tone = "red" | "green" | "warm-gray";
+type Tone = TagTone;
 
 interface Attention {
   id: string;
@@ -51,7 +49,7 @@ export const OverviewPanel: React.FC = () => {
     return [
       {
         id: "blueprints",
-        tone: waiting ? "warm-gray" : "green",
+        tone: waiting ? "warning" : "success",
         status: waiting ? "Waiting" : O.allClear,
         headline: waiting ? O.blueprints.some(waiting) : O.blueprints.none,
         hint: O.blueprints.hint,
@@ -59,7 +57,7 @@ export const OverviewPanel: React.FC = () => {
       },
       {
         id: "failed",
-        tone: failed ? "red" : "green",
+        tone: failed ? "danger" : "success",
         status: failed ? "Act now" : O.allClear,
         headline: failed ? O.failed.some(failed) : O.failed.none,
         hint: O.failed.hint,
@@ -67,7 +65,7 @@ export const OverviewPanel: React.FC = () => {
       },
       {
         id: "drafts",
-        tone: unpublished ? "warm-gray" : "green",
+        tone: unpublished ? "warning" : "success",
         status: unpublished ? "Review" : O.allClear,
         headline: unpublished ? O.drafts.some(unpublished) : O.drafts.none,
         hint: O.drafts.hint,
@@ -96,7 +94,7 @@ export const OverviewPanel: React.FC = () => {
             {O.attentionHint}
           </p>
           {sessions.isLoading ? (
-            <SkeletonText paragraph lineCount={3} />
+            <Skeleton lines={3} />
           ) : (
             <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
               {cards.map(card => (
@@ -107,9 +105,7 @@ export const OverviewPanel: React.FC = () => {
                   onClick={() => navigate(card.to)}
                 >
                   <div className="flex min-h-40 flex-col items-start gap-2">
-                    <Tag type={card.tone} size="sm">
-                      {card.status}
-                    </Tag>
+                    <Tag tone={card.tone}>{card.status}</Tag>
                     <p className="m-0 mt-1 text-base">{card.headline}</p>
                     <p className="m-0 text-xs text-[color:var(--cds-text-secondary,#525252)]">
                       {card.hint}

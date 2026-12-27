@@ -1,20 +1,20 @@
 import React, { useState } from "react";
 
 import {
+  Button,
   InlineMessage,
-  TabStrip,
   TableBody,
   TableCell,
   TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  TabStrip,
 } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReviewsQuery } from "@api";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { formatDateTime } from "@utils";
@@ -132,7 +132,7 @@ export const ReviewsPanel: React.FC = () => {
                   <TableCell top>
                     {canReadTranscripts && (
                       <Button
-                        kind="tertiary"
+                        variant="secondary"
                         size="sm"
                         aria-label={strings.reviewLabel(reason)}
                         onClick={() => setOpenId(item.id)}

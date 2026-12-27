@@ -2,9 +2,8 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { TabStrip } from "@ally-ui-mono/design-system";
+import { Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 import { useGetHandbookOutlineQuery } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { LoadFailed } from "../LoadFailed";
@@ -53,7 +52,7 @@ export const HandbookTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
 
       {view === "outline" ? (
         outline.isLoading ? (
-          <SkeletonText paragraph lineCount={6} />
+          <Skeleton lines={6} />
         ) : outline.isError ? (
           <LoadFailed onRetry={() => void outline.refetch()} />
         ) : nodes.length === 0 ? (

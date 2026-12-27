@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Refresh, Unarchive } from "@icons";
 import { toast } from "sonner";
 
+import { Checkbox, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useArchiveKbDocumentMutation,
   useGetKbDocumentsQuery,
@@ -22,8 +23,6 @@ import {
   ListToolbar,
 } from "@components";
 import { TooltipHint } from "@components/app-tooltip";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import {
   CorpusDocumentPanel,
   DocumentStatusBadge,
@@ -357,10 +356,9 @@ export const CorpusTab: React.FC = () => {
 
       <div className="py-3">
         <Checkbox
-          id="wa-include-archived"
-          labelText={en.whatsappBot.corpus.includeArchived}
+          label={en.whatsappBot.corpus.includeArchived}
           checked={includeArchived}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+          onCheckedChange={(checked: boolean) => {
             setIncludeArchived(checked);
             setOffset(0);
           }}
@@ -370,18 +368,14 @@ export const CorpusTab: React.FC = () => {
       {/* A failed request gets its own notification with a retry, rather than being swallowed into
           an empty state that reads as "no documents". */}
       {isError && (
-        <InlineNotification
-          kind="error"
-          title={en.whatsappBot.corpus.listError}
-          subtitle={en.whatsappBot.corpus.listErrorSubtitle}
-          lowContrast
-          hideCloseButton
-        />
+        <InlineMessage tone="danger" title={en.whatsappBot.corpus.listError}>
+          {en.whatsappBot.corpus.listErrorSubtitle}
+        </InlineMessage>
       )}
 
       {isLoading && !documents.length && (
         <div className="py-6">
-          <SkeletonText paragraph lineCount={6} />
+          <Skeleton lines={6} />
         </div>
       )}
 

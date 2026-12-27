@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 
-import { CheckmarkOutline, Document, Edit, WarningAlt } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { CircleCheck, FileText, Pencil, TriangleAlert } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { MarkdownBody } from "./MarkdownBody";
@@ -44,7 +43,7 @@ const EditChip: React.FC<{
       transition={motionTransition("fast", "productive", reduced)}
       title={edit.reason ?? undefined}
     >
-      <Edit size={12} aria-hidden />
+      <Pencil size={12} aria-hidden />
       <Link to={hrefFor(edit.slug)} className="font-medium text-typography-900 hover:underline">
         {copy.edited(edit.title)}
       </Link>
@@ -54,7 +53,7 @@ const EditChip: React.FC<{
           {copy.undo}
         </Button>
       )}
-      {state === "working" && <InlineLoading className="!min-h-0 !w-auto" />}
+      {state === "working" && <Spinner label="Working" size="sm" />}
       {state === "done" && <span role="status">{copy.undone(edit.title)}</span>}
       {state === "failed" && (
         <Button variant="link" size="sm" onClick={() => onViewChange(edit.slug)}>
@@ -87,9 +86,9 @@ const Activity: React.FC<{ message: ManualChatMessage }> = ({ message }) => {
               {item.ok === null ? (
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary-500 motion-reduce:animate-none" />
               ) : item.ok ? (
-                <CheckmarkOutline size={12} aria-hidden className="text-success-600" />
+                <CircleCheck size={12} aria-hidden className="text-success-600" />
               ) : (
-                <WarningAlt size={12} aria-hidden className="text-warning-700" />
+                <TriangleAlert size={12} aria-hidden className="text-warning-700" />
               )}
               <span className="min-w-0 truncate">{activityText(item, copy.couldntCheck)}</span>
             </motion.li>
@@ -116,7 +115,7 @@ const Activity: React.FC<{ message: ManualChatMessage }> = ({ message }) => {
       {/* A lookup that failed is never folded away. */}
       {failed.map(item => (
         <p key={item.id} className="m-0 flex items-center gap-1 text-warning-700">
-          <WarningAlt size={12} aria-hidden />
+          <TriangleAlert size={12} aria-hidden />
           {activityText(item, copy.couldntCheck)}
         </p>
       ))}
@@ -196,7 +195,7 @@ export const ManualChatMessageView: React.FC<ManualChatMessageViewProps> = ({
                   to={hrefFor(citation.slug)}
                   className="inline-flex items-center gap-1 rounded-full border border-border-light bg-white px-2.5 py-0.5 text-xs text-typography-800 hover:border-primary-500"
                 >
-                  <Document size={12} aria-hidden />
+                  <FileText size={12} aria-hidden />
                   {citation.title}
                 </Link>
               </motion.li>

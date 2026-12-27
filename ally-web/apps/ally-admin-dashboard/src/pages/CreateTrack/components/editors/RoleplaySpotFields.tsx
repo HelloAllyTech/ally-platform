@@ -2,11 +2,10 @@ import { FC, useMemo, useState } from "react";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetSessionEventsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { CustomDropdownField, ToggleSwitch } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues } from "@types";
 
 import { findEarlierRoleplaySpot } from "../../trackFormUtils";
@@ -14,15 +13,17 @@ import { findEarlierRoleplaySpot } from "../../trackFormUtils";
 const EVENT_SEARCH_LIMIT = 100;
 
 const Hint: FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <Button
-      variant="ghost"
-      size="sm"
-      iconOnly
-      icon={<TooltipIcon />}
-      aria-label="More information"
-    />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        icon={<TooltipIcon />}
+        aria-label="More information"
+      />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 interface RoleplaySpotFieldsProps {

@@ -3,10 +3,9 @@ import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Textarea } from "@ally-ui-mono/design-system";
 import { useGetMyAssignmentQuery, useSubmitEvaluationMutation } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 import { LabEvalQuestion, SubmitEvaluationAnswerInput } from "@types";
@@ -241,16 +240,14 @@ export const EvaluateRecordDetail: React.FC = () => {
                       />
                     )}
                     {question.type === "TEXT" && (
-                      <TextArea
+                      <Textarea
                         id={`eval-answer-${question.id}`}
-                        labelText={en.evaluate.textPlaceholder}
-                        hideLabel
+                        aria-label={en.evaluate.textPlaceholder}
                         value={current.text ?? ""}
                         disabled={submitted}
                         onChange={e => updateDraft(question.id, { text: e.target.value })}
                         placeholder={en.evaluate.textPlaceholder}
                         rows={4}
-                        className="w-full"
                       />
                     )}
                   </div>

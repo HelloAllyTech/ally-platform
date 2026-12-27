@@ -713,6 +713,11 @@ export const en = {
     atLeastOneLanguageMustHaveVoiceSelected: "At least one language must have a voice selected",
     unarchiveDescription:
       "Are you sure you want to unarchive this simulation? This will make it visible to active simulations.",
+    // OPP-0675: retiring an old version of a course without deleting it.
+    archiveCourseDescription:
+      "Learners can no longer find or start this course. Anyone already enrolled can still finish it, and their progress and results stay. You can unarchive it later.",
+    unarchiveCourseDescription:
+      "This moves the course back to Draft. Publish it again when it is ready for learners.",
     voice: "Voice",
     selectVoice: "Select voice",
     removeVoiceDisableLanguage: "Remove voice (disable language)",
@@ -7187,6 +7192,15 @@ export const en = {
       trainers: "Trainers using Copilot",
       repeat: "Trainers with 2+ courses built",
     },
+  },
+  // OPP-0818: play an unpublished course as a learner would.
+  coursePreview: {
+    button: "Preview as learner",
+    hint: "Opens the saved course in the learner app, just for you. Nothing is published, real learners can't see it, and you can keep editing. Changing the outline starts your preview over.",
+    unsavedHint: "Save your changes first: the preview plays the saved course.",
+    startOver: "Start preview over",
+    startOverDone: "Your preview starts from the beginning again.",
+    failed: "Could not open the preview. Please try again.",
   },
   courseCopilot: {
     tabLabel: "Course Copilot",

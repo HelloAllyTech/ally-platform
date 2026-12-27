@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "../index";
+import { Link, TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "../index";
 
 describe("composable table", () => {
   it("renders a named table with sortable header and clickable row", () => {
@@ -110,5 +110,87 @@ describe("MultiCombobox", () => {
     expect(screen.queryByRole("button", { name: "Remove skill Listening" })).toBeNull();
     await user.type(input, "bound");
     expect(screen.getAllByRole("option")).toHaveLength(1);
+  });
+});
+
+describe("Button fullWidth", () => {
+  it("stretches to its container", async () => {
+    const { Button } = await import("../index");
+    render(<Button fullWidth>Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("w-full");
+  });
+});
+
+describe("Tooltip rich label", () => {
+  it("shows markup, not only text, on focus", async () => {
+    const { Tooltip, TooltipProvider } = await import("../index");
+    render(
+      <TooltipProvider>
+        <Tooltip
+          label={
+            <ul>
+              <li>First point</li>
+              <li>Second point</li>
+            </ul>
+          }
+        >
+          <button type="button">Info</button>
+        </Tooltip>
+      </TooltipProvider>,
+    );
+    screen.getByRole("button", { name: "Info" }).focus();
+    expect((await screen.findAllByText("First point")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Second point").length).toBeGreaterThan(0);
+  });
+});
+
+describe("Popover", () => {
+  it("opens on click, shows its content and reports the change", async () => {
+    const { Popover } = await import("../index");
+    const onOpenChange = vi.fn();
+    render(
+      <Popover trigger={<button type="button">Filter</button>} onOpenChange={onOpenChange}>
+        <p>Filter options</p>
+      </Popover>,
+    );
+    expect(screen.queryByText("Filter options")).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Filter" }));
+    expect(await screen.findByText("Filter options")).toBeTruthy();
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it("can be controlled", async () => {
+    const { Popover } = await import("../index");
+    render(
+      <Popover open trigger={<button type="button">Filter</button>}>
+        <p>Already open</p>
+      </Popover>,
+    );
+    expect(await screen.findByText("Already open")).toBeTruthy();
+  });
+});
+
+describe("Link", () => {
+  it("is a real anchor that keeps its href and click handler", async () => {
+    const onClick = vi.fn((e: React.MouseEvent) => e.preventDefault());
+    render(
+      <Link href="/somewhere" onClick={onClick}>
+        Go
+      </Link>,
+    );
+    const a = screen.getByRole("link", { name: "Go" });
+    expect(a).toHaveAttribute("href", "/somewhere");
+    expect(a).not.toHaveAttribute("rel");
+    await userEvent.click(a);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+  it("opens a new tab safely and says so", () => {
+    render(
+      <Link href="https://example.com" target="_blank" newTabLabel="opens in a new tab">
+        Docs
+      </Link>,
+    );
+    const a = screen.getByRole("link", { name: "Docs (opens in a new tab)" });
+    expect(a).toHaveAttribute("rel", "noopener noreferrer");
   });
 });

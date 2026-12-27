@@ -2,7 +2,16 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilePicker, NumberField, Progress, SidePanel } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  FilePicker,
+  NumberField,
+  Progress,
+  SidePanel,
+  Skeleton,
+  Switch,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import {
   useDismissManualProposalMutation,
   useGetManualAdminSettingsQuery,
@@ -13,10 +22,6 @@ import {
   useUpdateManualAdminSettingsMutation,
 } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualImportPage, ManualImportResult, ManualState } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";
@@ -54,7 +59,7 @@ const SettingsSection: React.FC<{ state: ManualState | undefined }> = ({ state }
     setSyncedData(data);
     if (data) setBudget(data.monthlyBudgetUsd);
   }
-  if (isLoading) return <SkeletonText paragraph lineCount={3} />;
+  if (isLoading) return <Skeleton lines={3} />;
   if (isError || !data) return <p className="m-0 text-sm">{copy.loadFailed}</p>;
   const valid = typeof budget === "number" && budget >= 1 && budget <= 2000;
   const save = async (patch: { enabled?: boolean; monthlyBudgetUsd?: number }) => {
@@ -70,16 +75,11 @@ const SettingsSection: React.FC<{ state: ManualState | undefined }> = ({ state }
   return (
     <>
       <Section title={copy.enabled} help={copy.enabledHelp}>
-        <CarbonToggle
-          id="manual-admin-enabled"
-          size="sm"
-          labelText={copy.enabled}
-          hideLabel
-          labelA={copy.off}
-          labelB={copy.on}
-          toggled={data.enabled}
+        <Switch
+          label={data.enabled ? copy.on : copy.off}
+          checked={data.enabled}
           disabled={saving}
-          onToggle={(on: boolean) => void save({ enabled: on })}
+          onCheckedChange={on => void save({ enabled: on })}
         />
       </Section>
       <Section title={copy.budget} help={copy.budgetHelp}>
@@ -99,7 +99,7 @@ const SettingsSection: React.FC<{ state: ManualState | undefined }> = ({ state }
             <p className="ds-type-caption text-ds-danger">{copy.budgetInvalid}</p>
           ) : null}
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="md"
             disabled={!valid || saving || budget === data.monthlyBudgetUsd}
             onClick={() => valid && void save({ monthlyBudgetUsd: budget as number })}
@@ -155,17 +155,13 @@ export const RunsSection: React.FC<{ running: boolean }> = ({ running }) => {
   };
   return (
     <Section title={copy.runs}>
-      <Button
-        kind="secondary"
-        size="sm"
-        disabled={starting || running}
-        onClick={runNow}
-        className="self-start"
-      >
-        {running || starting ? copy.running : copy.runNow}
-      </Button>
+      <div className="self-start">
+        <Button variant="secondary" size="sm" disabled={starting || running} onClick={runNow}>
+          {running || starting ? copy.running : copy.runNow}
+        </Button>
+      </div>
       {isLoading ? (
-        <SkeletonText paragraph lineCount={3} />
+        <Skeleton lines={3} />
       ) : runs.length === 0 ? (
         <p className="m-0 text-sm text-typography-600">{copy.noRuns}</p>
       ) : (
@@ -175,11 +171,7 @@ export const RunsSection: React.FC<{ running: boolean }> = ({ running }) => {
             return (
               <li key={item.id} className="flex flex-col gap-0.5 text-sm">
                 <span className="flex items-center gap-2 text-typography-900">
-                  {item.status && (
-                    <Tag type="gray" size="sm" className="!m-0">
-                      {item.status}
-                    </Tag>
-                  )}
+                  {item.status && <Tag tone="neutral">{item.status}</Tag>}
                   {when && <span title={formatDate(when)}>{formatRelativeTime(when)}</span>}
                   {typeof item.spentUsd === "number" && (
                     <span className="text-typography-600">{usd(item.spentUsd)}</span>
@@ -206,7 +198,7 @@ const ProposalsSection: React.FC = () => {
   return (
     <Section title={copy.proposals}>
       {isLoading ? (
-        <SkeletonText paragraph lineCount={3} />
+        <Skeleton lines={3} />
       ) : proposals.length === 0 ? (
         <p className="m-0 text-sm text-typography-600">{copy.noProposals}</p>
       ) : (
@@ -215,11 +207,7 @@ const ProposalsSection: React.FC = () => {
             <li key={proposal.id} className="flex items-start gap-2">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
-                  {proposal.kind && (
-                    <Tag type="blue" size="sm" className="!m-0">
-                      {proposal.kind}
-                    </Tag>
-                  )}
+                  {proposal.kind && <Tag tone="accent">{proposal.kind}</Tag>}
                   {proposal.summary}
                 </span>
                 {(proposal.pageSlug || proposal.prRef) && (
@@ -229,7 +217,7 @@ const ProposalsSection: React.FC = () => {
                 )}
               </div>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() =>
                   dismiss(proposal.id)
@@ -346,11 +334,13 @@ export const ImportSection: React.FC = () => {
         </p>
       )}
       {file && (
-        <Button kind="primary" size="sm" disabled={!!progress} onClick={run} className="self-start">
-          {progress
-            ? copy.importRunning(progress.done, progress.total)
-            : copy.importRun(file.pages.length)}
-        </Button>
+        <div className="self-start">
+          <Button variant="primary" size="sm" disabled={!!progress} onClick={run}>
+            {progress
+              ? copy.importRunning(progress.done, progress.total)
+              : copy.importRun(file.pages.length)}
+          </Button>
+        </div>
       )}
       {result && (
         <div role="status" className="flex flex-col gap-1 text-sm text-typography-900">

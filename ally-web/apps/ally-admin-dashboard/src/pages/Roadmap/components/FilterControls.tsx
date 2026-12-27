@@ -3,14 +3,12 @@ import React, { useMemo, useRef, useState } from "react";
 import { Close, Filter } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import {
   useGetRoadmapFacetsQuery,
   useGetRoadmapItemsQuery,
   useGetRoadmapProductGoalsQuery,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { FilterDropdown } from "@components/filters";
 import type { FilterSectionConfig } from "@components/types";
 import { en } from "@constants";
@@ -289,19 +287,18 @@ export const FilterSheet: React.FC<{
       full
       footer={
         <div className="flex gap-2">
-          <Button kind="secondary" className="flex-1" onClick={() => setDraft(toDropdownState({}))}>
+          <DsButton variant="secondary" fullWidth onClick={() => setDraft(toDropdownState({}))}>
             {f.clear}
-          </Button>
-          <Button
-            kind="primary"
-            className="flex-1"
+          </DsButton>
+          <DsButton
+            fullWidth
             onClick={() => {
               onApply(draftFilters);
               onClose();
             }}
           >
             {count === null ? f.showResults : f.showCount(count)}
-          </Button>
+          </DsButton>
         </div>
       }
     >
@@ -318,12 +315,9 @@ export const FilterSheet: React.FC<{
               {section.options.map(option => (
                 <div key={option.value} className="flex min-h-11 items-center">
                   <Checkbox
-                    id={`roadmap-filter-${id}-${option.value}`}
-                    labelText={option.label}
+                    label={option.label}
                     checked={(draft[id] ?? []).includes(option.value)}
-                    onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                      toggle(id, option.value, checked)
-                    }
+                    onCheckedChange={checked => toggle(id, option.value, checked)}
                   />
                 </div>
               ))}

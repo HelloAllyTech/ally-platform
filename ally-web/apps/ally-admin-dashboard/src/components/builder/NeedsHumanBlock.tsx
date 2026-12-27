@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BuilderPrFeedback, BuilderPullRequest } from "@types";
 
@@ -95,15 +94,15 @@ export const NeedsHumanBlock: React.FC<NeedsHumanBlockProps> = ({
         </div>
       )}
       <div>
-        <Button
+        <DsButton
           size="sm"
-          kind="tertiary"
+          variant="secondary"
           title={strings.resumeHint}
           disabled={resuming}
           onClick={() => onResume(pullRequest.id)}
         >
           {resuming ? strings.resuming : strings.resume}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );

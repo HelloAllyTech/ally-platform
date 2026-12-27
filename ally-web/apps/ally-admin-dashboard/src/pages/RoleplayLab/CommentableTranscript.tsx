@@ -1,13 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAddRoleplayLabCommentMutation,
   type RoleplayLabComment,
   type RoleplayLabTranscriptLine,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -269,7 +267,7 @@ export const CommentableTranscript: React.FC<Props> = ({
             )}
             {offer && !draft && (
               <div className="absolute z-10" style={{ top: offer.top, left: offer.left }}>
-                <DsButton
+                <Button
                   size="sm"
                   aria-label={c.addLabel}
                   // Keep the selection while the button is pressed.
@@ -286,7 +284,7 @@ export const CommentableTranscript: React.FC<Props> = ({
                   }
                 >
                   {c.add}
-                </DsButton>
+                </Button>
               </div>
             )}
           </div>
@@ -340,10 +338,9 @@ const CommentComposer: React.FC<{
       }}
     >
       <p className="text-xs italic text-typography-600">{c.on(preview(quote))}</p>
-      <TextArea
+      <Textarea
         id={`lab-comment-${runRef}-${range.startSeq}-${range.startOffset}`}
-        labelText={c.composerLabel}
-        hideLabel
+        aria-label={c.composerLabel}
         placeholder={c.placeholder}
         rows={3}
         maxLength={COMMENT_MAX_CHARS}
@@ -360,10 +357,10 @@ const CommentComposer: React.FC<{
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+        <Button variant="primary" size="sm" type="submit" disabled={isLoading}>
           {isLoading ? c.saving : c.save}
         </Button>
-        <Button kind="ghost" size="sm" type="button" onClick={onCancel}>
+        <Button variant="ghost" size="sm" type="button" onClick={onCancel}>
           {c.cancel}
         </Button>
         <span className="text-xs text-typography-500">{c.keys}</span>

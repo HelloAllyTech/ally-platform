@@ -1,12 +1,17 @@
 import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
-import { Button as DsButton, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Card,
+  InlineMessage,
+  Select,
+  Skeleton,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { AnalyticsGrain } from "@types";
 
 import { GROUPING_LABEL } from "./analyticsGrouping";
@@ -124,7 +129,7 @@ const valueAxis = (
   valueTicks?: number[],
 ) => ({
   mapsTo: "value",
-  scaleType: ScaleTypes.LINEAR,
+  scaleType: "linear",
   title,
   ...(stacked ? { stacked: true } : {}),
   ...(domain ? { domain } : { includeZero: true }),
@@ -133,7 +138,7 @@ const valueAxis = (
 
 const labelAxis = (title: string, mapsTo: string) => ({
   mapsTo,
-  scaleType: ScaleTypes.LABELS,
+  scaleType: "labels",
   title,
 });
 
@@ -432,13 +437,13 @@ export const scatterOpts = ({
   axes: {
     left: {
       mapsTo: "y",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       title: leftTitle,
       ...(domain ? { domain } : { includeZero: true }),
     },
     bottom: {
       mapsTo: "x",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       title: bottomTitle,
       ...(xDomain ? { domain: xDomain } : { includeZero: true }),
     },
@@ -978,7 +983,7 @@ export const KpiTile = ({
               There was a problem fetching this number.
             </InlineMessage>
             {onRetry && (
-              <Button kind="tertiary" size="sm" onClick={onRetry}>
+              <Button variant="secondary" size="sm" onClick={onRetry}>
                 Retry
               </Button>
             )}
@@ -1061,25 +1066,19 @@ export const GroupingPicker = ({
   /** Restrict the offered grains where a coarser or finer one is meaningless. */
   options?: AnalyticsGrain[];
 }) => {
-  const items = options.map(g => ({ id: g, label: GROUPING_LABEL[g] }));
-  const selected = items.find(i => i.id === value) ?? items[0];
+  const items = options.map(g => ({ value: g, label: GROUPING_LABEL[g] }));
+  const selected = items.find(i => i.value === value) ?? items[0];
 
   return (
     <div className="w-32 shrink-0">
-      <Dropdown
+      {/* The chosen grain is the axis title too, so the control repeats it rather than being
+          the only place it appears. */}
+      <Select
         id={id}
-        size="sm"
-        titleText="Group by"
-        hideLabel
-        label="Group by"
-        // The chosen grain is the axis title too, so the control repeats it
-        // rather than being the only place it appears.
-        items={items}
-        selectedItem={selected}
-        itemToString={item => item?.label ?? ""}
-        onChange={({ selectedItem }) => {
-          if (selectedItem) onChange(selectedItem.id);
-        }}
+        aria-label="Group by"
+        options={items}
+        value={selected.value}
+        onValueChange={next => onChange(next as AnalyticsGrain)}
       />
     </div>
   );
@@ -1222,7 +1221,7 @@ export const ChartCard = ({
         {errorSubtitle}
       </InlineMessage>
       {onRetry && (
-        <Button kind="tertiary" size="sm" onClick={onRetry}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           Retry
         </Button>
       )}
@@ -1257,26 +1256,27 @@ export const ChartCard = ({
   const resolvedTitleHelp =
     titleHelp ??
     (folded ? (
-      <Tooltip
-        label={
-          <div style={{ maxWidth: "22rem" }} className="text-xs leading-relaxed">
-            {caption && <p>{caption}</p>}
-            {metaExtra && <div className={caption ? "mt-2" : undefined}>{metaExtra}</div>}
-            {source && <p className="mt-2 text-typography-400">{source}</p>}
-          </div>
-        }
-        align="bottom"
-      >
-        <span className="inline-flex">
-          <DsButton
-            variant="ghost"
-            size="xs"
-            iconOnly
-            aria-label={typeof title === "string" ? `About ${title}` : "About this chart"}
-            icon={<TooltipIcon />}
-          />
-        </span>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip
+          label={
+            <div className="ds-type-caption leading-relaxed">
+              {caption && <p>{caption}</p>}
+              {metaExtra && <div className={caption ? "mt-2" : undefined}>{metaExtra}</div>}
+              {source && <p className="mt-2 text-ds-muted">{source}</p>}
+            </div>
+          }
+        >
+          <span className="inline-flex">
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label={typeof title === "string" ? `About ${title}` : "About this chart"}
+              icon={<TooltipIcon />}
+            />
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     ) : null);
 
   const body = (
@@ -1308,14 +1308,12 @@ export const ChartCard = ({
             {controls}
             {onExpand && (
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
-                hasIconOnly
-                iconDescription={title ? `Expand ${title}` : "Expand chart"}
-                tooltipPosition="left"
-                renderIcon={Maximize}
+                aria-label={title ? `Expand ${title}` : "Expand chart"}
+                icon={<Maximize aria-hidden />}
                 onClick={onExpand}
-                className="max-sm:!h-10 max-sm:!w-10"
+                iconOnly
               />
             )}
           </div>

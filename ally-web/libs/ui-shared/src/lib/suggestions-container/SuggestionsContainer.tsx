@@ -1,6 +1,6 @@
 import { FC } from "react";
 
-import { Search } from "@carbon/icons-react";
+import { Search } from "lucide-react";
 
 import { suggestionsStyles } from "./constants";
 import { SearchVariant } from "../../types";

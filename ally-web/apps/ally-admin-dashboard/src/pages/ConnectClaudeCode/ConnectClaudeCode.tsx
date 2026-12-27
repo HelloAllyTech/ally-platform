@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Field, Input, Tag, Checkbox } from "@ally-ui-mono/design-system";
 import {
   useCreateAllyMcpKeyMutation,
   useGetAllyMcpKeysQuery,
@@ -9,8 +10,6 @@ import {
   useRevokeAllyMcpKeyMutation,
 } from "@api";
 import type { AllyMcpKey, AllyMcpToolsetId } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ApiEndpoints, en } from "@constants";
 import { formatDate, formatRelativeTime } from "@utils";
 
@@ -59,7 +58,7 @@ export const ConnectClaudeCode: React.FC = () => {
       ) : isError ? (
         <div className="flex items-center gap-3">
           <p className="text-sm text-typography-700">{t.loadFailed}</p>
-          <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
             {t.retry}
           </Button>
         </div>
@@ -156,13 +155,13 @@ const ConnectSteps: React.FC<{
               <code className="min-w-0 flex-1 break-all bg-white px-3 py-2 font-mono text-xs">
                 {fresh.key}
               </code>
-              <Button kind="tertiary" size="sm" onClick={() => void copy(fresh.key)}>
+              <Button variant="secondary" size="sm" onClick={() => void copy(fresh.key)}>
                 {t.copy}
               </Button>
             </div>
             <div>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() => {
                   setFresh(null);
@@ -180,13 +179,10 @@ const ConnectSteps: React.FC<{
               {toolsets.map(item => (
                 <div key={item.id}>
                   <Checkbox
-                    id={`ally-mcp-toolset-${item.id}`}
-                    labelText={t.toolsets[item.id]?.name ?? item.name}
+                    label={t.toolsets[item.id]?.name ?? item.name}
                     checked={chosen.has(item.id)}
                     disabled={!item.available}
-                    onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                      toggle(item.id, checked)
-                    }
+                    onCheckedChange={(checked: boolean) => toggle(item.id, checked)}
                   />
                   <p className="pl-7 text-xs text-typography-500">
                     {item.available ? (t.toolsets[item.id]?.help ?? "") : t.unavailable}
@@ -196,12 +192,9 @@ const ConnectSteps: React.FC<{
               {withLab && (
                 <div className="pt-1">
                   <Checkbox
-                    id="ally-mcp-lab-write"
-                    labelText={t.labWrite}
+                    label={t.labWrite}
                     checked={labWrite}
-                    onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                      setLabWrite(checked)
-                    }
+                    onCheckedChange={(checked: boolean) => setLabWrite(checked)}
                   />
                   <p className="pl-7 text-xs text-typography-500">{t.labWriteHelp}</p>
                 </div>
@@ -216,12 +209,9 @@ const ConnectSteps: React.FC<{
                   </p>
                   <div>
                     <Checkbox
-                      id="ally-mcp-admin-write"
-                      labelText={t.adminWrite}
+                      label={t.adminWrite}
                       checked={adminWrite}
-                      onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                        setAdminWrite(checked)
-                      }
+                      onCheckedChange={(checked: boolean) => setAdminWrite(checked)}
                     />
                     <p className="pl-7 text-xs text-typography-500">{t.adminWriteHelp}</p>
                   </div>
@@ -230,18 +220,17 @@ const ConnectSteps: React.FC<{
               {chosen.size === 0 && <p className="text-xs text-destructive-700">{t.pickOne}</p>}
             </fieldset>
             <div className="flex flex-wrap items-end gap-2">
-              <TextInput
-                id="ally-mcp-key-label"
-                labelText={t.keyLabel}
-                placeholder={t.keyPlaceholder}
-                size="md"
-                maxLength={80}
-                value={label}
-                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                  setLabel(event.target.value)
-                }
-              />
-              <Button kind="primary" size="md" type="submit" disabled={!canCreate}>
+              <Field id="ally-mcp-key-label" label={t.keyLabel}>
+                <Input
+                  placeholder={t.keyPlaceholder}
+                  maxLength={80}
+                  value={label}
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                    setLabel(event.target.value)
+                  }
+                />
+              </Field>
+              <Button type="submit" disabled={!canCreate}>
                 {creating ? t.creatingKey : t.createKey}
               </Button>
             </div>
@@ -258,7 +247,7 @@ const ConnectSteps: React.FC<{
               key={item}
               role="tab"
               aria-selected={target === item}
-              kind={target === item ? "primary" : "tertiary"}
+              variant={target === item ? "primary" : "secondary"}
               size="sm"
               onClick={() => setTarget(item)}
             >
@@ -276,13 +265,18 @@ const ConnectSteps: React.FC<{
             <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre bg-gray-50 px-3 py-2 font-mono text-xs text-typography-900">
               {snippet}
             </pre>
-            <Button kind="tertiary" size="sm" onClick={() => void copy(snippet)}>
+            <Button variant="secondary" size="sm" onClick={() => void copy(snippet)}>
               {t.copy}
             </Button>
           </div>
           {fresh && (
             <div className="flex flex-wrap items-center gap-3">
-              <Button kind="tertiary" size="sm" disabled={testing} onClick={() => void onTest()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={testing}
+                onClick={() => void onTest()}
+              >
                 {testing ? t.testing : t.test}
               </Button>
               {outcome && (
@@ -343,7 +337,7 @@ const KeysList: React.FC = () => {
                 </p>
                 <div className="flex flex-wrap items-center gap-1">
                   {key.toolsets.map(id => (
-                    <Tag key={id} type="gray" size="sm">
+                    <Tag key={id} tone="neutral">
                       {t.toolsets[id]?.name ?? id}
                     </Tag>
                   ))}
@@ -368,7 +362,7 @@ const KeysList: React.FC = () => {
                   )}
                 </p>
               </div>
-              <Button kind="danger--ghost" size="sm" onClick={() => void onRevoke(key)}>
+              <Button variant="ghost" size="sm" onClick={() => void onRevoke(key)}>
                 {t.revoke}
               </Button>
             </li>

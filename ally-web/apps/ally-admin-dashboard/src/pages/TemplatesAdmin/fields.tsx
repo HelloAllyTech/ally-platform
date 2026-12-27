@@ -7,9 +7,10 @@ import {
   Input,
   Select as DsSelect,
   Textarea,
+  Tooltip,
+  TooltipProvider,
 } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 import type { TemplateIssue } from "./templatesAdminApi";
 
@@ -47,9 +48,11 @@ export const fromLines = (lines: string[] | undefined): string => (lines ?? []).
 
 /** A help tooltip for a control that isn't obvious from its label. */
 export const Hint: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** What a field shows when the server found something wrong with it. */

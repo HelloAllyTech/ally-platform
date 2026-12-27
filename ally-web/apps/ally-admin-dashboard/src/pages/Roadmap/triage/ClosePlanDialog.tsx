@@ -2,11 +2,14 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Skeleton,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
@@ -92,7 +95,7 @@ export const ClosePlanDialog: React.FC<{
         {loading && (
           <div aria-busy="true">
             <p className="m-0 text-typography-secondary">{copy.checking}</p>
-            <SkeletonText paragraph lineCount={3} />
+            <Skeleton lines={3} />
           </div>
         )}
         {isError && !data && <p className="m-0 text-typography-secondary">{copy.checkFailed}</p>}
@@ -116,8 +119,8 @@ export const ClosePlanDialog: React.FC<{
             </ul>
             {needsReviewRun(blockers) && item.sessionId && (
               <span className="inline-flex items-center gap-1">
-                <Button
-                  kind="tertiary"
+                <DsButton
+                  variant="secondary"
                   size="sm"
                   disabled={running}
                   onClick={async () => {
@@ -133,16 +136,18 @@ export const ClosePlanDialog: React.FC<{
                   }}
                 >
                   {copy.runChecks}
-                </Button>
-                <Tooltip label={copy.runChecksHelp} align="top">
-                  <DsButton
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    icon={<TooltipIcon />}
-                    aria-label={copy.runChecksHelp}
-                  />
-                </Tooltip>
+                </DsButton>
+                <TooltipProvider>
+                  <Tooltip label={copy.runChecksHelp}>
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon={<TooltipIcon />}
+                      aria-label={copy.runChecksHelp}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
               </span>
             )}
             {planState.data && planState.data.checks.length > 0 && (
@@ -156,20 +161,20 @@ export const ClosePlanDialog: React.FC<{
               <label htmlFor={`close-plan-reason-${item.code}`} className="text-xs font-semibold">
                 {copy.reasonLabel}
               </label>
-              <Tooltip label={copy.reasonHelp} align="top">
-                <DsButton
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label={copy.reasonHelp}
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={copy.reasonHelp}>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label={copy.reasonHelp}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </div>
-            <TextArea
+            <Textarea
               id={`close-plan-reason-${item.code}`}
-              labelText={copy.reasonLabel}
-              hideLabel
               rows={3}
               value={reason}
               placeholder={copy.reasonPlaceholder}

@@ -4,7 +4,13 @@ import { Check, Info, CircleX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Spinner,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { SummaryGenenerationVideo } from "@assets";
 import {
   NotesIcon,
@@ -16,7 +22,6 @@ import {
 import { Button, ButtonVariant, InfoBanner, ShinyText } from "@components";
 import { Permissions, SESSION_STORAGE_KEYS } from "@constants";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
-import { TextArea, Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { RootState } from "@store";
 import { ChatSummaryStatus } from "@types";
 
@@ -178,29 +183,29 @@ const SummaryLoading: FC<SummaryLoadingProps> = ({
               )}
             </label>
           </div>
-          <Tooltip label={t("summaryLoading.notesTooltip")} align="bottom-end">
-            {/* A button so the note can be opened by tap/focus, not only hover. */}
-            <span className="inline-flex">
-              <DsButton
-                variant="ghost"
-                size="xs"
-                iconOnly
-                aria-label={t("summaryLoading.notesTooltip")}
-                icon={<Info className="w-[12px] h-[12px] text-ds-ink cursor-pointer" />}
-              />
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={t("summaryLoading.notesTooltip")}>
+              {/* A button so the note can be opened by tap/focus, not only hover. */}
+              <span className="inline-flex">
+                <DsButton
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  aria-label={t("summaryLoading.notesTooltip")}
+                  icon={<Info className="w-[12px] h-[12px] text-ds-ink cursor-pointer" />}
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </div>
-        <TextArea
+        <Textarea
           id="notes"
-          labelText={t("summaryLoading.addNotes")}
-          hideLabel
+          aria-label={t("summaryLoading.addNotes")}
           rows={4}
           value={notes}
           disabled={!hasEditSummaryPermission}
           onChange={e => onNotesChange(e.target.value)}
           placeholder={t("summaryLoading.notesPlaceholder")}
-          className="w-full font-primary"
           {...formFieldProtectionProps}
         />
       </div>

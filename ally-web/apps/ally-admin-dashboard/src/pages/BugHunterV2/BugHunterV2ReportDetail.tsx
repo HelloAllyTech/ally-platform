@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
+import { Spinner, Tag } from "@ally-ui-mono/design-system";
 import { useGetBugHunterV2ReportQuery } from "@api";
-import { InlineLoading, Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -57,7 +57,7 @@ export const BugHunterV2ReportDetail: FC = () => {
     skip: !Number.isFinite(reportId),
   });
 
-  if (isLoading) return <InlineLoading />;
+  if (isLoading) return <Spinner label="Loading" />;
   if (isError || !r) {
     return (
       <p className="p-6 text-sm text-support-error" role="alert">
@@ -79,7 +79,7 @@ export const BugHunterV2ReportDetail: FC = () => {
       <header className="flex flex-col gap-2">
         <h1 className="text-xl font-semibold text-typography-900">{r.title}</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-typography-600">
-          <Tag type={closed ? "gray" : r.status === "suggested_fix" ? "green" : "purple"} size="sm">
+          <Tag tone={closed ? "neutral" : r.status === "suggested_fix" ? "success" : "accent"}>
             {strings.outcomes[r.status as keyof typeof strings.outcomes] ?? r.status}
           </Tag>
           <span>{r.app}</span>

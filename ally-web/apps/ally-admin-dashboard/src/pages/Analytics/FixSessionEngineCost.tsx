@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetFixSessionEngineCostQuery } from "@api";
 import { SimpleBarChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOf } from "./analyticsFilters";
 import { CHART_HEIGHT, ChartCard, ScrollableChart, barOpts, buildSource } from "./chartKit";
@@ -72,7 +72,7 @@ export const FixSessionEngineCost = () => {
     asOf: asOf(data?.window),
   });
 
-  const dayItems = DAY_OPTIONS.map(d => ({ id: d, label: `Last ${d} days` }));
+  const dayItems = DAY_OPTIONS.map(d => ({ id: d, value: String(d), label: `Last ${d} days` }));
 
   return (
     <ChartCard
@@ -86,17 +86,14 @@ export const FixSessionEngineCost = () => {
       source={source}
       controls={
         <div className="w-32 shrink-0">
-          <Dropdown
+          <Select
             id="fix-session-engine-cost-days"
-            size="sm"
-            titleText="Days"
-            hideLabel
-            label="Days"
-            items={dayItems}
-            selectedItem={dayItems.find(i => i.id === days) ?? dayItems[1]}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) setDays(selectedItem.id);
+            aria-label="Days"
+            options={dayItems}
+            value={String((dayItems.find(i => i.id === days) ?? dayItems[1]).id)}
+            onValueChange={value => {
+              const picked = dayItems.find(i => String(i.id) === value);
+              if (picked) setDays(picked.id);
             }}
           />
         </div>

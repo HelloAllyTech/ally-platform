@@ -3,6 +3,7 @@ import React from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -14,7 +15,6 @@ import type { RoadmapItemDetail } from "@types";
 import { useGetRoadmapItemQuery, usePatchRoadmapItemMutation } from "../../../api/roadmapV2";
 import { OpportunityActivity } from "../ActivityLog";
 import { parityCopy as p, roadmapCopy as c } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import {
@@ -103,7 +103,7 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
             {missing ? c.notFoundCode(code) : c.loadFailed}
           </span>
           {!missing && (
-            <Button kind="ghost" size="sm" onClick={() => refetch()}>
+            <Button variant="ghost" size="sm" onClick={() => refetch()}>
               {c.retry}
             </Button>
           )}

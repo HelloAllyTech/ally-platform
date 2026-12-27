@@ -3,7 +3,7 @@ import "@constants";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+import { pickOption } from "@src/test-utils/dsPick";
 
 const { toastFn, state } = vi.hoisted(() => ({
   toastFn: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),

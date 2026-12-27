@@ -2,7 +2,7 @@
 
 import { FC, FormEvent, KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { Send } from "@carbon/icons-react";
+import { Send } from "lucide-react";
 
 import { TextChatTranslations } from "./types";
 import { TEXT_CHAT_MAX_MESSAGE_LENGTH, TextChatMessage } from "./useTextChat";

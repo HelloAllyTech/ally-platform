@@ -1,7 +1,6 @@
 import { FC } from "react";
 
-import { RadioGroup } from "@ally-ui-mono/design-system";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Field, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BUG_FINDING_DECISION_NOTE_MAX_LENGTH, BugFindingDecisionReason } from "@types";
 
@@ -94,19 +93,25 @@ export const DeclineReasonPicker: FC<DeclineReasonPickerProps> = ({
       </fieldset>
 
       <div>
-        <TextArea
+        <Field
           id={`${idPrefix}-decline-note`}
-          labelText={en.bugHunter.declineNoteLabel}
-          placeholder={en.bugHunter.declineNotePlaceholder}
-          rows={2}
-          value={note}
-          invalid={noteTooLong}
-          invalidText={en.bugHunter.declineNoteTooLong.replace(
-            "{max}",
-            String(BUG_FINDING_DECISION_NOTE_MAX_LENGTH),
-          )}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onNoteChange(e.target.value)}
-        />
+          label={en.bugHunter.declineNoteLabel}
+          error={
+            noteTooLong
+              ? en.bugHunter.declineNoteTooLong.replace(
+                  "{max}",
+                  String(BUG_FINDING_DECISION_NOTE_MAX_LENGTH),
+                )
+              : undefined
+          }
+        >
+          <Textarea
+            placeholder={en.bugHunter.declineNotePlaceholder}
+            rows={2}
+            value={note}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onNoteChange(e.target.value)}
+          />
+        </Field>
       </div>
     </div>
   );

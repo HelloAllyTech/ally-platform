@@ -2,9 +2,15 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Button, Field, NumberField } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Field,
+  NumberField,
+  Tooltip,
+  TooltipProvider,
+  Input,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues, TrackItemType } from "@types";
 
 import { ItemEditorFrame } from "./ItemEditorFrame";
@@ -38,18 +44,17 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
         <div className="flex flex-col gap-4">
           <span className="inline-flex items-center gap-1">
             <h3 className="text-sm font-semibold text-typography-900">Timing & Cycles</h3>
-            <Tooltip
-              label="Configure how long each part of the breath lasts, and how many times to repeat the whole box."
-              align="top"
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="Configure how long each part of the breath lasts, and how many times to repeat the whole box.">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </Tooltip>
+            </TooltipProvider>
           </span>
 
           <div className="grid grid-cols-2 gap-4">
@@ -155,18 +160,17 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
         <div className="flex flex-col gap-4 border-t border-border-light pt-6">
           <span className="inline-flex items-center gap-1">
             <h3 className="text-sm font-semibold text-typography-900">Instructional Text</h3>
-            <Tooltip
-              label="These prompts are shown to the learner during each phase of the exercise."
-              align="top"
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon={<TooltipIcon />}
-                aria-label="More information"
-              />
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="These prompts are shown to the learner during each phase of the exercise.">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </Tooltip>
+            </TooltipProvider>
           </span>
 
           <div className="grid grid-cols-1 gap-4">
@@ -174,56 +178,52 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
               control={control}
               name={`${base}.inhaleText`}
               render={({ field, fieldState }) => (
-                <TextInput
+                <Field
+                  label="Inhale prompt"
+                  error={fieldState.error?.message}
                   id={`${base}.inhaleText`}
-                  labelText="Inhale prompt"
-                  value={field.value}
-                  onChange={field.onChange}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                >
+                  <Input value={field.value} onChange={field.onChange} />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.holdInText`}
               render={({ field, fieldState }) => (
-                <TextInput
+                <Field
+                  label="Hold (in) prompt"
+                  error={fieldState.error?.message}
                   id={`${base}.holdInText`}
-                  labelText="Hold (in) prompt"
-                  value={field.value}
-                  onChange={field.onChange}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                >
+                  <Input value={field.value} onChange={field.onChange} />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.exhaleText`}
               render={({ field, fieldState }) => (
-                <TextInput
+                <Field
+                  label="Exhale prompt"
+                  error={fieldState.error?.message}
                   id={`${base}.exhaleText`}
-                  labelText="Exhale prompt"
-                  value={field.value}
-                  onChange={field.onChange}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                >
+                  <Input value={field.value} onChange={field.onChange} />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.holdOutText`}
               render={({ field, fieldState }) => (
-                <TextInput
+                <Field
+                  label="Hold (out) prompt"
+                  error={fieldState.error?.message}
                   id={`${base}.holdOutText`}
-                  labelText="Hold (out) prompt"
-                  value={field.value}
-                  onChange={field.onChange}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                >
+                  <Input value={field.value} onChange={field.onChange} />
+                </Field>
               )}
             />
           </div>

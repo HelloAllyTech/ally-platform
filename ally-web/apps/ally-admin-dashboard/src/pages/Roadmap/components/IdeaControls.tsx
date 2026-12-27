@@ -4,9 +4,8 @@ import { Copy, Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button } from "@ally-ui-mono/design-system";
 import { usePatchRoadmapItemMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
@@ -47,7 +46,7 @@ export const CopyLinkButton: React.FC<{ code: string; compact?: boolean }> = ({
     }
   };
   return (
-    <DsButton
+    <Button
       variant="ghost"
       size={compact ? "lg" : "sm"}
       iconOnly
@@ -277,12 +276,7 @@ const PrimaryActionSlot: React.FC<{
     }
   }
   return (
-    <Button
-      kind="primary"
-      size={fullWidth ? "lg" : "md"}
-      className={fullWidth ? "w-full max-w-none" : ""}
-      onClick={onApproveDesign}
-    >
+    <Button variant="primary" size="md" fullWidth={fullWidth} onClick={onApproveDesign}>
       {en.roadmapV2.actions.approveDesign}
     </Button>
   );

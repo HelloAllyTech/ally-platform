@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
 import { useGetCourseUnitsQuery } from "@api";
 import { ComboChart } from "@components/charts";
 
@@ -102,13 +100,13 @@ const CourseUnitsPlot = ({
       axes: {
         left: {
           mapsTo: "value",
-          scaleType: ScaleTypes.LINEAR,
+          scaleType: "linear",
           title: "Course units · learners",
           includeZero: true,
           main: true,
           correspondingDatasets: [UNITS_GROUP, TARGET_GROUP, LEARNERS_GROUP],
         },
-        bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+        bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
       },
       comboChartTypes: [
         { type: "grouped-bar", correspondingDatasets: [UNITS_GROUP, TARGET_GROUP] },

@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues } from "@types";
 
 import { QuestionPath } from "../../../trackFormUtils";
@@ -35,20 +34,19 @@ export const OrderingEditor: FC<OrderingEditorProps> = ({ questionPath }) => {
         <label className="text-sm font-medium text-typography-800">
           Items (drag order = correct order)
         </label>
-        <Tooltip
-          label="The order you arrange these in becomes the answer key — there's no separate step to mark the correct order. Use the Up/Down buttons to reorder."
-          align="top"
-        >
-          <span className="inline-flex items-center">
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<TooltipIcon />}
-              aria-label="More information"
-            />
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label="The order you arrange these in becomes the answer key — there's no separate step to mark the correct order. Use the Up/Down buttons to reorder.">
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </span>
       {fields.map((field, itemIndex) => (
         <div key={field.fieldId} className="flex items-center gap-2">

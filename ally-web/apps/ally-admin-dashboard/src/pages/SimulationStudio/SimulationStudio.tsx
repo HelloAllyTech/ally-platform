@@ -206,6 +206,12 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
     handleDeleteTrack,
     onDeleteTrack,
     handleUnpublishTrack,
+    handleArchiveTrack,
+    handleUnarchiveTrack,
+    isArchiveTrackPopupOpen,
+    setIsArchiveTrackPopupOpen,
+    isUnarchiveTrackPopupOpen,
+    setIsUnarchiveTrackPopupOpen,
     handleChangeTrackStatus,
     handleDuplicateTrack,
     onDuplicateTrack,
@@ -528,6 +534,8 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
             onDelete={handleDeleteTrack}
             onDuplicate={handleDuplicateTrack}
             onUnpublishPathway={handleUnpublishTrack}
+            onArchive={handleArchiveTrack}
+            onUnarchive={handleUnarchiveTrack}
             onCreatePathway={canAuthorCourses ? handleNewTrack : undefined}
             footer={renderFooter()}
             readOnly={
@@ -850,6 +858,42 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
         secondaryButton={{
           label: en.simulation.cancel,
           onClick: () => setIsUnpublishTrackPopupOpen(false),
+          variant: ButtonVariant.SECONDARY,
+        }}
+      />
+
+      <ActionConfirmationPopup
+        isOpen={isArchiveTrackPopupOpen}
+        onClose={() => setIsArchiveTrackPopupOpen(false)}
+        title={en.simulation.archive}
+        titleItalic="Course?"
+        description={en.simulation.archiveCourseDescription}
+        primaryButton={{
+          label: en.simulation.archive,
+          onClick: () => handleChangeTrackStatus(SimulationStatus.ARCHIVED),
+          variant: ButtonVariant.PRIMARY,
+        }}
+        secondaryButton={{
+          label: en.simulation.cancel,
+          onClick: () => setIsArchiveTrackPopupOpen(false),
+          variant: ButtonVariant.SECONDARY,
+        }}
+      />
+
+      <ActionConfirmationPopup
+        isOpen={isUnarchiveTrackPopupOpen}
+        onClose={() => setIsUnarchiveTrackPopupOpen(false)}
+        title={en.simulation.unarchive}
+        titleItalic="Course?"
+        description={en.simulation.unarchiveCourseDescription}
+        primaryButton={{
+          label: en.simulation.unarchive,
+          onClick: () => handleChangeTrackStatus(SimulationStatus.DRAFT),
+          variant: ButtonVariant.PRIMARY,
+        }}
+        secondaryButton={{
+          label: en.simulation.cancel,
+          onClick: () => setIsUnarchiveTrackPopupOpen(false),
           variant: ButtonVariant.SECONDARY,
         }}
       />

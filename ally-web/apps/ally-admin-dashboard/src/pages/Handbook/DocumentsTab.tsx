@@ -4,7 +4,7 @@ import { MoreVertical } from "lucide-react";
 import { toast } from "sonner";
 
 import {
-  Button as DsButton,
+  Button,
   Checkbox,
   Menu,
   Progress,
@@ -14,6 +14,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
+  TooltipProvider,
+  Tag,
+  type TagTone,
+  Skeleton,
 } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookVersionsQuery,
@@ -23,9 +28,6 @@ import {
   type HandbookSource,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { AliasDialog } from "./AliasDialog";
@@ -44,12 +46,12 @@ import { RemoveDialog } from "./RemoveDialog";
 import type { HandbookTabContext } from "./handbookTabs";
 import type { UploadEntry } from "./upload/useHandbookUploads";
 
-const TAG_TYPE: Record<StatusWord, "gray" | "blue" | "green" | "red" | "cool-gray"> = {
-  waiting: "gray",
-  reading: "blue",
-  ready: "green",
-  failed: "red",
-  duplicate: "cool-gray",
+const TAG_TYPE: Record<StatusWord, TagTone> = {
+  waiting: "neutral",
+  reading: "accent",
+  ready: "success",
+  failed: "danger",
+  duplicate: "neutral",
 };
 
 /**
@@ -150,7 +152,11 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
   };
 
   if (sources.isLoading && !sources.data) {
-    return <SkeletonText paragraph lineCount={5} data-testid="handbook-documents-loading" />;
+    return (
+      <div data-testid="handbook-documents-loading">
+        <Skeleton lines={5} />
+      </div>
+    );
   }
   if (sources.isError && !sources.data) return <LoadFailed onRetry={sources.refetch} />;
 
@@ -161,7 +167,7 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg text-typography-900">{copy.heading}</h2>
         {rows.length > 0 && (
-          <Button kind="primary" size="md" onClick={onChooseFiles}>
+          <Button variant="primary" size="md" onClick={onChooseFiles}>
             {en.handbook.drop.chooseMore}
           </Button>
         )}
@@ -185,23 +191,25 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
             >
               <span className="text-sm text-typography-900">{copy.selected(chosen.length)}</span>
               {retryable.length > 0 && (
-                <Button kind="tertiary" size="sm" onClick={() => void retryMany(retryable)}>
+                <Button variant="secondary" size="sm" onClick={() => void retryMany(retryable)}>
                   {copy.retrySelected}
                 </Button>
               )}
-              <Tooltip description={en.handbook.actions.removeTip} align="bottom">
-                <Button
-                  kind="danger--tertiary"
-                  size="sm"
-                  onClick={() => {
-                    setRemoveFailed(false);
-                    setRemoveTargets(chosen);
-                  }}
-                >
-                  {copy.removeSelected}
-                </Button>
-              </Tooltip>
-              <Button kind="ghost" size="sm" onClick={() => setSelected(new Set())}>
+              <TooltipProvider>
+                <Tooltip label={en.handbook.actions.removeTip}>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => {
+                      setRemoveFailed(false);
+                      setRemoveTargets(chosen);
+                    }}
+                  >
+                    {copy.removeSelected}
+                  </Button>
+                </Tooltip>
+              </TooltipProvider>
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
                 {copy.clearSelection}
               </Button>
             </div>
@@ -364,15 +372,17 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
               >
                 {sessionName}
               </span>
-              <Tooltip label={copy.sessionName} align="top">
-                <DsButton
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label={copy.sessionName}
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={copy.sessionName}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label={copy.sessionName}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
           )}
           {problem && (
@@ -392,17 +402,19 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
       <TableCell>{source?.pages ?? copy.pagesUnknown}</TableCell>
       <TableCell>{source ? formatAdded(source.createdAt) : ""}</TableCell>
       <TableCell>
-        <Tooltip description={statusTip(word)} align="top">
-          <span className="inline-flex" tabIndex={0} data-testid="handbook-status">
-            <Tag type={TAG_TYPE[word]} size="md">
-              {sending && entry?.phase === "sending"
-                ? en.handbook.status.sending(percent)
-                : sending
-                  ? en.handbook.status.preparing
-                  : statusLabel(word)}
-            </Tag>
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={statusTip(word)}>
+            <span className="inline-flex" tabIndex={0} data-testid="handbook-status">
+              <Tag tone={TAG_TYPE[word]}>
+                {sending && entry?.phase === "sending"
+                  ? en.handbook.status.sending(percent)
+                  : sending
+                    ? en.handbook.status.preparing
+                    : statusLabel(word)}
+              </Tag>
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </TableCell>
       <TableCell>
         {source?.status === "ready" ? copy.keyPointsCount(source.noteCount) : ""}
@@ -420,7 +432,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
         {source ? (
           <Menu
             trigger={
-              <DsButton
+              <Button
                 variant="ghost"
                 size="sm"
                 iconOnly
@@ -448,11 +460,11 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
         ) : uploadFailed ? (
           <div className="flex gap-2">
             {entry?.retryable && (
-              <Button kind="tertiary" size="sm" onClick={onRetryUpload}>
+              <Button variant="secondary" size="sm" onClick={onRetryUpload}>
                 {en.handbook.actions.retry}
               </Button>
             )}
-            <Button kind="ghost" size="sm" onClick={onDismissUpload}>
+            <Button variant="ghost" size="sm" onClick={onDismissUpload}>
               {en.handbook.actions.dismiss}
             </Button>
           </div>

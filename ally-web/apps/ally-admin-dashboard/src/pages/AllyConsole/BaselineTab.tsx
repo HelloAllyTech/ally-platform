@@ -9,13 +9,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Button,
+  InlineMessage,
 } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideBaselinesQuery } from "@api";
 import { formatCount, formatPercent } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -220,9 +220,7 @@ export const BaselineTab: React.FC = () => {
   const [captureOpen, setCaptureOpen] = useState(false);
 
   const captureButton = canEdit ? (
-    <Button kind="primary" size="md" onClick={() => setCaptureOpen(true)}>
-      {strings.capture}
-    </Button>
+    <Button onClick={() => setCaptureOpen(true)}>{strings.capture}</Button>
   ) : null;
   const dialog = (
     <CaptureBaselineDialog isOpen={captureOpen} onClose={() => setCaptureOpen(false)} />
@@ -275,12 +273,8 @@ export const BaselineTab: React.FC = () => {
 
       {guard?.triggered && (
         <div data-testid="baseline-guard">
-          <InlineNotification
-            kind="warning"
-            lowContrast
-            hideCloseButton
-            title={strings.guard.title}
-            subtitle={`${strings.guard.body(
+          <InlineMessage tone="warning" title={strings.guard.title}>
+            {`${strings.guard.body(
               guard.improved.map(key => strings.metrics[key]).join(", "),
               formatPercent(guard.baselinePass),
               formatPercent(guard.guidedPass),
@@ -289,7 +283,7 @@ export const BaselineTab: React.FC = () => {
               guard.baselineEnrollments,
               guard.guidedQuizAttempts,
             )}`}
-          />
+          </InlineMessage>
         </div>
       )}
 

@@ -197,6 +197,27 @@ export class TrackAdminController {
     return this.trackService.getTrackById(id);
   }
 
+  @ApiOperation({
+    summary:
+      'Preview the course as a learner before it is published (OPP-0818): enrols the caller with a preview enrolment that does not lock the structure and is cleared when the structure changes or the course is published.',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  @Post('tracks/:id/preview')
+  async startPreview(@Param('id', ParseUUIDPipe) id: string) {
+    await this.trackService.assertCallerMayEdit(id);
+    return this.trackEnrollmentService.enrollForPreview(id);
+  }
+
+  @ApiOperation({
+    summary: "Start the caller's preview of this course over (OPP-0818)",
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  @Delete('tracks/:id/preview')
+  async resetPreview(@Param('id', ParseUUIDPipe) id: string) {
+    await this.trackService.assertCallerMayEdit(id);
+    return this.trackEnrollmentService.resetOwnPreview(id);
+  }
+
   @ApiOperation({ summary: 'Create track (draft)' })
   @ApiResponse({ status: 201, type: TrackSummaryResponseDto })
   @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])

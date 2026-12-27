@@ -3,14 +3,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Select } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefHomeQuery,
   useGetDebriefSessionsQuery,
   useGetDebriefSettingsQuery,
 } from "@api";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { DebriefHomeV2 } from "@types";
 
@@ -57,7 +56,7 @@ const isTyping = (e: KeyboardEvent) => {
 
 type Item = { id: string; label: string };
 
-/** One house filter: a Carbon dropdown, no visible label, its first item "All …". */
+/** One house filter: a select, no visible label, its first item "All …". */
 const Filter: React.FC<{
   id: string;
   label: string;
@@ -66,18 +65,12 @@ const Filter: React.FC<{
   onChange: (v: string) => void;
 }> = ({ id, label, value, options, onChange }) => (
   <div className="w-full min-w-0 sm:w-48 sm:shrink" data-testid={`home-filter-${id}`}>
-    <Dropdown
+    <Select
       id={`debriefs-filter-${id}`}
-      size="md"
-      titleText={label}
-      hideLabel
-      label={label}
-      items={options}
-      selectedItem={options.find(o => o.id === value) ?? options[0]}
-      itemToString={(o: Item | null) => o?.label ?? ""}
-      onChange={({ selectedItem }: { selectedItem: Item | null }) =>
-        onChange(selectedItem?.id ?? "")
-      }
+      aria-label={label}
+      options={options.map(o => ({ value: o.id, label: o.label }))}
+      value={(options.find(o => o.id === value) ?? options[0])?.id}
+      onValueChange={onChange}
     />
   </div>
 );

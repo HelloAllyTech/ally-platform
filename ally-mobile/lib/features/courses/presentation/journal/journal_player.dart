@@ -6,10 +6,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/localization/translate_ref.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/toast/toast_controller.dart';
 import '../../../../core/widgets/html_rich_text.dart';
 import '../../data/course_models.dart';
 import '../../data/courses_repository.dart';
 import '../../data/start_item_payload.dart';
+import '../../../calllog/presentation/voice_note_recorder.dart';
 import '../course_button.dart';
 import '../course_styles.dart';
 
@@ -24,12 +26,17 @@ class JournalPlayer extends ConsumerStatefulWidget {
     required this.itemId,
     required this.alreadyCompleted,
     required this.onCompleted,
+    this.recorderFactory,
   });
 
   final StartItemPayload payload;
   final String itemId;
   final bool alreadyCompleted;
   final void Function(TrackItemCompletionResult result) onCompleted;
+
+  /// Tests swap in a fake recorder; the app records a WAV with `record`.
+  @visibleForTesting
+  final VoiceNoteRecorder Function()? recorderFactory;
 
   @override
   ConsumerState<JournalPlayer> createState() => _JournalPlayerState();
@@ -45,6 +52,13 @@ class _JournalPlayerState extends ConsumerState<JournalPlayer> {
   _AutosaveStatus _autosaveStatus = _AutosaveStatus.saved;
   bool _submitted = false;
   bool _submitting = false;
+
+  /// OPP-0628: speaking an answer. One prompt's mic at a time; the clip is
+  /// turned into text, added to the answer box, and the file deleted.
+  static const _voiceMaxSeconds = 118; // the server refuses clips over 2 minutes
+  VoiceNoteRecorder? _recorder;
+  String? _voicePromptId;
+  bool _transcribing = false;
 
   List<JournalPrompt> get _prompts => widget.payload.journalPrompts ?? [];
 
@@ -68,6 +82,11 @@ class _JournalPlayerState extends ConsumerState<JournalPlayer> {
 
   @override
   void dispose() {
+    final recorder = _recorder;
+    if (recorder != null) {
+      recorder.removeListener(_onRecorderChanged);
+      unawaited(recorder.reset().whenComplete(recorder.dispose));
+    }
     _debounce?.cancel();
     for (final controller in _controllers.values) {
       controller.dispose();
@@ -102,6 +121,110 @@ class _JournalPlayerState extends ConsumerState<JournalPlayer> {
     } catch (_) {
       if (mounted) setState(() => _autosaveStatus = _AutosaveStatus.failed);
     }
+  }
+
+  VoiceNoteRecorder _ensureRecorder() {
+    return _recorder ??= (widget.recorderFactory?.call() ??
+        VoiceNoteRecorder(maxRecordingBytes: _voiceMaxSeconds * VoiceNoteRecorder.bytesPerSecond))
+      ..addListener(_onRecorderChanged);
+  }
+
+  Future<void> _startVoice(String promptId) async {
+    if (_voicePromptId != null || _submitted) return;
+    setState(() => _voicePromptId = promptId);
+    await _ensureRecorder().start();
+  }
+
+  void _onRecorderChanged() {
+    final recorder = _recorder;
+    if (!mounted || recorder == null) return;
+    final error = recorder.error;
+    if (error != null) {
+      showToast(
+        ref.tr(error == VoiceRecorderError.permission
+            ? 'courses.journal.voice.micBlocked'
+            : 'courses.journal.voice.micUnavailable'),
+        type: ToastType.error,
+      );
+      setState(() => _voicePromptId = null);
+      unawaited(recorder.reset());
+      return;
+    }
+    if (recorder.status == VoiceRecorderStatus.stopped && !_transcribing) {
+      unawaited(_transcribe());
+      return;
+    }
+    setState(() {});
+  }
+
+  Future<void> _transcribe() async {
+    final recorder = _recorder!;
+    final promptId = _voicePromptId;
+    final path = recorder.filePath;
+    if (promptId == null || path == null) {
+      await recorder.reset();
+      return;
+    }
+    setState(() => _transcribing = true);
+    try {
+      final text = await ref
+          .read(coursesRepositoryProvider)
+          .dictateJournal(
+            itemId: widget.itemId,
+            audioFilePath: path,
+            durationMs: recorder.durationMs < 1 ? 1 : recorder.durationMs,
+          );
+      if (!mounted) return;
+      if (text.isEmpty) {
+        showToast(ref.tr('courses.journal.voice.nothingHeard'), type: ToastType.error);
+      } else {
+        // Spoken words go after whatever the learner already wrote.
+        final controller = _controllers[promptId]!;
+        final current = controller.text.trimRight();
+        controller.text = current.isEmpty ? text : '$current $text';
+        _onChanged(controller.text);
+      }
+    } catch (_) {
+      if (mounted) showToast(ref.tr('courses.journal.voice.failed'), type: ToastType.error);
+    } finally {
+      await recorder.reset();
+      if (mounted) {
+        setState(() {
+          _transcribing = false;
+          _voicePromptId = null;
+        });
+      }
+    }
+  }
+
+  String _clock(int ms) {
+    final total = ms ~/ 1000;
+    return '${total ~/ 60}:${(total % 60).toString().padLeft(2, '0')}';
+  }
+
+  Widget _voiceButton(String promptId) {
+    final mine = _voicePromptId == promptId;
+    final recording = mine && _recorder?.status == VoiceRecorderStatus.recording;
+    if (recording) {
+      return CourseButton(
+        key: Key('journal-voice-stop-$promptId'),
+        label: ref.t('courses.journal.voice.stop', {'time': _clock(_recorder!.durationMs)}),
+        variant: CourseButtonVariant.secondary,
+        iconLeft: const Icon(Icons.stop_rounded, size: 18, color: AppColors.red400),
+        onPressed: () => unawaited(_recorder!.stop()),
+      );
+    }
+    return CourseButton(
+      key: Key('journal-voice-start-$promptId'),
+      label: mine && _transcribing
+          ? ref.t('courses.journal.voice.transcribing')
+          : ref.t('courses.journal.voice.speak'),
+      variant: CourseButtonVariant.secondary,
+      iconLeft: const Icon(Icons.mic_none_rounded, size: 18, color: AppColors.highEmphasis),
+      isLoading: mine && _transcribing,
+      isDisabled: _voicePromptId != null && !mine,
+      onPressed: () => unawaited(_startVoice(promptId)),
+    );
   }
 
   Future<void> _submit() async {
@@ -250,6 +373,10 @@ class _JournalPlayerState extends ConsumerState<JournalPlayer> {
                           ),
                         ),
                       ),
+                      if (!_submitted) ...[
+                        const SizedBox(height: 10),
+                        _voiceButton(_prompts[i].id),
+                      ],
                     ],
                   ),
                 ),
@@ -280,7 +407,7 @@ class _JournalPlayerState extends ConsumerState<JournalPlayer> {
               : CourseButton(
                   key: const Key('journal-submit'),
                   label: ref.t('courses.journal.submit'),
-                  isDisabled: !_allRequiredAnswered,
+                  isDisabled: !_allRequiredAnswered || _voicePromptId != null,
                   isLoading: _submitting,
                   onPressed: _submit,
                 ),

@@ -2,9 +2,8 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { TabStrip } from "@ally-ui-mono/design-system";
+import { TabStrip, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStrategyAgentStateQuery } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
 import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
@@ -60,8 +59,10 @@ export const RoadmapStrategyPage: React.FC = () => {
   if (accessLoading) {
     body = (
       <div aria-busy="true" aria-label={copy.loading}>
-        <SkeletonText heading width="40%" />
-        <SkeletonText paragraph lineCount={6} />
+        <div className="w-2/5">
+          <Skeleton />
+        </div>
+        <Skeleton lines={6} />
       </div>
     );
   } else if (view === "questions") {

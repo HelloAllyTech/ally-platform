@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 
+import { Field, Select } from "@ally-ui-mono/design-system";
 import { useGetDebriefNightlyQuery } from "@api";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { LineChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefNightlyRow } from "@types";
 
@@ -71,18 +71,13 @@ export const NightlyCheckSection: React.FC = () => {
         </div>
         {slices.length > 1 && (
           <div className="w-64">
-            <Dropdown
-              id="nightly-slice"
-              titleText={s.slice}
-              label={sliceLabel(slice)}
-              size="sm"
-              items={slices}
-              itemToString={(x: string | null) => (x ? sliceLabel(x) : "")}
-              selectedItem={slice}
-              onChange={({ selectedItem }: { selectedItem: string | null }) =>
-                setSlice(selectedItem ?? "all")
-              }
-            />
+            <Field label={s.slice} id="nightly-slice">
+              <Select
+                options={slices.map(x => ({ value: x, label: sliceLabel(x) }))}
+                value={slice}
+                onValueChange={v => setSlice(v || "all")}
+              />
+            </Field>
           </div>
         )}
       </div>

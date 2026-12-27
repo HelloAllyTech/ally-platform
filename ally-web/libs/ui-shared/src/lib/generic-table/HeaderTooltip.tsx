@@ -1,6 +1,6 @@
 import { FunctionComponent, useRef, useState } from "react";
 
-import { Information } from "@carbon/icons-react";
+import { Info } from "lucide-react";
 import { createPortal } from "react-dom";
 
 const BUBBLE_MAX_WIDTH = 280;
@@ -57,7 +57,7 @@ export const HeaderTooltip: FunctionComponent<HeaderTooltipProps> = ({ text }) =
       aria-label={text}
       data-testid="header-tooltip"
     >
-      <Information size={14} />
+      <Info size={14} />
       {position &&
         createPortal(
           <div

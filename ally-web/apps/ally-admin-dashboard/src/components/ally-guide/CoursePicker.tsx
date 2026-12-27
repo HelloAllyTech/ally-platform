@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { Combobox, Field } from "@ally-ui-mono/design-system";
+import { Combobox, Field, Input } from "@ally-ui-mono/design-system";
 import { useGetTracksQuery } from "@api";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 const PAGE = 50;
@@ -47,13 +46,13 @@ export const CoursePicker: React.FC<CoursePickerProps> = ({
 
   return (
     <div className="flex flex-col gap-2">
-      <TextInput
-        id={`${idPrefix}-search`}
-        labelText={strings.searchLabel}
-        placeholder={strings.searchPlaceholder}
-        value={search}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
-      />
+      <Field id={`${idPrefix}-search`} label={strings.searchLabel}>
+        <Input
+          placeholder={strings.searchPlaceholder}
+          value={search}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
+        />
+      </Field>
       <Field label={strings.choose}>
         <Combobox
           options={[

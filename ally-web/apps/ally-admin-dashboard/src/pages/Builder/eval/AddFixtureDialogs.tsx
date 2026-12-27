@@ -2,14 +2,13 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Combobox, Field } from "@ally-ui-mono/design-system";
+import { Button, Combobox, Dialog, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCreateBuilderEvalFixtureFromExportMutation,
   useCreateBuilderEvalFixtureFromSessionMutation,
   useGetBuilderSessionsQuery,
   useImportBuilderEvalFixturesMutation,
 } from "@api";
-import { Modal, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
@@ -77,16 +76,23 @@ export const FromSessionDialog: React.FC<DialogProps> = ({ onClose, onCreated })
   };
 
   return (
-    <Modal
+    <Dialog
       open
       size="md"
-      modalHeading={strings.title}
-      primaryButtonText={isSaving ? strings.saving : strings.submit}
-      secondaryButtonText={en.builder.eval.cancel}
-      primaryButtonDisabled={!canSave}
-      onRequestSubmit={() => void submit()}
-      onRequestClose={onClose}
-      onSecondarySubmit={onClose}
+      title={strings.title}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {en.builder.eval.cancel}
+          </Button>
+          <Button variant="primary" disabled={!canSave} onClick={() => void submit()}>
+            {isSaving ? strings.saving : strings.submit}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-typography-700">{strings.intro}</p>
@@ -117,32 +123,37 @@ export const FromSessionDialog: React.FC<DialogProps> = ({ onClose, onCreated })
           />
         </Field>
 
-        <TextInput
+        <Field
           id="builder-eval-from-session-name"
-          labelText={strings.nameLabel}
-          helperText={strings.nameHelper}
-          maxLength={MAX_FIXTURE_NAME}
-          value={name}
-          onChange={event => {
-            setNameTouched(true);
-            setName(event.target.value);
-          }}
-        />
+          label={strings.nameLabel}
+          hint={strings.nameHelper}
+        >
+          <Input
+            maxLength={MAX_FIXTURE_NAME}
+            value={name}
+            onChange={event => {
+              setNameTouched(true);
+              setName(event.target.value);
+            }}
+          />
+        </Field>
 
-        <TextArea
+        <Field
           id="builder-eval-from-session-notes"
-          labelText={strings.notesLabel}
-          helperText={strings.notesHelper}
-          rows={3}
-          maxCount={MAX_FIXTURE_NOTES}
-          enableCounter
-          value={notes}
-          onChange={event => setNotes(event.target.value)}
-        />
+          label={strings.notesLabel}
+          hint={strings.notesHelper}
+        >
+          <Textarea
+            rows={3}
+            maxLength={MAX_FIXTURE_NOTES}
+            value={notes}
+            onChange={event => setNotes(event.target.value)}
+          />
+        </Field>
 
         <p className="text-xs text-typography-600">{en.builder.eval.privacy.short}</p>
       </div>
-    </Modal>
+    </Dialog>
   );
 };
 
@@ -203,30 +214,39 @@ export const PasteExportDialog: React.FC<DialogProps> = ({ onClose, onCreated })
         : strings.submit;
 
   return (
-    <Modal
+    <Dialog
       open
       size="md"
-      modalHeading={strings.title}
-      primaryButtonText={isBusy ? strings.working : submitLabel}
-      secondaryButtonText={en.builder.eval.cancel}
-      primaryButtonDisabled={!canSubmit}
-      onRequestSubmit={() => void submit()}
-      onRequestClose={onClose}
-      onSecondarySubmit={onClose}
+      title={strings.title}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {en.builder.eval.cancel}
+          </Button>
+          <Button variant="primary" disabled={!canSubmit} onClick={() => void submit()}>
+            {isBusy ? strings.working : submitLabel}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-typography-700">{strings.intro}</p>
 
-        <TextArea
+        <Field
           id="builder-eval-paste-json"
-          labelText={strings.jsonLabel}
-          placeholder={strings.jsonPlaceholder}
-          rows={10}
-          invalid={Boolean(invalidText)}
-          invalidText={invalidText}
-          value={text}
-          onChange={event => setText(event.target.value)}
-        />
+          label={strings.jsonLabel}
+          error={invalidText || undefined}
+        >
+          <Textarea
+            placeholder={strings.jsonPlaceholder}
+            rows={10}
+            value={text}
+            onChange={event => setText(event.target.value)}
+          />
+        </Field>
 
         {parsed.type === "fixtures" && (
           <div className="flex flex-col gap-1">
@@ -254,19 +274,18 @@ export const PasteExportDialog: React.FC<DialogProps> = ({ onClose, onCreated })
         {parsed.type === "session" && (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-typography-800">{strings.foundSession}</p>
-            <TextInput
-              id="builder-eval-paste-name"
-              labelText={strings.nameLabel}
-              helperText={strings.nameHelper}
-              maxLength={MAX_FIXTURE_NAME}
-              value={effectiveName}
-              onChange={event => setName(event.target.value)}
-            />
+            <Field id="builder-eval-paste-name" label={strings.nameLabel} hint={strings.nameHelper}>
+              <Input
+                maxLength={MAX_FIXTURE_NAME}
+                value={effectiveName}
+                onChange={event => setName(event.target.value)}
+              />
+            </Field>
           </div>
         )}
 
         <p className="text-xs text-typography-600">{en.builder.eval.privacy.short}</p>
       </div>
-    </Modal>
+    </Dialog>
   );
 };

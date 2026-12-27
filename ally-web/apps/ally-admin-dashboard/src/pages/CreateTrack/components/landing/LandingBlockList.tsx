@@ -1,9 +1,8 @@
 import { FC } from "react";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Locked } from "@assets";
 import { ToggleSwitch } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { TrackLandingPage } from "@types";
 
@@ -76,17 +75,19 @@ export const LandingBlockList: FC<LandingBlockListProps> = ({
               label={en.courseLanding.toggleLabel(label)}
             />
           ) : key === "contentNotes" ? (
-            <Tooltip label={en.courseLanding.contentNotesLockHint} align="top">
-              <span className="inline-flex items-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<Locked className="w-4 h-4" aria-hidden="true" />}
-                  aria-label={en.courseLanding.contentNotesLockHint}
-                />
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={en.courseLanding.contentNotesLockHint}>
+                <span className="inline-flex items-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<Locked className="w-4 h-4" aria-hidden="true" />}
+                    aria-label={en.courseLanding.contentNotesLockHint}
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           ) : (
             // Hero has no switch of its own: its hook is what turns the layout on. A spacer keeps
             // the status tags of every row lined up with the switches below it.

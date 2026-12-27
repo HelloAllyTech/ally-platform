@@ -1,8 +1,7 @@
 import React from "react";
 
+import { Dialog, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStrategyAgentEvidenceQuery } from "@api";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { copy } from "../copy";
 import { percentOf, shortDate } from "../format";
@@ -14,7 +13,7 @@ const EvidenceBody: React.FC<{ id: string }> = ({ id }) => {
   if (isLoading) {
     return (
       <div aria-busy="true" aria-label={e.loading}>
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       </div>
     );
   }
@@ -61,15 +60,15 @@ export const EvidenceDialog: React.FC<{ id: string | null; onClose: () => void }
 }) => {
   if (!id) return null;
   return (
-    <Modal
+    <Dialog
       open
-      passiveModal
       size="sm"
-      modalHeading={e.title}
-      onRequestClose={onClose}
-      closeButtonLabel={e.close}
+      title={e.title}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
     >
       <EvidenceBody id={id} />
-    </Modal>
+    </Dialog>
   );
 };

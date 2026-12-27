@@ -1,7 +1,6 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
+import { Button, Select } from "@ally-ui-mono/design-system";
 import { TEMPLATE_EVIDENCE, type TemplateEvidence, type TemplateSource } from "@types";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
@@ -136,20 +135,18 @@ export const AboutForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
       {PARTS.slice(0, 4).map(part)}
 
       <div className="space-y-1 text-sm" data-testid="about-evidence">
-        <CarbonDropdown
+        <span className="inline-flex items-center gap-1 font-medium">
+          {needed(A.evidence)}
+          <Hint label={A.evidenceTip} />
+        </span>
+        <Select
           id="template-about-evidence"
-          titleText={
-            <span className="inline-flex items-center gap-1 font-medium">
-              {needed(A.evidence)}
-              <Hint label={A.evidenceTip} />
-            </span>
-          }
-          label={A.evidenceHint}
-          items={EVIDENCE}
-          selectedItem={evidence}
-          itemToString={(item: EvidenceChoice | null) => item?.label ?? ""}
-          onChange={({ selectedItem }: { selectedItem: EvidenceChoice | null }) => {
-            if (selectedItem) set("evidence", selectedItem.id);
+          aria-label={needed(A.evidence)}
+          placeholder={A.evidenceHint}
+          options={EVIDENCE.map(e => ({ value: e.id, label: e.label }))}
+          value={evidence?.id ?? ""}
+          onValueChange={v => {
+            if (v) set("evidence", v as TemplateEvidence);
           }}
         />
         <Problems issues={on("about.evidence")} />

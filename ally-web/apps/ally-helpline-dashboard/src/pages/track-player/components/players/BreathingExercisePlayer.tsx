@@ -2,7 +2,7 @@ import { FC, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@src/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { BreathingExerciseConfig } from "@types";
 
 type Phase = "inhale" | "holdIn" | "exhale" | "holdOut";
@@ -84,7 +84,7 @@ export const BreathingExercisePlayer: FC<BreathingExercisePlayerProps> = ({ conf
           {finished ? t("tracks2.breathing.done") : intro || t("tracks2.breathing.defaultIntro")}
         </p>
         <div className="mt-3">
-          <Button kind="primary" size="md" onClick={start}>
+          <Button onClick={start}>
             {finished ? t("tracks2.breathing.again") : t("tracks2.breathing.start")}
           </Button>
         </div>

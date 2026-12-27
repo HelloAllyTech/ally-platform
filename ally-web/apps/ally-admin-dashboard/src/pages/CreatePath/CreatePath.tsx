@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useCreateSimulationPathMutation,
   useDeleteCoverImageMutation,
@@ -21,7 +22,6 @@ import {
   CreateSimulationSubSection,
   AutosaveIndicator,
 } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import {
   en,
@@ -275,12 +275,14 @@ export const CreatePath: FC = () => {
                 {en.simulation.addSimulation}
               </Button>
             ) : (
-              <Tooltip label={en.simulation.viewOnlyTooltip} align="left">
-                <Button variant={ButtonVariant.SECONDARY}>
-                  <Eye />
-                  {en.simulation.viewOnly}
-                </Button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={en.simulation.viewOnlyTooltip}>
+                  <Button variant={ButtonVariant.SECONDARY}>
+                    <Eye />
+                    {en.simulation.viewOnly}
+                  </Button>
+                </Tooltip>
+              </TooltipProvider>
             ))}
         </div>
         <div

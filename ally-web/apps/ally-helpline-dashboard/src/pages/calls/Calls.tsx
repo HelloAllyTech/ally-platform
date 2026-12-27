@@ -4,12 +4,11 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import { Archive, MoreVertIcon, Refresh, StartSession, UploadIcon } from "@assets";
 import { AppTooltip, Button, ButtonVariant, CustomMenu, PermissionGuard } from "@components";
 import { CallType, Permissions, ROUTES, TooltipLocation } from "@constants";
 import { useScribeNoteCreationEnabled, useUser } from "@hooks";
-import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { DesignSystemV2Scope } from "@src/design-system-v2/DesignSystemV2Scope";
 import { SessionType } from "@types";
 import { hasPermissions } from "@utils";
@@ -198,12 +197,11 @@ export const Calls: FC<CallsProps> = ({ sessionType }) => {
           </div>
           {userGroupList?.length > 1 && (
             <div className="w-full border-b border-border mb-4" data-testid="calls-user-group-tabs">
-              <Tabs
-                items={userGroupList.map(tab => ({ id: tab.id, label: tab.label }))}
-                activeId={sessionUserGroup}
-                onChange={newId => setSelectedUserGroup(newId as SessionUserGroup)}
-                className="border-none w-full normal-case text-base font-primary"
-                showCount={false}
+              <TabStrip
+                label="User groups"
+                items={userGroupList.map(tab => ({ value: tab.id, label: tab.label }))}
+                value={sessionUserGroup}
+                onValueChange={newId => setSelectedUserGroup(newId as SessionUserGroup)}
               />
             </div>
           )}

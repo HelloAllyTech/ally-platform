@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   ErrorNote,
   FocusSkillReport,
@@ -12,7 +13,6 @@ import {
 import { useGetLabRoleplayResultQuery } from "@api";
 import { ROUTES } from "@constants";
 import { useContinueTrack } from "@hooks";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { ActiveTrackContext } from "@types";
 import { readTrackContext } from "@utils";
 
@@ -69,7 +69,7 @@ export const LabRoleplayResults: React.FC = () => {
         <p className="text-typography-700">{t.stillPreparing}</p>
         <div className="flex gap-2">
           <Button
-            kind="primary"
+            variant="primary"
             size="md"
             onClick={() => {
               setWaitedOut(false);
@@ -78,7 +78,7 @@ export const LabRoleplayResults: React.FC = () => {
           >
             {t.refresh}
           </Button>
-          <Button kind="tertiary" size="md" onClick={back}>
+          <Button variant="secondary" size="md" onClick={back}>
             {backLabel}
           </Button>
         </div>
@@ -99,10 +99,10 @@ export const LabRoleplayResults: React.FC = () => {
       <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
         <p className="text-typography-700">{t.notJoined}</p>
         <div className="flex gap-2">
-          <Button kind="primary" size="md" onClick={playAgain}>
+          <Button variant="primary" size="md" onClick={playAgain}>
             {t.playAgain}
           </Button>
-          <Button kind="tertiary" size="md" onClick={back}>
+          <Button variant="secondary" size="md" onClick={back}>
             {backLabel}
           </Button>
         </div>
@@ -124,7 +124,7 @@ export const LabRoleplayResults: React.FC = () => {
         <p className="max-w-md text-sm text-typography-700">
           {translate("postSim.assessmentSubmitted.body")}
         </p>
-        <Button kind="primary" size="md" onClick={back}>
+        <Button variant="primary" size="md" onClick={back}>
           {translate("common.continue")}
         </Button>
       </main>
@@ -216,10 +216,10 @@ export const LabRoleplayResults: React.FC = () => {
 
       <div className="flex flex-wrap gap-2">
         {/* In a course, going on is the main way forward; on its own, playing again is. */}
-        <Button kind={inCourse ? "tertiary" : "primary"} size="md" onClick={playAgain}>
+        <Button variant={inCourse ? "secondary" : "primary"} size="md" onClick={playAgain}>
           {t.playAgain}
         </Button>
-        <Button kind={inCourse ? "primary" : "tertiary"} size="md" onClick={back}>
+        <Button variant={inCourse ? "primary" : "secondary"} size="md" onClick={back}>
           {backLabel}
         </Button>
       </div>

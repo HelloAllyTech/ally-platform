@@ -3,8 +3,8 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetLatestDebriefPointsQuery, useMoveOnFromRoleplayMutation } from "@api";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { RoleplayWayForward as WayForward } from "@types";
 
 interface RoleplayWayForwardProps {
@@ -93,7 +93,7 @@ export const RoleplayWayForward: FC<RoleplayWayForwardProps> = ({
           {debriefSessionId && (
             <div className="mt-2">
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() => navigate(`/simulation-summary/${debriefSessionId}`)}
                 data-testid="roleplay-full-debrief"
@@ -134,10 +134,10 @@ export const RoleplayWayForward: FC<RoleplayWayForwardProps> = ({
               <div className="mt-3" data-testid="roleplay-move-on-confirm">
                 <p className="text-typography-900">{t("tracks2.roleplay.wayForward.confirm")}</p>
                 <div className="mt-2 flex gap-2">
-                  <Button kind="primary" size="sm" disabled={isLoading} onClick={confirmMoveOn}>
+                  <Button variant="primary" size="sm" disabled={isLoading} onClick={confirmMoveOn}>
                     {t("tracks2.roleplay.wayForward.confirmYes")}
                   </Button>
-                  <Button kind="ghost" size="sm" onClick={() => setConfirming(false)}>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
                     {t("tracks2.roleplay.wayForward.cancel")}
                   </Button>
                 </div>
@@ -145,7 +145,7 @@ export const RoleplayWayForward: FC<RoleplayWayForwardProps> = ({
             ) : (
               <div className="mt-3">
                 <Button
-                  kind="secondary"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setConfirming(true)}
                   data-testid="roleplay-move-on"

@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Button, Field, Input, RowButton, Tag } from "@ally-ui-mono/design-system";
 import type { PmCard, PmQuestionPayload } from "@types";
 
 import { copy } from "./copy";
@@ -51,13 +49,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   return (
     <article aria-label={p.title} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Tag type="purple" size="sm">
+        <Tag tone="accent">
           <span aria-hidden="true">? </span>
           {copy.kind.question}
         </Tag>
-        <Tag type="gray" size="sm">
-          {copy.category[card.category]}
-        </Tag>
+        <Tag tone="neutral">{copy.category[card.category]}</Tag>
       </div>
 
       <h2 className={`${focus ? "text-2xl" : "text-xl"} font-semibold text-typography-900`}>
@@ -107,7 +103,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
       <div className="flex flex-wrap items-start gap-2">
         {!customOpen ? (
-          <Button kind="tertiary" size="md" disabled={disabled} onClick={() => setCustomOpen(true)}>
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={disabled}
+            onClick={() => setCustomOpen(true)}
+          >
             {copy.somethingElse}
           </Button>
         ) : (
@@ -118,25 +119,27 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               submitCustom();
             }}
           >
-            <TextInput
+            <Field
               id={`custom-${card.id}`}
-              labelText={copy.somethingElseLabel}
-              placeholder={copy.somethingElsePlaceholder}
-              value={text}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                setText(e.target.value);
-                if (error) setError(null);
-              }}
-              invalid={Boolean(error)}
-              invalidText={error ?? ""}
-              autoFocus
-            />
+              label={copy.somethingElseLabel}
+              error={error || undefined}
+            >
+              <Input
+                placeholder={copy.somethingElsePlaceholder}
+                value={text}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                  setText(e.target.value);
+                  if (error) setError(null);
+                }}
+                autoFocus
+              />
+            </Field>
             <div className="flex gap-2">
               <Button type="submit" size="md" disabled={disabled}>
                 {copy.sendAnswer}
               </Button>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="md"
                 onClick={() => {
                   setCustomOpen(false);
@@ -149,7 +152,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           </form>
         )}
         <span className="inline-flex items-center gap-1">
-          <Button kind="ghost" size="md" disabled={disabled} onClick={onSkip}>
+          <Button variant="ghost" size="md" disabled={disabled} onClick={onSkip}>
             {copy.skip}
           </Button>
           <InfoTip label={copy.skipTip} ariaLabel="About skipping" />

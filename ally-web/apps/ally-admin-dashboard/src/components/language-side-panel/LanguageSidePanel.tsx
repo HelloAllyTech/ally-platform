@@ -8,7 +8,6 @@ import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useGetSttConfigsQuery } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, ROUTES } from "@constants";
 import { ScenarioLanguage } from "@types";
@@ -249,26 +248,22 @@ export const LanguageManagementSidePanel: React.FC<LanguageManagementSidePanelPr
 
           <div className="space-y-3">
             <Field label={en.simulation.languageCode}>
-              <TextInput
+              <Input
                 id="language-code"
-                labelText={en.simulation.languageCode}
-                hideLabel
+                aria-label={en.simulation.languageCode}
                 value={formData.value || ""}
                 onChange={event => handleFieldChange("value", event.target.value)}
                 placeholder={en.simulation.enterLanguageCode}
-                className="w-full"
               />
             </Field>
 
             <Field label={en.simulation.translationCode}>
-              <TextInput
+              <Input
                 id="language-translation-code"
-                labelText={en.simulation.translationCode}
-                hideLabel
+                aria-label={en.simulation.translationCode}
                 value={formData.translationCode || ""}
                 onChange={event => handleFieldChange("translationCode", event.target.value)}
                 placeholder={en.simulation.enterTranslationCode}
-                className="w-full"
               />
             </Field>
 

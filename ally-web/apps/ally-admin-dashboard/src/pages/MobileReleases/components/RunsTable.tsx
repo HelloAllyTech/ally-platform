@@ -10,14 +10,25 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
+  type TagTone,
 } from "@ally-ui-mono/design-system";
 import { EmptyState } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { MobileReleaseRun } from "@types";
 import { formatDateTime, openLinkInNewTab } from "@utils";
 
 import { runDisplayDuration, shortSha } from "../mobileReleaseFormat";
 import { getMobileReleaseRunStatusDisplay } from "../mobileReleaseStatus";
+
+const STATUS_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  teal: "accent",
+  purple: "accent",
+  "cool-gray": "neutral",
+};
 
 interface RunsTableProps {
   runs: MobileReleaseRun[];
@@ -73,7 +84,7 @@ export const RunsTable: FC<RunsTableProps> = ({
               <TableRow key={run.id} selected={isActive || undefined}>
                 <TableCell top>{run.workflowName}</TableCell>
                 <TableCell top>
-                  <Tag type={statusDisplay.type} size="sm">
+                  <Tag tone={STATUS_TONE[statusDisplay.type] ?? "neutral"}>
                     {statusDisplay.label}
                   </Tag>
                 </TableCell>

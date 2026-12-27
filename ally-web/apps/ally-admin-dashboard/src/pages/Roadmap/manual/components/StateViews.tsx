@@ -2,7 +2,7 @@ import React from "react";
 
 import { motion } from "framer-motion";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 
 import { fadeUpVariants, motionTransition, useReducedMotionPreference } from "../../../../motion";
 
@@ -29,7 +29,7 @@ export const ManualMessage: React.FC<{
       <p className="m-0 text-xl leading-snug text-typography-900">{title}</p>
       {hint && <p className="m-0 text-sm text-typography-600">{hint}</p>}
       {action && onAction && (
-        <Button kind="tertiary" size="sm" onClick={onAction}>
+        <Button variant="secondary" size="sm" onClick={onAction}>
           {action}
         </Button>
       )}

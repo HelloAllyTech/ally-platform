@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { GetScenarioType, TrackFormValues, TrackItemType } from "@types";
 
 import { ItemEditorFrame } from "./ItemEditorFrame";
@@ -49,18 +48,17 @@ export const RoleplayItemEditor: FC<RoleplayItemEditorProps> = ({
       <div className="flex flex-col gap-2">
         <span className="inline-flex items-center gap-1">
           <label className="text-sm font-medium text-typography-800">Simulation</label>
-          <Tooltip
-            label="Picking a simulation fills in the item's Title above, but only if the title is still empty."
-            align="top"
-          >
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<TooltipIcon />}
-              aria-label="More information"
-            />
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Picking a simulation fills in the item's Title above, but only if the title is still empty.">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <ReferencePicker
           entityType="simulation"

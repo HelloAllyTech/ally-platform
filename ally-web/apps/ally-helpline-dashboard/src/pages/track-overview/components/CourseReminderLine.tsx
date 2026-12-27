@@ -3,8 +3,8 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetMyCourseReminderQuery, useUpdateMyCourseReminderMutation } from "@api";
-import { Button } from "@src/design-system-v2/adapters/Button";
 
 const formatDate = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -45,7 +45,7 @@ export const CourseReminderLine: FC<{ trackId: string }> = ({ trackId }) => {
     >
       <span>{status}</span>
       <Button
-        kind="ghost"
+        variant="ghost"
         size="sm"
         onClick={onToggle}
         disabled={isLoading}

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 
 import {
+  Button,
+  Checkbox,
   TableBody,
   TableCell,
   TableFrame,
@@ -14,8 +16,6 @@ import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuideConfigExplainEntry } from "@types";
 
@@ -84,10 +84,9 @@ const Body: React.FC<{ threadId: string }> = ({ threadId }) => {
       )}
 
       <Checkbox
-        id="effective-only-differing"
-        labelText={strings.onlyDiffering}
+        label={strings.onlyDiffering}
         checked={onlyDiffering}
-        onChange={(_event: unknown, { checked }: { checked: boolean }) => setOnlyDiffering(checked)}
+        onCheckedChange={setOnlyDiffering}
       />
 
       {grouped.length === 0 ? (
@@ -184,7 +183,7 @@ export const EffectiveConfigPanel: React.FC<{ threadId: string }> = ({ threadId 
         </h3>
         <InfoTip label={strings.help} ariaLabel="About the effective config" />
         <Button
-          kind="tertiary"
+          variant="secondary"
           size="sm"
           aria-expanded={open}
           onClick={() => setOpen(value => !value)}

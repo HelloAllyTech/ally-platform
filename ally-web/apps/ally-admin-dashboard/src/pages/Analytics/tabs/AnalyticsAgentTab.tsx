@@ -1,27 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  Add,
-  Send,
-  ThumbsDown,
-  ThumbsDownFilled,
-  ThumbsUp,
-  ThumbsUpFilled,
-} from "@carbon/icons-react";
+import { Plus, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import {
   Accordion,
+  Button,
   Card,
+  InlineMessage,
   RowButton,
   Skeleton,
+  Tag,
   TableBody,
   TableCell,
   TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@ally-ui-mono/design-system";
 import {
   useAskAnalyticsAgentMutation,
@@ -32,9 +29,6 @@ import {
 } from "@api";
 import { sharedMarkdownComponents } from "@components";
 import { LineChart, ScatterChart, SimpleBarChart, StackedBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import {
   AnalyticsAgentConversationDetail,
@@ -126,22 +120,19 @@ const AgentChart = ({ model }: { model: AgentChartModel }) => {
 const OutcomeNotice = ({ response }: { response: AskAnalyticsAgentResponse }) => {
   const strings = en.analyticsAgent;
   const byOutcome = {
-    clarify: { kind: "info" as const, title: strings.clarifyTitle },
-    refused: { kind: "info" as const, title: strings.refusedTitle },
-    rejected: { kind: "warning" as const, title: strings.rejectedTitle },
-    failed: { kind: "error" as const, title: strings.failedTitle },
+    clarify: { tone: "info" as const, title: strings.clarifyTitle },
+    refused: { tone: "info" as const, title: strings.refusedTitle },
+    rejected: { tone: "warning" as const, title: strings.rejectedTitle },
+    failed: { tone: "danger" as const, title: strings.failedTitle },
   };
   const config = byOutcome[response.outcome as keyof typeof byOutcome];
   if (!config) return null;
   return (
-    <InlineNotification
-      kind={config.kind}
-      lowContrast
-      hideCloseButton
-      title={config.title}
-      subtitle={response.message}
-      className="max-w-full"
-    />
+    <div className="max-w-full">
+      <InlineMessage tone={config.tone} title={config.title}>
+        {response.message}
+      </InlineMessage>
+    </div>
   );
 };
 
@@ -182,14 +173,11 @@ const ResultTable = ({ response }: { response: AskAnalyticsAgentResponse }) => {
       {/* A capped result must say so where the numbers are, not in a tooltip:
           a total read off a truncated table is wrong by an unknown amount. */}
       {response.truncated && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title=""
-          subtitle={fill(strings.truncatedNotice, { count: response.rowCount })}
-          className="max-w-full mb-2"
-        />
+        <div className="max-w-full mb-2">
+          <InlineMessage tone="warning">
+            {fill(strings.truncatedNotice, { count: response.rowCount })}
+          </InlineMessage>
+        </div>
       )}
       <div>
         <div
@@ -263,21 +251,33 @@ const FeedbackButtons = ({
     <div className="flex flex-col items-end">
       <div role="group" aria-label={strings.feedbackLabel} className="flex items-center">
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
-          hasIconOnly
-          iconDescription={strings.feedbackUp}
-          renderIcon={value === "up" ? ThumbsUpFilled : ThumbsUp}
+          iconOnly
+          aria-label={strings.feedbackUp}
+          icon={
+            value === "up" ? (
+              <ThumbsUp size={16} aria-hidden fill="currentColor" />
+            ) : (
+              <ThumbsUp size={16} aria-hidden />
+            )
+          }
           aria-pressed={value === "up"}
           disabled={isLoading}
           onClick={() => void choose("up")}
         />
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
-          hasIconOnly
-          iconDescription={strings.feedbackDown}
-          renderIcon={value === "down" ? ThumbsDownFilled : ThumbsDown}
+          iconOnly
+          aria-label={strings.feedbackDown}
+          icon={
+            value === "down" ? (
+              <ThumbsDown size={16} aria-hidden fill="currentColor" />
+            ) : (
+              <ThumbsDown size={16} aria-hidden />
+            )
+          }
           aria-pressed={value === "down"}
           disabled={isLoading}
           onClick={() => void choose("down")}
@@ -392,10 +392,11 @@ const AgentAnswer = ({
           <div className="flex flex-wrap gap-2">
             {response.followUps.map(followUp => (
               <Button
+                align="start"
+                wrap
                 key={followUp}
-                kind="ghost"
+                variant="ghost"
                 size="sm"
-                className="text-left max-sm:!max-w-full"
                 onClick={() => onFollowUp(followUp)}
               >
                 {followUp}
@@ -436,9 +437,9 @@ const ScopePanel = () => {
                   </p>
                   <div className="flex flex-wrap gap-1 mt-2">
                     {data.tables.map(table => (
-                      <Tag key={table.name} type="cool-gray" title={table.purpose}>
-                        {table.name}
-                      </Tag>
+                      <span key={table.name} title={table.purpose}>
+                        <Tag>{table.name}</Tag>
+                      </span>
                     ))}
                   </div>
                   <p className="text-xs text-typography-600 mt-3">{strings.scopeDeniedIntro}</p>
@@ -480,10 +481,10 @@ const ConversationSidebar = ({
       className="flex flex-col gap-2 md:w-64 md:shrink-0 md:border-r md:border-border-light md:pr-3"
     >
       <Button
-        kind="tertiary"
+        fullWidth
+        variant="secondary"
         size="sm"
-        className="w-full max-w-full"
-        renderIcon={Add}
+        icon={<Plus size={16} aria-hidden />}
         disabled={disabled}
         onClick={onNew}
       >
@@ -685,14 +686,9 @@ export const AnalyticsAgentTab = () => {
         </div>
 
         {openFailed && (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title=""
-            subtitle={strings.conversationLoadFailed}
-            className="max-w-full mb-4"
-          />
+          <div className="max-w-full mb-4">
+            <InlineMessage tone="danger">{strings.conversationLoadFailed}</InlineMessage>
+          </div>
         )}
 
         {opening ? (
@@ -707,13 +703,7 @@ export const AnalyticsAgentTab = () => {
               <p className="text-sm text-typography-600 mt-1">{strings.emptySubtitle}</p>
               <div className="flex flex-col items-start gap-1 mt-3">
                 {strings.samples.map(sample => (
-                  <Button
-                    key={sample}
-                    kind="ghost"
-                    size="sm"
-                    className="max-sm:!max-w-full"
-                    onClick={() => submit(sample)}
-                  >
+                  <Button key={sample} variant="ghost" size="sm" onClick={() => submit(sample)}>
                     {sample}
                   </Button>
                 ))}
@@ -741,14 +731,11 @@ export const AnalyticsAgentTab = () => {
                       </div>
                     )}
                     {message.status === "error" && (
-                      <InlineNotification
-                        kind="error"
-                        lowContrast
-                        hideCloseButton
-                        title={strings.failedTitle}
-                        subtitle={message.message}
-                        className="max-w-full"
-                      />
+                      <div className="max-w-full">
+                        <InlineMessage tone="danger" title={strings.failedTitle}>
+                          {message.message}
+                        </InlineMessage>
+                      </div>
                     )}
                     {message.status === "done" && (
                       <AgentAnswer
@@ -772,10 +759,9 @@ export const AnalyticsAgentTab = () => {
           above the keyboard) however long the thread grows. */}
         <div className="flex items-end gap-2 border-t border-border-light pt-3 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-white max-md:pb-3">
           <div className="flex-1 min-w-0">
-            <TextArea
+            <Textarea
               id="analytics-agent-question"
-              labelText={strings.inputPlaceholder}
-              hideLabel
+              aria-label={strings.inputPlaceholder}
               value={draft}
               onChange={event => setDraft(event.target.value)}
               placeholder={strings.inputPlaceholder}
@@ -791,16 +777,17 @@ export const AnalyticsAgentTab = () => {
               }}
             />
           </div>
-          <Button
-            kind="primary"
-            size="md"
-            className="shrink-0"
-            renderIcon={Send}
-            disabled={isLoading || opening || !draft.trim()}
-            onClick={() => void submit(draft)}
-          >
-            {isLoading ? strings.sending : strings.send}
-          </Button>
+          <div className="shrink-0">
+            <Button
+              variant="primary"
+              size="md"
+              icon={<Send size={16} aria-hidden />}
+              disabled={isLoading || opening || !draft.trim()}
+              onClick={() => void submit(draft)}
+            >
+              {isLoading ? strings.sending : strings.send}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

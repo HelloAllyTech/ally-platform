@@ -1,9 +1,7 @@
 import React, { useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Field, Textarea } from "@ally-ui-mono/design-system";
 import { useAddRoleplayLabFeedbackMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { feedbackPayload } from "./labRuns";
@@ -53,9 +51,9 @@ export const FeedbackForm: React.FC<{ runRef: string; title?: string }> = ({ run
         className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3"
       >
         <p className="text-sm text-green-800">{t.feedbackSaved(runRef)}</p>
-        <Button kind="tertiary" size="sm" onClick={startAgain}>
+        <DsButton variant="secondary" size="sm" onClick={startAgain}>
           {t.addMoreFeedback}
-        </Button>
+        </DsButton>
       </div>
     );
   }
@@ -94,39 +92,39 @@ export const FeedbackForm: React.FC<{ runRef: string; title?: string }> = ({ run
           ))}
         </div>
       </div>
-      <TextArea
-        id={`lab-worked-${runRef}`}
-        labelText={t.whatWorked}
-        placeholder={t.whatWorkedPlaceholder}
-        rows={2}
-        maxLength={4000}
-        value={whatWorked}
-        onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => {
-          setWhatWorked(event.target.value);
-          setError(null);
-        }}
-      />
-      <TextArea
-        id={`lab-change-${runRef}`}
-        labelText={t.whatToChange}
-        placeholder={t.whatToChangePlaceholder}
-        rows={3}
-        maxLength={4000}
-        value={whatToChange}
-        onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => {
-          setWhatToChange(event.target.value);
-          setError(null);
-        }}
-      />
+      <Field id={`lab-worked-${runRef}`} label={t.whatWorked}>
+        <Textarea
+          placeholder={t.whatWorkedPlaceholder}
+          rows={2}
+          maxLength={4000}
+          value={whatWorked}
+          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => {
+            setWhatWorked(event.target.value);
+            setError(null);
+          }}
+        />
+      </Field>
+      <Field id={`lab-change-${runRef}`} label={t.whatToChange}>
+        <Textarea
+          placeholder={t.whatToChangePlaceholder}
+          rows={3}
+          maxLength={4000}
+          value={whatToChange}
+          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => {
+            setWhatToChange(event.target.value);
+            setError(null);
+          }}
+        />
+      </Field>
       {error && (
         <p role="alert" className="text-sm text-destructive-700">
           {error}
         </p>
       )}
       <div>
-        <Button kind="primary" size="md" type="submit" disabled={isLoading}>
+        <DsButton variant="primary" size="md" type="submit" disabled={isLoading}>
           {isLoading ? t.savingFeedback : t.saveFeedback}
-        </Button>
+        </DsButton>
       </div>
     </form>
   );

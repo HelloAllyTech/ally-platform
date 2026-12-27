@@ -2,8 +2,7 @@ import React from "react";
 
 import { Moon, Sun } from "@icons";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { useColorMode } from "@hooks/useColorMode";
 
@@ -16,23 +15,25 @@ export const ColorModeToggle: React.FC = () => {
   const label = isDark ? en.colorMode.switchToLight : en.colorMode.switchToDark;
 
   return (
-    <Tooltip label={label} align="right">
-      <Button
-        variant="ghost"
-        iconOnly
-        onClick={toggle}
-        aria-label={label}
-        aria-pressed={isDark}
-        data-testid="color-mode-toggle"
-        icon={
-          isDark ? (
-            <Sun size={22} aria-hidden="true" data-testid="color-mode-icon-sun" />
-          ) : (
-            <Moon size={22} aria-hidden="true" data-testid="color-mode-icon-moon" />
-          )
-        }
-      />
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip label={label}>
+        <Button
+          variant="ghost"
+          iconOnly
+          onClick={toggle}
+          aria-label={label}
+          aria-pressed={isDark}
+          data-testid="color-mode-toggle"
+          icon={
+            isDark ? (
+              <Sun size={22} aria-hidden="true" data-testid="color-mode-icon-sun" />
+            ) : (
+              <Moon size={22} aria-hidden="true" data-testid="color-mode-icon-moon" />
+            )
+          }
+        />
+      </Tooltip>
+    </TooltipProvider>
   );
 };
 

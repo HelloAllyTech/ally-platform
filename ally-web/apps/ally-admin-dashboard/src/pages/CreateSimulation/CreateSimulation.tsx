@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Spinner, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useCreateSimulationMutation,
   useDeleteCoverImageMutation,
@@ -39,7 +39,6 @@ import {
   PublishBlockers,
 } from "@components";
 import { useDebriefOptionsVisible } from "@components/debrief-roleplay-options";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { LabRoleplayStudioPanel } from "@components/lab-roleplay-studio";
 import { ButtonVariant } from "@components/types";
 import {
@@ -1811,7 +1810,9 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
           data-testid="memories-mapping-banner"
           className="mt-4 flex items-start gap-2 rounded-md border border-primary-200 bg-primary-50 px-3 md:px-4 py-3 text-sm text-typography-900 shrink-0 font-primary"
         >
-          <InlineLoading className="!w-auto shrink-0" status="active" />
+          <span className="shrink-0">
+            <Spinner label="Loading" size="sm" />
+          </span>
           <span>{en.memories.mappingBanner}</span>
         </div>
       )}

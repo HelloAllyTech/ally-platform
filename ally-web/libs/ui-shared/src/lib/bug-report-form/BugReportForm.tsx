@@ -8,13 +8,13 @@ import { FC, ReactNode, useState } from "react";
 
 import {
   Button,
-  ComposedModal,
-  InlineLoading,
-  InlineNotification,
-  ModalBody,
-  ModalHeader,
-  TextArea,
-} from "../../primitives";
+  Dialog,
+  Field,
+  InlineMessage,
+  Spinner,
+  Textarea,
+} from "@ally-ui-mono/design-system";
+
 import { ActionDialogFooter } from "../action-dialog-footer/ActionDialogFooter";
 
 /**
@@ -110,9 +110,6 @@ export interface BugReportFormProps {
   fullScreen?: boolean;
 }
 
-/** Full-viewport container; `!` beats the width/height Carbon's size classes set. */
-const FULL_SCREEN_CONTAINER =
-  "!fixed !inset-0 !m-0 !h-screen !max-h-none !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none";
 const FULL_SCREEN_COLUMN = "mx-auto w-full max-w-2xl";
 
 /**
@@ -173,82 +170,75 @@ export const BugReportForm: FC<BugReportFormProps> = ({
     }
   };
 
-  // Full-screen only: the dialog's DOM stays exactly as the consumer apps have always had it.
-  const inColumn = (children: ReactNode, className = "") =>
-    fullScreen ? <div className={`${FULL_SCREEN_COLUMN} ${className}`}>{children}</div> : children;
+  // Full-screen only: the fields sit in a readable centred column.
+  const inColumn = (children: ReactNode) =>
+    fullScreen ? <div className={FULL_SCREEN_COLUMN}>{children}</div> : children;
 
-  // Carbon caps a button at 20rem; full screen the pair has to span the box above it, edge to edge.
-  const buttonClass = fullScreen ? "flex-1 !max-w-none" : "flex-1";
   const buttons = (
     <>
-      <Button kind="secondary" onClick={handleClose} disabled={submitting} className={buttonClass}>
-        {labels.cancel}
-      </Button>
-      <Button onClick={handleSubmit} disabled={!canSubmit} className={buttonClass}>
-        {submitting ? <InlineLoading description={labels.submitting} /> : labels.submit}
-      </Button>
+      <div className="flex-1">
+        <Button variant="secondary" fullWidth onClick={handleClose} disabled={submitting}>
+          {labels.cancel}
+        </Button>
+      </div>
+      <div className="flex-1">
+        <Button fullWidth onClick={handleSubmit} disabled={!canSubmit}>
+          {submitting ? <Spinner size="sm" label={labels.submitting} showLabel /> : labels.submit}
+        </Button>
+      </div>
     </>
   );
 
+  // The design-system dialog has no full-viewport size, so full screen uses its widest one.
   return (
-    <ComposedModal
+    <Dialog
       open={open}
-      onClose={handleClose}
-      size="sm"
-      selectorPrimaryFocus="#bug-report-description"
-      containerClassName={fullScreen ? FULL_SCREEN_CONTAINER : undefined}
-      data-testid={fullScreen ? "bug-report-form-full-screen" : undefined}
-      // Full screen the title is not in the modal header, so name the dialog here.
-      aria-label={fullScreen ? labels.title : undefined}
+      onOpenChange={next => {
+        if (!next) handleClose();
+      }}
+      title={labels.title}
+      closeLabel={labels.close}
+      size={fullScreen ? "lg" : "sm"}
+      footer={!fullScreen ? <ActionDialogFooter>{buttons}</ActionDialogFooter> : undefined}
     >
-      {/* Full screen: the title sits in the column with the box (below), so it lines up with what it
-          names; the header keeps only the close button. */}
-      <ModalHeader title={fullScreen ? undefined : labels.title} iconDescription={labels.close} />
-      <ModalBody aria-label={fullScreen ? labels.title : undefined}>
+      <div
+        data-testid={fullScreen ? "bug-report-form-full-screen" : undefined}
+        className="flex flex-col gap-ds-3"
+      >
         {inColumn(
-          <>
-            {fullScreen && (
-              <h2 className="m-0 mb-6 text-2xl font-normal text-typography-primary">
-                {labels.title}
-              </h2>
-            )}
-            <TextArea
+          <div className="flex flex-col gap-ds-3">
+            <Field
               id="bug-report-description"
-              labelText={labels.prompt}
-              placeholder={labels.placeholder}
-              value={description}
-              onChange={e => {
-                setDescription(e.target.value);
-                onDescriptionChange?.(e.target.value);
-              }}
-              maxCount={maxLength}
-              enableCounter
-              rows={fullScreen ? 8 : 5}
-              disabled={submitting}
-              helperText={
+              label={labels.prompt}
+              hint={
                 trimmed.length > 0 && remaining > 0
                   ? labels.tooShort.replace("{remaining}", String(remaining))
                   : undefined
               }
-            />
-            {extraFields}
-            {error && (
-              <InlineNotification
-                kind="error"
-                title={error}
-                hideCloseButton
-                lowContrast
-                className="mt-3"
+            >
+              <Textarea
+                placeholder={labels.placeholder}
+                value={description}
+                onChange={e => {
+                  setDescription(e.target.value);
+                  onDescriptionChange?.(e.target.value);
+                }}
+                maxLength={maxLength}
+                rows={fullScreen ? 8 : 5}
+                disabled={submitting}
               />
-            )}
+            </Field>
+            <span className="ds-type-caption self-end text-ds-muted">
+              {description.length}/{maxLength}
+            </span>
+            {extraFields}
+            {error && <InlineMessage tone="danger">{error}</InlineMessage>}
             {/* Full screen: the buttons sit right under the box, not at the far bottom of a tall
                 empty screen where the eye has to travel to find them. */}
-            {fullScreen && <div className="mt-4 flex items-center gap-4">{buttons}</div>}
-          </>,
+            {fullScreen && <div className="flex items-center gap-ds-4">{buttons}</div>}
+          </div>,
         )}
-      </ModalBody>
-      {/* The small dialog keeps its footer, as the consumer apps have always had it. */}
-      {!fullScreen && <ActionDialogFooter>{buttons}</ActionDialogFooter>}
-    </ComposedModal>
+      </div>
+    </Dialog>
   );
 };

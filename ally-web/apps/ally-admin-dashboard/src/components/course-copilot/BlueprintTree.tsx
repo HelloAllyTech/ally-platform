@@ -19,7 +19,6 @@ import { Plus, TooltipIcon } from "@icons";
 
 import { Button as DsButton, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type {
   CourseBlueprint,
@@ -503,15 +502,15 @@ export const BlueprintTree: React.FC<BlueprintTreeProps> = ({
 
         {!readOnly && (
           <div>
-            <Button
-              kind="tertiary"
+            <DsButton
+              variant="secondary"
               size="sm"
-              renderIcon={Plus}
+              icon={<Plus aria-hidden />}
               disabled={sections.length >= BLUEPRINT_LIMITS.sections}
               onClick={handleAddSection}
             >
               {strings.addSection}
-            </Button>
+            </DsButton>
             {sections.length >= BLUEPRINT_LIMITS.sections && (
               <p className="mt-1 text-xs text-typography-700">
                 {strings.sectionLimitReached(BLUEPRINT_LIMITS.sections)}

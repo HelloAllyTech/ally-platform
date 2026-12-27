@@ -1,8 +1,9 @@
 import React, { useEffect } from "react";
 
+import { Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetActiveTooltipsQuery } from "@api";
 import { TooltipLocation } from "@constants";
-import { Tooltip } from "@src/design-system-v2/adapters/Controls";
+import { DesignSystemV2Scope } from "@src/design-system-v2/DesignSystemV2Scope";
 
 interface AppTooltipProps {
   location: TooltipLocation;
@@ -57,9 +58,13 @@ const AppTooltip: React.FC<AppTooltipProps> = ({ location, children }) => {
   const title = tooltip.tipText;
 
   return (
-    <Tooltip label={title} align="top" autoAlign>
-      <span style={{ display: "block" }}>{children}</span>
-    </Tooltip>
+    <DesignSystemV2Scope>
+      <TooltipProvider>
+        <Tooltip label={title}>
+          <span className="block">{children}</span>
+        </Tooltip>
+      </TooltipProvider>
+    </DesignSystemV2Scope>
   );
 };
 

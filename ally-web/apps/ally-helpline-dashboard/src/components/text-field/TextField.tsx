@@ -1,26 +1,18 @@
 import { FC, useId, WheelEventHandler } from "react";
 
+import { Input, Textarea } from "@ally-ui-mono/design-system";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
-import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
 
 import { TextFieldProps } from "./types";
-
-const sizeMap = {
-  small: "sm",
-  medium: "md",
-  large: "lg",
-} as const;
 
 const TextField: FC<TextFieldProps> = ({
   className,
   disabled,
   errorMessage,
   errors,
-  fieldSize = "small",
   fullWidth = true,
   id,
   inputRef,
-  inputStyles,
   InputProps,
   label,
   multiline = false,
@@ -58,13 +50,11 @@ const TextField: FC<TextFieldProps> = ({
 
   const sharedProps = {
     id: fieldId,
-    labelText: label || name || "input",
-    hideLabel: true,
+    "aria-label": label || name || "input",
+    "aria-invalid": invalid || undefined,
     disabled,
-    invalid,
     value,
     readOnly: InputProps?.readOnly,
-    style: inputStyles,
     ref: inputRef,
     onWheel: handleWheel,
     // Callers can still override the protection hints via `props`.
@@ -74,12 +64,24 @@ const TextField: FC<TextFieldProps> = ({
     ...(props as Record<string, unknown>),
   };
 
-  const carbonProps = sharedProps as any;
+  const controlProps = sharedProps as Record<string, unknown>;
+  // Callers still pass a size and inline styles; the design-system control has one size and
+  // takes no styles, so they are kept off the DOM element.
+  delete controlProps.fieldSize;
+  delete controlProps.inputStyles;
 
-  const inputElement = multiline ? (
-    <TextArea {...carbonProps} rows={rows} />
-  ) : (
-    <TextInput {...carbonProps} type={type} size={sizeMap[fieldSize]} />
+  // The library control draws its red border only inside a `Field`; this one has its own label
+  // and error line, so the invalid border is set from here.
+  const inputElement = (
+    <div
+      className={invalid ? "[&_input]:border-ds-danger [&_textarea]:border-ds-danger" : undefined}
+    >
+      {multiline ? (
+        <Textarea {...controlProps} rows={rows} />
+      ) : (
+        <Input {...controlProps} type={type} />
+      )}
+    </div>
   );
 
   const hasAdornment = !!InputProps?.startAdornment || !!InputProps?.endAdornment;

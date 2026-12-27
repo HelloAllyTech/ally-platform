@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Combobox, Input, Select } from "@ally-ui-mono/design-system";
+import { Combobox, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetLabValuesQuery,
   useGetLabVariablesQuery,
@@ -11,7 +11,6 @@ import {
   useDeleteLabValueMutation,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabValue } from "@types";
@@ -217,15 +216,13 @@ export const ValuesTab: React.FC = () => {
           />
         </LabField>
         <LabField label={en.aiLab.values.valueLabel} required>
-          <TextArea
+          <Textarea
             id="ailab-value-value"
-            labelText={en.aiLab.values.valueLabel}
-            hideLabel
+            aria-label={en.aiLab.values.valueLabel}
             value={form.value}
             onChange={e => setForm(f => ({ ...f, value: e.target.value }))}
             placeholder={en.aiLab.values.valuePlaceholder}
             rows={6}
-            className="w-full"
           />
         </LabField>
       </LabSidePanel>

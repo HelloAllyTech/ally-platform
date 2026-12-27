@@ -4,7 +4,7 @@ import { Close } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../motion";
@@ -111,7 +111,7 @@ export const RoadmapFrame: React.FC<{ children: React.ReactNode }> = ({ children
           >
             <span className="min-w-0 flex-1">{copy.shortcutsIntro}</span>
             <Button
-              kind="ghost"
+              variant="ghost"
               size="sm"
               onClick={() => {
                 closeTip();

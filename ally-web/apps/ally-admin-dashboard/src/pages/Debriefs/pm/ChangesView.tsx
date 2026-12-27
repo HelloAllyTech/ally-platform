@@ -12,7 +12,6 @@ import {
   useUndoDebriefChangeMutation,
 } from "@api";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { ChangeState, DebriefChange, PmAbout } from "@types";
 import { getErrorMessage } from "@utils";
@@ -205,26 +204,24 @@ const Detail: React.FC<{ change: DebriefChange; canAct: boolean; access: Debrief
         <div className="flex flex-nowrap items-center gap-3">
           {canStop && (
             <span title={c.stopHelp}>
-              <Button
-                kind="danger--tertiary"
-                size="md"
+              <DsButton
+                variant="danger"
                 disabled={stopping.isLoading}
                 onClick={() => void act("stop")}
               >
                 {c.stopNow}
-              </Button>
+              </DsButton>
             </span>
           )}
           {canUndo && (
             <span title={c.undoHelp}>
-              <Button
-                kind="danger--tertiary"
-                size="md"
+              <DsButton
+                variant="danger"
                 disabled={undoing.isLoading}
                 onClick={() => void act("undo")}
               >
                 {c.undoNow}
-              </Button>
+              </DsButton>
             </span>
           )}
         </div>

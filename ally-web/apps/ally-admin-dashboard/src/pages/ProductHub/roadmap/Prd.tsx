@@ -3,7 +3,12 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  RowButton,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDocEvidence,
@@ -14,11 +19,9 @@ import {
   useGetHubOpportunityPrdQuery,
 } from "@api/productHubRoadmap";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 import { checkHeading, listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { useInterview } from "../home/IdeaInterview";
-import { Button } from "../HubButton";
 import { HubQueryState } from "../hubLive";
 
 export const Lock: React.FC<{ locked: boolean; size?: number }> = ({ locked, size = 16 }) => (
@@ -83,12 +86,12 @@ const copyForClaude = async (prd: HubPrd) => {
 /** Copy for Claude Code, Download: the whole PRD, every section. */
 export const PrdActions: React.FC<{ prd: HubPrd }> = ({ prd }) => (
   <div className="flex flex-wrap items-center gap-2">
-    <Button kind="tertiary" size="sm" onClick={() => void copyForClaude(prd)}>
+    <DsButton variant="secondary" size="sm" onClick={() => void copyForClaude(prd)}>
       {c.doc.copyForClaude}
-    </Button>
-    <Button kind="tertiary" size="sm" onClick={() => download(prd.fileName, prd.markdown)}>
+    </DsButton>
+    <DsButton variant="secondary" size="sm" onClick={() => download(prd.fileName, prd.markdown)}>
       {c.doc.download}
-    </Button>
+    </DsButton>
   </div>
 );
 
@@ -302,20 +305,22 @@ export const AddSection: React.FC<{ ideaId: string; section: HubPrdSection }> = 
   };
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Button kind="ghost" size="sm" disabled={adding.isLoading} onClick={() => void run()}>
+      <DsButton variant="ghost" size="sm" disabled={adding.isLoading} onClick={() => void run()}>
         {adding.isLoading ? c.prd.adding : s.addLabel}
-      </Button>
-      <Tooltip label={c.prd.addHint} align="top">
-        <span className="inline-flex">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={c.prd.addHint}
-            icon={<TooltipIcon />}
-          />
-        </span>
-      </Tooltip>
+      </DsButton>
+      <TooltipProvider>
+        <Tooltip label={c.prd.addHint}>
+          <span className="inline-flex">
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={c.prd.addHint}
+              icon={<TooltipIcon />}
+            />
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     </span>
   );
 };
@@ -432,9 +437,9 @@ export const PrdRow: React.FC<{
           {isError && (
             <div className="flex items-center gap-3 font-sans text-base" role="alert">
               <span>{c.prd.failed}</span>
-              <Button kind="ghost" size="sm" onClick={() => refetch()}>
+              <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
                 {c.retry}
-              </Button>
+              </DsButton>
             </div>
           )}
           {prd && (

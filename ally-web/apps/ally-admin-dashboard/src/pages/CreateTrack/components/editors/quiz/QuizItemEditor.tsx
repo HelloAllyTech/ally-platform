@@ -2,11 +2,18 @@ import { FC, useState } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Input, Menu, RowButton } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Input,
+  Menu,
+  RowButton,
+  Tooltip,
+  TooltipProvider,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { ToggleSwitch } from "@components";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { RichTextEditor } from "@components/rich-text-editor";
 import { QUIZ_QUESTION_TYPE_LABELS } from "@constants";
 import { QuizQuestion, QuizQuestionType, TrackFormValues, TrackItemType } from "@types";
@@ -229,20 +236,19 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
                       <div className="flex items-center justify-between gap-3">
                         <span className="inline-flex items-center gap-1">
                           <label className="text-sm font-medium text-typography-800">Graded</label>
-                          <Tooltip
-                            label="Counts towards the quiz score. Turn off for survey or reflection questions — the correct answer then becomes optional."
-                            align="top"
-                          >
-                            <span className="inline-flex items-center">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                iconOnly
-                                icon={<TooltipIcon />}
-                                aria-label="More information"
-                              />
-                            </span>
-                          </Tooltip>
+                          <TooltipProvider>
+                            <Tooltip label="Counts towards the quiz score. Turn off for survey or reflection questions — the correct answer then becomes optional.">
+                              <span className="inline-flex items-center">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  iconOnly
+                                  icon={<TooltipIcon />}
+                                  aria-label="More information"
+                                />
+                              </span>
+                            </Tooltip>
+                          </TooltipProvider>
                         </span>
                         <Controller
                           control={control}
@@ -261,20 +267,19 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
                             <label className="text-sm font-medium text-typography-800">
                               Show correct answer after submitting
                             </label>
-                            <Tooltip
-                              label="When off, learners still see whether they were right, but not the answer. Your explanation (if shown) may still give it away."
-                              align="top"
-                            >
-                              <span className="inline-flex items-center">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  iconOnly
-                                  icon={<TooltipIcon />}
-                                  aria-label="More information"
-                                />
-                              </span>
-                            </Tooltip>
+                            <TooltipProvider>
+                              <Tooltip label="When off, learners still see whether they were right, but not the answer. Your explanation (if shown) may still give it away.">
+                                <span className="inline-flex items-center">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    iconOnly
+                                    icon={<TooltipIcon />}
+                                    aria-label="More information"
+                                  />
+                                </span>
+                              </Tooltip>
+                            </TooltipProvider>
                           </span>
                           <Controller
                             control={control}
@@ -297,34 +302,31 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
                     <label className="text-sm font-medium text-typography-800">
                       Explanation (optional)
                     </label>
-                    <Tooltip
-                      label="Only shown to learners if enabled under Quiz settings → Show explanations, below."
-                      align="top"
-                    >
-                      <span className="inline-flex items-center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          iconOnly
-                          icon={<TooltipIcon />}
-                          aria-label="More information"
-                        />
-                      </span>
-                    </Tooltip>
+                    <TooltipProvider>
+                      <Tooltip label="Only shown to learners if enabled under Quiz settings → Show explanations, below.">
+                        <span className="inline-flex items-center">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconOnly
+                            icon={<TooltipIcon />}
+                            aria-label="More information"
+                          />
+                        </span>
+                      </Tooltip>
+                    </TooltipProvider>
                   </span>
                   <Controller
                     control={control}
                     name={`${questionPath}.explanation`}
                     render={({ field }) => (
-                      <TextArea
+                      <Textarea
                         id={`${questionPath}.explanation`}
-                        labelText="Explanation (optional)"
-                        hideLabel
+                        aria-label="Explanation (optional)"
                         {...field}
                         value={field.value ?? ""}
                         rows={2}
                         placeholder="Shown after answering, per quiz settings"
-                        className="w-full"
                       />
                     )}
                   />

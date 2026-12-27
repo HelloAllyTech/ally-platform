@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import {
+  InlineMessage,
   TableFrame,
   TableBody,
   TableCell,
@@ -11,7 +12,6 @@ import {
 import { AnalyticsWindowQuery, useGetVoiceLatencyByScenarioQuery } from "@api";
 import { Button } from "@components";
 import { SimpleBarChart } from "@components/charts";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { formatDate } from "@utils";
 
@@ -99,13 +99,10 @@ export const LatencyByScenarioPanel = ({
   return (
     <div className="flex flex-col gap-4">
       {data?.truncated && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title="Ranking truncated"
-          subtitle="The backend's defensive cap cut this ranking's tail — the worst-performing simulation may not be shown."
-        />
+        <InlineMessage tone="warning" title="Ranking truncated">
+          The backend's defensive cap cut this ranking's tail — the worst-performing simulation may
+          not be shown.
+        </InlineMessage>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <ChartCard

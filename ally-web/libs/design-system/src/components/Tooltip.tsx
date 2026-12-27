@@ -12,8 +12,11 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
   return <TooltipPrimitive.Provider delayDuration={300}>{children}</TooltipPrimitive.Provider>;
 }
 
-/** One short line on hover or focus. Anything longer, or with a link, belongs in HelpPopover. */
-export function Tooltip({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * A short note on hover or focus: a line of text, or a few lines of markup (a list, a caption with
+ * its source). Anything with a link, or that must work on touch, belongs in HelpPopover.
+ */
+export function Tooltip({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <TooltipPrimitive.Root>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
@@ -38,6 +41,43 @@ export function HelpPopover({ label = "Help", children }: { label?: string; chil
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content sideOffset={6} className={`${FLOAT} max-w-72 p-ds-3`}>
+          {children}
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  );
+}
+
+/**
+ * A floating panel anchored to any trigger, opened by click (works on touch). Use it for small
+ * forms and pickers, such as a column filter; use HelpPopover for a "?" note. Controlled with
+ * `open` and `onOpenChange`, or uncontrolled.
+ */
+export function Popover({
+  trigger,
+  children,
+  open,
+  onOpenChange,
+  align = "start",
+  side = "bottom",
+}: {
+  trigger: ReactNode;
+  children: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  align?: "start" | "center" | "end";
+  side?: "top" | "right" | "bottom" | "left";
+}) {
+  return (
+    <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          sideOffset={6}
+          align={align}
+          side={side}
+          className={`${FLOAT} max-w-80 p-ds-3`}
+        >
           {children}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>

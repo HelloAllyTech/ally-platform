@@ -2,9 +2,10 @@ import React, { Suspense, lazy } from "react";
 
 import { Outlet } from "react-router-dom";
 
+import { Spinner } from "@ally-ui-mono/design-system";
+
 import { BugsList } from "./bugs/BugsList";
 import { useHubBugs } from "./bugs/useHubBugs";
-import { InlineLoading } from "./HubControls";
 import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
 import { useHubStrategy } from "./strategy/access";
@@ -19,7 +20,7 @@ const ManualPane = lazy(() =>
 
 const loading = (
   <div className="flex-1 px-[18px] py-3">
-    <InlineLoading />
+    <Spinner label="Loading" />
   </div>
 );
 

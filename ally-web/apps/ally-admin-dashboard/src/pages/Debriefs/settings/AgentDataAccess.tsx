@@ -1,8 +1,7 @@
 import React from "react";
 
-import { Button, Checkbox } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefAgentRow, DebriefDataAccess, DebriefDataItem } from "@types";
 
@@ -59,9 +58,11 @@ export const AgentDataAccess: React.FC<{
     <section className="flex flex-col gap-4" data-testid="agents-data-access">
       <h3 className="flex items-center gap-2 text-base font-semibold">
         {s.title}
-        <Tooltip label={s.help} align="top">
-          <Button variant="ghost" size="xs" iconOnly aria-label={s.help} icon={<TooltipIcon />} />
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={s.help}>
+            <Button variant="ghost" size="xs" iconOnly aria-label={s.help} icon={<TooltipIcon />} />
+          </Tooltip>
+        </TooltipProvider>
       </h3>
 
       <table className="w-full table-fixed border-collapse text-sm" data-testid="access-matrix">

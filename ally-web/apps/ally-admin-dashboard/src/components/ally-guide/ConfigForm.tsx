@@ -3,8 +3,12 @@ import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button,
+  Checkbox,
   Combobox,
   Field,
+  InlineMessage,
+  Input,
   Select,
   TableBody,
   TableCell,
@@ -13,9 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideConfigLayerField, AllyGuideConfigLayerView } from "@types";
 import { formatDateTime } from "@utils";
@@ -178,27 +179,17 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
 
       {failure?.kind === "stale" && (
         <div className="flex flex-col items-start gap-2" data-testid="config-stale">
-          <InlineNotification
-            kind="warning"
-            lowContrast
-            hideCloseButton
-            title={strings.staleTitle}
-            subtitle={strings.staleBody}
-          />
-          <Button kind="tertiary" size="sm" onClick={onReload}>
+          <InlineMessage tone="warning" title={strings.staleTitle}>
+            {strings.staleBody}
+          </InlineMessage>
+          <Button variant="secondary" size="sm" onClick={onReload}>
             {strings.reload}
           </Button>
         </div>
       )}
       {failure?.kind === "refused" && (
         <div data-testid="config-refused">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={strings.refusedTitle}
-            subtitle=""
-          />
+          <InlineMessage tone="danger">{strings.refusedTitle}</InlineMessage>
           <ul className="list-disc pl-6 text-sm text-destructive-600">
             {failure.messages.map(message => (
               <li key={message}>{message}</li>
@@ -274,13 +265,10 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                   <div className="flex flex-col gap-2">
                     {field.type === "boolean" ? (
                       <Checkbox
-                        id={id}
-                        labelText={field.key}
+                        label={field.key}
                         checked={input === true}
                         disabled={disabled}
-                        onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                          edit(field.key, checked)
-                        }
+                        onCheckedChange={checked => edit(field.key, checked)}
                       />
                     ) : field.type === "enum" ? (
                       <Field label={field.key} error={flagged ? invalidText : undefined}>
@@ -301,18 +289,20 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                         )}
                       </Field>
                     ) : (
-                      <TextInput
+                      <Field
                         id={id}
-                        labelText={field.key}
-                        inputMode={field.type === "int" ? "numeric" : "decimal"}
-                        value={typeof input === "string" ? input : ""}
-                        disabled={disabled}
-                        invalid={flagged}
-                        invalidText={invalidText}
-                        onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                          edit(field.key, event.target.value)
-                        }
-                      />
+                        label={field.key}
+                        error={flagged ? invalidText || "Check this field" : undefined}
+                      >
+                        <Input
+                          inputMode={field.type === "int" ? "numeric" : "decimal"}
+                          value={typeof input === "string" ? input : ""}
+                          disabled={disabled}
+                          onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                            edit(field.key, event.target.value)
+                          }
+                        />
+                      </Field>
                     )}
                     {hint && field.type !== "boolean" && field.type !== "enum" && (
                       <p
@@ -323,15 +313,16 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                       </p>
                     )}
                     {canEdit && (field.override || resetting) && (
-                      <Button
-                        kind="ghost"
-                        size="sm"
-                        className="self-start"
-                        disabled={isSaving}
-                        onClick={() => toggleReset(field.key)}
-                      >
-                        {resetting ? strings.undoReset : strings.reset}
-                      </Button>
+                      <div className="self-start">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={isSaving}
+                          onClick={() => toggleReset(field.key)}
+                        >
+                          {resetting ? strings.undoReset : strings.reset}
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -347,7 +338,7 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
           data-testid="config-save-bar"
         >
           <Button
-            kind="primary"
+            variant="primary"
             size="md"
             disabled={(isEmptyChange(change) && invalidKeys.size === 0) || isSaving}
             onClick={() => void handleSave()}
@@ -355,7 +346,7 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
             {isSaving ? strings.saving : strings.save(count + invalidKeys.size)}
           </Button>
           {(count > 0 || Object.keys(drafts).length > 0 || resets.size > 0) && (
-            <Button kind="ghost" size="md" disabled={isSaving} onClick={discard}>
+            <Button variant="ghost" size="md" disabled={isSaving} onClick={discard}>
               {strings.discard}
             </Button>
           )}

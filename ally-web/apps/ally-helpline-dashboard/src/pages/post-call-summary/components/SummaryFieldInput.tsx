@@ -1,11 +1,10 @@
 import { FC, ReactNode } from "react";
 
-import { Combobox, Input, Select } from "@ally-ui-mono/design-system";
+import { Combobox, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { TextField } from "@components";
 import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
-import { TextArea } from "@src/design-system-v2/adapters/Controls";
 import { SummaryFieldKey } from "@types";
 
 import { FieldType, SummaryField } from "../types";
@@ -93,10 +92,9 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
       return (
         <div className={carbonField.group}>
           {labelEl}
-          <TextArea
+          <Textarea
             id={`summary-field-${field.key}`}
-            labelText={field.label}
-            hideLabel
+            aria-label={field.label}
             disabled={disabled}
             rows={field.key === SummaryFieldKey.SessionSummary ? 8 : 4}
             placeholder={field.placeholder}

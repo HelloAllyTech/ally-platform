@@ -1,20 +1,16 @@
 import React from "react";
 
-import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
+import { Field, Select } from "@ally-ui-mono/design-system";
 
 export interface RoadmapDropdownOption {
   value: string;
   label: string;
 }
 
-/** On a phone the closed field is 44px tall: its box grows with it, or the text sits on the line. */
-const PHONE_FIELD =
-  "max-md:[&_.cds--list-box]:!h-11 max-md:[&_.cds--list-box]:!max-h-11 max-md:[&.cds--list-box]:!h-11 max-md:[&.cds--list-box]:!max-h-11";
-
 interface RoadmapDropdownProps {
   id: string;
   /** The visible field label (or the accessible name when `hideLabel`). */
-  labelText: React.ReactNode;
+  labelText: string;
   hideLabel?: boolean;
   /** Shown in the closed field while nothing is picked; defaults to the label. */
   placeholder?: string;
@@ -34,11 +30,9 @@ interface RoadmapDropdownProps {
 /**
  * The Roadmap's one dropdown.
  *
- * Carbon's `Select` renders a real <select>, so it opens the OS menu — grey Chrome list on one
- * machine, a native sheet on another — in the system sans, not the product's serif. Carbon's
- * `Dropdown` is its own listbox, which inherits the app's IBM Plex Serif. This wraps it with a
- * plain string-valued API so call sites keep the shape they had with `Select` instead of
- * handling Carbon's object-driven `selectedItem` and null selections each time.
+ * The design-system select behind a plain string-valued API, so call sites keep one shape:
+ * a label (visible, or the accessible name when `hideLabel`), options, a value and `onChange`.
+ * `size` and `autoAlign` are accepted for older call sites; the library select sets both itself.
  */
 export const RoadmapDropdown: React.FC<RoadmapDropdownProps> = ({
   id,
@@ -48,29 +42,27 @@ export const RoadmapDropdown: React.FC<RoadmapDropdownProps> = ({
   options,
   value,
   onChange,
-  size,
   disabled,
   className,
-  autoAlign,
 }) => {
-  const selected = options.find(option => option.value === value) ?? null;
-  return (
-    <CarbonDropdown
-      id={id}
-      titleText={labelText}
-      hideLabel={hideLabel}
-      label={placeholder ?? labelText}
-      aria-label={typeof labelText === "string" ? labelText : undefined}
-      items={options}
-      itemToString={(item: RoadmapDropdownOption | null) => item?.label ?? ""}
-      selectedItem={selected}
-      size={size}
+  const hasSelection = options.some(option => option.value === value);
+  const select = (
+    <Select
+      id={hideLabel ? id : undefined}
+      aria-label={hideLabel ? labelText : undefined}
+      placeholder={placeholder ?? labelText}
+      options={options}
+      value={hasSelection ? value : ""}
       disabled={disabled}
-      className={[className, PHONE_FIELD].filter(Boolean).join(" ")}
-      autoAlign={autoAlign}
-      onChange={({ selectedItem }: { selectedItem: RoadmapDropdownOption | null }) => {
-        if (selectedItem) onChange(selectedItem.value);
-      }}
+      onValueChange={onChange}
     />
   );
+  const field = hideLabel ? (
+    select
+  ) : (
+    <Field id={id} label={labelText}>
+      {select}
+    </Field>
+  );
+  return className ? <div className={className}>{field}</div> : field;
 };

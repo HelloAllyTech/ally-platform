@@ -2,7 +2,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Select } from "@ally-ui-mono/design-system";
+import { Button, Field, InlineMessage, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useDraftAllyGuideNotesMutation,
   useGetAllyGuideNotesQuery,
@@ -13,9 +13,6 @@ import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideNotes, AllyGuideNotesTension } from "@types";
 import { getErrorMessage } from "@utils";
@@ -173,19 +170,21 @@ const Editor: FC<{ saved: AllyGuideNotes; canDraft: boolean }> = ({ saved, canDr
       </div>
 
       <section className="flex flex-col gap-3">
-        <TextArea
+        <Field
           id="ally-notes-text"
-          labelText={strings.notesLabel}
-          placeholder={strings.notesPlaceholder}
-          rows={8}
-          invalid={tooLong}
-          invalidText={strings.tooLong(saved.notesMaxChars)}
-          helperText={strings.counter(draft.notes.length, saved.notesMaxChars)}
-          value={draft.notes}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-            edit({ notes: event.target.value })
-          }
-        />
+          label={strings.notesLabel}
+          error={tooLong ? strings.tooLong(saved.notesMaxChars) : undefined}
+          hint={strings.counter(draft.notes.length, saved.notesMaxChars)}
+        >
+          <Textarea
+            placeholder={strings.notesPlaceholder}
+            rows={8}
+            value={draft.notes}
+            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+              edit({ notes: event.target.value })
+            }
+          />
+        </Field>
         {showDraftedBadge && (
           <span className="inline-flex items-center gap-1" data-testid="ally-notes-drafted">
             <Pill tone="info">{strings.drafted}</Pill>
@@ -194,12 +193,7 @@ const Editor: FC<{ saved: AllyGuideNotes; canDraft: boolean }> = ({ saved, canDr
         )}
         {canDraft && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              kind="tertiary"
-              size="md"
-              disabled={isDrafting}
-              onClick={() => void handleDraft()}
-            >
+            <Button variant="secondary" disabled={isDrafting} onClick={() => void handleDraft()}>
               {isDrafting ? strings.drafting : strings.draft}
             </Button>
             <span className="text-xs text-typography-700">{strings.draftHint}</span>
@@ -207,13 +201,9 @@ const Editor: FC<{ saved: AllyGuideNotes; canDraft: boolean }> = ({ saved, canDr
         )}
         {leak && (
           <div data-testid="ally-notes-leak">
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
-              title={strings.leakTitle}
-              subtitle={leak}
-            />
+            <InlineMessage tone="danger" title={strings.leakTitle}>
+              {leak}
+            </InlineMessage>
           </div>
         )}
       </section>
@@ -278,16 +268,11 @@ const Editor: FC<{ saved: AllyGuideNotes; canDraft: boolean }> = ({ saved, canDr
         className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border-light bg-white py-3"
         data-testid="ally-notes-save-bar"
       >
-        <Button
-          kind="primary"
-          size="md"
-          disabled={!dirty || tooLong || isSaving}
-          onClick={() => void handleSave()}
-        >
+        <Button disabled={!dirty || tooLong || isSaving} onClick={() => void handleSave()}>
           {isSaving ? strings.saving : strings.save}
         </Button>
         {dirty && (
-          <Button kind="ghost" size="md" disabled={isSaving} onClick={discard}>
+          <Button variant="ghost" disabled={isSaving} onClick={discard}>
             {strings.discard}
           </Button>
         )}

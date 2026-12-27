@@ -2,9 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Skeleton } from "@ally-ui-mono/design-system";
 import { useDeleteRoadmapInterviewNoteMutation, useGetRoadmapInterviewNotesQuery } from "@api";
 import { ActionConfirmationPopup, Button, EmptyState, ListToolbar } from "@components";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { RoadmapInterviewNote } from "@types";
 
@@ -77,7 +77,7 @@ export const InterviewsTab: React.FC<InterviewsTabProps> = ({
       />
 
       {isLoading ? (
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       ) : notes.length === 0 ? (
         <EmptyState
           title="No interview notes yet"

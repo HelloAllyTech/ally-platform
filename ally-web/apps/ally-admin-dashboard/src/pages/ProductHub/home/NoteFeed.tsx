@@ -3,13 +3,12 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useGetHubNotesFeedInfiniteQuery, useWithdrawHubNoteMutation } from "@api/productHubNotes";
 import { RoadmapDropdown } from "@pages/Roadmap/components/RoadmapDropdown";
 
 import { homeCopy } from "../copy";
-import { Button } from "../HubButton";
-import { TextInput } from "../HubControls";
 import { hubPath } from "../hubRoutes";
 import {
   FILTER_ALL,
@@ -91,15 +90,13 @@ export const NoteFeed = () => {
         data-testid="note-feed-controls"
       >
         <div className="col-span-2 min-w-0 sm:min-w-[14rem] sm:flex-1">
-          <TextInput
+          <Input
             id="note-feed-search"
             type="search"
-            labelText={c.search}
-            hideLabel
-            size="sm"
+            aria-label={c.search}
             value={query}
             placeholder={c.searchPlaceholder}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
+            onChange={e => setQuery(e.target.value)}
           />
         </div>
         <RoadmapDropdown
@@ -162,7 +159,7 @@ export const NoteFeed = () => {
                   {note.canWithdraw && (
                     <span className="relative z-10">
                       <Button
-                        kind="ghost"
+                        variant="ghost"
                         size="sm"
                         disabled={withdrawing}
                         onClick={() => void onWithdraw(note.id)}
@@ -181,7 +178,7 @@ export const NoteFeed = () => {
       {hasNextPage && (
         <div>
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             disabled={isFetchingNextPage}
             onClick={() => void fetchNextPage()}

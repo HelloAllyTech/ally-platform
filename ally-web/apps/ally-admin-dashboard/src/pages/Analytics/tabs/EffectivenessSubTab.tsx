@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 
+import { Combobox, Select } from "@ally-ui-mono/design-system";
 import {
   useGetActivationQuery,
   useGetCourseImpactQuery,
@@ -11,7 +12,6 @@ import {
   useGetTenantsQuery,
 } from "@api";
 import { ComboChart } from "@components/charts";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOfStamp } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";
@@ -110,19 +110,25 @@ const InlinePicker = <T extends { id: string; label: string }>({
   selected: T["id"] | undefined;
   onChange: (id: T["id"]) => void;
 }) => (
-  <Dropdown
-    id={id}
-    size="sm"
-    type="inline"
-    label={label}
-    // Visually hidden, but it names the control for a screen reader.
-    titleText={label}
-    hideLabel
-    items={items}
-    itemToString={(i: T) => i?.label ?? ""}
-    selectedItem={items.find(i => i.id === selected) ?? null}
-    onChange={({ selectedItem }: { selectedItem: T }) => selectedItem && onChange(selectedItem.id)}
-  />
+  <div className="w-56">
+    {items.length >= 8 ? (
+      <Combobox
+        id={id}
+        aria-label={label}
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={selected ?? ""}
+        onValueChange={v => v && onChange(v)}
+      />
+    ) : (
+      <Select
+        id={id}
+        aria-label={label}
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={selected ?? ""}
+        onValueChange={v => v && onChange(v)}
+      />
+    )}
+  </div>
 );
 
 /**

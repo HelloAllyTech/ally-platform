@@ -5,9 +5,12 @@ import { Link } from "react-router-dom";
 
 import {
   Card,
+  Combobox,
   Input,
   MultiCombobox,
   RowButton,
+  Switch,
+  Tag,
   TableFrame,
   TableBody,
   TableCell,
@@ -17,9 +20,6 @@ import {
 } from "@ally-ui-mono/design-system";
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { FeatureToggleKey, ROUTES } from "@constants";
 import { RootState } from "@store";
@@ -38,6 +38,8 @@ const STAR_ITEMS: { id: number; label: string }[] = [1, 2, 3, 4, 5].map(s => ({
   id: s,
   label: `${s} star${s === 1 ? "" : "s"}`,
 }));
+
+const RATING_TONE = { red: "danger", gray: "neutral", green: "success" } as const;
 
 /** Red for 1-2, neutral for 3, green for 4-5: the reading a triager needs first. */
 export const ratingTagType = (rating: number): "red" | "gray" | "green" =>
@@ -72,7 +74,7 @@ export const emptyFeedText = (
 };
 
 const RatingTag = ({ rating }: { rating: number }) => (
-  <Tag type={ratingTagType(rating)} size="sm" className="!m-0">
+  <Tag tone={RATING_TONE[ratingTagType(rating)]}>
     <span aria-hidden="true">{rating} ★</span>
     <span className="sr-only">{rating} out of 5</span>
   </Tag>
@@ -193,9 +195,7 @@ const FeedRow = ({
       {item.tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {item.tags.map(t => (
-            <Tag key={t} type="gray" size="sm" className="!m-0">
-              {t}
-            </Tag>
+            <Tag key={t}>{t}</Tag>
           ))}
         </div>
       )}
@@ -301,16 +301,13 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
       <TabControls>
         {!orgScope.restricted && (
           <div className="w-full sm:w-56">
-            <Dropdown
+            <Combobox
               id="ratings-org"
-              size="md"
-              titleText="Organisation"
-              hideLabel
-              label="All organisations"
-              items={orgItems}
-              selectedItem={orgItems.find(o => o.id === orgId) ?? orgItems[0]}
-              itemToString={item => item?.label ?? ""}
-              onChange={({ selectedItem }) => setOrgId(selectedItem?.id ?? "")}
+              aria-label="Organisation"
+              placeholder="All organisations"
+              options={orgItems.map(o => ({ value: o.id, label: o.label }))}
+              value={orgId}
+              onValueChange={setOrgId}
             />
           </div>
         )}
@@ -336,15 +333,10 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
           />
         </div>
         <div className="flex items-center">
-          <CarbonToggle
-            id="ratings-comments-only"
-            size="sm"
-            // With hideLabel, Carbon shows labelText as the side label in both
-            // states, so the control reads as one sentence rather than On/Off.
-            labelText="Only with a comment"
-            hideLabel
-            toggled={commentsOnly}
-            onToggle={setCommentsOnly}
+          <Switch
+            label="Only with a comment"
+            checked={commentsOnly}
+            onCheckedChange={setCommentsOnly}
           />
         </div>
       </TabControls>

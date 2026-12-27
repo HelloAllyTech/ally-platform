@@ -3,7 +3,6 @@ import React from "react";
 import { TooltipIcon, WarningAlt } from "@icons";
 
 import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { CourseBlueprintEstimate, CourseCopilotBudget } from "@types";
 
@@ -144,9 +143,9 @@ export const BlueprintFooter: React.FC<BlueprintFooterProps> = ({
           <span className="min-w-0 flex-1">
             {strings.overBudget(formatUsd(estimate.usd), formatUsd(budget.remainingUsd))}
           </span>
-          <Button kind="tertiary" size="sm" onClick={onRaiseBudget}>
+          <DsButton variant="secondary" size="sm" onClick={onRaiseBudget}>
             {strings.raiseBudget}
-          </Button>
+          </DsButton>
         </div>
       )}
 
@@ -166,9 +165,9 @@ export const BlueprintFooter: React.FC<BlueprintFooterProps> = ({
 
       {showApprove && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button kind="primary" disabled={disabled} onClick={onApprove}>
+          <DsButton disabled={disabled} onClick={onApprove}>
             {strings.approve}
-          </Button>
+          </DsButton>
           <TooltipProvider>
             <Tooltip label={strings.approveHint}>
               <DsButton

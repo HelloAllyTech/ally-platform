@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { displayCode } from "../../../constants/ideaCode";
@@ -49,7 +49,7 @@ export const SplitCard: React.FC<SplitCardProps> = ({
                 {child.title}
               </span>
               <Button
-                kind="tertiary"
+                variant="secondary"
                 size="sm"
                 aria-label={`${copy.open(child.code)}: ${child.title}`}
                 onClick={() => onOpen(child.code)}
@@ -93,15 +93,11 @@ export const SplitCard: React.FC<SplitCardProps> = ({
         ))}
       </ol>
       {!readOnly && (
-        <Button
-          kind="primary"
-          size="md"
-          className="self-start"
-          disabled={splitting}
-          onClick={onSplit}
-        >
-          {splitting ? copy.splitting : copy.button(slices.length)}
-        </Button>
+        <div className="self-start">
+          <Button variant="primary" size="md" disabled={splitting} onClick={onSplit}>
+            {splitting ? copy.splitting : copy.button(slices.length)}
+          </Button>
+        </div>
       )}
     </section>
   );

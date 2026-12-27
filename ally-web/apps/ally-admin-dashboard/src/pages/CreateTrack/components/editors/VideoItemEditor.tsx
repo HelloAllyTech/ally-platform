@@ -3,11 +3,17 @@ import { FC, useState } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button as DsButton, FilePicker, Input } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  FilePicker,
+  Input,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { SegmentedToggle, Button } from "@components";
-import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { RichTextEditor } from "@components/rich-text-editor";
 import { ButtonVariant } from "@components/types";
 import { QUIZ_QUESTION_TYPE_LABELS } from "@constants";
@@ -159,18 +165,17 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
       <div className="flex flex-col gap-4">
         <span className="inline-flex items-center gap-1">
           <span className="text-sm font-medium text-typography-800">Video source</span>
-          <Tooltip
-            label="Switching between Upload and Embed keeps whatever you already added in the other mode, so you can switch back without losing it."
-            align="top"
-          >
-            <DsButton
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon={<TooltipIcon />}
-              aria-label="About switching video source"
-            />
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Switching between Upload and Embed keeps whatever you already added in the other mode, so you can switch back without losing it.">
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="About switching video source"
+              />
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <SegmentedToggle value={mode} options={VIDEO_MODE_OPTIONS} onChange={handleModeChange} />
 
@@ -245,18 +250,17 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
               <span className="text-sm font-medium text-typography-800">
                 Interjections ({interjectionFields.length})
               </span>
-              <Tooltip
-                label="A quiz question that pauses the video at a specific timestamp — the learner can't resume until they answer. Open-ended questions aren't available here since they need LLM grading, which doesn't fit a hard pause."
-                align="top"
-              >
-                <DsButton
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  icon={<TooltipIcon />}
-                  aria-label="About interjections"
-                />
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="A quiz question that pauses the video at a specific timestamp — the learner can't resume until they answer. Open-ended questions aren't available here since they need LLM grading, which doesn't fit a hard pause.">
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About interjections"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
 
             {interjectionFields.map((field, index) => {
@@ -362,15 +366,13 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
                           control={control}
                           name={`${questionPath}.explanation`}
                           render={({ field: explanationField }) => (
-                            <TextArea
+                            <Textarea
                               id={`${questionPath}.explanation`}
-                              labelText="Explanation (optional)"
-                              hideLabel
+                              aria-label="Explanation (optional)"
                               {...explanationField}
                               value={explanationField.value ?? ""}
                               rows={2}
                               placeholder="Author-only for now — not yet shown to learners for interjections"
-                              className="w-full"
                             />
                           )}
                         />

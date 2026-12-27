@@ -15,7 +15,10 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@carbon/charts-react", () => ({ LineChart: () => null }));
+vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => ({
+  LineChart: () => null,
+  SimpleBarChart: () => null,
+}));
 vi.mock("../../chartKit", () => ({ PALETTE: { blue: "#000" }, lineOpts: () => ({}) }));
 vi.mock("@api", () => ({
   useGetStatisticsChartQuery: () => ({

@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCreateCharacterMutation,
   useGetAvailableLanguageVoicesQuery,
@@ -17,7 +17,6 @@ import {
   DropdownField,
   FileUpload,
 } from "@components";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import {
   IMAGE_STUDIO_COPY,
   LazyCastSheetsSection,
@@ -463,14 +462,12 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
         <div className="flex-1 px-4 md:px-10 pt-4 md:pt-6 pb-6 overflow-y-auto min-h-0 custom-scrollbar">
           <fieldset disabled={readOnly} className="space-y-4 min-w-0 border-0 p-0 m-0">
             <Field label="Name" required>
-              <TextInput
+              <Input
                 id="character-name"
-                labelText="Name"
-                hideLabel
+                aria-label="Name"
                 value={formData.name}
                 onChange={e => handleFieldChange("name", e.target.value)}
                 placeholder="Enter name"
-                className="w-full"
               />
             </Field>
 
@@ -502,26 +499,22 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
             </Field>
 
             <Field label="Profession" required>
-              <TextInput
+              <Input
                 id="character-profession"
-                labelText="Profession"
-                hideLabel
+                aria-label="Profession"
                 value={formData.profession || ""}
                 onChange={e => handleFieldChange("profession", e.target.value)}
                 placeholder="Enter profession"
-                className="w-full"
               />
             </Field>
 
             <Field label="Current location" required>
-              <TextInput
+              <Input
                 id="character-current-location"
-                labelText="Current location"
-                hideLabel
+                aria-label="Current location"
                 value={formData.currentLocation}
                 onChange={e => handleFieldChange("currentLocation", e.target.value)}
                 placeholder="Enter current location"
-                className="w-full"
               />
             </Field>
 
@@ -556,10 +549,9 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
             </Field>
 
             <Field label="Character Backstory">
-              <TextArea
+              <Textarea
                 id="character-backstory"
-                labelText="Character Backstory"
-                hideLabel
+                aria-label="Character Backstory"
                 value={formData.characterProfileText || ""}
                 onChange={e => handleFieldChange("characterProfileText", e.target.value)}
                 maxLength={2500}
@@ -570,17 +562,15 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
 
             <Field label={IMAGE_STUDIO_COPY.appearanceLabel}>
               <div className="flex flex-col gap-1">
-                <TextInput
+                <Input
                   id="character-appearance"
-                  labelText={IMAGE_STUDIO_COPY.appearanceLabel}
-                  hideLabel
+                  aria-label={IMAGE_STUDIO_COPY.appearanceLabel}
                   value={formData.appearance || ""}
                   onChange={e =>
                     handleFieldChange("appearance", e.target.value.slice(0, APPEARANCE_MAX_LENGTH))
                   }
                   maxLength={APPEARANCE_MAX_LENGTH}
                   placeholder={IMAGE_STUDIO_COPY.appearancePlaceholder}
-                  className="w-full"
                 />
                 <span className="text-xs text-typography-500">
                   {IMAGE_STUDIO_COPY.appearanceHelper}
@@ -646,10 +636,9 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
                     </Field>
 
                     <Field label={en.simulation.languageStyle}>
-                      <TextArea
+                      <Textarea
                         id="character-language-characteristics"
-                        labelText={en.simulation.languageStyle}
-                        hideLabel
+                        aria-label={en.simulation.languageStyle}
                         value={
                           (activeLanguageId &&
                             (formData.languageCharacteristics ?? {})[activeLanguageId]) ||

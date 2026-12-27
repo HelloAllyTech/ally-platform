@@ -1,19 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-/**
- * d3 captures `requestAnimationFrame` at import time and its transition
- * callbacks touch SVG `.baseVal`, which jsdom does not implement — so the stub
- * has to be hoisted above the Carbon imports below. A `beforeAll` lands too
- * late. (Same block as testingCharts.render.test.tsx; it is copied rather than
- * shared because a helper module would import after the hoist.)
- */
-vi.hoisted(() => {
-  if (typeof window !== "undefined") {
-    window.requestAnimationFrame = (() => 0) as typeof window.requestAnimationFrame;
-  }
-});
-
-import { LineChart, StackedBarChart } from "@carbon/charts-react";
+import { LineChart, StackedBarChart } from "../../../components/charts";
 import { render } from "@testing-library/react";
 
 import { lineOpts, stackedBarOpts } from "../chartKit";
@@ -28,7 +15,7 @@ import {
 } from "../skillGrowthChart";
 
 /**
- * These assert only that the chart renders an `<svg>`.
+ * These assert only that the chart is drawn (a named chart with its table of numbers).
  *
  * That is worth a test because a Carbon options object is opaque to the
  * typechecker: a wrong `mapsTo`, a scale type that does not match the series,
@@ -71,7 +58,7 @@ describe("skill growth charts render", () => {
       />,
     );
 
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("renders the improvement mix as a stacked bar", () => {
@@ -86,7 +73,7 @@ describe("skill growth charts render", () => {
       />,
     );
 
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 
   it("renders the knowledge series on its own 0–100 scale", () => {
@@ -117,6 +104,6 @@ describe("skill growth charts render", () => {
       />,
     );
 
-    expect(container.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector('[role="img"]')).toBeTruthy();
   });
 });

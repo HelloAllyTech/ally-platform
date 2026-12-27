@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import {
   formatMs,
   releaseVersionLabel,
@@ -7,8 +8,6 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuidePlaygroundResult } from "@types";
 
@@ -43,9 +42,9 @@ const Turn: React.FC<{
 
       {turn.status === "running" && (
         <div data-testid="pane-running">
-          <InlineLoading description={pane.running(version)} />
+          <Spinner label={pane.running(version)} showLabel />
           <p className="text-xs text-typography-700">{pane.runningHint}</p>
-          <Button kind="ghost" size="sm" onClick={onStop}>
+          <Button variant="ghost" size="sm" onClick={onStop}>
             {pane.stop}
           </Button>
         </div>
@@ -56,7 +55,7 @@ const Turn: React.FC<{
           <p className="text-sm text-destructive-600">
             {turn.stopped ? pane.stopped : `${pane.failed} ${turn.error ?? ""}`}
           </p>
-          <Button kind="tertiary" size="sm" onClick={onRetry}>
+          <Button variant="secondary" size="sm" onClick={onRetry}>
             {pane.retry}
           </Button>
         </div>

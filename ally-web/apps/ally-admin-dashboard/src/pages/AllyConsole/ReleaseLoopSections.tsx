@@ -28,7 +28,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { AllyGuideRelease, AllyGuideShadowReport } from "@types";
@@ -304,9 +303,9 @@ export const ShadowSection: React.FC<{ release: AllyGuideRelease; canEdit: boole
           help={strings.shadowHelp}
         />
         {canEdit && !isLive && (
-          <Button kind="tertiary" size="sm" onClick={() => setRunOpen(true)}>
+          <DsButton variant="secondary" size="sm" onClick={() => setRunOpen(true)}>
             {strings.shadowRun}
-          </Button>
+          </DsButton>
         )}
       </div>
       {isLive && <p className="text-xs text-typography-700">{strings.shadowNeedsGa}</p>}

@@ -2,10 +2,9 @@ import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button, Skeleton } from "@ally-ui-mono/design-system";
+import { Button, Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 import { CloseIcon } from "@assets";
 import { GeneralCommentsToShow, ThreadsToShow } from "@components";
-import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { CommentItem, Thread } from "@types";
 
 interface ReviewCommentsSidepanelProps {
@@ -94,14 +93,14 @@ const ReviewCommentsSidepanel = ({
         )}
       </div>
       <div className="w-full px-4">
-        <Tabs
+        <TabStrip
+          label="Comments"
           items={[
-            { id: "inline", label: "Inline" },
-            { id: "general", label: "General" },
+            { value: "inline", label: "Inline" },
+            { value: "general", label: "General" },
           ]}
-          activeId={activeTab}
-          showCount={false}
-          onChange={id => setActiveTab(id as TabType)}
+          value={activeTab}
+          onValueChange={id => setActiveTab(id as TabType)}
         />
       </div>
       <div className="w-full h-full px-4">

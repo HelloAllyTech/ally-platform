@@ -1,7 +1,7 @@
 import React from "react";
 
+import { Skeleton } from "@ally-ui-mono/design-system";
 import { useGetRoadmapMeRoleQuery } from "@api";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { RoadmapRoleContext, useRoadmapRole } from "./roadmapRoleContext";
 
@@ -21,8 +21,8 @@ export const RoadmapGate: React.FC<RoadmapGateProps> = ({ children, fallback }) 
   if (isLoading) {
     return (
       <div className="p-6" aria-busy="true">
-        <SkeletonText heading />
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={1} />
+        <Skeleton lines={6} />
       </div>
     );
   }

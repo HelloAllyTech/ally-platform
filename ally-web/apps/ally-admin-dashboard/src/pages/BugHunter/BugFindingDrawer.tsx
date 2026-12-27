@@ -11,6 +11,7 @@ import {
   Select as DsSelect,
   SidePanel,
   type MenuItem,
+  Checkbox,
 } from "@ally-ui-mono/design-system";
 import {
   useApproveBugFindingMutation,
@@ -23,8 +24,6 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { AgentAvatar } from "@components/agent-avatar";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import {
   BUG_FINDING_FIX_SESSION_START_STATUSES,
@@ -670,22 +669,22 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
             <DecisionActions>
               {canActHere && finding.status === BugFindingStatus.PENDING_APPROVAL && (
                 <>
-                  <Button
+                  <DsButton
                     size="sm"
-                    kind="primary"
+                    variant="primary"
                     disabled={isApproving}
                     onClick={() => setConfirmAction("approve")}
                   >
                     {en.bugHunter.drawerApprove}
-                  </Button>
-                  <Button
+                  </DsButton>
+                  <DsButton
                     size="sm"
-                    kind="danger--tertiary"
+                    variant="danger"
                     disabled={isRejecting}
                     onClick={() => setConfirmAction("reject")}
                   >
                     {en.bugHunter.drawerReject}
-                  </Button>
+                  </DsButton>
                 </>
               )}
 
@@ -694,33 +693,33 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                   so this is a shortcut past a trip to GitHub, not past a gate. */}
               {canActHere &&
                 ((finding.status === BugFindingStatus.PR_OPENED && finding.prUrl) || mergeStep) && (
-                  <Button
+                  <DsButton
                     size="sm"
-                    kind="primary"
+                    variant="primary"
                     disabled={isMerging}
                     onClick={() => setConfirmAction("merge")}
                   >
                     {en.bugHunter.drawerMerge}
-                  </Button>
+                  </DsButton>
                 )}
 
               {canActHere && finding.releasable && (
-                <Button
+                <DsButton
                   size="sm"
-                  kind="primary"
+                  variant="primary"
                   disabled={isReleasing}
                   onClick={() => setConfirmAction("release")}
                 >
                   {finding.status === BugFindingStatus.RELEASE_FAILED
                     ? en.bugHunter.drawerReleaseRetry
                     : en.bugHunter.drawerRelease}
-                </Button>
+                </DsButton>
               )}
 
               {canStartSession && FIX_SESSION_PRIMARY_STATUSES.includes(finding.status) && (
-                <Button
+                <DsButton
                   size="sm"
-                  kind="primary"
+                  variant="primary"
                   disabled={isStartingSession}
                   onClick={() => setConfirmAction("fixSession")}
                 >
@@ -730,7 +729,7 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                   finding.status === BugFindingStatus.CANCELLED
                     ? en.bugHunter.drawerRetryFixSession
                     : en.bugHunter.drawerStartFixSession}
-                </Button>
+                </DsButton>
               )}
             </DecisionActions>
           </div>
@@ -1033,14 +1032,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 )}
               </p>
               <Checkbox
-                id={`drawer-${id}-force-merge`}
-                labelText={en.bugHunter.drawerMergeForceLabel}
-                helperText={en.bugHunter.drawerMergeForceHelp}
+                label={en.bugHunter.drawerMergeForceLabel}
                 checked={forceMerge}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setForceMerge(checked)
-                }
+                onCheckedChange={setForceMerge}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerMergeForceHelp}
+              </p>
             </div>
           )}
         </ActionConfirmationPopup>
@@ -1073,14 +1071,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 {en.bugHunter.drawerLocateFirstNote}
               </p>
               <Checkbox
-                id={`drawer-${id}-locate-force`}
-                labelText={en.bugHunter.drawerLocateFirstForceLabel}
-                helperText={en.bugHunter.drawerLocateFirstForceHelp}
+                label={en.bugHunter.drawerLocateFirstForceLabel}
                 checked={skipLocating}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setSkipLocating(checked)
-                }
+                onCheckedChange={setSkipLocating}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerLocateFirstForceHelp}
+              </p>
             </div>
           )}
           {/* Past the budget, Start is disabled until the admin ticks the
@@ -1095,14 +1092,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 )}
               </p>
               <Checkbox
-                id={`drawer-${id}-force`}
-                labelText={en.bugHunter.drawerFixSessionForceLabel}
-                helperText={en.bugHunter.drawerFixSessionForceHelp}
+                label={en.bugHunter.drawerFixSessionForceLabel}
                 checked={overrideBudget}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setOverrideBudget(checked)
-                }
+                onCheckedChange={setOverrideBudget}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerFixSessionForceHelp}
+              </p>
             </div>
           )}
           {/* Only for a bug with no repo. One with a repo already says where
