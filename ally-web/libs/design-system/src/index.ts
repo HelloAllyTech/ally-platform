@@ -27,6 +27,15 @@ export { Select, type SelectOption, type SelectProps } from "./components/Select
 export { Tabs, type TabItem, type TabsProps } from "./components/Tabs";
 export { TabNav, type TabNavItem, type TabNavProps } from "./components/TabNav";
 export { HelpPopover, Popover, Tooltip, TooltipProvider } from "./components/Tooltip";
+export {
+  COLOR_MODE_STORAGE_KEY,
+  COLOR_MODE_TRANSITION_CLASS,
+  initColorMode,
+  setColorMode,
+  useColorMode,
+  type ColorMode,
+} from "./lib/colorMode";
+export { ColorModeToggle, type ColorModeToggleProps } from "./components/ColorModeToggle";
 export { Tag, type TagTone } from "./components/Tag";
 export { Avatar, initialsOf, type AvatarSize } from "./components/Avatar";
 export { Card, type CardProps } from "./components/Card";
