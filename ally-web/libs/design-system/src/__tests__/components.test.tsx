@@ -137,6 +137,11 @@ describe("Choice controls", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Notify" }));
     expect(fn).toHaveBeenCalledWith(true);
   });
+  it("switch can keep its label for screen readers only", () => {
+    render(<Switch label="Notify" hideLabel />);
+    expect(screen.getByRole("switch", { name: "Notify" })).toBeInTheDocument();
+    expect(screen.getByText("Notify")).toHaveClass("sr-only");
+  });
 });
 
 describe("Tabs", () => {
