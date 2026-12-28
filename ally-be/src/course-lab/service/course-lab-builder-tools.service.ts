@@ -25,7 +25,9 @@ export interface CourseLabToolOutcome {
   /** One line for the person ("Ran the checks: 2 to fix"). */
   summary: string;
   /** Changes to keep on the build. */
-  patch?: Partial<Pick<CourseLabBuild, 'file' | 'report' | 'trackId'>>;
+  patch?: Partial<
+    Pick<CourseLabBuild, 'file' | 'report' | 'trackId' | 'draftFingerprint'>
+  >;
 }
 
 export const COURSE_LAB_TOOL_DEFINITIONS: AgentToolDefinition[] = [
@@ -86,8 +88,10 @@ export const COURSE_LAB_TOOL_DEFINITIONS: AgentToolDefinition[] = [
   {
     name: 'load_draft',
     description:
-      'Load the saved course file into Ally as a new draft course for a person to review. ' +
-      'Refused while a blocking check fails, and after the build has loaded one.',
+      'Load the saved course file into Ally as a draft course for a person to review. ' +
+      'The first time it creates the draft; after that it updates the same draft with the ' +
+      'file as it is now. Refused while a blocking check fails, once the course has left ' +
+      'draft, and when a person has edited the draft since you last loaded it.',
     input_schema: { type: 'object', properties: {} },
   },
 ];
@@ -136,8 +140,8 @@ const itemCount = (file: CourseFile) =>
 /**
  * Course Lab's build agent's tools. Each reads or writes only its own build's
  * file, or reads the platform; the one that writes to the platform
- * (`load_draft`) creates a draft course through the course file import, so it
- * passes the same checks as the course builder.
+ * (`load_draft`) creates, then updates, one draft course through the course
+ * file import, so it passes the same checks as the course builder.
  */
 @Injectable()
 export class CourseLabBuilderToolsService {
@@ -347,15 +351,6 @@ export class CourseLabBuilderToolsService {
   }
 
   private async load(build: CourseLabBuild): Promise<CourseLabToolOutcome> {
-    if (build.trackId) {
-      return {
-        result:
-          `This build already loaded its draft (${build.trackId}). Further changes are made ` +
-          'in the course builder; tell the person that.',
-        isError: true,
-        summary: 'Tried to load a second draft (refused)',
-      };
-    }
     if (!build.file) {
       return {
         result: 'There is no course file to load.',
@@ -372,6 +367,7 @@ export class CourseLabBuilderToolsService {
         patch: { report },
       };
     }
+    if (build.trackId) return this.update(build, build.trackId, report);
     try {
       const created = await this.courseFiles.importCourse(
         structuredClone(build.file),
@@ -379,13 +375,58 @@ export class CourseLabBuilderToolsService {
       return {
         result: `Loaded as draft course ${created.id} ("${created.title}").`,
         summary: `Loaded the draft: ${created.title}`,
-        patch: { trackId: created.id, report },
+        patch: {
+          trackId: created.id,
+          report,
+          draftFingerprint: await this.courseFiles.draftFingerprint(created.id),
+        },
       };
     } catch (err) {
       return {
         result: `Not loaded: ${(err as Error).message}`,
         isError: true,
         summary: 'Tried to load the draft (refused)',
+      };
+    }
+  }
+
+  /** The build's draft, overwritten with its file, unless a person edited it. */
+  private async update(
+    build: CourseLabBuild,
+    trackId: string,
+    report: CourseCheckReport,
+  ): Promise<CourseLabToolOutcome> {
+    try {
+      const now = await this.courseFiles.draftFingerprint(trackId);
+      if (build.draftFingerprint && now !== build.draftFingerprint) {
+        return {
+          result:
+            'Not updated: a person has edited the draft in the course builder since you ' +
+            'loaded it, and updating would overwrite their edits. Tell the person what you ' +
+            'would change, and ask them to make the change there or to start a new build.',
+          isError: true,
+          summary: 'Did not update the draft: a person has edited it',
+          patch: { report },
+        };
+      }
+      const updated = await this.courseFiles.updateCourse(
+        trackId,
+        structuredClone(build.file!),
+      );
+      return {
+        result: `Updated draft course ${trackId} ("${updated.title}").`,
+        summary: `Updated the draft: ${updated.title}`,
+        patch: {
+          report,
+          draftFingerprint: await this.courseFiles.draftFingerprint(trackId),
+        },
+      };
+    } catch (err) {
+      return {
+        result: `Not updated: ${(err as Error).message}`,
+        isError: true,
+        summary: 'Tried to update the draft (refused)',
+        patch: { report },
       };
     }
   }

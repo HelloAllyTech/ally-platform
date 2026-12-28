@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { createHash } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
@@ -317,63 +323,7 @@ export class TrackCourseFileService {
 
     try {
       await this.trackService.upsertStructure(created.id, structure);
-
-      const saved = await this.trackSharedService.getTrackWithStructure(
-        created.id,
-      );
-      const sectionIdByKey = new Map<string, string>();
-      const itemIdByKey = new Map<string, string>();
-      file.sections.forEach((section, si) => {
-        const savedSection = saved.sections[si];
-        sectionIdByKey.set(section.key, savedSection.id);
-        section.items.forEach((item, ii) =>
-          itemIdByKey.set(item.key, savedSection.items[ii].id),
-        );
-      });
-
-      if (file.landingPage) {
-        await this.trackService.updateTrack(created.id, {
-          landingPage: remapLandingPageSections(
-            file.landingPage,
-            sectionIdByKey,
-          ) as any,
-        });
-      }
-      const notes = file.guideNotes;
-      if (notes && (notes.notes || Object.keys(notes.tension ?? {}).length)) {
-        const unknown = Object.keys(notes.tension ?? {}).filter(
-          (key) => !itemIdByKey.has(key),
-        );
-        if (unknown.length > 0) {
-          throw new BadRequestException(
-            `Guide notes name items that are not in the file: ${unknown.join(', ')}`,
-          );
-        }
-        await this.trackGuideNotesService.save(created.id, {
-          notes: notes.notes ?? null,
-          tension: Object.fromEntries(
-            Object.entries(notes.tension ?? {}).map(([key, level]) => [
-              itemIdByKey.get(key)!,
-              level,
-            ]),
-          ),
-        });
-      }
-      const itemLabs = Object.fromEntries(
-        file.sections
-          .flatMap((section) => section.items)
-          .filter((item) => item.lab)
-          .map((item) => [itemIdByKey.get(item.key)!, item.lab!]),
-      );
-      const courseLab: TrackCourseLab = {
-        loadedAt: new Date().toISOString(),
-        loadedBy: Number(ExecutionManager.getUserId()) || null,
-        lab: file.lab ?? null,
-        items: itemLabs,
-      };
-      await this.dataSource
-        .getRepository(Track)
-        .update({ id: created.id }, { courseLab: courseLab as any });
+      await this.applyCourseExtras(created.id, file, false);
     } catch (err) {
       await this.trackService
         .deleteTrack(created.id)
@@ -387,6 +337,140 @@ export class TrackCourseFileService {
 
     this.logger.info(`Course file imported as draft ${created.id}`);
     return created;
+  }
+
+  /**
+   * Overwrites a Course Lab draft with a course file: the build agent's
+   * changes after it loaded. Only a draft loaded from a course file, and
+   * only while it is still a draft; the structure is replaced through the
+   * course builder's own save, so the same rules hold.
+   */
+  async updateCourse(
+    trackId: string,
+    file: CourseFile,
+  ): Promise<TrackSummaryResponseDto> {
+    const track = await this.dataSource.getRepository(Track).findOne({
+      where: { id: trackId },
+      select: ['id', 'status', 'courseLab'],
+    });
+    if (!track) throw new NotFoundException('The draft course is gone.');
+    if (!track.courseLab) {
+      throw new BadRequestException(
+        'Only a course loaded from a course file can be updated from one.',
+      );
+    }
+    if (track.status !== TrackStatus.DRAFT) {
+      throw new ConflictException(
+        'The course is no longer a draft, so it cannot be overwritten.',
+      );
+    }
+    const { refs, structure } = await this.prepare(file);
+    // Keep the draft's ids where the file keeps its shape (same position, and
+    // for an item the same type), so it is edited in place, not rebuilt.
+    const existing =
+      await this.trackSharedService.getTrackWithStructure(trackId);
+    structure.sections.forEach((section, si) => {
+      const old = existing.sections[si];
+      if (!old) return;
+      section.id = old.id;
+      section.items.forEach((item, ii) => {
+        const oldItem = old.items[ii];
+        if (oldItem && oldItem.type === item.type) item.id = oldItem.id;
+      });
+    });
+    // Structure first: it is the step most likely to refuse, and refusing
+    // before anything is written leaves the draft as it was.
+    await this.trackService.upsertStructure(trackId, structure);
+    const updated = await this.trackService.updateTrack(trackId, {
+      title: file.title,
+      description: file.description ?? '',
+      ...(file.coverImageUrl ? { coverImageUrl: file.coverImageUrl } : {}),
+      ...(file.estimatedDurationMinutes
+        ? { estimatedDurationMinutes: file.estimatedDurationMinutes }
+        : {}),
+      imageStyleId: file.imageStyle ?? null,
+      competencyIds: refs.competencyIds,
+    });
+    await this.applyCourseExtras(trackId, file, true);
+    this.logger.info(`Course file updated draft ${trackId}`);
+    return updated;
+  }
+
+  /**
+   * A fingerprint of the course as it is now, from its course file. It
+   * changes whenever anyone edits the course, so the build agent can tell a
+   * person's edits apart from its own before it overwrites the draft.
+   */
+  async draftFingerprint(trackId: string): Promise<string> {
+    const file = await this.exportCourse(trackId);
+    return createHash('sha256').update(JSON.stringify(file)).digest('hex');
+  }
+
+  /**
+   * What a course file sets beyond its structure: landing page, guide notes
+   * and the Lab notes. `replace` clears what the file leaves out.
+   */
+  private async applyCourseExtras(
+    trackId: string,
+    file: CourseFile,
+    replace: boolean,
+  ): Promise<void> {
+    const saved = await this.trackSharedService.getTrackWithStructure(trackId);
+    const sectionIdByKey = new Map<string, string>();
+    const itemIdByKey = new Map<string, string>();
+    file.sections.forEach((section, si) => {
+      const savedSection = saved.sections[si];
+      sectionIdByKey.set(section.key, savedSection.id);
+      section.items.forEach((item, ii) =>
+        itemIdByKey.set(item.key, savedSection.items[ii].id),
+      );
+    });
+
+    if (file.landingPage || replace) {
+      await this.trackService.updateTrack(trackId, {
+        landingPage: file.landingPage
+          ? (remapLandingPageSections(file.landingPage, sectionIdByKey) as any)
+          : null,
+      });
+    }
+    const notes = file.guideNotes;
+    if (
+      replace ||
+      (notes && (notes.notes || Object.keys(notes.tension ?? {}).length))
+    ) {
+      const unknown = Object.keys(notes?.tension ?? {}).filter(
+        (key) => !itemIdByKey.has(key),
+      );
+      if (unknown.length > 0) {
+        throw new BadRequestException(
+          `Guide notes name items that are not in the file: ${unknown.join(', ')}`,
+        );
+      }
+      await this.trackGuideNotesService.save(trackId, {
+        notes: notes?.notes ?? null,
+        tension: Object.fromEntries(
+          Object.entries(notes?.tension ?? {}).map(([key, level]) => [
+            itemIdByKey.get(key)!,
+            level,
+          ]),
+        ),
+      });
+    }
+    const itemLabs = Object.fromEntries(
+      file.sections
+        .flatMap((section) => section.items)
+        .filter((item) => item.lab)
+        .map((item) => [itemIdByKey.get(item.key)!, item.lab!]),
+    );
+    const courseLab: TrackCourseLab = {
+      loadedAt: new Date().toISOString(),
+      loadedBy: Number(ExecutionManager.getUserId()) || null,
+      lab: file.lab ?? null,
+      items: itemLabs,
+    };
+    await this.dataSource
+      .getRepository(Track)
+      .update({ id: trackId }, { courseLab: courseLab as any });
   }
 
   private roleplayRef(

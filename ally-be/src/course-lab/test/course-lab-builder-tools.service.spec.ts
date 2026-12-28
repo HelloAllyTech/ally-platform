@@ -48,6 +48,8 @@ function setup(report: any = READY) {
   const courseFiles = {
     checkCourse: jest.fn(async () => report),
     importCourse: jest.fn(async () => ({ id: 'track-1', title: 'Listening' })),
+    updateCourse: jest.fn(async () => ({ id: 'track-1', title: 'Listening' })),
+    draftFingerprint: jest.fn(async () => 'fp-1'),
   };
   const guidance = {
     runSearch: jest.fn(async () => ({
@@ -140,7 +142,7 @@ describe('CourseLabBuilderToolsService', () => {
     );
   });
 
-  it('loads only a course whose blocking checks pass, and only once', async () => {
+  it('loads only a course whose blocking checks pass, and records its fingerprint', async () => {
     const notReady = setup(NOT_READY);
     const refused = await notReady.service.run(build(), 'load_draft', {});
     expect(refused.isError).toBe(true);
@@ -148,15 +150,60 @@ describe('CourseLabBuilderToolsService', () => {
 
     const ready = setup(READY);
     const loaded = await ready.service.run(build(), 'load_draft', {});
-    expect(loaded.patch?.trackId).toBe('track-1');
+    expect(loaded.patch).toMatchObject({
+      trackId: 'track-1',
+      draftFingerprint: 'fp-1',
+    });
+  });
 
-    const again = await ready.service.run(
-      build({ trackId: 'track-1' }),
+  it('updates the same draft on a later load, and never creates a second', async () => {
+    const { service, courseFiles } = setup(READY);
+    courseFiles.draftFingerprint
+      .mockResolvedValueOnce('fp-1') // before: unchanged since the build loaded it
+      .mockResolvedValueOnce('fp-2'); // after the update
+    const out = await service.run(
+      build({ trackId: 'track-1', draftFingerprint: 'fp-1' }),
       'load_draft',
       {},
     );
-    expect(again.isError).toBe(true);
-    expect(ready.courseFiles.importCourse).toHaveBeenCalledTimes(1);
+    expect(out.summary).toBe('Updated the draft: Listening');
+    expect(out.patch?.draftFingerprint).toBe('fp-2');
+    expect(courseFiles.updateCourse).toHaveBeenCalledWith(
+      'track-1',
+      expect.any(Object),
+    );
+    expect(courseFiles.importCourse).not.toHaveBeenCalled();
+  });
+
+  it('does not overwrite a draft a person has edited since the build loaded it', async () => {
+    const { service, courseFiles } = setup(READY);
+    courseFiles.draftFingerprint.mockResolvedValueOnce('fp-edited');
+    const out = await service.run(
+      build({ trackId: 'track-1', draftFingerprint: 'fp-1' }),
+      'load_draft',
+      {},
+    );
+    expect(out.isError).toBe(true);
+    expect(out.summary).toBe(
+      'Did not update the draft: a person has edited it',
+    );
+    expect(courseFiles.updateCourse).not.toHaveBeenCalled();
+  });
+
+  it('says why an update was refused, such as a course sent for review', async () => {
+    const { service, courseFiles } = setup(READY);
+    courseFiles.updateCourse.mockRejectedValueOnce(
+      new Error(
+        'The course is no longer a draft, so it cannot be overwritten.',
+      ),
+    );
+    const out = await service.run(
+      build({ trackId: 'track-1', draftFingerprint: 'fp-1' }),
+      'load_draft',
+      {},
+    );
+    expect(out.isError).toBe(true);
+    expect(out.result).toContain('no longer a draft');
   });
 
   it('searches only the learning-design principles', async () => {

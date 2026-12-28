@@ -56,6 +56,14 @@ export class CourseLabBuild extends BaseWithoutTenantEntity {
   @Column({ type: 'uuid', nullable: true })
   trackId!: string | null;
 
+  /**
+   * The draft's fingerprint when the build last loaded or updated it. If the
+   * draft's fingerprint differs, a person has edited it since, and the build
+   * does not overwrite their edits.
+   */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  draftFingerprint!: string | null;
+
   @Column({ type: 'text', nullable: true })
   error!: string | null;
 

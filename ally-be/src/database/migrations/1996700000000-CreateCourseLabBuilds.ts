@@ -19,6 +19,7 @@ export class CreateCourseLabBuilds1996700000000 implements MigrationInterface {
         "file" jsonb,
         "report" jsonb,
         "trackId" uuid,
+        "draftFingerprint" varchar(64),
         "error" text,
         "model" varchar(80),
         "inputTokens" integer NOT NULL DEFAULT 0,

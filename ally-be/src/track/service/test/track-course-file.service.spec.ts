@@ -22,6 +22,7 @@ const COMPETENCY = { id: 'c-1', name: 'Verbal Communication', isCustom: false };
 
 const trackRepo = {
   update: jest.fn(async () => ({})),
+  findOne: jest.fn(async (): Promise<any> => null),
   find: jest.fn(async () => [] as any[]),
 };
 
@@ -231,6 +232,80 @@ describe('TrackCourseFileService', () => {
 
     await expect(service.importCourse(file)).rejects.toThrow('bad quiz');
     expect(trackService.deleteTrack).toHaveBeenCalledWith('new-track');
+  });
+
+  describe('updateCourse', () => {
+    const labDraft = { id: 't-1', status: 'DRAFT', courseLab: { lab: null } };
+
+    it('overwrites a Lab draft in place, keeping ids where the shape holds', async () => {
+      trackRepo.findOne.mockResolvedValueOnce(labDraft);
+      const file = await service.exportCourse('t-1');
+      file.title = 'New title';
+      file.guideNotes = null;
+
+      await service.updateCourse('t-1', file);
+
+      expect(trackService.createTrack).not.toHaveBeenCalled();
+      const structure = trackService.upsertStructure.mock.calls[0][1];
+      expect(trackService.upsertStructure.mock.calls[0][0]).toBe('t-1');
+      expect(structure.sections.map((x: any) => x.id)).toEqual([
+        'sec-a',
+        'sec-b',
+      ]);
+      expect(structure.sections[0].items[0].id).toBe('item-1');
+      expect(trackService.updateTrack).toHaveBeenCalledWith(
+        't-1',
+        expect.objectContaining({ title: 'New title', competencyIds: ['c-1'] }),
+      );
+      // Notes the file no longer has are cleared, not left behind.
+      expect(guideNotes.save).toHaveBeenCalledWith('t-1', {
+        notes: null,
+        tension: {},
+      });
+    });
+
+    it('gives an item a new id when its type changed', async () => {
+      trackRepo.findOne.mockResolvedValueOnce(labDraft);
+      const file = await service.exportCourse('t-1');
+      file.sections[0].items[0] = {
+        key: 's1-i1',
+        type: TrackItemType.JOURNAL,
+        title: 'Reflect',
+        content: { prompts: [{ prompt: 'What did you notice?' }] },
+      } as any;
+
+      await service.updateCourse('t-1', file);
+
+      const structure = trackService.upsertStructure.mock.calls[0][1];
+      expect(structure.sections[0].id).toBe('sec-a');
+      expect(structure.sections[0].items[0].id).toBeUndefined();
+    });
+
+    it('refuses a course that has left draft, before writing anything', async () => {
+      trackRepo.findOne.mockResolvedValueOnce({
+        ...labDraft,
+        status: 'IN_REVIEW',
+      });
+      const file = await service.exportCourse('t-1');
+      await expect(service.updateCourse('t-1', file)).rejects.toThrow(
+        /no longer a draft/,
+      );
+      expect(trackService.upsertStructure).not.toHaveBeenCalled();
+    });
+
+    it('refuses a course that was not loaded from a course file', async () => {
+      trackRepo.findOne.mockResolvedValueOnce({ ...labDraft, courseLab: null });
+      const file = await service.exportCourse('t-1');
+      await expect(service.updateCourse('t-1', file)).rejects.toThrow(
+        /course file/,
+      );
+    });
+  });
+
+  it('fingerprints a course the same way until it changes', async () => {
+    const first = await service.draftFingerprint('t-1');
+    expect(await service.draftFingerprint('t-1')).toBe(first);
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('carries the image style both ways', async () => {
