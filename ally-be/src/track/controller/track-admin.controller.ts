@@ -1,3 +1,5 @@
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import {
   Body,
   Controller,
@@ -488,7 +490,10 @@ export class TrackAdminController {
       'items carry keys, roleplays are named by Roleplay Lab code or title, ' +
       'competencies by name. English source only.',
   })
-  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  // Course Lab, like Roleplay Lab: only people the `roleplay_lab` toggle is on for.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.EDIT_ADMIN_TRACK],
+  })
   @Get('tracks/:id/course-file')
   async exportCourseFile(
     @Param('id', ParseUUIDPipe) id: string,
@@ -503,7 +508,10 @@ export class TrackAdminController {
       'Every course loaded from a course file that the caller may see, newest ' +
       'first, each with its check report run on the course as it is now.',
   })
-  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  // Course Lab, like Roleplay Lab: only people the `roleplay_lab` toggle is on for.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.EDIT_ADMIN_TRACK],
+  })
   @Get('course-lab')
   async listCourseLab(): Promise<CourseLabListEntry[]> {
     return this.trackCourseFileService.listCourseLab();
@@ -516,7 +524,10 @@ export class TrackAdminController {
       'course builder; every reference this environment lacks is listed in one 400.',
   })
   @ApiResponse({ status: 201, type: TrackSummaryResponseDto })
-  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  // Course Lab, like Roleplay Lab: only people the `roleplay_lab` toggle is on for.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.EDIT_ADMIN_TRACK],
+  })
   @Post('tracks/course-file')
   async importCourseFile(
     @Body() file: CourseFile,
@@ -532,7 +543,10 @@ export class TrackAdminController {
       'coverage, length, pass marks, safety) and writes nothing. `ready` is ' +
       'false while any blocking check fails.',
   })
-  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  // Course Lab, like Roleplay Lab: only people the `roleplay_lab` toggle is on for.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.EDIT_ADMIN_TRACK],
+  })
   @Post('tracks/course-file/check')
   @HttpCode(200)
   async checkCourseFile(@Body() file: CourseFile): Promise<CourseCheckReport> {
