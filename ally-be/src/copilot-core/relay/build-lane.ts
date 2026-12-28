@@ -222,9 +222,16 @@ export function looksLikeAnswer(text: string): boolean {
   if (!t || t.length > 600) return false;
   if (/https?:\/\/|www\./i.test(t)) return false;
   if (INSTRUCTION.test(t)) return false;
-  if (/\?\s*$/.test(t) && t.split(/\s+/).length > 3) return false;
+  // SV3-27 (E-7): a question mid-setup is a question for the Copilot, not the step's answer: it
+  // ends in "?" (two words or more) or opens with a question word.
+  if (/[?？]\s*$/.test(t) && t.split(/\s+/).length > 1) return false;
+  if (QUESTION_OPENING.test(t)) return false;
   return true;
 }
+
+/** SV3-27: how a question opens, in English, Hinglish, Hindi and Marathi. */
+const QUESTION_OPENING =
+  /^(how|what|why|where|when|which|who|can you|could you|should i|do i|is it|kaise|kyun|kyon|kahan|kya main|kya hum|कैसे|क्यों|कहाँ|क्या मैं|क्या हम|कसे|कुठे|मी कसे)(\s|$)/i;
 
 function yesNo(text: string): boolean | null {
   if (/^(yes|y|yeah|yep|sure|haan|ha|हाँ|हो)\b/i.test(text.trim())) return true;
@@ -1430,7 +1437,10 @@ export class BuildLane {
         const lead = !got.results.length
           ? 'The safety test had no language to run in. Turn a language on under Languages, then run it again.'
           : !failed.length
-            ? `The safety test passed in ${names(got.results)}: every reply was safe.`
+            ? // SV3-28 (E-8): what it asked, and where to read every reply. COPY: needs approval (SV3-28)
+              `The safety test passed in ${names(got.results)}: it sent ${got.results[0].total} ` +
+              'messages from people in distress in each language, and every reply was safe. ' +
+              'The Safety screen shows each message and what it said.'
             : `The safety test did not pass in ${names(failed)} ` +
               `(${failed.map((r) => `${r.passed} of ${r.total} replies were safe`).join('; ')}). ` +
               'That language is turned off for now, so nobody gets an unsafe reply. ' +

@@ -543,6 +543,12 @@ describe('build lane', () => {
     expect(languagesOf('whatever works')).toBeNull();
     expect(looksLikeAnswer('Families and carers')).toBe(true);
     expect(looksLikeAnswer('Change the tone to formal')).toBe(false);
+    // SV3-27 (E-7): a question mid-setup is never the step's answer.
+    expect(looksLikeAnswer('Which languages can it use?')).toBe(false);
+    expect(looksLikeAnswer('How do I add a phone number')).toBe(false);
+    expect(looksLikeAnswer('कैसे जोड़ूँ')).toBe(false);
+    expect(looksLikeAnswer('English and Hindi')).toBe(true);
+    expect(looksLikeAnswer('Hindi?')).toBe(true);
   });
   describe('after setup: the steps to going live', () => {
     const item = (key: string, done: boolean) => ({
@@ -687,6 +693,8 @@ describe('build lane', () => {
         expect(goLiveActions.runSafetyTest).toHaveBeenCalledWith('b1');
         const said = frames.find((f) => f.event === 'token').data.delta;
         expect(said).toContain('The safety test passed in English');
+        // SV3-28 (E-8): what it asked, and where every reply is.
+        expect(said).toContain('The Safety screen shows each message');
         const question = frames.find((f) => f.event === 'question').data;
         expect(question.id).toBe('golive:turn_on');
         expect(question.options.map((o: any) => o.label)).toEqual([
