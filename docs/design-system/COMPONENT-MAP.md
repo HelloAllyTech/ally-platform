@@ -40,7 +40,7 @@ it is deleted when its screens migrate. "Preview" names the card in the design s
 These exist because real screens needed them; each has an example in the admin Design System tab.
 - **MultiCombobox**: pick several options from a long list (tags, languages).
 - **Table parts** (`TableParts`): header, row, cell and sort pieces for custom tables; **Spinner** with an optional visible label.
-- **Dialog and SidePanel sizes** `sm`, `md`, `lg`; SidePanel opens on the right only.
+- **Dialog and SidePanel sizes** `sm`, `md`, `lg`; SidePanel opens on the right (or the left, see `side`).
 - **Button `fullWidth`**, and **Tooltip** whose label can be rich content (a list, a link, a short paragraph).
 - **TabStrip**: a tab row without panels, for screens that switch content themselves.
 - **Charts**: line, area, column (simple, grouped, stacked, horizontal), combo (bars, lines and areas, with an optional second value axis), scatter and donut, drawn with Recharts on their own import path, `@ally-ui-mono/design-system/charts`, so only screens with a chart load the charting library. Colours are the eight `--ds-chart-*` tokens (light and dark) or a meaning (accent, success, warning, danger, muted). Each chart is a named image with a hidden table of its numbers, respects reduced motion, leaves a gap where a value is missing, and starts the value axis at zero unless given `yDomain`. Also `yTicks`, `thresholds`, `yRightTitle`/`yRightTicks`, and `hideTitle` for a chart whose card already shows the title.
@@ -51,6 +51,7 @@ These exist because real screens needed them; each has an example in the admin D
 - **Table pinned columns**: `pin="first"|"second"` on TableHeader/TableCell keeps the first columns in view while a `wide` TableFrame scrolls sideways (the second pins from `md` up only); `changed` on a TableCell marks an unsaved edit.
 - **Table for long, page-scrolled lists**: `pageScroll` on the frame lets the page scroll the rows so the sticky header sticks to the page; `width="fill"` gives a column the leftover width (cells truncate); a row can be `current` (keyboard cursor) and `mouseOnly` (click shortcut with no focus stop, for rows whose own button does the same for the keyboard).
 - **SidePanel `side`**: opens on the right by default; `side="left"` is for navigation (a tree or menu on a narrow screen).
+- **Switch `hideLabel`**: keeps the label for screen readers only, for a switch whose meaning is clear from the row it sits in.
 - **Combobox `onQueryChange`**: for lists too long to load whole; it reports what is typed and shows the options as the server returned them (keep the chosen option in `options`).
 - **TableRow `dimmed`**: shows an inactive or archived record at reduced emphasis.
 - **Icons**: `lucide-react` everywhere; the admin's `src/components/icons` module wraps it with the old size/width/height props.

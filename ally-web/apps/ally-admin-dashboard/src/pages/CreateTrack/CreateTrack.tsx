@@ -608,18 +608,20 @@ export const CreateTrack: FC = () => {
   };
   const previewButtons = canPreview ? (
     <>
-      <Tooltip label={isDirty ? en.coursePreview.unsavedHint : en.coursePreview.hint}>
-        <span>
-          <Button
-            variant={ButtonVariant.TEXT}
-            disabled={isDirty || isOpeningPreview}
-            onClick={handlePreview}
-            className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
-          >
-            {en.coursePreview.button}
-          </Button>
-        </span>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={isDirty ? en.coursePreview.unsavedHint : en.coursePreview.hint}>
+          <span>
+            <Button
+              variant={ButtonVariant.TEXT}
+              disabled={isDirty || isOpeningPreview}
+              onClick={handlePreview}
+              className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
+            >
+              {en.coursePreview.button}
+            </Button>
+          </span>
+        </Tooltip>
+      </TooltipProvider>
       {hasOpenedPreview && (
         <Button
           variant={ButtonVariant.TEXT}

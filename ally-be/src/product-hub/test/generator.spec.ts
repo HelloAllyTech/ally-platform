@@ -2294,7 +2294,7 @@ describe('Hub agent run report size (12-17)', () => {
           ...over,
         });
         const again = async () => {
-          await w.service.tick(new Date());
+          await w.service.tick(new Date('2026-12-23T06:00:00Z'));
           return w.posted[w.posted.length - 1];
         };
         return { ...w, idea, submit, held, again };

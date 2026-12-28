@@ -104,8 +104,7 @@ A round of improvements landed across `ally-be`, `ally-web`, and `infra`:
   evaluator services plus the create-run drawer.
 
 ### Still open
-- Move AI Lab's panels onto the shared, focus-trapped `SidePanel` in `ui-shared`. The trap exists
-  there, but the four CRUD tabs use the admin's own `EntitySidePanel` and every run and question-set
+- Move AI Lab's panels onto the design-system `SidePanel` (`@ally-ui-mono/design-system`), which traps focus. Today the four CRUD tabs use the admin's own `EntitySidePanel` and every run and question-set
   drawer is a hand-rolled overlay; none of them traps focus.
 - Extend pagination to the Skills / Variables / Values / Evaluators / Question Sets tabs. They send
   no page parameters, so a long list is silently cut at the backend's default page size — search

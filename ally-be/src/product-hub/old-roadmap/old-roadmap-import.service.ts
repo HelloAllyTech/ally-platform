@@ -54,6 +54,7 @@ import {
   OldRoadmapRunService,
   sameVersions,
 } from './old-roadmap-run.service';
+import { oldPrdSections, type OldPrdSections } from './old-roadmap-prd.rules';
 import { OLD_ROADMAP_LIMITS, OldRoadmapLanding } from './old-roadmap.constants';
 import { OldRoadmapGrader, OldRoadmapGraderPort } from './old-roadmap.grader';
 import { OldRoadmapReader, OldRoadmapRow } from './old-roadmap.reader';
@@ -103,6 +104,12 @@ interface Grade {
   called: boolean;
   reused: boolean;
 }
+
+/** End-person items bring only a pointer, so no document either (CONTEXT.md rule 2). */
+const prdOf = (
+  row: Pick<OldRoadmapRow, 'source'>,
+  material: OldItemMaterial,
+): OldPrdSections => (isEndPerson(row.source) ? {} : oldPrdSections(material));
 
 const money = (n: number) => Math.round(n * 10_000) / 10_000;
 
@@ -410,6 +417,7 @@ export class OldRoadmapImportService implements OnModuleInit {
           await this.ensureOpportunity(tx, ideaId, row.code, run.now);
         if (grade)
           await this.prefill(tx, ideaId, typeId, row.code, grade.verdicts);
+        await tx.savePrd(ideaId, prdOf(row, material), row.facts.lastTouchedAt);
         await tx.upsertImport({
           oldItemId: row.id,
           code: row.code,
@@ -432,11 +440,24 @@ export class OldRoadmapImportService implements OnModuleInit {
       };
     }
 
-    if (!prev.goneAt && !changedSince(prev, facts)) return { unchanged: 1 };
+    const changed = !!prev.goneAt || changedSince(prev, facts);
+    // Items copied before the copy carried PRDs still owe theirs, changed or not.
+    const owesPrd =
+      !prev.hasPrdDocument && (row.facts.hasPrd || row.facts.hasBrief);
+    if (!changed && !owesPrd) return { unchanged: 1 };
 
     const material = await this.store.readOnly((q) =>
       this.reader.material(row, q),
     );
+    const prd = prdOf(row, material);
+    const savePrd = (tx: ImportTx) =>
+      tx.savePrd(prev.ideaId, prd, row.facts.lastTouchedAt);
+    if (!changed) {
+      const saved =
+        Object.keys(prd).length > 0 &&
+        (await this.store.write(prev.ideaId, savePrd));
+      return saved ? { updated: 1 } : { unchanged: 1 };
+    }
     const text = ideaText(row, material.description);
     // The idea's text follows the old item only while nobody changed it in the Hub.
     const textOurs = textHash(prev.title, prev.words) === prev.textHash;
@@ -444,7 +465,7 @@ export class OldRoadmapImportService implements OnModuleInit {
     const writeText = textOurs && textChanged;
 
     if (hubOwns(prev)) {
-      await this.store.write(prev.ideaId, async (tx) => {
+      const saved = await this.store.write(prev.ideaId, async (tx) => {
         if (writeText) await tx.updateIdea(prev.ideaId, text);
         await tx.upsertImport({
           ...this.carry(prev),
@@ -455,8 +476,9 @@ export class OldRoadmapImportService implements OnModuleInit {
           costUsd: 0,
           refreshId: run.id,
         });
+        return savePrd(tx);
       });
-      return writeText ? { updated: 1 } : { kept: 1 };
+      return writeText || saved ? { updated: 1 } : { kept: 1 };
     }
 
     const state = stateFor(landing);
@@ -493,6 +515,7 @@ export class OldRoadmapImportService implements OnModuleInit {
         costUsd: grade?.costUsd ?? 0,
         refreshId: run.id,
       });
+      await savePrd(tx);
       return false;
     });
     if (raced) return { kept: 1, costUsd: grade?.costUsd ?? 0 };

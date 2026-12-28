@@ -149,13 +149,15 @@ export function RadioGroup({
 
 export interface SwitchProps {
   label: ReactNode;
+  /** Keep the label for screen readers only, for a switch whose meaning is clear from the row it sits in. */
+  hideLabel?: boolean;
   checked?: boolean;
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
   disabled?: boolean;
 }
 
-export function Switch({ label, ...rest }: SwitchProps) {
+export function Switch({ label, hideLabel = false, ...rest }: SwitchProps) {
   const id = useId();
   return (
     <div className="flex items-center gap-ds-3">
@@ -170,7 +172,10 @@ export function Switch({ label, ...rest }: SwitchProps) {
       >
         <SwitchPrimitive.Thumb className="block h-5 w-5 translate-x-0.5 rounded-ds-full bg-ds-surface transition-transform duration-ds-base ease-ds-spring data-[state=checked]:translate-x-[18px]" />
       </SwitchPrimitive.Root>
-      <label htmlFor={id} className="ds-type-body-compact cursor-pointer text-ds-ink">
+      <label
+        htmlFor={id}
+        className={cx("ds-type-body-compact cursor-pointer text-ds-ink", hideLabel && "sr-only")}
+      >
         {label}
       </label>
     </div>
