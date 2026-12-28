@@ -2,7 +2,10 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, IsNull, Not } from 'typeorm';
+import { ExecutionManager } from 'src/common/execution/execution-manager';
+import { ContentAccessService } from 'src/authorization/service/content-access.service';
+import { Track } from '../entity/track.entity';
 import { LoggerService } from 'src/logger/logger.service';
 import { Scenarios } from 'src/learn/entity/scenarios.entity';
 import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
@@ -20,6 +23,8 @@ import {
   CourseFile,
   CourseFileItem,
   CourseFileRoleplayRef,
+  CourseLabListEntry,
+  TrackCourseLab,
 } from '../type/course-file.type';
 import { remapLandingPageSections } from '../util/track-landing-page.util';
 import { validateTrackStructure } from './track-structure.validator';
@@ -60,6 +65,7 @@ export class TrackCourseFileService {
     private readonly trackService: TrackService,
     private readonly trackSharedService: TrackSharedService,
     private readonly trackGuideNotesService: TrackGuideNotesService,
+    private readonly contentAccessService: ContentAccessService,
   ) {}
 
   async exportCourse(trackId: string): Promise<CourseFile> {
@@ -135,6 +141,8 @@ export class TrackCourseFileService {
           out.content = item.content ?? null;
           out.completionCriteria = item.completionCriteria ?? null;
           out.hasDiscussion = item.hasDiscussion;
+          const itemLab = track.courseLab?.items?.[item.id];
+          if (itemLab) out.lab = itemLab;
           return out;
         }),
       };
@@ -164,6 +172,7 @@ export class TrackCourseFileService {
           }
         : null,
       sections,
+      ...(track.courseLab?.lab ? { lab: track.courseLab.lab } : {}),
     };
   }
 
@@ -257,6 +266,37 @@ export class TrackCourseFileService {
   }
 
   /**
+   * The Course Lab page: every course loaded from a file that the caller may
+   * see (an organization-restricted admin sees only their own), newest first,
+   * each with its check report run fresh from the course as it is now.
+   */
+  async listCourseLab(): Promise<CourseLabListEntry[]> {
+    const createdBy = await this.contentAccessService.ownerFilterFor();
+    const tracks = await this.dataSource.getRepository(Track).find({
+      where: {
+        courseLab: Not(IsNull()),
+        ...(createdBy !== null ? { createdBy } : {}),
+      },
+      order: { updatedAt: 'DESC' },
+      take: 200,
+    });
+    const entries: CourseLabListEntry[] = [];
+    for (const track of tracks) {
+      const report = await this.checkCourse(await this.exportCourse(track.id));
+      entries.push({
+        id: track.id,
+        title: track.title,
+        status: track.status,
+        updatedAt: track.updatedAt,
+        loadedAt: track.courseLab!.loadedAt,
+        totalItems: track.totalItems,
+        report,
+      });
+    }
+    return entries;
+  }
+
+  /**
    * A new draft course from a file. Every unresolved reference is reported at
    * once, before anything is written. If the structure is then refused, the
    * half-made draft is deleted again so a failed import leaves nothing behind.
@@ -319,6 +359,21 @@ export class TrackCourseFileService {
           ),
         });
       }
+      const itemLabs = Object.fromEntries(
+        file.sections
+          .flatMap((section) => section.items)
+          .filter((item) => item.lab)
+          .map((item) => [itemIdByKey.get(item.key)!, item.lab!]),
+      );
+      const courseLab: TrackCourseLab = {
+        loadedAt: new Date().toISOString(),
+        loadedBy: Number(ExecutionManager.getUserId()) || null,
+        lab: file.lab ?? null,
+        items: itemLabs,
+      };
+      await this.dataSource
+        .getRepository(Track)
+        .update({ id: created.id }, { courseLab: courseLab as any });
     } catch (err) {
       await this.trackService
         .deleteTrack(created.id)

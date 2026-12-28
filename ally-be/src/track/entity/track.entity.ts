@@ -1,3 +1,4 @@
+import { TrackCourseLab } from '../type/course-file.type';
 import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.entity';
 import {
   Column,
@@ -97,6 +98,11 @@ export class Track extends BaseWithoutTenantEntity {
 
   @Column({ type: 'uuid', nullable: true })
   imageStyleAnchorId?: string | null;
+
+  // Course Lab: set when the course was loaded from a course file; keeps the
+  // file's `lab:` notes so its checks can run again. Admin-only.
+  @Column({ type: 'jsonb', nullable: true })
+  courseLab?: TrackCourseLab | null;
 
   @DeleteDateColumn()
   deletedAt?: Date;

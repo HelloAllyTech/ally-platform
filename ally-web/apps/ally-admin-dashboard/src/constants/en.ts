@@ -7122,6 +7122,41 @@ export const en = {
   // about itself ("Couldn't load your sessions"). Copy marked "decided" was fixed in the product
   // plan and is repeated verbatim — change the plan first.
   // Platform admins: the Course Copilot success page (/course-copilot/metrics).
+  courseLab: {
+    title: "Course Lab",
+    subtitle:
+      "Courses written as files and loaded here as drafts. Each one's checks run again on the course as it is now, so edits in the builder show up.",
+    link: "Course Lab: courses written as files",
+    caption: "Courses loaded from course files",
+    columns: {
+      course: "Course",
+      status: "Status",
+      checks: "Checks",
+      length: "Length",
+      loaded: "Loaded",
+    },
+    ready: "Ready for review",
+    notReady: (failing: number) => `${failing} ${failing === 1 ? "check" : "checks"} to fix`,
+    passed: (passed: number, run: number) => `${passed} of ${run} passed`,
+    minutes: (minutes: number | null) => (minutes === null ? "—" : `about ${minutes} min`),
+    open: "Open in builder",
+    detailsTitle: "Checks",
+    notRunYet: "Not run yet",
+    reportOnly: "report only",
+    pass: "Pass",
+    fail: "Fail",
+    emptyTitle: "No courses from files yet",
+    emptyBody:
+      "Write a course file in the private repository's course-lab folder, check it, then load it with the course-lab CLI. It appears here as a draft.",
+    loadError: "Could not load Course Lab courses. Try again.",
+    retry: "Try again",
+    status: {
+      DRAFT: "Draft",
+      IN_REVIEW: "In review",
+      ACTIVE: "Published",
+      ARCHIVED: "Archived",
+    } as Record<string, string>,
+  },
   courseCopilotMetrics: {
     title: "Course Copilot success",
     subtitle:

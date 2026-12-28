@@ -6,6 +6,7 @@ import {
 import { Scenarios } from 'src/learn/entity/scenarios.entity';
 import { Competency } from 'src/learn/entity/competency.entity';
 import { Case } from 'src/case/entity/case.entity';
+import { Track } from '../../entity/track.entity';
 import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
 import { TrackItemType } from '../../type/track.type';
 import { COURSE_FILE_FORMAT, CourseFile } from '../../type/course-file.type';
@@ -19,7 +20,13 @@ const LAB_SHELL = {
 const CLASSIC = { id: 17, title: 'Quiet Student', engine: undefined };
 const COMPETENCY = { id: 'c-1', name: 'Verbal Communication', isCustom: false };
 
+const trackRepo = {
+  update: jest.fn(async () => ({})),
+  find: jest.fn(async () => [] as any[]),
+};
+
 function repoFor(entity: unknown) {
+  if (entity === Track) return trackRepo;
   if (entity === Scenarios) {
     return {
       find: jest.fn(async ({ where }: any) => {
@@ -111,8 +118,11 @@ describe('TrackCourseFileService', () => {
   let trackSharedService: any;
   let guideNotes: any;
   let service: TrackCourseFileService;
+  let contentAccess: any;
 
   beforeEach(() => {
+    jest.clearAllMocks();
+    contentAccess = { ownerFilterFor: jest.fn(async () => null) };
     trackService = {
       createTrack: jest.fn(async () => ({ id: 'new-track' })),
       upsertStructure: jest.fn(async () => ({ success: true })),
@@ -138,6 +148,7 @@ describe('TrackCourseFileService', () => {
       trackService,
       trackSharedService,
       guideNotes,
+      contentAccess,
     );
   });
 
@@ -264,6 +275,51 @@ describe('TrackCourseFileService', () => {
 
     await service.checkCourse(file);
     expect(JSON.stringify(file)).toBe(before);
+  });
+
+  it("keeps the file's lab notes and gives them back on export", async () => {
+    const file = await service.exportCourse('t-1');
+    file.lab = { skills: [{ code: 'MS-02' }], timeBudgetMinutes: 30 };
+    file.sections[1].items[0].lab = { purpose: 'practise', skills: ['MS-02'] };
+    await service.importCourse(file);
+
+    const [where, patch] = trackRepo.update.mock.calls[0] as any[];
+    expect(where).toEqual({ id: 'new-track' });
+    expect(patch.courseLab).toMatchObject({
+      lab: { skills: [{ code: 'MS-02' }], timeBudgetMinutes: 30 },
+      items: { 'new-2': { purpose: 'practise', skills: ['MS-02'] } },
+    });
+
+    trackSharedService.getTrackWithStructure.mockResolvedValueOnce({
+      ...SOURCE,
+      courseLab: {
+        ...patch.courseLab,
+        items: { 'item-2': { purpose: 'practise' } },
+      },
+    });
+    const again = await service.exportCourse('t-1');
+    expect(again.lab).toEqual(file.lab);
+    expect(again.sections[1].items[0].lab).toEqual({ purpose: 'practise' });
+    expect(again.sections[0].items[0].lab).toBeUndefined();
+  });
+
+  it('lists Lab courses only for the creator when the caller is restricted', async () => {
+    contentAccess.ownerFilterFor.mockResolvedValue(42);
+    trackRepo.find.mockResolvedValueOnce([
+      {
+        id: 't-1',
+        title: 'Course',
+        status: 'DRAFT',
+        totalItems: 2,
+        updatedAt: new Date(),
+        courseLab: { loadedAt: '2026-12-28T00:00:00Z' },
+      },
+    ]);
+    const list = await service.listCourseLab();
+
+    expect((trackRepo.find.mock.calls[0] as any[])[0].where.createdBy).toBe(42);
+    expect(list).toHaveLength(1);
+    expect(list[0].report.checks[0].status).toBe('pass');
   });
 });
 

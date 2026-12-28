@@ -72,7 +72,11 @@ import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { TrackGuideNotesService } from '../service/track-guide-notes.service';
 import { UpdateTrackGuideNotesDto } from '../dto/track-guide-notes.dto';
 import { TrackCourseFileService } from '../service/track-course-file.service';
-import { CourseCheckReport, CourseFile } from '../type/course-file.type';
+import {
+  CourseCheckReport,
+  CourseFile,
+  CourseLabListEntry,
+} from '../type/course-file.type';
 
 @ApiTags('Learn Tracks (Admin)')
 @ApiBearerAuth()
@@ -491,6 +495,18 @@ export class TrackAdminController {
   ): Promise<CourseFile> {
     await this.trackService.assertCallerMayEdit(id);
     return this.trackCourseFileService.exportCourse(id);
+  }
+
+  @ApiOperation({
+    summary: 'Course Lab: courses loaded from a course file, with their checks',
+    description:
+      'Every course loaded from a course file that the caller may see, newest ' +
+      'first, each with its check report run on the course as it is now.',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  @Get('course-lab')
+  async listCourseLab(): Promise<CourseLabListEntry[]> {
+    return this.trackCourseFileService.listCourseLab();
   }
 
   @ApiOperation({

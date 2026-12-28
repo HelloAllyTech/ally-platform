@@ -105,3 +105,24 @@ export interface CourseCheckReport {
   estimatedMinutes: number | null;
   checks: CourseCheckResult[];
 }
+
+/** What a course loaded from a file keeps on `tracks.courseLab`. */
+export interface TrackCourseLab {
+  /** ISO time the file was loaded. */
+  loadedAt: string;
+  loadedBy: number | null;
+  lab: CourseFileLab | null;
+  /** Item notes by the course's item id. */
+  items: Record<string, CourseFileItemLab>;
+}
+
+/** One row of the Course Lab page. */
+export interface CourseLabListEntry {
+  id: string;
+  title: string;
+  status: string;
+  updatedAt: Date;
+  loadedAt: string;
+  totalItems: number;
+  report: CourseCheckReport;
+}

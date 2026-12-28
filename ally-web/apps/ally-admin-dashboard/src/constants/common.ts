@@ -1162,6 +1162,10 @@ export const ApiEndpoints = {
     PASSAGE: (chatbotId: string, chunkId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/passages/${chunkId}`,
   },
+  // Course Lab (ally-be track-course-file): courses loaded from course files, with their checks.
+  COURSE_LAB: {
+    LIST: "/v1/learn/admin/course-lab",
+  },
   COURSE_COPILOT: {
     // Platform admins only: success metrics over the last `days` (7/30/90).
     METRICS: "/v1/course-copilot/metrics",
@@ -2133,6 +2137,8 @@ export const ROUTES = {
   /** User Interviews, out of the Roadmap into its own sidebar entry (D14). */
   USER_INTERVIEWS: "/user-interviews",
   COURSE_COPILOT: "/course-copilot",
+  // Course Lab: courses an agent wrote as files and loaded as drafts, with their check reports.
+  COURSE_LAB: "/course-lab",
   // Registered before the session route in RouteLayout: "new" would otherwise match `:sessionId`.
   // Optional `?trackId=` binds the session to an existing course (EDIT mode).
   COURSE_COPILOT_NEW: "/course-copilot/new",

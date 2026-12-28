@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
 import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { Button, Input } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRoleplay } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
-import { en } from "@constants";
+import { en, ROUTES } from "@constants";
 
 import { BuildView } from "./BuildView";
 import { CallScreen } from "./CallScreen";
@@ -75,6 +75,13 @@ export const RoleplayLab: React.FC = () => {
       <div>
         <h1 className="text-2xl text-typography-900 font-secondary pb-2">{t.pageTitle}</h1>
         <p className="text-typography-500 text-sm max-w-[80ch]">{t.intro}</p>
+        <Link
+          to={ROUTES.COURSE_LAB}
+          className="mt-1 inline-block text-sm text-primary-600 hover:underline"
+          data-testid="course-lab-link"
+        >
+          {en.courseLab.link}
+        </Link>
       </div>
       {inSession ? (
         <LabPlayer
