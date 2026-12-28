@@ -14,6 +14,10 @@ import "@ally-ui-mono/ui-shared/styles/carbon-serif.scss";
 // at equal specificity. Consumer app only — the admin console has its own entry
 // point and never loads it, which is what keeps it on Carbon's own palette.
 import "./carbon-claude.css";
+// The design system's colours and fonts load with the app, not lazily: a library component drawn
+// outside a DesignSystemV2Scope (the sign-in terms dialog) would otherwise have no colours at all.
+import "@ally-ui-mono/design-system/tokens.css";
+import "@ally-ui-mono/design-system/fonts.css";
 import { initColorMode } from "@ally-ui-mono/design-system";
 import { initAnalytics } from "@utils/analytics";
 
