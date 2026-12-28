@@ -294,6 +294,19 @@ const same = (a: unknown, b: unknown) =>
 const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
   v != null && typeof v === 'object' && !Array.isArray(v);
 
+/**
+ * SV3-52: a card that sets some parts of a value ("Reaching a person": only its phone) is read
+ * back whole, with the other parts and defaults filled in, so it never equalled the card and a
+ * saved phone was reported as "nothing changed". It matches when every part it set reads back.
+ */
+export const readBackHasParts = (back: unknown, sent: unknown): boolean =>
+  isPlainRecord(back) &&
+  isPlainRecord(sent) &&
+  Object.keys(sent).length > 0 &&
+  Object.entries(sent).every(([k, v]) =>
+    same(back[k], typeof v === 'string' ? v.trim() : v),
+  );
+
 /** A hint written as `a | b | c` (one word each) is the setting's whole list of choices. */
 export const choicesOf = (hint: string | undefined): string[] | null => {
   const parts = (hint ?? '').split(' | ').map((p) => p.trim());
@@ -1896,7 +1909,8 @@ export class CopilotGatewayService {
           check_id: 'read_back_is_the_card',
           ok:
             same(back.value, card.after) ||
-            (result.field !== card.field && same(back.value, result.after)),
+            (result.field !== card.field && same(back.value, result.after)) ||
+            readBackHasParts(back.value, card.after),
         },
       ],
       state: result.staged ? 'waiting' : 'live',
