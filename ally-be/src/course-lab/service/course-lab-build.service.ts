@@ -1,3 +1,4 @@
+import { TokenUser } from 'src/auth/type/auth.types';
 import {
   BadRequestException,
   ConflictException,
@@ -106,7 +107,7 @@ export class CourseLabBuildService {
     return this.view(await this.settleStale(build));
   }
 
-  async create(brief: string): Promise<CourseLabBuildView> {
+  async create(brief: string, user?: TokenUser): Promise<CourseLabBuildView> {
     const text = (brief ?? '').trim();
     if (text.length < COURSE_LAB_BUILDER.MIN_BRIEF_CHARS) {
       throw new BadRequestException(
@@ -124,11 +125,15 @@ export class CourseLabBuildService {
         messages: [{ role: 'user', content: `The brief:\n\n${text}` }],
       }),
     );
-    this.startTurn(build.id);
+    this.startTurn(build.id, user);
     return this.view(build);
   }
 
-  async say(id: string, message: string): Promise<CourseLabBuildView> {
+  async say(
+    id: string,
+    message: string,
+    user?: TokenUser,
+  ): Promise<CourseLabBuildView> {
     const text = (message ?? '').trim();
     if (!text) throw new BadRequestException('Write a message first.');
     if (text.length > COURSE_LAB_BUILDER.MAX_MESSAGE_CHARS) {
@@ -149,7 +154,7 @@ export class CourseLabBuildService {
     build.status = CourseLabBuildStatus.WORKING;
     build.error = null;
     await this.builds.save(build);
-    this.startTurn(build.id);
+    this.startTurn(build.id, user);
     return this.view(build);
   }
 
@@ -183,9 +188,10 @@ export class CourseLabBuildService {
   }
 
   /** Runs in the background; the request has already answered. */
-  private startTurn(id: string): void {
+  /** `user` is the person who sent the message; tools that act as them (cover images) need it. */
+  private startTurn(id: string, user?: TokenUser): void {
     this.running.add(id);
-    void this.runTurn(id)
+    void this.runTurn(id, user)
       .catch(async (err) => {
         this.logger.error(
           `Course Lab build ${id} turn failed: ${(err as Error).message}`,
@@ -207,7 +213,7 @@ export class CourseLabBuildService {
       .finally(() => this.running.delete(id));
   }
 
-  async runTurn(id: string): Promise<void> {
+  async runTurn(id: string, user?: TokenUser): Promise<void> {
     const target = await this.resolveModel();
     const provider = this.agentLlm.create(target.provider, target.model);
     const template =
@@ -251,7 +257,9 @@ export class CourseLabBuildService {
 
       const results: AgentContentBlock[] = [];
       for (const use of uses) {
-        const outcome = await this.tools.run(build, use.name, use.input ?? {});
+        const outcome = await this.tools.run(build, use.name, use.input ?? {}, {
+          user,
+        });
         Object.assign(build, outcome.patch ?? {});
         results.push({
           type: 'tool_result',

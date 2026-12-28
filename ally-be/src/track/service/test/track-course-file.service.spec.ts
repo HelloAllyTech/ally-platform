@@ -322,7 +322,9 @@ describe('TrackCourseFileService', () => {
     const file = await service.exportCourse('t-1');
     const report = await service.checkCourse(file);
 
-    expect(report.checks.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(report.checks.map((c) => c.id)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    ]);
     expect(report.checks[0]).toMatchObject({
       name: 'Loads cleanly',
       status: 'pass',

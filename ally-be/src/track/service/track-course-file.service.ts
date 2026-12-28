@@ -36,6 +36,7 @@ import { remapLandingPageSections } from '../util/track-landing-page.util';
 import { validateTrackStructure } from './track-structure.validator';
 import {
   checkLength,
+  checkPublishReady,
   checkPassMarks,
   checkSafety,
   checkSkillCoverage,
@@ -260,6 +261,7 @@ export class TrackCourseFileService {
             length!.result,
             checkPassMarks(file),
             checkSafety(file),
+            checkPublishReady(file),
           ]
         : []),
       ...LATER_CHECKS,

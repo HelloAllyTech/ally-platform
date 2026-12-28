@@ -1,3 +1,5 @@
+import { CurrentUser } from 'src/auth/decorators/user.decorator';
+import { TokenUser } from 'src/auth/type/auth.types';
 import {
   Body,
   Controller,
@@ -61,8 +63,11 @@ export class CourseLabBuildController {
   @ApiOperation({
     summary: 'Start a build from a brief; the builder starts working at once',
   })
-  create(@Body() body: CreateCourseLabBuildDto): Promise<CourseLabBuildView> {
-    return this.builds.create(body.brief);
+  create(
+    @CurrentUser() user: TokenUser,
+    @Body() body: CreateCourseLabBuildDto,
+  ): Promise<CourseLabBuildView> {
+    return this.builds.create(body.brief, user);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
@@ -85,10 +90,11 @@ export class CourseLabBuildController {
     summary: 'Say something to the builder; it starts a new turn',
   })
   say(
+    @CurrentUser() user: TokenUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: SayToCourseLabBuildDto,
   ): Promise<CourseLabBuildView> {
-    return this.builds.say(id, body.message);
+    return this.builds.say(id, body.message, user);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {

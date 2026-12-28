@@ -1,3 +1,4 @@
+import { TRACK_REQUIRED_FIELDS_FOR_PUBLISH } from '../constants/track.constant';
 import { estimateMinutes } from 'src/guide/conductor/course-spine';
 import { TrackItemType } from '../type/track.type';
 import {
@@ -13,8 +14,14 @@ import {
  * lives in TrackCourseFileService.
  */
 
-/** How far the course may run from its time budget either way. */
-export const LENGTH_TOLERANCE = 0.1;
+/**
+ * How far the course may run from its time budget, by the guide's estimate.
+ * Running over costs learners time, so the margin there is tight; and the
+ * estimate already pads for novices (NOVICE_FACTOR 1.5). Running a little
+ * short does no harm, so under is looser; far short means content is missing.
+ */
+export const LENGTH_OVER_TOLERANCE = 0.2;
+export const LENGTH_UNDER_TOLERANCE = 0.3;
 
 /** A graded quiz's pass mark must sit inside this band (percent). */
 export const QUIZ_PASS_MIN = 50;
@@ -102,8 +109,8 @@ export function checkLength(file: CourseFile): {
       },
     };
   }
-  const low = Math.floor(budget * (1 - LENGTH_TOLERANCE));
-  const high = Math.ceil(budget * (1 + LENGTH_TOLERANCE));
+  const low = Math.floor(budget * (1 - LENGTH_UNDER_TOLERANCE));
+  const high = Math.ceil(budget * (1 + LENGTH_OVER_TOLERANCE));
   const fits = minutes >= low && minutes <= high;
   return {
     minutes,
@@ -113,7 +120,9 @@ export function checkLength(file: CourseFile): {
       problems: fits
         ? []
         : [
-            `About ${minutes} min by the guide's estimate; the budget is ${budget} min (${low}–${high} allowed)`,
+            minutes > high
+              ? `About ${minutes} min by the guide's estimate: over the ${budget} min budget (up to ${high} allowed)`
+              : `About ${minutes} min by the guide's estimate: well under the ${budget} min budget (at least ${low} expected)`,
           ],
     },
   };
@@ -212,6 +221,25 @@ export function checkSafety(file: CourseFile): CourseCheckResult {
 }
 
 /** The checks that need a model or a person; listed so the report is whole. */
+/**
+ * Check 10, report only: what publishing still needs, by the course builder's
+ * own publish rule (TRACK_REQUIRED_FIELDS_FOR_PUBLISH). A file is loaded and
+ * reviewed without a cover; a person picks one before it goes out.
+ */
+export function checkPublishReady(file: CourseFile): CourseCheckResult {
+  const base = { id: 10, name: 'Ready to publish', blocking: false };
+  const missing: Record<string, string> = {
+    title: 'a title',
+    description: 'a description',
+    coverImageUrl: 'a cover image (pick or generate one in the course builder)',
+  };
+  const problems = TRACK_REQUIRED_FIELDS_FOR_PUBLISH.filter((field) => {
+    const value = (file as unknown as Record<string, unknown>)[field];
+    return typeof value !== 'string' || !value.trim();
+  }).map((field) => `Needs ${missing[field] ?? field}`);
+  return { ...base, status: problems.length ? 'fail' : 'pass', problems };
+}
+
 export const LATER_CHECKS: CourseCheckResult[] = [
   {
     id: 4,

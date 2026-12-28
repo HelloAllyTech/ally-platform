@@ -2,6 +2,8 @@ import { CourseLabBuilderToolsService } from '../service/course-lab-builder-tool
 import { Scenarios } from 'src/learn/entity/scenarios.entity';
 import { Competency } from 'src/learn/entity/competency.entity';
 import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
+import { Track } from 'src/track/entity/track.entity';
+import { GeneratedImage } from 'src/image-studio/entity/generated-image.entity';
 
 const READY = {
   ready: true,
@@ -56,15 +58,32 @@ function setup(report: any = READY) {
       modelResult: { results: [{ code: 'LD-0091' }] },
     })),
   };
+  const tracks = {
+    findOne: jest.fn(
+      async (): Promise<any> => ({
+        id: 'track-1',
+        coverImageUrl: null,
+        imageStyleId: 'watercolour',
+      }),
+    ),
+  };
+  const images = { count: jest.fn(async () => 0) };
+  const imageStudio = {
+    generate: jest.fn(async () => ({ batchId: 'x', images: [{}, {}] })),
+  };
+  const repos = new Map<unknown, unknown>([
+    [Scenarios, scenarios],
+    [Competency, competencies],
+    [Track, tracks],
+    [GeneratedImage, images],
+  ]);
   const service = new CourseLabBuilderToolsService(
-    {
-      getRepository: (e: unknown) =>
-        e === Scenarios ? scenarios : e === Competency ? competencies : null,
-    } as any,
+    { getRepository: (e: unknown) => repos.get(e) ?? null } as any,
     courseFiles as any,
     guidance as any,
+    imageStudio as any,
   );
-  return { service, courseFiles, guidance };
+  return { service, courseFiles, guidance, tracks, images, imageStudio };
 }
 
 const build = (over: any = {}) =>
@@ -227,6 +246,78 @@ describe('CourseLabBuilderToolsService', () => {
     expect(out.summary).toBe(
       'Searched the design principles (the search failed)',
     );
+  });
+
+  describe('suggest_cover_images', () => {
+    const user = { id: 7, tenantId: null } as any;
+    const ask = (
+      service: CourseLabBuilderToolsService,
+      over: any = {},
+      who = user,
+    ) =>
+      service.run(
+        build({ trackId: 'track-1', ...over }),
+        'suggest_cover_images',
+        {
+          description: 'A quiet desk with a headset and a cup of tea at dusk.',
+        },
+        { user: who ?? undefined },
+      );
+
+    it("queues candidates in the draft's cover slot, in its style, as the person", async () => {
+      const { service, imageStudio } = setup();
+      const out = await ask(service);
+      expect(out.summary).toBe('Started 2 cover images to pick from');
+      expect(imageStudio.generate).toHaveBeenCalledWith(
+        user,
+        expect.objectContaining({
+          slotKind: 'course_cover',
+          slotKey: 'track:track-1:cover',
+          styleId: 'watercolour',
+        }),
+      );
+    });
+
+    it('does nothing before the draft is loaded, or once it has a cover', async () => {
+      const first = setup();
+      expect((await ask(first.service, { trackId: null })).isError).toBe(true);
+
+      const covered = setup();
+      covered.tracks.findOne.mockResolvedValueOnce({
+        id: 'track-1',
+        coverImageUrl: 'https://x',
+      });
+      expect((await ask(covered.service)).summary).toBe(
+        'Did not suggest covers: the course has one',
+      );
+      expect(covered.imageStudio.generate).not.toHaveBeenCalled();
+    });
+
+    it('asks only once per draft', async () => {
+      const { service, images, imageStudio } = setup();
+      images.count.mockResolvedValueOnce(2);
+      const out = await ask(service);
+      expect(out.summary).toBe(
+        'Did not suggest covers: candidates are already waiting',
+      );
+      expect(imageStudio.generate).not.toHaveBeenCalled();
+    });
+
+    it('tells the person to generate one themselves when Image Studio refuses', async () => {
+      const { service, imageStudio } = setup();
+      imageStudio.generate.mockRejectedValueOnce(
+        new Error('AI image generation is turned off.'),
+      );
+      const out = await ask(service);
+      expect(out.isError).toBe(true);
+      expect(out.result).toContain('generate a cover in the course builder');
+    });
+
+    it('needs a person to act as', async () => {
+      const { service, imageStudio } = setup();
+      expect((await ask(service, {}, null)).isError).toBe(true);
+      expect(imageStudio.generate).not.toHaveBeenCalled();
+    });
   });
 
   it('answers an unknown tool with an error, not a throw', async () => {

@@ -1,5 +1,6 @@
 import {
   checkLength,
+  checkPublishReady,
   checkPassMarks,
   checkSafety,
   checkSkillCoverage,
@@ -84,18 +85,31 @@ describe('Course Lab checks', () => {
   });
 
   describe('length', () => {
-    it('estimates with the guide and compares with the budget', () => {
-      const { minutes, result } = checkLength(course());
-      expect(minutes).toBeGreaterThan(0);
-      expect(result.status).toBe(Math.abs(minutes - 20) <= 2 ? 'pass' : 'fail');
+    it('estimates with the guide', () => {
+      expect(checkLength(course()).minutes).toBeGreaterThan(0);
     });
 
-    it('prefers lab.timeBudgetMinutes and fails far outside it', () => {
-      const { result } = checkLength(
-        course({ lab: { timeBudgetMinutes: 90 } }),
-      );
-      expect(result.status).toBe('fail');
-      expect(result.problems[0]).toMatch(/budget is 90 min/);
+    // Budgets set around the course's own estimate, so the tests hold
+    // whatever the guide's per-item minutes are.
+    const withBudget = (ratio: number) => {
+      const minutes = checkLength(course()).minutes;
+      return checkLength(
+        course({ lab: { timeBudgetMinutes: Math.round(minutes / ratio) } }),
+      ).result;
+    };
+
+    it('allows running up to a fifth over, and no further', () => {
+      expect(withBudget(1.15).status).toBe('pass');
+      const over = withBudget(1.4);
+      expect(over.status).toBe('fail');
+      expect(over.problems[0]).toMatch(/over the \d+ min budget/);
+    });
+
+    it('allows running up to 30% short, and no further', () => {
+      expect(withBudget(0.75).status).toBe('pass');
+      const under = withBudget(0.5);
+      expect(under.status).toBe('fail');
+      expect(under.problems[0]).toMatch(/well under the \d+ min budget/);
     });
 
     it('fails with no budget at all', () => {
@@ -103,6 +117,22 @@ describe('Course Lab checks', () => {
         course({ estimatedDurationMinutes: null }),
       );
       expect(result.problems[0]).toMatch(/No time budget/);
+    });
+  });
+
+  describe('ready to publish', () => {
+    it('reports a missing cover without blocking review', () => {
+      const result = checkPublishReady(course({ coverImageUrl: null }));
+      expect(result.blocking).toBe(false);
+      expect(result.status).toBe('fail');
+      expect(result.problems.join(' ')).toMatch(/cover image/);
+    });
+
+    it('passes once title, description and cover are there', () => {
+      const result = checkPublishReady(
+        course({ description: '<p>About</p>', coverImageUrl: 'https://img' }),
+      );
+      expect(result.status).toBe('pass');
     });
   });
 

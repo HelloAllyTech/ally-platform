@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TrackModule } from 'src/track/track.module';
+import { ImageStudioModule } from 'src/image-studio/image-studio.module';
 import { ContextLibraryModule } from 'src/context-library/context-library.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
@@ -15,6 +16,7 @@ import { CourseLabBuilderToolsService } from './service/course-lab-builder-tools
   imports: [
     TypeOrmModule.forFeature([CourseLabBuild]),
     TrackModule,
+    ImageStudioModule,
     ContextLibraryModule,
     LlmAgentModule,
     LlmUsageModule,

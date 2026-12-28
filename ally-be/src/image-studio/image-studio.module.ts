@@ -42,6 +42,7 @@ import { ImageStudioService } from './service/image-studio.service';
     ImageStudioService,
     ImageStudioWorkerService,
   ],
-  exports: [ImageAssetService],
+  // Course Lab's builder queues cover candidates for its drafts.
+  exports: [ImageAssetService, ImageStudioService],
 })
 export class ImageStudioModule {}

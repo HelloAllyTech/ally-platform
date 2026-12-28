@@ -1,5 +1,17 @@
+import { TokenUser } from 'src/auth/type/auth.types';
+import { Track } from 'src/track/entity/track.entity';
+import { ImageStudioService } from 'src/image-studio/service/image-studio.service';
+import {
+  GeneratedImage,
+  GeneratedImageStatus,
+} from 'src/image-studio/entity/generated-image.entity';
+import {
+  ImageSlotKind,
+  getSlotProfile,
+} from 'src/image-studio/constants/image-slots.constants';
+import { GenerateImageRequestDto } from 'src/image-studio/dto/image-studio.dto';
 import { Injectable } from '@nestjs/common';
-import { DataSource, ILike } from 'typeorm';
+import { DataSource, ILike, In } from 'typeorm';
 import { Scenarios } from 'src/learn/entity/scenarios.entity';
 import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
 import { ScenarioStatus } from 'src/learn/type/scenario.type';
@@ -94,6 +106,19 @@ export const COURSE_LAB_TOOL_DEFINITIONS: AgentToolDefinition[] = [
       'draft, and when a person has edited the draft since you last loaded it.',
     input_schema: { type: 'object', properties: {} },
   },
+  {
+    name: 'suggest_cover_images',
+    description:
+      'After the draft is loaded and has no cover: queue two cover image candidates for it in ' +
+      'Image Studio. A person picks one in the course builder; you never choose. Describe one ' +
+      'calm, concrete scene for the course card in a sentence or two (no words in the image, ' +
+      'no real people). Once per draft.',
+    input_schema: {
+      type: 'object',
+      properties: { description: { type: 'string' } },
+      required: ['description'],
+    },
+  },
 ];
 
 const MAX_ROLEPLAY_RESULTS = 12;
@@ -149,12 +174,14 @@ export class CourseLabBuilderToolsService {
     private readonly dataSource: DataSource,
     private readonly courseFiles: TrackCourseFileService,
     private readonly guidance: ContextToolsService,
+    private readonly imageStudio: ImageStudioService,
   ) {}
 
   async run(
     build: CourseLabBuild,
     name: string,
     input: Record<string, any>,
+    context: { user?: TokenUser } = {},
   ): Promise<CourseLabToolOutcome> {
     switch (name) {
       case 'write_course_file':
@@ -180,6 +207,8 @@ export class CourseLabBuilderToolsService {
         return this.searchGuidance(build, input);
       case 'load_draft':
         return this.load(build);
+      case 'suggest_cover_images':
+        return this.suggestCovers(build, input?.description, context.user);
       default:
         return {
           result: `There is no tool called ${name}.`,
@@ -428,6 +457,90 @@ export class CourseLabBuilderToolsService {
         summary: 'Tried to update the draft (refused)',
         patch: { report },
       };
+    }
+  }
+
+  /**
+   * Cover candidates queued in the draft's cover slot (`track:<id>:cover`, the
+   * slot the course builder's cover field reads), so the reviewer picks one
+   * there. Never sets the cover itself, and asks only once per draft.
+   */
+  private async suggestCovers(
+    build: CourseLabBuild,
+    description: unknown,
+    user: TokenUser | undefined,
+  ): Promise<CourseLabToolOutcome> {
+    const refuse = (result: string, summary: string) => ({
+      result,
+      isError: true,
+      summary,
+    });
+    if (!build.trackId) {
+      return refuse(
+        'Load the draft first; cover candidates are made for the loaded draft.',
+        'Tried to suggest covers before loading',
+      );
+    }
+    const text = typeof description === 'string' ? description.trim() : '';
+    if (text.length < 10) {
+      return refuse(
+        'Describe the cover scene in a sentence or two.',
+        'Tried to suggest covers without a description',
+      );
+    }
+    if (!user) {
+      return refuse(
+        'Cover images are made as the person who sent the message, and none is known for this turn. Tell the person to generate a cover in the course builder.',
+        'Could not suggest covers (no person to act as)',
+      );
+    }
+    const track = await this.dataSource.getRepository(Track).findOne({
+      where: { id: build.trackId },
+      select: ['id', 'coverImageUrl', 'imageStyleId'],
+    });
+    if (track?.coverImageUrl) {
+      return refuse(
+        'The course already has a cover image.',
+        'Did not suggest covers: the course has one',
+      );
+    }
+    const slotKey = `track:${build.trackId}:cover`;
+    const already = await this.dataSource.getRepository(GeneratedImage).count({
+      where: {
+        slotKey,
+        status: In([
+          GeneratedImageStatus.QUEUED,
+          GeneratedImageStatus.RUNNING,
+          GeneratedImageStatus.SUCCEEDED,
+        ]),
+      },
+    });
+    if (already > 0) {
+      return refuse(
+        'Cover candidates for this draft already exist; the person picks one in the course builder.',
+        'Did not suggest covers: candidates are already waiting',
+      );
+    }
+    try {
+      const out = await this.imageStudio.generate(user, {
+        slotKind: ImageSlotKind.COURSE_COVER,
+        slotKey,
+        styleId:
+          track?.imageStyleId ??
+          getSlotProfile(ImageSlotKind.COURSE_COVER).defaultStyleId,
+        description: text.slice(0, 1000),
+      } as GenerateImageRequestDto);
+      return {
+        result:
+          `Queued ${out.images.length} cover candidates. They appear under the cover field in the ` +
+          'course builder in a minute or two; tell the person to pick one there.',
+        summary: `Started ${out.images.length} cover images to pick from`,
+      };
+    } catch (err) {
+      return refuse(
+        `Cover images could not be started (${(err as Error).message}). Tell the person to generate a cover in the course builder.`,
+        'Could not start cover images',
+      );
     }
   }
 }
