@@ -109,7 +109,7 @@ const renderSettings = () => render(<TextHelplineSettings tenantId="acme" />);
 
 const saveButton = () => screen.getByRole("button", { name: text.save });
 const discardButton = () => screen.getByRole("button", { name: text.discard });
-const enableSwitch = () => screen.getByRole("button", { name: text.enableLabel });
+const enableSwitch = () => screen.getByRole("switch", { name: text.enableLabel });
 
 const setValue = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });

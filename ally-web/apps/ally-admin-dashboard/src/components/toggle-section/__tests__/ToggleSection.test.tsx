@@ -44,8 +44,8 @@ const Harness = ({ name, defaultValue }: { name: string; defaultValue?: boolean 
   );
 };
 
-const getSwitch = () => screen.getByRole("button", { name: "Post-Session Feedback" });
-const isOn = () => getSwitch().getAttribute("aria-pressed") === "true";
+const getSwitch = () => screen.getByRole("switch", { name: "Post-Session Feedback" });
+const isOn = () => getSwitch().getAttribute("aria-checked") === "true";
 
 describe("ToggleSection default value (create path — form never reset)", () => {
   it("renders ON and seeds the form when the field config declares defaultValue: true", () => {

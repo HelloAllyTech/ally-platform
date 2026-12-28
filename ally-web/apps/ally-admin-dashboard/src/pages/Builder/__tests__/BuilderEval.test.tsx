@@ -254,7 +254,7 @@ describe("BuilderEval page", () => {
       expect(within(digest).getByText(strings.kind.interview)).toBeInTheDocument();
       expect(within(digest).getByText("2")).toBeInTheDocument();
       expect(
-        within(digest).getByRole("button", { name: strings.fixtures.activeLabel("Digest email") }),
+        within(digest).getByRole("switch", { name: strings.fixtures.activeLabel("Digest email") }),
       ).toBeInTheDocument();
       expect(
         within(digest).getByText("Session 2bc3a5cf asked six questions it never read."),
@@ -285,7 +285,7 @@ describe("BuilderEval page", () => {
       openFixturesTab();
 
       fireEvent.click(
-        screen.getByRole("button", { name: strings.fixtures.activeLabel("Digest email") }),
+        screen.getByRole("switch", { name: strings.fixtures.activeLabel("Digest email") }),
       );
 
       await waitFor(() =>
@@ -299,7 +299,7 @@ describe("BuilderEval page", () => {
       openFixturesTab();
 
       fireEvent.click(
-        screen.getByRole("button", { name: strings.fixtures.activeLabel("Digest email") }),
+        screen.getByRole("switch", { name: strings.fixtures.activeLabel("Digest email") }),
       );
 
       await waitFor(() => expect(toastError).toHaveBeenCalledWith(strings.fixtures.toggleFailed));

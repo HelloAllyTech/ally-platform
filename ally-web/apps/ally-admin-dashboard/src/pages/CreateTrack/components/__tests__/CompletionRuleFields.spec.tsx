@@ -287,7 +287,7 @@ describe("CompletionRuleFields — roleplay type", () => {
     fireEvent.change(screen.getByLabelText("Pass mark (0 or above, optional)"), {
       target: { value: "70" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Show results to learner" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Show results to learner" }));
     expect(criteria()).toMatchObject({
       minLearnerTurns: 14,
       minScore: 70,
