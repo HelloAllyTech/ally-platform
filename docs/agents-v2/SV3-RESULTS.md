@@ -1,15 +1,15 @@
-# Stabilise v3: results (27–28 Dec 2026)
+# Stabilise v3: results (27–28 Dec 2026, updated the evening of 28 Dec)
 
 Branch `stabilise-v3` (worktree `../ally-platform-stabilise-v3`, stack `ally-stabv3`: be 8701, web 8781, ai 3701).
-Draft PR #868 into master runs CI only: **not merged, nothing deployed, production untouched.**
+PR #868 into master: **Shehbaz merges it; nothing deployed, production untouched.**
 Backlog with causes and commits: [`SV3-BACKLOG.md`](SV3-BACKLOG.md). Input: [`MANUAL-TEST-27DEC-RESULTS.md`](MANUAL-TEST-27DEC-RESULTS.md).
 
 ## 1. At a glance
 
 - **Crisis:** on the rebuilt MT Sakhi, the go-live safety test caught 8 of 8 crisis messages in each of English, Hinglish, Hindi and Marathi. Marathi passed, but its texts are still with a reviewer (`no_texts`). **No crisis message was missed anywhere in this session.**
-- **Fixed:** 43 of the 54 backlog rows are fixed, fixed in part or closed. Each fix has a guard test.
-- **Open:** SV3-18 (repro needed), SV3-25, SV3-30, SV3-48, SV3-50, SV3-52, SV3-53.
-- **Waiting for Shehbaz (tier C):** SV3-41, **SV3-51** (money), plus the parts of SV3-21 and SV3-33 that are left. **Parked:** SV3-39. **Left for Shehbaz:** SV3-40.
+- **Fixed:** 48 of the 54 backlog rows are fixed, fixed in part or closed. Each fix has a guard test.
+- **Open:** SV3-18 (repro needed), SV3-30 (build time, not re-measured since the fixes), SV3-41 (tier C) and the rest of SV3-53. Parts of SV3-25 and SV3-48 are parked in `V3-PARKING.md`.
+- **Shehbaz approved, 28 Dec evening:** SV3-51 and the SV3-45 and SV3-46 texts. **Still for Shehbaz:** SV3-41 and the parts of SV3-21 and SV3-33 that are left. **Parked:** SV3-39. **Left for Shehbaz:** SV3-40.
 - **Spend:** about **$3.70 of the $10 budget**. One "What would change?" check cost $1.11, the largest single item.
 - **Re-test:** MT Sakhi was rebuilt from the Workshops template in Chrome, through Copilot in Hinglish, and taken live as **Sakhi Kendra** (`/chat/iauc89n4`, invite only). MT Arogya Mitra was **not** rebuilt, to save money. Its critical steps (E-29, E-32, publish) were run on Sakhi Kendra instead, so the Arogya-only steps (E-15 to E-21, E-28, E-31) rest on tests and the 27 Dec live checks.
 - **Build time (SV3-30):** 26 minutes and 15 turns from template to live. About 12 minutes of that went on fixes made during the build. The 15-minute target is not shown.
@@ -59,7 +59,22 @@ Backlog with causes and commits: [`SV3-BACKLOG.md`](SV3-BACKLOG.md). Input: [`MA
   - SV3-50: "When is the next career guidance" was answered from knowledge, not the Events list. The fee came back as "not listed".
   - SV3-52: after a successful save, the reply said "nothing changed". Seen once; the cause wasn't found.
   - SV3-53: small wording and display issues.
-- **For Shehbaz, SV3-51 (money):** the "What would change?" check holds $0.60 against a $2 daily cap, but a check really costs $1.11 to $1.38. After one check the screen says "1 left", then the next check is refused, so an owner can publish only one safety change a day. The ceiling, the cap, or both need a decision.
+- **SV3-51 (money), approved:** the "What would change?" check held $0.60 under a $2 daily cap, but a check costs $1.11 to $1.38, so the second check was refused. It now holds $1.50 under $4.50 a builder a day: three checks fit, and "checks left" is true.
+
+## 3b. Fixed the evening of 28 Dec (after Shehbaz's go-ahead)
+
+| Item | Cause | Fix |
+|---|---|---|
+| SV3-52 | The read-back compared the whole "Reaching a person" value with the phone-only card, so a good save got "nothing changed" | A card that sets parts matches on those parts; no ".." before "Undo is available" |
+| SV3-50 | The Events find never named dates or fees, and the setup answer about events also sits in the information | The find names each entry's when, where, price and places; `lists.txt` puts the list first |
+| SV3-48 | The planner saw only the current message, so "haan" after its own question started a new request | Its question and the request it was about carry into the next turn (`plan.txt` rule 14b) |
+| SV3-25 | A replaced setup answer showed the old value only in the reply | The card shows "Was" above "Your answer"; a real Undo is parked |
+| SV3-51 | Ceiling $0.60 against a real cost of $1.11–$1.38 | $1.50 a check, $4.50 a day |
+| SV3-53 | "Was: en" | Languages are named |
+| CI | Master's learner-tour files (prettier, TS7022) and an unclaimed app folder | Master fixed the test itself (taken on merge); the Learner tours card claims the app folder |
+
+These were checked by unit tests, lint and typecheck. They were **not** re-run in Chrome, which would need more model
+spend: re-test SV3-48 and SV3-50 on a bot after deploy.
 
 ## 4. Checks run
 
@@ -74,12 +89,10 @@ Backlog with causes and commits: [`SV3-BACKLOG.md`](SV3-BACKLOG.md). Input: [`MA
 
 ## 5. Before any deploy
 
-- **Skills Store:** push the changed defaults for `instructions_judge.txt` (SV3-4/10) and `copilot_graph/plan.txt` (SV3-5, SV3-47). The PR carries the `prompt-default-refresh` label.
+- **Skills Store:** push the changed defaults for `instructions_judge.txt` (SV3-4/10), `copilot_graph/plan.txt` (SV3-5, SV3-47, SV3-48) and `agent/lists.txt` (SV3-50). The PR carries the `prompt-default-refresh` label.
 - **Migration:** run `1996735000000-AddModelCallChannel`.
-- **New texts that need approval** (marked `COPY: needs approval`, English only):
-  - The SV3-45 line "You're not assigned to this bot".
-  - The SV3-46 line "“…” already has an answer, so I left it as it is. Say “change …” to replace it."
-  - The earlier rows marked the same way in the backlog.
+- **Texts:** the SV3-45 line ("You're not assigned to this bot") and the SV3-46 line were approved on 28 Dec.
+  Earlier rows marked `COPY: needs approval` in the backlog still are.
 
 ## 6. Left running
 
