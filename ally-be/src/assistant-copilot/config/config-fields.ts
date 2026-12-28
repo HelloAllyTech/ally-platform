@@ -488,6 +488,9 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     role: 'author',
     confirm: true,
     affectsAnswers: true,
+    // SV3-9 (E-15): a free-text box holding `standard`; the form shows these in words. The care
+    // team pack is set by its template and never swapped, so it is not a choice.
+    hint: 'standard | mental_health | medical | pharmacy | minors | legal_financial',
   },
   // ── AI and costs (MESH2; the creator only, checked by BotWalletFieldsService) ──
   {
