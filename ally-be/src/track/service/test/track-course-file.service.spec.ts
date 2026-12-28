@@ -287,6 +287,29 @@ describe('fillMissingContentIds', () => {
     expect(content.buckets[0].id).toBeUndefined();
   });
 
+  it('turns options marked correct into correctOptionIds', () => {
+    const content: any = {
+      questions: [
+        {
+          type: 'mcq_single',
+          options: [{ text: 'a' }, { text: 'b', correct: true }],
+        },
+        {
+          type: 'mcq_multi',
+          correctOptionIds: ['x'],
+          options: [{ id: 'x', text: 'kept', correct: false }],
+        },
+      ],
+    };
+    fillMissingContentIds(content);
+
+    const [first, second] = content.questions;
+    expect(first.correctOptionIds).toEqual([first.options[1].id]);
+    expect(first.options[1]).not.toHaveProperty('correct');
+    expect(second.correctOptionIds).toEqual(['x']);
+    expect(second.options[0]).not.toHaveProperty('correct');
+  });
+
   it('ignores content that is not an object', () => {
     expect(() => fillMissingContentIds(null)).not.toThrow();
     expect(() => fillMissingContentIds('text')).not.toThrow();

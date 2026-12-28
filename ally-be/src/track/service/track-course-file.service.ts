@@ -509,10 +509,42 @@ const ID_LISTS = new Set([
   'interjections',
 ]);
 
-/** Gives each entry of an `ID_LISTS` list without an id a new one, in place. */
+/**
+ * Gives each entry of an `ID_LISTS` list without an id a new one, in place.
+ * A question whose options mark the right ones with `correct: true` gets its
+ * `correctOptionIds` from them, so a hand-written file never names an id.
+ */
 export function fillMissingContentIds(content: unknown): void {
+  fillIds(content);
+  markCorrectOptions(content);
+}
+
+function markCorrectOptions(content: unknown): void {
   if (Array.isArray(content)) {
-    content.forEach(fillMissingContentIds);
+    content.forEach(markCorrectOptions);
+    return;
+  }
+  if (!content || typeof content !== 'object') return;
+  const node = content as Record<string, any>;
+  if (
+    Array.isArray(node.options) &&
+    node.options.some((o: any) => o && typeof o.correct === 'boolean')
+  ) {
+    if (!Array.isArray(node.correctOptionIds)) {
+      node.correctOptionIds = node.options
+        .filter((o: any) => o?.correct === true)
+        .map((o: any) => o.id);
+    }
+    for (const option of node.options) {
+      if (option && typeof option === 'object') delete option.correct;
+    }
+  }
+  Object.values(node).forEach(markCorrectOptions);
+}
+
+function fillIds(content: unknown): void {
+  if (Array.isArray(content)) {
+    content.forEach(fillIds);
     return;
   }
   if (!content || typeof content !== 'object') return;
@@ -529,7 +561,7 @@ export function fillMissingContentIds(content: unknown): void {
         }
       }
     }
-    fillMissingContentIds(value);
+    fillIds(value);
   }
 }
 
