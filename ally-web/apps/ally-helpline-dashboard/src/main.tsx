@@ -14,6 +14,7 @@ import "@ally-ui-mono/ui-shared/styles/carbon-serif.scss";
 // at equal specificity. Consumer app only — the admin console has its own entry
 // point and never loads it, which is what keeps it on Carbon's own palette.
 import "./carbon-claude.css";
+import { initColorMode } from "@ally-ui-mono/design-system";
 import { initAnalytics } from "@utils/analytics";
 
 import { AnalyticsProvider } from "./analytics";
@@ -23,6 +24,9 @@ import i18n from "./i18n";
 import { store, persistor } from "./store";
 
 const GOOGLE_AUTH_CLIENT_ID = import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID || "";
+
+// Light/dark: the saved choice (light for a first visit), before the first paint.
+initColorMode();
 
 // Initialise PostHog once before the React tree mounts
 initAnalytics();

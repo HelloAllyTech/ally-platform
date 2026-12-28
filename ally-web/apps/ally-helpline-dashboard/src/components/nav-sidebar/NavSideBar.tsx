@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, ColorModeToggle } from "@ally-ui-mono/design-system";
 import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/ui-shared";
 import { useGetLogoUrlQuery, useGetUnreadReviewCountQuery } from "@api";
 import { DockToRight, LogoutIllustration, RedirectIcon, ReportProblemNavIcon } from "@assets";
@@ -700,6 +700,12 @@ const NavSideBar: FC<NavSideBarProps> = ({ activeTab, onTabChange, isOpen, onClo
             <hr className="w-full border-t border-gray-200" data-testid="nav-sidebar-divider" />
 
             <NotificationBell isExpanded={isExpanded} />
+
+            <ColorModeToggle
+              switchToDarkLabel={t("nav.colorMode.switchToDark")}
+              switchToLightLabel={t("nav.colorMode.switchToLight")}
+              testId="nav-sidebar-color-mode"
+            />
 
             {isExpanded && FEATURE_FLAGS_MAP.LANGUAGE_SELECTOR_FLAG && (
               <AppTooltip location={TooltipLocation.LANGUAGE_SELECTOR}>

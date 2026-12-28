@@ -79,6 +79,10 @@
       "collapse": "साइडबार कमी करा",
       "pin": "साइडबार उघडा ठेवा"
     },
+    "colorMode": {
+      "switchToDark": "डार्क मोडवर जा",
+      "switchToLight": "लाइट मोडवर जा"
+    },
     "language": {
       "label": "ॲपची भाषा",
       "selectorAria": "भाषा निवडण्यासाठी"

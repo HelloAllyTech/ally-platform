@@ -40,6 +40,19 @@ export default {
       },
     },
     extend: {
+      // Text reads its own Ally Blue variables so links turn light in dark mode while button
+      // fills (bg-primary-*) keep their colour; see index.css.
+      textColor: {
+        primary: {
+          DEFAULT: "rgb(var(--color-text-primary-DEFAULT) / <alpha-value>)",
+          400: "rgb(var(--color-text-primary-400) / <alpha-value>)",
+          500: "rgb(var(--color-text-primary-500) / <alpha-value>)",
+          600: "rgb(var(--color-text-primary-600) / <alpha-value>)",
+          700: "rgb(var(--color-text-primary-700) / <alpha-value>)",
+          800: "rgb(var(--color-text-primary-800) / <alpha-value>)",
+          900: "rgb(var(--color-text-primary-900) / <alpha-value>)",
+        },
+      },
       fontSize: {
         // Custom font sizes used throughout the application
         xs: ["12px", { lineHeight: "16px" }], // Extra small - labels, captions
