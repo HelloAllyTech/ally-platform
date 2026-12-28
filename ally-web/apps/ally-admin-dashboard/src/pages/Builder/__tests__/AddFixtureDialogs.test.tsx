@@ -178,7 +178,7 @@ describe("FromSessionDialog", () => {
     renderDialog();
 
     expect(picker()).toBeDisabled();
-    expect(screen.getByText(strings.fromSession.loading)).toBeInTheDocument();
+    expect(picker()).toHaveAttribute("placeholder", strings.fromSession.loading);
   });
 
   it("says when there are no sessions to choose from", () => {

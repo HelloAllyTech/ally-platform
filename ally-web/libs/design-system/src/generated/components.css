@@ -270,6 +270,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-\[calc\(100vw-2rem\)\] {
     width: calc(100vw - 2rem)
 }
+.w-\[var\(--radix-popover-trigger-width\)\] {
+    width: var(--radix-popover-trigger-width)
+}
 .w-ds-12 {
     width: var(--ds-space-12)
 }
@@ -1089,6 +1092,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
     .md\:hidden {
         display: none
+    }
+    .md\:max-w-\[calc\(100vw-4rem\)\] {
+        max-width: calc(100vw - 4rem)
     }
 }
 .\[\&\[data-sticky\]_thead\]\:sticky[data-sticky] thead {

@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
 
+import { useRestoreFocus } from "../lib/useRestoreFocus";
+
 export interface CommandItem {
   id: string;
   label: string;
@@ -24,6 +26,7 @@ export function CommandPalette({
 }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
+  const restoreFocus = useRestoreFocus(open);
   const shown = useMemo(() => {
     const s = q.trim().toLocaleLowerCase();
     return s ? items.filter(i => i.label.toLocaleLowerCase().includes(s)) : items;
@@ -36,8 +39,11 @@ export function CommandPalette({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-ds-ink opacity-40" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-24 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-ds-card border border-ds-line bg-ds-surface shadow-ds-float">
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-ds-immersive-bg opacity-60" />
+        <DialogPrimitive.Content
+          onCloseAutoFocus={restoreFocus}
+          className="fixed left-1/2 top-24 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-ds-card border border-ds-line bg-ds-surface shadow-ds-float"
+        >
           <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
             Search for a page or action

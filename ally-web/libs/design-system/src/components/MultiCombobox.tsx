@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Check, ChevronDown, X } from "lucide-react";
 
 import { useField } from "./Field";
@@ -72,85 +73,106 @@ export function MultiCombobox({
           ))}
         </ul>
       )}
-      <div className="relative">
-        <input
-          id={id}
-          role="combobox"
-          aria-label={ariaLabel}
-          disabled={disabled}
-          aria-expanded={open && !disabled}
-          aria-controls={list}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            open && shown[active] ? `${list}-${shown[active].value}` : undefined
-          }
-          value={query}
-          placeholder={placeholder}
-          onFocus={() => setOpen(true)}
-          onBlur={() => {
-            setOpen(false);
-            setQuery("");
-          }}
-          onChange={e => {
-            setQuery(e.target.value);
-            setActive(0);
-            setOpen(true);
-          }}
-          onKeyDown={e => {
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              setOpen(true);
-              setActive(a => Math.min(a + 1, shown.length - 1));
-            } else if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setActive(a => Math.max(a - 1, 0));
-            } else if (e.key === "Enter" && open && shown[active]) {
-              e.preventDefault();
-              toggle(shown[active]);
-            } else if (e.key === "Escape") setOpen(false);
-          }}
-          className="ds-type-body-compact h-ds-control w-full rounded-ds-control border border-ds-line-strong bg-ds-surface px-ds-3 pr-ds-8 text-ds-ink placeholder:text-ds-muted hover:border-ds-muted disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent"
-        />
-        <ChevronDown
-          aria-hidden
-          className="pointer-events-none absolute right-ds-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ds-muted"
-        />
-        {open && !disabled && shown.length === 0 && (
-          <div
-            role="status"
-            className="ds-type-body-compact absolute z-50 mt-1 w-full rounded-ds-control border border-ds-line bg-ds-surface px-ds-3 py-ds-2 text-ds-muted shadow-ds-float"
-          >
-            No matches
-          </div>
-        )}
-        <ul
-          id={list}
-          role="listbox"
-          aria-multiselectable="true"
-          hidden={disabled || !open || shown.length === 0}
-          className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-ds-control border border-ds-line bg-ds-surface p-ds-1 shadow-ds-float"
-        >
-          {shown.map((o, i) => (
-            <li
-              key={o.value}
-              id={`${list}-${o.value}`}
-              role="option"
-              aria-selected={values.includes(o.value)}
-              onMouseDown={e => {
-                e.preventDefault();
-                toggle(o);
+      <PopoverPrimitive.Root open={open && !disabled}>
+        <PopoverPrimitive.Anchor asChild>
+          <div className="relative">
+            <input
+              id={id}
+              role="combobox"
+              aria-label={ariaLabel}
+              disabled={disabled}
+              aria-expanded={open && !disabled}
+              aria-controls={list}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                open && shown[active] ? `${list}-${shown[active].value}` : undefined
+              }
+              value={query}
+              placeholder={placeholder}
+              onFocus={() => setOpen(true)}
+              onBlur={() => {
+                setOpen(false);
+                setQuery("");
               }}
-              className={cx(
-                "ds-type-body-compact flex cursor-pointer items-center justify-between rounded-ds-sm px-ds-2 py-ds-2 text-ds-ink",
-                i === active && "bg-ds-sunken",
-              )}
-            >
-              {o.label}
-              {values.includes(o.value) && <Check aria-hidden className="h-4 w-4 text-ds-accent" />}
-            </li>
-          ))}
-        </ul>
-      </div>
+              onChange={e => {
+                setQuery(e.target.value);
+                setActive(0);
+                setOpen(true);
+              }}
+              onKeyDown={e => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setOpen(true);
+                  setActive(a => Math.min(a + 1, shown.length - 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActive(a => Math.max(a - 1, 0));
+                } else if (e.key === "Enter" && open && shown[active]) {
+                  e.preventDefault();
+                  toggle(shown[active]);
+                } else if (e.key === "Escape") setOpen(false);
+              }}
+              className="ds-type-body-compact h-ds-control w-full rounded-ds-control border border-ds-line-strong bg-ds-surface px-ds-3 pr-ds-8 text-ds-ink placeholder:text-ds-muted hover:border-ds-muted disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent"
+            />
+            <ChevronDown
+              aria-hidden
+              className="pointer-events-none absolute right-ds-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ds-muted"
+            />
+          </div>
+        </PopoverPrimitive.Anchor>
+        <PopoverPrimitive.Portal>
+          <PopoverPrimitive.Content
+            role="presentation"
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            onOpenAutoFocus={e => e.preventDefault()}
+            onCloseAutoFocus={e => e.preventDefault()}
+            onInteractOutside={e => {
+              if ((e.target as HTMLElement | null)?.closest("[role=combobox]")) e.preventDefault();
+            }}
+            className="z-50 max-h-60 w-[var(--radix-popover-trigger-width)] overflow-auto rounded-ds-control border border-ds-line bg-ds-surface p-ds-1 text-ds-ink shadow-ds-float"
+          >
+            {shown.length === 0 ? (
+              <>
+                <ul id={list} role="listbox" hidden />
+                <div role="status" className="ds-type-body-compact px-ds-2 py-ds-2 text-ds-muted">
+                  No matches
+                </div>
+              </>
+            ) : (
+              <ul
+                id={list}
+                role="listbox"
+                aria-multiselectable="true"
+                className="m-0 list-none p-0"
+              >
+                {shown.map((o, i) => (
+                  <li
+                    key={o.value}
+                    id={`${list}-${o.value}`}
+                    role="option"
+                    aria-selected={values.includes(o.value)}
+                    onMouseDown={e => {
+                      e.preventDefault();
+                      toggle(o);
+                    }}
+                    className={cx(
+                      "ds-type-body-compact flex cursor-pointer items-center justify-between rounded-ds-sm px-ds-2 py-ds-2 text-ds-ink",
+                      i === active && "bg-ds-sunken",
+                    )}
+                  >
+                    {o.label}
+                    {values.includes(o.value) && (
+                      <Check aria-hidden className="h-4 w-4 text-ds-accent" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PopoverPrimitive.Content>
+        </PopoverPrimitive.Portal>
+      </PopoverPrimitive.Root>
     </div>
   );
 }
