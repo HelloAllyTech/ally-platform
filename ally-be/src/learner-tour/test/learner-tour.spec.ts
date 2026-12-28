@@ -37,11 +37,11 @@ describe('learner tour keys', () => {
 
 describe('LearnerTourService', () => {
   const execute = jest.fn();
-  const builder = {
-    insert: () => builder,
-    into: () => builder,
+  const builder: Record<string, jest.Mock> = {
+    insert: jest.fn(() => builder),
+    into: jest.fn(() => builder),
     values: jest.fn(() => builder),
-    orIgnore: () => builder,
+    orIgnore: jest.fn(() => builder),
     execute,
   };
   const repo = {
@@ -69,7 +69,10 @@ describe('LearnerTourService', () => {
     await expect(service.markSeen(7, 'welcome')).resolves.toEqual({
       seen: ['welcome'],
     });
-    expect(builder.values).toHaveBeenCalledWith({ userId: 7, tourKey: 'welcome' });
+    expect(builder.values).toHaveBeenCalledWith({
+      userId: 7,
+      tourKey: 'welcome',
+    });
     expect(execute).toHaveBeenCalled();
   });
 
