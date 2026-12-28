@@ -55,30 +55,30 @@ const CopyLink: FC<{ slug: string }> = ({ slug }) => {
 const UpdateCard: FC<{ update: PublicProductUpdate }> = ({ update }) => (
   <article
     id={update.slug}
-    className="group scroll-mt-24 border border-gray-900/10 bg-white px-5 py-4"
+    className="group scroll-mt-24 border border-ds-line bg-ds-surface px-5 py-4"
   >
     <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
-      <span className="mr-1 uppercase tracking-wider text-gray-600">{update.area}</span>
+      <span className="mr-1 uppercase tracking-wider text-ds-muted">{update.area}</span>
       {update.kind !== "fixed" && (
         <span className={`px-2 py-0.5 font-medium ${KIND_BADGE[update.kind]}`}>
           {KIND_LABELS[update.kind]}
         </span>
       )}
       {update.surfaces.map(surface => (
-        <span key={surface} className="border border-gray-900/15 px-2 py-0.5 text-gray-700">
+        <span key={surface} className="border border-ds-line-strong px-2 py-0.5 text-ds-ink-2">
           {SURFACE_LABELS[surface]}
         </span>
       ))}
       <CopyLink slug={update.slug} />
     </div>
-    <h3 className="text-lg leading-snug text-gray-900">{update.title}</h3>
-    <p className="mt-1.5 text-sm leading-relaxed text-gray-700">{update.summary}</p>
+    <h3 className="text-lg leading-snug text-ds-ink">{update.title}</h3>
+    <p className="mt-1.5 text-sm leading-relaxed text-ds-ink-2">{update.summary}</p>
   </article>
 );
 
 const Chevron: FC<{ open: boolean }> = ({ open }) => (
   <svg
-    className={`h-3.5 w-3.5 shrink-0 self-center text-gray-700 transition-transform motion-reduce:transition-none ${
+    className={`h-3.5 w-3.5 shrink-0 self-center text-ds-ink-2 transition-transform motion-reduce:transition-none ${
       open ? "rotate-90" : ""
     }`}
     viewBox="0 0 16 16"
@@ -104,12 +104,12 @@ const DaySection: FC<{ group: DayGroup; open: boolean; onToggle: () => void }> =
   const panelId = `day-${group.key}`;
   return (
     <section>
-      <h2 className="border-b border-gray-900/10">
+      <h2 className="border-b border-ds-line">
         <RowButton aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Chevron open={open} />
             <span className="text-xl">{formatDay(group.key)}</span>
-            <span className="text-sm text-gray-600">{daySummary(group)}</span>
+            <span className="text-sm text-ds-muted">{daySummary(group)}</span>
           </span>
         </RowButton>
       </h2>
@@ -123,17 +123,17 @@ const DaySection: FC<{ group: DayGroup; open: boolean; onToggle: () => void }> =
         )}
         {group.fixes.length > 0 && (
           <div
-            className={`border border-gray-900/10 bg-white ${
+            className={`border border-ds-line bg-ds-surface ${
               group.highlights.length > 0 ? "mt-5" : ""
             }`}
           >
-            <h3 className="border-b border-gray-900/10 px-5 py-3 text-xs font-medium uppercase tracking-wider text-gray-700">
+            <h3 className="border-b border-ds-line px-5 py-3 text-xs font-medium uppercase tracking-wider text-ds-ink-2">
               Fixes
             </h3>
-            <ul className="divide-y divide-gray-900/10 text-sm leading-relaxed text-gray-700">
+            <ul className="divide-y divide-ds-line text-sm leading-relaxed text-ds-ink-2">
               {group.fixes.map(update => (
                 <li key={update.id} id={update.slug} className="scroll-mt-24 px-5 py-3">
-                  <span className="text-gray-900">{update.title}.</span> {update.summary}
+                  <span className="text-ds-ink">{update.title}.</span> {update.summary}
                 </li>
               ))}
             </ul>
@@ -246,21 +246,21 @@ export const ProductUpdatesFeed: FC = () => {
       </div>
 
       {isInitialLoad ? (
-        <p className="text-gray-700">Loading…</p>
+        <p className="text-ds-ink-2">Loading…</p>
       ) : isError ? (
-        <p className="text-gray-700">
+        <p className="text-ds-ink-2">
           Something went wrong loading the changelog. Please try again later.
         </p>
       ) : updates.length === 0 ? (
         surfaceLabel ? (
-          <p className="text-gray-700">
+          <p className="text-ds-ink-2">
             Nothing for the {surfaceLabel} yet.{" "}
             <Button variant="link" size="sm" onClick={() => chooseSurface(null)}>
               See all updates
             </Button>
           </p>
         ) : (
-          <p className="text-gray-700">No updates yet. Check back soon!</p>
+          <p className="text-ds-ink-2">No updates yet. Check back soon!</p>
         )
       ) : (
         <div className="flex flex-col">

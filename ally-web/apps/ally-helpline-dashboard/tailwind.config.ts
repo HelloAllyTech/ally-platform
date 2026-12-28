@@ -110,19 +110,21 @@ export default {
          * gray-50 fill) hold their contrast. The admin console has its own
          * config and keeps stock Tailwind grey, so a shared ui-shared component
          * still renders cold there and warm here.
+         *
+         * The steps are variables (index.css) so the ramp turns over under html.dark with the rest.
          */
         gray: {
-          50: "#FAF9F5",
-          100: "#F0EEE7",
-          200: "#E3DBCE",
-          300: "#D6CDBE",
-          400: "#BCB4A4",
-          500: "#928B7C",
-          600: "#6E6656",
-          700: "#565045",
-          800: "#3D3A34",
-          900: "#29261F",
-          950: "#1F1C17",
+          50: "rgb(var(--color-gray-50) / <alpha-value>)",
+          100: "rgb(var(--color-gray-100) / <alpha-value>)",
+          200: "rgb(var(--color-gray-200) / <alpha-value>)",
+          300: "rgb(var(--color-gray-300) / <alpha-value>)",
+          400: "rgb(var(--color-gray-400) / <alpha-value>)",
+          500: "rgb(var(--color-gray-500) / <alpha-value>)",
+          600: "rgb(var(--color-gray-600) / <alpha-value>)",
+          700: "rgb(var(--color-gray-700) / <alpha-value>)",
+          800: "rgb(var(--color-gray-800) / <alpha-value>)",
+          900: "rgb(var(--color-gray-900) / <alpha-value>)",
+          950: "rgb(var(--color-gray-950) / <alpha-value>)",
         },
         /*
          * The AI accent. Separate from `primary` on purpose: primary is Ally

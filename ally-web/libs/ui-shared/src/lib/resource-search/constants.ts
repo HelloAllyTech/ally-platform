@@ -1,6 +1,6 @@
 export const sampleSuggestions = [
   "Violence safety plan",
-  "Suicide assesment",
+  "Suicide assessment",
   "Survivors of abuse",
   "Client’s resistance",
 ];

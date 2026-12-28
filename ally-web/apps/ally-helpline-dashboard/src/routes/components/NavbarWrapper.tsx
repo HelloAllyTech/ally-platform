@@ -92,16 +92,18 @@ const NavbarWrapper: FC<{ children: React.ReactNode }> = ({ children }) => {
         {showNavbar && (
           <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b border-border-light bg-white px-2 md:hidden">
             {/* 44px target: the only way into navigation on a phone. */}
-            <Button
-              variant="ghost"
-              iconOnly
-              onClick={toggleSidebar}
-              aria-label={t("nav.sidebar.expand")}
-              aria-expanded={isSidebarOpen}
-              aria-controls="app-nav-sidebar"
-              data-testid="nav-sidebar-hamburger"
-              icon={<MenuIcon aria-hidden="true" />}
-            />
+            <span className="flex shrink-0">
+              <Button
+                variant="ghost"
+                iconOnly
+                onClick={toggleSidebar}
+                aria-label={t("nav.sidebar.expand")}
+                aria-expanded={isSidebarOpen}
+                aria-controls="app-nav-sidebar"
+                data-testid="nav-sidebar-hamburger"
+                icon={<MenuIcon aria-hidden="true" />}
+              />
+            </span>
             {activeTitle && (
               <span
                 className="min-w-0 truncate font-primary text-lg text-typography-900"

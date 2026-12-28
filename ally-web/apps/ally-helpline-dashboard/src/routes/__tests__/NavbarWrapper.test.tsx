@@ -324,7 +324,7 @@ describe("NavbarWrapper", () => {
     );
 
     const menuButton = screen.getByTestId("nav-sidebar-hamburger");
-    expect(menuButton.parentElement).toHaveClass("md:hidden");
+    expect(menuButton.parentElement?.parentElement).toHaveClass("md:hidden");
   });
 
   it("applies correct classes to main content area", () => {

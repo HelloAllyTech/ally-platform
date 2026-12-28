@@ -65,7 +65,7 @@ export const StressBuster = () => {
     const words = text.split(" ");
 
     return (
-      <span className="text-white text-5xl font-secondary max-md:text-3xl">
+      <span className="text-ds-immersive-ink text-5xl font-secondary max-md:text-3xl">
         {words.map((word, wordIndex) => (
           <span key={getKeyFromIndex(wordIndex, "word")}>
             {word === highlight ? (
