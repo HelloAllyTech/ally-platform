@@ -1911,6 +1911,14 @@
     "refresh": "रिफ्रेश करा"
   },
   "courses": {
+    "due": {
+      "on": "{{date}} पर्यंत पूर्ण करा",
+      "today": "आजच पूर्ण करा",
+      "tomorrow": "उद्यापर्यंत पूर्ण करा",
+      "inDays_one": "{{count}} दिवसात पूर्ण करा",
+      "inDays_other": "{{count}} दिवसांत पूर्ण करा",
+      "overdue": "मुदत संपली · {{date}}"
+    },
     "progress": "{{total}} पैकी {{completed}}",
     "courseCompleted": "कोर्स पूर्ण झाला",
     "lockedTooltip": "हे अनलॉक करण्यासाठी आधीचे आयटम पूर्ण करा",

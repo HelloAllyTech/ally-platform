@@ -54,6 +54,11 @@ export interface TrackListItem {
   completedAt: string | null;
   lastActivityAt: string | null;
   trackEnrollmentId: string | null;
+  /**
+   * The organisation's due date for the course (ISO; the end of the chosen day
+   * in the setter's time zone), or null. Set in Due date and reminders.
+   */
+  dueAt?: string | null;
 }
 
 export interface GetLearnTracksResponse {
@@ -275,6 +280,11 @@ export interface TrackDetail {
   trackEnrollmentId: string | null;
   completedItems: number;
   completedAt: string | null;
+  /**
+   * The organisation's due date for the course (ISO; the end of the chosen day
+   * in the setter's time zone), or null. Set in Due date and reminders.
+   */
+  dueAt?: string | null;
   /** What the learner is reading the course in right now. */
   languageCode?: string | null;
   /** Every language the course is published in, English included. */

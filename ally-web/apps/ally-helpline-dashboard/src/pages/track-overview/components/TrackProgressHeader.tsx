@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { CustomImage, RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { ArrowRight } from "@assets";
+import { CourseDueLine } from "@components/course-due-line";
 import { ROUTES } from "@constants";
 import { TrackDetail } from "@types";
 
@@ -103,6 +104,7 @@ export const TrackProgressHeader: FC<TrackProgressHeaderProps> = ({
 
       <div className="pt-4 sm:pt-6">
         <h1 className="mb-2 text-xl sm:text-2xl font-bold text-typography-900">{track.title}</h1>
+        <CourseDueLine dueAt={track.dueAt} isComplete={isComplete} className="mb-3" />
 
         {onProgressClick ? (
           <div className="mb-4 rounded-ds-card border border-ds-line">

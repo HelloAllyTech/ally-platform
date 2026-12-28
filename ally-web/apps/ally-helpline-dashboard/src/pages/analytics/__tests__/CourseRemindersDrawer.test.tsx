@@ -49,6 +49,29 @@ describe("CourseRemindersDrawer (OPP-1055)", () => {
     });
   });
 
+  it("an admin sets just a due date, with reminders left off (OPP-0916)", () => {
+    render(
+      <CourseRemindersDrawer
+        open
+        onClose={vi.fn()}
+        trackId="t1"
+        courseTitle="Active listening"
+        setting={undefined}
+        canEdit
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/organizationMetrics.courseReminders.dueDate/), {
+      target: { value: "2027-01-31" },
+    });
+    fireEvent.click(screen.getByTestId("course-reminders-save"));
+
+    expect(mockSave).toHaveBeenCalledWith({
+      trackId: "t1",
+      enabled: false,
+      dueAt: new Date("2027-01-31T23:59:59").toISOString(),
+    });
+  });
+
   it("without edit rights it only says what's set", () => {
     render(
       <CourseRemindersDrawer

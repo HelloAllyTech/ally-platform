@@ -93,6 +93,8 @@ class TrackListItem {
     required this.completedItems,
     required this.enrolled,
     required this.trackEnrollmentId,
+    this.completedAt,
+    this.dueAt,
   });
 
   factory TrackListItem.fromJson(Map<String, dynamic> json) => TrackListItem(
@@ -104,6 +106,9 @@ class TrackListItem {
     completedItems: (json['completedItems'] as num?)?.toInt() ?? 0,
     enrolled: json['enrolled'] as bool? ?? false,
     trackEnrollmentId: json['trackEnrollmentId'] as String?,
+    completedAt: json['completedAt'] as String?,
+    // Optional: an older backend omits it, and the card shows no due line.
+    dueAt: json['dueAt'] as String?,
   );
 
   final String id;
@@ -114,6 +119,11 @@ class TrackListItem {
   final int completedItems;
   final bool enrolled;
   final String? trackEnrollmentId;
+  final String? completedAt;
+
+  /// The organisation's due date for the course (ISO; the end of the chosen
+  /// day in the setter's time zone), or null.
+  final String? dueAt;
 }
 
 /// Roleplay completion logic. Absent or unknown reads as
@@ -752,6 +762,7 @@ class TrackDetail {
     this.languageCode,
     this.availableLanguages = const [],
     this.completedAt,
+    this.dueAt,
   });
 
   factory TrackDetail.fromJson(Map<String, dynamic> json) => TrackDetail(
@@ -775,6 +786,7 @@ class TrackDetail {
         .map((e) => TrackLanguageOption.fromJson(e as Map<String, dynamic>))
         .toList(),
     completedAt: json['completedAt'] as String?,
+    dueAt: json['dueAt'] as String?,
   );
 
   final String id;
@@ -790,6 +802,10 @@ class TrackDetail {
   final String? languageCode;
   final List<TrackLanguageOption> availableLanguages;
   final String? completedAt;
+
+  /// The organisation's due date for the course (ISO; the end of the chosen
+  /// day in the setter's time zone), or null.
+  final String? dueAt;
 }
 
 /// Mirrors RN's `SkillFeedbackClassification` — how one skill category's

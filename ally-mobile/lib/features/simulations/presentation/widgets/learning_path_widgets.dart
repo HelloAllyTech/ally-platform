@@ -148,6 +148,7 @@ class LearningPathListHeader extends ConsumerWidget {
     required this.isStartDisabled,
     required this.isLoading,
     this.onProgressTap,
+    this.belowTitle,
   });
 
   final String? title;
@@ -161,6 +162,9 @@ class LearningPathListHeader extends ConsumerWidget {
   final bool isStartDisabled;
   final bool isLoading;
   final VoidCallback? onProgressTap;
+
+  /// A line under the title, e.g. a course's due date. Null: none.
+  final Widget? belowTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -182,6 +186,7 @@ class LearningPathListHeader extends ConsumerWidget {
           color: AppColors.highEmphasis,
         ),
       ),
+      ?belowTitle,
       if (hasDescription) HtmlRichText(html: description),
       if (showProgress)
         Padding(

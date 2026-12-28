@@ -308,7 +308,7 @@ on after the due date, worded as overdue.
 
 | Table                      | Base              | Key columns                                                                                             | Notes |
 | -------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------- | ----- |
-| `course_reminder_settings` | BaseWithoutTenant | `id` (uuid), `tenantId` (uuid), `trackId` (uuid), `enabled` (bool, default false), `dueAt` (timestamptz, nullable), `updatedBy` (int, nullable) | Unique `(tenantId, trackId)`; no row = off. Kept off `track_tenants` because `syncGlobalTenants` deletes and re-inserts those rows |
+| `course_reminder_settings` | BaseWithoutTenant | `id` (uuid), `tenantId` (uuid), `trackId` (uuid), `enabled` (bool, default false), `dueAt` (timestamptz, nullable), `updatedBy` (int, nullable) | Unique `(tenantId, trackId)`; no row = off. Kept off `track_tenants` because `syncGlobalTenants` deletes and re-inserts those rows. `dueAt` is also the course's due date for learners (OPP-0916): `GET /v1/learn/tracks` and `GET /v1/learn/tracks/:id` return it as `dueAt` for the learner's organisation whether or not `enabled` is on, and an admin can save a due date with reminders off |
 | `course_reminder_opt_outs` | BaseWithoutTenant | `id` (uuid), `userId` (int), `trackId` (uuid)                                                           | Unique `(userId, trackId)`: a learner who turned off reminders for that course |
 
 ### 3.8 Analytics, prompts, content & platform ops (`analytics`, `prompt`, `audit`, `reference-document`, `conversational-guardrails`, `tooltip`, `product-updates`, `public-roadmap`)

@@ -20,7 +20,7 @@ import { CourseUsageRow, CourseUsageSortField, GetCourseUsageTableRequest } from
 import { hasPermissions } from "@utils";
 
 import { CourseAssessmentDrawer } from "./CourseAssessmentDrawer";
-import { CourseRemindersDrawer, formatReminderDate } from "./CourseRemindersDrawer";
+import { CourseRemindersDrawer, reminderStatusLabel } from "./CourseRemindersDrawer";
 
 const PAGE_SIZE = 25;
 
@@ -261,14 +261,7 @@ export const CourseUsageTable: FunctionComponent = () => {
       key: "reminders",
       header: t("organizationMetrics.courseReminders.column"),
       render: (_value: unknown, row: CourseUsageRow) => {
-        const setting = reminderFor(row.id);
-        const label = setting?.enabled
-          ? setting.dueAt
-            ? t("organizationMetrics.courseReminders.onWithDue", {
-                date: formatReminderDate(setting.dueAt),
-              })
-            : t("organizationMetrics.courseReminders.on")
-          : t("organizationMetrics.courseReminders.off");
+        const label = reminderStatusLabel(t, reminderFor(row.id));
         return (
           <Button
             variant="text"

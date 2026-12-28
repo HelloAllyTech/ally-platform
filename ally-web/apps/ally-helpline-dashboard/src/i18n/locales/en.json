@@ -580,19 +580,20 @@
   },
   "organizationMetrics": {
     "courseReminders": {
-      "column": "Reminders",
-      "title": "Course reminders",
+      "column": "Due date & reminders",
+      "title": "Due date and reminders",
       "explainer": "Learners who started this course but haven't finished it get a reminder by email and in Ally every two days, until they finish or turn reminders off for this course. After the due date, the reminder says the course is overdue.",
       "toggle": "Remind learners about this course",
       "dueDate": "Due date (optional)",
-      "dueDateHelp": "Learners see this date in their reminders.",
+      "dueDateHelp": "Learners see this date on the course, whether or not reminders are on.",
       "save": "Save",
       "cancel": "Cancel",
       "saved": "Reminder settings saved",
       "saveError": "Couldn't save the reminder settings. Try again.",
       "on": "On",
       "onWithDue": "On · due {{date}}",
-      "off": "Off"
+      "off": "Off",
+      "offWithDue": "Off · due {{date}}"
     },
     "subtitle": "Organization-wide usage for the selected time period",
     "ranges": {
@@ -2083,6 +2084,14 @@
     }
   },
   "tracks2": {
+    "due": {
+      "on": "Due {{date}}",
+      "today": "Due today",
+      "tomorrow": "Due tomorrow",
+      "inDays_one": "Due in {{count}} day",
+      "inDays_other": "Due in {{count}} days",
+      "overdue": "Overdue · {{date}}"
+    },
     "reminders": {
       "on": "Your organisation sends you reminders about this course.",
       "onWithDue": "Your organisation would like you to finish this course by {{date}}.",

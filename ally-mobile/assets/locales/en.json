@@ -722,6 +722,14 @@
     "evaluationChecklist": "Evaluation Checklist"
   },
   "courses": {
+    "due": {
+      "on": "Due {{date}}",
+      "today": "Due today",
+      "tomorrow": "Due tomorrow",
+      "inDays_one": "Due in {{count}} day",
+      "inDays_other": "Due in {{count}} days",
+      "overdue": "Overdue · {{date}}"
+    },
     "progress": "{{completed}} of {{total}}",
     "courseCompleted": "Course completed",
     "lockedTooltip": "Complete the previous items to unlock this",

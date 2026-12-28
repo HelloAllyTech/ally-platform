@@ -189,6 +189,8 @@ export class TrackEnrollmentService {
           completedAt: track.enrollment?.completedAt ?? null,
           lastActivityAt: track.enrollment?.lastActivityAt ?? null,
           trackEnrollmentId: track.enrollment?.id ?? null,
+          /** The organisation's due date for the course (ISO), or null. */
+          dueAt: track.dueAt ? track.dueAt.toISOString() : null,
         };
       }),
       count: result.count,
@@ -293,6 +295,8 @@ export class TrackEnrollmentService {
       trackEnrollmentId: enrollment?.id ?? null,
       completedItems: enrollment?.completedItems ?? 0,
       completedAt: enrollment?.completedAt ?? null,
+      /** The organisation's due date for the course (ISO), or null. */
+      dueAt: await this.findDueAt(trackId),
       /** What the learner is reading now, and what else they can switch to. */
       languageCode: resolvedLanguage,
       availableLanguages: languages,
@@ -1725,6 +1729,14 @@ export class TrackEnrollmentService {
    * early return runs before this check, so an in-progress learner is never
    * asked the question at all.
    */
+  /** The learner's organisation's due date for a course, as ISO, or null. */
+  private async findDueAt(trackId: string): Promise<string | null> {
+    const tenantId = ExecutionManager.getTenantId();
+    if (!tenantId) return null;
+    const dueAt = await this.trackRepository.findCourseDueAt(trackId, tenantId);
+    return dueAt ? dueAt.toISOString() : null;
+  }
+
   private async assertTrackAvailable(track: TrackWithStructure): Promise<void> {
     const userId = this.requireUserId();
     const enrolment = await this.trackEnrollmentRepository.findByTrackAndUser(

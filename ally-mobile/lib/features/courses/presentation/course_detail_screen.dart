@@ -13,6 +13,7 @@ import '../../simulations/presentation/widgets/learning_path_widgets.dart';
 import '../data/course_models.dart';
 import '../data/courses_repository.dart';
 import 'course_language_sheet.dart';
+import 'course_due_line.dart';
 import 'course_progress_screen.dart';
 import 'roleplay/roleplay_requirement.dart';
 import 'track_blocker.dart';
@@ -170,6 +171,11 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
         completed: detail.completedItems,
         total: detail.totalItems,
         isCompleted: isCompleted,
+        belowTitle: CourseDueLine.maybe(
+          detail.dueAt,
+          isComplete: isCompleted,
+          alignment: MainAxisAlignment.center,
+        ),
         startButtonLabel: (!detail.enrolled || detail.completedItems == 0)
             ? ref.t('common.start')
             : ref.t('common.continue'),

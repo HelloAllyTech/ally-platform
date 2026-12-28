@@ -333,6 +333,8 @@ export const Learn: FC = () => {
                 totalScenarios={track.totalItems}
                 completedScenarios={track.completedItems}
                 simulationCount={track.simulationsCount}
+                dueAt={track.dueAt}
+                isComplete={Boolean(track.completedAt)}
               />
             </motion.div>
           ))}

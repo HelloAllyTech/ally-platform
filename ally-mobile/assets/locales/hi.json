@@ -1911,6 +1911,14 @@
     "refresh": "रीफ़्रेश करें"
   },
   "courses": {
+    "due": {
+      "on": "{{date}} तक पूरा करें",
+      "today": "आज तक पूरा करें",
+      "tomorrow": "कल तक पूरा करें",
+      "inDays_one": "{{count}} दिन में पूरा करें",
+      "inDays_other": "{{count}} दिनों में पूरा करें",
+      "overdue": "समय सीमा निकल गई · {{date}}"
+    },
     "progress": "{{total}} में से {{completed}}",
     "courseCompleted": "कोर्स पूर्ण हुआ",
     "lockedTooltip": "इसे अनलॉक करने के लिए पिछले आइटम पूरे करें",
