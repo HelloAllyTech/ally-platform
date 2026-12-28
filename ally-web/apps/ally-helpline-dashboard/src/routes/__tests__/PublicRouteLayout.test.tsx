@@ -4,8 +4,10 @@ import { describe, it, expect, vi } from "vitest";
 import PublicRouteLayout from "../PublicRouteLayout";
 
 // Mock react-router-dom
+const location = vi.hoisted(() => ({ pathname: "/login" }));
 vi.mock("react-router-dom", () => ({
   Outlet: () => <div data-testid="outlet">Outlet Content</div>,
+  useLocation: () => location,
 }));
 
 describe("PublicRouteLayout", () => {
@@ -45,5 +47,18 @@ describe("PublicRouteLayout", () => {
     expect(wrapperDiv).toBeInTheDocument();
     // Should be a simple div without complex styling
     expect(wrapperDiv.className).toBe("");
+  });
+
+  it("floats the colour switch on a page with no header of its own", () => {
+    location.pathname = "/login";
+    render(<PublicRouteLayout />);
+    expect(screen.getByTestId("public-color-mode-toggle")).toBeInTheDocument();
+  });
+
+  it("leaves the switch to the blog header, so it never sits on the Try Ally button", () => {
+    location.pathname = "/blog/some-post";
+    render(<PublicRouteLayout />);
+    expect(screen.queryByTestId("public-color-mode-toggle")).not.toBeInTheDocument();
+    location.pathname = "/login";
   });
 });
