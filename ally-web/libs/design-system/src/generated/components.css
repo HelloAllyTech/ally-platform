@@ -563,6 +563,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .border-ds-immersive-line {
     border-color: var(--ds-immersive-line)
 }
+.border-ds-ink {
+    border-color: var(--ds-ink)
+}
 .border-ds-line {
     border-color: var(--ds-line)
 }
@@ -898,6 +901,11 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms
 }
+.transition-\[border-color\] {
+    transition-property: border-color;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms
+}
 .transition-\[color\2c background-color\2c box-shadow\] {
     transition-property: color,background-color,box-shadow;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -1013,6 +1021,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .disabled\:bg-ds-sunken:disabled {
     background-color: var(--ds-sunken)
+}
+.disabled\:opacity-25:disabled {
+    opacity: 0.25
 }
 .disabled\:opacity-40:disabled {
     opacity: 0.4
