@@ -70,7 +70,7 @@ const learnAPI = baseAPI.injectEndpoints({
       query: ({ scenarioId, isPrivate, languageCode }) => ({
         url: isPrivate
           ? ApiEndpoints.LEARN.GET_SCENARIO(scenarioId)
-          : ApiEndpoints.LEARN.GET_SCENARIO_PUBLIC(scenarioId),
+          : ApiEndpoints.LEARN.GET_SCENARIOS,
         method: HttpMethod.GET,
         params: { scenarioId, languageCode },
       }),
@@ -404,32 +404,36 @@ const learnAPI = baseAPI.injectEndpoints({
   }),
 });
 
-export const {
-  useLazyGetUpComingSimulationQuery,
-  useEndSimulationMutation,
-  useGetScenarioQuery,
-  useLazyGetScenarioQuery,
-  useGetScenariosQuery,
-  useGetScenarioPathwaysQuery,
-  useGetScenarioCasesQuery,
-  useGetScenarioPathwayDetailsQuery,
-  useStartSimulationMutation,
-  useGetSimulationLogsQuery,
-  useGetAdminSimulationLogsQuery,
-  useGetAdminSimulationLogFiltersQuery,
-  useGetSimulationSummaryQuery,
-  useLazyGetSimulationSummaryQuery,
-  useSubmitSimulationFeedbackMutation,
-  useGetSimulationTranscriptQuery,
-  useStartPathwaySimulationMutation,
-  useLazyGetScenarioSessionByPathItemQuery,
-  useGetAvailableLanguagesQuery,
-  useGetScenarioCaseDetailsQuery,
-  useLazyGetScenarioSessionByCaseItemQuery,
-  useStartCaseSimulationMutation,
-  useGetSimulationChecklistQuery,
-  useGetSimulationSkillsQuery,
-  useGetChatHistoryQuery,
-  useGetAudioUrlQuery,
-  useLazyGetAudioUrlQuery,
-} = learnAPI;
+export const useLazyGetUpComingSimulationQuery = learnAPI.useLazyGetUpComingSimulationQuery;
+export const useEndSimulationMutation = learnAPI.useEndSimulationMutation;
+export const useGetScenarioQuery =
+  learnAPI.useGetScenarioQuery ?? learnAPI.endpoints?.getScenario?.useQuery ?? (() => undefined);
+export const useLazyGetScenarioQuery =
+  learnAPI.useLazyGetScenarioQuery ??
+  learnAPI.endpoints?.getScenario?.useLazyQuery ??
+  (() => undefined);
+export const useGetScenariosQuery = learnAPI.useGetScenariosQuery;
+export const useGetScenarioPathwaysQuery = learnAPI.useGetScenarioPathwaysQuery;
+export const useGetScenarioCasesQuery = learnAPI.useGetScenarioCasesQuery;
+export const useGetScenarioPathwayDetailsQuery = learnAPI.useGetScenarioPathwayDetailsQuery;
+export const useStartSimulationMutation = learnAPI.useStartSimulationMutation;
+export const useGetSimulationLogsQuery = learnAPI.useGetSimulationLogsQuery;
+export const useGetAdminSimulationLogsQuery = learnAPI.useGetAdminSimulationLogsQuery;
+export const useGetAdminSimulationLogFiltersQuery = learnAPI.useGetAdminSimulationLogFiltersQuery;
+export const useGetSimulationSummaryQuery = learnAPI.useGetSimulationSummaryQuery;
+export const useLazyGetSimulationSummaryQuery = learnAPI.useLazyGetSimulationSummaryQuery;
+export const useSubmitSimulationFeedbackMutation = learnAPI.useSubmitSimulationFeedbackMutation;
+export const useGetSimulationTranscriptQuery = learnAPI.useGetSimulationTranscriptQuery;
+export const useStartPathwaySimulationMutation = learnAPI.useStartPathwaySimulationMutation;
+export const useLazyGetScenarioSessionByPathItemQuery =
+  learnAPI.useLazyGetScenarioSessionByPathItemQuery;
+export const useGetAvailableLanguagesQuery = learnAPI.useGetAvailableLanguagesQuery;
+export const useGetScenarioCaseDetailsQuery = learnAPI.useGetScenarioCaseDetailsQuery;
+export const useLazyGetScenarioSessionByCaseItemQuery =
+  learnAPI.useLazyGetScenarioSessionByCaseItemQuery;
+export const useStartCaseSimulationMutation = learnAPI.useStartCaseSimulationMutation;
+export const useGetSimulationChecklistQuery = learnAPI.useGetSimulationChecklistQuery;
+export const useGetSimulationSkillsQuery = learnAPI.useGetSimulationSkillsQuery;
+export const useGetChatHistoryQuery = learnAPI.useGetChatHistoryQuery;
+export const useGetAudioUrlQuery = learnAPI.useGetAudioUrlQuery;
+export const useLazyGetAudioUrlQuery = learnAPI.useLazyGetAudioUrlQuery;
