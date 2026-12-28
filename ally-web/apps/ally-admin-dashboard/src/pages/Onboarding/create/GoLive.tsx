@@ -9,8 +9,9 @@ import {
   useGetSafetyTermsQuery,
   usePublishBotDraftMutation,
   useRunCrisisCheckMutation,
+  useSaveAssistantConfigFieldMutation,
 } from "@api";
-import type { CrisisRunResult, GoLiveChecklist, GoLiveItem } from "@api";
+import type { CrisisRunResult, GoLiveChecklist, GoLiveFix, GoLiveItem } from "@api";
 import {
   GO_LIVE_SCREEN,
   WORKSPACE_COPY as WS,
@@ -159,6 +160,39 @@ const OpenSection: React.FC<{ item: { item: GoLiveItem; done: boolean } }> = ({ 
   );
 };
 
+/** SV3-8 (E-16): an item one click closes (the matching safety rules) has that click here. */
+const FixButton: React.FC<{
+  chatbotId: string;
+  fix: GoLiveFix;
+  disabled?: boolean;
+  onFixed: () => void;
+  onProblem: (problem: string | null) => void;
+}> = ({ chatbotId, fix, disabled, onFixed, onProblem }) => {
+  const [save, { isLoading }] = useSaveAssistantConfigFieldMutation();
+  const go = async () => {
+    onProblem(null);
+    try {
+      await save({ chatbotId, field: fix.field, value: fix.value, confirmed: true }).unwrap();
+      onFixed();
+    } catch (error) {
+      onProblem(messageOf(error) ?? G.failed);
+    }
+  };
+  return (
+    <>
+      {" "}
+      <Button
+        variant="secondary"
+        disabled={disabled || isLoading}
+        onClick={() => void go()}
+        data-testid={`golive-fix-${fix.field}`}
+      >
+        {G.useMatchingRules}
+      </Button>
+    </>
+  );
+};
+
 /** The checklist from `GET /v1/chatbots/:id/go-live`: items, each language's crisis check, terms. */
 const Checklist: React.FC<{
   chatbotId: string;
@@ -203,6 +237,15 @@ const Checklist: React.FC<{
               {item.message}
             </span>
             <OpenSection item={item} />
+            {!item.done && item.fix && (
+              <FixButton
+                chatbotId={chatbotId}
+                fix={item.fix}
+                disabled={disabled}
+                onFixed={onChanged}
+                onProblem={setProblem}
+              />
+            )}
           </li>
         ))}
       </ul>

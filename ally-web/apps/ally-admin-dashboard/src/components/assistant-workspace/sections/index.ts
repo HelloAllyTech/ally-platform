@@ -45,7 +45,7 @@ export const WORKSPACE_SECTIONS: WorkspaceSection[] = [
     id: "knowledge",
     groups: ["knowledge"],
     omit: ["exactAnswers"],
-    checklist: ["clinical_approval"],
+    checklist: ["clinical_approval", "private_details"],
   },
   {
     id: "exactAnswers",
@@ -61,7 +61,14 @@ export const WORKSPACE_SECTIONS: WorkspaceSection[] = [
   {
     id: "safety_privacy",
     groups: ["safety_privacy"],
-    checklist: ["audience_age", "safety_terms", "crisis_check", "pack_checks"],
+    checklist: [
+      "audience_age",
+      "safety_terms",
+      "crisis_check",
+      "pack_checks",
+      "safety_rules_match",
+      "helplines_checked",
+    ],
     locked: true,
   },
   { id: "channels", groups: ["channels"], checklist: ["organisation_only"] },

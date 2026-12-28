@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   list: undefined as unknown,
   checklist: undefined as unknown,
   confirmConsent: vi.fn(),
+  saveField: vi.fn(),
 }));
 
 vi.mock("@api", async importOriginal => ({
@@ -29,6 +30,10 @@ vi.mock("@api", async importOriginal => ({
     { isLoading: false },
   ],
   useRunCrisisCheckMutation: () => [h.runCheck, { isLoading: false }],
+  useSaveAssistantConfigFieldMutation: () => [
+    (args: unknown) => ({ unwrap: () => h.saveField(args) }),
+    { isLoading: false },
+  ],
   usePublishBotDraftMutation: () => [
     (args: unknown) => ({ unwrap: () => h.publish(args) }),
     { isLoading: false },
@@ -137,6 +142,35 @@ describe("GoLiveSection", () => {
     // Done items and items on this screen have no link.
     expect(within(screen.getByTestId("golive-item-purpose")).queryByRole("button")).toBeNull();
     expect(within(screen.getByTestId("golive-item-safety_terms")).queryByRole("button")).toBeNull();
+  });
+
+  it("SV3-8: the safety-rules item says why and has its one click (E-16)", async () => {
+    h.saveField = vi.fn().mockResolvedValue({});
+    h.checklist = {
+      ...green,
+      ok: false,
+      items: [
+        {
+          item: "safety_rules_match",
+          done: false,
+          message: "Use the safety rules that match what it's for. It is set for people under 18.",
+          fix: { field: "safetyPack", value: "minors" },
+        },
+      ],
+    };
+    renderSection();
+    expect(screen.getByTestId("golive-item-safety_rules_match").textContent).toContain(
+      "people under 18",
+    );
+    fireEvent.click(screen.getByTestId("golive-fix-safetyPack"));
+    await waitFor(() =>
+      expect(h.saveField).toHaveBeenCalledWith({
+        chatbotId: "bot-1",
+        field: "safetyPack",
+        value: "minors",
+        confirmed: true,
+      }),
+    );
   });
 
   it("asks who gets alerts before turning it on", () => {

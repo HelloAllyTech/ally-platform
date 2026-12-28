@@ -181,7 +181,17 @@ export type GoLiveItem =
   | "organisation_only"
   | "pack_checks"
   // SS1 S7: a guided session for people who may be under 18.
-  | "session_consent";
+  | "session_consent"
+  // Good Bots phase 3: the blocking mistakes (SV3-8: the web knew none of them).
+  | "private_details"
+  | "safety_rules_match"
+  | "helplines_checked";
+
+/** SV3-8: the field and value that close an item in one click. */
+export interface GoLiveFix {
+  field: string;
+  value: string;
+}
 
 /** SS1 S11: what doesn't block going live, but the owner should know. */
 export type GoLiveWarning = "session_review";
@@ -202,8 +212,8 @@ export interface GoLiveChecklist {
   ok: boolean;
   /** False while the kill switch is off: shown, never enforced. */
   enforced: boolean;
-  missing: { item: GoLiveItem; message: string }[];
-  items: { item: GoLiveItem; done: boolean; message: string }[];
+  missing: { item: GoLiveItem; message: string; fix?: GoLiveFix }[];
+  items: { item: GoLiveItem; done: boolean; message: string; fix?: GoLiveFix }[];
   languages: GoLiveLanguageRow[];
   liveLanguages: string[];
   terms: { version: string; acceptedVersion: string | null; acceptedAt: string | null };

@@ -260,6 +260,8 @@ export const BUILD_COPY = {
     checklist: "Before you turn it on",
     // COPY: needs approval (RX1 E3) — a link on an item left in another section, e.g. "Go to Actions".
     openSection: (section: string) => `Go to ${section}`,
+    // SV3-8. COPY: needs approval
+    useMatchingRules: "Use the matching safety rules",
     publish: "Turn it on",
     publishing: "Turning it on…",
     anyway: "Turn it on anyway",
