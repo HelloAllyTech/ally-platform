@@ -226,10 +226,19 @@ const ChangeCard: React.FC<{
       </p>
       {change.parts && <BatchParts parts={change.parts} />}
       {answer ? (
-        <p className="ally-copilot__text">
-          <span className="ally-copilot__muted">{S.change.answer}: </span>
-          {sideOf(change, "after")}
-        </p>
+        <>
+          {/* SV3-25 (E-3): a replaced answer shows what it was, not only in the reply. */}
+          {change.before !== null && change.before !== undefined && change.before !== "" && (
+            <p className="ally-copilot__text">
+              <span className="ally-copilot__muted">{S.change.from}: </span>
+              {sideOf(change, "before")}
+            </p>
+          )}
+          <p className="ally-copilot__text">
+            <span className="ally-copilot__muted">{S.change.answer}: </span>
+            {sideOf(change, "after")}
+          </p>
+        </>
       ) : (
         <>
           {!change.parts && (change.before !== null || change.area !== "knowledge") && (

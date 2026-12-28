@@ -587,6 +587,28 @@ describe("AssistantCopilotPanel", () => {
       expect(onOpenSetting).toHaveBeenCalledWith("answers");
     });
 
+    it("SV3-25: a replaced setup answer shows what it was", async () => {
+      withChanges([
+        {
+          ...setting,
+          eventId: "template:audience",
+          field: "template:audience",
+          label: "Who are your events for?",
+          before: "women",
+          beforeText: "women",
+          after: "women and girls over 16",
+          afterText: "women and girls over 16",
+          area: "answer",
+          undoable: false,
+          summary: "Saved: Who are your events for?",
+        },
+      ]);
+      renderPanel();
+      const card = await screen.findByTestId("copilot-change");
+      expect(card).toHaveTextContent(`${S.change.from}: women`);
+      expect(card).toHaveTextContent(`${S.change.answer}: women and girls over 16`);
+    });
+
     it("FX15 D-11: a turn that saves and asks next shows the saved card above the question", async () => {
       h.thread = thread({
         messages: [
