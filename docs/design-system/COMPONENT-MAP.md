@@ -40,7 +40,7 @@ it is deleted when its screens migrate. "Preview" names the card in the design s
 These exist because real screens needed them; each has an example in the admin Design System tab.
 - **MultiCombobox**: pick several options from a long list (tags, languages).
 - **Table parts** (`TableParts`): header, row, cell and sort pieces for custom tables; **Spinner** with an optional visible label.
-- **Dialog and SidePanel sizes** `sm`, `md`, `lg`; SidePanel opens on the right only.
+- **Dialog and SidePanel sizes** `sm`, `md`, `lg`; SidePanel opens on the right (or the left, see `side`).
 - **Button `fullWidth`**, and **Tooltip** whose label can be rich content (a list, a link, a short paragraph).
 - **TabStrip**: a tab row without panels, for screens that switch content themselves.
 - **Charts**: line, area, column (simple, grouped, stacked, horizontal), combo (bars, lines and areas, with an optional second value axis), scatter and donut, drawn with Recharts on their own import path, `@ally-ui-mono/design-system/charts`, so only screens with a chart load the charting library. Colours are the eight `--ds-chart-*` tokens (light and dark) or a meaning (accent, success, warning, danger, muted). Each chart is a named image with a hidden table of its numbers, respects reduced motion, leaves a gap where a value is missing, and starts the value axis at zero unless given `yDomain`. Also `yTicks`, `thresholds`, `yRightTitle`/`yRightTicks`, and `hideTitle` for a chart whose card already shows the title.

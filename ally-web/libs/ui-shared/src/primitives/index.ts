@@ -8,15 +8,10 @@
  * of truth and MUI is no longer needed anywhere.
  *
  * Most primitives are thin re-exports of the Carbon component. Where the app
- * needs a shared default or a component Carbon core does not ship (SidePanel),
- * a small wrapper lives alongside this file and is re-exported here.
+ * needs a shared default, a small wrapper can live alongside this file and be re-exported here.
  */
 
 // --- Still used by the apps. Each of these is waiting on a design-system capability before its
 // last screen can move (see docs/design-system/COMPONENT-MAP.md); delete a line when its last importer goes. ---
 export { Button } from "@carbon/react";
-export { Table, TableHead, TableBody, TableRow, TableCell, TableHeader } from "@carbon/react";
 export { Theme } from "@carbon/react";
-
-// --- Custom primitives (no Carbon core equivalent) ----------------------
-export { SidePanel } from "./SidePanel";
