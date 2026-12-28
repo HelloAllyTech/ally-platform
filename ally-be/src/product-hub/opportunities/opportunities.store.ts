@@ -91,7 +91,7 @@ export interface OpportunityAssignPatch {
   leaderUserId: number | null;
   leaderChosenBy: number | null;
   leaderChosenAt: Date | null;
-  stageOverride: 'accepted' | null;
+  stageOverride: 'accepted' | 'building' | null;
   stageOverrideBy: number | null;
   stageOverrideAt: Date | null;
 }

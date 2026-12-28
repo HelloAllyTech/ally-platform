@@ -1,4 +1,5 @@
 import type {
+  FeedFilter,
   FeedQuery,
   FeedRow,
   NoteCursor,
@@ -8,6 +9,7 @@ import type {
 import type {
   NoteBugRow,
   NoteDraftRow,
+  NoteMoveRow,
   NoteTopicRow,
 } from '../notes/note-journey.rules';
 import type { NoteInput, NoteSource } from '../notes/notes.rules';
@@ -28,6 +30,11 @@ export class FakeNotesStore implements NotesStorePort {
   bugs: NoteBugRow[] = [];
   async bugsOf(ids: string[]) {
     return this.bugs.filter((b) => ids.includes(b.noteId));
+  }
+
+  moves: NoteMoveRow[] = [];
+  async movesOf(ids: string[]) {
+    return this.moves.filter((m) => ids.includes(m.noteId));
   }
 
   async insert(row: {
@@ -60,7 +67,9 @@ export class FakeNotesStore implements NotesStorePort {
   }
   async mine(userId: number, limit: number) {
     return this.rows
-      .filter((r) => r.authorUserId === userId && !r.withdrawnAt)
+      .filter(
+        (r) => r.authorUserId === userId && !r.withdrawnAt && !r.oldRoadmapCode,
+      )
       .sort((a, b) => byTimeThenId(b, a))
       .slice(0, limit)
       .map((r) => ({ ...r }));
@@ -114,31 +123,50 @@ export class FakeNotesStore implements NotesStorePort {
 
   private feedRows(): FeedRow[] {
     const notes = this.rows
-      .filter((r) => r.source === 'person' && !r.withdrawnAt)
+      .filter(
+        (r) => (r.source === 'person' || r.oldRoadmapCode) && !r.withdrawnAt,
+      )
       .map((r) => ({
         kind: 'note' as const,
         id: r.id,
-        authorUserId: r.authorUserId as number,
+        authorUserId: r.authorUserId,
         authorName: r.authorName,
         body: r.body,
         input: r.input,
-        at: r.createdAt,
+        at: r.writtenAt ?? r.createdAt,
         readByAgentAt: r.readByAgentAt,
+        oldRoadmapCode: r.oldRoadmapCode ?? null,
       }));
     return [...notes, ...this.interviews].sort(
       (a, b) => +b.at - +a.at || (a.id < b.id ? 1 : -1),
     );
   }
-  async feed({ authorUserId, before, limit }: FeedQuery) {
+  private matching({ authorUserId, search, oldRoadmap }: FeedFilter) {
+    const has = (r: FeedRow) =>
+      [r.body, r.authorName, r.oldRoadmapCode]
+        .join(' ')
+        .toLowerCase()
+        .includes((search ?? '').toLowerCase());
     return this.feedRows()
       .filter((r) => !authorUserId || r.authorUserId === authorUserId)
+      .filter((r) => has(r) && (!oldRoadmap || !!r.oldRoadmapCode));
+  }
+  async feedCounts(filter: FeedFilter) {
+    return {
+      matching: this.matching(filter).length,
+      oldRoadmap: this.feedRows().filter((r) => r.oldRoadmapCode).length,
+    };
+  }
+  async feed({ before, sort, offset = 0, limit, ...filter }: FeedQuery) {
+    const rows = this.matching(filter);
+    return (sort === 'oldest' ? rows.reverse() : rows)
       .filter(
         (r) =>
           !before ||
           +r.at < +before.at ||
           (+r.at === +before.at && r.id < before.id),
       )
-      .slice(0, limit);
+      .slice(offset, offset + limit);
   }
   async feedPeople() {
     const people = new Map<
@@ -146,6 +174,7 @@ export class FakeNotesStore implements NotesStorePort {
       { userId: number; name: string | null; count: number }
     >();
     for (const r of this.feedRows()) {
+      if (!r.authorUserId) continue;
       const p = people.get(r.authorUserId) ?? {
         userId: r.authorUserId,
         name: r.authorName,

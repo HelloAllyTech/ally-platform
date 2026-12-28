@@ -22,6 +22,7 @@ import {
   scheduledRunDue,
   sentenceCount,
   type GateContext,
+  withOldIdeasInTurn,
 } from '../generator/generator.rules';
 
 /** Chunk 13g: the generator's pure rules (Settings › Hub agent, the IST schedule, the gate). */
@@ -922,5 +923,43 @@ describe('fitWaitingCards (12-22: cards wait until answered, cap 15)', () => {
     const out = fitWaitingCards([w('a', 'p', 2)], [f('r', 2)], 1);
     expect(out.write).toEqual([]);
     expect(out.retire).toEqual([]);
+  });
+});
+
+describe('12-28: old Roadmap ideas are read a batch at a time', () => {
+  type Note = { id: string; waitsForTurn?: number; unread?: true };
+  const old = (id: string, waitsForTurn: number): Note => ({
+    id,
+    waitsForTurn,
+  });
+  const fresh = (id: string): Note => ({ id, unread: true });
+  const ids = (l: { id: string }[]) => l.map((n) => n.id).join(' ');
+
+  it('adds only the next batch, after everything else', () => {
+    const notes: Note[] = [
+      old('c', 2),
+      old('a', 1),
+      fresh('new'),
+      old('b', 1),
+      { id: 'read' },
+    ];
+    expect(ids(withOldIdeasInTurn<Note>(notes, 15, true))).toBe('new read a b');
+    // Batch 1 read: 2 is next.
+    expect(
+      ids(withOldIdeasInTurn<Note>([old('c', 2), { id: 'a' }], 15, true)),
+    ).toBe('a c');
+  });
+
+  it('holds them on a day with many new notes, and in a run that only writes one idea up', () => {
+    const many = Array.from({ length: 8 }, (_, i) => fresh(`n${i}`));
+    expect(withOldIdeasInTurn([...many, old('a', 1)], 15, true)).toHaveLength(
+      8,
+    );
+    expect(
+      withOldIdeasInTurn([...many.slice(1), old('a', 1)], 15, true),
+    ).toHaveLength(8);
+    expect(
+      withOldIdeasInTurn([fresh('n'), old('a', 1)], 15, false),
+    ).toHaveLength(1);
   });
 });

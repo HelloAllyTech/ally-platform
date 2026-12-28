@@ -22,6 +22,8 @@ import { ProductHubDraftNotesController } from './controller/product-hub-draft-n
 import { ProductHubNotesController } from './controller/product-hub-notes.controller';
 import { HubOutcomesService } from './outcomes/outcomes.service';
 import { OUTCOME_STORE, OutcomeStore } from './outcomes/outcomes.store';
+import { NoteMoveService } from './notes/note-move.service';
+import { NOTE_MOVE_STORE, NoteMoveStore } from './notes/note-move.store';
 import { NotesService } from './notes/notes.service';
 import { NOTES_STORE, NotesStore } from './notes/notes.store';
 import { PlanImportService } from './plans/plan-import.service';
@@ -364,6 +366,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     DraftNotesService,
     { provide: NOTES_STORE, useClass: NotesStore },
     NotesService,
+    { provide: NOTE_MOVE_STORE, useClass: NoteMoveStore },
+    NoteMoveService,
     // 12-23: plans saved from Claude Code, copied in from the private repository as notes.
     { provide: PLAN_SOURCE_PORT, useClass: GithubPlanSource },
     { provide: PLAN_IMPORT_STORE, useClass: PlanImportStore },

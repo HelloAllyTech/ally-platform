@@ -77,6 +77,17 @@ export interface NoteBugRow {
   reportCode: string | null;
 }
 
+/** 12-28: a product owner moved the note's idea to the Roadmap, and how far it has got. */
+export type NoteMoveRow = { noteId: string } & Pick<
+  NoteDraftRow,
+  | 'leaderName'
+  | 'stageOverride'
+  | 'stageOverrideAt'
+  | 'releasedAt'
+  | 'notPursuingAt'
+  | 'archivedAt'
+> & { at: Date; byName: string | null; code: string };
+
 export type NoteStep =
   | { kind: 'posted'; at: Date }
   | { kind: 'read'; at: Date }
@@ -143,6 +154,8 @@ export type NoteStep =
       title: string;
       code: string | null;
     }
+  /** 12-28: moved to the Roadmap by a product owner, without a proposal. */
+  | { kind: 'moved'; at: Date; by: string | null; code: string }
   | { kind: 'building'; at: Date; leader: string | null }
   | { kind: 'released'; at: Date }
   | { kind: 'stopped'; at: Date };
@@ -368,6 +381,14 @@ function draftSteps(
     title: d.title,
     code: d.code,
   });
+  return stageSteps(d, steps);
+}
+
+/** What happened to it on the Roadmap since, added to `steps`. */
+function stageSteps(
+  d: Omit<NoteMoveRow, 'noteId' | 'at' | 'byName' | 'code'>,
+  steps: NoteStep[],
+): { status: NoteStatus; steps: NoteStep[] } {
   let status: NoteStatus = 'roadmap';
   if (d.stageOverride === 'building' && d.stageOverrideAt) {
     steps.push({
@@ -452,6 +473,7 @@ export function noteJourney(
   drafts: NoteDraftRow[],
   viewer: JourneyViewer,
   bug: NoteBugRow | null = null,
+  move: NoteMoveRow | null = null,
 ): NoteJourney {
   const shown = drafts
     .filter((d) => !hidden(d))
@@ -471,6 +493,12 @@ export function noteJourney(
     ...draftSteps(d, viewer),
     at: d.updatedAt,
   }));
+
+  const moved = move
+    ? stageSteps(move, [
+        { kind: 'moved', at: move.at, by: move.byName, code: move.code },
+      ])
+    : null;
 
   const steps: NoteStep[] = [{ kind: 'posted', at: note.createdAt }];
   if (note.readByAgentAt) steps.push({ kind: 'read', at: note.readByAgentAt });
@@ -493,6 +521,7 @@ export function noteJourney(
     ...[
       ...grouped.steps,
       ...[...over, ...parts].flatMap((p) => p.steps),
+      ...(moved?.steps ?? []),
       ...refusedSteps(drafts, live.length > 0),
       ...answered,
     ].sort((a, b) => +a.at - +b.at),
@@ -508,5 +537,6 @@ export function noteJourney(
   // Said not to be a bug since it was held as one: back with the others.
   if (status === 'bug' && bug?.status === 'not_bug') status = 'watching';
   for (const p of parts) if (RANK[p.status] > RANK[status]) status = p.status;
+  if (moved) status = moved.status;
   return { status, steps };
 }

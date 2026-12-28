@@ -688,6 +688,11 @@ export class GeneratorStore implements GeneratorStorePort {
             SELECT max(r."startedAt") - make_interval(secs => $2)
               FROM "product_hub_generation_runs" r
              WHERE r."status" = 'finished' AND r."trigger" <> 'candidate'))
+        UNION ALL
+        -- 12-28: a batch of old Roadmap ideas still waits its turn.
+        SELECT 1 FROM "product_hub_notes" o
+         WHERE o."agentTurn" IS NOT NULL AND o."readByAgentAt" IS NULL AND o."withdrawnAt" IS NULL
+           AND o."movedAt" IS NULL
         LIMIT 1`,
       [since, L.NEW_NOTES_OVERLAP_MS / 1000],
     );
@@ -1452,6 +1457,8 @@ export class GeneratorStore implements GeneratorStorePort {
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
          LEFT JOIN "roadmap_opportunities" r
            ON upper(r."code") = upper(o."code") AND r."deletedAt" IS NULL
+          -- 12-28: one a product owner moved keeps its number, but the Hub owns its stage.
+          AND o."code" = i."oldRoadmapCode"
         WHERE o."archivedAt" IS NULL AND i."archivedAt" IS NULL
         ORDER BY COALESCE(r."stage" = 'released', false), o."becameAt" DESC LIMIT $1`,
       [limit],

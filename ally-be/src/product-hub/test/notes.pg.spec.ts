@@ -165,6 +165,32 @@ describePg('Notes, in Postgres (12-15)', () => {
     );
   });
 
+  it('searches, filters, sorts and counts the whole feed (12-28)', async () => {
+    const at = await fresh();
+    const [{ id: a }] = await post('zq 50% off_printed', at);
+    const [{ id: b }] = await post('zq other', new Date(+at + 1000));
+    await q.query(
+      `UPDATE "product_hub_notes" SET "writtenAt" = '2020-01-01', "oldRoadmapCode" = 'OPP-ZQ01' WHERE "id" = $1`,
+      [b],
+    );
+    const ids = async (f: Partial<Parameters<NotesStore['feed']>[0]>) =>
+      (await store.feed({ limit: 10, ...f })).map((r) => r.id);
+    expect(await ids({ search: 'ZQ' })).toEqual([a, b]);
+    expect(await ids({ search: 'zq', sort: 'oldest' })).toEqual([b, a]);
+    expect(await ids({ search: 'zq', sort: 'author' })).toEqual([a, b]);
+    expect(await ids({ search: 'zq', offset: 1 })).toEqual([b]);
+    expect(await ids({ search: '0% off_' })).toEqual([a]);
+    expect(await ids({ search: 'opp-zq01', oldRoadmap: true })).toEqual([b]);
+    expect(await store.feedCounts({ search: 'zq' })).toMatchObject({
+      matching: 2,
+    });
+    expect(
+      (await store.feedCounts({ search: 'zq', oldRoadmap: true })).matching,
+    ).toBe(1);
+    expect((await store.feedCounts({})).oldRoadmap).toBeGreaterThan(0);
+    expect((await store.mine(author, 500)).map((r) => r.id)).not.toContain(b);
+  });
+
   it('takes a PM Agent note without an author, and refuses a person’s note without one', async () => {
     const agent = await store.insert({
       source: 'pm_agent',

@@ -4,9 +4,10 @@ import { returnedRows } from '../front-door/hub-events';
 import type {
   NoteBugRow,
   NoteDraftRow,
+  NoteMoveRow,
   NoteTopicRow,
 } from './note-journey.rules';
-import type { NoteInput, NoteSource } from './notes.rules';
+import type { NoteInput, NoteSort, NoteSource } from './notes.rules';
 
 export const NOTES_STORE = Symbol('NOTES_STORE');
 
@@ -26,6 +27,13 @@ export interface NoteRow {
   readByAgentAt: Date | null;
   /** What a copied note came from (`plan:<path>`, `pm_card:<id>`); null on one written in Home. */
   sourceRef?: string | null;
+  /** 12-28: an idea from the old Roadmap: when it was first written, and the item it was. */
+  writtenAt?: Date | null;
+  oldRoadmapCode?: string | null;
+  /** 12-28: which batch the Hub agent reads an old Roadmap idea in, lowest first. */
+  agentTurn?: number | null;
+  /** 12-28: a product owner moved it to the Roadmap. */
+  movedAt?: Date | null;
 }
 
 /**
@@ -45,14 +53,20 @@ export interface NoteCursor {
 export interface FeedRow {
   kind: 'note' | 'interview';
   id: string;
-  authorUserId: number;
+  /** Null on an old Roadmap idea its own agent wrote (12-28). */
+  authorUserId: number | null;
   authorName: string | null;
   body: string;
   input: NoteInput;
-  /** When the note was posted, or when the interview's Opportunity first went to an owner. */
+  /**
+   * When the note was posted (12-28: or first written, on the old Roadmap), or when the
+   * interview's Opportunity first went to an owner.
+   */
   at: Date;
   /** Notes only: when the agent first read it; it can no longer be withdrawn after. */
   readByAgentAt?: Date | null;
+  /** 12-28: the old Roadmap item it was. */
+  oldRoadmapCode?: string | null;
 }
 
 /** Everyone with something in the feed, for its name filter. */
@@ -62,8 +76,19 @@ export interface FeedPerson {
   count: number;
 }
 
-export interface FeedQuery {
+/** 12-28: which rows, over the whole feed and not only the page on screen. */
+export interface FeedFilter {
   authorUserId?: number;
+  /** Words in the note, its author's name or its old Roadmap number, in any case. */
+  search?: string;
+  /** Only ideas from the old Roadmap. */
+  oldRoadmap?: boolean;
+}
+
+export interface FeedQuery extends FeedFilter {
+  sort?: NoteSort;
+  /** Rows to pass over: what the reader has already been shown. Not with `before`. */
+  offset?: number;
   /** The last row of the previous page; the next page is strictly older. */
   before?: { at: Date; id: string };
   limit: number;
@@ -81,7 +106,7 @@ export interface NotesStorePort {
     input: NoteInput;
   }): Promise<NoteRow>;
   note(id: string): Promise<NoteRow | null>;
-  /** The author's notes not withdrawn, newest first. */
+  /** The author's notes not withdrawn, newest first; never their old Roadmap ideas (12-28). */
   mine(userId: number, limit: number): Promise<NoteRow[]>;
   /** Stamps `readByAgentAt` (first time only) on notes a generator run read. */
   markRead(ids: string[], at: Date): Promise<void>;
@@ -97,38 +122,51 @@ export interface NotesStorePort {
   batch(after: NoteCursor, limit: number): Promise<NoteRow[]>;
   /** The team's feed, newest first by (at, id). */
   feed(query: FeedQuery): Promise<FeedRow[]>;
+  /** 12-28: how many rows match, and how many came from the old Roadmap whatever the filter. */
+  feedCounts(
+    filter: FeedFilter,
+  ): Promise<{ matching: number; oldRoadmap: number }>;
   /** Who is in the feed and how many rows each has, by name. */
   feedPeople(): Promise<FeedPerson[]>;
   /** 12-24: the topics Hub agent runs put these notes in, oldest first. */
   topicsOf(noteIds: string[]): Promise<NoteTopicRow[]>;
   /** 12-24: the Hub agent's drafts that use these notes, with what was decided and built. */
   draftsOf(noteIds: string[]): Promise<NoteDraftRow[]>;
+  /** 12-28: the Opportunities a product owner moved these notes to. */
+  movesOf(noteIds: string[]): Promise<NoteMoveRow[]>;
   /** 12-25: whether each of these notes is a bug, as asked and answered. */
   bugsOf(noteIds: string[]): Promise<NoteBugRow[]>;
   /** 12-24: Settings › Hub agent as stored, and the product owners. */
   hubSettings(): Promise<{ hubAgent: unknown; ownerIds: number[] }>;
 }
 
+/** The old Roadmap's own agent filed a few ideas: they have no author, and say so (12-28). */
+const AUTHOR = (row: string) =>
+  `CASE WHEN ${row}."authorUserId" IS NULL AND ${row}."oldRoadmapCode" IS NOT NULL
+        THEN 'The old Roadmap agent' ELSE u."name" END`;
+
 const SELECT = `
-  SELECT n."id", n."source", n."authorUserId", u."name" AS "authorName", n."body", n."input",
-         n."createdAt", n."withdrawnAt", n."readByAgentAt", n."sourceRef"
+  SELECT n."id", n."source", n."authorUserId", ${AUTHOR('n')} AS "authorName", n."body", n."input",
+         n."createdAt", n."withdrawnAt", n."readByAgentAt", n."sourceRef",
+         n."writtenAt", n."oldRoadmapCode", n."agentTurn", n."movedAt"
     FROM "product_hub_notes" n
     LEFT JOIN "users" u ON u."id" = n."authorUserId"`;
 
 /**
- * What the team's feed holds: people's notes that aren't withdrawn (never the PM Agent's), and
+ * What the team's feed holds: people's notes that aren't withdrawn (never the PM Agent's), ideas
+ * from the old Roadmap (12-28), and
  * finished interviews the whole Hub may already open (`canReadIdea`'s states), dated by their first
  * send to a product owner. Times are cut to the millisecond, the most a cursor can carry.
  */
 const FEED = `
   WITH "feed" AS (
-    SELECT 'note' AS "kind", n."id", n."authorUserId", n."body", n."input", n."createdAt" AS "at",
-           n."readByAgentAt"
+    SELECT 'note' AS "kind", n."id", n."authorUserId", n."body", n."input",
+           coalesce(n."writtenAt", n."createdAt") AS "at", n."readByAgentAt", n."oldRoadmapCode"
       FROM "product_hub_notes" n
-     WHERE n."source" = 'person' AND n."withdrawnAt" IS NULL
+     WHERE (n."source" = 'person' OR n."oldRoadmapCode" IS NOT NULL) AND n."withdrawnAt" IS NULL
     UNION ALL
     SELECT 'interview', i."id", i."ownerUserId", i."words", i."source",
-           date_trunc('milliseconds', d."at"), NULL::timestamptz
+           date_trunc('milliseconds', d."at"), NULL::timestamptz, NULL
       FROM (SELECT "ideaId", min("submittedAt") AS "at"
               FROM "product_hub_owner_decisions"
              WHERE "ideaId" IS NOT NULL
@@ -136,6 +174,25 @@ const FEED = `
       JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
      WHERE i."archivedAt" IS NULL AND i."state" IN ('in_interview', 'opportunity')
   )`;
+
+/** The feed's filter, over $1 author, $2 search and $3 old Roadmap only. */
+const FEED_FILTER = `
+  ($1::int IS NULL OR f."authorUserId" = $1)
+  AND ($2::text IS NULL
+       OR strpos(lower(concat_ws(' ', f."body", u."name", f."oldRoadmapCode")), lower($2)) > 0)
+  AND (NOT $3::boolean OR f."oldRoadmapCode" IS NOT NULL)`;
+
+const filterParams = (f: FeedFilter) => [
+  f.authorUserId ?? null,
+  f.search || null,
+  f.oldRoadmap ?? false,
+];
+
+const FEED_ORDER: Record<NoteSort, string> = {
+  newest: 'f."at" DESC, f."id" DESC',
+  oldest: 'f."at" ASC, f."id" ASC',
+  author: 'lower(u."name") ASC NULLS LAST, f."at" DESC, f."id" DESC',
+};
 
 @Injectable()
 export class NotesStore implements NotesStorePort {
@@ -167,6 +224,7 @@ export class NotesStore implements NotesStorePort {
   mine(userId: number, limit: number): Promise<NoteRow[]> {
     return this.ds.query(
       `${SELECT} WHERE n."authorUserId" = $1 AND n."withdrawnAt" IS NULL
+          AND n."oldRoadmapCode" IS NULL
         ORDER BY n."createdAt" DESC, n."id" DESC LIMIT $2`,
       [userId, limit],
     );
@@ -195,32 +253,59 @@ export class NotesStore implements NotesStorePort {
   batch(after: NoteCursor, limit: number): Promise<NoteRow[]> {
     if (after.id) {
       return this.ds.query(
-        `${SELECT} WHERE n."withdrawnAt" IS NULL
+        `${SELECT} WHERE n."withdrawnAt" IS NULL AND n."movedAt" IS NULL
             AND (n."createdAt", n."id") > ($1, $2::uuid)
           ORDER BY n."createdAt" ASC, n."id" ASC LIMIT $3`,
         [after.at, after.id, limit],
       );
     }
     return this.ds.query(
-      `${SELECT} WHERE n."withdrawnAt" IS NULL AND n."createdAt" >= $1
+      `${SELECT} WHERE n."withdrawnAt" IS NULL AND n."movedAt" IS NULL AND n."createdAt" >= $1
         ORDER BY n."createdAt" ASC, n."id" ASC LIMIT $2`,
       [after.at, limit],
     );
   }
 
-  feed({ authorUserId, before, limit }: FeedQuery): Promise<FeedRow[]> {
+  feed({
+    before,
+    sort = 'newest',
+    offset = 0,
+    limit,
+    ...filter
+  }: FeedQuery): Promise<FeedRow[]> {
     return this.ds.query(
       `${FEED}
-       SELECT f."kind", f."id", f."authorUserId", u."name" AS "authorName", f."body", f."input",
-              f."at", f."readByAgentAt"
+       SELECT f."kind", f."id", f."authorUserId", ${AUTHOR('f')} AS "authorName", f."body", f."input",
+              f."at", f."readByAgentAt", f."oldRoadmapCode"
          FROM "feed" f
          LEFT JOIN "users" u ON u."id" = f."authorUserId"
-        WHERE ($1::int IS NULL OR f."authorUserId" = $1)
-          AND ($2::timestamptz IS NULL OR (f."at", f."id") < ($2::timestamptz, $3::uuid))
-        ORDER BY f."at" DESC, f."id" DESC
-        LIMIT $4`,
-      [authorUserId ?? null, before?.at ?? null, before?.id ?? null, limit],
+        WHERE ${FEED_FILTER}
+          AND ($4::timestamptz IS NULL OR (f."at", f."id") < ($4::timestamptz, $5::uuid))
+        ORDER BY ${FEED_ORDER[sort]}
+        LIMIT $6 OFFSET $7`,
+      [
+        ...filterParams(filter),
+        before?.at ?? null,
+        before?.id ?? null,
+        limit,
+        offset,
+      ],
     );
+  }
+
+  async feedCounts(filter: FeedFilter) {
+    const [row] = await this.ds.query(
+      `${FEED}
+       SELECT count(*) FILTER (WHERE ${FEED_FILTER})::int AS "matching",
+              count(f."oldRoadmapCode")::int AS "oldRoadmap"
+         FROM "feed" f
+         LEFT JOIN "users" u ON u."id" = f."authorUserId"`,
+      filterParams(filter),
+    );
+    return {
+      matching: Number(row?.matching ?? 0),
+      oldRoadmap: Number(row?.oldRoadmap ?? 0),
+    };
   }
 
   feedPeople(): Promise<FeedPerson[]> {
@@ -229,6 +314,7 @@ export class NotesStore implements NotesStorePort {
        SELECT f."authorUserId" AS "userId", u."name", count(*)::int AS "count"
          FROM "feed" f
          LEFT JOIN "users" u ON u."id" = f."authorUserId"
+        WHERE f."authorUserId" IS NOT NULL
         GROUP BY f."authorUserId", u."name"
         ORDER BY lower(u."name") NULLS LAST, f."authorUserId"`,
     );
@@ -251,7 +337,8 @@ export class NotesStore implements NotesStorePort {
          CROSS JOIN LATERAL (
            SELECT coalesce(json_agg(json_build_object(
                     'id', n."id", 'authorName', u."name", 'body', n."body",
-                    'createdAt', n."createdAt") ORDER BY n."createdAt", n."id"), '[]'::json) AS "others"
+                    'createdAt', coalesce(n."writtenAt", n."createdAt"))
+                    ORDER BY n."createdAt", n."id"), '[]'::json) AS "others"
              FROM "product_hub_note_topics" s
              JOIN "product_hub_notes" n ON n."id" = s."noteId"
              LEFT JOIN "users" u ON u."id" = n."authorUserId"
@@ -298,6 +385,21 @@ export class NotesStore implements NotesStorePort {
          LEFT JOIN "users" du ON du."id" = d."decidedBy"
          LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
         ORDER BY g."createdAt", g."id"`,
+      [noteIds],
+    );
+  }
+
+  async movesOf(noteIds: string[]): Promise<NoteMoveRow[]> {
+    if (!noteIds.length) return [];
+    return this.ds.query(
+      `SELECT n."id" AS "noteId", n."movedAt" AS "at", bu."name" AS "byName", o."code",
+              lu."name" AS "leaderName", o."stageOverride", o."stageOverrideAt", o."releasedAt",
+              o."notPursuingAt", o."archivedAt"
+         FROM "product_hub_notes" n
+         JOIN "product_hub_opportunities" o ON o."id" = n."movedOpportunityId"
+         LEFT JOIN "users" bu ON bu."id" = n."movedBy"
+         LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
+        WHERE n."id" = ANY($1::uuid[])`,
       [noteIds],
     );
   }

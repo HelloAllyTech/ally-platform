@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render as renderBare, screen } from "@testing-library/react";
+import { fireEvent, render as renderBare, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,12 +8,17 @@ import { NoteFeed } from "../home/NoteFeed";
 
 const state = vi.hoisted(() => ({
   data: undefined as unknown,
+  page: {} as Record<string, unknown>,
+  asked: vi.fn(),
+  more: vi.fn(),
   withdraw: vi.fn(),
 }));
 
 vi.mock("@api/productHub", () => ({ hubErrorMessage: (_e: unknown, m: string) => m }));
 vi.mock("@api/productHubNotes", () => ({
-  useGetHubNotesFeedInfiniteQuery: () => ({
+  FEED_MORE: 10,
+  useGetHubNotesFeedInfiniteQuery: (asked: unknown) => ({
+    ...(state.asked(asked) as object),
     data: {
       pages: [
         {
@@ -23,15 +28,22 @@ vi.mock("@api/productHubNotes", () => ({
             at: n.createdAt,
             ...n,
           })),
-          people: [],
-          next: null,
+          people: (state.data as unknown[])?.length
+            ? [
+                { userId: 1, name: "Asha", count: 1 },
+                { userId: 7, name: "Zed", count: 1 },
+              ]
+            : [],
+          total: ((state.data ?? []) as unknown[]).length,
+          oldRoadmap: 0,
+          ...state.page,
         },
       ],
     },
     isLoading: false,
     isError: false,
-    hasNextPage: false,
-    fetchNextPage: vi.fn(),
+    hasNextPage: Number(state.page.total ?? 0) > ((state.data ?? []) as unknown[]).length,
+    fetchNextPage: state.more,
     isFetchingNextPage: false,
   }),
   useWithdrawHubNoteMutation: () => [
@@ -74,7 +86,10 @@ const note = (id: string, over: Record<string, unknown> = {}) => ({
 });
 
 describe("NoteFeed", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.page = {};
+  });
 
   it("says what the feed is for when nobody has posted", () => {
     state.data = [];
@@ -130,38 +145,62 @@ describe("NoteFeed", () => {
     expect(rows.filter(t => /Plan from Claude Code/.test(t))).toHaveLength(1);
     // The row is the title alone: the summary waits on the plan's own page.
     expect(screen.queryByText(/lose their place/)).toBeNull();
-    // Its summary's words are still found by the search.
-    fireEvent.change(screen.getByLabelText("Search notes"), { target: { value: "call drops" } });
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 
-  it("searches words and people, filters to mine or one person, and sorts", () => {
+  it("asks the server to search, filter and sort every note, not only the ones here (12-28)", async () => {
+    state.data = [note("a")];
+    state.page = { total: 141, oldRoadmap: 120 };
+    render(<NoteFeed />);
+    const asked = () => state.asked.mock.lastCall?.[0];
+    expect(asked()).toEqual({});
+    const pick = (id: string, value: string) =>
+      fireEvent.change(screen.getByTestId(id), { target: { value } });
+    pick("note-feed-sort", "oldest");
+    pick("note-feed-filter", "person:7");
+    expect(asked()).toEqual({ author: 7, sort: "oldest" });
+    pick("note-feed-filter", "old");
+    pick("note-feed-sort", "newest");
+    expect(asked()).toEqual({ oldRoadmap: true });
+    pick("note-feed-filter", "mine");
+    fireEvent.change(screen.getByLabelText("Search notes"), { target: { value: " reports " } });
+    // Not on every letter: once the typing stops.
+    expect(asked()).toEqual({ mine: true });
+    await waitFor(() => expect(asked()).toEqual({ mine: true, q: "reports" }));
+  });
+
+  it("shows how many there are, and ten more at a time (12-28)", () => {
+    state.data = [note("a"), note("b")];
+    state.page = { total: 141 };
+    const { unmount } = render(<NoteFeed />);
+    expect(screen.getByTestId("note-feed-count").textContent).toBe("2 of 141 notes");
+    fireEvent.click(screen.getByRole("button", { name: "Show 10 more" }));
+    expect(state.more).toHaveBeenCalled();
+    expect(screen.queryByRole("option", { name: "Old Roadmap" })).toBeNull();
+    unmount();
+    state.page = { total: 5 };
+    render(<NoteFeed />);
+    expect(screen.getByRole("button", { name: "Show 3 more" })).toBeTruthy();
+  });
+
+  it("says when nothing matches, and keeps the search on screen", () => {
+    state.data = [];
+    state.page = { people: [{ userId: 1, name: "Asha", count: 3 }], total: 0 };
+    render(<NoteFeed />);
+    expect(screen.getByTestId("note-feed-no-match")).toBeTruthy();
+    expect(screen.getByLabelText("Search notes")).toBeTruthy();
+  });
+
+  it("marks an old Roadmap idea with its number and the day it was written (12-28)", () => {
     state.data = [
-      note("a", { body: "pause a roleplay", authorName: "Zed", createdAt: "2026-12-20T09:00:00Z" }),
-      note("b", { body: "dark mode", authorName: "Asha", createdAt: "2026-12-21T09:00:00Z" }),
-      note("c", {
-        body: "export logs",
-        authorName: "Me",
-        mine: true,
-        createdAt: "2026-12-22T09:00:00Z",
+      note("o", {
+        body: "Printed reports\n\nOne page a month.",
+        createdAt: "2025-11-30T09:00:00Z",
+        oldRoadmapCode: "OPP-0801",
       }),
     ];
     render(<NoteFeed />);
-    const order = () => screen.getAllByRole("listitem").map(li => li.textContent?.split(" · ")[0]);
-    expect(order()[0]).toMatch(/export logs/);
-    fireEvent.change(screen.getByTestId("note-feed-sort"), { target: { value: "oldest" } });
-    expect(order()[0]).toMatch(/pause a roleplay/);
-    fireEvent.change(screen.getByTestId("note-feed-sort"), { target: { value: "author" } });
-    expect(order()[0]).toMatch(/dark mode/);
-    fireEvent.change(screen.getByTestId("note-feed-filter"), { target: { value: "mine" } });
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    fireEvent.change(screen.getByTestId("note-feed-filter"), { target: { value: "person:Zed" } });
-    expect(screen.getByText(/pause a roleplay/)).toBeTruthy();
-    fireEvent.change(screen.getByTestId("note-feed-filter"), { target: { value: "all" } });
-    fireEvent.change(screen.getByLabelText("Search notes"), { target: { value: "ASHA" } });
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByTestId("note-feed-count").textContent).toBe("1 of 3");
-    fireEvent.change(screen.getByLabelText("Search notes"), { target: { value: "zzz" } });
-    expect(screen.getByTestId("note-feed-no-match")).toBeTruthy();
+    const row = screen.getByRole("listitem").textContent;
+    expect(row).toMatch(/Printed reports\nOne page a month\./);
+    expect(row).toMatch(/Asha · 30 Nov 2025 · Old Roadmap OPP-0801/);
   });
 });

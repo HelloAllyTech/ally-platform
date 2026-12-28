@@ -17,11 +17,17 @@ import {
   type NoteJourney,
   type NoteStatus,
 } from './note-journey.rules';
-import { NOTE_LIMITS, noteInput, noteTitle } from './notes.rules';
+import {
+  type NoteSort,
+  NOTE_LIMITS,
+  noteInput,
+  noteTitle,
+} from './notes.rules';
 import {
   NOTES_STORE,
   type FeedPerson,
   type FeedRow,
+  type FeedFilter,
   type NoteCursor,
   type NoteRow,
   type NotesStorePort,
@@ -37,7 +43,10 @@ export interface NoteView {
   source: NoteRow['source'];
   input: NoteRow['input'];
   authorName: string | null;
+  /** When it was posted; an old Roadmap idea (12-28): when it was first written there. */
   createdAt: Date;
+  /** 12-28: the old Roadmap item it was; null on any other note. */
+  oldRoadmapCode: string | null;
   withdrawnAt: Date | null;
   /** The reader wrote it. */
   mine: boolean;
@@ -60,6 +69,8 @@ export type FeedItemView = FeedRow & {
 
 /** 12-24: one note with what happened to it. */
 export interface NotePageView extends NoteView {
+  /** 12-28: an old Roadmap idea this viewer (a product owner) can move to the Roadmap. */
+  canMove: boolean;
   journey: NoteJourney & {
     /** How often the Hub agent reads new notes, for "what comes next". */
     reads: 'daily' | 'weekly' | 'off';
@@ -72,6 +83,9 @@ export interface FeedView {
   items: FeedItemView[];
   /** Everyone in the feed, whoever it is filtered to. */
   people: FeedPerson[];
+  /** 12-28: how many rows match the search and filter, and how many the old Roadmap left. */
+  total: number;
+  oldRoadmap: number;
   /** Where the next (older) page starts; null on the last one. */
   next: { before: Date; beforeId: string } | null;
 }
@@ -84,21 +98,28 @@ export interface BatchNote {
   authorName: string | null;
   body: string;
   createdAt: Date;
+  /** 12-28: an old Roadmap idea the agent hasn't read: the batch it is read in. */
+  waitsForTurn?: number;
+  /** Written by a person, and not read yet: it goes ahead of the old ones. */
+  unread?: true;
   /** 12-23: set on a saved plan, which meets the generator's evidence bar by itself. */
   plan?: true;
 }
 
 const view = (row: NoteRow, userId: number): NoteView => ({
   id: row.id,
-  // A saved plan's words start with its title on a line of its own.
+  // A saved plan's words, and an old Roadmap idea's, start with its title on a line of its own.
   title: noteTitle(
-    row.input === 'plan' ? row.body.split('\n', 1)[0] : row.body,
+    row.input === 'plan' || row.oldRoadmapCode
+      ? row.body.split('\n', 1)[0]
+      : row.body,
   ),
   body: row.body,
   source: row.source,
   input: row.input,
   authorName: row.authorName,
-  createdAt: row.createdAt,
+  createdAt: row.writtenAt ?? row.createdAt,
+  oldRoadmapCode: row.oldRoadmapCode ?? null,
   withdrawnAt: row.withdrawnAt,
   mine: row.authorUserId === userId,
   canWithdraw:
@@ -162,26 +183,46 @@ export class NotesService {
 
   /**
    * 12-22: the team's feed, newest first, one page at a time: everyone's notes, and Opportunities
-   * whose interview is finished. `author` keeps one person's.
+   * whose interview is finished. `author` keeps one person's. 12-28: `q`, `mine` and `oldRoadmap`
+   * search and filter the whole feed; `offset` and `limit` page it in any order.
    */
   async feed(
     userId: number,
-    query: { author?: number; before?: Date; beforeId?: string } = {},
+    query: {
+      author?: number;
+      mine?: boolean;
+      q?: string;
+      oldRoadmap?: boolean;
+      sort?: NoteSort;
+      offset?: number;
+      limit?: number;
+      before?: Date;
+      beforeId?: string;
+    } = {},
   ): Promise<FeedView> {
     await this.assertHub(userId);
-    const [rows, people] = await Promise.all([
+    const filter: FeedFilter = {
+      authorUserId: query.mine ? userId : query.author,
+      search: query.q?.trim() || undefined,
+      oldRoadmap: query.oldRoadmap,
+    };
+    const size = query.limit ?? NOTE_LIMITS.FEED_PAGE;
+    const [rows, people, counts] = await Promise.all([
       this.store.feed({
-        authorUserId: query.author,
+        ...filter,
+        sort: query.sort,
+        offset: query.offset,
         before:
           query.before && query.beforeId
             ? { at: query.before, id: query.beforeId }
             : undefined,
         // One more than a page, to know whether there is another.
-        limit: NOTE_LIMITS.FEED_PAGE + 1,
+        limit: size + 1,
       }),
       this.store.feedPeople(),
+      this.store.feedCounts(filter),
     ]);
-    const page = rows.slice(0, NOTE_LIMITS.FEED_PAGE);
+    const page = rows.slice(0, size);
     const last = page[page.length - 1];
     const status = await this.statuses(page.filter((r) => r.kind === 'note'));
     return {
@@ -195,6 +236,8 @@ export class NotesService {
         };
       }),
       people,
+      total: counts.matching,
+      oldRoadmap: counts.oldRoadmap,
       next:
         rows.length > page.length && last
           ? { before: last.at, beforeId: last.id }
@@ -210,12 +253,17 @@ export class NotesService {
     await this.assertHub(userId);
     const row = await this.store.note(id);
     const mine = row?.authorUserId === userId;
-    if (!row || row.source !== 'person' || (row.withdrawnAt && !mine))
+    if (
+      !row ||
+      (row.source !== 'person' && !row.oldRoadmapCode) ||
+      (row.withdrawnAt && !mine)
+    )
       throw new NotFoundException(NOT_FOUND);
-    const [topics, drafts, bugs, settings] = await Promise.all([
+    const [topics, drafts, bugs, moves, settings] = await Promise.all([
       this.store.topicsOf([id]),
       this.store.draftsOf([id]),
       this.store.bugsOf([id]),
+      this.store.movesOf([id]),
       this.store.hubSettings(),
     ]);
     const owner = settings.ownerIds.includes(userId);
@@ -223,13 +271,16 @@ export class NotesService {
     const bug = bugs[0] ?? null;
     return {
       ...view(row, userId),
+      canMove:
+        owner && !!row.oldRoadmapCode && !row.movedAt && !row.withdrawnAt,
       journey: {
         ...noteJourney(
-          row,
+          { ...row, createdAt: row.writtenAt ?? row.createdAt },
           topics,
           drafts,
           { seesReason: mine || owner, opensDraft: owner },
           bug,
+          moves[0] ?? null,
         ),
         bugAsked: bugAsked(bug, userId, owner),
         reads:
@@ -245,10 +296,11 @@ export class NotesService {
   /** Where each of these notes stands. Nothing private is in a status, so it is the same for all. */
   private async statuses(notes: FeedRow[]): Promise<Map<string, NoteStatus>> {
     const ids = notes.map((n) => n.id);
-    const [topics, drafts, bugs] = await Promise.all([
+    const [topics, drafts, bugs, moves] = await Promise.all([
       this.store.topicsOf(ids),
       this.store.draftsOf(ids),
       this.store.bugsOf(ids),
+      this.store.movesOf(ids),
     ]);
     const viewer = { seesReason: false, opensDraft: false };
     return new Map(
@@ -260,6 +312,7 @@ export class NotesService {
           drafts.filter((d) => d.noteId === n.id),
           viewer,
           bugs.find((b) => b.noteId === n.id) ?? null,
+          moves.find((m) => m.noteId === n.id) ?? null,
         ).status,
       ]),
     );
@@ -315,7 +368,15 @@ export class NotesService {
         authorUserId: r.authorUserId,
         authorName: r.authorName,
         body: r.body,
-        createdAt: r.createdAt,
+        // An old idea says when it was thought of, not when it was brought in.
+        createdAt: r.writtenAt ?? r.createdAt,
+        ...(r.readByAgentAt
+          ? {}
+          : r.agentTurn != null
+            ? { waitsForTurn: r.agentTurn }
+            : r.source === 'person'
+              ? { unread: true as const }
+              : {}),
         ...(r.source === 'person' && r.input === 'plan'
           ? { plan: true as const }
           : {}),

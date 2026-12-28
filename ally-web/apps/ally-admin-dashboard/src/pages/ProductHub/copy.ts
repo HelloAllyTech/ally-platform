@@ -359,6 +359,16 @@ export const shortDate = (iso: string | Date | null | undefined): string | null 
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
 
+/** The day an old idea was written (12-28), with its year when that isn't this year. */
+export const writtenOn = (iso: string): string => {
+  const d = new Date(iso);
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+  });
+};
+
 /** "14:05", the viewer's own time zone, beside a `shortDate`. */
 export const shortTime = (iso: string | Date | null | undefined): string | null => {
   if (!iso) return null;
@@ -805,7 +815,9 @@ export const homeCopy = {
     detailed: "Detailed note",
     /** 12-23: a plan saved from Claude Code; the row shows its title and opens its summary. */
     plan: "Plan from Claude Code",
-    more: "Show more notes",
+    more: (n: number) => `Show ${n} more`,
+    /** 12-28: an idea that came from the old Roadmap, and the item it was. */
+    oldRoadmap: "Old Roadmap",
     withdraw: "Withdraw",
     you: "You",
     search: "Search notes",
@@ -816,8 +828,7 @@ export const homeCopy = {
     mine: "Mine",
     sorts: { newest: "Newest first", oldest: "Oldest first", author: "Person A to Z" },
     noMatch: "No notes match. Clear the search or change the filter.",
-    count: (shown: number, all: number) =>
-      shown === all ? `${all} ${all === 1 ? "note" : "notes"}` : `${shown} of ${all}`,
+    count: (shown: number, all: number) => `${shown} of ${all} ${all === 1 ? "note" : "notes"}`,
     withdrawFailed: "We could not withdraw that note. Please try again.",
   },
   act: {
@@ -2619,15 +2630,6 @@ export const shellCopy = {
     tip: "Drag to resize · double-click to reset",
   },
   /** The unread updates at the bottom of Home (12-23). */
-  bell: {
-    label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
-    title: (n: number) => (n > 0 ? `Updates · ${n} you missed` : "Updates"),
-    markAll: "Mark all read",
-    markOne: "Mark as read",
-    none: "Nothing new on your ideas.",
-    older: "Older updates stay in Decisions.",
-    markFailed: "Couldn't mark those read. Try again.",
-  },
   toast: {
     view: "View",
     dismiss: "Dismiss",

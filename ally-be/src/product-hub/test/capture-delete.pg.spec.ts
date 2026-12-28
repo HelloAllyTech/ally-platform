@@ -93,6 +93,32 @@ describePg('Deleting a Hub idea, in Postgres (chunk 10i)', () => {
        VALUES ($1, $2, $3, $4, 'required', true) RETURNING "id"`,
       [ideaId, ref.pieceId, ref.setId, ref.matrixId],
     );
+    await q.query(
+      `INSERT INTO "product_hub_prd_versions" ("ideaId", "version", "status", "trigger", "body", "author")
+       VALUES ($1, 1, 'written', 'edited', '{}'::jsonb, 'hub')`,
+      [ideaId],
+    );
+    await q.query(
+      `INSERT INTO "product_hub_check_reopens" ("ideaId", "ideaPieceId", "criterionKey")
+       VALUES ($1, $2, 'who_it_affects')`,
+      [ideaId, piece.id],
+    );
+    await q.query(
+      `INSERT INTO "product_hub_draft_notes" ("ideaId", "kind", "body") VALUES ($1, 'comment', 'A note')`,
+      [ideaId],
+    );
+    await q.query(
+      `INSERT INTO "product_hub_opportunity_chat" ("ideaId", "code", "body") VALUES ($1, 'OPP-T10I', 'Hi')`,
+      [ideaId],
+    );
+    await q.query(
+      `INSERT INTO "product_hub_owner_decisions" ("ideaId") VALUES ($1)`,
+      [ideaId],
+    );
+    await q.query(
+      `INSERT INTO "product_hub_draft_changes" ("ideaId", "body") VALUES ($1, 'Shorter')`,
+      [ideaId],
+    );
     const [run] = await q.query(
       `INSERT INTO "product_hub_interview_runs" ("ideaId", "ideaPieceId", "pass", "trigger", "capUsd", "status")
        VALUES ($1, $2, 'fast', 'start', 1, 'finished') RETURNING "id"`,

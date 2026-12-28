@@ -212,6 +212,46 @@ describe('notes (12-15)', () => {
     );
   });
 
+  it('searches, filters and pages the whole feed, dating an old Roadmap idea by its writing (12-28)', async () => {
+    const t = setup();
+    for (let i = 0; i < 7; i += 1)
+      await t.notes.save(OTHER, { words: `Note ${i}` });
+    const old = await t.notes.save(AUTHOR, {
+      words: 'Printed reports\n\nOne page.',
+    });
+    const row = t.store.rows.find((r) => r.id === old.id)!;
+    row.writtenAt = new Date(Date.UTC(2026, 9, 1));
+    row.oldRoadmapCode = 'OPP-0701';
+
+    const first = await t.notes.feed(AUTHOR, { limit: 5 });
+    expect(first.items).toHaveLength(5);
+    expect([first.total, first.oldRoadmap]).toEqual([8, 1]);
+    const rest = await t.notes.feed(AUTHOR, { limit: 10, offset: 5 });
+    expect(rest.items.map((i) => i.oldRoadmapCode)).toEqual([
+      null,
+      null,
+      'OPP-0701',
+    ]);
+    expect(rest.items[2].at).toEqual(row.writtenAt);
+
+    const found = await t.notes.feed(OTHER, { q: ' opp-0701 ' });
+    expect(found.items.map((i) => i.id)).toEqual([old.id]);
+    expect(found.total).toBe(1);
+    expect((await t.notes.feed(AUTHOR, { mine: true })).total).toBe(1);
+    expect((await t.notes.feed(OTHER, { oldRoadmap: true })).total).toBe(1);
+    expect((await t.notes.feed(OTHER, { sort: 'oldest' })).items[0].id).toBe(
+      old.id,
+    );
+
+    // Not something they wrote here: never in their Recent chats. Its page has its own date.
+    expect(await t.notes.mine(AUTHOR)).toEqual([]);
+    expect(await t.notes.get(OTHER, old.id)).toMatchObject({
+      title: 'Printed reports',
+      createdAt: row.writtenAt,
+      oldRoadmapCode: 'OPP-0701',
+    });
+  });
+
   it('pages the feed without skipping or repeating notes posted in the same millisecond', async () => {
     const t = setup();
     t.store.at = new Date(Date.UTC(2026, 11, 15, 10));
@@ -238,6 +278,7 @@ describe('notes (12-15)', () => {
       {
         id: a.id,
         source: 'person',
+        unread: true,
         authorUserId: AUTHOR,
         authorName: 'Gopi',
         body: 'One',
@@ -293,7 +334,8 @@ describe('notes (12-15)', () => {
     const routes = Object.getOwnPropertyNames(
       ProductHubNotesController.prototype,
     ).filter((m) => m !== 'constructor');
-    expect(routes.sort()).toEqual(['feed', 'mine', 'note', 'withdraw']);
+    // 12-28: move makes an Opportunity from an old idea; the note's words stay.
+    expect(routes.sort()).toEqual(['feed', 'mine', 'move', 'note', 'withdraw']);
     const store = fs.readFileSync(
       path.join(__dirname, '..', 'notes', 'notes.store.ts'),
       'utf8',
@@ -349,7 +391,7 @@ describe('notes with the toggle off', () => {
     }) as unknown as ExecutionContext;
 
   it('every notes route refuses without PRODUCT_HUB, admins included, and opens with it alone', async () => {
-    for (const route of ['feed', 'mine', 'note', 'withdraw']) {
+    for (const route of ['feed', 'mine', 'move', 'note', 'withdraw']) {
       for (const role of [
         UserRole.SUPER_DUPER_ADMIN,
         UserRole.PLATFORM_ADMIN,

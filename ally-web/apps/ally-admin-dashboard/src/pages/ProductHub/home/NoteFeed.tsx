@@ -1,24 +1,29 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button, Input } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
-import { useGetHubNotesFeedInfiniteQuery, useWithdrawHubNoteMutation } from "@api/productHubNotes";
+import {
+  FEED_MORE,
+  type HubNoteSort,
+  useGetHubNotesFeedInfiniteQuery,
+  useWithdrawHubNoteMutation,
+} from "@api/productHubNotes";
 import { RoadmapDropdown } from "@pages/Roadmap/components/RoadmapDropdown";
 
-import { homeCopy } from "../copy";
+import { homeCopy, writtenOn as day } from "../copy";
 import { hubPath } from "../hubRoutes";
 import {
   FILTER_ALL,
   FILTER_MINE,
-  type NoteSort,
-  authorsOf,
+  FILTER_OLD,
+  feedQuery,
+  feedWords,
   isPlan,
   personFilter,
   planTitle,
-  viewNotes,
 } from "./noteFeedView";
 import { NoteStatusTag } from "./NoteStatusTag";
 
@@ -32,43 +37,55 @@ const when = (iso: string) =>
     minute: "2-digit",
   });
 
-const SORTS: { value: NoteSort; label: string }[] = [
+const SORTS: { value: HubNoteSort; label: string }[] = [
   { value: "newest", label: c.sorts.newest },
   { value: "oldest", label: c.sorts.oldest },
   { value: "author", label: c.sorts.author },
 ];
 
 /**
- * The shared feed under Home's box: every note anyone with the Hub has posted. Search (words or
- * person), a filter (everyone, mine, or one person) and a sort (newest, oldest, person A to Z)
- * work on what was loaded. Notes are rough raw material for Opportunities; they are never edited,
+ * The shared feed under Home's box: every note anyone with the Hub has posted, the newest five
+ * first and ten more at a time (owner, 12-28). Search (words, person or old Roadmap number), a
+ * filter (everyone, mine, the old Roadmap, or one person) and a sort (newest, oldest, person A to
+ * Z) work over every note, on the server. A long note shows three lines; its page has the rest. Notes are rough raw material for Opportunities; they are never edited,
  * and their author may withdraw one only until the agent has read it. A plan saved from Claude Code
  * (12-23) is a note too: its row shows the plan's title, marked as a plan, and opens its summary.
  */
 export const NoteFeed = () => {
-  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useGetHubNotesFeedInfiniteQuery({});
-  const [withdraw, { isLoading: withdrawing }] = useWithdrawHubNoteMutation();
-  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  // Asked for once you stop typing; what is on screen stays until the answer is in.
+  const [words, setWords] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setWords(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
   const [filter, setFilter] = useState(FILTER_ALL);
-  const [sort, setSort] = useState<NoteSort>("newest");
+  const [sort, setSort] = useState<HubNoteSort>("newest");
+  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useGetHubNotesFeedInfiniteQuery(feedQuery(words, filter, sort));
+  const [withdraw, { isLoading: withdrawing }] = useWithdrawHubNoteMutation();
 
-  const notes = useMemo(() => data?.pages.flatMap(p => p.items ?? []) ?? [], [data]);
-  const shown = useMemo(
-    () => viewNotes(notes, { query, filter, sort }),
-    [notes, query, filter, sort],
+  // One posted between two pages moves the rest down by one: the row met twice is shown once.
+  const notes = useMemo(
+    () => [...new Map(data?.pages.flatMap(p => p.items).map(n => [n.id, n]) ?? []).values()],
+    [data],
   );
+  const latest = data?.pages[data.pages.length - 1];
+  const total = latest?.total ?? 0;
   const filters = useMemo(
     () => [
       { value: FILTER_ALL, label: c.everyone },
       { value: FILTER_MINE, label: c.mine },
-      ...authorsOf(notes).map(name => ({ value: personFilter(name), label: name })),
+      ...(latest?.oldRoadmap ? [{ value: FILTER_OLD, label: c.oldRoadmap }] : []),
+      ...(latest?.people ?? []).flatMap(p =>
+        p.name ? [{ value: personFilter(p.userId), label: p.name }] : [],
+      ),
     ],
-    [notes],
+    [latest],
   );
 
-  if (isLoading || isError) return null;
-  if (notes.length === 0)
+  if (isLoading || (isError && !data)) return null;
+  if (!latest?.people.length)
     return (
       <p data-testid="note-feed-empty" className="m-0 text-sm text-typography-700">
         {c.empty}
@@ -94,9 +111,9 @@ export const NoteFeed = () => {
             id="note-feed-search"
             type="search"
             aria-label={c.search}
-            value={query}
+            value={search}
             placeholder={c.searchPlaceholder}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => setSearch(e.target.value)}
           />
         </div>
         <RoadmapDropdown
@@ -116,28 +133,28 @@ export const NoteFeed = () => {
           size="sm"
           value={sort}
           options={SORTS}
-          onChange={v => setSort(v as NoteSort)}
+          onChange={v => setSort(v as HubNoteSort)}
           className="min-w-0 sm:min-w-[12rem]"
         />
         <span
           className="col-span-2 text-xs text-typography-700 sm:col-span-1 sm:pb-1.5"
           data-testid="note-feed-count"
         >
-          {c.count(shown.length, notes.length)}
+          {c.count(notes.length, total)}
         </span>
       </div>
-      {shown.length === 0 ? (
+      {notes.length === 0 ? (
         <p data-testid="note-feed-no-match" className="m-0 text-sm text-typography-700">
           {c.noMatch}
         </p>
       ) : (
         <ul data-testid="note-feed" className="m-0 flex list-none flex-col gap-2 p-0">
-          {shown.map(note => (
+          {notes.map(note => (
             <li
               key={note.id}
               className="relative border border-border-200 bg-white px-4 py-3 hover:bg-gray-50"
             >
-              <p className="m-0 whitespace-pre-wrap break-words text-sm text-typography-900">
+              <p className="m-0 line-clamp-3 whitespace-pre-wrap break-words text-sm text-typography-900">
                 {/* The link covers the card, so all of it opens the note; Withdraw sits above it. */}
                 <Link
                   to={note.kind === "interview" ? hubPath.idea(note.id) : hubPath.note(note.id)}
@@ -146,14 +163,16 @@ export const NoteFeed = () => {
                   }`}
                 >
                   {/* A saved plan shows its title; its summary is on its page. */}
-                  {isPlan(note) ? planTitle(note.body) : note.body}
+                  {isPlan(note) ? planTitle(note.body) : feedWords(note.body)}
                 </Link>
               </p>
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-typography-700">
                 <span>
-                  {note.mine ? c.you : (note.authorName ?? c.someone)} · {when(note.at)}
+                  {note.mine ? c.you : (note.authorName ?? c.someone)} ·{" "}
+                  {note.oldRoadmapCode ? day(note.at) : when(note.at)}
                   {note.kind === "interview" && ` · ${c.detailed}`}
                   {isPlan(note) && ` · ${c.plan}`}
+                  {note.oldRoadmapCode && ` · ${c.oldRoadmap} ${note.oldRoadmapCode}`}
                 </span>
                 <span className="flex items-center gap-2">
                   {note.canWithdraw && (
@@ -183,7 +202,7 @@ export const NoteFeed = () => {
             disabled={isFetchingNextPage}
             onClick={() => void fetchNextPage()}
           >
-            {c.more}
+            {c.more(Math.min(FEED_MORE, total - notes.length))}
           </Button>
         </div>
       )}

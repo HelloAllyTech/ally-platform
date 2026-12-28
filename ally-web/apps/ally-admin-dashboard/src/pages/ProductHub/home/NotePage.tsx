@@ -6,11 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useGetHubNoteQuery, useWithdrawHubNoteMutation } from "@api/productHubNotes";
+import { ROUTES } from "@constants";
 
-import { shortDateTime } from "../copy";
+import { shortDateTime, writtenOn } from "../copy";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { captureCopy } from "./captureCopy";
+import { MoveNoteDialog } from "./MoveNoteDialog";
 import { planSummary, planTitle } from "./noteFeedView";
 import { NoteJourney } from "./NoteJourney";
 
@@ -38,7 +40,12 @@ export const NotePage: React.FC = () => {
   const { data: note, isLoading, isError } = useGetHubNoteQuery(id, { skip: !id });
   const [withdraw, { isLoading: withdrawing }] = useWithdrawHubNoteMutation();
   const [confirming, setConfirming] = useState(false);
+  const [moving, setMoving] = useState(false);
   const plan = note?.input === "plan";
+  const old = note?.oldRoadmapCode ?? null;
+  // Its first line is its heading, unless that is all it says.
+  const titled = plan || (!!old && !!note?.body.trim().includes("\n"));
+  const tag = plan ? c.planTag : old ? c.oldTag : c.tag;
 
   // An older ally-be sends no `canWithdraw`; it only served your own notes.
   const canWithdraw = !!note && !note.withdrawnAt && (note.canWithdraw ?? note.mine !== false);
@@ -68,35 +75,47 @@ export const NotePage: React.FC = () => {
         ) : (
           <>
             <article
-              aria-label={plan ? c.planTag : c.tag}
+              aria-label={tag}
               className="flex flex-col gap-4 border border-solid border-border-light bg-white px-5 py-5 md:px-7 md:py-6"
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="bg-background-tertiary px-2 py-0.5 text-xs text-typography-900">
-                  {plan ? c.planTag : c.tag}
+                  {tag}
                 </span>
                 <span className="text-sm text-typography-700">
-                  {c.by(
-                    note.mine ? "You" : note.authorName,
-                    shortDateTime(note.createdAt) ?? "",
-                    note.input,
-                  )}
+                  {old
+                    ? c.oldBy(note.mine ? "You" : note.authorName, writtenOn(note.createdAt))
+                    : c.by(
+                        note.mine ? "You" : note.authorName,
+                        shortDateTime(note.createdAt) ?? "",
+                        note.input,
+                      )}
                 </span>
+                {old && (
+                  <Link to={ROUTES.ROADMAP_IDEA(old)} className="text-sm text-primary-500">
+                    {c.oldOpen(old)}
+                  </Link>
+                )}
                 <span className="flex-1" />
+                {old && note.canMove && (
+                  <Button variant="secondary" size="sm" onClick={() => setMoving(true)}>
+                    {c.move.open}
+                  </Button>
+                )}
                 {canWithdraw && !confirming && (
                   <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
                     {c.withdraw}
                   </Button>
                 )}
               </div>
-              {plan && (
+              {titled && (
                 <h1 className="m-0 break-words font-serif text-xl font-normal leading-[1.3] text-typography-900">
                   {planTitle(note.body)}
                 </h1>
               )}
               <p className="m-0 whitespace-pre-wrap break-words text-lg leading-relaxed text-typography-900">
                 {/* A plan's title is the heading above, so its words are the summary alone. */}
-                {plan ? planSummary(note.body) : note.body}
+                {titled ? planSummary(note.body) : note.body}
               </p>
               {plan && (
                 <p data-testid="hub-note-plan" className="m-0 text-sm text-typography-700">
@@ -137,10 +156,19 @@ export const NotePage: React.FC = () => {
                 </div>
               )}
               <p className="m-0 text-xs text-typography-700">
-                {note.withdrawnAt ? c.withdrawn : plan ? c.planImmutable : c.immutable}
+                {note.withdrawnAt
+                  ? c.withdrawn
+                  : plan
+                    ? c.planImmutable
+                    : old
+                      ? c.oldImmutable
+                      : c.immutable}
               </p>
             </article>
             {!note.withdrawnAt && <NoteJourney note={note} />}
+            {old && moving && (
+              <MoveNoteDialog noteId={note.id} code={old} onClose={() => setMoving(false)} />
+            )}
           </>
         )}
       </div>

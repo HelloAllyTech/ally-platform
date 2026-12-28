@@ -1873,6 +1873,7 @@ export const ApiEndpoints = {
     /** 12-15: notes from Home's Note kind (read-only; withdraw hides one). */
     NOTES_FEED: "/v1/product-hub/notes/feed",
     NOTE: (id: string) => `/v1/product-hub/notes/${id}`,
+    NOTE_MOVE: (id: string) => `/v1/product-hub/notes/${id}/move`,
     NOTE_WITHDRAW: (id: string) => `/v1/product-hub/notes/${id}/withdraw`,
     COMPOSER_AGENT: "/v1/product-hub/composer/agent",
     COMPOSER_TURN_UNDO: (id: string, index: number) =>

@@ -333,6 +333,23 @@ export function dailyNotesDue(at: Date, s: HubAgentSettings): string | null {
   return p.weekday !== s.weekday && p.hour >= s.hourIst ? p.date : null;
 }
 
+/**
+ * 12-28 (owner): ideas from the old Roadmap are read a batch at a time, in the order they were
+ * given, so the team's own new notes are never behind a hundred old ones. The lowest batch not read
+ * yet joins a run that looks at notes; on a day with many new notes it waits. Everything else goes
+ * as it is, new notes first.
+ */
+export function withOldIdeasInTurn<
+  T extends { waitsForTurn?: number; unread?: true },
+>(notes: T[], perRun: number, open: boolean): T[] {
+  const old = notes.filter((n) => n.waitsForTurn != null);
+  const rest = notes.filter((n) => n.waitsForTurn == null);
+  const busy = rest.filter((n) => n.unread).length > perRun / 2;
+  if (!open || busy || !old.length) return rest;
+  const turn = Math.min(...old.map((n) => n.waitsForTurn!));
+  return [...rest, ...old.filter((n) => n.waitsForTurn === turn)];
+}
+
 /** The UTC instant the IST day of `at` began (the daily minimum's and maximum's window). */
 export function istDayStartOf(at: Date): Date {
   return new Date(

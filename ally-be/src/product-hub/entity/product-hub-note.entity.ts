@@ -56,4 +56,26 @@ export class ProductHubNote {
    */
   @Column({ type: 'varchar', length: 200, nullable: true })
   sourceRef?: string | null;
+
+  /** 12-28: when an idea from the old Roadmap was first written; null: when it was posted. */
+  @Column({ type: 'timestamptz', precision: 3, nullable: true })
+  writtenAt?: Date | null;
+
+  /** 12-28: the old Roadmap item it was (`OPP-0801`); null on any other note. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  oldRoadmapCode?: string | null;
+
+  /** 12-28: its place in the queue the Hub agent reads old ideas in; null on any other note. */
+  @Column({ type: 'int', nullable: true })
+  agentTurn?: number | null;
+
+  /** 12-28: when a product owner moved it to the Roadmap, who, and the Opportunity it became. */
+  @Column({ type: 'timestamptz', precision: 3, nullable: true })
+  movedAt?: Date | null;
+
+  @Column({ type: 'int', nullable: true })
+  movedBy?: number | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  movedOpportunityId?: string | null;
 }

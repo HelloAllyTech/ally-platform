@@ -311,6 +311,7 @@ class MemoryImportStore implements ImportStorePort {
         Object.assign(store.ideas.get(id)!, patch);
         if (patch.state) store.w.ideas.get(id)!.state = patch.state;
       },
+      codeTaken: async () => false,
       pieces(ideaId) {
         return new MemoryTx(store.w, ideaId);
       },

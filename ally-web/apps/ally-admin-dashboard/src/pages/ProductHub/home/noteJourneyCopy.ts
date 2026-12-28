@@ -20,6 +20,8 @@ export const noteJourneyCopy = {
     released: "Released",
   } satisfies Record<HubNoteStatus, string>,
   posted: (who: string) => `${who} posted this note`,
+  /** 12-28: an idea from the old Roadmap. */
+  suggested: (who: string) => `${who} suggested this on the old Roadmap`,
   read: "The Hub agent read it",
   grouped: (others: number) =>
     others === 0
@@ -66,6 +68,7 @@ export const noteJourneyCopy = {
   },
   accepted: (by: string | null) => `${some(by)} accepted it.`,
   onRoadmap: " It's on the Roadmap as ",
+  moved: (by: string | null) => `${some(by)} moved it to the Roadmap as `,
   building: "Building started",
   ledBy: (name: string) => `Led by ${name}`,
   released: "Released",

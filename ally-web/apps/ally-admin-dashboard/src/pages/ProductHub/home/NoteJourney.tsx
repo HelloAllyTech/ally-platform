@@ -59,7 +59,11 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
   );
   switch (step.kind) {
     case "posted":
-      return line(c.posted(mine ? "You" : (note.authorName ?? "Someone")));
+      return line(
+        (note.oldRoadmapCode ? c.suggested : c.posted)(
+          mine ? "You" : (note.authorName ?? "Someone"),
+        ),
+      );
     case "read":
       return line(c.read);
     case "grouped":
@@ -149,6 +153,15 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
           )}
         </>,
       );
+    case "moved":
+      return line(
+        <>
+          {c.moved(step.by)}
+          <Link to={hubPath.opportunity(step.code)} className={linkCls}>
+            {step.code}
+          </Link>
+        </>,
+      );
     case "building":
       return line(c.building, step.leader && <p className={subCls}>{c.ledBy(step.leader)}</p>);
     case "released":
@@ -183,6 +196,7 @@ const KNOWN = new Set<HubNoteStep["kind"]>([
   "same_as",
   "proposed",
   "accepted",
+  "moved",
   "building",
   "released",
   "declined",

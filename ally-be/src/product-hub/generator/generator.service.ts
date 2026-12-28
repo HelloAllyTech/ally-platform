@@ -33,7 +33,7 @@ import {
 } from '../interview/strategy-link.service';
 import { HubResearchSources } from '../interview/research-sources.service';
 import { waitedLongEnough } from '../needs-you/needs-you.rules';
-import { NotesService } from '../notes/notes.service';
+import { type BatchNote, NotesService } from '../notes/notes.service';
 import { CASE_PIECE_KEY } from '../opportunities/opportunities.constants';
 import { HubBugQuestionsService } from '../bug-questions/bug-questions.service';
 import { HubOutcomesService } from '../outcomes/outcomes.service';
@@ -108,6 +108,7 @@ import {
   type GateContext,
   type GateDraft,
   type GateQuestion,
+  withOldIdeasInTurn,
 } from './generator.rules';
 import {
   GENERATOR_STORE,
@@ -617,7 +618,11 @@ export class HubGeneratorService
     if ('skip' in budget) return skip(budget.skip);
 
     const wider = trigger === 'daily_min';
-    const packed = await this.pack(s, wider ? L.WIDER_LOOKBACK : 1);
+    const packed = await this.pack(
+      s,
+      wider ? L.WIDER_LOOKBACK : 1,
+      mode !== 'draft_candidates',
+    );
     if (mode === 'draft_candidates') {
       liked = await this.withEarlierAnswers(liked);
       await this.packLiked(packed, liked);
@@ -1026,31 +1031,35 @@ export class HubGeneratorService
   }
 
   /** The run's inputs, and the refs its gate checks against. `further`: times the usual lookback. */
-  async pack(s: HubAgentSettings, further = 1) {
+  async pack(s: HubAgentSettings, further = 1, oldIdeas = false) {
     const now = Date.now();
-    const notes: GenerationRunRequest['notes'] = [];
+    const read: BatchNote[] = [];
     let cursor: { at: Date; id?: string } | null = {
       at: new Date(now - L.NOTES_LOOKBACK_DAYS * further * day),
     };
-    while (cursor && notes.length < L.NOTES_MAX) {
+    while (cursor && read.length < L.NOTES_MAX) {
       const page = await this.notes.batch(cursor);
-      for (const n of page.notes) {
-        const on =
-          n.source === 'pm_agent' ? s.sources.pm_agent : s.sources.notes;
-        if (!on) continue;
-        notes.push({
-          id: n.id,
-          source: n.source,
-          authorUserId: n.authorUserId,
-          authorName: n.authorName,
-          body: n.body.slice(0, L.NOTE_BODY_MAX),
-          createdAt: new Date(n.createdAt).toISOString(),
-          // 12-23: a saved plan, which meets the evidence bar by itself.
-          ...(n.plan ? { plan: true as const } : {}),
-        });
-      }
+      read.push(
+        ...page.notes.filter((n) =>
+          n.source === 'pm_agent' ? s.sources.pm_agent : s.sources.notes,
+        ),
+      );
       cursor = page.next;
     }
+    const notes: GenerationRunRequest['notes'] = withOldIdeasInTurn(
+      read,
+      s.candidatesPerRun,
+      oldIdeas,
+    ).map((n) => ({
+      id: n.id,
+      source: n.source,
+      authorUserId: n.authorUserId,
+      authorName: n.authorName,
+      body: n.body.slice(0, L.NOTE_BODY_MAX),
+      createdAt: new Date(n.createdAt).toISOString(),
+      // 12-23: a saved plan, which meets the evidence bar by itself.
+      ...(n.plan ? { plan: true as const } : {}),
+    }));
     const said = await this.bugQuestions
       ?.answers(notes.map((n) => n.id))
       .catch((e) => {
