@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../features/account/data/account_repository.dart';
 import '../../features/account/data/user_profile.dart';
+import '../../features/learner_tour/data/learner_tours.dart';
 import '../../features/simulations/data/simulations_repository.dart';
 import '../auth/auth_state.dart';
 import '../branding/brand_controller.dart';
@@ -17,6 +18,8 @@ import '../theme/rn_scale.dart';
 import '../theme/app_fonts.dart';
 import '../widgets/illustrated_modal.dart';
 import '../widgets/sized_network_image.dart';
+import 'home_tab_navigation.dart';
+import 'tab_config.dart';
 
 /// Port of ally-mobile (React Native)'s `CustomDrawerContent.tsx` (exported
 /// there as `DrawerContent`) — org logo, user profile block, simulation
@@ -139,6 +142,23 @@ class AppDrawer extends ConsumerWidget {
                       context.push('/bug-report', extra: activeTabName);
                     },
                   ),
+                  // OPP-0508: learners can see the first-time tours again.
+                  if (ref.watch(canReplayToursProvider))
+                    _MenuOption(
+                      key: const Key('drawer-replay-tours'),
+                      icon: const Icon(Icons.replay, size: 20, color: AppColors.highEmphasis),
+                      label: ref.t('learnerTour.replay'),
+                      onTap: () async {
+                        final router = GoRouter.of(context);
+                        Navigator.of(context).pop();
+                        try {
+                          await ref.read(learnerToursProvider.notifier).reset();
+                          goToHomeTab(router, kTabLearn);
+                        } catch (_) {
+                          // Nothing changed; the menu item stays for another try.
+                        }
+                      },
+                    ),
                   // RN renders LogoutIcon at its intrinsic 16pt.
                   _MenuOption(
                     icon: SvgPicture.asset('assets/icons/logout.svg'),
@@ -413,7 +433,7 @@ class _CreditsSection extends ConsumerWidget {
 /// RN's `MenuOption` with `gap={8}`: a 24pt centred icon box, then
 /// IBM_PLEX_SERIF.REGULAR 14 / 18.2 / 0.15 in black, 16pt below each row.
 class _MenuOption extends StatelessWidget {
-  const _MenuOption({required this.icon, required this.label, required this.onTap});
+  const _MenuOption({super.key, required this.icon, required this.label, required this.onTap});
 
   final Widget icon;
   final String label;

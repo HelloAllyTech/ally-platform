@@ -13,6 +13,8 @@ import '../../../core/widgets/html_rich_text.dart';
 import '../data/course_models.dart';
 import '../data/courses_repository.dart';
 import '../data/start_item_payload.dart';
+import '../../learner_tour/data/learner_tours.dart';
+import '../../learner_tour/presentation/learner_tour_overlay.dart';
 import 'annotation/annotation_artifact_player.dart';
 import 'article/article_cards_view.dart';
 import 'article/article_player.dart';
@@ -350,6 +352,16 @@ class _CourseItemPlayerScreenState
                 right: 0,
                 child: topBar,
               ),
+            // First time this learner meets this kind of item: a two-card
+            // tour (OPP-0508), once the item has loaded and nothing else is up.
+            Positioned.fill(
+              key: const ValueKey('player-learner-tour'),
+              child: LearnerTourOverlay(
+                tourKey: _payload != null && !_isLoadingItem && !_loadError && _celebration == null
+                    ? itemTourKey(_payload!.type)
+                    : null,
+              ),
+            ),
             if (_celebration != null)
               Positioned.fill(
                 key: const ValueKey('player-celebration'),
