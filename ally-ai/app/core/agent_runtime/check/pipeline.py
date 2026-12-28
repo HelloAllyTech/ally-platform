@@ -302,7 +302,14 @@ def _require_sources(
         verdict.intent, verdict.rejection = AgentIntent.DECLINE, Rejection.FIND_FREE
         return
     if verdict.intent == AgentIntent.ANSWER and not verdict.citations:
-        if answers_from_empty_find(verdict.answer, ctx):
+        own = answers_from_own_records(verdict.answer, ctx)
+        if own and not answers_from_empty_find(verdict.answer, ctx):
+            # SV3-16 (E-26): "what have I booked?" answered, uncited, from this run's
+            # list find. Every number in it is in those records, so it is kept and
+            # cited to them, never swapped for the fixed decline after it streamed.
+            logger.info("Uncited answer kept: every detail is in this run's records")
+            verdict.citations, verdict.rejection = own, None
+        elif answers_from_empty_find(verdict.answer, ctx):
             # "Nothing's free on Thursday evening": a find this run found nothing at
             # the time asked (chunk 6b). An empty find is an answer, not a missing
             # source; there is no entry to cite, and the reply states no detail a
@@ -479,6 +486,26 @@ def relays_refusal(verdict: Verdict, ctx: CheckContext) -> bool:
     )
     shown = set(_NUMBER.findall(seen))
     return all(number in shown for number in _NUMBER.findall(verdict.answer))
+
+
+def answers_from_own_records(answer: str, ctx: CheckContext) -> List[Dict[str, Any]]:
+    """SV3-16: the list records this run found, when an uncited reply states nothing
+    beyond them: a find answered, every number in the reply (a time, a date) is in one
+    of them, and the reply names at least one of their words. Empty otherwise."""
+    if not ctx.looked_up or not answer.strip():
+        return []
+    records = [p for p in ctx.found if p.get("record_id")]
+    if not records:
+        return []
+    text = " ".join(
+        f"{p.get('section_path') or ''} {p.get('text') or ''}" for p in records
+    ).lower()
+    if not all(n in set(_NUMBER.findall(text)) for n in _NUMBER.findall(answer)):
+        return []
+    words = {w for w in re.findall(r"\w{4,}", answer.lower())}
+    if not any(w in text for w in words):
+        return []
+    return records
 
 
 def answers_from_empty_find(answer: str, ctx: CheckContext) -> bool:
