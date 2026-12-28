@@ -77,6 +77,28 @@ describe("DropdownField", () => {
     expect(onChange).toHaveBeenCalledWith("B");
   });
 
+  it("portals into the enclosing dialog, which blocks everything outside itself", () => {
+    const onChange = vi.fn();
+    render(
+      <div role="dialog">
+        <div data-testid="scroller" style={{ overflow: "auto", maxHeight: 40 }}>
+          <DropdownField portal value="Value" onChange={onChange} options={["A", "B"]} />
+        </div>
+      </div>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle options" }));
+
+    const option = screen.getByText("B");
+    expect(screen.getByRole("dialog").contains(option)).toBe(true);
+    // Still out of the scrolling area that would cut the list off.
+    expect(screen.getByTestId("scroller").contains(option)).toBe(false);
+
+    fireEvent.mouseDown(option);
+    fireEvent.click(option);
+    expect(onChange).toHaveBeenCalledWith("B");
+  });
+
   it("closes a portaled list on a click outside it", () => {
     render(<DropdownField portal value="Value" onChange={vi.fn()} options={["A"]} />);
     fireEvent.click(screen.getByRole("button", { name: "Toggle options" }));
