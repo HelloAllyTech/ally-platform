@@ -242,11 +242,11 @@ describe("CustomDropdown", () => {
       const arrowContainer = screen.getByTestId("arrow-icon").parentElement;
 
       // Initially not rotated
-      expect(arrowContainer).not.toHaveClass("rotate-180");
+      expect(arrowContainer).toHaveClass("rotate-90");
 
       // Open dropdown
       fireEvent.click(trigger);
-      expect(arrowContainer).toHaveClass("rotate-180");
+      expect(arrowContainer).toHaveClass("-rotate-90");
     });
   });
 

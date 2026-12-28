@@ -110,7 +110,9 @@ export const CustomDropdownField: React.FC<CustomDropdownFieldProps> = ({
           <span className={selectedOption?.label ? "text-ds-ink" : "text-ds-muted"}>
             {selectedOption?.label || placeholder}
           </span>
-          <span className={`text-ds-muted transition-transform ${isOpen ? "rotate-180" : ""}`}>
+          <span
+            className={`text-ds-muted transition-transform ${isOpen ? "-rotate-90" : "rotate-90"}`}
+          >
             <ArrowSolid />
           </span>
         </div>
