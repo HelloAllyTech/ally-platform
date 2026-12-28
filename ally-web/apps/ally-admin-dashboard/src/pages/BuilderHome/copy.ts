@@ -50,7 +50,7 @@ export const BUILDER_HOME = {
   waiting: "{count} waiting for a person",
   narrow: {
     title: "Making a good bot needs a computer",
-    body: "Open Ally on a laptop or desktop to make one. Everything else works here, on your phone.",
+    body: "Open Ally on a laptop or desktop to make one. Everything else works on this screen.",
   },
 } as const;
 

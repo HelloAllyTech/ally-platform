@@ -453,7 +453,7 @@ export const Login: FunctionComponent = () => {
               minutes: otpExpiryText,
             })}
             <span
-              className={`${countdown > 0 ? "text-typography-800" : "text-primary-500"} pl-2 cursor-pointer`}
+              className={`${countdown > 0 ? "text-typography-800" : "text-primary-500"} block mt-1 cursor-pointer`}
               onClick={handleResendCode}
             >
               {countdown > 0

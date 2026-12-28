@@ -53,6 +53,8 @@ function css(config: WidgetConfig): string {
 :host{all:initial}
 *{box-sizing:border-box}
 .bubble{position:fixed;${side}:20px;bottom:20px;z-index:2147483000;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 18px 6px 6px;border:0;border-radius:999px;background:${accent};color:${inkOn(accent)};font:600 15px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.18);cursor:pointer}
+.bubble{max-width:min(280px,calc(100vw - 40px))}
+.label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bubble:focus-visible{outline:3px solid ${accent};outline-offset:3px}
 .mark{width:40px;height:40px;border-radius:50%;flex:none;overflow:hidden;background:radial-gradient(circle at 35% 30%,#fff 0,rgba(255,255,255,.55) 25%,rgba(255,255,255,.15) 60%,transparent 70%),${accent};border:2px solid rgba(255,255,255,.7)}
 .mark img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
@@ -138,6 +140,7 @@ export async function mountWidget(options: {
     mark.appendChild(img);
   }
   const label = doc.createElement("span");
+  label.className = "label";
   label.textContent = config.label;
   const dot = doc.createElement("span");
   dot.className = "dot";
