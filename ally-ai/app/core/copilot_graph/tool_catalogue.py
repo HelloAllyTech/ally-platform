@@ -878,6 +878,12 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "क्या बदलेगा",
                 "kya badlega",
                 "काय बदलेल",
+                # SV3-5 (E-14): "unhe check karo, phir publish" never offered the check.
+                "check karo",
+                "badlav check",
+                "check the changes",
+                "बदलाव जाँचो",
+                "बदल तपासा",
             ),
         ),
         ToolSpec(

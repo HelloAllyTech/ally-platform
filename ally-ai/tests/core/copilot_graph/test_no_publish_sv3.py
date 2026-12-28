@@ -33,3 +33,14 @@ def test_open_access_has_its_own_refusal():
     assert REFUSAL_TEXTS["open_access"] == "R-14"
     rule = PLAN.read_text()
     assert 'Never open it to anyone with the link: refuse "open_access"' in rule
+
+
+def test_a_check_request_offers_check_changes():
+    """SV3-5 (E-14): asking to check the waiting changes (Hinglish too) offers it."""
+    for said in (
+        "What would change?",
+        "Jo 3 badlav live hone ka intezaar kar rahe hain. "
+        "Unhe check karo, phir publish karna hai.",
+        "kya badlega",
+    ):
+        assert "check_changes" in search(said, CATALOGUE.keys()), said

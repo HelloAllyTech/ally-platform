@@ -761,6 +761,13 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             )
             break
         if action.action == "refuse":
+            # SV3-5 (E-14): "check them, then publish" ran check_changes, then refused
+            # the publishing; the check's own lines (it started, Ally pays, or nothing
+            # waits) were dropped. A release look's lines are said before the refusal.
+            for i, r in enumerate(reads):
+                got = r.get("result") or {}
+                if got.get("ok") is True and r["tool"] in RELEASE_LOOK_TOOLS:
+                    outward.extend(release_lines(got, i))
             text_id = REFUSAL_TEXTS.get(action.reason_key or "", "R-13")
             who = "creator" if action.reason_key == "creator_only" else "author"
             if text_id == "R-11":
