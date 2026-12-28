@@ -419,15 +419,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                     {tab.label}
                   </label>
                   <div className="flex gap-2 items-center">
-                    <ToggleSwitch
-                      enabled={tab.value}
-                      onChange={() => tab.onClick(!tab.value)}
-                      switchStyles={{
-                        height: "20px",
-                        width: "20px",
-                        transform: tab.value ? "translateX(23px)" : "translateX(2px)",
-                      }}
-                    />
+                    <ToggleSwitch enabled={tab.value} onChange={() => tab.onClick(!tab.value)} />
                     <span className="text-sm text-typography-600 font-normal">
                       {tab.value ? en.common.enabled : en.common.disabled}
                     </span>

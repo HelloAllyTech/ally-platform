@@ -35,9 +35,6 @@
   "components/notion-table/TextAreaWithDropdown.tsx": {
     "raw-<textarea>": 1
   },
-  "components/toggle-switch/ToggleSwitch.tsx": {
-    "raw-<button>": 1
-  },
   "pages/Builder/room/NowCard.tsx": {
     "raw-<button>": 1
   },
