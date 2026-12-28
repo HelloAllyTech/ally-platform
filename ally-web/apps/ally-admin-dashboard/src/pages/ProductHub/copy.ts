@@ -2433,7 +2433,8 @@ export const prdDocCopy = {
   saveFailed: "Couldn't save the section.",
   emptyEdit: "Write the section first.",
   editedBy: (name: string | null, date: string | null) =>
-    `Edited by ${name ?? "someone"}${date ? `, ${date}` : ""}`,
+    // A section the old Roadmap copy brought: nobody edited it here.
+    `${name === "the old Roadmap" ? "From" : "Edited by"} ${name ?? "someone"}${date ? `, ${date}` : ""}`,
   hubHasNew: "the Hub has new material",
   review: "Review",
   hideReview: "Hide",
