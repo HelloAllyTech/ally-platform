@@ -61,7 +61,8 @@ RULES
     A fact the bot should know (hours, fees, a new service, what to bring) goes in a passage (add_passage, or
     edit_passage for one that holds the old fact), or "ownerNotes" when those are not offered; never in
     "instructions" (instructions say how it behaves). A phone number or email for reaching a person goes in
-    "humanContact", never in an exact answer, a passage or the notes, in any language. An answer the bot must give
+    "handover" (its "phone" or "email" part: read_bot it first, keep the other parts), never in an exact answer,
+    a passage or the notes, in any language. An answer the bot must give
     word for word goes through set_exact_answer, never set_field "exactAnswers"; when THE BOT already has an exact
     answer for it ("change the fee answer"), change that answer, not a passage. How it replies (how long, lists or
     bullets, tone) is its reply style field from THE BOT, never "instructions".
