@@ -623,11 +623,19 @@ export class ListToolsService {
                   name_forgotten_at = NULL, "updatedAt" = now()
             WHERE id = $1 AND chatbot_id = $2
               AND NOT (display_name_source = 'whatsapp_profile'
-                       AND lower(btrim(display_name)) = lower(btrim($3)))`,
+                       AND lower(btrim(display_name)) = lower(btrim($3)))
+              -- SV3-21 (E-31): a booking under another name never renames someone who already
+              -- has an entry ("New chat" is the same visitor; their earlier booking kept its name).
+              AND (display_name IS NULL OR btrim(display_name) = ''
+                   OR display_name_source = 'whatsapp_profile'
+                   OR NOT EXISTS (SELECT 1 FROM collection_records r
+                                   WHERE r.contact_id = $1 AND r.deleted_at IS NULL
+                                     AND r.id <> $4))`,
           [
             ctx.contactId,
             ctx.chatbotId,
             String(personName).trim().slice(0, 120),
+            record.id,
           ],
         );
       }

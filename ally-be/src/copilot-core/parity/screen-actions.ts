@@ -310,6 +310,12 @@ export const SCREEN_ACTIONS: Readonly<Record<string, ParityEntry>> = {
     job: 'J15',
     tool: 'set_list_abilities',
   },
+  // SV3-21: a new person while adding an entry by hand; the Copilot's own entries name the
+  // person in the entry (edit_list_rows), and a chat never makes or renames one.
+  'POST /v1/chatbots/:id/lists/contacts': {
+    job: 'J16',
+    byHand: 'Adding a new person is part of filling in an entry on its form.',
+  },
   'POST /v1/chatbots/:id/lists/:key/records': {
     job: 'J16',
     tool: 'edit_list_rows',

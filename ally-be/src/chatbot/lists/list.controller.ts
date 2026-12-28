@@ -34,6 +34,7 @@ import { ExecutionManager } from '../../common/execution/execution-manager';
 import { ChatbotMemberRole } from '../enum/chatbot.enum';
 import { ChatbotAccessService } from '../service/chatbot-access.service';
 import {
+  AddListContactDto,
   AddListRuleDto,
   CreateListDto,
   ImportListDto,
@@ -167,6 +168,22 @@ export class ListController {
       typeof search === 'string' ? search : '',
       limit ? Number(limit) || 20 : 20,
     );
+  }
+
+  @Post(':id/lists/contacts')
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'Add a new person, for an entry linked to a person',
+    description:
+      "SV3-21: the owner adding an entry for someone not yet among the bot's people. Returns the person as the search does.",
+  })
+  async addContact(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AddListContactDto,
+  ) {
+    const { chatbot } = await this.access.assert(id, EDITOR);
+    return this.owner.addContact(chatbot.id, dto.name);
   }
 
   @Put(':id/lists/:key/abilities')

@@ -416,7 +416,12 @@ export class MemoryService {
                     ELSE (display_name IS NULL OR btrim(display_name) = ''
                           OR display_name_source = 'whatsapp_profile'
                           OR ($4::boolean AND display_name_source = 'chat'
-                              AND display_name IS DISTINCT FROM $3))
+                              AND display_name IS DISTINCT FROM $3
+                              -- SV3-21 (E-31): someone with an entry keeps their name; a
+                              -- different name in the same chat may be another person.
+                              AND NOT EXISTS (SELECT 1 FROM collection_records r
+                                               WHERE r.contact_id = $1
+                                                 AND r.deleted_at IS NULL)))
                   END
            RETURNING id)
          SELECT id FROM named`,

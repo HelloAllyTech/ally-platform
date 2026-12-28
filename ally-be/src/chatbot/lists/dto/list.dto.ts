@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import type { CollectionSettings } from '../../entity/collection.entity';
@@ -300,6 +301,15 @@ export class ImportListDto {
 }
 
 // ---- chunk 5b ------------------------------------------------------------------------------------
+
+/** SV3-21 (E-31): a new person, added by the owner from an entry's form. */
+export class AddListContactDto {
+  @ApiProperty({ example: 'Kamla Devi', description: 'The name to show' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+}
 
 export class InstallReadyMadeDto {
   @ApiPropertyOptional({

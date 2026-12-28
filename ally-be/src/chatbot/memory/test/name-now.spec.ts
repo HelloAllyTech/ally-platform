@@ -112,6 +112,15 @@ describe('the name, saved before the reply', () => {
     expect(sql).toContain("display_name_source = 'chat'");
   });
 
+  it('SV3-21 (E-31): a name said outright never renames someone who has an entry', async () => {
+    const { memory, query } = setup();
+    await memory.nameNow({ chatbot, contactId: CONTACT, text: "I'm Bilal" });
+    const sql = query.mock.calls[0][0] as string;
+    expect(sql).toMatch(
+      /AND NOT EXISTS \(SELECT 1 FROM collection_records r\s+WHERE r\.contact_id = \$1/,
+    );
+  });
+
   it('forget my name clears it and marks it forgotten', async () => {
     const { memory, query } = setup();
     expect(await memory.forgetName('bot-1', CONTACT)).toBe(true);

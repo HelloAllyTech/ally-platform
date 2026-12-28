@@ -6,7 +6,7 @@
 Every write route a builder screen calls, and how the Copilot does the same job: a tool, by hand
 only (with the reason), or not a builder action. CI fails when a route has none of these.
 
-238 routes: 137 by a tool, 84 by hand, 17 not a builder action.
+239 routes: 137 by a tool, 85 by hand, 17 not a builder action.
 
 ## Tools
 
@@ -207,6 +207,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `POST /v1/chatbots/:id/lists/:key/rules` | J14 | `set_list_rule` |
 | `DELETE /v1/chatbots/:id/lists/:key/rules/:ruleId` | J14 | `set_list_rule` |
 | `POST /v1/chatbots/:id/lists/:listId/restore` | J47 | `restore_change` |
+| `POST /v1/chatbots/:id/lists/contacts` | J16 | by hand: Adding a new person is part of filling in an entry on its form. |
 | `POST /v1/chatbots/:id/lists/ready-made/:name` | J12 | `create_list` |
 | `POST /v1/chatbots/:id/media` | J06 | by hand: a file comes from the person's own device; the Copilot works with it once it is uploaded |
 | `DELETE /v1/chatbots/:id/media/:mediaId` | J06 | `set_media` |
