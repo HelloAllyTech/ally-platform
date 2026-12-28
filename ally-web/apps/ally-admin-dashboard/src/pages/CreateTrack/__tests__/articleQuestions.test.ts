@@ -147,6 +147,32 @@ describe("validateTrackForPublish — article questions", () => {
     ).toEqual([]);
   });
 
+  it("accepts several images with no text", () => {
+    expect(
+      messagesFor({
+        html: '<p><img src="https://example.com/a.png"></p><p><img src="https://example.com/b.png"></p>',
+        questions: [],
+      }),
+    ).toEqual([]);
+  });
+
+  it("accepts text and an image together", () => {
+    expect(
+      messagesFor({
+        html: '<p>Read this</p><p><img src="https://example.com/a.png"></p>',
+        questions: [],
+      }),
+    ).toEqual([]);
+  });
+
+  it("still requires a title on an image-only article", () => {
+    const values = form({ html: '<p><img src="https://example.com/a.png"></p>', questions: [] });
+    (values.sections[0].items[0] as { title: string }).title = "";
+    expect(validateTrackForPublish(values).map(error => error.message)).toContain(
+      "Article: title is required",
+    );
+  });
+
   it("still requires a body when an image tag has no source", () => {
     expect(messagesFor({ html: '<p><img alt="" /></p>', questions: [] })).toContain(
       "Article: content is required",
