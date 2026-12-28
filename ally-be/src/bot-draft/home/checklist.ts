@@ -113,6 +113,8 @@ export interface ChecklistInput {
   /** UX3: the owner copied the link, shared it on WhatsApp or opened the QR code. */
   shared: boolean;
   people: number;
+  /** SV3-15: the chat page is open beyond a list (anyone with the link, or an organisation). */
+  pageOpen?: boolean;
   conversations: number;
 }
 
@@ -238,7 +240,8 @@ export function buildChecklist(input: ChecklistInput): Checklist {
   add('try_it', input.tested || input.conversations > 0 ? 'done' : 'todo');
   add('common_questions', input.commonQuestionsRun ? 'done' : 'todo');
   add('turn_on', input.live ? 'done' : input.paused ? 'needs' : 'todo');
-  add('who', input.people > 0 ? 'done' : 'todo', { people: input.people });
+  const someone = whoCanChat.someone(input);
+  add('who', someone ? 'done' : 'todo', { people: input.people });
   // Sharing is the owner's own action; someone chatting shows it was shared too.
   add('share', input.shared || input.conversations > 0 ? 'done' : 'todo');
   add('first_chat', input.conversations > 0 ? 'done' : 'todo', {
@@ -260,7 +263,7 @@ export function buildChecklist(input: ChecklistInput): Checklist {
     });
   const blocking = [
     input.paused ? byId('turn_on') : undefined,
-    input.live && input.people === 0 ? byId('who') : undefined,
+    input.live && !someone ? byId('who') : undefined,
     byId('safety'),
     byId('safety_test'),
   ].filter((i): i is ChecklistItem => Boolean(i && open(i)));
@@ -303,3 +306,15 @@ export function checklistSummary(
     null;
   return { done: list.done, total: list.total, next: list.next, problem };
 }
+
+/**
+ * SV3-15 (E-28): one answer to "can anyone chat?", for the checklist, the home and the bot cards.
+ * Someone can when people are on the list, or the page is open to anyone with the link or to an
+ * organisation.
+ */
+export const whoCanChat = {
+  pageOpen: (access: string | null): boolean =>
+    access === 'public' || access === 'organisation',
+  someone: (input: { people: number; pageOpen?: boolean }): boolean =>
+    input.people > 0 || Boolean(input.pageOpen),
+};

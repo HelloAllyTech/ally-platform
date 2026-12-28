@@ -9,7 +9,7 @@ import { TemplateRegistryService } from '../templates/template-registry.service'
 import { TemplateService } from '../templates/template.service';
 import type { ChecklistMark } from '../dto/assistant-home.dto';
 import { answersView, AnswerView } from './answers';
-import { buildChecklist, Checklist } from './checklist';
+import { buildChecklist, Checklist, whoCanChat } from './checklist';
 import { listReadiness } from '../../chatbot/lists/list-purpose';
 import { abilityFor, listToolName } from '../../chatbot/agent-tools/list-tools';
 
@@ -106,8 +106,10 @@ export class ChecklistService {
             AND (source_url IS NOT NULL OR source_type <> 'paste')
             AND NOT (COALESCE(tags, '{}') && ARRAY['${TEMPLATE_KNOWLEDGE_TAG}', 'owner-notes', 'learned-facts', '${WAITING_PASSAGES_TAG}']::text[])`,
       ),
-      q<{ n: number }>(
-        `SELECT count(*)::int AS n FROM chatbot_audience WHERE chatbot_id = $1`,
+      q<{ n: number; page_access: string | null }>(
+        // SV3-15 (E-28): a page open to anyone with the link (or an organisation) is someone too.
+        `SELECT (SELECT count(*)::int FROM chatbot_audience WHERE chatbot_id = $1) AS n,
+                (SELECT access FROM chatbot_pages WHERE chatbot_id = $1 LIMIT 1) AS page_access`,
       ),
       q<{ n: number }>(
         `SELECT count(*)::int AS n FROM chatbot_conversations WHERE chatbot_id = $1`,
@@ -209,6 +211,7 @@ export class ChecklistService {
       learnedChecked: Boolean(bot?.learned_checked_at),
       shared: Boolean(bot?.shared_at),
       people: Number(people?.n ?? 0),
+      pageOpen: whoCanChat.pageOpen(people?.page_access ?? null),
       conversations: Number(chats?.n ?? 0),
     });
   }
