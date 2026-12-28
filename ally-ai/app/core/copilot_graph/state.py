@@ -78,6 +78,10 @@ class CopilotState(TypedDict, total=False):
     decision: Optional[Decision]
     outward: List[OutwardLine]
     hooks_log: List[Dict[str, Any]]
+    #: SV3-48: the question the planner itself asked last turn and the request it
+    #: was about (thread-scoped, one turn): "haan" or "16 seats" answers it, not a
+    #: new request.
+    last_ask: Optional[Dict[str, Any]]
 
 
 #: Keys a new run starts empty; everything else belongs to the thread.

@@ -674,9 +674,23 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     if planner is None:
         return {}
 
+    # SV3-48: a short answer to the planner's own question ("haan", "16 seats a class")
+    # was planned as a new request, so a list job never finished. The question and the
+    # request it was about ride in OPEN INTERVIEW QUESTION for one turn.
+    pending = state.get("last_ask") or None
+    request = (pending or {}).get("request") or message
+    if pending:
+        asked_before = {
+            "you_asked": pending.get("asked") or "",
+            "about_their_earlier_message": request,
+            **({"interview": interview} if open_question else {}),
+        }
+        open_slot = _clip(asked_before, 1500)
+    else:
+        open_slot = _clip(interview, 1500) if open_question else "none"
     base = {
         "bot_summary": _summary(context),
-        "open_question": _clip(interview, 1500) if open_question else "none",
+        "open_question": open_slot,
         "message": message,
     }
     kind = await planner.classify(base)
@@ -688,6 +702,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     reads: List[Dict[str, Any]] = []
     steps: List[Step] = []
     seen: set = set()
+    free_ask: Optional[str] = None
     # What this person may use (ally-be's run context), as the catalogue knows it.
     tools = [t for t in context.get("tools") or [] if t in CATALOGUE]
     # Built here over set_field (the registry's own validation), so offered with it.
@@ -705,7 +720,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     # AF3-M: a person with more than one bot is offered my_bots from the start.
     if len((context.get("bot") or {}).get("bots") or []) > 1 and "my_bots" in tools:
         active += [t for t in ("my_bots",) if t not in active]
-    active += search(message, tools, exclude=active)
+    active += search(
+        f"{request} {message}" if pending else message, tools, exclude=active
+    )
     # A turn that looked but planned nothing and said nothing gets one last pass with no
     # look tools: it answers from what it read, proposes, asks or refuses (J07, J46).
     final = False
@@ -777,6 +794,8 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 break
             seen.add(again)
         if action.action == "ask":
+            if not action.topic:
+                free_ask = action.text or ""
             outward.append(
                 _line(
                     "ASK",
@@ -1358,4 +1377,5 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         "outward": outward,
         "hooks_log": hooks,
         "message": None,
+        "last_ask": {"asked": free_ask, "request": request} if free_ask else None,
     }
