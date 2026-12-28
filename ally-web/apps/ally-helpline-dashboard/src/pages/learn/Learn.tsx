@@ -74,6 +74,7 @@ export const Learn: FC = () => {
   const {
     data: tracksData,
     isLoading: isTracksLoading,
+    isError: isTracksError,
     refetch: refetchTracks,
   } = useGetLearnTracksQuery({ languageCode: i18n.language });
   const tracks = tracksData?.data ?? [];
@@ -81,6 +82,7 @@ export const Learn: FC = () => {
   const {
     data: scenariosData,
     isLoading: isScenariosLoading,
+    isError: isScenariosError,
     refetch: refetchScenarios,
   } = useGetScenariosQuery(
     {
@@ -99,12 +101,14 @@ export const Learn: FC = () => {
   const {
     data: pathwaysData,
     isLoading: isPathwaysLoading,
+    isError: isPathwaysError,
     refetch: refetchPathways,
   } = useGetScenarioPathwaysQuery({ languageCode: i18n.language }, { skip: !hasPathPermissions });
 
   const {
     data: casesData,
     isLoading: isCasesLoading,
+    isError: isCasesError,
     refetch: refetchCases,
   } = useGetScenarioCasesQuery({ languageCode: i18n.language }, { skip: !hasCasePermissions });
 
@@ -218,7 +222,10 @@ export const Learn: FC = () => {
     );
   };
 
-  const renderEmptyGrid = (type: "scenarios" | "pathways" | "cases" | "courses" = "scenarios") => {
+  const renderEmptyGrid = (
+    type: "scenarios" | "pathways" | "cases" | "courses" = "scenarios",
+    failed = false,
+  ) => {
     const refetchFunction =
       type === "pathways"
         ? refetchPathways
@@ -230,8 +237,12 @@ export const Learn: FC = () => {
 
     return (
       <div className="flex flex-col items-center justify-center w-full py-8 min-h-[30vh]">
-        <div className="text-typography-700 text-lg mb-4">{t(`learn.empty.${type}` as any)}</div>
-        <Button onClick={() => refetchFunction()}>{t("learn.empty.refresh")}</Button>
+        <div className="text-typography-700 text-lg mb-4">
+          {failed ? t("learn.empty.loadFailed") : t(`learn.empty.${type}` as any)}
+        </div>
+        <Button onClick={() => refetchFunction()}>
+          {failed ? t("learn.empty.retry") : t("learn.empty.refresh")}
+        </Button>
       </div>
     );
   };
@@ -308,7 +319,7 @@ export const Learn: FC = () => {
 
   const renderCoursesGrid = () => {
     if (isTracksLoading) return renderLoadingSkeleton();
-    if (tracks.length === 0) return renderEmptyGrid("courses");
+    if (tracks.length === 0) return renderEmptyGrid("courses", isTracksError);
 
     return (
       <>
@@ -350,18 +361,21 @@ export const Learn: FC = () => {
     const tabConfig = {
       [TabId.CASES]: {
         isLoading: isCasesLoading,
+        isError: isCasesError,
         data: casesData?.data,
         ariaLabel: t("learn.aria.availableCases"),
         emptyType: "cases" as const,
       },
       [TabId.TRACKS]: {
         isLoading: isPathwaysLoading,
+        isError: isPathwaysError,
         data: pathwaysData?.data,
         ariaLabel: t("learn.aria.availablePathways"),
         emptyType: "pathways" as const,
       },
       [TabId.SIMULATIONS]: {
         isLoading: isScenariosLoading,
+        isError: isScenariosError,
         data: getSortedScenarios(),
         ariaLabel: t("learn.aria.availableScenarios"),
         emptyType: "scenarios" as const,
@@ -372,7 +386,7 @@ export const Learn: FC = () => {
     const hasData = config.data && config.data.length > 0;
 
     if (config.isLoading) return renderLoadingSkeleton();
-    if (!hasData) return renderEmptyGrid(config.emptyType);
+    if (!hasData) return renderEmptyGrid(config.emptyType, config.isError);
 
     return (
       <div

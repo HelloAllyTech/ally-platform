@@ -77,7 +77,7 @@ export const DropdownwithTag: React.FC<dropdownWithTagProps> = ({
       )}
 
       <div className="w-full" ref={dropdownRef}>
-        <label className="block text-ds-ink mb-2 ds-type-body">
+        <label className="block text-ds-ink mb-2 ds-type-body-compact">
           {label} {required && <span className="text-ds-danger">*</span>}
         </label>
         <div className="relative" ref={triggerRef}>
