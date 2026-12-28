@@ -1108,12 +1108,28 @@ export class CopilotLiveScreens {
       answer: async (chatbotId, userId, key, text) => {
         await access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
         await this.assertReplies(userId, PERMISSIONS.EDIT_WHATSAPP_BOT);
-        const { staged } = await templateService.answerLater(
-          chatbotId,
-          key,
-          text,
-        );
-        return { staged };
+        try {
+          const { staged } = await templateService.answerLater(
+            chatbotId,
+            key,
+            text,
+          );
+          return { staged };
+        } catch (error) {
+          // SV3-24: a phone question is applied as setup applies it (set_answer lets through only
+          // a non-safety phone question); answerLater takes written answers only.
+          const code = (
+            error as { getResponse?: () => { errorCode?: string } }
+          )?.getResponse?.()?.errorCode;
+          if (code !== 'answer_in_settings') throw error;
+          const { staged } = await templateService.applySetupAnswer(
+            chatbotId,
+            key,
+            text,
+            { userId, personWords: text },
+          );
+          return { staged };
+        }
       },
     };
   }
