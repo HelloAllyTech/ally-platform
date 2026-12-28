@@ -1,5 +1,5 @@
 import { FeatureToggleKey, Permissions } from "@constants";
-import { hasFeature } from "@utils";
+import { hasFeature, hubTakesOverOldRoadmap } from "@utils";
 
 import type { RoadmapRole } from "../../../types/roadmapV2";
 
@@ -94,13 +94,16 @@ const atLeast = (role: RoadmapRole, floor: RoadmapRole): boolean =>
  * server never checks for drafts.) An org-restricted admin, or one with no Roadmap role, sees no
  * filing door. Viewing and voting are unaffected.
  *
- * Fails closed: an empty `features` (toggle fetch failed) hides the doors.
+ * Fails closed: an empty `features` (toggle fetch failed) hides the doors. A Product Hub holder adds
+ * ideas in the Hub, so none is offered here (12-28).
  */
 export const canFileIdeas = (
   permissions: string[] | undefined,
   features: string[] | undefined,
   restricted = false,
-): boolean => atLeast(roadmapRoleFor(permissions, features, restricted), "idea");
+): boolean =>
+  !hubTakesOverOldRoadmap(features) &&
+  atLeast(roadmapRoleFor(permissions, features, restricted), "idea");
 
 /**
  * Whether this reader gets the planning lead's tabs (Needs a lead, Signals) and actions: the

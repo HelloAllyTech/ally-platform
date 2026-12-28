@@ -1,24 +1,29 @@
 import { describe, expect, it } from "vitest";
 
-import { hubTakesOverOldRoadmap, oldRoadmapTakeover } from "../hubTakeover";
+import { hubClosesOldRoadmap, hubTakesOverOldRoadmap, oldRoadmapTakeover } from "../hubTakeover";
 
-describe("the old Roadmap while the Hub is tested", () => {
-  it("is off: a Product Hub holder keeps every old Roadmap page", () => {
-    expect(oldRoadmapTakeover.on).toBe(false);
-    expect(hubTakesOverOldRoadmap(["product_hub", "product_roadmap", "product_manual"])).toBe(
-      false,
-    );
+describe("the old Roadmap once the Hub is open", () => {
+  it("hands over for a Product Hub holder, and changes nothing for anyone else", () => {
+    expect(oldRoadmapTakeover.on).toBe(true);
+    expect(hubTakesOverOldRoadmap(["product_hub", "product_roadmap", "product_manual"])).toBe(true);
     expect(hubTakesOverOldRoadmap(["product_roadmap"])).toBe(false);
     expect(hubTakesOverOldRoadmap(undefined)).toBe(false);
   });
 
-  it("once switched on, moves only Product Hub holders", () => {
-    oldRoadmapTakeover.on = true;
+  it("closes the old list to Hub holders, except whoever runs the Hub's Settings", () => {
+    expect(hubClosesOldRoadmap(["product_hub"])).toBe(true);
+    expect(hubClosesOldRoadmap(["product_hub", "product_hub_settings"])).toBe(false);
+    expect(hubClosesOldRoadmap(["product_roadmap"])).toBe(false);
+    expect(hubClosesOldRoadmap(undefined)).toBe(false);
+  });
+
+  it("does nothing while switched off", () => {
+    oldRoadmapTakeover.on = false;
     try {
-      expect(hubTakesOverOldRoadmap(["product_hub"])).toBe(true);
-      expect(hubTakesOverOldRoadmap(["product_roadmap"])).toBe(false);
+      expect(hubTakesOverOldRoadmap(["product_hub"])).toBe(false);
+      expect(hubClosesOldRoadmap(["product_hub"])).toBe(false);
     } finally {
-      oldRoadmapTakeover.on = false;
+      oldRoadmapTakeover.on = true;
     }
   });
 });

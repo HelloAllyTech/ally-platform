@@ -284,7 +284,7 @@
       "rememberMe": "Remember me",
       "generatingOtp": "Generating OTP...",
       "divider": "OR",
-      "proceedAgree": "By proceeding, i agree to Ally's",
+      "proceedAgree": "By proceeding, I agree to Ally's",
       "terms": "Terms & Conditions",
       "and": "and acknowledge",
       "privacy": "Privacy Policy.",
@@ -5087,5 +5087,134 @@
       "never": "Never"
     },
     "period": "Period"
+  },
+  "learnerTour": {
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "done": "Got it",
+    "stepOf": "{{current}} of {{total}}",
+    "replay": "Replay the tours",
+    "replayed": "The tours will show again",
+    "welcome": {
+      "welcome": {
+        "title": "Welcome to Ally",
+        "body": "This is where you practise real conversations and learn the skills behind them. Here is a quick look around."
+      },
+      "learn": {
+        "title": "Your courses and roleplays",
+        "body": "Learn has everything assigned to you. Courses take you step by step; roleplays let you practise a conversation with an AI character."
+      },
+      "progress": {
+        "title": "Track your progress",
+        "body": "Progress shows your streak and what you have finished. If a course has a due date, you will see it on the course."
+      },
+      "help": {
+        "title": "Help is always here",
+        "body": "New activity shows in the bell. To see these tips again, open your profile menu and choose Replay the tours."
+      }
+    },
+    "item": {
+      "ROLEPLAY": {
+        "what": {
+          "title": "A practice conversation",
+          "body": "You will talk out loud with an AI character playing a real person. It is practice, so it is safe to try things."
+        },
+        "how": {
+          "title": "Before you start",
+          "body": "Allow your microphone, find a quiet place, and speak as you would in the real conversation. You get feedback when you finish."
+        }
+      },
+      "CASE": {
+        "what": {
+          "title": "A case to work through",
+          "body": "You will meet one person and their situation, and talk with them as the helper."
+        },
+        "how": {
+          "title": "Before you start",
+          "body": "Allow your microphone, find a quiet place, and speak as you would in the real conversation. You get feedback when you finish."
+        }
+      },
+      "QUIZ": {
+        "what": {
+          "title": "A quick check",
+          "body": "Answer a few questions on what you have just learned. It is here to help you remember, not to catch you out."
+        },
+        "how": {
+          "title": "Your answers",
+          "body": "You will see whether each answer was right and why. Some quizzes need a pass mark before you can move on."
+        }
+      },
+      "ARTICLE": {
+        "what": {
+          "title": "Something to read",
+          "body": "Read at your own pace. Some articles are a set of cards you move through one by one."
+        },
+        "how": {
+          "title": "Moving on",
+          "body": "When you finish, mark it as read and Next opens."
+        }
+      },
+      "VIDEO": {
+        "what": {
+          "title": "A short video",
+          "body": "Watch it through. You can pause and go back whenever you like."
+        },
+        "how": {
+          "title": "Moving on",
+          "body": "Once you have watched it, Next opens."
+        }
+      },
+      "JOURNAL": {
+        "what": {
+          "title": "A moment to reflect",
+          "body": "Write a few lines in your own words. There is no right or wrong answer."
+        },
+        "how": {
+          "title": "Moving on",
+          "body": "Save what you wrote to mark it done and move on."
+        }
+      },
+      "ANNOTATED_ARTIFACT": {
+        "what": {
+          "title": "A worked example",
+          "body": "Look at a real example with notes alongside it. The notes point out what matters and why."
+        },
+        "how": {
+          "title": "Moving on",
+          "body": "Go through the notes, then continue."
+        }
+      },
+      "GAME": {
+        "what": {
+          "title": "A short game",
+          "body": "Practise a skill in a quick game. Follow the instructions on the screen."
+        },
+        "how": {
+          "title": "Moving on",
+          "body": "Finish the game to continue."
+        }
+      },
+      "BRANCHING_SCENARIO": {
+        "what": {
+          "title": "A story where you choose",
+          "body": "You will read a situation and pick what to say or do. Each choice changes what happens next."
+        },
+        "how": {
+          "title": "Choose honestly",
+          "body": "Pick what you would really do. You will see how your path plays out."
+        }
+      },
+      "BUCKET_SORT": {
+        "what": {
+          "title": "Sort the cards",
+          "body": "Put each card into the group it belongs to."
+        },
+        "how": {
+          "title": "Check your answers",
+          "body": "You will see which cards were in the right group. Some need a pass mark before you can move on."
+        }
+      }
+    }
   }
 }

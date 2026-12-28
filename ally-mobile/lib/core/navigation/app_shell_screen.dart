@@ -12,6 +12,8 @@ import '../push/push_notification_service.dart';
 import '../routing/app_router.dart';
 import 'app_bottom_tab_bar.dart';
 import 'app_drawer.dart';
+import '../../features/learner_tour/data/learner_tours.dart';
+import '../../features/learner_tour/presentation/learner_tour_overlay.dart';
 import 'drawer_menu_button.dart';
 import 'home_tab_navigation.dart';
 import 'tab_config.dart';
@@ -202,6 +204,15 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen> {
             fit: StackFit.expand,
             children: [
               scaffold,
+              // The welcome tour (OPP-0508), on the Learn tab only, while
+              // this shell is the top screen and no badge is up.
+              LearnerTourOverlay(
+                tourKey: currentTabName == kTabLearn &&
+                        (ModalRoute.of(context)?.isCurrent ?? true) &&
+                        !_isBadgePopupShowing
+                    ? welcomeTour
+                    : null,
+              ),
               BadgePopupHost(
                 key: _badgePopupKey,
                 active: badgePopupActive,

@@ -1,13 +1,16 @@
 import React from "react";
 
 import { MotionConfig, motion } from "framer-motion";
-import { Link, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { ROUTES, en } from "@constants";
+import { hubTakesOverOldRoadmap } from "@utils";
 
 import { motionTransition, useReducedMotionPreference } from "../../motion";
+import { hubPath } from "../ProductHub/hubRoutes";
 import { DraftView } from "./drafts/DraftView";
 import { useCanFileIdeas } from "./hooks/useCanFileIdeas";
+import { useRoadmapAccess } from "./hooks/useRoadmapAccess";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 
 /**
@@ -21,6 +24,9 @@ export const RoadmapNewIdeaPage: React.FC = () => {
   const location = useLocation();
   const initialText = (location.state as { text?: string } | null)?.text ?? "";
   const canFile = useCanFileIdeas();
+  const { features } = useRoadmapAccess();
+  // Someone with the Product Hub adds ideas there (12-28).
+  if (hubTakesOverOldRoadmap(features)) return <Navigate to={hubPath.home()} replace />;
   // Same rule as the bulb and the server (US-10): without it the page says why, once, instead of
   // offering a form whose every save fails.
   if (!canFile) {

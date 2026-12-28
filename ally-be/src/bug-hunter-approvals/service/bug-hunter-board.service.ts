@@ -11,7 +11,6 @@ import {
   BOARD_TABS,
   BoardTab,
   BugHunterV2Mode,
-  BUG_HUNTER_V2_APPS,
   DismissBugDto,
   DismissReason,
   ListBugsQueryDto,
@@ -22,6 +21,7 @@ import { resolveReleaseTarget } from 'src/release/constants/release-targets.cons
 import { ProductionReleaseService } from 'src/release/service/production-release.service';
 import { BugHunterApprovalsService } from './bug-hunter-approvals.service';
 import { BughunterDbService } from './bughunter-db.service';
+import { queueReportedBug } from '../util/queue-reported-bug';
 
 /** Board tab -> the `bughunter.bugs` statuses it shows. */
 export const TAB_STATUSES: Record<BoardTab, string[]> = {
@@ -765,31 +765,7 @@ export class BugHunterBoardService {
         );
         return false;
       }
-      const app = (BUG_HUNTER_V2_APPS as readonly string[]).includes(
-        input.repo ?? '',
-      )
-        ? input.repo
-        : null;
-      const title =
-        input.description.trim().split('\n')[0].slice(0, 200) || 'Reported bug';
-      await this.dataSource.query(
-        `INSERT INTO bughunter.bugs
-           (source, signal_key, app, title, description, payload, reported_by)
-         VALUES ('reported', $1, $2, $3, $4, $5, 'user')
-         ON CONFLICT (signal_key) DO NOTHING`,
-        [
-          `reported:${input.opportunityId}`,
-          app,
-          title,
-          input.description.slice(0, 20000),
-          JSON.stringify({
-            ref: input.opportunityId,
-            ...(input.reporterUserId != null
-              ? { reporterUserId: input.reporterUserId }
-              : {}),
-          }),
-        ],
-      );
+      await queueReportedBug(this.dataSource, input);
       return true;
     } catch (error) {
       this.logger.error(

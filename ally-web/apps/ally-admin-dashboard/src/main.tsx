@@ -13,6 +13,10 @@ import { store } from "./store";
 // layer (tokens + component styles) so it cascades on top of Tailwind's reset.
 import "./styles.css";
 import "@ally-ui-mono/ui-shared/styles/carbon-serif.scss";
+// The design system's colours and fonts load with the app, not lazily: a library component drawn
+// outside a DesignSystemV2Scope would otherwise have no colours at all.
+import "@ally-ui-mono/design-system/tokens.css";
+import "@ally-ui-mono/design-system/fonts.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 

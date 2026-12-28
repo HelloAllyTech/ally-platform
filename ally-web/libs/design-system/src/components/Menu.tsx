@@ -22,6 +22,7 @@ export function Menu({ trigger, items }: { trigger: ReactNode; items: MenuItem[]
         <DropdownPrimitive.Content
           align="end"
           sideOffset={4}
+          collisionPadding={8}
           className="z-50 min-w-44 rounded-ds-control border border-ds-line bg-ds-surface p-ds-1 shadow-ds-float"
         >
           {items.map(i => (

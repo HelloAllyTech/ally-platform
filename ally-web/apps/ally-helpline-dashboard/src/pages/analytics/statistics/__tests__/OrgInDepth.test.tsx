@@ -76,7 +76,7 @@ beforeEach(() => {
 /** The library's Combobox: open it, then pick a name from its list. */
 const choose = (testId: string, label: string) => {
   fireEvent.focus(within(screen.getByTestId(testId)).getByRole("combobox"));
-  fireEvent.mouseDown(within(screen.getByTestId(testId)).getByRole("option", { name: label }));
+  fireEvent.mouseDown(screen.getByRole("option", { name: label }));
 };
 const orgNames: Record<string, string> = { t1: "Acme Health", t2: "Zeta Trust", t3: "Tiny" };
 const chooseOrg = (id: string) => choose("customers-depth-org", orgNames[id]);
@@ -89,9 +89,7 @@ describe("one organisation in depth", () => {
     render(<OrgInDepth orgs={orgs} />);
     const orgBox = within(screen.getByTestId("customers-depth-org")).getByRole("combobox");
     fireEvent.focus(orgBox);
-    const options = within(screen.getByTestId("customers-depth-org"))
-      .getAllByRole("option")
-      .map(o => o.textContent);
+    const options = screen.getAllByRole("option").map(o => o.textContent);
     expect(options.slice(1)).toEqual(["Acme Health", "Tiny", "Zeta Trust"]);
     expect(screen.getByTestId("customers-depth-prompt")).toBeTruthy();
     expect((courseBox() as HTMLInputElement).disabled).toBe(true);
@@ -118,11 +116,11 @@ describe("one organisation in depth", () => {
     const course = courseBox() as HTMLInputElement;
     expect(course.disabled).toBe(false);
     fireEvent.focus(course);
-    expect(
-      within(screen.getByTestId("customers-depth-course"))
-        .getAllByRole("option")
-        .map(o => o.textContent),
-    ).toEqual([ALL, "Listening", "Safety"]);
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
+      ALL,
+      "Listening",
+      "Safety",
+    ]);
   });
 
   it("shows one course module by module, from the dropdown or a click in the table", () => {

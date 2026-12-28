@@ -1,6 +1,7 @@
 export { RoadmapGate, useRoadmapRole } from "./RoadmapGate";
 export { RoadmapQueuePage } from "./RoadmapQueuePage";
 export { RoadmapSuggestedPage } from "./RoadmapSuggestedPage";
+export { RoadmapHomeRoute } from "./RoadmapHomeRoute";
 export { RoadmapSuggestedRoute } from "./RoadmapSuggestedRoute";
 export { ProductUpdatesRoute } from "./RoadmapProductUpdatesPage";
 export { RoadmapIdeaPage } from "./RoadmapIdeaPage";

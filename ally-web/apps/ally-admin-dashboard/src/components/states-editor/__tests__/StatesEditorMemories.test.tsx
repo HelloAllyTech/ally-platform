@@ -83,12 +83,13 @@ describe("StatesEditor — memories", () => {
   it("adds a memory to another state without taking it off the first", () => {
     render(<Harness defaults={{ states: STATES, memories: MEMORIES, knowledgeSources: KS }} />);
 
+    // The list is drawn outside its field, so it is read from the whole screen: keep one open.
+    let current: HTMLElement | null = null;
     const open = (stateId: string) => {
-      const box = within(screen.getByTestId(`memories-unlock-here-${stateId}`)).getByRole(
-        "combobox",
-      );
-      fireEvent.focus(box);
-      return within(screen.getByTestId(`memories-unlock-here-${stateId}`));
+      if (current) fireEvent.blur(current);
+      current = within(screen.getByTestId(`memories-unlock-here-${stateId}`)).getByRole("combobox");
+      fireEvent.focus(current);
+      return screen;
     };
     const picker = open("s-3");
     expect(picker.getByRole("option", { name: "The pills" })).toHaveAttribute(

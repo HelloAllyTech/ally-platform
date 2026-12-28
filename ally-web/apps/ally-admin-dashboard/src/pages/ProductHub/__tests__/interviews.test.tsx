@@ -148,7 +148,7 @@ describe("Tools: Interviews", () => {
   };
 
   it("is in the Tools menu, with the notes beside its pages", () => {
-    expect(toolKeys()).toBe("interviews,roadmap");
+    expect(toolKeys()).toBe("interviews");
     cleanup();
     render(
       <MemoryRouter initialEntries={["/product-hub/interviews/a"]}>

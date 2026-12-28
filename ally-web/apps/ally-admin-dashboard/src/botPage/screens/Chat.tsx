@@ -166,7 +166,8 @@ export function Chat({
   };
 
   // The header says what the assistant is doing while it works, else where its answers come from.
-  const business = branding.title || branding.assistantName;
+  // The organisation name: the page title is often a question ("Questions about X?"), so it is the fallback.
+  const business = branding.assistantName || branding.title;
   // With start cards leading, only a couple of questions follow them, quieter.
   // The owner can take "Talk to a person" off the cards; the button under the form stays.
   const personCard = page.startPerson !== false ? onAskPerson : undefined;
@@ -513,7 +514,7 @@ export function Chat({
             ? fill(copy.chat.tooLong, { count: draft.length, max: page.maxMessageChars })
             : ""}
         </p>
-        {onAskPerson && (
+        {onAskPerson && !(personCard && !messages.length && !pending) && (
           <button type="button" className="bp-ask-person" onClick={onAskPerson} disabled={busy}>
             {copy.chat.talkToPerson}
           </button>

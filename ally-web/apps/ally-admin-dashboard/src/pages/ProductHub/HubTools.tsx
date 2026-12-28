@@ -2,7 +2,7 @@ import React from "react";
 
 import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
-import { hasFeature, hasPermissions } from "@utils";
+import { hasFeature, hasPermissions, hubClosesOldRoadmap } from "@utils";
 
 import { hubCopy } from "./copy";
 import { hubPath } from "./hubRoutes";
@@ -23,7 +23,8 @@ export const hubToolLinks = (
 ): { key: string; label: string; to: string }[] => {
   const roadmap =
     hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
-    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
+    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP) &&
+    !hubClosesOldRoadmap(features);
   if (!roadmap) return [];
   const t = hubCopy.tools;
   // Strategy is in the Hub's own panel since 11 Dec; the old Roadmap still has it under its tabs.

@@ -282,7 +282,13 @@ describe("Hub tabs: Bugs", () => {
   it("is gone from the Hub's Tools menu (the old Roadmap's Bugs moved into the panel)", () => {
     const keys = hubToolLinks([VIEW], ["product_roadmap", "product_hub"]).map(l => l.key);
     expect(keys).not.toContain("bugs");
-    expect(keys).toContain("roadmap");
+  });
+
+  it("links to the old Roadmap only for whoever runs the Hub's Settings (12-28)", () => {
+    const keys = (more: string[]) =>
+      hubToolLinks([VIEW], ["product_roadmap", "product_hub", ...more]).map(l => l.key);
+    expect(keys([])).toEqual([]);
+    expect(keys(["product_hub_settings"])).toEqual(["roadmap"]);
   });
 
   it("moves into the Hub only for Product Hub holders who pass the old tab's gate", () => {

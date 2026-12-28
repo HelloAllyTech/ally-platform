@@ -400,6 +400,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/notification/` · `ally-be/src/engagement-reminder/` · `ally-be/src/course-reminder/` · `ally-mobile/lib/features/notifications/`
 **Deep doc:** none yet
 
+### Learner tours
+<!-- concept: learner-tours -->
+**Is:** A short tour of the app on a learner's first visit, and a two- or three-card explainer the first time they open each kind of course item (roleplay, quiz, video, journal…). Each shows once; Skip counts as seen; learners can replay them from their profile.
+**Also called:** onboarding tour, walkthrough, first-time explainer, coach marks · **Not to be confused with:** the Ally Guide (an AI companion that talks to the learner); the course landing page's story mode.
+**Composed of:** ally-be `learner-tour` — `learner_tour_views` (which tours each user has seen, per user so web and app agree) and `GET/PUT/DELETE /v1/learner-tours/me`. The words live in each app's locale files; the server only knows the tour keys (`welcome`, `item:<course item type>`).
+**Status:** Live once released — gate: none; shown only to learners (an account holding the learner role and no staff role)
+**Code:** `ally-be/src/learner-tour/` · `ally-web/apps/ally-helpline-dashboard/src/components/learner-tour/`
+**Deep doc:** none yet
+
 ## AI platform
 
 ### Skills Store

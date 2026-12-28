@@ -96,6 +96,10 @@ describe("roadmapRoleFor", () => {
 });
 
 describe("canFileIdeas", () => {
+  it("offers no filing here to a Product Hub holder (12-28)", () => {
+    expect(canFileIdeas(OWNER_PERMS, [ROADMAP, BUILDER, TOGGLE, "product_hub"])).toBe(false);
+  });
+
   it("files on any Roadmap role from Idea up: the server's one rule (US-10)", () => {
     expect(canFileIdeas(IDEA_PERMS, [ROADMAP])).toBe(true);
     expect(canFileIdeas(BUILDER_PERMS, [ROADMAP, BUILDER])).toBe(true);

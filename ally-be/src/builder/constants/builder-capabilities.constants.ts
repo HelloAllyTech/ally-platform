@@ -266,6 +266,26 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'learner-tours',
+    name: 'Learner tours',
+    whatItIs:
+      "A short tour of the app on a learner's first visit, and a first-time explainer for each " +
+      'kind of course item (roleplay, quiz, video…). The server remembers which tours each ' +
+      'learner has seen, so web and app show each one once; learners can replay them.',
+    reuseWhen:
+      'A request wants to introduce a screen or activity to learners the first time they meet it. ' +
+      'Add a tour key and its words rather than a new "seen it" flag.',
+    modules: ['ally-be:src/learner-tour'],
+    keywords: [
+      'onboarding',
+      'tour',
+      'walkthrough',
+      'first time',
+      'coach mark',
+      'first login',
+    ],
+  },
+  {
     id: 'product-analytics',
     name: 'Product analytics (PostHog)',
     whatItIs:

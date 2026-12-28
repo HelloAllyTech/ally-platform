@@ -10,6 +10,7 @@ class UserProfile {
     required this.profileImageUrl,
     required this.profileCompleted,
     this.role,
+    this.roles = const [],
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -22,6 +23,8 @@ class UserProfile {
         // predating this field should read as incomplete, not crash parsing.
         profileCompleted: json['profileCompleted'] as bool? ?? false,
         role: json['role'] as String?,
+        // Every role the user holds; absent on older responses.
+        roles: ((json['roles'] as List<dynamic>?) ?? const []).whereType<String>().toList(),
       );
 
   final int id;
@@ -33,6 +36,9 @@ class UserProfile {
 
   /// RN's `UserRole` (`LEARNER`, `COUNSELOR`, ...).
   final String? role;
+
+  /// Every role the user holds (`role` above is a lossy collapse of these).
+  final List<String> roles;
 
   bool get isLearner => role == 'LEARNER';
 }

@@ -233,6 +233,8 @@ export const en = {
   },
   // CP1 (TEXTS-CP1 §4, approved 7 Dec): the welcome's picture or sound, and the chips' group.
   look: {
+    switchToDark: "Switch to dark mode",
+    switchToLight: "Switch to light mode",
     playWelcome: "Play welcome message",
     pauseWelcome: "Pause",
     enlarge: "Enlarge picture",

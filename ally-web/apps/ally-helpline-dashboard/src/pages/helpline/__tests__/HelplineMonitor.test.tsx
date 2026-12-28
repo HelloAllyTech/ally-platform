@@ -186,11 +186,11 @@ describe("HelplineMonitor", () => {
     const picker = within(dialog).getByRole("combobox", { name: "Listener" });
     fireEvent.focus(picker);
     expect(
-      within(within(dialog).getByRole("listbox"))
+      within(screen.getByRole("listbox"))
         .getAllByRole("option")
         .map(option => option.textContent),
     ).toEqual(["Choose a listener", "Bilal · 0 of 3 chats", "Meera · 1 of 2 chats"]);
-    fireEvent.mouseDown(within(dialog).getByRole("option", { name: /Bilal/ }));
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Bilal/ }));
     fireEvent.click(confirm);
 
     await waitFor(() =>
