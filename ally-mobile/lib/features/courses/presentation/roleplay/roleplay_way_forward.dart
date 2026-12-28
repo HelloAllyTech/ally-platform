@@ -105,7 +105,11 @@ class _RoleplayWayForwardPanelState extends ConsumerState<RoleplayWayForwardPane
               children: [
                 Text(
                   ref.t('courses.roleplay.wayForward.beforeRetry'),
-                  style: _text.copyWith(fontWeight: FontWeight.w600, color: AppColors.highEmphasis),
+                  style: _text.copyWith(
+                    fontFamily: 'CupertinoSystemText',
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.highEmphasis,
+                  ),
                 ),
                 for (final point in points) ...[
                   const SizedBox(height: 6),
@@ -126,7 +130,11 @@ class _RoleplayWayForwardPanelState extends ConsumerState<RoleplayWayForwardPane
                     onTap: () => context.push('/simulations/feedback/${Uri.encodeComponent(debriefSessionId)}'),
                     child: Text(
                       ref.t('courses.roleplay.wayForward.fullDebrief'),
-                      style: _text.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+                      style: _text.copyWith(
+                        fontFamily: 'CupertinoSystemText',
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
