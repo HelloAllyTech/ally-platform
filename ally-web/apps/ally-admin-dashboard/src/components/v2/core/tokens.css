@@ -338,3 +338,38 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Dark mode (the page's light/dark switch puts `dark` on <html>): the Good Bots screens read their
+ * colours from the design system's dark tokens, so one dark palette serves every screen. Visitor
+ * surfaces (`.brand-surface`) keep the bot owner's look, which sets its own values on its own
+ * element and so wins inside it.
+ */
+html.dark,
+html.dark .ally-v2,
+html.dark .ally-v2.ally-gb {
+  --ally-bg: var(--ds-paper);
+  --ally-surface: var(--ds-surface);
+  --ally-surface-2: var(--ds-paper);
+  --ally-sunken: var(--ds-sunken);
+  --ally-line: var(--ds-line);
+  --ally-line-strong: var(--ds-line-strong);
+  --ally-ink: var(--ds-ink);
+  --ally-ink-2: var(--ds-ink-2);
+  --ally-muted: var(--ds-muted);
+  --ally-faint: var(--ds-muted);
+  --ally-accent: var(--ds-accent);
+  --ally-accent-soft: var(--ds-accent-soft);
+  --ally-on-accent: var(--ds-on-accent);
+  --ally-good: var(--ds-success);
+  --ally-good-bg: var(--ds-success-bg);
+  --ally-warn: var(--ds-warning);
+  --ally-warn-bg: var(--ds-warning-bg);
+  --ally-info: var(--ds-ink-2);
+  --ally-info-bg: var(--ds-sunken);
+  --ally-danger: var(--ds-danger);
+  --ally-on-danger: var(--ds-on-danger);
+  --ally-scrim: rgba(0, 0, 0, 0.6);
+  --ally-shadow-hover: 0 0 0 1px var(--ds-line-strong);
+  --ally-shadow-float: 0 0 0 1px var(--ds-line-strong);
+}

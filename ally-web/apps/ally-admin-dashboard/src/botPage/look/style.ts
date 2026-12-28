@@ -56,7 +56,11 @@ export interface ResolvedLook {
  * The look to draw, from what ally-be sent. A server from before CP1 sends only the accent and the
  * logo: that is Minimal, light, with the stored colour (already corrected for white text).
  */
-export function resolveLook(branding: BotPageBranding, deviceDark = false): ResolvedLook {
+export function resolveLook(
+  branding: BotPageBranding,
+  deviceDark = false,
+  visitorMode?: Mode,
+): ResolvedLook {
   const look = branding.look;
   // One design system for every web bot: the Good Bots look. Builders choose their colour, logo,
   // cover and words, not the preset or the font; whatever an older page stored for those is ignored.
@@ -74,7 +78,8 @@ export function resolveLook(branding: BotPageBranding, deviceDark = false): Reso
     isPreset(look?.preset) && (look?.theme === "dark" || look?.theme === "auto")
       ? look.theme
       : "light";
-  const mode: Mode = theme === "auto" ? (deviceDark ? "dark" : "light") : theme;
+  // The owner's theme is the default; a visitor who picked light or dark themselves keeps their pick.
+  const mode: Mode = visitorMode ?? (theme === "auto" ? (deviceDark ? "dark" : "light") : theme);
   return {
     preset,
     font: GOOD_BOTS_FONT,
@@ -94,13 +99,14 @@ export function resolveLook(branding: BotPageBranding, deviceDark = false): Reso
 export function lookProps(
   branding: BotPageBranding,
   deviceDark = false,
+  visitorMode?: Mode,
 ): {
   style: CSSProperties;
   "data-theme": Mode;
   "data-preset": PresetId;
   "data-head": string;
 } {
-  const r = resolveLook(branding, deviceDark);
+  const r = resolveLook(branding, deviceDark, visitorMode);
   const p = PRESETS[r.preset];
   // Light is the Good Bots palette; dark keeps the preset's dark palette until the system has one.
   const c = r.mode === "light" ? GOOD_BOTS_LIGHT : p.dark;
