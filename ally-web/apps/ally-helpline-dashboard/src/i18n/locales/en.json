@@ -415,6 +415,8 @@
     },
     "empty": {
       "scenarios": "No scenarios available at the moment",
+      "loadFailed": "Couldn't load this list right now",
+      "retry": "Try again",
       "pathways": "No pathways available at the moment",
       "cases": "No cases available at the moment",
       "refresh": "Refresh Page",

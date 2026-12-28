@@ -44,7 +44,8 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
   const [moreOpen, setMoreOpen] = useState(false);
   // Bugs moved into the Product Hub for its holders (chunk 10l); everyone else keeps the link.
   const bugsInHub = hubTakesOverOldRoadmap(useRoadmapAccess().features);
-  const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs";
+  const item =
+    "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-center text-xs";
   return (
     <motion.nav
       aria-label={copy.bottomNav}
