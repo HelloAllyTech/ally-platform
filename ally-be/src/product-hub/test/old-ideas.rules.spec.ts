@@ -4,6 +4,7 @@ import {
   oldProjectBody,
   readPicks,
   staysBehind,
+  withCheck,
   type OldIdeaRow,
 } from '../old-roadmap/old-ideas.rules';
 import type { OldItemMaterial } from '../old-roadmap/old-roadmap.rules';
@@ -124,5 +125,24 @@ describe('old Roadmap ideas as notes (12-28)', () => {
       ],
     ])
       expect(() => readPicks(bad)).toThrow();
+  });
+
+  it('says what is missing or live already under the words, and never cuts that line', () => {
+    expect(withCheck('Reports', {})).toBe('Reports');
+    const note = withCheck('word '.repeat(1000), { missing: 'A page' });
+    expect(note.length).toBeLessThanOrEqual(4000);
+    expect(note).toMatch(/not the writer's words.*Still missing: A page$/);
+    expect(withCheck('Reports', { built: 'A page' })).toMatch(
+      /^Reports\n\n.*looks already live.*Live now: A page$/,
+    );
+    const one = { codes: ['OPP-0001'], turn: 1 };
+    expect(readPicks([{ ...one, missing: ' A page ' }])[0].missing).toBe(
+      'A page',
+    );
+    for (const bad of [
+      { missing: 'x'.repeat(301) },
+      { missing: 'A page', built: 'A page' },
+    ])
+      expect(() => readPicks([{ ...one, ...bad }])).toThrow();
   });
 });

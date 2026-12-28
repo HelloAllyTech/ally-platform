@@ -5,6 +5,7 @@ import {
   oldIdeaRef,
   oldProjectBody,
   staysBehind,
+  withCheck,
   type OldIdeaPick,
   type OldIdeaRow,
 } from './old-ideas.rules';
@@ -108,9 +109,12 @@ export async function importOldIdeas(
           turn: pick.turn,
           authorUserId: items[0].createdBy,
           writtenAt: items[0].createdAt,
-          body: pick.title
-            ? oldProjectBody(pick.title, material)
-            : oldIdeaBody(material[0]),
+          body: withCheck(
+            pick.title
+              ? oldProjectBody(pick.title, material)
+              : oldIdeaBody(material[0]),
+            pick,
+          ),
         });
       }
       await q.commitTransaction();

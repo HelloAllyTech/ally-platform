@@ -19,6 +19,10 @@ export interface OldIdeaPick {
   turn: number;
   /** Needed when several items become one note. */
   title?: string;
+  /** Partly built since it was written: what is still missing, so the agent proposes only that. */
+  missing?: string;
+  /** Looks fully built: what is live. It still comes in, so its writer can find it and say if not. */
+  built?: string;
 }
 
 /** What the import needs to know about an old item before it reads its words. */
@@ -43,6 +47,7 @@ export const OLD_IDEA_LIMITS = {
   BODY_MAX: 4000,
   /** One part of its PRD or brief: the main points, not the document. */
   PART_MAX: 600,
+  CHECK_MAX: 300,
 } as const;
 
 export const oldIdeaRef = (code: string) => `old_roadmap:${code}`;
@@ -69,7 +74,22 @@ export function readPicks(input: unknown): OldIdeaPick[] {
     const title = typeof p.title === 'string' ? p.title.trim() : '';
     if (codes.length > 1 && !title)
       throw new Error(`${at}: several items in one note need a title.`);
-    return { codes, turn: Number(p.turn), ...(title ? { title } : {}) };
+    const [missing, built] = [p.missing, p.built].map((v) =>
+      typeof v === 'string' ? v.trim() : '',
+    );
+    if (missing && built)
+      throw new Error(`${at}: is it built, or is something missing?`);
+    if (Math.max(missing.length, built.length) > OLD_IDEA_LIMITS.CHECK_MAX)
+      throw new Error(
+        `${at}: say what is missing or built in ${OLD_IDEA_LIMITS.CHECK_MAX} characters.`,
+      );
+    return {
+      codes,
+      turn: Number(p.turn),
+      ...(title ? { title } : {}),
+      ...(missing ? { missing } : {}),
+      ...(built ? { built } : {}),
+    };
   });
 }
 
@@ -166,6 +186,20 @@ export function oldIdeaBody(m: OldItemMaterial): string {
     [title, rest, ...parts].filter(Boolean).join('\n\n'),
     OLD_IDEA_LIMITS.BODY_MAX,
   );
+}
+
+/** Added under the writer's words, and never as theirs: some or all of the idea is live already. */
+export function withCheck(
+  body: string,
+  { missing, built }: Pick<OldIdeaPick, 'missing' | 'built'>,
+): string {
+  if (!missing && !built) return body;
+  const line = `Checked when this moved here (not the writer's words): ${
+    built
+      ? `this looks already live, so there may be nothing left to build. Live now: ${built}`
+      : `part of it is already live. Still missing: ${missing}`
+  }`;
+  return `${cut(body, OLD_IDEA_LIMITS.BODY_MAX - line.length - 3)}\n\n${line}`;
 }
 
 /** Several items as one note: the project's name, then each item's title. */
