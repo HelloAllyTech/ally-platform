@@ -64,7 +64,6 @@ import {
   BuilderSession,
   BuilderSettings,
   CourseCopilotMetrics,
-  CourseLab,
   CourseCopilotNew,
   CourseCopilotSession,
   CourseCopilotSessions,
@@ -192,6 +191,9 @@ const ConnectClaudeCode = lazy(() =>
   })),
 );
 // Lazy-loaded: the Roleplay Lab (`roleplay_lab` toggle) brings in a LiveKit room for a few people.
+const CourseLab = lazy(() =>
+  import("../pages/CourseLab/CourseLab").then(module => ({ default: module.CourseLab })),
+);
 const RoleplayLab = lazy(() =>
   import("../pages/RoleplayLab/RoleplayLab").then(module => ({ default: module.RoleplayLab })),
 );
