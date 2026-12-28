@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { v4 as uuidv4 } from 'uuid';
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
 import { DataSource, In } from 'typeorm';
@@ -14,11 +15,21 @@ import { TrackSummaryResponseDto } from '../dto/create-track.dto';
 import { TrackItemType, TrackStatus } from '../type/track.type';
 import {
   COURSE_FILE_FORMAT,
+  CourseCheckReport,
+  CourseCheckResult,
   CourseFile,
   CourseFileItem,
   CourseFileRoleplayRef,
 } from '../type/course-file.type';
 import { remapLandingPageSections } from '../util/track-landing-page.util';
+import { validateTrackStructure } from './track-structure.validator';
+import {
+  checkLength,
+  checkPassMarks,
+  checkSafety,
+  checkSkillCoverage,
+  LATER_CHECKS,
+} from '../util/course-file-checks.util';
 import { TrackService } from './track.service';
 import { TrackSharedService } from './track-shared.service';
 import { TrackGuideNotesService } from './track-guide-notes.service';
@@ -137,6 +148,7 @@ export class TrackCourseFileService {
       coverImageUrl: track.coverImageUrl ?? null,
       isGlobal: track.isGlobal,
       estimatedDurationMinutes: track.estimatedDurationMinutes ?? null,
+      imageStyle: track.imageStyleId ?? null,
       competencies: competencyIds
         .map((id) => competencyName.get(id))
         .filter((name): name is string => !!name),
@@ -156,13 +168,18 @@ export class TrackCourseFileService {
   }
 
   /**
-   * A new draft course from a file. Every unresolved reference is reported at
-   * once, before anything is written. If the structure is then refused, the
-   * half-made draft is deleted again so a failed import leaves nothing behind.
+   * Everything an import does before it writes: shape, references, ids, and
+   * the builder's own validation. Shared with the check report so "loads
+   * cleanly" means exactly what a real import would do.
    */
-  async importCourse(file: CourseFile): Promise<TrackSummaryResponseDto> {
+  private async prepare(
+    file: CourseFile,
+  ): Promise<{ refs: ResolvedRefs; structure: UpsertTrackStructureDto }> {
     this.assertShape(file);
     const refs = await this.resolveRefs(file);
+    for (const item of file.sections.flatMap((s) => s.items)) {
+      fillMissingContentIds(item.content);
+    }
 
     const structure = plainToInstance(UpsertTrackStructureDto, {
       sections: file.sections.map((section, si) => ({
@@ -189,12 +206,71 @@ export class TrackCourseFileService {
       );
     }
 
+    // The structure rules the course builder's save applies, on a copy so
+    // nothing here is changed by them.
+    try {
+      validateTrackStructure(structuredClone(structure.sections));
+    } catch (err) {
+      throw new BadRequestException((err as Error).message);
+    }
+    return { refs, structure };
+  }
+
+  /**
+   * Course Lab's check report for a file, without writing anything. Check 1
+   * runs the import's own preparation; the rest are the code checks.
+   */
+  async checkCourse(input: CourseFile): Promise<CourseCheckReport> {
+    const file = structuredClone(input);
+    const problems: string[] = [];
+    try {
+      await this.prepare(file);
+    } catch (err) {
+      problems.push((err as Error).message);
+    }
+    const loads: CourseCheckResult = {
+      id: 1,
+      name: 'Loads cleanly',
+      status: problems.length ? 'fail' : 'pass',
+      blocking: true,
+      problems,
+    };
+    const readable = Array.isArray(file?.sections);
+    const length = readable ? checkLength(file) : null;
+    const checks = [
+      loads,
+      ...(readable
+        ? [
+            checkSkillCoverage(file),
+            length!.result,
+            checkPassMarks(file),
+            checkSafety(file),
+          ]
+        : []),
+      ...LATER_CHECKS,
+    ].sort((a, b) => a.id - b.id);
+    return {
+      ready: !checks.some((c) => c.blocking && c.status === 'fail'),
+      estimatedMinutes: length?.minutes ?? null,
+      checks,
+    };
+  }
+
+  /**
+   * A new draft course from a file. Every unresolved reference is reported at
+   * once, before anything is written. If the structure is then refused, the
+   * half-made draft is deleted again so a failed import leaves nothing behind.
+   */
+  async importCourse(file: CourseFile): Promise<TrackSummaryResponseDto> {
+    const { refs, structure } = await this.prepare(file);
+
     const created = await this.trackService.createTrack({
       title: file.title,
       description: file.description ?? undefined,
       coverImageUrl: file.coverImageUrl ?? undefined,
       isGlobal: file.isGlobal ?? false,
       estimatedDurationMinutes: file.estimatedDurationMinutes ?? undefined,
+      imageStyleId: file.imageStyle ?? undefined,
       competencyIds: refs.competencyIds,
       status: TrackStatus.DRAFT,
     });
@@ -415,6 +491,45 @@ export class TrackCourseFileService {
       );
     }
     return { scenarioIds, caseIds, competencyIds };
+  }
+}
+
+/**
+ * Lists whose entries need an id that nothing else in the content points at.
+ * Ids that are referenced (branching scenes and choices, sort buckets and
+ * items, annotation lines and labels) are left to the author on purpose: a
+ * generated one could never be referenced. Ids need only be unique strings.
+ */
+const ID_LISTS = new Set([
+  'questions',
+  'options',
+  'prompts',
+  'blanks',
+  'resources',
+  'interjections',
+]);
+
+/** Gives each entry of an `ID_LISTS` list without an id a new one, in place. */
+export function fillMissingContentIds(content: unknown): void {
+  if (Array.isArray(content)) {
+    content.forEach(fillMissingContentIds);
+    return;
+  }
+  if (!content || typeof content !== 'object') return;
+  for (const [key, value] of Object.entries(content)) {
+    if (ID_LISTS.has(key) && Array.isArray(value)) {
+      for (const entry of value) {
+        if (
+          entry &&
+          typeof entry === 'object' &&
+          !Array.isArray(entry) &&
+          (typeof entry.id !== 'string' || !entry.id.trim())
+        ) {
+          entry.id = uuidv4();
+        }
+      }
+    }
+    fillMissingContentIds(value);
   }
 }
 

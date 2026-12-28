@@ -72,7 +72,7 @@ import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { TrackGuideNotesService } from '../service/track-guide-notes.service';
 import { UpdateTrackGuideNotesDto } from '../dto/track-guide-notes.dto';
 import { TrackCourseFileService } from '../service/track-course-file.service';
-import { CourseFile } from '../type/course-file.type';
+import { CourseCheckReport, CourseFile } from '../type/course-file.type';
 
 @ApiTags('Learn Tracks (Admin)')
 @ApiBearerAuth()
@@ -507,6 +507,20 @@ export class TrackAdminController {
   ): Promise<TrackSummaryResponseDto> {
     await this.trackService.assertCallerMayMakeGlobal(file?.isGlobal);
     return this.trackCourseFileService.importCourse(file);
+  }
+
+  @ApiOperation({
+    summary: "A course file's check report, without loading it (Course Lab)",
+    description:
+      "Runs the import's own checks and Course Lab's code checks (skill " +
+      'coverage, length, pass marks, safety) and writes nothing. `ready` is ' +
+      'false while any blocking check fails.',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  @Post('tracks/course-file/check')
+  @HttpCode(200)
+  async checkCourseFile(@Body() file: CourseFile): Promise<CourseCheckReport> {
+    return this.trackCourseFileService.checkCourse(file);
   }
 
   @ApiOperation({ summary: 'Duplicate track (deep copy → draft)' })

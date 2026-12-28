@@ -1,5 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
-import { TrackCourseFileService } from '../track-course-file.service';
+import {
+  fillMissingContentIds,
+  TrackCourseFileService,
+} from '../track-course-file.service';
 import { Scenarios } from 'src/learn/entity/scenarios.entity';
 import { Competency } from 'src/learn/entity/competency.entity';
 import { Case } from 'src/case/entity/case.entity';
@@ -63,6 +66,7 @@ const SOURCE = {
   coverImageUrl: 'https://img/cover.png',
   isGlobal: false,
   estimatedDurationMinutes: 30,
+  imageStyleId: 'documentary_photo',
   competencyIds: ['c-1'],
   landingPage: landing(['sec-a', 'sec-b']),
   guideNotes: { notes: 'Be gentle', tension: { 'item-2': 'high' } },
@@ -216,5 +220,75 @@ describe('TrackCourseFileService', () => {
 
     await expect(service.importCourse(file)).rejects.toThrow('bad quiz');
     expect(trackService.deleteTrack).toHaveBeenCalledWith('new-track');
+  });
+
+  it('carries the image style both ways', async () => {
+    const file = await service.exportCourse('t-1');
+    expect(file.imageStyle).toBe('documentary_photo');
+
+    await service.importCourse(file);
+    expect(trackService.createTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ imageStyleId: 'documentary_photo' }),
+    );
+  });
+
+  it('checks a file without writing anything', async () => {
+    const file = await service.exportCourse('t-1');
+    const report = await service.checkCourse(file);
+
+    expect(report.checks.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(report.checks[0]).toMatchObject({
+      name: 'Loads cleanly',
+      status: 'pass',
+    });
+    expect(report.estimatedMinutes).toBeGreaterThan(0);
+    expect(trackService.createTrack).not.toHaveBeenCalled();
+    expect(trackService.upsertStructure).not.toHaveBeenCalled();
+  });
+
+  it('reports a file that would not load as not ready', async () => {
+    const file = await service.exportCourse('t-1');
+    file.sections[0].items[0].roleplay = { lab: 'LAB-999' };
+
+    const report = await service.checkCourse(file);
+    expect(report.ready).toBe(false);
+    expect(report.checks[0].status).toBe('fail');
+    expect(report.checks[0].problems[0]).toMatch(/LAB-999/);
+  });
+
+  it("leaves the caller's file untouched when checking", async () => {
+    const file = await service.exportCourse('t-1');
+    file.sections[0].items[0].type = TrackItemType.QUIZ;
+    file.sections[0].items[0].content = { questions: [{ prompt: 'Q' }] };
+    const before = JSON.stringify(file);
+
+    await service.checkCourse(file);
+    expect(JSON.stringify(file)).toBe(before);
+  });
+});
+
+describe('fillMissingContentIds', () => {
+  it('gives ids to list entries that lack one, and keeps the rest', () => {
+    const content: any = {
+      questions: [
+        { id: 'q1', options: [{ text: 'a' }, { id: 'kept', text: 'b' }] },
+        { text: 'no id' },
+      ],
+      prompts: [{ id: '' }],
+      buckets: [{ label: 'not an id list' }],
+    };
+    fillMissingContentIds(content);
+
+    expect(content.questions[0].id).toBe('q1');
+    expect(content.questions[0].options[0].id).toEqual(expect.any(String));
+    expect(content.questions[0].options[1].id).toBe('kept');
+    expect(content.questions[1].id).toEqual(expect.any(String));
+    expect(content.prompts[0].id).not.toBe('');
+    expect(content.buckets[0].id).toBeUndefined();
+  });
+
+  it('ignores content that is not an object', () => {
+    expect(() => fillMissingContentIds(null)).not.toThrow();
+    expect(() => fillMissingContentIds('text')).not.toThrow();
   });
 });
