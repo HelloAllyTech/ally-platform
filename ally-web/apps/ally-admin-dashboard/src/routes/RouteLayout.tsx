@@ -43,6 +43,7 @@ import {
   RoadmapNewIdeaPage,
   RoadmapIdeaPage,
   RoadmapLegacyRedirect,
+  RoadmapHomeRoute,
   RoadmapSuggestedRoute,
   RoadmapPickPage,
   RoadmapQueuePage,
@@ -779,7 +780,9 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapQueuePage />
+                    <RoadmapHomeRoute>
+                      <RoadmapQueuePage />
+                    </RoadmapHomeRoute>
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>
@@ -813,7 +816,9 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapVotingPage />
+                    <RoadmapHomeRoute>
+                      <RoadmapVotingPage />
+                    </RoadmapHomeRoute>
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>

@@ -225,7 +225,7 @@ describe("Tools: Manual", () => {
   it("comes after Interviews and Updates in the Tools menu", () => {
     s.permissions = [VIEW, Permissions.EDIT_BLOG];
     s.features = [...s.features, "product_updates"];
-    expect(toolKeys()).toBe("interviews,manual,updates,roadmap");
+    expect(toolKeys()).toBe("interviews,manual,updates");
   });
 
   it("shows the contents tree beside its pages", async () => {

@@ -7,15 +7,22 @@ import { hasFeature } from "./permissions";
  * Interviews and Product updates redirect into the Hub and their tabs leave the old Roadmap
  * (chunks 10e, 10j, 10k, 10l).
  *
- * Off while people test the Hub (owner, 2026-12-11): inside the old Roadmap nothing moves, for
- * Hub holders too. The menu still shows the Hub in Roadmap's place; the old Roadmap opens from the
- * Hub's Tools menu. Turn it on at cut-over (set `on: true`); tests flip it to cover both states.
+ * On since the cut-over (owner, 2026-12-28): a Hub holder adds ideas only in the Hub. People without
+ * the Hub keep the old Roadmap as it was. Tests flip it to cover both states.
  */
-export const oldRoadmapTakeover = { on: false };
+export const oldRoadmapTakeover = { on: true };
 
 /** True only when the switch is on and this person holds the Product Hub. */
 export const hubTakesOverOldRoadmap = (features: readonly string[] | null | undefined): boolean =>
   oldRoadmapTakeover.on && hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB);
+
+/**
+ * Whether the old Roadmap's list is closed to this person: they hold the Hub. Whoever runs the Hub's
+ * Settings keeps it, to look after what was left there. Links to one old item open for everyone.
+ */
+export const hubClosesOldRoadmap = (features: readonly string[] | null | undefined): boolean =>
+  hubTakesOverOldRoadmap(features) &&
+  !hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB_SETTINGS);
 
 /**
  * The Strategy Agent and the PM Agent live in the Product Hub for its holders (owner, 2026-12-20):
