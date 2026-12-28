@@ -81,6 +81,9 @@ export function compatStatus(
   }
 }
 
+/** The v2 statuses with no fixing left to do. */
+const CLOSED = new Set(['done', 'merged', 'released']);
+
 const DECISION: Record<string, BugFindingDecisionReason> = {
   not_a_bug: BugFindingDecisionReason.NOT_A_BUG,
   duplicate: BugFindingDecisionReason.DUPLICATE,
@@ -235,10 +238,18 @@ export class BugHunterCompatService {
     };
   }
 
-  /** v2's bugs first, then the old Bug Hunter's history, both in the old page's shape. */
+  /**
+   * v2's bugs first, then the old Bug Hunter's history, both in the old page's shape. Open bugs
+   * lead, newest first: a screen that shows one page must never hide an old bug still to fix
+   * behind newer finished ones.
+   */
   async list(limit = 100, offset = 0) {
-    const rows = await this.rows();
-    const ours = rows.map((r: any) => this.toFinding(r));
+    const all: any[] = await this.rows();
+    const rows = [
+      ...all.filter((r) => !CLOSED.has(r.status)),
+      ...all.filter((r) => CLOSED.has(r.status)),
+    ];
+    const ours: any[] = rows.map((r) => this.toFinding(r));
     const old = (await this.oldFindings(offset + limit)).map((f) =>
       toFindingDto(f),
     );
