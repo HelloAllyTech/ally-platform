@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
+import { ThumbsDown, ThumbsUp } from "lucide-react";
+
 import { Button, Input, type ButtonProps } from "@ally-ui-mono/design-system";
 
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
@@ -213,7 +215,7 @@ export function Feedback({
           variant={rating === "up" ? "primary" : "secondary"}
           size="sm"
           iconOnly
-          icon={<span aria-hidden="true">👍</span>}
+          icon={<ThumbsUp aria-hidden="true" size={16} />}
           aria-label={t.up}
           aria-pressed={rating === "up"}
           onClick={() => rate("up")}
@@ -222,7 +224,7 @@ export function Feedback({
           variant={rating === "down" ? "primary" : "secondary"}
           size="sm"
           iconOnly
-          icon={<span aria-hidden="true">👎</span>}
+          icon={<ThumbsDown aria-hidden="true" size={16} />}
           aria-label={t.down}
           aria-pressed={rating === "down"}
           onClick={() => rate("down")}

@@ -8,8 +8,9 @@ export const suggestionsStyles = {
     searchIcon: "text-[#797C84]",
   },
   [SearchVariant.LIGHT]: {
-    header: "",
-    suggestionButton: "bg-gray-50 border-gray-200 text-gray-400 text-[14px]",
-    searchIcon: "text-gray-400",
+    header: "text-ds-ink-2",
+    suggestionButton:
+      "bg-ds-surface border-ds-line-strong text-ds-ink text-[14px] hover:bg-ds-sunken",
+    searchIcon: "text-ds-muted",
   },
 };

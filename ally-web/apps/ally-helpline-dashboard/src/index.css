@@ -640,3 +640,8 @@
 ::highlight(my-debrief-comments) {
   background-color: rgb(250 204 21 / 0.35);
 }
+
+/* The sidebar's icons are drawn in a fixed dark ink; in dark mode flip them to light so they can be seen. */
+html.dark [data-testid^="nav-tab-icon-"] {
+  filter: invert(1);
+}

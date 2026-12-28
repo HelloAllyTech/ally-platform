@@ -31,7 +31,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   secondary: "bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken",
   ghost: "bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken",
   danger: "bg-ds-danger text-ds-on-danger border border-transparent hover:opacity-90",
-  link: "bg-transparent text-ds-accent border border-transparent underline underline-offset-4 hover:text-ds-accent-hover px-0",
+  link: "bg-transparent text-ds-accent underline underline-offset-4 hover:text-ds-accent-hover p-0 border-0",
 };
 const SIZE: Record<ButtonSize, string> = {
   xs: "h-6 px-ds-2 ds-type-caption [&_svg]:h-3.5 [&_svg]:w-3.5",
@@ -51,6 +51,13 @@ const growing = (size: ButtonSize) =>
   SIZE[size]
     .split(" ")
     .filter(c => !c.startsWith("h-"))
+    .join(" ");
+
+/** A link's type size, without the box (height and padding) a button gets. */
+const plain = (size: ButtonSize) =>
+  SIZE[size]
+    .split(" ")
+    .filter(c => !c.startsWith("h-") && !c.startsWith("px-"))
     .join(" ");
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -83,7 +90,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         data-variant={variant}
         className={cx(
-          "relative inline-flex items-center",
+          // A link reads as part of its sentence: plain inline text that wraps with it, no box.
+          variant === "link"
+            ? "relative inline align-baseline"
+            : "relative inline-flex items-center",
           align === "start" ? "justify-start" : "justify-center",
           "gap-ds-2 overflow-hidden rounded-ds-control",
           wrap ? "whitespace-normal" : "whitespace-nowrap",
@@ -91,8 +101,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           "active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent",
           VARIANT[variant],
-          iconOnly ? ICON_ONLY[size] : wrap ? cx(growing(size), "h-auto py-ds-2") : SIZE[size],
-          variant === "link" && "h-auto",
+          iconOnly
+            ? ICON_ONLY[size]
+            : variant === "link"
+              ? plain(size)
+              : wrap
+                ? cx(growing(size), "h-auto py-ds-2")
+                : SIZE[size],
           fullWidth && "w-full",
         )}
         {...rest}
