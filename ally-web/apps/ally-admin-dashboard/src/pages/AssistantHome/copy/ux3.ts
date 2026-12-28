@@ -89,6 +89,8 @@ export const UX3_COPY = {
     canUseOne: "1 person can use it",
     canUse: "{n} people can use it",
     nobodyCanUse: "Nobody can use it yet",
+    // COPY: needs approval (SV3-15, E-28): a page open to anyone with the link.
+    openCanUse: "Anyone with the link can use it",
     progress: "{done} of {total} done",
     open: "Open",
   },

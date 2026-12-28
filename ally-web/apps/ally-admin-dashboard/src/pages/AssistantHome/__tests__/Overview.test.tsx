@@ -199,12 +199,21 @@ describe("the live line", () => {
 
   it("says nobody can chat yet when the list is empty, with a link to Channels", () => {
     h.access.current = [];
+    // SV3-15: the checklist's "who" item is the one answer.
+    h.checklist.current = { items: [{ id: "who", state: "todo" }] } as never;
     const go = vi.fn();
     view({}, { go });
     expect(screen.getByTestId("overview-status").textContent).toContain(la.nobody);
     fireEvent.click(screen.getByRole("button", { name: la.link }));
     // UX3 (U8): straight to the Who can use it block.
     expect(go).toHaveBeenCalledWith("channels", undefined, "who-can-use-it");
+  });
+
+  it("never says nobody can chat when the page is open to anyone with the link (SV3-15, E-28)", () => {
+    h.access.current = [];
+    h.checklist.current = { items: [{ id: "who", state: "done" }] } as never;
+    view();
+    expect(screen.getByTestId("overview-status").textContent).not.toContain(la.nobody);
   });
 });
 
