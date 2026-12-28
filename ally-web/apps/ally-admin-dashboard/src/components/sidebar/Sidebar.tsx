@@ -465,9 +465,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
    * Every nav icon is drawn at one size and one line weight. Some entries above pass neither (they
    * fall back to the icon set's 16px / heavier default) while others ask for 20px at 1.5, which put
    * two visibly different icon styles side by side in the same list.
+   *
+   * Bug Hunter's avatar is left alone: it is a face, not a glyph, its `size` is a name rather than a
+   * number (a number crashes it), and `xs` is already 20px.
    */
   const renderUniformIcon = (id: string): React.ReactNode | undefined => {
     const icon = renderIcon(id);
+    if (id === SIDEBAR_ITEMS.BUG_HUNTER_V2) return icon;
     return React.isValidElement<{ size?: number; strokeWidth?: number }>(icon)
       ? React.cloneElement(icon, { size: 20, strokeWidth: 1.5 })
       : icon;
