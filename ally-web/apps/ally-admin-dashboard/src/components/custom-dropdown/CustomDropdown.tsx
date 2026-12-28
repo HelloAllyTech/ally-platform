@@ -107,7 +107,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
           </span>
 
           <div
-            className={`text-ds-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+            className={`text-ds-muted transition-transform duration-200 ${isOpen ? "-rotate-90" : "rotate-90"}`}
           >
             <ArrowSolid />
           </div>

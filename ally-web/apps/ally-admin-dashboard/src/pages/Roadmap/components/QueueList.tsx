@@ -251,9 +251,12 @@ export const QueueList: React.FC<QueueListProps> = ({
       );
     }
     return (
-      <p className="p-6 text-sm text-typography-secondary">
-        {view === "leading" ? copy.empty.leading : copy.empty.all}
-      </p>
+      <div className="flex flex-col items-start gap-3 p-6">
+        <p className="text-sm text-typography-secondary">
+          {view === "leading" ? copy.empty.leading : copy.empty.all}
+        </p>
+        {view !== "leading" && <NewIdeaButton />}
+      </div>
     );
   }
 

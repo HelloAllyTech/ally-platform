@@ -131,6 +131,21 @@ describe('BugHunterCompatService (v2 in the old page shape)', () => {
     expect(items[0]).toHaveProperty('budget');
   });
 
+  it('an old bug still open is on the first page, ahead of newer finished ones', async () => {
+    rows = [
+      row({ id: 5, status: 'done' }),
+      row({ id: 4, status: 'needs_you' }),
+      row({ id: 3, status: 'merged' }),
+      row({ id: 2, status: 'released' }),
+      row({ id: 1, status: 'backlog' }),
+    ];
+    const ids = (r: { items: { id: string }[] }) => r.items.map((i) => i.id);
+    const first = await service.list(2);
+    expect(ids(first)).toEqual(['v2-4', 'v2-1']);
+    expect(first.count).toBe(5);
+    expect(ids(await service.list(3, 2))).toEqual(['v2-5', 'v2-3', 'v2-2']);
+  });
+
   it("the drawer gets a work log from the bug's own timestamps", async () => {
     const detail: any = await service.detail('v2-10');
     expect(detail.events.map((e: any) => e.stage)).toEqual([
