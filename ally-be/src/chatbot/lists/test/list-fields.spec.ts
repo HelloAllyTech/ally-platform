@@ -168,3 +168,20 @@ describe('choiceOf (FX15 B-C6)', () => {
     expect(choiceOf(languages, 'fr')).toBeNull();
   });
 });
+
+describe('SV3-23 (E-23b): "Free" as a fee on a number detail', () => {
+  const fee = {
+    key: 'fee',
+    label: 'Fee',
+    type: ListFieldType.NUMBER,
+    options: {},
+  };
+  it('reads as 0 on a fee, and stays refused elsewhere', () => {
+    expect(normaliseValue(fee, 'Free')).toBe(0);
+    expect(normaliseValue(fee, 'मुफ्त')).toBe(0);
+    expect(normaliseValue(fee, '250')).toBe(250);
+    expect(() => normaliseValue(field(ListFieldType.NUMBER), 'Free')).toThrow(
+      ListRefusalException,
+    );
+  });
+});

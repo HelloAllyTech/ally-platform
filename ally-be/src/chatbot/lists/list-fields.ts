@@ -163,6 +163,9 @@ export function normaliseOptions(
  * is only checked for shape here; that its target exists and is live is checked in the write.
  */
 /** SV3-23 (E-23b): words that mean no charge, in the four builder languages. */
+/** SV3-23: a number detail that is a price ("Fee", "Price", "Cost"). */
+const FEE_LIKE = /\b(?:fee|fees|price|cost|charge|amount)\b|शुल्क|फीस/i;
+
 const NO_CHARGE =
   /^(?:free|free of (?:charge|cost)|no (?:charge|fee)|nil|muft|mufat|मुफ़्त|मुफ्त|निःशुल्क|नि:शुल्क|मोफत|विनामूल्य)$/iu;
 
@@ -207,7 +210,11 @@ export function normaliseValue(
             ? NaN
             : field.type === ListFieldType.MONEY
               ? moneyOf(text)
-              : Number(text);
+              : // SV3-23 (E-23b): "Free" for a fee kept as a plain number is 0.
+                FEE_LIKE.test(`${field.key} ${field.label}`) &&
+                  NO_CHARGE.test(text)
+                ? 0
+                : Number(text);
       if (!Number.isFinite(n)) throw bad('it should be a number');
       if (field.type === ListFieldType.DURATION) {
         if (!Number.isInteger(n) || n < 0) {
