@@ -62,7 +62,9 @@ export const ReadyMadeSetup: React.FC<{
     <div className="ally-setup" data-testid="ready-made-setup">
       <div className="ally-setup__top">
         <span className="ally-label">
-          {fill(t().setup.step, { n: at + 1, total })} · {t().setup.steps[step]}
+          {/* SV3-23 (E-23b): no count until the list is known ("1 of 5", then "2 of 4"). */}
+          {item ? `${fill(t().setup.step, { n: at + 1, total })} · ` : ""}
+          {t().setup.steps[step]}
         </span>
         <Button variant="ghost" type="button" onClick={() => onClose(main?.key)}>
           {t().setup.close}

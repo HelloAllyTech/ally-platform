@@ -252,7 +252,8 @@ export const USER_LISTS = {
     notCounting: "Not counting entries whose {detail} is {values}.",
     or: "or",
     exampleUnique: "So two people can't book the same {detail}.",
-    exampleCapacity: "So a {detail} stops taking entries once it's full.",
+    // SV3-23 (E-23b): "a event". COPY: needs approval (SV3-23)
+    exampleCapacity: "So each {detail} stops taking entries once it's full.",
     exampleLimit: "So one person can't hold more than {n} at a time.",
     exampleMoves: "So nothing skips a step: an entry moves only the way you set here.",
     form: {

@@ -127,7 +127,7 @@ describe("rules as sentences", () => {
       [classes, bookings],
     );
     expect(sentence.text).toBe("As many entries per class as its seats.");
-    expect(sentence.example).toBe("So a class stops taking entries once it's full.");
+    expect(sentence.example).toBe("So each class stops taking entries once it's full.");
   });
 });
 
