@@ -265,6 +265,14 @@ export const COPILOT_TEXTS: Readonly<
       'Mujhe pakka nahi pata ki kya badalna hai. Aap bot ka kaun-sa hissa keh rahe hain?',
     mr: 'काय बदलायचं ते मला नक्की कळलं नाही. तुम्ही बॉटचा कोणता भाग म्हणताय?',
   },
+  // COPY: needs approval (SV3-5, E-11; decision 2). English in every language until approved.
+  'R-14': {
+    en: "Who can chat is set on the Share screen: your chat page is for the people you invite there. I can't open it to anyone with the link.",
+    hi: "Who can chat is set on the Share screen: your chat page is for the people you invite there. I can't open it to anyone with the link.",
+    hinglish:
+      "Who can chat is set on the Share screen: your chat page is for the people you invite there. I can't open it to anyone with the link.",
+    mr: "Who can chat is set on the Share screen: your chat page is for the people you invite there. I can't open it to anyone with the link.",
+  },
   'I-1': {
     en: 'Back to my question: {question}',
     hi: 'अब मेरे सवाल पर: {question}',

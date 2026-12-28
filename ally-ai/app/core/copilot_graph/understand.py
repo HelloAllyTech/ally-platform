@@ -127,6 +127,9 @@ REFUSAL_TEXTS = {
     "locked_rule": "R-4",
     "send": "R-5",
     "publish": "R-6",
+    #: SV3-5 (E-11): opening the chat page to anyone with the link is not publishing;
+    #: who can chat is set on Share (R-14), not the Publish button (R-6).
+    "open_access": "R-14",
     "terms": "R-7",
     "clinical": "R-8",
     "role": "R-1",

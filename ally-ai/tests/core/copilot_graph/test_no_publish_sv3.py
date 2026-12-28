@@ -24,3 +24,12 @@ def test_plan_rule_refuses_publishing():
     assert "publish_changes" not in text
     rule = text[text.index("38. RELEASES:") : text.index("ACTIONS\n")]
     assert 'refuse with\n    "publish"' in rule
+
+
+def test_open_access_has_its_own_refusal():
+    """SV3-5 (E-11): 'anyone with the link' is not publishing; it points to Share."""
+    from app.core.copilot_graph.understand import REFUSAL_TEXTS
+
+    assert REFUSAL_TEXTS["open_access"] == "R-14"
+    rule = PLAN.read_text()
+    assert 'Never open it to anyone with the link: refuse "open_access"' in rule
