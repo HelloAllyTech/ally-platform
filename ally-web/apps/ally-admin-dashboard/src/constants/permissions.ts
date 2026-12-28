@@ -157,6 +157,8 @@ export const SIDEBAR_ITEMS = {
   HANDBOOK: "handbook",
   /** Roleplay Lab (`roleplay_lab` toggle): play code-authored roleplays and watch their agents. */
   ROLEPLAY_LAB: "roleplay-lab",
+  /** Course Lab (`roleplay_lab` toggle): courses written as files, with their checks. */
+  COURSE_LAB: "course-lab",
   /** Learning (`learning_hub` toggle): courses, roleplays, the library and learners in one place. */
   LEARNING: "learning",
   /** The Product Hub (`product_hub` toggle, owner-only while Dark): ideas, Needs you, Roadmap, Settings. */

@@ -86,6 +86,8 @@ export const en = {
       aiLab: "AI Lab",
       // COPY: needs approval
       roleplayLab: "Roleplay Lab",
+      // COPY: needs approval
+      courseLab: "Course Lab",
       roadmapV2: "Roadmap",
       userInterviews: "User Interviews",
       bugHunter: "Bug Hunter",
@@ -7126,7 +7128,6 @@ export const en = {
     title: "Course Lab",
     subtitle:
       "Courses written as files and loaded here as drafts. Each one's checks run again on the course as it is now, so edits in the builder show up.",
-    link: "Course Lab: courses written as files",
     caption: "Courses loaded from course files",
     columns: {
       course: "Course",

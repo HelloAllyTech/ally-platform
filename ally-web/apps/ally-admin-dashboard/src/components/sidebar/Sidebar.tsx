@@ -39,6 +39,7 @@ import {
   BookOpenText,
   Compass,
   ContactRound,
+  BookOpenCheck,
   Drama,
   GraduationCap,
   LayoutTemplate,
@@ -399,6 +400,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // Theatre masks: you play a character here. Not AI Lab's flask, which sits beside it.
       case SIDEBAR_ITEMS.ROLEPLAY_LAB:
         return <Drama size={20} strokeWidth={1.5} aria-hidden />;
+      // A book with a tick: courses, checked. Sits under Roleplay Lab's masks.
+      case SIDEBAR_ITEMS.COURSE_LAB:
+        return <BookOpenCheck size={20} strokeWidth={1.5} aria-hidden />;
       case SIDEBAR_ITEMS.BUILDER:
         return <Tools size={20} />;
       case SIDEBAR_ITEMS.PM_AGENT:

@@ -181,6 +181,9 @@ export const buildSidebarItemFeatureKeyMap = (
     [sidebarItems.HANDBOOK, FeatureToggleKey.HANDBOOK],
     // Roleplay Lab: its own toggle alone; the screen needs nothing else.
     [sidebarItems.ROLEPLAY_LAB, FeatureToggleKey.ROLEPLAY_LAB],
+    // Course Lab: the Lab's toggle too (its builders are the same people). The route also needs
+    // the course edit permission, which every Lab builder has.
+    [sidebarItems.COURSE_LAB, FeatureToggleKey.ROLEPLAY_LAB],
     // The Product Hub: its own toggle alone, so nobody without it sees the entry.
     [sidebarItems.PRODUCT_HUB, FeatureToggleKey.PRODUCT_HUB],
   ]);
