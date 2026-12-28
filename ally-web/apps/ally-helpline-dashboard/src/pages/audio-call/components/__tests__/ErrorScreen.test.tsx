@@ -206,7 +206,7 @@ describe("ErrorScreen Component", () => {
       const goBackButton = screen.getByText("Go back");
       expect(goBackButton).toHaveAttribute("data-variant", "secondary");
       expect(goBackButton).toHaveAttribute("data-full-width", "true");
-      expect(goBackButton).toHaveClass("text-white");
+      expect(goBackButton).toHaveClass("text-ds-immersive-ink");
     });
 
     it("should render Try again button with correct properties", () => {
@@ -254,7 +254,13 @@ describe("ErrorScreen Component", () => {
       renderComponent(SocketDisconnectionReasons.NO_NETWORK);
 
       const title = screen.getByText("No internet connection");
-      expect(title).toHaveClass("text-white", "text-2xl", "text-center", "mt-1", "font-secondary");
+      expect(title).toHaveClass(
+        "text-ds-immersive-ink",
+        "text-2xl",
+        "text-center",
+        "mt-1",
+        "font-secondary",
+      );
     });
 
     it("should have correct description styling", () => {
@@ -264,7 +270,7 @@ describe("ErrorScreen Component", () => {
         "Call ended due to network interruption, please check your connection and try again.",
       );
       expect(description).toHaveClass(
-        "text-white",
+        "text-ds-immersive-ink",
         "text-sm",
         "text-center",
         "mt-1",

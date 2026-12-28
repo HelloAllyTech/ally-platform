@@ -37,18 +37,11 @@ describe('learner tour keys', () => {
 
 describe('LearnerTourService', () => {
   const execute = jest.fn();
-  interface Builder {
-    insert: () => Builder;
-    into: () => Builder;
-    values: jest.Mock;
-    orIgnore: () => Builder;
-    execute: jest.Mock;
-  }
-  const builder: Builder = {
-    insert: () => builder,
-    into: () => builder,
+  const builder: Record<string, jest.Mock> = {
+    insert: jest.fn(() => builder),
+    into: jest.fn(() => builder),
     values: jest.fn(() => builder),
-    orIgnore: () => builder,
+    orIgnore: jest.fn(() => builder),
     execute,
   };
   const repo = {

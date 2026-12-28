@@ -1165,3 +1165,14 @@ body {
   right: 12px;
   z-index: 40;
 }
+
+/* The colour switch is fixed in the top-right corner: on a phone keep the header's buttons out from under it. */
+@media (max-width: 640px) {
+  .bp-header {
+    padding-right: 64px;
+  }
+}
+/* The quiet crisis box in the chat keeps a gap from the messages around it. */
+.bp-root .bp-crisis--quiet {
+  margin-block: 12px;
+}

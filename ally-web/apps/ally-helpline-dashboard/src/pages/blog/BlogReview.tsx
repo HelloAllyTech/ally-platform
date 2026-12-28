@@ -86,7 +86,7 @@ const SuggestionPanel: FC<{
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
-      <h2 className="text-lg text-gray-900">Suggest a change</h2>
+      <h2 className="text-lg text-ds-ink">Suggest a change</h2>
 
       <Field
         label="Your name"
@@ -209,14 +209,14 @@ export const BlogReview: FC = () => {
   };
 
   return (
-    <div className="blog-serif flex min-h-dvh flex-col bg-gray-50 text-gray-900">
+    <div className="blog-serif flex min-h-dvh flex-col bg-ds-paper text-ds-ink">
       <BlogHeader />
 
       {isLoading ? (
-        <p className="mx-auto mt-12 w-full max-w-2xl px-4 text-gray-700">Loading…</p>
+        <p className="mx-auto mt-12 w-full max-w-2xl px-4 text-ds-ink-2">Loading…</p>
       ) : isError || !post ? (
         <div className="mx-auto w-full max-w-2xl flex-1 px-4 pt-12 sm:px-6">
-          <p className="text-gray-700">
+          <p className="text-ds-ink-2">
             This review link is not valid any more. Ask the author for a new one.
           </p>
           <Link
@@ -230,7 +230,7 @@ export const BlogReview: FC = () => {
         <>
           <div
             role="note"
-            className="border-b border-blog-accent/30 bg-blog-accent-tint px-4 py-3 text-center text-sm text-gray-900"
+            className="border-b border-blog-accent/30 bg-blog-accent-tint px-4 py-3 text-center text-sm text-ds-ink"
           >
             <strong>This is a draft for review. It is not published and may change.</strong> This
             link works until {formatDate(data?.expiresAt)}.
@@ -250,7 +250,7 @@ export const BlogReview: FC = () => {
               aria-label="Suggest a change"
               className={`${
                 sheetOpen ? "" : "max-xl:hidden"
-              } max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:z-30 max-xl:max-h-[80dvh] max-xl:overflow-y-auto max-xl:rounded-t-2xl max-xl:border-t max-xl:border-gray-900/10 max-xl:bg-gray-50 max-xl:p-5 max-xl:shadow-2xl xl:sticky xl:top-8 xl:h-fit xl:w-80 xl:shrink-0 xl:rounded-2xl xl:border xl:border-gray-900/10 xl:bg-white xl:p-5`}
+              } max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:z-30 max-xl:max-h-[80dvh] max-xl:overflow-y-auto max-xl:rounded-t-2xl max-xl:border-t max-xl:border-ds-line max-xl:bg-ds-paper max-xl:p-5 max-xl:shadow-2xl xl:sticky xl:top-8 xl:h-fit xl:w-80 xl:shrink-0 xl:rounded-2xl xl:border xl:border-ds-line xl:bg-ds-surface xl:p-5`}
             >
               <div className="mb-2 xl:hidden">
                 <Button variant="ghost" size="sm" onClick={() => setSheetOpen(false)}>

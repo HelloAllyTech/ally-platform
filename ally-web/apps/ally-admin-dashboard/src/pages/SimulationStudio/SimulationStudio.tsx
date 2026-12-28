@@ -528,6 +528,7 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
         return (
           <PathwayList
             pathways={tracks}
+            isCourses
             isLoading={isTracksLoading}
             hasFilters={selectedFilters.length > 0}
             onEdit={canAuthorCourses ? onEditTrack : handleEditTrack}

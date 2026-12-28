@@ -393,6 +393,8 @@ describe("UserManagement", () => {
       vi.mocked(useUserManagementHook.useUserManagement).mockReturnValue({
         ...mockUserManagementHook,
         users: [],
+        filterChips: [],
+        search: "",
         usersCount: 0,
       } as any);
 

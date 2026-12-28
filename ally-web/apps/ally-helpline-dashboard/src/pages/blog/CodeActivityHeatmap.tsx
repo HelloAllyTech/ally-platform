@@ -79,16 +79,16 @@ export const CodeActivityHeatmap: FC = () => {
         const page = await fetchPage({ until, days: CODE_ACTIVITY_PAGE_DAYS }, true).unwrap();
         // A first page with nothing readable at all is an outage, not a quiet
         // month — an all-grey strip would claim nobody shipped anything.
-        if (!until && page.incomplete && sumChurn(page.days) === 0) {
+        if (!until && page.incomplete && sumChurn(page.days ?? []) === 0) {
           setState("unavailable");
           return;
         }
         const el = scrollerRef.current;
         fromRightRef.current = until && el ? el.scrollWidth - el.scrollLeft : null;
-        setDays(prev => mergeDays(prev, page.days));
+        setDays(prev => mergeDays(prev, page.days ?? []));
         setHasOlder(page.hasOlder);
         setIncomplete(prev => prev || page.incomplete);
-        if (!until) setRecentTotal(sumChurn(page.days));
+        if (!until) setRecentTotal(sumChurn(page.days ?? []));
         setState("ready");
       } catch {
         setState(until ? "olderError" : "unavailable");
@@ -170,16 +170,16 @@ export const CodeActivityHeatmap: FC = () => {
   return (
     <section aria-labelledby="code-activity-title" className="mb-8">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
-        <h2 id="code-activity-title" className="text-base text-gray-900">
+        <h2 id="code-activity-title" className="text-base text-ds-ink">
           Lines of code changed
         </h2>
-        <p className="text-xs text-gray-600">
+        <p className="text-xs text-ds-muted">
           added plus removed, across all of Ally&rsquo;s code, per day (UTC)
         </p>
       </div>
 
       {state === "unavailable" ? (
-        <p className="text-sm text-gray-700">Code activity isn&rsquo;t available right now.</p>
+        <p className="text-sm text-ds-ink-2">Code activity isn&rsquo;t available right now.</p>
       ) : state === "initial" ? (
         <Skeleton />
       ) : (
@@ -192,7 +192,7 @@ export const CodeActivityHeatmap: FC = () => {
             onBlur={() => setActiveDate(null)}
             tabIndex={0}
             aria-label="Lines changed per day. Use the arrow keys to move between days."
-            className="overflow-x-auto pb-1 [scrollbar-width:thin] focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30"
+            className="overflow-x-auto pb-1 [scrollbar-width:thin] focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent"
           >
             <ol className={`grid grid-flow-col gap-1 ${COLUMNS_CLASS}`}>
               {days.map((day, i) => (
@@ -208,13 +208,13 @@ export const CodeActivityHeatmap: FC = () => {
           </div>
 
           <div className="mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm">
-            <p aria-live="polite" className="text-gray-700">
+            <p aria-live="polite" className="text-ds-ink-2">
               {active ? (
                 <>
-                  <span className="text-gray-900">{formatDay(active.date)}</span>
+                  <span className="text-ds-ink">{formatDay(active.date)}</span>
                   {active.partial && " (today, so far)"} · {formatLines(active.churn)} lines changed
                   {active.churn > 0 && (
-                    <span className="text-gray-500">
+                    <span className="text-ds-muted">
                       {" "}
                       (+{formatLines(active.added)} / −{formatLines(active.deleted)})
                     </span>
@@ -222,10 +222,10 @@ export const CodeActivityHeatmap: FC = () => {
                 </>
               ) : (
                 <>
-                  <span className="text-gray-900">{formatLines(recentTotal)}</span> lines changed in
+                  <span className="text-ds-ink">{formatLines(recentTotal)}</span> lines changed in
                   the last {CODE_ACTIVITY_PAGE_DAYS} days
                   {incomplete && (
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-ds-muted">
                       {" "}
                       · some code couldn&rsquo;t be read, so the real figure may be higher
                     </span>
@@ -234,9 +234,9 @@ export const CodeActivityHeatmap: FC = () => {
               )}
             </p>
             <div className="flex items-center gap-2">
-              {state === "older" && <span className="text-gray-500">Loading older days…</span>}
+              {state === "older" && <span className="text-ds-muted">Loading older days…</span>}
               {state === "olderError" && (
-                <span className="text-gray-700">
+                <span className="text-ds-ink-2">
                   Couldn&rsquo;t load older days.{" "}
                   <Button
                     variant="link"
@@ -273,9 +273,9 @@ const DayCell: FC<{
   onActivate: () => void;
 }> = ({ day, label, isActive, onActivate }) => {
   const ring = isActive
-    ? "ring-2 ring-gray-900 ring-offset-1 ring-offset-gray-50"
+    ? "ring-2 ring-ds-ink ring-offset-1 ring-offset-ds-paper"
     : day.partial
-      ? "ring-1 ring-gray-500 ring-offset-1 ring-offset-gray-50"
+      ? "ring-1 ring-ds-muted ring-offset-1 ring-offset-ds-paper"
       : "";
 
   return (
@@ -293,7 +293,7 @@ const DayCell: FC<{
       />
       <span
         aria-hidden="true"
-        className={`h-3 whitespace-nowrap ds-type-caption text-gray-500 ${
+        className={`h-3 whitespace-nowrap ds-type-caption text-ds-muted ${
           label?.kind === "day" ? "text-center" : ""
         }`}
       >

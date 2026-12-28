@@ -164,6 +164,19 @@
     /* The lightest surface in the system. Tailwind's `white` resolves here. */
     --color-background-raised: 250 249 245; /* #FAF9F5 */
 
+    /* The warm gray ramp (tailwind `gray`). */
+    --color-gray-50: 250 249 245;
+    --color-gray-100: 240 238 231;
+    --color-gray-200: 227 219 206;
+    --color-gray-300: 214 205 190;
+    --color-gray-400: 188 180 164;
+    --color-gray-500: 146 139 124;
+    --color-gray-600: 110 102 86;
+    --color-gray-700: 86 80 69;
+    --color-gray-800: 61 58 52;
+    --color-gray-900: 41 38 31;
+    --color-gray-950: 31 28 23;
+
     --color-border-DEFAULT: 227 219 206;
     --color-border-light: 234 228 218;
     --color-border-medium: 214 205 190;
@@ -260,6 +273,19 @@
    * up) stay put so a button keeps its white label.
    */
   html.dark {
+    /* The gray ramp turned over: light steps become grounds, dark steps become ink. */
+    --color-gray-50: 24 23 20;
+    --color-gray-100: 32 30 26;
+    --color-gray-200: 48 45 39;
+    --color-gray-300: 61 57 48;
+    --color-gray-400: 94 87 76;
+    --color-gray-500: 150 142 126;
+    --color-gray-600: 188 180 164;
+    --color-gray-700: 214 209 197;
+    --color-gray-800: 230 227 218;
+    --color-gray-900: 245 244 238;
+    --color-gray-950: 250 249 245;
+
     --color-background-DEFAULT: 24 23 20;
     --color-background-secondary: 32 30 26;
     --color-background-tertiary: 43 41 35;
@@ -639,4 +665,9 @@
 /* Words the person commented on in their debrief (see debrief-tab/highlightRanges.ts). */
 ::highlight(my-debrief-comments) {
   background-color: rgb(250 204 21 / 0.35);
+}
+
+/* The sidebar's icons are drawn in a fixed dark ink; in dark mode flip them to light so they can be seen. */
+html.dark [data-testid^="nav-tab-icon-"] {
+  filter: invert(1);
 }

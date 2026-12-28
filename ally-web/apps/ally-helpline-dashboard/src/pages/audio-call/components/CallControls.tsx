@@ -82,7 +82,9 @@ const CallControls: FC<CallControlsProps> = ({
       </div>
       <div className="flex items-center gap-2">
         <Warning className="[&_path]:fill-ds-immersive-muted" />
-        <span className="text-xs text-white font-medium">{t("audioCall.controls.dataSafe")}</span>
+        <span className="text-xs text-ds-immersive-ink font-medium">
+          {t("audioCall.controls.dataSafe")}
+        </span>
       </div>
     </div>
   );

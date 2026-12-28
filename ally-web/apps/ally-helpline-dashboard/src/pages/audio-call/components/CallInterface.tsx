@@ -88,11 +88,11 @@ const CallInterface: FC<CallInterfaceProps> = ({
         exit={{ opacity: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="text-white text-2xl md:text-4xl font-normal text-center px-4 md:px-0">
+        <div className="text-ds-immersive-ink text-2xl md:text-4xl font-normal text-center px-4 md:px-0">
           {message}
         </div>
         {isUserJoined === false && !isMicrophoneMode && (
-          <div className="text-white text-sm text-center mt-1">
+          <div className="text-ds-immersive-ink text-sm text-center mt-1">
             {t("audioCall.notes.waitOrEnd")}
           </div>
         )}
@@ -131,7 +131,7 @@ const CallInterface: FC<CallInterfaceProps> = ({
               />
             </div>
           )}
-          <div className="text-white flex justify-center items-center flex-col gap-2">
+          <div className="text-ds-immersive-ink flex justify-center items-center flex-col gap-2">
             <div className="flex items-center gap-2 font-primary font-medium">
               <TooltipProvider>
                 <Tooltip label={<PrivacyTooltip />}>
