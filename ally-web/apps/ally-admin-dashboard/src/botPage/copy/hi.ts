@@ -234,6 +234,8 @@ export const hi: BotPageCopy = {
   },
   // CP1 (TEXTS-CP1 §4, approved 7 Dec).
   look: {
+    switchToDark: "डार्क मोड पर जाएँ",
+    switchToLight: "लाइट मोड पर जाएँ",
     playWelcome: "स्वागत संदेश चलाएँ",
     pauseWelcome: "रोकें",
     enlarge: "तस्वीर बड़ी करें",

@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 
 import { createRoot } from "react-dom/client";
 
+import { initColorMode } from "@ally-ui-mono/design-system";
+
 import { botPageApi, setApiBase } from "./api";
 import { BotPageApp } from "./BotPageApp";
 import { embedContext } from "./embed";
@@ -23,6 +25,9 @@ const embed = embedContext();
 
 // On a custom domain the API is proxied on the page's own origin (ally-be docs/custom-domains.md).
 if (route.kind === "domain") setApiBase(window.location.origin);
+
+// The visitor's saved light/dark pick, if they made one (a first visit stays on the page's own look).
+initColorMode();
 
 const render = () =>
   createRoot(document.getElementById("root") as HTMLElement).render(

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { Moon, Sun } from "lucide-react";
+
+import { Button } from "@ally-ui-mono/design-system";
+
 import { BotPageApiError, botPageApi } from "./api";
 import { BLOCKED_CODES, blockedNotice } from "./blocked";
 import { Turnstile } from "./components/Turnstile";
@@ -9,6 +13,7 @@ import { useLiveSteps } from "./liveSteps";
 import { loadFont, loadScriptsFor } from "./look/fonts";
 import { resolveLook } from "./look/style";
 import { useDeviceDark } from "./look/useDeviceDark";
+import { useVisitorMode } from "./look/useVisitorMode";
 import { AccessCode, AccessEmail, AccessWhatsApp } from "./screens/Access";
 import { Chat, type ChatItem, type PendingReply } from "./screens/Chat";
 import { Cover } from "./screens/Cover";
@@ -142,6 +147,9 @@ export function BotPageApp({
   // CP1: "Follow the device" follows it live; only the chosen font loads, and another Indian
   // script's face only when the page's words contain it.
   const deviceDark = useDeviceDark();
+  const visitor = useVisitorMode(
+    page ? resolveLook(page.branding, deviceDark).mode === "dark" : false,
+  );
   const font = page ? resolveLook(page.branding).font : null;
   useEffect(() => {
     if (font) loadFont(font);
@@ -912,9 +920,25 @@ export function BotPageApp({
 
   return (
     <div
-      {...surfaceProps(page.branding, deviceDark)}
+      {...surfaceProps(page.branding, deviceDark, visitor.visitorMode)}
       className={`brand-surface bp-root${embed ? " bp-root--embed" : ""}`}
     >
+      {/* The visitor's own light/dark switch, top-right. Not in the website widget, which sits on the host's page. */}
+      {!embed && (
+        <div className="bp-color-mode">
+          <Button
+            variant="ghost"
+            iconOnly
+            onClick={visitor.toggle}
+            aria-label={visitor.showingDark ? copy.look.switchToLight : copy.look.switchToDark}
+            aria-pressed={visitor.showingDark}
+            data-testid="bot-page-color-mode"
+            icon={
+              visitor.showingDark ? <Sun aria-hidden size={20} /> : <Moon aria-hidden size={20} />
+            }
+          />
+        </div>
+      )}
       {/* In the widget, every screen but the chat (whose header has it) gets a way to close. */}
       {closePanel && stage.kind !== "chat" && (
         <button type="button" className="bp-close bp-close--float" onClick={closePanel}>
