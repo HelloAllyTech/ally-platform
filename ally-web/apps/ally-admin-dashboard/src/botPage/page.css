@@ -1172,3 +1172,7 @@ body {
 .bp-root .bp-crisis--quiet {
   margin-block: 12px;
 }
+/* The crisis information above the conversation keeps a gap from the first message under it. */
+.bp-root .bp-thread > .bp-crisis:not(.bp-crisis--quiet) {
+  margin-bottom: 12px;
+}
