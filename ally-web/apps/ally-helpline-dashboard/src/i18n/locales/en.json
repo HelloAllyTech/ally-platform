@@ -79,6 +79,10 @@
       "collapse": "Collapse sidebar",
       "pin": "Keep sidebar open"
     },
+    "colorMode": {
+      "switchToDark": "Switch to dark mode",
+      "switchToLight": "Switch to light mode"
+    },
     "language": {
       "label": "App language",
       "selectorAria": "Language selector"
