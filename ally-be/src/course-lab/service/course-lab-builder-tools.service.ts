@@ -93,6 +93,26 @@ export const COURSE_LAB_TOOL_DEFINITIONS: AgentToolDefinition[] = [
 ];
 
 const MAX_ROLEPLAY_RESULTS = 12;
+/** Words too common in a roleplay search to narrow it. */
+const SEARCH_STOP_WORDS = new Set([
+  'and',
+  'the',
+  'for',
+  'with',
+  'about',
+  'roleplay',
+  'roleplays',
+  'practice',
+  'practise',
+  'short',
+  'course',
+  'helpline',
+  'caller',
+  'call',
+  'volunteer',
+  'volunteers',
+  'new',
+]);
 
 /** The checks, as short lines the model and the person both read. */
 export function reportText(report: CourseCheckReport): string {
@@ -216,18 +236,38 @@ export class CourseLabBuilderToolsService {
 
   private async findRoleplays(query: string): Promise<CourseLabToolOutcome> {
     const words = query.trim();
-    const repo = this.dataSource.getRepository(Scenarios);
-    const where = words
-      ? [
-          { status: ScenarioStatus.ACTIVE, title: ILike(`%${words}%`) },
-          { status: ScenarioStatus.ACTIVE, description: ILike(`%${words}%`) },
-        ]
+    // Any of the words, ranked by how many each roleplay matches: the agent
+    // searches in phrases ("helpline empathy practice"), which as one
+    // substring match almost nothing.
+    const terms = [
+      ...new Set(
+        words
+          .toLowerCase()
+          .split(/[^\p{L}\p{N}-]+/u)
+          .filter((w) => w.length >= 3 && !SEARCH_STOP_WORDS.has(w)),
+      ),
+    ].slice(0, 6);
+    const like = (w: string) => ILike(`%${w.replace(/[%_\\]/g, '\\$&')}%`);
+    const where = terms.length
+      ? terms.flatMap((w) => [
+          { status: ScenarioStatus.ACTIVE, title: like(w) },
+          { status: ScenarioStatus.ACTIVE, description: like(w) },
+        ])
       : [{ status: ScenarioStatus.ACTIVE }];
-    const found = await repo.find({
+    const candidates = await this.dataSource.getRepository(Scenarios).find({
       where: where as any,
-      take: MAX_ROLEPLAY_RESULTS,
+      take: 100,
       order: { updatedAt: 'DESC' } as any,
     });
+    const hits = (s: Scenarios) => {
+      const text = `${s.title ?? ''} ${s.description ?? ''}`.toLowerCase();
+      return terms.filter((w) => text.includes(w)).length;
+    };
+    const found = candidates
+      .map((s) => ({ s, n: hits(s) }))
+      .sort((a, b) => b.n - a.n)
+      .slice(0, MAX_ROLEPLAY_RESULTS)
+      .map(({ s }) => s);
     if (found.length === 0) {
       return {
         result: `No live roleplay matches "${words}". Try other words, or a broader one.`,
@@ -288,9 +328,14 @@ export class CourseLabBuilderToolsService {
           collections: [ClCollectionId.LEARNING_DESIGN],
         },
       );
+      // The search reports its own failure as a result, not a throw.
+      const failed = (out.modelResult as { ok?: boolean } | null)?.ok === false;
       return {
         result: JSON.stringify(out.modelResult),
-        summary: `Searched the design principles: ${queries.join('; ')}`,
+        isError: failed || undefined,
+        summary: failed
+          ? 'Searched the design principles (the search failed)'
+          : `Searched the design principles: ${queries.join('; ')}`,
       };
     } catch (err) {
       return {

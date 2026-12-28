@@ -7168,7 +7168,7 @@ export const en = {
       briefTitle: "Start a build",
       briefLabel: "Brief",
       briefHint:
-        "Who the course is for, what they should be able to do after it, how long it should take, and any roleplays or sources to use. The builder outlines first and asks before it writes everything.",
+        "Who the course is for, what they should be able to do after it, how long it should take, and any roleplays or sources to use. The builder works to the end without stopping to ask, then loads a draft for review.",
       briefPlaceholder:
         "A 20-minute course for new helpline volunteers on reflecting feelings, ending in a short roleplay…",
       briefTooShort: (min: number) => `Write at least ${min} characters.`,

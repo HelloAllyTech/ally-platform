@@ -126,6 +126,20 @@ describe('CourseLabBuilderToolsService', () => {
     expect(out.result).toContain('{title: "Quiet Student"}');
   });
 
+  it('matches any word of a phrase and puts the closest roleplay first', async () => {
+    const { service } = setup();
+    const out = await service.run(build(), 'find_roleplays', {
+      query: 'quiet student hides stress practice',
+    });
+    expect(out.summary).toBe(
+      'Looked for roleplays: "quiet student hides stress practice" (2 found)',
+    );
+    // Rohit matches student, hides and stress; Quiet Student matches two words.
+    expect(out.result.indexOf('LAB-011')).toBeLessThan(
+      out.result.indexOf('Quiet Student'),
+    );
+  });
+
   it('loads only a course whose blocking checks pass, and only once', async () => {
     const notReady = setup(NOT_READY);
     const refused = await notReady.service.run(build(), 'load_draft', {});
@@ -152,6 +166,20 @@ describe('CourseLabBuilderToolsService', () => {
     });
     const [, , , ctx] = guidance.runSearch.mock.calls[0] as any[];
     expect(ctx.collections).toEqual(['learning_design']);
+  });
+
+  it('says so when the guidance search reports a failure instead of throwing', async () => {
+    const { service, guidance } = setup();
+    guidance.runSearch.mockResolvedValueOnce({
+      modelResult: { ok: false, error: 'library_unavailable' },
+    } as any);
+    const out = await service.run(build(), 'search_guidance', {
+      queries: ['practice before assessment'],
+    });
+    expect(out.isError).toBe(true);
+    expect(out.summary).toBe(
+      'Searched the design principles (the search failed)',
+    );
   });
 
   it('answers an unknown tool with an error, not a throw', async () => {
