@@ -64,7 +64,7 @@ async function botName(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
  * SV3-4 (E-29): the owner texts the judge reads, in the words the home uses for them.
  * COPY: needs approval (English until the four languages are approved).
  */
-const JUDGED_FIELD_LABELS: Record<string, string> = {
+export const JUDGED_FIELD_LABELS: Record<string, string> = {
   instructions: 'Your instructions',
   tone: 'The tone',
   assistantName: "Your good bot's name",

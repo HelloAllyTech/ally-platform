@@ -42,6 +42,7 @@ import {
   type GoLiveStep,
 } from './go-live-steps';
 import { openButton } from 'src/assistant-copilot/config/refusals-and-guides';
+import { JUDGED_FIELD_LABELS } from '../releases/release-tools';
 
 /**
  * The build lane: while a bot is being set up, an answer to its current setup step is saved at
@@ -1451,6 +1452,24 @@ export class BuildLane {
         { id: WHO_CARD },
       );
     } catch (error) {
+      // SV3-10 (E-10): a text the check refused names that text and where to change it. The
+      // same Turn-on card again would only be refused again.
+      const field = refusedField(error);
+      if (field) {
+        yield* this.reply(
+          chatbotId,
+          userId,
+          text,
+          [],
+          // COPY: needs approval (SV3-10)
+          `${JUDGED_FIELD_LABELS[field] ?? 'One of your texts'} can't go live as it is: ` +
+            `${refusalOf(error)} Change it in Edit, then ask me to turn it on again.`,
+          null,
+          null,
+          true,
+        );
+        return;
+      }
       // The same step again under the refusal, never "everything is done" beside it.
       const again = await this.goLiveNext(chatbotId);
       yield* this.reply(
@@ -1642,6 +1661,20 @@ const LANGUAGE_NAMES: Record<string, string> = {
 };
 function languageName(code: string): string {
   return LANGUAGE_NAMES[code.toLowerCase()] ?? code;
+}
+
+/** The owner text a safety_conflict refusal names, if any (SV3-10). */
+function refusedField(error: unknown): string | null {
+  const body =
+    error && typeof error === 'object' && 'getResponse' in error
+      ? (error as { getResponse(): unknown }).getResponse()
+      : null;
+  if (!body || typeof body !== 'object') return null;
+  const b = body as { errorCode?: unknown; details?: { field?: unknown } };
+  return b.errorCode === 'safety_conflict' &&
+    typeof b.details?.field === 'string'
+    ? b.details.field
+    : null;
 }
 
 /** The refusal's own sentence (the screens show the same one), never a bare code. */

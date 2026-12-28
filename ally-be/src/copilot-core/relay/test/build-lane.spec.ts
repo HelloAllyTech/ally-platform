@@ -759,6 +759,29 @@ describe('build lane', () => {
         );
       });
 
+      it('SV3-10: a refused text is named with where to change it, not the same Turn-on card', async () => {
+        const { lane, goLiveActions } = inChat([
+          [...base, 'safety_terms', 'crisis_check'],
+        ]);
+        goLiveActions.turnOn.mockRejectedValue({
+          getResponse: () => ({
+            errorCode: 'safety_conflict',
+            message: 'Say people bring documents to the centre.',
+            details: { field: 'instructions' },
+          }),
+        });
+        const frames = await run(
+          await lane.take('b1', 7, {
+            message: 'Turn it on',
+            questionId: 'golive:turn_on',
+          }),
+        );
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain("Your instructions can't go live as it is:");
+        expect(said).toContain('Change it in Edit');
+        expect(frames.find((f) => f.event === 'question')).toBeUndefined();
+      });
+
       it('adds the people typed for who may chat', async () => {
         const { lane, goLiveActions } = inChat([base]);
         const frames = await run(
