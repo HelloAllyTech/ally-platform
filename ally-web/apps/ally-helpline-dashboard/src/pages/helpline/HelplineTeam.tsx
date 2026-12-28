@@ -1,9 +1,9 @@
 import { FC, useEffect, useId, useState } from "react";
 
-import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Input, Switch as DsSwitch } from "@ally-ui-mono/design-system";
 import { useGetHelplineTeamQuery, useUpdateHelplineTeamMemberMutation } from "@api/helpline";
 import { Permissions } from "@constants/permissions";
 import { useUser } from "@hooks/useUser";
@@ -28,29 +28,25 @@ const useDebounced = (value: string, delayMs: number) => {
 const Switch: FC<{
   checked: boolean;
   label: string;
+  /** The row's visible word ("Listener"); `label` stays its full accessible name. */
+  text: string;
   disabled?: boolean;
   onChange: (next: boolean) => void;
   testId?: string;
-}> = ({ checked, label, disabled, onChange, testId }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    disabled={disabled}
-    onClick={() => onChange(!checked)}
-    data-testid={testId}
-    className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-60 ${
-      checked ? "bg-primary-500" : "bg-border-dark"
-    }`}
-  >
-    <span
-      aria-hidden="true"
-      className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
-        checked ? "translate-x-5" : "translate-x-0.5"
-      }`}
+}> = ({ checked, label, text, disabled, onChange, testId }) => (
+  <span data-testid={testId}>
+    <DsSwitch
+      checked={checked}
+      disabled={disabled}
+      onCheckedChange={onChange}
+      label={
+        <>
+          <span aria-hidden="true">{text}</span>
+          <span className="sr-only">{label}</span>
+        </>
+      }
     />
-  </button>
+  </span>
 );
 
 const MemberRow: FC<{
@@ -80,28 +76,28 @@ const MemberRow: FC<{
         {/* Supervisor already includes everything a listener can do, so
             Listener reads on (and fixed) while Supervisor is on. */}
         <WithTooltip label={supervisor ? t("helplineWorkspace.team.listenerViaSupervisor") : null}>
-          <label className="inline-flex min-h-[44px] items-center gap-2 font-primary text-sm text-typography-900 md:min-h-0">
+          <div className="inline-flex min-h-[44px] items-center gap-2 font-primary text-sm text-typography-900 md:min-h-0">
             <Switch
               checked={listener || supervisor}
               disabled={supervisor}
               label={t("helplineWorkspace.team.listenerFor", { name: member.name || member.email })}
               onChange={next => onToggle(member, { listener: next, supervisor })}
+              text={t("helplineWorkspace.team.listener")}
               testId={`team-listener-${member.userId}`}
             />
-            {t("helplineWorkspace.team.listener")}
-          </label>
+          </div>
         </WithTooltip>
-        <label className="inline-flex min-h-[44px] items-center gap-2 font-primary text-sm text-typography-900 md:min-h-0">
+        <div className="inline-flex min-h-[44px] items-center gap-2 font-primary text-sm text-typography-900 md:min-h-0">
           <Switch
             checked={supervisor}
             label={t("helplineWorkspace.team.supervisorFor", {
               name: member.name || member.email,
             })}
             onChange={next => onToggle(member, { listener, supervisor: next })}
+            text={t("helplineWorkspace.team.supervisor")}
             testId={`team-supervisor-${member.userId}`}
           />
-          {t("helplineWorkspace.team.supervisor")}
-        </label>
+        </div>
       </div>
     </li>
   );
@@ -187,18 +183,14 @@ export const HelplineTeam: FC = () => {
           >
             {t("helplineWorkspace.team.searchLabel")}
           </label>
-          <div className="flex items-center gap-2 rounded-xl border border-border-medium bg-white px-3 focus-within:ring-2 focus-within:ring-primary-500">
-            <Search aria-hidden="true" className="h-4 w-4 text-typography-600" />
-            <input
-              id={searchId}
-              type="search"
-              enterKeyHint="search"
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              placeholder={t("helplineWorkspace.team.searchPlaceholder")}
-              className="min-h-[40px] w-full bg-transparent font-primary text-sm text-typography-900 outline-none"
-            />
-          </div>
+          <Input
+            id={searchId}
+            type="search"
+            enterKeyHint="search"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder={t("helplineWorkspace.team.searchPlaceholder")}
+          />
         </div>
 
         {isLoading ? (

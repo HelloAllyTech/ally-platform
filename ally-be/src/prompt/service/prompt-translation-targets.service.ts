@@ -13,7 +13,8 @@ import { hashPromptBody } from '../util/prompt-contract.util';
  *   `getPromptByCode`). Runtime serves a translation only while its stored
  *   `sourceHash` still equals this, which is what keeps translations aligned to
  *   the current English source across both storage paths.
- * - `getEligibleTargetLanguages` — the target languages to translate into.
+ * - `getEligibleTargetLanguages` — the target languages to translate into (the
+ *   app languages plus Malayalam: `PROMPT_TRANSLATION_LANGUAGES`).
  */
 @Injectable()
 export class PromptTranslationTargetsService {
@@ -40,6 +41,6 @@ export class PromptTranslationTargetsService {
   }
 
   getEligibleTargetLanguages(): Promise<Languages[]> {
-    return this.sharedLanguageService.getEligibleAppLanguages();
+    return this.sharedLanguageService.getPromptTranslationLanguages();
   }
 }

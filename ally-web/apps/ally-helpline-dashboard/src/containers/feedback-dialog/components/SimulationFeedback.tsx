@@ -3,6 +3,7 @@ import { FC, useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useSubmitSimulationFeedbackMutation } from "@api";
 import { Button, StarRating, TextField } from "@components";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
@@ -92,19 +93,15 @@ export const SimulationFeedback: FC<FeedbackSectionProps> = ({
       {hasRating && (
         <div className="flex flex-wrap justify-center gap-2">
           {getSimulationRatingTags(rating).map(tag => (
-            <button
+            <DsButton
               key={tag}
-              type="button"
+              size="sm"
+              variant={selectedTags.includes(tag) ? "primary" : "secondary"}
+              aria-pressed={selectedTags.includes(tag)}
               onClick={() => toggleTag(tag)}
-              className={`cursor-pointer select-none rounded-full border px-3 py-1 text-sm font-medium transition-all duration-150 max-md:min-h-10
-                ${
-                  selectedTags.includes(tag)
-                    ? "bg-primary-600 text-white border-primary-600"
-                    : "bg-white text-typography-600 border-gray-300 hover:border-primary-400 hover:text-primary-600"
-                }`}
             >
               {tag}
-            </button>
+            </DsButton>
           ))}
         </div>
       )}

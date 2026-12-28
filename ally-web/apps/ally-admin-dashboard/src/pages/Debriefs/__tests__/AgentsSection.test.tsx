@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { pickOption } from "@src/test-utils/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@constants";
@@ -211,10 +213,11 @@ describe("Settings › Agents", () => {
     expect(screen.getByTestId("agents-recipe-short")).not.toHaveAttribute("title");
   });
 
-  it("offers only approved models and does not let a code step be edited", () => {
+  it("offers only approved models and does not let a code step be edited", async () => {
     render(<AgentsSection />);
-    const select = screen.getByLabelText("Model for Writer") as HTMLSelectElement;
-    expect(Array.from(select.options).map(o => o.value)).toEqual(["m-a", "m-b"]);
+    await userEvent.click(screen.getByRole("combobox", { name: "Model for Writer" }));
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual(["Model A", "Model B"]);
+    await userEvent.keyboard("{Escape}");
     const checks = screen.getByTestId("agents-agent-checks");
     expect(within(checks).queryByRole("combobox")).toBeNull();
     expect(checks).toHaveTextContent("No model (code)");
@@ -241,14 +244,15 @@ describe("Settings › Agents", () => {
     );
     render(<AgentsSection />);
     expect(screen.queryByTestId("agents-changes-bar")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Model for Writer"), { target: { value: "m-b" } });
-    fireEvent.change(screen.getByLabelText("Backup model for Writer"), {
-      target: { value: "m-a" },
-    });
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
-    // The real toggle carries an aria-label; the shared fake only renders its id.
-    fireEvent.click(document.getElementById("agents-tool-writer-guidance_index")!);
-    fireEvent.click(document.getElementById("agents-planner-toggle-case_agent")!);
+    await pickOption(screen.getByRole("combobox", { name: "Model for Writer" }), "Model B");
+    await pickOption(screen.getByRole("combobox", { name: "Backup model for Writer" }), "Model A");
+    {
+      const limit = screen.getByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "6" } });
+      fireEvent.blur(limit);
+    }
+    fireEvent.click(screen.getByRole("switch", { name: /Writer.*index/i }));
+    fireEvent.click(screen.getByRole("switch", { name: /Planner may choose Case agent/ }));
     // One model change per recipe that runs the Writer, then the setting, tools and planner switch.
     expect(screen.getByTestId("agents-changes-count")).toHaveTextContent("5 changes ready");
     fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "Try B" } });
@@ -276,7 +280,11 @@ describe("Settings › Agents", () => {
 
   it("discards pending edits", () => {
     render(<AgentsSection />);
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
+    {
+      const limit = screen.getByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "6" } });
+      fireEvent.blur(limit);
+    }
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.queryByTestId("agents-changes-bar")).toBeNull();
   });
@@ -286,8 +294,12 @@ describe("Settings › Agents", () => {
       fail(400, { message: "no", refusals: [{ index: 1, reason: "Limit too high" }] }),
     );
     render(<AgentsSection />);
-    fireEvent.change(screen.getByLabelText("Model for Writer"), { target: { value: "m-b" } });
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
+    await pickOption(screen.getByRole("combobox", { name: "Model for Writer" }), "Model B");
+    {
+      const limit = screen.getByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "6" } });
+      fireEvent.blur(limit);
+    }
     fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
     expect(await screen.findByTestId("agents-refusal-1")).toHaveTextContent("Limit too high");
     expect(screen.queryByTestId("agents-refusal-0")).toBeNull();
@@ -296,7 +308,11 @@ describe("Settings › Agents", () => {
   it("shows a plain message on 403", async () => {
     h.create.mockReturnValue(fail(403));
     render(<AgentsSection />);
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
+    {
+      const limit = screen.getByRole("spinbutton");
+      fireEvent.change(limit, { target: { value: "6" } });
+      fireEvent.blur(limit);
+    }
     fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
     expect(await screen.findByTestId("agents-error")).toHaveTextContent("permission");
   });
@@ -437,6 +453,14 @@ describe("Settings › Agents", () => {
       return { ...cfg, dataAccess: access };
     };
 
+    const FIELD_NAMES: Record<string, RegExp> = {
+      title: /^Title/,
+      difficulty: /^Difficulty level/,
+      characterProfile: /^Character profile/,
+      stages: /^Stages of the roleplay/,
+    };
+    const fieldBox = (key: string) => screen.getByRole("checkbox", { name: FIELD_NAMES[key] });
+
     it("ticks what each agent reads, marks conditional reads and personal data, and says who can change each row", () => {
       h.config = withAccess({ canEdit: false });
       render(<AgentsSection />);
@@ -486,15 +510,11 @@ describe("Settings › Agents", () => {
     it("shows title and description as always on, and the live optional fields ticked", () => {
       h.config = withAccess();
       render(<AgentsSection />);
-      const title = document.getElementById("access-field-input-title") as HTMLInputElement;
-      expect(title.checked).toBe(true);
-      expect(title.disabled).toBe(true);
-      const diff = document.getElementById("access-field-input-difficulty") as HTMLInputElement;
-      expect(diff.checked).toBe(true);
-      expect(
-        (document.getElementById("access-field-input-characterProfile") as HTMLInputElement)
-          .checked,
-      ).toBe(false);
+      const title = fieldBox("title");
+      expect(title).toBeChecked();
+      expect(title).toBeDisabled();
+      expect(fieldBox("difficulty")).toBeChecked();
+      expect(fieldBox("characterProfile")).not.toBeChecked();
     });
 
     it("saves the full list of optional fields as one setting change, in the page's draft release", async () => {
@@ -508,8 +528,8 @@ describe("Settings › Agents", () => {
       );
       render(<AgentsSection />);
       expect(screen.queryByTestId("agents-changes-bar")).toBeNull();
-      fireEvent.click(document.getElementById("access-field-input-characterProfile")!);
-      fireEvent.click(document.getElementById("access-field-input-stages")!);
+      fireEvent.click(fieldBox("characterProfile"));
+      fireEvent.click(fieldBox("stages"));
       expect(screen.getByTestId("agents-changes-count")).toHaveTextContent("1 change ready");
       expect(screen.getByTestId("agents-change-0")).toHaveTextContent("3 optional fields");
       fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
@@ -536,7 +556,7 @@ describe("Settings › Agents", () => {
         }),
       );
       render(<AgentsSection />);
-      fireEvent.click(document.getElementById("access-field-input-difficulty")!);
+      fireEvent.click(fieldBox("difficulty"));
       fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
       await waitFor(() => expect(h.create).toHaveBeenCalledTimes(1));
       expect(h.create).toHaveBeenCalledWith({
@@ -547,7 +567,7 @@ describe("Settings › Agents", () => {
     it("offers nothing to save while the list is unchanged, even after ticking and unticking", () => {
       h.config = withAccess();
       render(<AgentsSection />);
-      const box = document.getElementById("access-field-input-characterProfile")!;
+      const box = fieldBox("characterProfile");
       fireEvent.click(box);
       expect(screen.getByTestId("agents-changes-bar")).toBeInTheDocument();
       fireEvent.click(box);
@@ -558,10 +578,7 @@ describe("Settings › Agents", () => {
     it("lets nobody tick a field without permission", () => {
       h.config = withAccess({ canEdit: false });
       render(<AgentsSection />);
-      expect(
-        (document.getElementById("access-field-input-characterProfile") as HTMLInputElement)
-          .disabled,
-      ).toBe(true);
+      expect(fieldBox("characterProfile")).toBeDisabled();
     });
 
     it("shows no section on a backend without the data-access view", () => {

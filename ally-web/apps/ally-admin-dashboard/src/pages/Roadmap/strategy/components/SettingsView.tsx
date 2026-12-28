@@ -1,8 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle, NumberInput, SelectItem, SkeletonText } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Combobox,
+  Field as DsField,
+  NumberField,
+  Select,
+  type SelectOption,
+  Skeleton,
+  Switch,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import {
   useGetLlmModelsQuery,
   useGetStrategyAgentBudgetQuery,
@@ -10,8 +20,6 @@ import {
   useGetStrategyAgentSettingsQuery,
   useUpdateStrategyAgentSettingsMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, Tag } from "@components/design-system-v2/adapters/Controls";
 import type {
   StrategyAgentState,
   StrategyBudgetView,
@@ -169,10 +177,7 @@ const SpendMeter: React.FC<{ budget: StrategyBudgetView }> = ({ budget }) => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Tag
-          type={level === "exhausted" ? "red" : level === "degraded" ? "warm-gray" : "green"}
-          size="sm"
-        >
+        <Tag tone={level === "exhausted" ? "danger" : level === "degraded" ? "warning" : "success"}>
           {copy.status.budgetTag[level] ?? level}
         </Tag>
         <span className="text-sm text-typography-800">{label}</span>
@@ -223,7 +228,7 @@ const RecentRuns: React.FC = () => {
         {t.runs}
       </h3>
       {isLoading ? (
-        <SkeletonText paragraph lineCount={3} />
+        <Skeleton lines={3} />
       ) : isError || !runs ? (
         <p className="m-0 text-sm text-typography-700">{t.runsFailed}</p>
       ) : runs.length === 0 ? (
@@ -250,7 +255,7 @@ const RecentRuns: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-typography-700">
-                  <Tag type={run.status === "failed" ? "red" : "gray"} size="sm">
+                  <Tag tone={run.status === "failed" ? "danger" : "neutral"}>
                     {t.runStatus[run.status] ?? run.status}
                   </Tag>
                   {typeof run.spentUsd === "number" && (
@@ -266,6 +271,19 @@ const RecentRuns: React.FC = () => {
     </section>
   );
 };
+
+/** The library asks for a searchable Combobox from 8 options up, a plain Select below. */
+const OptionPicker: React.FC<{
+  id: string;
+  value: string;
+  options: SelectOption[];
+  onValueChange: (value: string) => void;
+}> = ({ id, value, options, onValueChange }) =>
+  options.length >= 8 ? (
+    <Combobox id={id} value={value} options={options} onValueChange={onValueChange} />
+  ) : (
+    <Select id={id} value={value} options={options} onValueChange={onValueChange} />
+  );
 
 const Field: React.FC<{ tip?: string; tipLabel?: string; children: React.ReactNode }> = ({
   tip,
@@ -310,19 +328,21 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Pick up server changes (another tab, a socket push) after each save or refetch.
-  useEffect(() => {
+  const [seenSettings, setSeenSettings] = useState(settings);
+  if (settings !== seenSettings) {
+    setSeenSettings(settings);
     if (settings) setForm(formOf(settings));
-  }, [settings]);
+  }
 
-  // Until the effect above has run, the form is the server's values.
+  // Until the form has caught up, the form is the server's values.
   const current = form ?? (settings ? formOf(settings) : null);
 
-  if (isLoading || (!settings && !isError)) return <SkeletonText paragraph lineCount={8} />;
+  if (isLoading || (!settings && !isError)) return <Skeleton lines={8} />;
   if (isError || !settings || !current) {
     return (
       <div className="flex flex-col items-start gap-3" role="alert">
         <p className="m-0 text-sm text-typography-900">{t.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {copy.document.retry}
         </Button>
       </div>
@@ -358,19 +378,19 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
     step = 1,
     helper?: string,
   ) => (
-    <NumberInput
-      id={`strategy-${key}`}
-      label={label}
-      helperText={helper}
-      min={min}
-      max={max}
-      step={step}
-      allowEmpty
-      value={current[key]}
-      onChange={(_e: unknown, { value }: { value: number | string }) => set(key, String(value))}
-      invalid={Boolean(errors[key])}
-      invalidText={errors[key] ?? ""}
-    />
+    <DsField id={`strategy-${key}`} label={label} hint={helper} error={errors[key] || undefined}>
+      <NumberField
+        min={min}
+        max={max}
+        step={step}
+        value={
+          current[key] === "" || Number.isNaN(Number(current[key])) ? null : Number(current[key])
+        }
+        decrementLabel={`Decrease ${label}`}
+        incrementLabel={`Increase ${label}`}
+        onValueChange={value => set(key, value === null ? "" : String(value))}
+      />
+    </DsField>
   );
 
   const selectField = (
@@ -378,18 +398,14 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
     label: string,
     options: Array<{ value: number; text: string }>,
   ) => (
-    <Select
-      id={`strategy-${key}`}
-      labelText={label}
-      value={current[key]}
-      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => set(key, e.target.value)}
-      invalid={Boolean(errors[key])}
-      invalidText={errors[key] ?? ""}
-    >
-      {options.map(o => (
-        <SelectItem key={o.value} value={String(o.value)} text={o.text} />
-      ))}
-    </Select>
+    <DsField label={label} error={errors[key] || undefined}>
+      <OptionPicker
+        id={`strategy-${key}`}
+        value={String(current[key])}
+        onValueChange={value => set(key, value)}
+        options={options.map(o => ({ value: String(o.value), label: o.text }))}
+      />
+    </DsField>
   );
   const hourOptions = HOURS.map(h => ({ value: h, text: t.hour(h) }));
   const dayOptions = t.weekdays.map((name, i) => ({ value: i, text: name }));
@@ -435,29 +451,25 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
             const value = current.models[role.role] ?? "";
             const known = catalog.some(m => `${m.provider}::${m.model}` === value);
             return (
-              <Select
-                key={role.role}
-                id={`strategy-model-${role.role}`}
-                labelText={role.label}
-                value={value}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                  set("models", { ...current.models, [role.role]: e.target.value })
-                }
-              >
-                <SelectItem value="" text={t.automatic(role.defaultTier)} />
-                {/* A choice the catalog no longer offers keeps its own row, so opening Settings
-                    cannot silently reset it. */}
-                {value && !known ? (
-                  <SelectItem value={value} text={decodeModel(value)?.model ?? value} />
-                ) : null}
-                {catalog.map(m => (
-                  <SelectItem
-                    key={`${m.provider}::${m.model}`}
-                    value={`${m.provider}::${m.model}`}
-                    text={`${m.label || m.model} (${m.provider})`}
-                  />
-                ))}
-              </Select>
+              <DsField key={role.role} label={role.label}>
+                <OptionPicker
+                  id={`strategy-model-${role.role}`}
+                  value={value}
+                  onValueChange={next => set("models", { ...current.models, [role.role]: next })}
+                  options={[
+                    { value: "", label: t.automatic(role.defaultTier) },
+                    // A choice the catalog no longer offers keeps its own row, so opening Settings
+                    // cannot silently reset it.
+                    ...(value && !known
+                      ? [{ value, label: decodeModel(value)?.model ?? value }]
+                      : []),
+                    ...catalog.map(m => ({
+                      value: `${m.provider}::${m.model}`,
+                      label: `${m.label || m.model} (${m.provider})`,
+                    })),
+                  ]}
+                />
+              </DsField>
             );
           })}
         </div>
@@ -492,14 +504,11 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
       </div>
 
       <div className="flex items-center gap-2 border-t border-border-light pt-4">
-        <CarbonToggle
-          id="strategy-running"
-          labelText={t.running}
-          labelA={t.off}
-          labelB={t.on}
-          toggled={!settings.paused}
+        <Switch
+          label={`${t.running}: ${settings.paused ? t.off : t.on}`}
+          checked={!settings.paused}
           disabled={saving}
-          onToggle={(on: boolean) => void save({ paused: !on }, on ? t.resumedNow : t.pausedNow)}
+          onCheckedChange={on => void save({ paused: !on }, on ? t.resumedNow : t.pausedNow)}
         />
         <InfoTip label={t.runningTip} ariaLabel="About pausing the agent" />
       </div>

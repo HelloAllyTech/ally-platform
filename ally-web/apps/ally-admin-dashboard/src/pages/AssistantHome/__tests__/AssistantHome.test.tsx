@@ -20,6 +20,9 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotWorkingCopyQuery: () => ({ data: undefined }),
   useGetPendingChangesQuery: () => ({ data: undefined }),
   useApplyWorkingCopyMutation: () => [vi.fn(), { isLoading: false }],
+  // FX21 TA-4: the header's Publish changes reads the held settings too.
+  useGetAssistantWaitingChangesQuery: () => ({ data: [] }),
+  useApplyAssistantWaitingChangesMutation: () => [vi.fn(), { isLoading: false }],
   useGetAssistantAnswersQuery: () => ({ data: undefined }),
   useGetAssistantHomeQuery: () => ({
     data: { canEdit: true, fields: {}, safety: {} },

@@ -2,9 +2,8 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { useGetRoadmapProductGoalsQuery, usePatchRoadmapItemMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapItemPatch } from "@types";
 
@@ -49,9 +48,11 @@ const SelectField: React.FC<{
 
 /** A fact you can read but not change: a Carbon Tag, "Goal: Actor realism". */
 const ReadField: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <Tag type="gray" size="md" className="!m-0 max-w-full">
-    {label}: {children}
-  </Tag>
+  <span className="max-w-full">
+    <Tag tone="neutral">
+      {label}: {children}
+    </Tag>
+  </span>
 );
 
 /**
@@ -112,7 +113,7 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
       {item.can?.editLead ? (
         <>
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="sm"
             onClick={() => setLeadOpen(true)}
             aria-label={item.lead ? banner.changeLead(item.lead.name) : undefined}
@@ -131,7 +132,7 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
 
       {hasDetails && (
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           aria-expanded={detailsOpen}
           aria-controls={`${item.code}-details`}
@@ -147,14 +148,9 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
       {released && <ReadField label={banner.released}>{released}</ReadField>}
 
       {item.notAgentChecked && (
-        <Tag
-          type="warm-gray"
-          size="md"
-          className="!m-0"
-          title={en.roadmapV2.review.notAgentCheckedHelp}
-        >
-          {en.roadmapV2.review.notAgentChecked}
-        </Tag>
+        <span title={en.roadmapV2.review.notAgentCheckedHelp}>
+          <Tag tone="warning">{en.roadmapV2.review.notAgentChecked}</Tag>
+        </span>
       )}
 
       {detailsOpen && (

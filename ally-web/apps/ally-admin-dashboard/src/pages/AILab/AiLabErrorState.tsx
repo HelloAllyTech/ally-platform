@@ -1,7 +1,6 @@
 import React from "react";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, InlineMessage } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 interface AiLabErrorStateProps {
@@ -21,9 +20,9 @@ interface AiLabErrorStateProps {
  */
 export const AiLabErrorState: React.FC<AiLabErrorStateProps> = ({ message, onRetry }) => (
   <div className="py-8 flex flex-col items-start gap-3">
-    <InlineNotification kind="error" lowContrast hideCloseButton title={message} />
+    <InlineMessage tone="danger">{message}</InlineMessage>
     {onRetry && (
-      <Button kind="tertiary" size="sm" onClick={onRetry}>
+      <Button variant="secondary" size="sm" onClick={onRetry}>
         {en.common.retry}
       </Button>
     )}

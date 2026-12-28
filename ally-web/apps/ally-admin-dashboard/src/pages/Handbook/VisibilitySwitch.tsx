@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { CarbonToggle } from "@ally-ui-mono/ui-shared";
+import { Switch } from "@ally-ui-mono/design-system";
 import { useSetHandbookVisibilityMutation } from "@api";
 import { en } from "@constants";
 
@@ -57,19 +57,16 @@ export const VisibilitySwitch: React.FC<VisibilitySwitchProps> = ({
   return (
     <div className="flex flex-col gap-1" data-testid="handbook-visibility-switch">
       <div className="flex items-end gap-2">
-        <CarbonToggle
-          id={`handbook-visibility-${slug}`}
-          labelText={copy.label}
-          labelA={copy.hidden}
-          labelB={copy.live}
-          toggled={live}
+        <Switch
+          label={copy.label}
+          checked={live}
           disabled={disabled}
-          size="sm"
-          onToggle={(on: boolean) => {
+          onCheckedChange={on => {
             setFailed(false);
             setAsked(on ? "live" : "hidden");
           }}
         />
+        <span className="pb-1 text-sm text-typography-800">{live ? copy.live : copy.hidden}</span>
         <span className="pb-1">
           <HelpTip text={copy.tip} name={copy.label} />
         </span>

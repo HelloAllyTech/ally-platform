@@ -5,7 +5,8 @@ import type { CopilotModelParts } from "@types";
  * PL1: the part list. Its rows come from the one map the server serves (MESH4's
  * `copilot-models/parts`), so the list, the Copilot's open part and the model tools can't disagree.
  * Its ✓ / ! marks come from the same checklist as "N left to do", so the marks and the count can't
- * disagree either: every checklist item belongs to exactly one place on the list.
+ * disagree either: every checklist item belongs to exactly one place on the list. (FX21 TA-23: a
+ * review step counts in "N left to do" without marking its part "Needs something".)
  */
 export type PartRowId =
   | "knowledge"
@@ -52,7 +53,9 @@ export const ITEM_PLACE: Readonly<Record<ChecklistItemId, PartPlace>> = {
   answers: "knowledge",
   sources: "knowledge",
   learned: "knowledge",
-  common_questions: "knowledge",
+  // FX21 TA-23: a test, run beside Try it (the checklist's "practise" stage), not something the
+  // Knowledge part lacks: it kept "Knowledge: Needs something" on a bot that knew plenty.
+  common_questions: "preview",
   lists: "lists",
   safety: "safety",
   safety_test: "safety",
@@ -71,7 +74,10 @@ export interface PartRow {
   id: PartRowId;
   /** The map's parts in this row, in the map's order (a list row has one per list). */
   parts: CopilotModelParts["parts"];
-  /** ✓ when every item placed here is done, ! while one is not, nothing when none is placed here. */
+  /**
+   * ✓ when every item placed here is done, ! while one is not, nothing when none is placed here.
+   * FX21 TA-23: a review step (`NEVER_NEEDS`) is left out of the mark, never out of `left`.
+   */
   mark: PartMark;
   /** How many of the items placed here are left: the row's share of "N left to do". */
   left: number;
@@ -82,8 +88,26 @@ export interface PartRow {
 const markOf = (states: ChecklistState[]): PartMark =>
   !states.length ? null : states.every(isDone) ? "done" : "needs";
 
+/**
+ * FX21 TA-23: items that never make a part "need something". "Check what it learned" asks the
+ * builder to look over facts it already has (UX3 U16 ticks it only on "Looks right", and the book's
+ * Knowledge screen has no such button), or waits while reading: Knowledge said "Needs something"
+ * with an indexed brochure and 31 learned facts. It still counts in the row's `left` and in
+ * "N left to do"; whether Knowledge has what it needs is its sources' (and answers') own state.
+ */
+const NEVER_NEEDS: ReadonlySet<ChecklistItemId> = new Set(["learned"]);
+
+const itemsAt = (checklist: AssistantChecklist | undefined, place: PartPlace) =>
+  (checklist?.items ?? []).filter(i => ITEM_PLACE[i.id] === place);
+
 const statesAt = (checklist: AssistantChecklist | undefined, place: PartPlace) =>
-  (checklist?.items ?? []).filter(i => ITEM_PLACE[i.id] === place).map(i => i.state);
+  itemsAt(checklist, place).map(i => i.state);
+
+const rowMarkOf = (checklist: AssistantChecklist | undefined, place: PartPlace): PartMark => {
+  const items = itemsAt(checklist, place);
+  const deciding = items.filter(i => !NEVER_NEEDS.has(i.id));
+  return markOf((deciding.length ? deciding : items).map(i => i.state));
+};
 
 /**
  * The list's rows: every row the brief names, in its order. A row with no part in the map (no
@@ -98,7 +122,7 @@ export const partRows = (
     return {
       id,
       parts: (map ?? []).filter(p => ROW_OF_SCREEN_PART[p.screenPart] === id),
-      mark: markOf(states),
+      mark: rowMarkOf(checklist, id),
       left: states.filter(s => !isDone(s)).length,
       locked: id === "safety",
     };

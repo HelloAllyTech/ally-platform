@@ -51,7 +51,9 @@ const renderMenu = (features: string[] = []) => {
       </MemoryRouter>
     </Provider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: en.roadmapV2Tools.tabs.moreTitle }));
+  fireEvent.keyDown(screen.getByRole("button", { name: en.roadmapV2Tools.tabs.moreTitle }), {
+    key: "Enter",
+  });
 };
 
 describe("RoadmapMoreMenu", () => {

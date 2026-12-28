@@ -2,7 +2,7 @@ import React from "react";
 
 import { Navigate, useLocation } from "react-router-dom";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Skeleton } from "@ally-ui-mono/design-system";
 import { useGetBuilderNowQuery, useGetRoadmapMeRoleQuery } from "@api";
 
 import { LegacyTarget, builderTarget, productRoadmapTarget } from "./utils/redirects";
@@ -47,8 +47,10 @@ export const RoadmapLegacyRedirect: React.FC<RoadmapLegacyRedirectProps> = ({ fr
   if (isLoading || (flagOn && sessionId && nowLoading)) {
     return (
       <div className="p-6" aria-busy="true">
-        <SkeletonText heading />
-        <SkeletonText paragraph lineCount={4} />
+        <div className="mb-3 w-1/3">
+          <Skeleton />
+        </div>
+        <Skeleton lines={4} />
       </div>
     );
   }

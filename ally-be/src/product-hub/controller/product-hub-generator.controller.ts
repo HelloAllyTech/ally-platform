@@ -59,6 +59,14 @@ export class ProductHubGeneratorController {
     return this.generator.runNow(req.user.id);
   }
 
+  @Get('today')
+  @ApiOperation({
+    summary: 'Today against the daily minimum and maximum, and why it is short',
+  })
+  today(@Req() req: AuthedRequest) {
+    return this.generator.today(req.user.id);
+  }
+
   @Get('runs/:id')
   @ApiOperation({ summary: 'One run’s report and its drafts' })
   run(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
@@ -140,6 +148,19 @@ export class ProductHubGeneratorController {
     @Req() req: AuthedRequest,
   ) {
     return this.generator.answer(req.user.id, id, questionId, dto);
+  }
+
+  @Post('drafts/:id/questions/:questionId/unsure')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "I don't know: the question goes to the next person",
+  })
+  unsure(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('questionId', ParseUUIDPipe) questionId: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.generator.unsure(req.user.id, id, questionId);
   }
 
   @Post('drafts/:id/questions/:questionId/pass')

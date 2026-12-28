@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { SanitizedQuizQuestion } from "@types";
 
 import { QuizAnswerState } from "../quizAnswerState";
@@ -40,31 +41,33 @@ export const McqQuestion: FC<McqQuestionProps> = ({ question, state, onChange })
         {(question.options ?? []).map(option => {
           const isSelected = selected.includes(option.id);
           return (
-            <button
+            <RowButton
               key={option.id}
-              type="button"
               role={isMulti ? "checkbox" : "radio"}
               aria-checked={isSelected}
               onClick={() => toggle(option.id)}
-              className={`flex items-center gap-3 rounded-[12px] border p-3 text-left transition-colors ${
-                isSelected
-                  ? "border-primary-500 bg-primary-50"
-                  : "border-border-light bg-white hover:border-primary-300"
-              }`}
             >
               <span
-                className={`flex h-5 w-5 flex-shrink-0 items-center justify-center border-2 ${
-                  isMulti ? "rounded-[6px]" : "rounded-full"
-                } ${isSelected ? "border-primary-500 bg-primary-500" : "border-neutral-300"}`}
+                className={`flex w-full items-center gap-3 rounded-ds-control border p-3 text-left transition-colors ${
+                  isSelected
+                    ? "border-primary-500 bg-primary-50"
+                    : "border-border-light bg-white hover:border-primary-300"
+                }`}
               >
-                {isSelected && (
-                  <span
-                    className={`bg-white ${isMulti ? "h-2 w-2.5 rotate-45 rounded-[1px]" : "h-2 w-2 rounded-full"}`}
-                  />
-                )}
+                <span
+                  className={`flex h-5 w-5 flex-shrink-0 items-center justify-center border-2 ${
+                    isMulti ? "rounded-ds-sm" : "rounded-full"
+                  } ${isSelected ? "border-primary-500 bg-primary-500" : "border-neutral-300"}`}
+                >
+                  {isSelected && (
+                    <span
+                      className={`bg-white ${isMulti ? "h-2 w-2.5 rotate-45" : "h-2 w-2 rounded-full"}`}
+                    />
+                  )}
+                </span>
+                <span className="text-base text-typography-900">{option.text}</span>
               </span>
-              <span className="text-base text-typography-900">{option.text}</span>
-            </button>
+            </RowButton>
           );
         })}
       </div>

@@ -2,22 +2,21 @@ import { FC, ReactNode, useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
-  CarbonDropdown as Dropdown,
-  Table,
+  Card,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+  Button,
+  Select,
+} from "@ally-ui-mono/design-system";
 import { useGetLanguageQualityQuery, useSetLanguageReferenceMutation } from "@api";
 import { LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES } from "@constants";
 import { LanguageRateByExperiment } from "@types";
 
@@ -369,12 +368,14 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
         {/* KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           {kpis.map(kpi => (
-            <Tile key={kpi.label} className="analytics-kpi">
-              <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
-              <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
-                {kpi.value}
-              </p>
-            </Tile>
+            <Card key={kpi.label}>
+              <div className="analytics-kpi">
+                <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
+                <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
+                  {kpi.value}
+                </p>
+              </div>
+            </Card>
           ))}
         </div>
 
@@ -383,60 +384,55 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
         {!overview.length ? (
           <p className="text-sm text-typography-700 mb-8">No judged sessions in this window.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border-light bg-white">
-            <Table className="w-full text-sm">
-              <TableHead>
-                <TableRow className="text-left text-xs text-typography-700 border-b border-border-light">
-                  <TableHeader className="px-3 py-2">Language</TableHeader>
-                  <TableHeader className="px-3 py-2">Sessions</TableHeader>
-                  <TableHeader className="px-3 py-2">Turns</TableHeader>
-                  <TableHeader className="px-3 py-2">Weighted errors / 100 turns</TableHeader>
-                  <TableHeader className="px-3 py-2">Worst dimension</TableHeader>
-                  <TableHeader className="px-3 py-2">Script fidelity</TableHeader>
-                  <TableHeader className="px-3 py-2">Round-trip WER</TableHeader>
-                  <TableHeader className="px-3 py-2">Garbled input</TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {overview.map(row => (
-                  <TableRow
-                    key={row.language}
-                    className={`border-b border-border-light last:border-b-0 ${
-                      onSelectLanguage ? "cursor-pointer hover:bg-neutral-50" : ""
-                    }`}
-                    onClick={() => onSelectLanguage?.(row.language)}
-                    title={onSelectLanguage ? `View ${row.language} diagnostics` : undefined}
-                  >
-                    <TableCell className="px-3 py-2 font-medium text-primary-600 underline">
-                      {row.language}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{row.sessionsJudged}</TableCell>
-                    <TableCell className="px-3 py-2">{row.nTurns}</TableCell>
-                    <TableCell className="px-3 py-2 font-medium text-typography-900">
-                      {row.weightedRatePer100}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">
-                      {row.worstDimension ? (
-                        <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs">
-                          {DIMENSION_LABEL[row.worstDimension] ?? row.worstDimension} ·{" "}
-                          {row.worstDimensionRatePer100}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-typography-500">no errors</span>
-                      )}
-                    </TableCell>
-                    <TableCell className={`px-3 py-2 ${fidelityClass(row.scriptFidelityPct)}`}>
+          <TableFrame aria-label="Language quality overview">
+            <TableHead>
+              <TableRow>
+                <TableHeader>Language</TableHeader>
+                <TableHeader>Sessions</TableHeader>
+                <TableHeader>Turns</TableHeader>
+                <TableHeader>Weighted errors / 100 turns</TableHeader>
+                <TableHeader>Worst dimension</TableHeader>
+                <TableHeader>Script fidelity</TableHeader>
+                <TableHeader>Round-trip WER</TableHeader>
+                <TableHeader>Garbled input</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {overview.map(row => (
+                <TableRow
+                  key={row.language}
+                  onClick={() => onSelectLanguage?.(row.language)}
+                  title={onSelectLanguage ? `View ${row.language} diagnostics` : undefined}
+                >
+                  <TableCell>{row.language}</TableCell>
+                  <TableCell>{row.sessionsJudged}</TableCell>
+                  <TableCell>{row.nTurns}</TableCell>
+                  <TableCell>{row.weightedRatePer100}</TableCell>
+                  <TableCell>
+                    {row.worstDimension ? (
+                      <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs">
+                        {DIMENSION_LABEL[row.worstDimension] ?? row.worstDimension} ·{" "}
+                        {row.worstDimensionRatePer100}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-typography-500">no errors</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <span className={fidelityClass(row.scriptFidelityPct)}>
                       {row.scriptFidelityPct === null ? "—" : `${row.scriptFidelityPct}%`}
-                    </TableCell>
-                    <TableCell className={`px-3 py-2 ${werClass(row.roundTripWerPct)}`}>
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className={werClass(row.roundTripWerPct)}>
                       {row.roundTripWerPct === null ? "—" : `${row.roundTripWerPct}%`}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{row.garbledInputPct}%</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                    </span>
+                  </TableCell>
+                  <TableCell>{row.garbledInputPct}%</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </TableFrame>
         )}
 
         {/* Comparison chart (the ChartCard carries its own title) */}
@@ -481,7 +477,7 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
             Reference: {data.reference.name}
           </span>
         )}
-        <Button kind="tertiary" size="sm" disabled={pinning} onClick={handlePinReference}>
+        <Button variant="secondary" size="sm" disabled={pinning} onClick={handlePinReference}>
           Pin current view as reference
         </Button>
       </div>
@@ -489,12 +485,14 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
         {kpis.map(kpi => (
-          <Tile key={kpi.label} className="analytics-kpi">
-            <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
-            <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
-              {kpi.value}
-            </p>
-          </Tile>
+          <Card key={kpi.label}>
+            <div className="analytics-kpi">
+              <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
+              <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
+                {kpi.value}
+              </p>
+            </div>
+          </Card>
         ))}
       </div>
 
@@ -529,26 +527,30 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       {/* FR7 — OBJECTIVE METRICS (carry attribution in the value itself) */}
       <SubHeading>Objective metrics</SubHeading>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Tile className="analytics-kpi">
-          <p className="text-sm text-typography-600 mb-1">Round-trip WER</p>
-          <p className="text-2xl font-medium text-typography-900">
-            {roundTripWer === null ? <UnmeasuredTag /> : `${roundTripWer}%`}
-          </p>
-          <p className="text-xs text-typography-500 mt-1">
-            WER(T, ASR(TTS(T))) — isolates TTS pronunciation. ≤20 good · 20–30 warn · &gt;30
-            critical. Ships with Phase 2.
-          </p>
-        </Tile>
-        <Tile className="analytics-kpi">
-          <p className="text-sm text-typography-600 mb-1">Script fidelity</p>
-          <p className="text-2xl font-medium text-typography-900">
-            {scriptFidelity === null ? <UnmeasuredTag /> : `${scriptFidelity}%`}
-          </p>
-          <p className="text-xs text-typography-500 mt-1">
-            % of turns rendered cleanly in the target script — isolates rendering/encoding, not the
-            model. ≥95 good · 85–95 warn · &lt;85 critical.
-          </p>
-        </Tile>
+        <Card>
+          <div className="analytics-kpi">
+            <p className="text-sm text-typography-600 mb-1">Round-trip WER</p>
+            <p className="text-2xl font-medium text-typography-900">
+              {roundTripWer === null ? <UnmeasuredTag /> : `${roundTripWer}%`}
+            </p>
+            <p className="text-xs text-typography-500 mt-1">
+              WER(T, ASR(TTS(T))) — isolates TTS pronunciation. ≤20 good · 20–30 warn · &gt;30
+              critical. Ships with Phase 2.
+            </p>
+          </div>
+        </Card>
+        <Card>
+          <div className="analytics-kpi">
+            <p className="text-sm text-typography-600 mb-1">Script fidelity</p>
+            <p className="text-2xl font-medium text-typography-900">
+              {scriptFidelity === null ? <UnmeasuredTag /> : `${scriptFidelity}%`}
+            </p>
+            <p className="text-xs text-typography-500 mt-1">
+              % of turns rendered cleanly in the target script — isolates rendering/encoding, not
+              the model. ≥95 good · 85–95 warn · &lt;85 critical.
+            </p>
+          </div>
+        </Card>
       </div>
 
       {/* Round-trip WER by voice — the TTS experiment axis (voice is what
@@ -604,27 +606,32 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       {/* FR8 — ENTANGLEMENT BROKEN */}
       <SubHeading>Entanglement broken</SubHeading>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Tile className="analytics-kpi">
-          <p className="text-sm text-typography-600 mb-1">Adequacy — conditioned</p>
-          <p className="text-2xl font-medium text-typography-900">{adequacyRate}</p>
-          <p className="text-xs text-typography-500 mt-1">
-            Weighted errors / 100 clean-input turns. {data?.turnsGarbled ?? 0} garbled-input turns
-            excluded, so this number is attributable to generation — mishearing cannot be the cause.
-          </p>
-        </Tile>
-        <Tile className="analytics-kpi">
-          <p className="text-sm text-typography-600 mb-1">Dialect — split</p>
-          <p className="text-2xl font-medium text-typography-900">
-            {dialectLexiconRate}
-            <span className="text-sm font-normal text-typography-500"> lexicon (text)</span>
-            <span className="mx-2 text-sm font-normal text-typography-500">·</span>
-            <UnmeasuredTag>accent (audio) — manual listening</UnmeasuredTag>
-          </p>
-          <p className="text-xs text-typography-500 mt-1">
-            Lexicon moves under LLM/prompt experiments; accent moves under TTS-voice experiments.
-            Tracking them separately keeps the attribution clean.
-          </p>
-        </Tile>
+        <Card>
+          <div className="analytics-kpi">
+            <p className="text-sm text-typography-600 mb-1">Adequacy — conditioned</p>
+            <p className="text-2xl font-medium text-typography-900">{adequacyRate}</p>
+            <p className="text-xs text-typography-500 mt-1">
+              Weighted errors / 100 clean-input turns. {data?.turnsGarbled ?? 0} garbled-input turns
+              excluded, so this number is attributable to generation — mishearing cannot be the
+              cause.
+            </p>
+          </div>
+        </Card>
+        <Card>
+          <div className="analytics-kpi">
+            <p className="text-sm text-typography-600 mb-1">Dialect — split</p>
+            <p className="text-2xl font-medium text-typography-900">
+              {dialectLexiconRate}
+              <span className="text-sm font-normal text-typography-500"> lexicon (text)</span>
+              <span className="mx-2 text-sm font-normal text-typography-500">·</span>
+              <UnmeasuredTag>accent (audio) — manual listening</UnmeasuredTag>
+            </p>
+            <p className="text-xs text-typography-500 mt-1">
+              Lexicon moves under LLM/prompt experiments; accent moves under TTS-voice experiments.
+              Tracking them separately keeps the attribution clean.
+            </p>
+          </div>
+        </Card>
       </div>
 
       {/* FR9 — BY DIMENSION */}
@@ -706,17 +713,14 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       <div className="flex flex-wrap items-center justify-between mt-6 mb-3">
         <h3 className="text-base font-medium text-typography-900">By experiment</h3>
         <div className="w-56">
-          <Dropdown
+          <Select
             id="language-experiment-dim"
-            size="sm"
-            titleText="Experiment dimension"
-            hideLabel
-            label="Experiment dimension"
-            items={[...EXPERIMENT_DIMS]}
-            selectedItem={experimentDim}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) setExperimentDim(selectedItem);
+            aria-label="Experiment dimension"
+            options={EXPERIMENT_DIMS.map(d => ({ value: d.id, label: d.label }))}
+            value={experimentDim.id}
+            onValueChange={v => {
+              const next = EXPERIMENT_DIMS.find(d => d.id === v);
+              if (next) setExperimentDim(next);
             }}
           />
         </div>
@@ -818,35 +822,30 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       {!data?.errorLog?.length ? (
         <p className="text-sm text-typography-700 mb-8">No error annotations in this window.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border-light bg-white mb-8">
-          <Table className="w-full text-sm">
+        <div className="mb-8">
+          <TableFrame aria-label="Recent language errors">
             <TableHead>
-              <TableRow className="text-left text-xs text-typography-700 border-b border-border-light">
-                <TableHeader className="px-3 py-2">When</TableHeader>
-                <TableHeader className="px-3 py-2">Language</TableHeader>
-                <TableHeader className="px-3 py-2">Dimension</TableHeader>
-                <TableHeader className="px-3 py-2">Category</TableHeader>
-                <TableHeader className="px-3 py-2">Severity</TableHeader>
-                <TableHeader className="px-3 py-2">Basis</TableHeader>
-                <TableHeader className="px-3 py-2">Evidence</TableHeader>
-                <TableHeader className="px-3 py-2">Session</TableHeader>
+              <TableRow>
+                <TableHeader>When</TableHeader>
+                <TableHeader>Language</TableHeader>
+                <TableHeader>Dimension</TableHeader>
+                <TableHeader>Category</TableHeader>
+                <TableHeader>Severity</TableHeader>
+                <TableHeader>Basis</TableHeader>
+                <TableHeader>Evidence</TableHeader>
+                <TableHeader>Session</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {data.errorLog.map((row, i) => (
-                <TableRow
-                  key={`${row.scenarioSessionId}-${row.turnIndex}-${i}`}
-                  className="border-b border-border-light last:border-b-0 align-top"
-                >
-                  <TableCell className="px-3 py-2 whitespace-nowrap text-typography-700">
+                <TableRow key={`${row.scenarioSessionId}-${row.turnIndex}-${i}`}>
+                  <TableCell>
                     {row.occurredAt ? new Date(row.occurredAt).toLocaleDateString() : "—"}
                   </TableCell>
-                  <TableCell className="px-3 py-2">{row.language ?? "—"}</TableCell>
-                  <TableCell className="px-3 py-2">
-                    {DIMENSION_LABEL[row.dimension] ?? row.dimension}
-                  </TableCell>
-                  <TableCell className="px-3 py-2">{row.category}</TableCell>
-                  <TableCell className="px-3 py-2">
+                  <TableCell>{row.language ?? "—"}</TableCell>
+                  <TableCell>{DIMENSION_LABEL[row.dimension] ?? row.dimension}</TableCell>
+                  <TableCell>{row.category}</TableCell>
+                  <TableCell>
                     <span
                       className="inline-block rounded border px-2 py-0.5 text-xs font-medium"
                       style={severityTagStyle(row.severity)}
@@ -854,10 +853,8 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
                       {row.severity}
                     </span>
                   </TableCell>
-                  <TableCell className="px-3 py-2 whitespace-nowrap text-xs text-typography-700">
-                    {row.isolationBasis ?? "—"}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 max-w-md">
+                  <TableCell>{row.isolationBasis ?? "—"}</TableCell>
+                  <TableCell>
                     <span className="whitespace-pre-wrap">
                       {row.evidenceQuote ?? row.aiText ?? "—"}
                     </span>
@@ -865,7 +862,7 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
                       <p className="text-xs text-typography-500 mt-1">{row.reasoning}</p>
                     )}
                   </TableCell>
-                  <TableCell className="px-3 py-2 whitespace-nowrap">
+                  <TableCell>
                     <Link
                       className="text-primary-600 underline"
                       to={ROUTES.ROLEPLAY_SESSION_LOG_DETAIL(row.scenarioSessionId)}
@@ -876,7 +873,7 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       )}
     </div>

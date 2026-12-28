@@ -46,7 +46,9 @@ const YOU_ANY = (c: string) =>
 /** Joining words that start a clause: "Also, …", "And …", "साथ ही …". */
 const LEAD = /^(?:also|and|so|plus|aur|saath hi|साथ ही|और)[,\s]+/iu;
 const HI_QWORD =
-  'क्या|कैसे|कब|कहाँ|कहां|कौन|कौनसा|कौन-सा|कौन सा|कौनसी|कौन-सी|क्यों|कितना|कितनी|कितने|किस|किसे|किसको';
+  'क्या|कैसे|कब|कहाँ|कहां|कौन|कौनसा|कौन-सा|कौन सा|कौनसी|कौन-सी|क्यों|कितना|कितनी|कितने|किस|किसे|किसको|' +
+  // FX21 TA-16: Marathi's question words.
+  'काय|कसे|कसा|कशी|केव्हा|कधी|कुठे|कोण|कोणता|कोणती|कोणते|किती';
 const HI_START = new RegExp(`^(?:${HI_QWORD})(?=$|[\\s,?।])`, 'u');
 const HI_ANY = HI(HI_QWORD);
 const HI_YOU = HI('आप|आपका|आपकी|आपके|आपको|तुम|तुम्हारा');
@@ -124,7 +126,8 @@ const startsAsking = (body: string) =>
 /** "X, and Y?" under one mark: each clause that asks counts. */
 function clausesAsking(s: string): number {
   const clauses = s
-    .split(/,|—|–|\s-\s|;/)
+    // FX21 TA-16: Marathi "आणि" (and) joins two questions under one mark.
+    .split(/,|—|–|\s-\s|;|\sआणि\s/u)
     .map(strip)
     .filter(Boolean);
   let n = 0;

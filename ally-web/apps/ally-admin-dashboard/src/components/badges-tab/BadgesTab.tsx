@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetBadgesTenantVisibilityQuery,
   useAddBadgesToTenantMutation,
@@ -146,13 +147,14 @@ const BadgesTab = ({ organizationId, searchValue, onSearchChange }: BadgesTabPro
             ))}
             {hasMore && (
               <div className="flex justify-start mt-2 pb-4 mb-4">
-                <button
+                <Button
+                  variant="link"
+                  size="sm"
                   onClick={loadMore}
                   disabled={isBadgesForTenantFetching}
-                  className="inline-flex font-primary items-center disabled:opacity-50 text-sm text-typography-700 font-normal min-h-[40px] md:min-h-0 py-1 px-1 hover:text-typography-900"
                 >
                   + {isBadgesForTenantFetching ? en.common.loading : en.common.loadMore}
-                </button>
+                </Button>
               </div>
             )}
           </div>

@@ -2,6 +2,9 @@ import { meetsMinimumScore } from 'src/common/util/progression.util';
 import {
   ASSESSMENT_MAX_LEARNER_TURNS,
   ASSESSMENT_MIN_LEARNER_TURNS,
+  COUNTED_ATTEMPT_DEFAULT_MIN_TURNS,
+  COUNTED_ATTEMPT_MAX_TURNS,
+  COUNTED_ATTEMPT_MIN_TURNS,
   RoleplayAttemptFailureReason,
   RoleplayType,
   TrackItemCompletionCriteria,
@@ -86,6 +89,23 @@ export const resolveMinLearnerTurns = (
   );
 };
 
+/**
+ * A practice roleplay's minimum learner turns for an attempt to count towards
+ * the way forward, clamped to the allowed range. Absent reads as the default.
+ */
+export const resolveMinTurnsToCountAttempt = (
+  criteria: TrackItemCompletionCriteria | null | undefined,
+): number => {
+  const raw = criteria?.minTurnsToCountAttempt;
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return COUNTED_ATTEMPT_DEFAULT_MIN_TURNS;
+  }
+  return Math.min(
+    COUNTED_ATTEMPT_MAX_TURNS,
+    Math.max(COUNTED_ATTEMPT_MIN_TURNS, Math.floor(raw)),
+  );
+};
+
 /** Absent reads as true: assessments always showed results before the field. */
 export const showsResultsToLearner = (
   criteria: TrackItemCompletionCriteria | null | undefined,
@@ -148,6 +168,20 @@ export const countLearnerTurnsFromSenders = (senderIds: number[]): number => {
   }
   return turns;
 };
+
+/**
+ * The learner's turns in a Roleplay Lab call, from its run transcript (a Lab
+ * call writes no `scenario_session_messages`): a run of consecutive `player`
+ * lines with words in them is one turn, as for a Simulation.
+ */
+export const countLabLearnerTurns = (
+  transcript: ReadonlyArray<{ speaker: string; text?: string | null }> | null,
+): number =>
+  countLearnerTurnsFromSenders(
+    (transcript ?? [])
+      .filter((line) => line.speaker !== 'player' || !!line.text?.trim())
+      .map((line) => (line.speaker === 'player' ? 1 : -1)),
+  );
 
 /**
  * Which gates an ended attempt missed. Empty means it completes the item.

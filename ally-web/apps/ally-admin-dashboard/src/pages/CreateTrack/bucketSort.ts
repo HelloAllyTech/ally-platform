@@ -39,6 +39,13 @@ export const createBucketSortTemplate = (): BucketSortContent => {
 export const validateBucketSort = (content: BucketSortContent | undefined): string[] => {
   if (!content) return ["add buckets and items"];
   const problems: string[] = [];
+  const { passScore, maxAttempts } = content.settings ?? {};
+  if (passScore != null && (!Number.isInteger(passScore) || passScore < 0 || passScore > 100)) {
+    problems.push("the pass mark must be a whole number from 0 to 100");
+  }
+  if (maxAttempts != null && (!Number.isInteger(maxAttempts) || maxAttempts < 1)) {
+    problems.push("attempts must be a whole number of 1 or more");
+  }
   const { buckets, items } = content;
 
   if (buckets.length < MIN_BUCKET_SORT_BUCKETS || buckets.length > MAX_BUCKET_SORT_BUCKETS) {
@@ -109,4 +116,12 @@ export const serializeBucketSort = (content: BucketSortContent): BucketSortConte
     bucketId: item.bucketId,
     ...(item.explanation?.trim() ? { explanation: item.explanation.trim() } : {}),
   })),
+  ...(content.settings?.passScore || content.settings?.maxAttempts
+    ? {
+        settings: {
+          passScore: content.settings.passScore || 0,
+          maxAttempts: content.settings.maxAttempts ?? null,
+        },
+      }
+    : {}),
 });

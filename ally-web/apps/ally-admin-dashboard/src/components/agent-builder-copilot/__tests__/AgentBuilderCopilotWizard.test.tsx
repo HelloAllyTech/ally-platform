@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@src/test-utils/dsPick";
 import { DEFAULT_ROLE_INSTRUCTION, en } from "@constants";
 
 /**
@@ -18,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   goals: {} as Record<string, unknown>,
   suggest: vi.fn(),
   fetchCharacter: vi.fn(),
+  fetchBehaviours: vi.fn(),
+  voiceChoice_: undefined as Record<string, string> | undefined,
   revisePlan: vi.fn(),
   generation_: null as any,
   enhance: vi.fn(),
@@ -71,7 +74,9 @@ vi.mock("../../roleplay-interview", () => ({
   RoleplayInterviewPanel: ({ onApproved, onUseSteps }: any) => (
     <div data-testid="interview-panel">
       <button onClick={onUseSteps}>use steps</button>
-      <button onClick={() => onApproved(mocks.generation_, "sess-1")}>approve plan</button>
+      <button onClick={() => onApproved(mocks.generation_, "sess-1", mocks.voiceChoice_)}>
+        approve plan
+      </button>
     </div>
   ),
 }));
@@ -83,6 +88,7 @@ vi.mock("@api", () => ({
   useLazyGetRoleplayDesignQuery: () => [mocks.fetchDesign, { isFetching: false }],
   useSuggestAgentBuilderCharactersMutation: () => [mocks.suggest, { isLoading: false }],
   useLazyGetCharacterByIdQuery: () => [mocks.fetchCharacter, { isFetching: false }],
+  useLazyGetCompetencyBehavioursQuery: () => [mocks.fetchBehaviours],
   useLinkRoleplayInterviewMutation: () => [vi.fn(() => ({ unwrap: () => Promise.resolve({}) }))],
   useSaveRoleplayInterviewCharacterMutation: () => [mocks.saveCharacter],
   useRevisePlanMutation: () => [mocks.revisePlan],
@@ -133,6 +139,10 @@ beforeEach(() => {
     isLoading: false,
     isError: false,
   };
+  mocks.voiceChoice_ = undefined;
+  mocks.fetchBehaviours.mockReturnValue({
+    unwrap: () => Promise.resolve({ helpful: [], unhelpful: [] }),
+  });
   mocks.suggest.mockReturnValue({
     unwrap: () =>
       Promise.resolve({ characters: [], recommendedId: null, reason: null, searchFailed: false }),
@@ -170,8 +180,9 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
     fireEvent.click(screen.getByText("Next"));
 
     expect(screen.getByTestId("mode-reason").textContent).toContain(modeStrings.reasons.firstTry);
-    const learning = screen.getByDisplayValue("learning") as HTMLInputElement;
-    expect(learning.checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(modeStrings.labels.learning) }),
+    ).toBeChecked();
     expect(screen.getByText(modeStrings.recommended)).toBeTruthy();
 
     await act(async () => {
@@ -860,7 +871,7 @@ describe("AgentBuilderCopilotWizard casting from the Character Library", () => {
     expect(mocks.suggest).toHaveBeenCalledWith(
       expect.objectContaining({ description: "A 52-year-old farmer near Mandya" }),
     );
-    expect((screen.getByDisplayValue("c-1") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: /Gowramma/ })).toBeChecked();
     expect(screen.getByTestId("character-note").textContent).toContain(
       "She can speak from the setting.",
     );
@@ -888,7 +899,9 @@ describe("AgentBuilderCopilotWizard casting from the Character Library", () => {
     await toCharacterStep();
 
     expect(screen.getByTestId("character-note").textContent).toBe(characterStrings.searchFailed);
-    expect((screen.getByDisplayValue("new") as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(`^${characterStrings.newOption}`) }),
+    ).toBeChecked();
     await act(async () => {
       fireEvent.click(screen.getByText("Next"));
     });
@@ -926,12 +939,16 @@ describe("AgentBuilderCopilotWizard chat box", () => {
 
   it("re-picks the mode from a note, and shows the note in the chat", async () => {
     toModeStep();
-    expect((screen.getByDisplayValue("practice") as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(modeStrings.labels.practice) }),
+    ).toBeChecked();
 
     await send("This is the final check before certification");
 
     expect(screen.getByText("This is the final check before certification")).toBeTruthy();
-    expect((screen.getByDisplayValue("post_assessment") as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(modeStrings.labels.post_assessment) }),
+    ).toBeChecked();
   });
 
   it("searches the library again with the note on the client step", async () => {
@@ -1061,19 +1078,22 @@ describe("AgentBuilderCopilotWizard languages and voices", () => {
 
   it("decides from the description by default", async () => {
     await toLanguagesStep();
-    expect((screen.getByDisplayValue("describe") as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(`^${strings.describeOption}`) }),
+    ).toBeChecked();
     await generate();
     expect(mocks.start.mock.calls[0][0].languages).toBeUndefined();
   });
 
   it("uses the chosen languages, puts a chosen voice on the form and leaves the rest to the agent", async () => {
     await toLanguagesStep();
-    fireEvent.click(screen.getByDisplayValue("choose"));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${strings.chooseOption}`) }));
     fireEvent.click(screen.getByLabelText("English (India)"));
     fireEvent.click(screen.getByLabelText("Kannada (India)"));
-    fireEvent.change(screen.getByLabelText(strings.voiceFor("Kannada (India)")), {
-      target: { value: "v-kn" },
-    });
+    await pickOption(
+      screen.getByRole("combobox", { name: strings.voiceFor("Kannada (India)") }),
+      /Raju/,
+    );
     await generate();
 
     expect(mocks.setValue).toHaveBeenCalledWith(
@@ -1092,7 +1112,7 @@ describe("AgentBuilderCopilotWizard languages and voices", () => {
 
   it("asks for at least one language when choosing", async () => {
     await toLanguagesStep();
-    fireEvent.click(screen.getByDisplayValue("choose"));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${strings.chooseOption}`) }));
     fireEvent.click(screen.getByText("Next"));
     expect(screen.getByText(strings.pickOne)).toBeTruthy();
   });
@@ -1100,10 +1120,12 @@ describe("AgentBuilderCopilotWizard languages and voices", () => {
   it("pre-selects nothing, even when voices are already on the form", async () => {
     mocks.formValues.languageVoices = { "2": "v-kn" };
     await toLanguagesStep();
-    expect((screen.getByDisplayValue("describe") as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(screen.getByDisplayValue("choose"));
-    expect((screen.getByLabelText("English (India)") as HTMLInputElement).checked).toBe(false);
-    expect((screen.getByLabelText("Kannada (India)") as HTMLInputElement).checked).toBe(false);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(`^${strings.describeOption}`) }),
+    ).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${strings.chooseOption}`) }));
+    expect(screen.getByRole("checkbox", { name: "English (India)" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Kannada (India)" })).not.toBeChecked();
   });
 });
 
@@ -1238,6 +1260,104 @@ describe("AgentBuilderCopilotWizard interview", () => {
         moments: ["Mentions skipping meals"],
         temptations: ["Asks you to tell her what to do"],
       },
+    });
+  });
+
+  it("scores on the ticked competencies' own behaviours, and only asks the designer for events", async () => {
+    mocks.generation_ = {
+      actorDescription: "Meera, 41.",
+      competencyId: "c1",
+      competencyIds: ["c1", "c2"],
+      competencyNames: ["Empathy", "Safety"],
+      competencyName: "Empathy",
+      mode: "practice",
+      agentTestCases: "",
+      states: [],
+      passCriteria: { helpful: ["Asks directly"], unhelpful: ["Reassures"] },
+    };
+    const library: Record<string, unknown> = {
+      c1: { helpful: [{ id: "h1", name: "Reflects feelings" }], unhelpful: [] },
+      c2: {
+        helpful: [{ id: "h2", name: "Asks about safety" }],
+        unhelpful: [{ id: "u2", name: "Minimises risk" }],
+      },
+    };
+    mocks.fetchBehaviours.mockImplementation((id: string) => ({
+      unwrap: () => Promise.resolve(library[id]),
+    }));
+    render(<AgentBuilderCopilotWizard formMethods={form()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByText("approve plan"));
+    });
+
+    const rubric = mocks.setValue.mock.calls.find(([field]) => field === "behaviorInstructions");
+    expect(
+      rubric?.[1].map((row: any) => [
+        row.competencyId,
+        row.category,
+        row.behaviors.map((b: any) => b.name),
+      ]),
+    ).toEqual([
+      ["c1", "SHOULD_DO", ["Reflects feelings"]],
+      ["c2", "SHOULD_DO", ["Asks about safety"]],
+      ["c2", "SHOULD_NOT_DO", ["Minimises risk"]],
+    ]);
+    // Clean, so the picker reads them as the competencies, not as a hand edit.
+    expect(rubric?.[2]).toMatchObject({ shouldDirty: false });
+    expect(mocks.start.mock.calls[0][0]).toMatchObject({ scoreFromCompetencies: true });
+  });
+
+  it("lets the designer write the rubric when the competencies have no behaviours", async () => {
+    mocks.generation_ = {
+      actorDescription: "Meera, 41.",
+      competencyId: "c1",
+      competencyIds: ["c1"],
+      competencyName: "Empathy",
+      mode: "practice",
+      agentTestCases: "",
+      states: [],
+    };
+    render(<AgentBuilderCopilotWizard formMethods={form()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByText("approve plan"));
+    });
+    expect(mocks.setValue.mock.calls.some(([field]) => field === "behaviorInstructions")).toBe(
+      false,
+    );
+    expect(mocks.start.mock.calls[0][0]).not.toHaveProperty("scoreFromCompetencies");
+  });
+
+  it("keeps the voices the trainer picked over the library character's", async () => {
+    mocks.generation_ = {
+      actorDescription: "Ravi, 30.",
+      competencyId: "c1",
+      competencyIds: ["c1"],
+      competencyName: "Empathy",
+      mode: "practice",
+      agentTestCases: "",
+      states: [],
+      characterId: "char-1",
+    };
+    mocks.voiceChoice_ = { "1": "v-en", "2": "v-kn-picked" };
+    mocks.fetchCharacter.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          id: "char-1",
+          name: "Ravi",
+          characterProfileText: "A driver.",
+          voices: { "1": "v-en-character", "2": "v-kn-character" },
+        }),
+    });
+    render(<AgentBuilderCopilotWizard formMethods={form()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByText("approve plan"));
+    });
+
+    const voiceWrites = mocks.setValue.mock.calls.filter(([field]) => field === "languageVoices");
+    expect(voiceWrites.length).toBeGreaterThan(1);
+    expect(voiceWrites[voiceWrites.length - 1][1]).toMatchObject({
+      "1": "v-en",
+      "2": "v-kn-picked",
     });
   });
 

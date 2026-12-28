@@ -2,8 +2,7 @@
 
 import { FC } from "react";
 
-import { Loading } from "@carbon/react";
-
+import { Spinner } from "@ally-ui-mono/design-system";
 import { MicOff, MicOn, Stop, Focus, Pause, Play } from "@ally-ui-mono/ui-shared/assets";
 
 import { SimulationControlsProps } from "./types";
@@ -62,7 +61,7 @@ export const SimulationControls: FC<SimulationControlsProps> = ({
       action: onEndSessionClick,
       isActive: false,
       isDisabled: isEndingSession,
-      leftIcon: isEndingSession ? <Loading withOverlay={false} small /> : <Stop />,
+      leftIcon: isEndingSession ? <Spinner size="sm" label="Ending session" /> : <Stop />,
       className: "hover:!bg-[#7e7e7e]",
       show: true,
       text: translations?.endSession ?? "End session",

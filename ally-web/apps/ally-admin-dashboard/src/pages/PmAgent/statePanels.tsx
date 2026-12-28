@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 
-import { NumberInput } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button, Field, NumberField, Textarea } from "@ally-ui-mono/design-system";
 import type { PmAgentStateResponse, PmSettingsPatch } from "@types";
 
 import { copy } from "./copy";
@@ -115,7 +113,7 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({
             {reason}
           </p>
           {canConfigure && (
-            <Button size="sm" kind="tertiary" onClick={onOpenSettings}>
+            <Button size="sm" variant="secondary" onClick={onOpenSettings}>
               {copy.openSettings}
             </Button>
           )}
@@ -173,7 +171,7 @@ export const EmptyPanel: React.FC<{
         {message}
       </p>
       {kind === "none" && canConfigure && (
-        <Button kind="tertiary" size="md" disabled={disabled || running} onClick={onRunNow}>
+        <Button variant="secondary" size="md" disabled={disabled || running} onClick={onRunNow}>
           {copy.runNow}
         </Button>
       )}
@@ -216,44 +214,42 @@ export const SetupPanel: React.FC<SetupPanelProps> = ({ state, saving, onSave })
     >
       <h2 className="text-xl font-semibold text-typography-900">{copy.setupTitle}</h2>
       <p className="text-sm text-typography-700">{copy.setupBody}</p>
-      <TextArea
+      <Field
         id="pm-setup-mandate"
-        labelText={copy.setupMandate}
-        helperText={copy.setupMandateHelp}
-        rows={4}
-        value={mandate}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
-        invalid={Boolean(errors.mandate)}
-        invalidText={errors.mandate ?? ""}
-      />
+        label={copy.setupMandate}
+        hint={copy.setupMandateHelp}
+        error={errors.mandate || undefined}
+      >
+        <Textarea
+          rows={4}
+          value={mandate}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
+        />
+      </Field>
       <div className="flex flex-wrap gap-4">
-        <NumberInput
-          id="pm-setup-budget"
-          label={copy.setupBudget}
-          min={0}
-          step={10}
-          allowEmpty
-          value={budget}
-          onChange={(_e: unknown, { value }: { value: number | string }) =>
-            setBudget(String(value))
-          }
-          invalid={Boolean(errors.budget)}
-          invalidText={errors.budget ?? ""}
-        />
-        <NumberInput
-          id="pm-setup-cap"
-          label={copy.setupCap}
-          min={1}
-          max={10}
-          allowEmpty
-          value={cap}
-          onChange={(_e: unknown, { value }: { value: number | string }) => setCap(String(value))}
-          invalid={Boolean(errors.cap)}
-          invalidText={errors.cap ?? ""}
-        />
+        <Field id="pm-setup-budget" label={copy.setupBudget} error={errors.budget}>
+          <NumberField
+            min={0}
+            step={10}
+            decrementLabel={`Decrease ${copy.setupBudget}`}
+            incrementLabel={`Increase ${copy.setupBudget}`}
+            value={budget.trim() === "" ? null : Number(budget)}
+            onValueChange={n => setBudget(n === null ? "" : String(n))}
+          />
+        </Field>
+        <Field id="pm-setup-cap" label={copy.setupCap} error={errors.cap}>
+          <NumberField
+            min={1}
+            max={10}
+            decrementLabel={`Decrease ${copy.setupCap}`}
+            incrementLabel={`Increase ${copy.setupCap}`}
+            value={cap.trim() === "" ? null : Number(cap)}
+            onValueChange={n => setCap(n === null ? "" : String(n))}
+          />
+        </Field>
       </div>
       <div>
-        <Button size="md" disabled={saving} onClick={submit}>
+        <Button disabled={saving} onClick={submit}>
           {copy.setupStart}
         </Button>
       </div>

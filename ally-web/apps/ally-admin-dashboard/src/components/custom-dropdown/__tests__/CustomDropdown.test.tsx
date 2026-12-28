@@ -365,7 +365,7 @@ describe("CustomDropdown", () => {
 
       const trigger = screen.getByText("Select Organization");
       expect(trigger.parentElement).toHaveClass("border");
-      expect(trigger.parentElement).toHaveClass("rounded-md");
+      expect(trigger.parentElement).toHaveClass("rounded-ds-control");
       expect(trigger.parentElement).toHaveClass("cursor-pointer");
     });
 
@@ -382,7 +382,7 @@ describe("CustomDropdown", () => {
       const trigger = screen.getByText("Select Organization");
       fireEvent.click(trigger);
 
-      const dropdown = document.body.querySelector("[class*='shadow-lg']");
+      const dropdown = document.body.querySelector("[class*='shadow-ds-float']");
       expect(dropdown).toBeInTheDocument();
       expect(dropdown).toHaveStyle({ maxHeight: "240px" });
       const scrollable = dropdown?.querySelector(".overflow-auto");
@@ -613,6 +613,32 @@ describe("CustomDropdown", () => {
 
       const arrowContainer = screen.getByTestId("arrow-icon").parentElement;
       expect(arrowContainer).toHaveClass("transition-transform");
+    });
+  });
+
+  describe("names shown as typed (S-151)", () => {
+    const orgs = [{ id: "t1", value: "Stab Sahyog Food Trust" }];
+    const open = (verbatim?: boolean) => {
+      render(
+        <CustomDropdown
+          label="Assign Organization"
+          options={orgs}
+          value=""
+          onChange={vi.fn()}
+          verbatim={verbatim}
+        />,
+      );
+      fireEvent.click(screen.getByText("Select Organization"));
+    };
+
+    it("an organisation's name keeps its capitals", () => {
+      open(true);
+      expect(screen.getByText("Stab Sahyog Food Trust")).toBeInTheDocument();
+    });
+
+    it("without it, an option still reads as a code", () => {
+      open();
+      expect(screen.getByText("Stab sahyog food trust")).toBeInTheDocument();
     });
   });
 });

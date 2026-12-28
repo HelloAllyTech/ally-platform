@@ -67,6 +67,8 @@ vi.mock("@api/productHub", () => ({
     e?.data?.message ?? fallback,
 }));
 vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubRoadmapQuery: () => ({ data: undefined }),
+  useOrderHubOpportunityMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubOpportunityQuery: () => ({
     data: api.opportunity.current,
     currentData: api.opportunity.current,
@@ -163,7 +165,6 @@ const hubBorn = (over: Record<string, unknown> = {}) => ({
     chosenAt: "2026-12-08T10:00:00Z",
     decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
     canChoose: true,
-    asBackup: false,
   },
   details: {
     goal: null,
@@ -356,10 +357,10 @@ describe("A Hub-born Opportunity", () => {
     const details = screen.getByTestId("opportunity-details");
     expect(within(details).getByTestId("opportunity-details-summary").textContent).toMatch(/· M$/);
     fireEvent.click(within(details).getByRole("button", { name: /Details/ }));
-    expect((within(details).getByLabelText("Planned month") as HTMLSelectElement).value).toBe(
-      "2027-01",
+    expect(within(details).getByRole("combobox", { name: "Planned month" }).textContent).toBe(
+      "Jan 2027",
     );
-    expect((within(details).getByLabelText("Size") as HTMLSelectElement).value).toBe("m");
+    expect(within(details).getByRole("combobox", { name: "Size" }).textContent).toBe("M");
   });
 
   it("offers the next step: a new one is accepted for building, not released (12-14)", async () => {
@@ -381,8 +382,14 @@ describe("A Hub-born Opportunity", () => {
     api.action.mockReturnValue(ok());
     renderPage("OPP-0995");
     fireEvent.click(screen.getByTestId("stage-not-pursuing"));
-    // The ⋯ menu's dialog stays closed; the one this button opens is the second.
-    expect(screen.getAllByTestId("not-pursuing-dialog")).toHaveLength(2);
+    // Closed dialogs draw nothing; only the one this button opened is on the page, and it asks
+    // for a reason before it can be confirmed.
+    expect(screen.getAllByTestId("not-pursuing-dialog")).toHaveLength(1);
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("button", { name: /^Not pursuing/ })).toBeDisabled();
+    fireEvent.change(dialog.getByRole("textbox"), { target: { value: "Out of scope" } });
+    fireEvent.click(dialog.getByRole("radio", { name: "Not the right idea" }));
+    expect(dialog.getByRole("button", { name: /^Not pursuing/ })).toBeEnabled();
   });
 
   it("sends an accepted one to Builder in one click, with no repos, then opens Builder (12-15)", async () => {
@@ -451,22 +458,128 @@ describe("A Hub-born Opportunity", () => {
     );
   });
 
-  it("needs a reason before Not pursuing, and offers templates", async () => {
+  it("needs why work stops and a reason before Not pursuing, and offers templates", async () => {
     renderPage("OPP-0995");
     fireEvent.click(screen.getByTestId("opportunity-menu"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Not pursuing…" }));
     const confirm = () => screen.getAllByRole("button", { name: "Not pursuing" }).at(-1)!;
     expect((confirm() as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Doesn't serve this year's goals." }));
+    expect((confirm() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Not the right idea" }));
     expect((confirm() as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(confirm());
     await waitFor(() =>
       expect(api.action).toHaveBeenCalledWith({
         code: "OPP-0995",
         action: "not-pursuing",
-        body: { reason: "Doesn't serve this year's goals." },
+        body: { reason: "Doesn't serve this year's goals.", stopReason: "not_right_idea" },
       }),
     );
+  });
+
+  it("asks why work stops before archiving, with an optional note (12-25)", async () => {
+    renderPage("OPP-0995");
+    fireEvent.click(screen.getByTestId("opportunity-menu"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    const confirm = () => screen.getByRole("button", { name: "Archive" }) as HTMLButtonElement;
+    expect(confirm().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Priorities changed" }));
+    fireEvent.change(screen.getByLabelText("Note (optional)"), {
+      target: { value: " After the audit. " },
+    });
+    fireEvent.click(confirm());
+    await waitFor(() =>
+      expect(api.action).toHaveBeenCalledWith({
+        code: "OPP-0995",
+        action: "archive",
+        body: { stopReason: "priorities_changed", note: "After the audit." },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByTestId("archive-dialog")).toBeNull());
+  });
+
+  it.each(["released", "not_pursuing"])("archives a %s one without asking (12-25)", async stage => {
+    api.opportunity.current = hubBorn({ stage });
+    renderPage("OPP-0995");
+    fireEvent.click(screen.getByTestId("opportunity-menu"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    await waitFor(() =>
+      expect(api.action).toHaveBeenCalledWith({
+        code: "OPP-0995",
+        action: "archive",
+        body: undefined,
+      }),
+    );
+  });
+
+  it("shows why work stopped where the reason shows (12-25)", () => {
+    const details = { ...hubBorn().details, stopReason: "no_time" };
+    api.opportunity.current = hubBorn({
+      stage: "not_pursuing",
+      details: { ...details, notPursuing: { reason: "Next year." } },
+    });
+    const { unmount } = renderPage("OPP-0995");
+    expect(screen.getByTestId("stage-why").textContent).toBe(
+      "Not pursuing: Not enough time or people. Next year.",
+    );
+    unmount();
+    api.opportunity.current = hubBorn({
+      stage: "archived",
+      details: { ...details, archivedAt: "2026-12-20T10:00:00Z", stopNote: "Next year." },
+    });
+    renderPage("OPP-0995");
+    expect(screen.getByTestId("stage-why").textContent).toBe(
+      "Archived 20 Dec. Not enough time or people. Next year.",
+    );
+  });
+
+  it("shows both figures and the answer, for an accepted proposal only (12-25)", () => {
+    const { unmount } = renderPage("OPP-0995");
+    expect(screen.queryByTestId("opportunity-outcome")).toBeNull();
+    unmount();
+    const figureBefore = {
+      value: "exports: 12",
+      source: "Analytics",
+      at: "2026-11-02T10:00:00Z",
+      why: null,
+    };
+    const check = {
+      round: 1,
+      status: "answered",
+      askedAt: "2026-12-20T10:00:00Z",
+      figureAfter: { ...figureBefore, value: "exports: 40", at: "2026-12-20T10:00:00Z" },
+      answer: "partly",
+      note: "Half of them use it.",
+      answeredBy: { userId: 8, name: "James Okafor" },
+      answeredAt: "2026-12-21T10:00:00Z",
+    };
+    api.opportunity.current = hubBorn({ outcome: { figureBefore, checks: [check] } });
+    const answered = renderPage("OPP-0995");
+    const text = screen.getByTestId("opportunity-outcome").textContent;
+    for (const part of [
+      "Partly",
+      "Half of them use it.",
+      "James Okafor, 21 Dec",
+      "Before, 2 Nov",
+      "exports: 12",
+      "After release, 20 Dec",
+      "exports: 40",
+      "Other things may have changed the figure too.",
+    ])
+      expect(text).toContain(part);
+    answered.unmount();
+    api.opportunity.current = hubBorn({
+      outcome: {
+        figureBefore: { ...figureBefore, value: null, why: "Analytics has no figure for this." },
+        checks: [{ ...check, status: "open", answer: null, note: null, answeredBy: null }],
+      },
+    });
+    renderPage("OPP-0995");
+    const waiting = screen.getByTestId("opportunity-outcome").textContent;
+    expect(waiting).toContain("Asked 20 Dec. No answer yet.");
+    expect(waiting).toContain("No figureAnalytics has no figure for this.");
+    expect(waiting).not.toContain("Other things");
   });
 
   it("offers Reopen and Un-archive once it's settled that way", () => {
@@ -497,6 +610,24 @@ describe("A Hub-born Opportunity", () => {
         body: "@Arjun Rao can you size it? @Nobody",
         mentionUserIds: [6],
       }),
+    );
+  });
+
+  it("only its leader marks it released; others read who it waits on (12-23)", () => {
+    api.opportunity.current = hubBorn({ can: { edit: true, release: false } });
+    const { unmount } = renderPage("OPP-0995");
+    expect(screen.queryByRole("button", { name: "Mark released" })).toBeNull();
+    expect(screen.getByTestId("stage-release-waits").textContent).toBe(
+      "Only its leader, James Okafor, can mark it released.",
+    );
+    unmount();
+    api.opportunity.current = hubBorn({
+      can: { edit: true, release: false },
+      leader: { ...hubBorn().leader, current: null },
+    });
+    renderPage("OPP-0995");
+    expect(screen.getByTestId("stage-release-waits").textContent).toBe(
+      "Choose a leader, who can then mark it released.",
     );
   });
 

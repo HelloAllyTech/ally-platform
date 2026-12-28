@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetSkillExperimentObservationsQuery } from "@api";
 import { en } from "@constants";
 import { RubricCriterion, SkillExperimentObservation } from "@types";
@@ -79,13 +80,15 @@ export const VariantOutputs: React.FC<{
         );
       })}
       {data.count > data.items.length && (
-        <button
-          type="button"
-          className="self-start text-xs text-typography-700 hover:text-typography-900"
-          onClick={() => setLimit(prev => Math.min(prev + PAGE, 100))}
-        >
-          {copy.more} ({data.items.length} / {data.count})
-        </button>
+        <div className="self-start">
+          <DsButton
+            variant="link"
+            size="sm"
+            onClick={() => setLimit(prev => Math.min(prev + PAGE, 100))}
+          >
+            {copy.more} ({data.items.length} / {data.count})
+          </DsButton>
+        </div>
       )}
     </div>
   );

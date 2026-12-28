@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useCallback } from "react";
 
+import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
 import { ArrowDownFilled, DoubleArrowRight } from "@assets";
 import { Button, Tag, TagList } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -18,15 +19,17 @@ interface BulkAddEventsSidePanelProps {
 
 const PanelHeader: React.FC<{ onClose: () => void }> = ({ onClose }) => (
   <div className="flex items-center justify-between p-4 md:p-6 border-b border-border-light">
-    <button
+    <DsButton
+      variant="ghost"
       onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-800 hover:text-neutral-800 max-md:min-h-10"
+      icon={
+        <span className="inline-flex w-[14px] h-[14px]">
+          <DoubleArrowRight />
+        </span>
+      }
     >
-      <span className="inline-flex w-[14px] h-[14px]">
-        <DoubleArrowRight />
-      </span>
-      <span className="text-sm">{en.simulation.bulkAddEventsTitle}</span>
-    </button>
+      {en.simulation.bulkAddEventsTitle}
+    </DsButton>
   </div>
 );
 
@@ -64,20 +67,19 @@ const TagMultiSelect: React.FC<{
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <button
-        type="button"
+      <DsButton
+        variant="secondary"
         onClick={handleToggleDropdown}
-        className="text-2xl font-light w-full text-left flex items-center justify-start hover:text-typography-800 transition-colors"
+        icon={
+          <span className="inline-flex w-[12px] h-[12px]">
+            <ArrowDownFilled />
+          </span>
+        }
       >
-        <span className={selectedTags.length === 0 ? "text-typography-600" : "text-typography-800"}>
-          {selectedTags.length > 0
-            ? `${selectedTags.length} tag${selectedTags.length !== 1 ? "s" : ""} selected`
-            : en.simulation.selectTags}
-        </span>
-        <span className="ml-2 inline-flex w-[12px] h-[12px]">
-          <ArrowDownFilled />
-        </span>
-      </button>
+        {selectedTags.length > 0
+          ? `${selectedTags.length} tag${selectedTags.length !== 1 ? "s" : ""} selected`
+          : en.simulation.selectTags}
+      </DsButton>
 
       {/* Selected tags chips */}
       {selectedTags.length > 0 && (
@@ -97,12 +99,11 @@ const TagMultiSelect: React.FC<{
       {isOpen && (
         <div className="absolute z-10 bg-white border border-border-light w-full max-h-[300px] overflow-y-auto rounded-md left-0 top-[46px] shadow-lg custom-scrollbar mt-1">
           <div className="sticky top-0 bg-white p-2 border-b">
-            <input
+            <Input
               ref={inputRef}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search tags..."
-              className="w-full px-3 py-2 border border-border-light rounded focus:outline-none focus:ring-2 focus:ring-primary-100 text-sm"
               type="text"
             />
           </div>
@@ -113,18 +114,15 @@ const TagMultiSelect: React.FC<{
                 return (
                   <div
                     key={tag}
-                    onClick={() => handleTagToggle(tag)}
-                    className={`px-4 py-2 cursor-pointer hover:bg-primary-50 transition-colors flex items-center gap-2 ${
+                    className={`px-4 py-2 hover:bg-primary-50 transition-colors flex items-center gap-2 ${
                       isSelected ? "bg-primary-50" : ""
                     }`}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      label={tag}
                       checked={isSelected}
-                      onChange={() => {}}
-                      className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                      onCheckedChange={() => handleTagToggle(tag)}
                     />
-                    <span className="text-sm">{tag}</span>
                   </div>
                 );
               })}

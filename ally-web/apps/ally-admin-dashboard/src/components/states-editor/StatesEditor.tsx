@@ -3,9 +3,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { FilterableMultiSelect, Tooltip } from "@ally-ui-mono/ui-shared";
-import { TooltipIcon, TrashRed } from "@assets";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Button, Checkbox, Input, MultiCombobox, Textarea } from "@ally-ui-mono/design-system";
+import { TrashRed } from "@assets";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en, ENHANCE_TYPE, MEMORIES_PLACEHOLDER } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 import type { ScenarioMemory } from "@types";
@@ -14,7 +14,7 @@ import { DropdownField } from "../dropdown-field";
 import { EnhanceButton } from "../enhance-button";
 import { FormLabel } from "../form-label";
 import { cascadeBoundEdit, removeStateAndStitch } from "./cascadeBoundEdit";
-import { CountedBehaviourOption, countedBehaviourOptions } from "./countedBehaviours";
+import { countedBehaviourOptions } from "./countedBehaviours";
 import { seedNextState, startingStateId } from "./stateSeeds";
 import { SimulationStateFormValue } from "./types";
 import {
@@ -282,15 +282,11 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                     Starting state
                   </span>
                 )}
-                <label className="flex items-center gap-2 text-sm text-typography-700">
-                  <input
-                    type="checkbox"
-                    checked={state.ragEnabled}
-                    onChange={event => updateState(state.id, { ragEnabled: event.target.checked })}
-                    className="h-4 w-4 cursor-pointer"
-                  />
-                  RAG enabled
-                </label>
+                <Checkbox
+                  label="RAG enabled"
+                  checked={state.ragEnabled}
+                  onCheckedChange={checked => updateState(state.id, { ragEnabled: checked })}
+                />
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-typography-700">Min</span>
                   {/*
@@ -303,37 +299,39 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                   stays contiguous (state[i].upper == state[i+1].lower) so the
                   ai-learn upper-exclusive resolver is unaffected.
                 */}
-                  <input
-                    type="number"
-                    value={
-                      state.scoreLower == null
-                        ? ""
-                        : isFirst
-                          ? state.scoreLower
-                          : state.scoreLower + 1
-                    }
-                    placeholder={isFirst ? "−∞" : "e.g. 51"}
-                    title={
-                      isFirst
-                        ? "Open lower bound — any lower score falls into this state. Editable; may be negative."
-                        : undefined
-                    }
-                    onChange={event => {
-                      const raw = event.target.value;
-                      // Reverse the +1 display shift before storing for
-                      // non-first states; the first state stores its lower
-                      // verbatim. Store the typed value as-is WITHOUT clamping
-                      // so the field doesn't snap back mid-type; the min-gap
-                      // clamp + neighbour cascade run on blur.
-                      const parsed = raw === "" ? null : isFirst ? Number(raw) : Number(raw) - 1;
-                      updateState(state.id, { scoreLower: parsed });
-                    }}
-                    onBlur={() => updateStateBound(state.id, "scoreLower", state.scoreLower)}
-                    className="rounded bg-transparent px-2 py-1 text-sm w-20 focus:outline-none border-b border-border-light"
-                    // Scrolling over a focused number input silently changes its
-                    // value in the browser — blur so the page scrolls instead.
-                    onWheel={e => e.currentTarget.blur()}
-                  />
+                  <div className="w-24">
+                    <Input
+                      type="number"
+                      aria-label="Min"
+                      value={
+                        state.scoreLower == null
+                          ? ""
+                          : isFirst
+                            ? state.scoreLower
+                            : state.scoreLower + 1
+                      }
+                      placeholder={isFirst ? "−∞" : "e.g. 51"}
+                      title={
+                        isFirst
+                          ? "Open lower bound — any lower score falls into this state. Editable; may be negative."
+                          : undefined
+                      }
+                      onChange={event => {
+                        const raw = event.target.value;
+                        // Reverse the +1 display shift before storing for
+                        // non-first states; the first state stores its lower
+                        // verbatim. Store the typed value as-is WITHOUT clamping
+                        // so the field doesn't snap back mid-type; the min-gap
+                        // clamp + neighbour cascade run on blur.
+                        const parsed = raw === "" ? null : isFirst ? Number(raw) : Number(raw) - 1;
+                        updateState(state.id, { scoreLower: parsed });
+                      }}
+                      onBlur={() => updateStateBound(state.id, "scoreLower", state.scoreLower)}
+                      // Scrolling over a focused number input silently changes its
+                      // value in the browser — blur so the page scrolls instead.
+                      onWheel={e => e.currentTarget.blur()}
+                    />
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-typography-700">Max</span>
@@ -342,28 +340,30 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                   runtime clamps any higher score into it — but it stays
                   editable. The +∞ placeholder is a hint, not a lock.
                 */}
-                  <input
-                    type="number"
-                    value={state.scoreUpper ?? ""}
-                    placeholder={isLast ? "+∞" : "e.g. 50"}
-                    title={
-                      isLast
-                        ? "Open upper bound — any higher score falls into this state. Editable."
-                        : undefined
-                    }
-                    onChange={event => {
-                      const raw = event.target.value;
-                      // Store as-is while typing; clamp + cascade on blur so a
-                      // value momentarily below the min-gap floor doesn't snap
-                      // back on every keystroke.
-                      updateState(state.id, { scoreUpper: raw === "" ? null : Number(raw) });
-                    }}
-                    onBlur={() => updateStateBound(state.id, "scoreUpper", state.scoreUpper)}
-                    className="rounded bg-transparent px-2 py-1 text-sm w-20 focus:outline-none border-b border-border-light"
-                    // Scrolling over a focused number input silently changes its
-                    // value in the browser — blur so the page scrolls instead.
-                    onWheel={e => e.currentTarget.blur()}
-                  />
+                  <div className="w-24">
+                    <Input
+                      type="number"
+                      aria-label="Max"
+                      value={state.scoreUpper ?? ""}
+                      placeholder={isLast ? "+∞" : "e.g. 50"}
+                      title={
+                        isLast
+                          ? "Open upper bound — any higher score falls into this state. Editable."
+                          : undefined
+                      }
+                      onChange={event => {
+                        const raw = event.target.value;
+                        // Store as-is while typing; clamp + cascade on blur so a
+                        // value momentarily below the min-gap floor doesn't snap
+                        // back on every keystroke.
+                        updateState(state.id, { scoreUpper: raw === "" ? null : Number(raw) });
+                      }}
+                      onBlur={() => updateStateBound(state.id, "scoreUpper", state.scoreUpper)}
+                      // Scrolling over a focused number input silently changes its
+                      // value in the browser — blur so the page scrolls instead.
+                      onWheel={e => e.currentTarget.blur()}
+                    />
+                  </div>
                 </div>
                 {(state.name?.trim() || state.guidelines?.trim()) && (
                   <EnhanceButton
@@ -394,30 +394,27 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                     }}
                   />
                 )}
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   onClick={() => removeState(state.id)}
-                  className="flex items-center text-typography-500 hover:text-destructive-500 transition-colors"
                   aria-label="Remove state"
-                >
-                  <TrashRed className="w-4 h-4" />
-                </button>
+                  icon={<TrashRed className="w-4 h-4" />}
+                />
               </div>
 
-              <TextInput
+              <Input
                 id={`state-name-${state.id}`}
-                labelText="State name"
-                hideLabel
+                aria-label="State name"
                 value={state.name}
                 onChange={event => updateState(state.id, { name: event.target.value })}
                 placeholder="State name (e.g. Withdrawn, Engaged, Reflective)"
-                className="w-full"
               />
 
-              <TextArea
+              <Textarea
                 id={`state-guidelines-${state.id}`}
-                labelText="State guidelines"
-                hideLabel
+                aria-label="State guidelines"
                 value={state.guidelines}
                 onChange={event => updateState(state.id, { guidelines: event.target.value })}
                 placeholder="Guidelines injected into {state_x_guidelines} when this state is active."
@@ -457,35 +454,24 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                   >
                     <div className="flex items-center gap-1">
                       <p className="text-sm text-typography-700">{en.countedBehaviours.label}</p>
-                      <Tooltip label={en.countedBehaviours.tooltip} align="top">
-                        <button type="button" className="cursor-pointer inline-flex items-center">
-                          <TooltipIcon />
-                        </button>
-                      </Tooltip>
+                      <InfoTip label={en.countedBehaviours.tooltip} />
                     </div>
-                    <FilterableMultiSelect
+                    <MultiCombobox
                       id={`state-counted-behaviours-${state.id}`}
-                      titleText=""
+                      aria-label={en.countedBehaviours.label}
                       placeholder={
                         behaviourOptions.length === 0
                           ? en.countedBehaviours.noBehaviours
                           : en.countedBehaviours.placeholder
                       }
-                      items={behaviourOptions}
-                      itemToString={(item: CountedBehaviourOption | null) => item?.label ?? ""}
-                      initialSelectedItems={selected}
-                      selectedItems={selected}
+                      options={behaviourOptions.map(o => ({ value: o.id, label: o.label }))}
+                      values={selected.map(o => o.id)}
                       disabled={behaviourOptions.length === 0}
-                      onChange={({
-                        selectedItems,
-                      }: {
-                        selectedItems: CountedBehaviourOption[] | null;
-                      }) => {
-                        const ids = (selectedItems ?? []).map(item => item.id);
+                      onValuesChange={ids =>
                         updateState(state.id, {
                           countedBehaviorIds: ids.length ? ids : undefined,
-                        });
-                      }}
+                        })
+                      }
                     />
                   </div>
                 );
@@ -516,25 +502,18 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                       data-testid={`memories-unlock-here-${state.id}`}
                     >
                       <p className="text-sm text-typography-700">{en.memories.unlockHereLabel}</p>
-                      <FilterableMultiSelect
+                      <MultiCombobox
                         id={`state-memories-${state.id}`}
-                        titleText=""
+                        aria-label={en.memories.unlockHereLabel}
                         placeholder={
                           items.length === 0
                             ? en.memories.unlockHereNoMemories
                             : en.memories.unlockHerePlaceholder
                         }
-                        items={items}
-                        itemToString={(item: MemoryOption | null) => item?.label ?? ""}
-                        initialSelectedItems={selected}
-                        selectedItems={selected}
+                        options={items.map(o => ({ value: o.id, label: o.label }))}
+                        values={selected.map(o => o.id)}
                         disabled={items.length === 0}
-                        onChange={({ selectedItems }: { selectedItems: MemoryOption[] | null }) =>
-                          pickMemoriesForState(
-                            state.id,
-                            (selectedItems ?? []).map(item => item.id),
-                          )
-                        }
+                        onValuesChange={ids => pickMemoriesForState(state.id, ids)}
                       />
                     </div>
                   );
@@ -566,13 +545,11 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
         used elsewhere in the studio so users naturally scroll to the
         bottom of the list to extend it.
       */}
-      <button
-        type="button"
-        onClick={addState}
-        className="self-start text-sm text-primary hover:text-primary-700"
-      >
-        + Add state
-      </button>
+      <div className="self-start">
+        <Button variant="link" size="sm" onClick={addState}>
+          + Add state
+        </Button>
+      </div>
     </div>
   );
 };

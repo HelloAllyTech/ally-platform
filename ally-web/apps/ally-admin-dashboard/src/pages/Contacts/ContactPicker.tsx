@@ -1,6 +1,6 @@
 import { FC, useMemo } from "react";
 
-import { ComboBox } from "@ally-ui-mono/ui-shared";
+import { Combobox, Field } from "@ally-ui-mono/design-system";
 import type { CrmContact } from "@api";
 
 interface PickerItem {
@@ -41,22 +41,17 @@ export const ContactPicker: FC<ContactPickerProps> = ({
       })),
     [contacts],
   );
-  const selected = items.find(i => i.id === value) ?? null;
+  const options = useMemo(() => items.map(i => ({ value: i.id, label: i.label })), [items]);
   return (
-    <ComboBox
-      id={id}
-      titleText={label}
-      placeholder={placeholder}
-      disabled={disabled}
-      items={items}
-      selectedItem={selected}
-      itemToString={(item: PickerItem | null) => item?.label ?? ""}
-      shouldFilterItem={({ item, inputValue }: { item: PickerItem; inputValue: string }) =>
-        !inputValue || item.label.toLowerCase().includes(inputValue.trim().toLowerCase())
-      }
-      onChange={({ selectedItem }: { selectedItem: PickerItem | null | undefined }) =>
-        onChange(selectedItem?.id ?? "")
-      }
-    />
+    <Field label={label}>
+      <Combobox
+        id={id}
+        placeholder={placeholder}
+        disabled={disabled}
+        options={options}
+        value={value}
+        onValueChange={onChange}
+      />
+    </Field>
   );
 };

@@ -153,7 +153,7 @@ export const AudioCall: FunctionComponent = () => {
       {getFallbackUI()}
       {shouldShowCallInterface && (
         <div className="w-screen h-dvh flex justify-center items-center">
-          <div className="w-screen h-dvh bg-[#171A1A] flex flex-col gap-10 justify-center items-center overflow-hidden">
+          <div className="w-screen h-dvh bg-ds-immersive-bg flex flex-col gap-10 justify-center items-center overflow-hidden">
             <CallInterface
               activeChat={activeChat}
               isUserJoined={isUserJoined}

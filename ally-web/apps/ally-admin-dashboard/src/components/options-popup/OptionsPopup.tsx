@@ -1,5 +1,7 @@
 import { FC } from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
+
 import { PopupWrapper } from "../popup-wrapper";
 
 export interface OptionItem {
@@ -19,18 +21,12 @@ interface OptionsPopupProps {
 
 const OptionButton: FC<{
   option: OptionItem;
-  isLastOption: boolean;
   onClick: (option: OptionItem) => void;
-}> = ({ option, isLastOption, onClick }) => (
-  <button
-    onClick={() => onClick(option)}
-    className={`w-full font-primary flex items-center gap-3 px-4 py-3 hover:bg-background-secondary transition-colors text-left ${
-      !isLastOption ? "border-b border-border-light" : ""
-    }`}
-  >
+}> = ({ option, onClick }) => (
+  <RowButton onClick={() => onClick(option)}>
     {option.icon && <span className="flex items-center justify-center w-6 h-6">{option.icon}</span>}
-    <span className="text-base text-typography-900">{option.label}</span>
-  </button>
+    <span className="ds-type-body text-ds-ink">{option.label}</span>
+  </RowButton>
 );
 
 export const OptionsPopup: FC<OptionsPopupProps> = ({
@@ -53,13 +49,8 @@ export const OptionsPopup: FC<OptionsPopupProps> = ({
       className={className}
     >
       <div className="py-1">
-        {options.map((option, index) => (
-          <OptionButton
-            key={option.id}
-            option={option}
-            isLastOption={index === options.length - 1}
-            onClick={handleOptionClick}
-          />
+        {options.map(option => (
+          <OptionButton key={option.id} option={option} onClick={handleOptionClick} />
         ))}
       </div>
     </PopupWrapper>

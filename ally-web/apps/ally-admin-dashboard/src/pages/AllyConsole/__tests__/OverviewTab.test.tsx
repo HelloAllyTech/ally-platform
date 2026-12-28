@@ -173,8 +173,8 @@ describe("OverviewTab", () => {
       render(<OverviewTab onOpenReleases={vi.fn()} onOpenAlerts={vi.fn()} />);
 
       expect(h.overview).toHaveBeenLastCalledWith({ days: 7 });
-      expect(screen.getByRole("button", { name: "Last 7 days" })).toHaveAttribute(
-        "aria-pressed",
+      expect(screen.getByRole("tab", { name: "Last 7 days" })).toHaveAttribute(
+        "aria-selected",
         "true",
       );
     });
@@ -182,7 +182,7 @@ describe("OverviewTab", () => {
     it("switches to 30 days and asks for them", () => {
       render(<OverviewTab onOpenReleases={vi.fn()} onOpenAlerts={vi.fn()} />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
+      fireEvent.click(screen.getByRole("tab", { name: "Last 30 days" }));
 
       expect(h.overview).toHaveBeenLastCalledWith({ days: 30 });
       expect(screen.getByText("The last 30 days, up to now.")).toBeInTheDocument();
@@ -197,7 +197,7 @@ describe("OverviewTab", () => {
       render(<OverviewTab onOpenReleases={vi.fn()} onOpenAlerts={vi.fn()} />);
       expect(screen.getByTestId("tile-turns")).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole("button", { name: "Last 30 days" }));
+      fireEvent.click(screen.getByRole("tab", { name: "Last 30 days" }));
 
       expect(screen.queryByTestId("tile-turns")).not.toBeInTheDocument();
       expect(screen.getByTestId("ally-overview-loading")).toBeInTheDocument();

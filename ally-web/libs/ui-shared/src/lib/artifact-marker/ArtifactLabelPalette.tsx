@@ -19,6 +19,12 @@ export interface ArtifactLabelPaletteProps {
   enableNumberKeys?: boolean;
   disabled?: boolean;
   title?: string;
+  /**
+   * "column" (default) stacks one label per row for a side panel. "row" wraps
+   * the labels as chips, short enough to stay pinned above a long artifact on
+   * a tablet or phone while the learner scrolls and marks.
+   */
+  layout?: "column" | "row";
 }
 
 /**
@@ -36,7 +42,9 @@ export const ArtifactLabelPalette: FC<ArtifactLabelPaletteProps> = ({
   enableNumberKeys = true,
   disabled = false,
   title = "Labels",
+  layout = "column",
 }) => {
+  const row = layout === "row";
   useEffect(() => {
     if (!enableNumberKeys || disabled) return undefined;
     const onKey = (event: KeyboardEvent) => {
@@ -60,11 +68,11 @@ export const ArtifactLabelPalette: FC<ArtifactLabelPaletteProps> = ({
   }, [labels, armedLabelId, onArm, enableNumberKeys, disabled]);
 
   return (
-    <div className="rounded-md border border-border-light p-3">
+    <div className={row ? "" : "rounded-md border border-border-light p-3"}>
       <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-typography-500">
         {title}
       </p>
-      <div className="flex flex-col gap-1.5">
+      <div className={row ? "flex flex-wrap gap-2" : "flex flex-col gap-1.5"}>
         {labels.map((label, index) => {
           const tokens = ARTIFACT_SWATCHES[label.color];
           const armed = armedLabelId === label.id;
@@ -76,9 +84,9 @@ export const ArtifactLabelPalette: FC<ArtifactLabelPaletteProps> = ({
               aria-pressed={armed}
               title={label.description}
               onClick={() => onArm(armed ? null : label.id)}
-              className="flex w-full min-h-[44px] items-center gap-2 rounded-md border px-2.5 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"
+              className={`${row ? "border-border-light" : "w-full"} flex min-h-[44px] items-center gap-2 rounded-md border px-2.5 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50`}
               style={{
-                borderColor: armed ? tokens.border : "transparent",
+                borderColor: armed ? tokens.border : row ? undefined : "transparent",
                 background: armed ? tokens.tint : "transparent",
                 color: armed ? tokens.text : undefined,
                 boxShadow: armed ? `inset 0 0 0 1px ${tokens.border}` : undefined,

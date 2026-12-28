@@ -6,7 +6,7 @@ import { patchRecipe, recipePatchBetween } from '../recipe/recipe-patch';
 const MODELS = [
   'openai/gpt-5.4',
   'openai/gpt-5.4-mini',
-  'anthropic/claude-haiku-5.5',
+  'anthropic/claude-sonnet-5.5',
 ];
 const REFS = [
   'knowledge',
@@ -116,11 +116,11 @@ describe('FX17 F3 patchRecipe', () => {
     };
     expect(
       patchRecipe(staged, {
-        parts: { knowledge: { model: 'anthropic/claude-haiku-5.5' } },
+        parts: { knowledge: { model: 'anthropic/claude-sonnet-5.5' } },
       }),
     ).toEqual({
       parts: {
-        knowledge: { model: 'anthropic/claude-haiku-5.5' },
+        knowledge: { model: 'anthropic/claude-sonnet-5.5' },
         'procedures:session': { steps: 3 },
       },
     });

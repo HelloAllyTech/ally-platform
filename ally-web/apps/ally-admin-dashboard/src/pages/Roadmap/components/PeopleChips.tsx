@@ -1,6 +1,6 @@
 import React from "react";
 
-import { DefinitionTooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapPersonRef } from "@types";
 
@@ -13,6 +13,7 @@ export const PersonChip: React.FC<{ person: RoadmapPersonRef; prefix?: string }>
   person,
   prefix,
 }) => {
+  const hintId = React.useId();
   const shipped =
     typeof person.ideasShipped === "number" && person.ideasShipped > 0 ? person.ideasShipped : 0;
   const text = prefix ? `${prefix} ${person.name}` : person.name;
@@ -20,12 +21,20 @@ export const PersonChip: React.FC<{ person: RoadmapPersonRef; prefix?: string }>
     return <span className="text-xs text-typography-600">{text}</span>;
   }
   const hint = en.roadmapV2Tools.people.ideasShipped(shipped);
-  // A definition tooltip: the name stays the button's name and the count is its description, so a
-  // screen reader hears "Ravi, ideas shipped: 3". Hover, focus or a tap opens it.
+  // The name stays the button's name and the count is its description (kept in a screen-reader-only
+  // node so it is read at rest, not only while the tooltip is open), so a screen reader hears
+  // "Ravi, ideas shipped: 3". Hover, focus or a tap opens the tooltip.
   return (
-    <DefinitionTooltip definition={hint} openOnHover align="bottom" className="text-xs">
-      {text}
-    </DefinitionTooltip>
+    <TooltipProvider>
+      <Tooltip label={hint}>
+        <Button variant="link" size="sm" aria-describedby={hintId}>
+          {text}
+        </Button>
+      </Tooltip>
+      <span id={hintId} className="sr-only">
+        {hint}
+      </span>
+    </TooltipProvider>
   );
 };
 

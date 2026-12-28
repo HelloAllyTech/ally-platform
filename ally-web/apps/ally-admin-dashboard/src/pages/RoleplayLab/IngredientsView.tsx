@@ -3,14 +3,12 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button, Field, RowButton, Select, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabIngredientsQuery,
   type RoleplayLabIngredient,
   type RoleplayLabIngredientStatus,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
@@ -19,10 +17,10 @@ import { sharedMarkdownComponents } from "../../components/markdown/markdownComp
 import "../../components/markdown/markdown.css";
 
 const STATUSES: RoleplayLabIngredientStatus[] = ["ready", "draft", "planned"];
-const STATUS_TAG: Record<RoleplayLabIngredientStatus, "green" | "purple" | "cool-gray"> = {
-  ready: "green",
-  draft: "purple",
-  planned: "cool-gray",
+const STATUS_TAG: Record<RoleplayLabIngredientStatus, TagTone> = {
+  ready: "success",
+  draft: "accent",
+  planned: "neutral",
 };
 
 const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -35,9 +33,7 @@ const ErrorNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const StatusTag: React.FC<{ status: RoleplayLabIngredientStatus }> = ({ status }) => (
-  <Tag type={STATUS_TAG[status]} size="sm" className="!m-0">
-    {en.roleplayLab.ingredients.status[status]}
-  </Tag>
+  <Tag tone={STATUS_TAG[status]}>{en.roleplayLab.ingredients.status[status]}</Tag>
 );
 
 interface IngredientsViewProps {
@@ -70,7 +66,7 @@ export const IngredientsView: React.FC<IngredientsViewProps> = ({
     return (
       <div className="flex flex-col items-start gap-3">
         <ErrorNote>{t.loadFailed}</ErrorNote>
-        <Button kind="tertiary" size="md" onClick={() => refetch()}>
+        <Button variant="secondary" size="md" onClick={() => refetch()}>
           {en.roleplayLab.retry}
         </Button>
       </div>
@@ -81,7 +77,7 @@ export const IngredientsView: React.FC<IngredientsViewProps> = ({
     return (
       <div className="flex flex-col gap-4">
         <div>
-          <Button kind="ghost" size="sm" onClick={onBack}>
+          <Button variant="ghost" size="sm" onClick={onBack}>
             {t.back}
           </Button>
         </div>
@@ -129,24 +125,21 @@ const IngredientList: React.FC<{
       </div>
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-56">
-          <Select
-            id="roleplay-lab-ingredients-status"
-            labelText={t.showFilter}
-            value={status}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              setStatus(event.target.value as RoleplayLabIngredientStatus | "")
-            }
-          >
-            <SelectItem value="" text={t.allStatuses} />
-            {STATUSES.map(s => (
-              <SelectItem key={s} value={s} text={t.onlyStatus(t.status[s])} />
-            ))}
-          </Select>
+          <Field label={t.showFilter}>
+            <Select
+              value={status}
+              onValueChange={value => setStatus(value as RoleplayLabIngredientStatus | "")}
+              options={[
+                { value: "", label: t.allStatuses },
+                ...STATUSES.map(s => ({ value: s, label: t.onlyStatus(t.status[s]) })),
+              ]}
+            />
+          </Field>
         </div>
         {forRoleplay && (
           <p className="flex items-center gap-2 text-sm text-typography-700">
             {t.forRoleplay(forRoleplay)}
-            <Button kind="ghost" size="sm" onClick={onShowAll}>
+            <Button variant="ghost" size="sm" onClick={onShowAll}>
               {t.showAll}
             </Button>
           </p>
@@ -183,25 +176,27 @@ const IngredientCard: React.FC<{
 }> = ({ ingredient, onOpen }) => {
   const t = en.roleplayLab.ingredients;
   return (
-    <button
-      type="button"
-      aria-label={t.open(ingredient.code, ingredient.name)}
-      onClick={() => onOpen(ingredient.code)}
-      className="flex h-full w-full cursor-pointer flex-col gap-2 rounded-lg border border-border-light p-3 text-left hover:border-primary-300 hover:bg-gray-50"
-    >
-      <span className="flex items-center justify-between gap-2">
-        <span className="font-mono text-xs text-typography-500">{ingredient.code}</span>
-        <StatusTag status={ingredient.status} />
-      </span>
-      <span className="text-sm text-typography-900">{ingredient.name}</span>
-      <span className="text-xs text-typography-600">{ingredient.summary}</span>
-      <span className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-xs text-typography-500">
-        {ingredient.usedBy.length > 0 ? t.usedByCount(ingredient.usedBy.length) : null}
-        {ingredient.review && ingredient.status !== "ready" ? (
-          <span className="text-amber-700">{t.review}</span>
-        ) : null}
-      </span>
-    </button>
+    <div className="h-full rounded-ds-control border border-ds-line-strong hover:border-ds-accent">
+      <RowButton
+        aria-label={t.open(ingredient.code, ingredient.name)}
+        onClick={() => onOpen(ingredient.code)}
+      >
+        <span className="flex h-full w-full flex-col gap-2 self-stretch">
+          <span className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs text-typography-500">{ingredient.code}</span>
+            <StatusTag status={ingredient.status} />
+          </span>
+          <span className="text-sm text-typography-900">{ingredient.name}</span>
+          <span className="text-xs text-typography-600">{ingredient.summary}</span>
+          <span className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-xs text-typography-500">
+            {ingredient.usedBy.length > 0 ? t.usedByCount(ingredient.usedBy.length) : null}
+            {ingredient.review && ingredient.status !== "ready" ? (
+              <span className="text-amber-700">{t.review}</span>
+            ) : null}
+          </span>
+        </span>
+      </RowButton>
+    </div>
   );
 };
 

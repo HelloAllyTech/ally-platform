@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetCourseCopilotMetricsQuery } from "@api";
 import { en, ROUTES } from "@constants";
 import { CourseCopilotLearnerCohort } from "@types";
@@ -96,40 +96,33 @@ export const CourseCopilotMetrics: React.FC = () => {
       <p className="mt-1 max-w-2xl text-sm text-typography-600">{strings.subtitle}</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-4">
-        <div className="inline-flex overflow-hidden rounded-md border border-neutral-300">
+        <div className="inline-flex gap-ds-1">
           {WINDOWS.map(option => (
-            <button
+            <Button
               key={option}
-              type="button"
+              size="sm"
+              variant={days === option ? "primary" : "secondary"}
               aria-pressed={days === option}
               onClick={() => setDays(option)}
-              className={`px-3 py-1.5 text-sm ${
-                days === option
-                  ? "bg-primary-600 text-white"
-                  : "bg-white text-typography-700 hover:bg-neutral-100"
-              }`}
             >
               {strings.window(option)}
-            </button>
+            </Button>
           ))}
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-typography-700">
-          <input
-            type="checkbox"
-            checked={includeTestOrgs}
-            onChange={event => setIncludeTestOrgs(event.target.checked)}
-          />
-          {strings.includeTest}
-        </label>
+        <Checkbox
+          label={strings.includeTest}
+          checked={includeTestOrgs}
+          onCheckedChange={setIncludeTestOrgs}
+        />
       </div>
 
       {isLoading ? (
         <div className="mt-6">
-          <SkeletonText paragraph lineCount={6} />
+          <Skeleton lines={6} />
         </div>
       ) : isError || !data ? (
         <div className="mt-6">
-          <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
+          <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>
         </div>
       ) : (
         <div className={isFetching ? "opacity-60" : undefined}>

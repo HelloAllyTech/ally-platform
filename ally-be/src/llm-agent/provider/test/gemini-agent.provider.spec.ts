@@ -381,6 +381,24 @@ describe('GeminiAgentProvider', () => {
       });
     });
 
+    it('forces the named tool, and nothing else, when forcedTool is set', async () => {
+      const captured: any[] = [];
+      const provider = new GeminiAgentProvider(
+        'key',
+        fakeClient([chunk([{ text: 'Done.' }], 'STOP')], captured),
+      );
+      await drain(
+        provider,
+        request({ tools: [tool], forcedTool: 'get_voices' }),
+      );
+      expect(captured[0].config.toolConfig).toEqual({
+        functionCallingConfig: {
+          mode: 'ANY',
+          allowedFunctionNames: ['get_voices'],
+        },
+      });
+    });
+
     it('leaves tool choice to the model otherwise', async () => {
       const captured: any[] = [];
       const provider = new GeminiAgentProvider(

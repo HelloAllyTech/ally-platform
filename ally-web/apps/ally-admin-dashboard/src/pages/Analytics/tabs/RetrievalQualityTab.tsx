@@ -1,16 +1,17 @@
 import { FC, useState } from "react";
 
 import {
-  InlineNotification,
-  SkeletonText,
-  Table,
+  Button as DsButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+  Skeleton,
+  InlineMessage,
+} from "@ally-ui-mono/design-system";
+import { Card } from "@ally-ui-mono/design-system";
 import { useGetRagQualityQuery } from "@api";
 import { en } from "@constants";
 import { RagFloorPoint, RagQualityResponse } from "@types";
@@ -107,11 +108,10 @@ const FloorRow: FC<{ point: RagFloorPoint; suppressRate: boolean }> = ({ point, 
       <TableCell>{point.irrelevant}</TableCell>
       <TableCell>{precision}</TableCell>
       {/* The column the floor argument turns on: what tightening to here would discard. */}
-      <TableCell
-        className={point.relevantLost > 0 ? "text-error-600" : undefined}
-        data-testid={`rag-floor-lost-${point.floor.toFixed(2)}`}
-      >
-        {point.relevantLost}
+      <TableCell data-testid={`rag-floor-lost-${point.floor.toFixed(2)}`}>
+        <span className={point.relevantLost > 0 ? "text-error-600" : undefined}>
+          {point.relevantLost}
+        </span>
       </TableCell>
     </TableRow>
   );
@@ -126,8 +126,8 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
     corpus,
   });
 
-  if (isLoading) return <SkeletonText paragraph />;
-  if (isError || !data) return <InlineNotification kind="error" title={en.ragQuality.failed} />;
+  if (isLoading) return <Skeleton lines={3} />;
+  if (isError || !data) return <InlineMessage tone="danger">{en.ragQuality.failed}</InlineMessage>;
 
   const d: RagQualityResponse = data;
   const suppress = d.coverage.belowReportingFloor;
@@ -142,63 +142,56 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
         <div className="flex flex-wrap items-center gap-2 sm:gap-1">
           <span className="text-xs text-typography-500">{en.ragQuality.consumer}</span>
           {CONSUMERS.map(c => (
-            <button
+            <DsButton
               key={c.label}
-              type="button"
+              size="sm"
+              variant={consumer === c.id ? "primary" : "secondary"}
+              aria-pressed={consumer === c.id}
               onClick={() => setConsumer(c.id)}
               data-testid={`rag-consumer-${c.id ?? "all"}`}
-              className={`rounded-full border px-2 py-0.5 text-xs max-sm:min-h-10 max-sm:px-3 ${
-                consumer === c.id
-                  ? "border-primary-500 text-primary-600 bg-primary-50"
-                  : "border-border-200 text-typography-600"
-              }`}
             >
               {c.label}
-            </button>
+            </DsButton>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-1">
           <span className="text-xs text-typography-500">{en.ragQuality.corpus}</span>
           {CORPORA.map(c => (
-            <button
+            <DsButton
               key={c.label}
-              type="button"
+              size="sm"
+              variant={corpus === c.id ? "primary" : "secondary"}
+              aria-pressed={corpus === c.id}
               onClick={() => setCorpus(c.id)}
               data-testid={`rag-corpus-${c.id ?? "all"}`}
-              className={`rounded-full border px-2 py-0.5 text-xs max-sm:min-h-10 max-sm:px-3 ${
-                corpus === c.id
-                  ? "border-primary-500 text-primary-600 bg-primary-50"
-                  : "border-border-200 text-typography-600"
-              }`}
             >
               {c.label}
-            </button>
+            </DsButton>
           ))}
         </div>
       </div>
 
       {/* Coverage before any number, so nobody reads a rate without knowing what it is over. */}
-      {/* The testid sits on markup we own: InlineNotification is Carbon's, and whether it
-          forwards unknown props is not a contract worth a test depending on. */}
+      {/* The testid sits on a wrapper we own: the message component does not forward test ids. */}
       {suppress && (
         <div data-testid="rag-small-sample">
-          <InlineNotification kind="info" title={en.ragQuality.smallSample} />
+          <InlineMessage tone="info">{en.ragQuality.smallSample}</InlineMessage>
         </div>
       )}
 
       {corpus && UNJUDGED_CORPORA.includes(corpus) && (
         <div data-testid="rag-unjudged-corpus">
-          <InlineNotification kind="info" title={en.ragQuality.notJudged} />
+          <InlineMessage tone="info">{en.ragQuality.notJudged}</InlineMessage>
         </div>
       )}
 
       {d.judgeVersions.length > 1 && (
         <div data-testid="rag-mixed-judges">
-          <InlineNotification kind="warning" title={en.ragQuality.mixedJudges} />
+          <InlineMessage tone="warning">{en.ragQuality.mixedJudges}</InlineMessage>
         </div>
       )}
 
-      <Tile className="p-4">
+      <Card>
         <div className="grid grid-cols-2 gap-6 md:grid-cols-5">
           <CountStat
             label={en.ragQuality.retrievalsJudged}
@@ -234,65 +227,69 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
           />
         </div>
         <p className="mt-3 text-xs text-typography-500">{en.ragQuality.superficialHelp}</p>
-      </Tile>
+      </Card>
 
-      <Tile className="p-4">
+      <Card>
         <div className="flex items-center gap-2">
           <h3 className="text-sm text-typography-900 font-secondary">{en.ragQuality.floorTitle}</h3>
           <ChartIdBadge id="AAQ-122" />
         </div>
         <p className="mt-1 text-xs text-typography-500">{en.ragQuality.floorHelp}</p>
-        <Table className="mt-3">
-          <TableHead>
-            <TableRow>
-              <TableHeader>{en.ragQuality.floor}</TableHeader>
-              <TableHeader>{en.ragQuality.kept}</TableHeader>
-              <TableHeader>{en.ragQuality.relevant}</TableHeader>
-              <TableHeader>{en.ragQuality.tangential}</TableHeader>
-              <TableHeader>{en.ragQuality.irrelevant}</TableHeader>
-              <TableHeader>{en.ragQuality.precision}</TableHeader>
-              <TableHeader>{en.ragQuality.relevantLost}</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {d.floorCurve.map(point => (
-              <FloorRow key={point.floor} point={point} suppressRate={suppress} />
-            ))}
-          </TableBody>
-        </Table>
+        <div className="mt-3">
+          <TableFrame aria-label={en.ragQuality.floorTitle} bare dense>
+            <TableHead>
+              <TableRow header>
+                <TableHeader>{en.ragQuality.floor}</TableHeader>
+                <TableHeader>{en.ragQuality.kept}</TableHeader>
+                <TableHeader>{en.ragQuality.relevant}</TableHeader>
+                <TableHeader>{en.ragQuality.tangential}</TableHeader>
+                <TableHeader>{en.ragQuality.irrelevant}</TableHeader>
+                <TableHeader>{en.ragQuality.precision}</TableHeader>
+                <TableHeader>{en.ragQuality.relevantLost}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {d.floorCurve.map(point => (
+                <FloorRow key={point.floor} point={point} suppressRate={suppress} />
+              ))}
+            </TableBody>
+          </TableFrame>
+        </div>
         <p className="mt-2 text-xs text-typography-500">{en.ragQuality.floorCaveat}</p>
-      </Tile>
+      </Card>
 
-      <Tile className="p-4">
+      <Card>
         <div className="flex items-center gap-2">
           <h3 className="text-sm text-typography-900 font-secondary">
             {en.ragQuality.consumerTitle}
           </h3>
           <ChartIdBadge id="AAQ-123" />
         </div>
-        <Table className="mt-3">
-          <TableHead>
-            <TableRow>
-              <TableHeader>{en.ragQuality.consumer}</TableHeader>
-              <TableHeader>{en.ragQuality.retrievals}</TableHeader>
-              <TableHeader>{en.ragQuality.judged}</TableHeader>
-              <TableHeader>{en.ragQuality.returnedNothing}</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {d.byConsumer.map(row => (
-              <TableRow key={row.consumer} data-testid={`rag-consumer-row-${row.consumer}`}>
-                <TableCell>{row.consumer}</TableCell>
-                <TableCell>{row.retrievals}</TableCell>
-                <TableCell>{row.judged}</TableCell>
-                <TableCell>{row.emptyRetrievals}</TableCell>
+        <div className="mt-3">
+          <TableFrame aria-label={en.ragQuality.consumerTitle} bare dense>
+            <TableHead>
+              <TableRow header>
+                <TableHeader>{en.ragQuality.consumer}</TableHeader>
+                <TableHeader>{en.ragQuality.retrievals}</TableHeader>
+                <TableHeader>{en.ragQuality.judged}</TableHeader>
+                <TableHeader>{en.ragQuality.returnedNothing}</TableHeader>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Tile>
+            </TableHead>
+            <TableBody>
+              {d.byConsumer.map(row => (
+                <TableRow key={row.consumer} data-testid={`rag-consumer-row-${row.consumer}`}>
+                  <TableCell>{row.consumer}</TableCell>
+                  <TableCell>{row.retrievals}</TableCell>
+                  <TableCell>{row.judged}</TableCell>
+                  <TableCell>{row.emptyRetrievals}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </TableFrame>
+        </div>
+      </Card>
 
-      <Tile className="p-4">
+      <Card>
         <div className="flex items-center gap-2">
           <h3 className="text-sm text-typography-900 font-secondary">{en.ragQuality.gapsTitle}</h3>
           <ChartIdBadge id="AAQ-124" />
@@ -344,7 +341,7 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
             ))}
           </ul>
         )}
-      </Tile>
+      </Card>
     </div>
   );
 };

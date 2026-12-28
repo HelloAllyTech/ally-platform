@@ -416,10 +416,18 @@ describe("BuildPanel — budget hold", () => {
     const { props } = setup(held());
 
     fireEvent.click(screen.getByRole("button", { name: "Raise budget" }));
-    fireEvent.change(screen.getByLabelText("New ceiling (USD)"), { target: { value: "10" } });
+    {
+      const field = screen.getByLabelText("New ceiling (USD)");
+      fireEvent.change(field, { target: { value: "10" } });
+      fireEvent.blur(field);
+    }
     expect(screen.getByRole("button", { name: "Raise and continue" })).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText("New ceiling (USD)"), { target: { value: "0" } });
+    {
+      const field = screen.getByLabelText("New ceiling (USD)");
+      fireEvent.change(field, { target: { value: "0" } });
+      fireEvent.blur(field);
+    }
     expect(screen.getByRole("button", { name: "Raise and continue" })).toBeEnabled();
     expect(props.onRaiseBudget).not.toHaveBeenCalled();
   });
@@ -435,7 +443,7 @@ describe("BuildPanel — a failed build", () => {
       ),
     ).toBeInTheDocument();
 
-    const banner = screen.getByRole("status");
+    const banner = screen.getByRole("alert");
     await act(async () => {
       fireEvent.click(within(banner).getByRole("button", { name: "Retry" }));
     });

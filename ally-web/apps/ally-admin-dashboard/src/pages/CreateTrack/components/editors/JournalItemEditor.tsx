@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { Plus, Trash } from "@assets";
 import { ToggleSwitch } from "@components";
@@ -62,31 +63,31 @@ export const JournalItemEditor: FC<JournalItemEditorProps> = ({
                   Prompt {promptIndex + 1}
                 </span>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => move(promptIndex, promptIndex - 1)}
                     disabled={promptIndex === 0}
-                    className="text-xs text-typography-600 disabled:opacity-30 hover:text-typography-900"
                   >
                     Up
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => move(promptIndex, promptIndex + 1)}
                     disabled={promptIndex === fields.length - 1}
-                    className="text-xs text-typography-600 disabled:opacity-30 hover:text-typography-900"
                   >
                     Down
-                  </button>
+                  </Button>
                   {canRemove && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon={<Trash className="w-4 h-4" />}
                       onClick={() => remove(promptIndex)}
-                      className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                       aria-label="Remove"
-                    >
-                      <Trash className="w-4 h-4" />
-                    </button>
+                    />
                   )}
                 </div>
               </div>
@@ -120,11 +121,10 @@ export const JournalItemEditor: FC<JournalItemEditorProps> = ({
                 control={control}
                 name={`${promptBase}.placeholder`}
                 render={({ field: placeholderField }) => (
-                  <input
+                  <Input
                     {...placeholderField}
                     value={placeholderField.value ?? ""}
                     placeholder="Placeholder text (optional)"
-                    className="w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400"
                   />
                 )}
               />
@@ -146,15 +146,19 @@ export const JournalItemEditor: FC<JournalItemEditorProps> = ({
           );
         })}
 
-        <button
-          type="button"
-          onClick={() => append({ id: newPromptId(), prompt: "", required: true, placeholder: "" })}
-          disabled={!canAdd}
-          className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-40 w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          Add prompt
-        </button>
+        <div className="w-fit">
+          <Button
+            variant="link"
+            size="sm"
+            icon={<Plus className="w-4 h-4" />}
+            onClick={() =>
+              append({ id: newPromptId(), prompt: "", required: true, placeholder: "" })
+            }
+            disabled={!canAdd}
+          >
+            Add prompt
+          </Button>
+        </div>
       </div>
     </ItemEditorFrame>
   );

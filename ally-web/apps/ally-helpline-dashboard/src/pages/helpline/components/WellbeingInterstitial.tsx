@@ -2,6 +2,8 @@ import { FC, useEffect, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 interface WellbeingInterstitialProps {
   supportContact: string | null;
   onContinue: () => void;
@@ -45,13 +47,11 @@ export const WellbeingInterstitial: FC<WellbeingInterstitialProps> = ({
             {t("helplineWorkspace.wellbeing.support", { contact: supportContact })}
           </p>
         )}
-        <button
-          type="button"
-          onClick={onContinue}
-          className="mt-6 min-h-[44px] rounded-full bg-primary-500 px-6 text-base font-medium text-white hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
-        >
-          {t("helplineWorkspace.wellbeing.back")}
-        </button>
+        <div className="mt-6">
+          <Button size="lg" onClick={onContinue}>
+            {t("helplineWorkspace.wellbeing.back")}
+          </Button>
+        </div>
       </div>
     </div>
   );

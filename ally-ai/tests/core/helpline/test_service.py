@@ -392,7 +392,7 @@ class TestRiskCallShape:
         assert kwargs["task"] == LLMTask.HELPLINE_RISK_CLASSIFY.value
         assert kwargs["task"] == "helpline_risk_classify"
         assert kwargs["schema"] is HelplineRiskVerdict
-        assert kwargs["model"] == settings.HELPLINE.RISK_MODEL == "gpt-4o-mini"
+        assert kwargs["model"] == settings.HELPLINE.RISK_MODEL == "gpt-6-luna"
         assert kwargs["max_tokens"] == settings.HELPLINE.RISK_MAX_TOKENS == 200
         assert kwargs["provider"] is None
 

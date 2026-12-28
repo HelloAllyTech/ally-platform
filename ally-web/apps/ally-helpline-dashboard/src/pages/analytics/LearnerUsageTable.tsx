@@ -2,13 +2,21 @@ import { FunctionComponent, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { ActionableNotification, GenericTable, Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  InlineMessage,
+  Spinner,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
+import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { useGetLearnerUsageTableQuery } from "@api";
 import { Download, NoResults } from "@assets";
 import { Button, Chip, ChipConfig, FallbackUI } from "@components";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
+import { DesignSystemV2Scope } from "@src/design-system-v2/DesignSystemV2Scope";
 import {
   GetLearnerUsageTableRequest,
   LEARNER_USAGE_STATUSES,
@@ -55,27 +63,27 @@ const getLearnerStatusChipConfig = (
     case "active":
       return {
         label: t("organizationMetrics.learnerUsage.status.active"),
-        dotClassName: "bg-[#4e6b54]", // Green
-        outerDivClassName: "bg-[#dfe7dd]",
+        dotClassName: "bg-ds-success", // Green
+        outerDivClassName: "bg-ds-success-bg",
       };
     case "at_risk":
       return {
         label: t("organizationMetrics.learnerUsage.status.atRisk"),
-        dotClassName: "bg-[#c4901f]", // Yellow
-        outerDivClassName: "bg-[#f3e6c9]",
+        dotClassName: "bg-ds-warning", // Yellow
+        outerDivClassName: "bg-ds-warning-bg",
       };
     case "dormant":
       return {
         label: t("organizationMetrics.learnerUsage.status.dormant"),
-        dotClassName: "bg-[#a03e33]", // Red
-        outerDivClassName: "bg-[#f3ddd9]",
+        dotClassName: "bg-ds-danger", // Red
+        outerDivClassName: "bg-ds-danger-bg",
       };
     case "never_started":
     default:
       return {
         label: t("organizationMetrics.learnerUsage.status.neverStarted"),
-        dotClassName: "bg-[#6e6656]", // Gray
-        outerDivClassName: "bg-[#f0eee7]",
+        dotClassName: "bg-ds-muted", // Gray
+        outerDivClassName: "bg-ds-sunken",
       };
   }
 };
@@ -398,53 +406,63 @@ export const LearnerUsageTable: FunctionComponent<LearnerUsageTableProps> = ({ r
       key: "scenarioAttempts",
       header: "",
       render: (_value, row) => (
-        <Tooltip label={t("organizationMetrics.scenarioAttempts.actionTooltip")} align="top">
-          <Button
-            variant="text"
-            onClick={() => setAttemptsLearner({ id: row.id, name: row.name })}
-            data-testid={`scenario-attempts-action-${row.id}`}
-          >
-            {t("organizationMetrics.scenarioAttempts.action")}
-          </Button>
-        </Tooltip>
+        <DesignSystemV2Scope>
+          <TooltipProvider>
+            <Tooltip label={t("organizationMetrics.scenarioAttempts.actionTooltip")}>
+              <span className="inline-flex">
+                <Button
+                  variant="text"
+                  onClick={() => setAttemptsLearner({ id: row.id, name: row.name })}
+                  data-testid={`scenario-attempts-action-${row.id}`}
+                >
+                  {t("organizationMetrics.scenarioAttempts.action")}
+                </Button>
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+        </DesignSystemV2Scope>
       ),
     });
     columns.push({
       key: "courses",
       header: "",
       render: (_value, row) => (
-        <Tooltip label={t("organizationMetrics.learnerCourses.actionTooltip")} align="top">
-          <Button
-            variant="text"
-            onClick={() => setCoursesLearner({ id: row.id, name: row.name })}
-            data-testid={`learner-courses-action-${row.id}`}
-          >
-            {t("organizationMetrics.learnerCourses.action")}
-          </Button>
-        </Tooltip>
+        <DesignSystemV2Scope>
+          <TooltipProvider>
+            <Tooltip label={t("organizationMetrics.learnerCourses.actionTooltip")}>
+              <span className="inline-flex">
+                <Button
+                  variant="text"
+                  onClick={() => setCoursesLearner({ id: row.id, name: row.name })}
+                  data-testid={`learner-courses-action-${row.id}`}
+                >
+                  {t("organizationMetrics.learnerCourses.action")}
+                </Button>
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+        </DesignSystemV2Scope>
       ),
     });
   }
 
   if (isError) {
     return (
-      <ActionableNotification
-        kind="error"
-        lowContrast
-        hideCloseButton
-        inline
-        title={t("organizationMetrics.learnerUsage.errorTitle")}
-        subtitle={t("organizationMetrics.learnerUsage.errorSubtitle")}
-        actionButtonLabel={t("organizationMetrics.states.retry")}
-        onActionButtonClick={() => refetch()}
-      />
+      <InlineMessage tone="danger" title={t("organizationMetrics.learnerUsage.errorTitle")}>
+        <div className="flex flex-col items-start gap-2">
+          <span>{t("organizationMetrics.learnerUsage.errorSubtitle")}</span>
+          <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
+            {t("organizationMetrics.states.retry")}
+          </DsButton>
+        </div>
+      </InlineMessage>
     );
   }
 
   if (isFetching && offset === 0 && rows.length === 0) {
     return (
       <div className="flex justify-center items-center py-12" data-testid="learner-usage-loading">
-        <Loading withOverlay={false} />
+        <Spinner label="Loading learner usage" size="lg" />
       </div>
     );
   }

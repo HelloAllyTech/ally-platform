@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetLearnTrackDetailQuery, useStartTrackItemMutation } from "@api";
 import { NoResults } from "@assets";
 import { FallbackUI } from "@components";
@@ -13,12 +14,14 @@ import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics } from "@hooks";
 import {
   StartTrackItemResponse,
+  TrackBlocker,
   TrackItemCompletionResult,
   TrackItemStatus,
   TrackItemType,
 } from "@types";
 
 import { CelebrationKind, CelebrationOverlay } from "./components/CelebrationOverlay";
+import { LockedItemNotice } from "./components/LockedItemNotice";
 import { PlayerBottomNav } from "./components/PlayerBottomNav";
 import { AnnotationItemPlayer } from "./components/players/annotation/AnnotationItemPlayer";
 import { isCardsArticle } from "./components/players/articleExperience";
@@ -46,6 +49,16 @@ const isEditableTarget = (target: EventTarget | null): boolean => {
     target.tagName === "INPUT" ||
     target.tagName === "SELECT"
   );
+};
+
+/**
+ * The server refuses to start an item the course has not opened yet with a
+ * 400 whose message says it is locked. Exported for unit testing.
+ */
+export const isLockedItemError = (error: unknown): boolean => {
+  const e = error as { status?: unknown; data?: { message?: unknown } } | null;
+  const message = e?.data?.message;
+  return e?.status === 400 && typeof message === "string" && /locked/i.test(message);
 };
 
 /**
@@ -117,20 +130,32 @@ export const TrackPlayer: FC = () => {
   // item's payload is still here under the new item's id.
   const [payloadItemId, setPayloadItemId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
+  // The item is not open yet for this learner: show what to finish first.
+  const [isLocked, setIsLocked] = useState(false);
+  // Held in a ref so a new refetch identity never re-runs the item load.
+  const refetchTrackRef = useRef(refetchTrack);
+  refetchTrackRef.current = refetchTrack;
   const [isLoadingItem, setIsLoadingItem] = useState(false);
 
   const loadItem = useCallback(async () => {
     if (!itemId) return;
     setIsLoadingItem(true);
     setLoadError(false);
+    setIsLocked(false);
     setPayload(null);
     setPayloadItemId(null);
     try {
       const data = await startTrackItem({ itemId }).unwrap();
       setPayload(data);
       setPayloadItemId(itemId);
-    } catch {
-      setLoadError(true);
+    } catch (error) {
+      if (isLockedItemError(error)) {
+        setIsLocked(true);
+        // The course detail may predate the lock; refresh it for the reason.
+        refetchTrackRef.current?.();
+      } else {
+        setLoadError(true);
+      }
     } finally {
       setIsLoadingItem(false);
     }
@@ -199,6 +224,27 @@ export const TrackPlayer: FC = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [nav, isCardsItem]);
 
+  // What the learner must finish before this item opens: the server's own
+  // reason when it sent one (only on the first locked item), else the
+  // earliest unfinished item before this one.
+  const lockedBlocker = (): TrackBlocker | null => {
+    if (nav.current?.item.blockedBy) return nav.current.item.blockedBy;
+    const earlier = nav.flat
+      .slice(0, Math.max(nav.currentIndex, 0))
+      .find(
+        entry =>
+          entry.item.status !== TrackItemStatus.COMPLETED && !justCompleted.has(entry.item.id),
+      );
+    if (!earlier) return null;
+    return {
+      itemId: earlier.item.id,
+      title: earlier.item.title,
+      type: earlier.item.type,
+      reasons: [{ code: "NOT_FINISHED" }],
+      action: "OPEN",
+    };
+  };
+
   const sectionItems = nav.current
     ? nav.flat.filter(f => f.sectionId === nav.current?.sectionId)
     : [];
@@ -223,16 +269,14 @@ export const TrackPlayer: FC = () => {
     (isItemReady && isCardsItem);
 
   const renderItem = () => {
+    if (isLocked) {
+      return <LockedItemNotice blocker={lockedBlocker()} onGoToBlocker={nav.goToItem} />;
+    }
     if (loadError) {
       return (
         <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
           <p className="text-typography-700">{t("tracks2.player.loadFailed")}</p>
-          <button
-            onClick={loadItem}
-            className="rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white hover:bg-primary-600 max-md:min-h-11"
-          >
-            {t("tracks2.player.retry")}
-          </button>
+          <Button onClick={loadItem}>{t("tracks2.player.retry")}</Button>
         </div>
       );
     }
@@ -266,6 +310,7 @@ export const TrackPlayer: FC = () => {
             trackId={trackId}
             alreadyCompleted={alreadyCompleted}
             languageCode={track?.languageCode}
+            onCompleted={handleCompletion}
           />
         );
       case TrackItemType.JOURNAL:
@@ -325,6 +370,7 @@ export const TrackPlayer: FC = () => {
             item={nav.current.item}
             trackId={trackId}
             alreadyCompleted={alreadyCompleted}
+            onMovedOn={goNextOrOverview}
           />
         );
       default:

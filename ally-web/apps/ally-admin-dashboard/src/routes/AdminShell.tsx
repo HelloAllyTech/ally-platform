@@ -4,9 +4,9 @@ import { Menu } from "@icons";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 // Direct paths, not the @components barrel: suites mock these two on their own.
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { AssistantOnlyHeader } from "@components/assistant-only/AssistantOnlyHeader";
 import { CommandPaletteProvider } from "@components/command-palette/CommandPaletteProvider";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { DesignSystemV2Scope } from "@components/design-system-v2/DesignSystemV2Scope";
 import { ErrorBoundary } from "@components/error-boundary";
 import { NotificationBell } from "@components/notification-bell/NotificationBell";
@@ -16,7 +16,6 @@ import { Sidebar } from "@components/sidebar";
 import { LOCAL_STORAGE_KEYS, ROUTES, en } from "@constants";
 import { useAdminPageView } from "@hooks/useAdminAnalytics";
 import { useAssistantOnly } from "@hooks/useAssistantOnly";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 import { UploadDockHost } from "@pages/ContextLibrary/upload/UploadDock";
 import { DirectoryHeader } from "@pages/Directory/DirectoryHeader";
 import { Login } from "@pages/Login/Login";
@@ -39,7 +38,7 @@ export const PageFallback: React.FC = () => (
     data-testid="page-loading"
     role="status"
   >
-    <InlineLoading description={en.nav.pageLoading} />
+    <Spinner showLabel label={en.nav.pageLoading} />
   </div>
 );
 
@@ -72,10 +71,8 @@ const SignedInShell: React.FC = () => {
   // Usage tracking: one `admin_page_viewed` per route change (route pattern only, never ids).
   useAdminPageView(pathname);
   const { assistantOnly } = useAssistantOnly();
-  // New design system (toggle `design_system_v2`): the shell takes the paper-and-serif look and
-  // the tokens; with the toggle off nothing here changes.
-  const v2 = useDesignSystemV2();
-  const Look = v2 ? DesignSystemV2Scope : React.Fragment;
+  // The shell takes the paper-and-serif look and the design-system tokens.
+  const Look = DesignSystemV2Scope;
   // The assistants area (the list and every page under it: New assistant, one assistant's home,
   // onboarding) shows no side navigation, for anyone. `/assistants-x` is not under it.
   const inDirectory = pathname === ROUTES.DIRECTORY || pathname.startsWith(`${ROUTES.DIRECTORY}/`);
@@ -140,11 +137,7 @@ const SignedInShell: React.FC = () => {
       <ScenarioReportsSocketProvider>
         <CommandPaletteProvider>
           <Look>
-            <div
-              className={
-                v2 ? "flex h-dvh bg-ds-paper font-ds-serif text-ds-ink" : "flex h-dvh bg-white"
-              }
-            >
+            <div className="flex h-dvh bg-ds-paper font-ds-serif text-ds-ink">
               <a
                 href="#admin-main-content"
                 className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[1001] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -170,18 +163,20 @@ const SignedInShell: React.FC = () => {
               >
                 {/* Phone only: the menu button is the one way into navigation there. */}
                 {!hideSidebar && (
-                  <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden">
-                    <button
-                      type="button"
+                  <div
+                    data-focus-hide
+                    className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden"
+                  >
+                    <Button
+                      variant="ghost"
+                      iconOnly
                       onClick={() => setIsMobileNavOpen(true)}
                       aria-label={en.common.openMenu}
                       aria-expanded={isMobileNavOpen}
                       aria-controls="admin-nav-sidebar"
                       data-testid="admin-mobile-menu-button"
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-                    >
-                      <Menu size={24} aria-hidden="true" />
-                    </button>
+                      icon={<Menu size={24} aria-hidden="true" />}
+                    />
                     <div className="ml-auto">
                       <NotificationBell placement="below" />
                     </div>

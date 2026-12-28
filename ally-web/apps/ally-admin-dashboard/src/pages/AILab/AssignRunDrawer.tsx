@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import {
   useGetLabEvaluatorsQuery,
   useGetRunAssignmentsQuery,
@@ -121,28 +122,28 @@ export const AssignRunDrawer: React.FC<AssignRunDrawerProps> = ({ run, onClose }
                 const assignment = assignmentByEvaluator.get(evaluator.id);
                 const submitted = Boolean(assignment?.submittedAt);
                 return (
-                  <label
+                  <div
                     key={evaluator.id}
                     className={`flex items-center gap-3 px-4 py-3 ${
-                      submitted ? "opacity-70" : "cursor-pointer hover:bg-background-secondary/50"
+                      submitted ? "opacity-70" : "hover:bg-background-secondary/50"
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4"
-                      checked={checked.has(evaluator.id)}
-                      onChange={() => toggle(evaluator.id)}
-                      disabled={submitted || busy}
-                    />
-                    <span className="flex-1 min-w-0 break-all text-base text-typography-900">
-                      {evaluator.email}
-                    </span>
+                    <div className="flex-1 min-w-0 break-all">
+                      <Checkbox
+                        label={
+                          <span className="text-base text-typography-900">{evaluator.email}</span>
+                        }
+                        checked={checked.has(evaluator.id)}
+                        onCheckedChange={() => toggle(evaluator.id)}
+                        disabled={submitted || busy}
+                      />
+                    </div>
                     {submitted && (
                       <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">
                         {en.aiLab.assign.submittedLock}
                       </span>
                     )}
-                  </label>
+                  </div>
                 );
               })}
             </div>

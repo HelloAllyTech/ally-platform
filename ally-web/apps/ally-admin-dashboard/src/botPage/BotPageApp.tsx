@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { Moon, Sun } from "lucide-react";
+
+import { Button } from "@ally-ui-mono/design-system";
+
 import { BotPageApiError, botPageApi } from "./api";
 import { BLOCKED_CODES, blockedNotice } from "./blocked";
 import { Turnstile } from "./components/Turnstile";
@@ -9,6 +13,7 @@ import { useLiveSteps } from "./liveSteps";
 import { loadFont, loadScriptsFor } from "./look/fonts";
 import { resolveLook } from "./look/style";
 import { useDeviceDark } from "./look/useDeviceDark";
+import { useVisitorMode } from "./look/useVisitorMode";
 import { AccessCode, AccessEmail, AccessWhatsApp } from "./screens/Access";
 import { Chat, type ChatItem, type PendingReply } from "./screens/Chat";
 import { Cover } from "./screens/Cover";
@@ -62,6 +67,7 @@ const toItem = (m: PublicMessage): ChatItem => ({
   text: m.text,
   citations: m.citations,
   rateable: m.rateable,
+  ...(m.rating ? { rating: m.rating } : {}),
   ...(m.crisis ? { crisis: true } : {}),
   ...(m.sender ? { sender: m.sender } : {}),
   // TF1 round 2 (Sahyog N-11): the card the reply showed, drawn again after a reload.
@@ -85,9 +91,17 @@ export function errorText(copy: BotPageCopy, error: unknown, page?: PublicBotPag
   // the crisis information, not a bare "isn't available".
   const off = error.details?.offMessage;
   if (typeof off === "string" && off.trim()) return off.trim();
+  const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
   const text = copy.errors[error.code] ?? copy.errors.INTERNAL;
+  // FX21 (TA-25): "Please wait 478 min" read as a broken page: over an hour is said in hours, in
+  // the page's language by the browser's own words for time (no extra text to ship).
+  const hours = minutes > 60;
+  const wait = new Intl.RelativeTimeFormat(copy.lang).format(
+    hours ? Math.round(minutes / 60) : minutes,
+    hours ? "hour" : "minute",
+  );
   return fill(text, {
-    minutes: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)),
+    wait,
     max: Number(error.details?.max ?? page?.maxMessageChars ?? 1000),
   });
 }
@@ -133,6 +147,9 @@ export function BotPageApp({
   // CP1: "Follow the device" follows it live; only the chosen font loads, and another Indian
   // script's face only when the page's words contain it.
   const deviceDark = useDeviceDark();
+  const visitor = useVisitorMode(
+    page ? resolveLook(page.branding, deviceDark).mode === "dark" : false,
+  );
   const font = page ? resolveLook(page.branding).font : null;
   useEffect(() => {
     if (font) loadFont(font);
@@ -403,7 +420,7 @@ export function BotPageApp({
                 {
                   id: `back-${Date.now()}`,
                   role: "notice",
-                  text: copy.chat.backToAssistant,
+                  text: event.text || copy.chat.backToAssistant,
                   citations: [],
                 },
               ]);
@@ -903,9 +920,25 @@ export function BotPageApp({
 
   return (
     <div
-      {...surfaceProps(page.branding, deviceDark)}
+      {...surfaceProps(page.branding, deviceDark, visitor.visitorMode)}
       className={`brand-surface bp-root${embed ? " bp-root--embed" : ""}`}
     >
+      {/* The visitor's own light/dark switch, top-right. Not in the website widget, which sits on the host's page. */}
+      {!embed && (
+        <div className="bp-color-mode">
+          <Button
+            variant="ghost"
+            iconOnly
+            onClick={visitor.toggle}
+            aria-label={visitor.showingDark ? copy.look.switchToLight : copy.look.switchToDark}
+            aria-pressed={visitor.showingDark}
+            data-testid="bot-page-color-mode"
+            icon={
+              visitor.showingDark ? <Sun aria-hidden size={20} /> : <Moon aria-hidden size={20} />
+            }
+          />
+        </div>
+      )}
       {/* In the widget, every screen but the chat (whose header has it) gets a way to close. */}
       {closePanel && stage.kind !== "chat" && (
         <button type="button" className="bp-close bp-close--float" onClick={closePanel}>

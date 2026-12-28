@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox, Field, Textarea } from "@ally-ui-mono/design-system";
 import {
   useEmergencyStopDebriefTenantMutation,
   useGetDebriefTenantsQuery,
@@ -12,8 +13,6 @@ import {
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefTenantRow } from "@types";
 import { getErrorMessage } from "@utils";
@@ -141,11 +140,11 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
               className="grid min-w-[860px] grid-cols-[minmax(200px,1.6fr)_minmax(140px,1fr)_minmax(170px,1fr)_minmax(170px,1fr)_150px] items-center gap-3 border-b border-neutral-100 px-5 py-3.5"
             >
               <div>
-                <div className="flex items-center gap-2 text-[15px] font-semibold">
+                <div className="flex items-center gap-2 text-ds-body-compact font-semibold">
                   {t.name}
                   {t.isTest && <ConsoleTag>{s.test}</ConsoleTag>}
                 </div>
-                <div className={`text-xs ${blocked(t) ? "text-[#8A3800]" : "text-neutral-600"}`}>
+                <div className={`text-xs ${blocked(t) ? "text-ds-warning" : "text-neutral-600"}`}>
                   {note(t)}
                 </div>
               </div>
@@ -154,14 +153,14 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
                 {access.switchOn && (
                   <>
                     {" · "}
-                    <button
-                      type="button"
-                      className="text-[13px] text-primary-500 underline"
+                    <DsButton
+                      variant="link"
+                      size="sm"
                       disabled={savingRegion}
                       onClick={() => setRegionTarget(t)}
                     >
                       {t2.change}
-                    </button>
+                    </DsButton>
                   </>
                 )}
               </div>
@@ -172,14 +171,14 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
                   {access.switchOn && (
                     <>
                       {" · "}
-                      <button
-                        type="button"
-                        className="text-[13px] text-primary-500 underline"
+                      <DsButton
+                        variant="link"
+                        size="sm"
                         disabled={savingProviders}
                         onClick={() => openProviders(t)}
                       >
                         {t2.change}
-                      </button>
+                      </DsButton>
                     </>
                   )}
                 </span>
@@ -190,20 +189,20 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
               <div className="justify-self-end">
                 {t.live
                   ? access.emergencyStop && (
-                      <Button kind="danger--tertiary" size="sm" onClick={() => setTarget(t)}>
+                      <DsButton variant="danger" size="sm" onClick={() => setTarget(t)}>
                         {t2.emergencyStop}
-                      </Button>
+                      </DsButton>
                     )
                   : access.switchOn && (
-                      <Button
-                        kind="tertiary"
+                      <DsButton
+                        variant="secondary"
                         size="sm"
                         disabled={blocked(t)}
                         title={blocked(t) ? s.needsSupportLine : undefined}
                         onClick={() => setTarget(t)}
                       >
                         {s.switchOn}
-                      </Button>
+                      </DsButton>
                     )}
               </div>
             </div>
@@ -223,13 +222,13 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
       >
         <p>{target?.live ? t2.stopBody : s.onBody}</p>
         {target?.live && (
-          <TextArea
-            id="emergency-stop-reason"
-            labelText={t2.stopReason}
-            rows={2}
-            value={reason}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
-          />
+          <Field label={t2.stopReason} id="emergency-stop-reason">
+            <Textarea
+              rows={2}
+              value={reason}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
+            />
+          </Field>
         )}
       </ConfirmDialog>
       <ConfirmDialog
@@ -247,17 +246,16 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
           {APPROVED_PROVIDERS.map(p => (
             <Checkbox
               key={p}
-              id={`provider-${p}`}
-              labelText={s.providerNames[p] ?? p}
+              label={s.providerNames[p] ?? p}
               checked={picked.includes(p)}
-              onChange={(_event: unknown, { checked }: { checked: boolean }) =>
+              onCheckedChange={checked =>
                 setPicked(previous => (checked ? [...previous, p] : previous.filter(x => x !== p)))
               }
             />
           ))}
         </fieldset>
         {picked.length === 0 && (
-          <p className="mt-2 text-xs text-[#8A3800]">{s.providersAtLeastOne}</p>
+          <p className="mt-2 text-xs text-ds-warning">{s.providersAtLeastOne}</p>
         )}
       </ConfirmDialog>
       <ConfirmDialog

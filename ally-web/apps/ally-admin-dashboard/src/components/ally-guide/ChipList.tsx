@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { Close } from "@icons";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Button, Input } from "@ally-ui-mono/design-system";
 
 interface ChipListProps {
   items: string[];
@@ -46,15 +45,15 @@ export const ChipList: React.FC<ChipListProps> = ({
           <span className="min-w-0 break-all" title={item}>
             {labelFor ? labelFor(item) : item}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             aria-label={removeLabel(item)}
             disabled={disabled}
             onClick={() => onRemove(item)}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-typography-700 hover:text-typography-900 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Close size={14} aria-hidden="true" />
-          </button>
+            icon={<Close size={14} aria-hidden="true" />}
+          />
         </li>
       ))}
     </ul>
@@ -102,30 +101,35 @@ export const AddItemInput: React.FC<AddItemInputProps> = ({
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
       <div className="min-w-0 flex-1">
-        <TextInput
-          id={id}
-          labelText={label}
-          hideLabel
-          size="md"
-          placeholder={placeholder}
-          value={value}
-          maxLength={maxLength}
-          disabled={disabled}
-          invalid={error !== null}
-          invalidText={error ?? ""}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-            setValue(event.target.value);
-            if (error) setError(null);
-          }}
-          onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
+        <div className="flex flex-col gap-1">
+          <Input
+            id={id}
+            aria-label={label}
+            aria-invalid={error !== null || undefined}
+            aria-describedby={error !== null ? `${id}-error` : undefined}
+            placeholder={placeholder}
+            value={value}
+            maxLength={maxLength}
+            disabled={disabled}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+              setValue(event.target.value);
+              if (error) setError(null);
+            }}
+            onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                submit();
+              }
+            }}
+          />
+          {error !== null && (
+            <p id={`${id}-error`} role="alert" className="ds-type-caption text-ds-danger">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
-      <Button kind="tertiary" size="md" disabled={disabled} onClick={submit}>
+      <Button variant="secondary" size="md" disabled={disabled} onClick={submit}>
         {addLabel}
       </Button>
     </div>

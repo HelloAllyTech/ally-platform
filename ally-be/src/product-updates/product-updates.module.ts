@@ -26,7 +26,7 @@ import { ProductUpdatesSchedulerRegistrationService } from './service/product-up
 import { ProductUpdatesService } from './service/product-updates.service';
 
 /**
- * Feature-level product updates, built from `ally-changelog`'s per-merge
+ * Feature-level product updates, built from `ally-private`'s per-merge
  * journal: one update per change a person would recognise, published to the
  * public changelog once live, and reported to the team in a daily email.
  *

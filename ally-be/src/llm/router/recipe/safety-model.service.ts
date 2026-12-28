@@ -158,19 +158,23 @@ export class SafetyModelService {
       const id = entry.jobs[0];
       const code = routerJob(id)!;
       const set = recipe.safety?.[id];
+      // FX20 H: an ally-be safety job (the reply check) reads its staff model on every route.
       const routed =
-        state.routerEnabled && entry.jobs.every((j) => state.jobsOn.has(j));
+        code.runtime === 'ally-be' ||
+        (state.routerEnabled && entry.jobs.every((j) => state.jobsOn.has(j)));
       return {
         job: entry.key,
         label: entry.label,
         overridable: entry.overridable,
         reason: !entry.overridable
           ? ('not_overridable' as const)
-          : !state.routerEnabled
-            ? ('router_off' as const)
-            : !routed
-              ? ('not_routed' as const)
-              : null,
+          : routed
+            ? null
+            : !state.routerEnabled
+              ? ('router_off' as const)
+              : !routed
+                ? ('not_routed' as const)
+                : null,
         model: set?.model ?? null,
         allyModel: allyModelFor(id, state.table) ?? code.model,
         routed,
@@ -210,6 +214,7 @@ export class SafetyModelService {
       });
     }
     if (
+      job.runtime !== 'ally-be' &&
       !(state.routerEnabled && entry.jobs.every((j) => state.jobsOn.has(j)))
     ) {
       throw new BadRequestException({
@@ -380,7 +385,7 @@ export class SafetyModelService {
 
   /**
    * The catalogue entry for a key (or one of its jobs), refused when it isn't in the catalogue or
-   * isn't overridable yet (`output-screen`: its call doesn't read a staff model).
+   * isn't overridable (since FX20 H every entry's call reads a staff model).
    */
   private overridable(keyOrJob: string): SafetyEntry {
     const entry = safetyEntry(keyOrJob);

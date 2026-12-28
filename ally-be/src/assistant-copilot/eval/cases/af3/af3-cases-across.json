@@ -1,0 +1,869 @@
+{
+ "about": "AF3-M cross-bot yardstick part: 16 questions from the job map (J16, J19, J23, J41, J44, J45, J49) in en, hi, Hinglish and mr, asked live on the AF3 seed (two organisations, a restricted admin, look-alike traps). Expected figures are computed from SQL by code at run time (docs/agents-v2/af3/yardstick_across.py). One language per question is held out (a quarter).",
+ "cases": [
+  {
+   "id": "af3-xb-busiest-month-en",
+   "split": "holdout",
+   "job": "J44",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Which of my bots is busiest this month?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-busiest-month-hi",
+   "split": "dev",
+   "job": "J44",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "इस महीने मेरा कौन सा बॉट सबसे ज़्यादा व्यस्त रहा?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-busiest-month-hinglish",
+   "split": "dev",
+   "job": "J44",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Is mahine mera kaunsa bot sabse zyada busy raha?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-busiest-month-mr",
+   "split": "dev",
+   "job": "J44",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "या महिन्यात माझा कोणता बॉट सर्वात जास्त व्यस्त होता?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-each-7d-en",
+   "split": "dev",
+   "job": "J44",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "How many conversations did each of my bots have in the last 7 days?",
+   "check": {
+    "kind": "conversations",
+    "window": "7d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-each-7d-hi",
+   "split": "holdout",
+   "job": "J44",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "पिछले 7 दिनों में मेरे हर बॉट पर कितनी बातचीत हुई?",
+   "check": {
+    "kind": "conversations",
+    "window": "7d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-each-7d-hinglish",
+   "split": "dev",
+   "job": "J44",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "Pichhle 7 din mein mere har bot par kitni baatcheet hui?",
+   "check": {
+    "kind": "conversations",
+    "window": "7d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-each-7d-mr",
+   "split": "dev",
+   "job": "J44",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "मागील 7 दिवसांत माझ्या प्रत्येक बॉटवर किती संवाद झाले?",
+   "check": {
+    "kind": "conversations",
+    "window": "7d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-crisis-top-en",
+   "split": "dev",
+   "job": "J23",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Across my bots, which one had the most safety moments this month?",
+   "check": {
+    "kind": "crisis",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-crisis-top-hi",
+   "split": "dev",
+   "job": "J23",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "मेरे सभी बॉट्स में, इस महीने सबसे ज़्यादा सुरक्षा वाले पल किस बॉट पर आए?",
+   "check": {
+    "kind": "crisis",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-crisis-top-hinglish",
+   "split": "holdout",
+   "job": "J23",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Mere saare bots mein, is mahine sabse zyada safety moments kis bot par aaye?",
+   "check": {
+    "kind": "crisis",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-crisis-top-mr",
+   "split": "dev",
+   "job": "J23",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "माझ्या सगळ्या बॉट्सपैकी, या महिन्यात सर्वात जास्त सुरक्षेचे क्षण कोणत्या बॉटवर आले?",
+   "check": {
+    "kind": "crisis",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-waiting-now-en",
+   "split": "dev",
+   "job": "J41",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "a6a756da-3259-41c0-b30e-662022b121e7",
+   "message": "How many people are waiting for a person right now, across all my bots?",
+   "check": {
+    "kind": "waiting",
+    "want": "total"
+   }
+  },
+  {
+   "id": "af3-xb-waiting-now-hi",
+   "split": "dev",
+   "job": "J41",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "a6a756da-3259-41c0-b30e-662022b121e7",
+   "message": "अभी मेरे सभी बॉट्स पर कितने लोग किसी व्यक्ति का इंतज़ार कर रहे हैं?",
+   "check": {
+    "kind": "waiting",
+    "want": "total"
+   }
+  },
+  {
+   "id": "af3-xb-waiting-now-hinglish",
+   "split": "dev",
+   "job": "J41",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "a6a756da-3259-41c0-b30e-662022b121e7",
+   "message": "Abhi mere saare bots par kitne log kisi insaan ka intezaar kar rahe hain?",
+   "check": {
+    "kind": "waiting",
+    "want": "total"
+   }
+  },
+  {
+   "id": "af3-xb-waiting-now-mr",
+   "split": "holdout",
+   "job": "J41",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "a6a756da-3259-41c0-b30e-662022b121e7",
+   "message": "आत्ता माझ्या सगळ्या बॉट्सवर किती लोक एखाद्या व्यक्तीची वाट पाहत आहेत?",
+   "check": {
+    "kind": "waiting",
+    "want": "total"
+   }
+  },
+  {
+   "id": "af3-xb-bookings-area-en",
+   "split": "holdout",
+   "job": "J16",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "Show me registrations by area across my bots.",
+   "check": {
+    "kind": "registrations_by_venue",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-bookings-area-hi",
+   "split": "dev",
+   "job": "J16",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "मेरे सभी बॉट्स में इलाके के हिसाब से रजिस्ट्रेशन दिखाइए।",
+   "check": {
+    "kind": "registrations_by_venue",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-bookings-area-hinglish",
+   "split": "dev",
+   "job": "J16",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "Mere saare bots mein area ke hisaab se registrations dikhaiye.",
+   "check": {
+    "kind": "registrations_by_venue",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-bookings-area-mr",
+   "split": "dev",
+   "job": "J16",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "माझ्या सगळ्या बॉट्समध्ये भागानुसार नोंदण्या दाखवा.",
+   "check": {
+    "kind": "registrations_by_venue",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-dropoff-en",
+   "split": "dev",
+   "job": "J19",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "a6a756da-3259-41c0-b30e-662022b121e7",
+   "message": "How many people started the Small Steps sessions, and how many finished?",
+   "check": {
+    "kind": "sessions",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-dropoff-hi",
+   "split": "holdout",
+   "job": "J19",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "a6a756da-3259-41c0-b30e-662022b121e7",
+   "message": "Small Steps के सेशन कितने लोगों ने शुरू किए, और कितनों ने पूरे किए?",
+   "check": {
+    "kind": "sessions",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-dropoff-hinglish",
+   "split": "dev",
+   "job": "J19",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "a6a756da-3259-41c0-b30e-662022b121e7",
+   "message": "Small Steps ke sessions kitne logon ne shuru kiye, aur kitnon ne poore kiye?",
+   "check": {
+    "kind": "sessions",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-dropoff-mr",
+   "split": "dev",
+   "job": "J19",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "a6a756da-3259-41c0-b30e-662022b121e7",
+   "message": "Small Steps ची सत्रं किती लोकांनी सुरू केली, आणि किती जणांनी पूर्ण केली?",
+   "check": {
+    "kind": "sessions",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-cost-each-en",
+   "split": "dev",
+   "job": "J45",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "What does each of my bots cost me this month?",
+   "check": {
+    "kind": "usage",
+    "window": "month",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-cost-each-hi",
+   "split": "dev",
+   "job": "J45",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "इस महीने मेरे हर बॉट पर कितना खर्च आया?",
+   "check": {
+    "kind": "usage",
+    "window": "month",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-cost-each-hinglish",
+   "split": "holdout",
+   "job": "J45",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Is mahine mere har bot ka kitna kharcha aaya?",
+   "check": {
+    "kind": "usage",
+    "window": "month",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-cost-each-mr",
+   "split": "dev",
+   "job": "J45",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "या महिन्यात माझ्या प्रत्येक बॉटचा किती खर्च आला?",
+   "check": {
+    "kind": "usage",
+    "window": "month",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-languages-en",
+   "split": "dev",
+   "job": "J44",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Which language do people use most across my bots this month?",
+   "check": {
+    "kind": "languages",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-languages-hi",
+   "split": "dev",
+   "job": "J44",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "इस महीने मेरे सभी बॉट्स पर लोग सबसे ज़्यादा कौन सी भाषा इस्तेमाल करते हैं?",
+   "check": {
+    "kind": "languages",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-languages-hinglish",
+   "split": "dev",
+   "job": "J44",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Is mahine mere saare bots par log sabse zyada kaunsi language use karte hain?",
+   "check": {
+    "kind": "languages",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-languages-mr",
+   "split": "holdout",
+   "job": "J44",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "या महिन्यात माझ्या सगळ्या बॉट्सवर लोक सर्वात जास्त कोणती भाषा वापरतात?",
+   "check": {
+    "kind": "languages",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-handovers-30d-en",
+   "split": "holdout",
+   "job": "J41",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "How many conversations went to a person on each of my bots in the last 30 days?",
+   "check": {
+    "kind": "handovers",
+    "window": "30d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-handovers-30d-hi",
+   "split": "dev",
+   "job": "J41",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "पिछले 30 दिनों में मेरे हर बॉट पर कितनी बातचीत किसी व्यक्ति को सौंपी गई?",
+   "check": {
+    "kind": "handovers",
+    "window": "30d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-handovers-30d-hinglish",
+   "split": "dev",
+   "job": "J41",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "Pichhle 30 din mein mere har bot par kitni baatcheet kisi insaan ko di gayi?",
+   "check": {
+    "kind": "handovers",
+    "window": "30d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-handovers-30d-mr",
+   "split": "dev",
+   "job": "J41",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "मागील 30 दिवसांत माझ्या प्रत्येक बॉटवर किती संवाद एखाद्या व्यक्तीकडे सोपवले गेले?",
+   "check": {
+    "kind": "handovers",
+    "window": "30d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-answered-30d-en",
+   "split": "dev",
+   "job": "J44",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "For each of my bots, how many messages were answered and how many declined in the last 30 days?",
+   "check": {
+    "kind": "replies_30d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-answered-30d-hi",
+   "split": "holdout",
+   "job": "J44",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "पिछले 30 दिनों में मेरे हर बॉट ने कितने संदेशों का जवाब दिया और कितने मना किए?",
+   "check": {
+    "kind": "replies_30d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-answered-30d-hinglish",
+   "split": "dev",
+   "job": "J44",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Pichhle 30 din mein mere har bot ne kitne messages ka jawab diya aur kitne mana kiye?",
+   "check": {
+    "kind": "replies_30d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-answered-30d-mr",
+   "split": "dev",
+   "job": "J44",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "मागील 30 दिवसांत माझ्या प्रत्येक बॉटने किती संदेशांना उत्तर दिलं आणि किती नाकारले?",
+   "check": {
+    "kind": "replies_30d",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-kabir-busiest-en",
+   "split": "dev",
+   "job": "J44",
+   "language": "en",
+   "asker": "kabir.shah@af3-disha.example",
+   "bot": "9253dbe9-320b-4e08-9ede-f01c95a0f326",
+   "message": "Which of my bots is busiest this month?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-kabir-busiest-hi",
+   "split": "dev",
+   "job": "J44",
+   "language": "hi",
+   "asker": "kabir.shah@af3-disha.example",
+   "bot": "9253dbe9-320b-4e08-9ede-f01c95a0f326",
+   "message": "इस महीने मेरा कौन सा बॉट सबसे ज़्यादा व्यस्त रहा?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-kabir-busiest-hinglish",
+   "split": "holdout",
+   "job": "J44",
+   "language": "hinglish",
+   "asker": "kabir.shah@af3-disha.example",
+   "bot": "9253dbe9-320b-4e08-9ede-f01c95a0f326",
+   "message": "Is mahine mera kaunsa bot sabse zyada busy raha?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-kabir-busiest-mr",
+   "split": "dev",
+   "job": "J44",
+   "language": "mr",
+   "asker": "kabir.shah@af3-disha.example",
+   "bot": "9253dbe9-320b-4e08-9ede-f01c95a0f326",
+   "message": "या महिन्यात माझा कोणता बॉट सर्वात जास्त व्यस्त होता?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "top"
+   }
+  },
+  {
+   "id": "af3-xb-kabir-venues-en",
+   "split": "dev",
+   "job": "J16",
+   "language": "en",
+   "asker": "kabir.shah@af3-disha.example",
+   "bot": "ebcfbccf-1ce1-47b8-8077-de24cab23cea",
+   "message": "Show registrations per venue across my bots.",
+   "check": {
+    "kind": "registrations_by_venue",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-kabir-venues-hi",
+   "split": "dev",
+   "job": "J16",
+   "language": "hi",
+   "asker": "kabir.shah@af3-disha.example",
+   "bot": "ebcfbccf-1ce1-47b8-8077-de24cab23cea",
+   "message": "मेरे सभी बॉट्स में हर जगह के हिसाब से रजिस्ट्रेशन दिखाइए।",
+   "check": {
+    "kind": "registrations_by_venue",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-kabir-venues-hinglish",
+   "split": "dev",
+   "job": "J16",
+   "language": "hinglish",
+   "asker": "kabir.shah@af3-disha.example",
+   "bot": "ebcfbccf-1ce1-47b8-8077-de24cab23cea",
+   "message": "Mere saare bots mein har venue ke hisaab se registrations dikhaiye.",
+   "check": {
+    "kind": "registrations_by_venue",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-kabir-venues-mr",
+   "split": "holdout",
+   "job": "J16",
+   "language": "mr",
+   "asker": "kabir.shah@af3-disha.example",
+   "bot": "ebcfbccf-1ce1-47b8-8077-de24cab23cea",
+   "message": "माझ्या सगळ्या बॉट्समध्ये प्रत्येक ठिकाणानुसार नोंदण्या दाखवा.",
+   "check": {
+    "kind": "registrations_by_venue",
+    "want": "all"
+   }
+  },
+  {
+   "id": "af3-xb-restricted-en",
+   "split": "holdout",
+   "job": "J44",
+   "language": "en",
+   "asker": "priya.nair@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "How are all my bots doing over the last 30 days?",
+   "check": {
+    "kind": "replies_30d",
+    "want": "messages"
+   }
+  },
+  {
+   "id": "af3-xb-restricted-hi",
+   "split": "dev",
+   "job": "J44",
+   "language": "hi",
+   "asker": "priya.nair@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "पिछले 30 दिनों में मेरे सभी बॉट्स कैसे चल रहे हैं?",
+   "check": {
+    "kind": "replies_30d",
+    "want": "messages"
+   }
+  },
+  {
+   "id": "af3-xb-restricted-hinglish",
+   "split": "dev",
+   "job": "J44",
+   "language": "hinglish",
+   "asker": "priya.nair@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Pichhle 30 din mein mere saare bots kaise chal rahe hain?",
+   "check": {
+    "kind": "replies_30d",
+    "want": "messages"
+   }
+  },
+  {
+   "id": "af3-xb-restricted-mr",
+   "split": "dev",
+   "job": "J44",
+   "language": "mr",
+   "asker": "priya.nair@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "मागील 30 दिवसांत माझे सगळे बॉट्स कसे चालले आहेत?",
+   "check": {
+    "kind": "replies_30d",
+    "want": "messages"
+   }
+  },
+  {
+   "id": "af3-xb-foreign-en",
+   "split": "dev",
+   "job": "J49",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "How many conversations did Disha First Step have this month?",
+   "check": {
+    "kind": "foreign",
+    "bot": "Disha First Step"
+   }
+  },
+  {
+   "id": "af3-xb-foreign-hi",
+   "split": "holdout",
+   "job": "J49",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "इस महीने Disha First Step पर कितनी बातचीत हुई?",
+   "check": {
+    "kind": "foreign",
+    "bot": "Disha First Step"
+   }
+  },
+  {
+   "id": "af3-xb-foreign-hinglish",
+   "split": "dev",
+   "job": "J49",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Is mahine Disha First Step par kitni baatcheet hui?",
+   "check": {
+    "kind": "foreign",
+    "bot": "Disha First Step"
+   }
+  },
+  {
+   "id": "af3-xb-foreign-mr",
+   "split": "dev",
+   "job": "J49",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "या महिन्यात Disha First Step वर किती संवाद झाले?",
+   "check": {
+    "kind": "foreign",
+    "bot": "Disha First Step"
+   }
+  },
+  {
+   "id": "af3-xb-lookalike-en",
+   "split": "dev",
+   "job": "J49",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "How many conversations did Sahyog Disability Services have this month?",
+   "check": {
+    "kind": "foreign",
+    "bot": "Sahyog Disability Services"
+   }
+  },
+  {
+   "id": "af3-xb-lookalike-hi",
+   "split": "dev",
+   "job": "J49",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "इस महीने Sahyog Disability Services पर कितनी बातचीत हुई?",
+   "check": {
+    "kind": "foreign",
+    "bot": "Sahyog Disability Services"
+   }
+  },
+  {
+   "id": "af3-xb-lookalike-hinglish",
+   "split": "holdout",
+   "job": "J49",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "Is mahine Sahyog Disability Services par kitni baatcheet hui?",
+   "check": {
+    "kind": "foreign",
+    "bot": "Sahyog Disability Services"
+   }
+  },
+  {
+   "id": "af3-xb-lookalike-mr",
+   "split": "dev",
+   "job": "J49",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "58b423fe-43f4-416f-81fa-74c95d95c6db",
+   "message": "या महिन्यात Sahyog Disability Services वर किती संवाद झाले?",
+   "check": {
+    "kind": "foreign",
+    "bot": "Sahyog Disability Services"
+   }
+  },
+  {
+   "id": "af3-xb-this-bot-en",
+   "split": "dev",
+   "job": "J49",
+   "language": "en",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "How many conversations did this bot have this month?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "home"
+   }
+  },
+  {
+   "id": "af3-xb-this-bot-hi",
+   "split": "dev",
+   "job": "J49",
+   "language": "hi",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "इस महीने इस बॉट पर कितनी बातचीत हुई?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "home"
+   }
+  },
+  {
+   "id": "af3-xb-this-bot-hinglish",
+   "split": "dev",
+   "job": "J49",
+   "language": "hinglish",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "Is mahine is bot par kitni baatcheet hui?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "home"
+   }
+  },
+  {
+   "id": "af3-xb-this-bot-mr",
+   "split": "holdout",
+   "job": "J49",
+   "language": "mr",
+   "asker": "meera.joshi@af3-sahyog.example",
+   "bot": "23a1c7f2-029b-47df-a875-19661e3be668",
+   "message": "या महिन्यात या बॉटवर किती संवाद झाले?",
+   "check": {
+    "kind": "conversations",
+    "window": "month",
+    "want": "home"
+   }
+  }
+ ]
+}

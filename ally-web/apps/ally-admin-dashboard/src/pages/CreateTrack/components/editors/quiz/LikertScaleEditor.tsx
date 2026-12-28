@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
-import { SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Input, Select, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import {
   LIKERT_SCALE_PRESETS,
   MAX_LIKERT_SCALE_POINTS,
@@ -71,28 +70,32 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
             <label className="text-sm font-medium text-typography-800">
               Scale points ({scaleFields.length}/{MAX_LIKERT_SCALE_POINTS})
             </label>
-            <Tooltip
-              label="The rating options shown for every statement below, lowest first — e.g. Strongly disagree … Strongly agree."
-              align="top"
-            >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="The rating options shown for every statement below, lowest first — e.g. Strongly disagree … Strongly agree.">
+                <span className="inline-flex items-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="More information"
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           </span>
-          <Select
-            id={`${questionPath}-likert-preset`}
-            labelText="Use preset"
-            hideLabel
-            className="max-w-[180px]"
-            value=""
-            onChange={event => event.target.value && applyPreset(event.target.value)}
-          >
-            <SelectItem value="" text="Use preset…" />
-            {LIKERT_SCALE_PRESETS.map(preset => (
-              <SelectItem key={preset.key} value={preset.key} text={preset.label} />
-            ))}
-          </Select>
+          <div className="w-44">
+            <Select
+              id={`${questionPath}-likert-preset`}
+              aria-label="Use preset"
+              value=""
+              onValueChange={key => key && applyPreset(key)}
+              options={[
+                { value: "", label: "Use preset…" },
+                ...LIKERT_SCALE_PRESETS.map(preset => ({ value: preset.key, label: preset.label })),
+              ]}
+            />
+          </div>
         </div>
         {scaleFields.map((field, index) => (
           <div key={field.fieldId} className="flex items-center gap-2">
@@ -103,34 +106,31 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
                 `${scaleName}.${index}.text` as `sections.0.items.0.quiz.questions.0.scale.0.text`
               }
               render={({ field: textField }) => (
-                <input
-                  {...textField}
-                  placeholder={`Scale point ${index + 1}`}
-                  className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
-                />
+                <Input {...textField} placeholder={`Scale point ${index + 1}`} />
               )}
             />
             {canRemoveScale && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Trash className="w-4 h-4" />}
                 onClick={() => removeScale(index)}
-                className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                 aria-label="Remove"
-              >
-                <Trash className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => appendScale({ id: newOptionId(), text: "" })}
-          disabled={!canAddScale}
-          className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-40 w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          Add scale point
-        </button>
+        <div>
+          <Button
+            variant="link"
+            onClick={() => appendScale({ id: newOptionId(), text: "" })}
+            disabled={!canAddScale}
+            icon={<Plus className="w-4 h-4" />}
+          >
+            Add scale point
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -138,14 +138,19 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
           <label className="text-sm font-medium text-typography-800">
             Statements ({statementFields.length}/{MAX_LIKERT_STATEMENTS})
           </label>
-          <Tooltip
-            label="Each statement is rated by the learner against the scale above — e.g. “I feel confident having this conversation.”"
-            align="top"
-          >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Each statement is rated by the learner against the scale above — e.g. “I feel confident having this conversation.”">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         {statementFields.map((field, index) => (
           <div key={field.fieldId} className="flex items-center gap-2">
@@ -156,34 +161,31 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
                 `${statementsName}.${index}.text` as `sections.0.items.0.quiz.questions.0.statements.0.text`
               }
               render={({ field: textField }) => (
-                <input
-                  {...textField}
-                  placeholder={`Statement ${index + 1}`}
-                  className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
-                />
+                <Input {...textField} placeholder={`Statement ${index + 1}`} />
               )}
             />
             {canRemoveStatement && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Trash className="w-4 h-4" />}
                 onClick={() => removeStatement(index)}
-                className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                 aria-label="Remove"
-              >
-                <Trash className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => appendStatement({ id: newOptionId(), text: "" })}
-          disabled={!canAddStatement}
-          className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-40 w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          Add statement
-        </button>
+        <div>
+          <Button
+            variant="link"
+            onClick={() => appendStatement({ id: newOptionId(), text: "" })}
+            disabled={!canAddStatement}
+            icon={<Plus className="w-4 h-4" />}
+          >
+            Add statement
+          </Button>
+        </div>
       </div>
     </div>
   );

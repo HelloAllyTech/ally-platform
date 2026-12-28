@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Combobox } from "@ally-ui-mono/design-system";
 import { useGetTenantsQuery } from "@api";
 import { Button, ConfirmDialog } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -93,19 +94,15 @@ export const BulkAccessBar: FC<{
       <label className="sr-only" htmlFor="bulk-access-source">
         {t.copyFrom}
       </label>
-      <select
-        id="bulk-access-source"
-        className="h-10 rounded border border-border-light bg-white px-2 text-sm"
-        value={fromId}
-        onChange={e => setFromId(e.target.value)}
-      >
-        <option value="">{t.copyFrom}</option>
-        {others.map(o => (
-          <option key={o.id} value={o.id}>
-            {o.name}
-          </option>
-        ))}
-      </select>
+      <div className="w-64">
+        <Combobox
+          id="bulk-access-source"
+          options={others.map(o => ({ value: o.id, label: o.name }))}
+          value={fromId}
+          onValueChange={setFromId}
+          placeholder={t.copyFrom}
+        />
+      </div>
       <Button
         variant={ButtonVariant.SECONDARY}
         disabled={busy || !fromId}

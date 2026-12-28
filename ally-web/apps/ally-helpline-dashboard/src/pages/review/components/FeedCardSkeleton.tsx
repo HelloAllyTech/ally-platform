@@ -1,6 +1,6 @@
 const FeedCardSkeleton = () => {
   return (
-    <div className="w-full bg-white font-primary rounded-[12px] sm:rounded-[16px] border-[0.5px] border-border flex flex-col gap-3 sm:gap-4 p-3 sm:p-4 md:p-6 shadow-[2.13px_2.84px_7.81px_0px_rgba(160,158,158,0.1),8.52px_11.36px_14.2px_0px_rgba(160,158,158,0.09)] animate-pulse">
+    <div className="w-full bg-white font-primary rounded-ds-card border-[0.5px] border-border flex flex-col gap-3 sm:gap-4 p-3 sm:p-4 md:p-6 shadow-ds-float animate-pulse">
       <div className="flex items-center gap-2 sm:gap-3">
         <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-200" />
         <div className="flex flex-col gap-1">
@@ -12,9 +12,9 @@ const FeedCardSkeleton = () => {
       <div className="flex flex-col gap-2">
         <div className="h-3 sm:h-4 w-36 sm:w-48 bg-gray-200 rounded" />
         <div className="h-2.5 sm:h-3 w-48 sm:w-64 bg-gray-200 rounded" />
-        <div className="border rounded-[8px] sm:rounded-[12px] overflow-hidden">
+        <div className="border rounded-ds-card overflow-hidden">
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 p-3 sm:p-4">
-            <div className="flex-shrink-0 w-full sm:w-[200px] h-[100px] sm:h-[100px] rounded-[4px] bg-gray-200" />
+            <div className="flex-shrink-0 w-full sm:w-[200px] h-[100px] sm:h-[100px] rounded-ds-sm bg-gray-200" />
             <div className="flex flex-col justify-start gap-1 sm:gap-2 flex-1">
               <div className="h-3 sm:h-4 w-3/4 bg-gray-200 rounded" />
               <div className="h-2.5 sm:h-3 w-full bg-gray-200 rounded" />

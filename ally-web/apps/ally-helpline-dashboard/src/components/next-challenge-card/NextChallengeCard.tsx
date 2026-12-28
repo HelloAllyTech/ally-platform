@@ -23,13 +23,13 @@ export const NextChallengeCard: FC<NextChallengeCardProps> = ({ recommendation }
   return (
     <div
       data-testid="next-challenge-card"
-      className="flex w-full items-center gap-4 rounded-[8px] border border-border-light bg-background-secondary p-3 font-primary"
+      className="flex w-full items-center gap-4 rounded-ds-card border border-border-light bg-background-secondary p-3 font-primary"
     >
       {scenario.coverImageUrl && (
         <img
           src={scenario.coverImageUrl}
           alt={scenario.title}
-          className="hidden h-[54px] w-[96px] shrink-0 rounded-[6px] bg-secondary-100 object-cover sm:block"
+          className="hidden h-[54px] w-[96px] shrink-0 rounded-ds-control bg-secondary-100 object-cover sm:block"
         />
       )}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -37,7 +37,7 @@ export const NextChallengeCard: FC<NextChallengeCardProps> = ({ recommendation }
           <span className="text-xs font-semibold uppercase tracking-wide text-typography-800 font-tertiary">
             {t("postSim.nextChallenge.title")}
           </span>
-          <span className="rounded-full bg-[#ede4e8] px-2 py-0.5 text-xs text-typography-800">
+          <span className="rounded-full bg-ds-sunken px-2 py-0.5 text-xs text-typography-800">
             {difficultyLabel}
           </span>
         </div>

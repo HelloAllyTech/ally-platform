@@ -32,7 +32,7 @@ export const DockedColumn: React.FC<{
         role="group"
         aria-label={dockLabel}
         style={dockStyle}
-        className={`shrink-0 border-t border-border-light bg-white px-4 py-3 shadow-[0_-6px_8px_-8px_rgba(0,0,0,0.18)] ${dockClassName}`}
+        className={`shrink-0 border-t border-border-light bg-white px-4 py-3 shadow-ds-float ${dockClassName}`}
       >
         {dock}
       </div>

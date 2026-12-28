@@ -16,6 +16,8 @@ export interface ModelCallMessageData {
   own_model?: boolean;
   own_model_overridden?: string | null;
   input_tokens?: number | null;
+  /** FX20 B4: a failed call's estimated input. */
+  estimated_input_tokens?: number | null;
   output_tokens?: number | null;
   cached_tokens?: number | null;
   reasoning_tokens?: number | null;
@@ -85,6 +87,7 @@ export class ModelCallProcessor extends BaseEventProcessor {
         ownModel: Boolean(row.own_model),
         ownModelOverridden: row.own_model_overridden ?? null,
         inputTokens: row.input_tokens ?? 0,
+        estimatedInputTokens: row.estimated_input_tokens ?? null,
         outputTokens: row.output_tokens ?? 0,
         cachedTokens: row.cached_tokens ?? null,
         reasoningTokens: row.reasoning_tokens ?? null,

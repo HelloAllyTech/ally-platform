@@ -2,6 +2,8 @@ import { FC, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import type { GuideAnchor, GuideItemType } from "../contract/wire";
 
 /** Where "Ask about this" was used (plan §5.8). */
@@ -14,9 +16,6 @@ const QUOTE_MIN = 3;
 const QUOTE_MAX = 600;
 /** The playhead hasn't moved for this long: the video is paused. */
 const PAUSED_AFTER_MS = 1200;
-
-const chipClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--g-ally-edge)] bg-[var(--g-card)] px-4 font-primary text-sm font-semibold text-[var(--g-ink)] shadow-md hover:border-[var(--g-ink-faint)] disabled:opacity-50";
 
 /** "1:23" or "1:02:03". */
 export const formatMoment = (seconds: number): string => {
@@ -107,21 +106,21 @@ const ArticleAsk: FC<Omit<AskLayerProps, "type" | "positionRef">> = ({
     >
       {children}
       {chip && (
-        <button
-          type="button"
-          className={`${chipClass} absolute z-10`}
-          style={{ top: chip.top, left: chip.left }}
-          // Keep the selection: a mousedown on the chip would otherwise clear it first.
-          onMouseDown={event => event.preventDefault()}
-          onClick={() => {
-            onAsk({ quote: chip.quote }, "article");
-            setChip(null);
-            document.getSelection()?.removeAllRanges();
-          }}
-          data-testid="ask-article"
-        >
-          {t("guide.ask.article")}
-        </button>
+        <div className="absolute z-10" style={{ top: chip.top, left: chip.left }}>
+          <Button
+            variant="secondary"
+            // Keep the selection: a mousedown on the chip would otherwise clear it first.
+            onMouseDown={event => event.preventDefault()}
+            onClick={() => {
+              onAsk({ quote: chip.quote }, "article");
+              setChip(null);
+              document.getSelection()?.removeAllRanges();
+            }}
+            data-testid="ask-article"
+          >
+            {t("guide.ask.article")}
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -162,17 +161,18 @@ const VideoAsk: FC<Omit<AskLayerProps, "type">> = ({ enabled, onAsk, positionRef
     <div className="relative h-full">
       {children}
       {enabled && pausedAt !== null && (
-        <button
-          type="button"
-          className={`${chipClass} absolute left-3 top-3 z-10`}
-          onClick={() => {
-            onAsk({ timestampSec: Math.floor(pausedAt) }, "video");
-            setPausedAt(null);
-          }}
-          data-testid="ask-video"
-        >
-          {t("guide.ask.video", { time: formatMoment(pausedAt) })}
-        </button>
+        <div className="absolute left-3 top-3 z-10">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              onAsk({ timestampSec: Math.floor(pausedAt) }, "video");
+              setPausedAt(null);
+            }}
+            data-testid="ask-video"
+          >
+            {t("guide.ask.video", { time: formatMoment(pausedAt) })}
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -183,15 +183,14 @@ const QuizAsk: FC<Omit<AskLayerProps, "type" | "positionRef">> = ({ enabled, onA
   return (
     <div className="flex flex-col">
       <div className="flex justify-end border-b border-[var(--g-line)] bg-[var(--g-card)] px-2 py-1">
-        <button
-          type="button"
-          className="min-h-11 rounded-full px-3 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 disabled:opacity-50"
+        <Button
+          variant="link"
           disabled={!enabled}
           onClick={() => onAsk({}, "quiz")}
           data-testid="ask-quiz"
         >
           {t("guide.ask.quiz")}
-        </button>
+        </Button>
       </div>
       {children}
     </div>

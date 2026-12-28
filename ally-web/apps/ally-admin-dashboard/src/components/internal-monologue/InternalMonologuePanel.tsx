@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { RemoteParticipant, Room, RoomEvent } from "livekit-client";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import {
   InternalMonologueTurn,
@@ -15,8 +16,7 @@ import { decodeUint8ToJson } from "@utils";
 /**
  * Two homes, two palettes.
  *
- * The live panel sits beside the simulation, which is near-black (`#171A1A`,
- * see SimulationPage) — a white card next to it reads as a different
+ * The live panel sits beside the simulation, which is near-black (see SimulationPage) — a white card next to it reads as a different
  * application bolted on. The recorded-runs modal sits in the admin console,
  * which is light. Same component either way; only the surface changes.
  */
@@ -36,44 +36,24 @@ interface ToneClasses {
   body: string;
   divider: string;
   mono: string;
-  action: string;
 }
 
-const TONES: Record<MonologueTone, ToneClasses> = {
-  light: {
-    panel: "border-border-light bg-white/95",
-    title: "text-typography-900",
-    subtitle: "text-typography-600",
-    card: "border-border-light bg-white",
-    cardMissed: "border-warning-300 bg-warning-50",
-    turnLabel: "text-typography-900",
-    meta: "text-typography-600",
-    quoteBorder: "border-border-light",
-    speaker: "text-typography-600",
-    quote: "text-typography-700",
-    body: "text-typography-800",
-    divider: "border-border-light",
-    mono: "text-typography-800",
-    action: "text-typography-600 hover:text-typography-900",
-  },
-  // Straight from the simulation's own palette so the two panes read as one
-  // screen: #1D2020 surface, #282B31 lines, #D9D9DC / #9CA3AF type.
-  dark: {
-    panel: "border-[#282B31] bg-[#1D2020]",
-    title: "text-[#D9D9DC]",
-    subtitle: "text-[#9CA3AF]",
-    card: "border-[#282B31] bg-[#171A1A]",
-    cardMissed: "border-[#E77625] bg-[#282B31]",
-    turnLabel: "text-[#D9D9DC]",
-    meta: "text-[#9CA3AF]",
-    quoteBorder: "border-[#3D4045]",
-    speaker: "text-[#9CA3AF]",
-    quote: "text-[#B6B5B9]",
-    body: "text-[#D9D9DC]",
-    divider: "border-[#282B31]",
-    mono: "text-[#B6B5B9]",
-    action: "text-[#9CA3AF] hover:text-[#D9D9DC]",
-  },
+// One token set for both tones: the dark tone is the same classes resolved
+// inside a `data-theme="dark"` wrapper (see the section below).
+const TONE: ToneClasses = {
+  panel: "border-ds-line bg-ds-surface",
+  title: "text-ds-ink",
+  subtitle: "text-ds-muted",
+  card: "border-ds-line bg-ds-paper",
+  cardMissed: "border-ds-warning bg-ds-warning-bg",
+  turnLabel: "text-ds-ink",
+  meta: "text-ds-muted",
+  quoteBorder: "border-ds-line",
+  speaker: "text-ds-muted",
+  quote: "text-ds-ink-2",
+  body: "text-ds-ink",
+  divider: "border-ds-line",
+  mono: "text-ds-ink-2",
 };
 
 interface InternalMonologuePanelProps {
@@ -330,7 +310,7 @@ export const InternalMonologuePanel: React.FC<InternalMonologuePanelProps> = ({
   hideChrome = false,
 }) => {
   const t = en.internalMonologue;
-  const c = TONES[tone];
+  const c = TONE;
   const [liveTurns, setLiveTurns] = useState<MonologueTurn[]>([]);
   const feedRef = useRef<HTMLDivElement>(null);
   // Auto-scroll only while the reader is already at the bottom. Yanking the
@@ -395,6 +375,7 @@ export const InternalMonologuePanel: React.FC<InternalMonologuePanelProps> = ({
 
   return (
     <section
+      data-theme={tone === "dark" ? "dark" : undefined}
       className={`flex min-h-0 flex-col ${
         hideChrome ? "" : `rounded-lg border ${c.panel}`
       } ${className}`}
@@ -407,14 +388,9 @@ export const InternalMonologuePanel: React.FC<InternalMonologuePanelProps> = ({
             <p className={`text-xs ${c.subtitle}`}>{t.subtitle}</p>
           </div>
           {onHide && (
-            <button
-              type="button"
-              onClick={onHide}
-              className={`shrink-0 text-xs ${c.action}`}
-              aria-label={t.hide}
-            >
+            <Button variant="ghost" size="sm" onClick={onHide} aria-label={t.hide}>
               {t.hide}
-            </button>
+            </Button>
           )}
         </header>
       )}

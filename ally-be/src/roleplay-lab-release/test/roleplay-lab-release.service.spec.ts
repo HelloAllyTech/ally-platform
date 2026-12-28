@@ -11,6 +11,7 @@ import { ScenarioCohortRestriction } from 'src/cohort/entity/scenario-cohort-res
 import {
   RoleplayLabReleaseService,
   audienceOf,
+  withdrawBlockedMessage,
 } from '../service/roleplay-lab-release.service';
 import type { LabRoleplayDigest } from '../type/roleplay-lab-release.types';
 
@@ -71,6 +72,7 @@ const build = () => {
   const dataSource = {
     transaction: jest.fn(async (fn: (m: unknown) => unknown) => fn(manager)),
     getRepository: jest.fn(() => repo()),
+    query: jest.fn().mockResolvedValue([]),
   };
   const availability = { digests: jest.fn() };
   const releases = repo();
@@ -82,8 +84,10 @@ const build = () => {
   const tenants = repo();
   const users = repo();
   const signoffs = repo();
+  const covers = { sync: jest.fn().mockResolvedValue(null) };
   const service = new RoleplayLabReleaseService(
     availability as never,
+    covers as never,
     dataSource as never,
     releases as never,
     audiences as never,
@@ -99,7 +103,9 @@ const build = () => {
     service,
     tx,
     manager,
+    dataSource,
     availability,
+    covers,
     releases,
     audiences,
     scenarioTenants,
@@ -149,7 +155,7 @@ describe('RoleplayLabReleaseService', () => {
     });
 
     it('creates the scenario shell, offers it to the chosen organizations and records it', async () => {
-      const { service, availability, tx, releases } = build();
+      const { service, availability, covers, tx, releases } = build();
       availability.digests.mockResolvedValue(
         new Map([['exam_stress', digest(true)]]),
       );
@@ -178,6 +184,12 @@ describe('RoleplayLabReleaseService', () => {
       ]);
       // Arriving sets no audience: nobody sees it until groups are picked.
       expect(tx[RoleplayLabReleaseAudience.name].insert).not.toHaveBeenCalled();
+      // Its cover is the Lab's portrait.
+      expect(covers.sync).toHaveBeenCalledWith(
+        42,
+        'exam_stress',
+        digest(true).version,
+      );
       expect(tx[RoleplayLabReleaseEvent.name].insert).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'released',
@@ -420,6 +432,30 @@ describe('RoleplayLabReleaseService', () => {
       expect(tx[RoleplayLabReleaseEvent.name].insert).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'withdrawn' }),
       );
+    });
+
+    it('is refused while courses, cases or pathways use it, naming them', async () => {
+      const { service, tx, releases, dataSource } = build();
+      releases.findOne.mockResolvedValue(releaseRow);
+      dataSource.query.mockResolvedValue([
+        { title: 'Suicide first response' },
+        { title: 'Active listening basics' },
+      ]);
+      const error = await service.withdraw(9, 42).catch((e: Error) => e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as Error).message).toContain(
+        '"Active listening basics", "Suicide first response"',
+      );
+      expect(dataSource.query.mock.calls[0][1]).toEqual([42]);
+      expect(tx[RoleplayLabRelease.name].update).not.toHaveBeenCalled();
+      expect(tx[Scenarios.name].update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('withdrawBlockedMessage', () => {
+    it('names up to five places and counts the rest', () => {
+      const msg = withdrawBlockedMessage(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+      expect(msg).toContain('"A", "B", "C", "D", "E" and 2 more');
     });
   });
 });

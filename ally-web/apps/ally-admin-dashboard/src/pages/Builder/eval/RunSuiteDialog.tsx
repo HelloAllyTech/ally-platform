@@ -2,10 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, Dialog, Field, Select } from "@ally-ui-mono/design-system";
 import { useStartBuilderEvalSuiteMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Modal, Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
@@ -77,16 +75,27 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
   };
 
   return (
-    <Modal
+    <Dialog
       open
       size="md"
-      modalHeading={strings.title}
-      primaryButtonText={isStarting ? strings.starting : strings.submit(runs)}
-      secondaryButtonText={en.builder.eval.cancel}
-      primaryButtonDisabled={selected.length === 0 || isStarting}
-      onRequestSubmit={() => void submit()}
-      onRequestClose={onClose}
-      onSecondarySubmit={onClose}
+      title={strings.title}
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {en.builder.eval.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={selected.length === 0 || isStarting}
+            onClick={() => void submit()}
+          >
+            {isStarting ? strings.starting : strings.submit(runs)}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-4">
         {/* A plain div, not an InlineNotification: this is read, not acted on, but the
@@ -112,7 +121,7 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
             <span>{strings.fixturesLegend}</span>
             <span className="flex gap-1">
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() =>
                   setSelected(all.filter(fixture => fixture.active).map(fixture => fixture.id))
@@ -120,7 +129,7 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
               >
                 {strings.selectActive}
               </Button>
-              <Button kind="ghost" size="sm" onClick={() => setSelected([])}>
+              <Button variant="ghost" size="sm" onClick={() => setSelected([])}>
                 {strings.selectNone}
               </Button>
             </span>
@@ -128,32 +137,28 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
           {all.map(fixture => (
             <Checkbox
               key={fixture.id}
-              id={`builder-eval-run-fixture-${fixture.id}`}
-              labelText={strings.fixtureOption(
+              label={strings.fixtureOption(
                 fixture.name,
                 en.builder.eval.kind[fixture.kind] ?? fixture.kind,
                 fixture.active,
               )}
               checked={selected.includes(fixture.id)}
-              onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                toggle(fixture.id, checked)
-              }
+              onCheckedChange={checked => toggle(fixture.id, checked)}
             />
           ))}
         </fieldset>
 
-        <Select
-          id="builder-eval-run-repetitions"
-          labelText={strings.repetitionsLabel}
-          helperText={strings.repetitionsHelper}
-          value={String(repetitions)}
-          onChange={event => setRepetitions(Number(event.target.value))}
-        >
-          {REPETITION_OPTIONS.map(count => (
-            <SelectItem key={count} value={String(count)} text={String(count)} />
-          ))}
-        </Select>
+        <Field label={strings.repetitionsLabel} hint={strings.repetitionsHelper}>
+          <Select
+            value={String(repetitions)}
+            onValueChange={value => setRepetitions(Number(value))}
+            options={REPETITION_OPTIONS.map(count => ({
+              value: String(count),
+              label: String(count),
+            }))}
+          />
+        </Field>
       </div>
-    </Modal>
+    </Dialog>
   );
 };

@@ -1,3 +1,4 @@
+import { CODEBASE_PLACES } from './codebase-lookup';
 import type { PrdDocSectionKey } from '../prd-document/prd-document.constants';
 
 /**
@@ -10,6 +11,10 @@ export const GENERATION_TRIGGERS = [
   'manual',
   /** Piece 9: drafts the candidates a product owner gave a 👍. */
   'candidate',
+  /** 12-23: the daily check found a note nobody's run has read (`Settings.dailyNotes`). */
+  'new_notes',
+  /** 12-25: the day is still short of `Settings.minPerDay`, so the agent looks again, wider. */
+  'daily_min',
 ] as const;
 export type GenerationTrigger = (typeof GENERATION_TRIGGERS)[number];
 
@@ -40,6 +45,11 @@ export const GENERATED_DRAFT_STATES = [
   'rejected',
   /** The gate refused it; the reason is on the row and in the run report. */
   'dropped',
+  /**
+   * 12-25: held to ask a person before it is written up or dropped (`waiting` says what for). It
+   * takes no place in the product owners' queue; an answer puts it back in line.
+   */
+  'waiting',
 ] as const;
 export type GeneratedDraftState = (typeof GENERATED_DRAFT_STATES)[number];
 
@@ -74,6 +84,16 @@ export const HUB_AGENT_SOURCES = [
   'quality_judges',
   /** Usage by partner organisation: counts only. */
   'org_usage',
+  /**
+   * The admin Analytics figures (usage, language quality, AI spend), looked up while a theme is
+   * researched. Totals only: never a person, a session or its text.
+   */
+  'analytics',
+  /**
+   * What Ally already has: the product catalogue, the code, the developer wiki and pull requests
+   * merged lately. Looked up just before a draft is written; context, never evidence.
+   */
+  'codebase',
 ] as const;
 
 export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
@@ -100,9 +120,33 @@ export const GENERATOR_TOOLS = {
   ISSUE_REPORTS: 'hub_gen_issue_reports',
   PM_FINDINGS: 'hub_gen_pm_findings',
   WEB_SEARCH: 'hub_gen_web_search',
+  ANALYTICS: 'hub_gen_analytics',
+  ASK_ANALYTICS: 'hub_gen_ask_analytics',
+  CODEBASE: 'hub_gen_codebase',
   RENEW_TOKEN: 'hub_gen_renew_token',
   SUBMIT: 'submit_drafts',
 } as const;
+
+/** `figures` → the research tool behind it: the numbers the admin Analytics page shows. */
+export const GENERATOR_FIGURES = {
+  usage: 'analytics_usage',
+  language_quality: 'analytics_language_quality',
+  ai_spend: 'analytics_ai_spend',
+} as const;
+
+/**
+ * Sources that say how big a problem is, not that someone has it. However many of their figures
+ * a draft cites they count once toward the evidence bar, and they never reopen a rejected theme:
+ * a figure can be looked up for any theme.
+ */
+export const SIZING_SOURCES: ReadonlySet<string> = new Set(['analytics']);
+
+/**
+ * Sources that say what exists today, not that someone has a problem (12-23). A draft may cite
+ * them, but they count for nothing: not toward the evidence bar, not as the new source that
+ * reopens a rejected theme, not toward a check being met, and not in what the Hub learns.
+ */
+export const CONTEXT_SOURCES: ReadonlySet<string> = new Set(['codebase']);
 
 /**
  * What the researcher model reads about each read tool (12-16: ally-be sent none, so prod runs
@@ -139,10 +183,69 @@ export const GENERATOR_TOOL_DEFS: Record<
     description: 'Search the web (Gemini grounded on Google Search).',
     input_schema: QUERY_SCHEMA(true),
   },
+  [GENERATOR_TOOLS.ANALYTICS]: {
+    description:
+      "Look up Ally's own figures to see how many people a problem touches: usage (active learners, " +
+      'completed roleplays, roleplays by language), language_quality (roleplay language errors by language) ' +
+      'or ai_spend (cost by AI task). Totals only; every figure states its dates.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        figures: { type: 'string', enum: Object.keys(GENERATOR_FIGURES) },
+        range: {
+          type: 'string',
+          enum: ['30d', '90d', '12m'],
+          description: 'The period; 90d when left out',
+        },
+        languages: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'language_quality only: the languages to read',
+        },
+      },
+      required: ['figures'],
+    },
+  },
+  [GENERATOR_TOOLS.ASK_ANALYTICS]: {
+    description:
+      'Ask the Analytics Agent one question the fixed figures do not answer, to see how big a problem is: ' +
+      '"How many learners started a roleplay in Tamil in the last 90 days, and how many finished it?" ' +
+      'It answers with totals about groups, never about a person, and says no when it cannot. Ask only ' +
+      'what would change how big the problem looks.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        question: {
+          type: 'string',
+          description:
+            'One plain question about totals, naming the period and the group',
+        },
+      },
+      required: ['question'],
+    },
+  },
+  [GENERATOR_TOOLS.CODEBASE]: {
+    description:
+      'Look up what Ally already has. where: product (start here: capabilities, screens, AI tasks, tables), ' +
+      'wiki (how a feature works), changes (pull requests merged in the last four months) or code (files ' +
+      'that mention the words). Finding nothing is not proof that something does not exist.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        where: { type: 'string', enum: [...CODEBASE_PLACES] },
+        query: {
+          type: 'string',
+          description:
+            'Two to four plain words, e.g. "supervisor weekly report"',
+        },
+      },
+      required: ['where', 'query'],
+    },
+  },
 };
 
-/** The read tool each source switch gives the run (notes arrive packed, not through a tool). */
-export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
+/** The read tools each source switch gives the run (notes arrive packed, not through a tool). */
+const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   notes: null,
   pm_agent: GENERATOR_TOOLS.PM_FINDINGS,
   bug_hunter: GENERATOR_TOOLS.BUG_FINDINGS,
@@ -157,6 +260,16 @@ export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   hub_questions: null,
   quality_judges: null,
   org_usage: null,
+  analytics: GENERATOR_TOOLS.ANALYTICS,
+  codebase: GENERATOR_TOOLS.CODEBASE,
+};
+/** The analytics switch gives two: the fixed figures, and a question to the Analytics Agent. */
+export const toolsOfSource = (source: HubAgentSource): string[] => {
+  const first = SOURCE_TOOL[source];
+  if (!first) return [];
+  return source === 'analytics'
+    ? [first, GENERATOR_TOOLS.ASK_ANALYTICS]
+    : [first];
 };
 
 /** Each tool's sourceRef prefix (`<prefix>:<id>`), which the gate checks a signal against. */
@@ -177,6 +290,8 @@ export const SOURCE_REF_PREFIX = {
   hub_questions: 'hub_question',
   quality_judges: 'judge',
   org_usage: 'org_usage',
+  analytics: 'analytics',
+  codebase: 'codebase',
 } as const;
 
 /**
@@ -187,6 +302,18 @@ export const SOURCE_REF_PREFIX = {
  */
 export const HUB_AGENT_DEFAULTS = {
   enabled: false,
+  /**
+   * 12-24 (owner): one decision. The agent drafts its own strongest candidates, best score first,
+   * as many as `queueMax` has room for, and each draft goes straight to the product owners. Nobody
+   * sees a candidate card. Off = the cards come first (`candidateCards`).
+   */
+  autoDraft: true,
+  /**
+   * 12-25: whether the lessons and the accepted examples are read when a proposal is written. On
+   * (owner), though the evals showed no gain: 28 of 28 drafts passed at the first try with and
+   * without them. Lessons are collected either way.
+   */
+  useLessons: true,
   /**
    * Piece 9 (design, 12-18): each weekly run proposes one-card candidates; only the ones a product
    * owner gives a 👍 are drafted. Off = the run writes drafts directly, as before.
@@ -212,12 +339,32 @@ export const HUB_AGENT_DEFAULTS = {
   strategyAskAgainWeeks: 4,
   /** Piece 10: a lane with nothing accepted for this many weeks is reported to Strategy. */
   laneSilentWeeks: 8,
+  /**
+   * 12-23 (owner): on the other days, from the same hour, a run starts when someone has written a
+   * note since the last finished run (at most one a day; no new note, no run and no spend).
+   */
+  dailyNotes: true,
   /** 0 = Sunday … 1 = Monday (IST). */
   weekday: 1,
   /** The IST hour the run starts from on that day. */
   hourIst: 9,
   maxDrafts: 5,
-  queueMax: 5,
+  /**
+   * 12-25 (owner): Opportunities a day (IST) that reach the product owners. Below `minPerDay` the
+   * agent looks once more, wider; still short, it proposes fewer and says why (`today`). It never
+   * lowers the evidence bar to get there. At `maxPerDay` it stops until tomorrow. 0 = no minimum.
+   */
+  minPerDay: 5,
+  maxPerDay: 20,
+  /**
+   * 12-25 (owner): questions one Opportunity asks people. Past the most, what is left is an open
+   * question in the PRD. The least is an aim for a draft, and hands an interview's person more of
+   * the checks the agent would have written.
+   */
+  questionsMin: 0,
+  questionsMax: 5,
+  /** At least `maxPerDay` unless someone set it lower (it was 5 until 12-25). */
+  queueMax: 20,
   monthlyUsd: 30,
   evidenceMinSignals: 2,
   /** 12-18 (owner): a theme needs no note; every source can start one (piece 7). */
@@ -239,6 +386,8 @@ export const HUB_AGENT_DEFAULTS = {
     hub_questions: true,
     quality_judges: true,
     org_usage: true,
+    analytics: true,
+    codebase: true,
   } as Record<HubAgentSource, boolean>,
   /**
    * Piece 10: how much one signal of each source counts when ranking (1 = as much as any other).
@@ -279,7 +428,11 @@ export const HUB_AGENT_BOUNDS = {
   weekday: [0, 6],
   hourIst: [0, 23],
   maxDrafts: [1, 10],
-  queueMax: [1, 20],
+  minPerDay: [0, 20],
+  maxPerDay: [1, 20],
+  questionsMin: [0, 5],
+  questionsMax: [1, 20],
+  queueMax: [1, 50],
   monthlyUsd: [0, 200],
   evidenceMinSignals: [2, 10],
   evidenceMinPersonNotes: [0, 5],
@@ -320,6 +473,13 @@ export const GENERATOR_LIMITS = {
   MIN_RUN_USD: 0.05,
   /** How far back the packer reads notes and rejection feedback. */
   NOTES_LOOKBACK_DAYS: 120,
+  /** 12-25: how many times further back the daily minimum's second look reads. */
+  WIDER_LOOKBACK: 2,
+  /**
+   * A note posted while a run was packing may have missed it, so "new since the last run" starts
+   * this much before it. One it did read costs nothing: ally-ai ends a run with nothing new unspent.
+   */
+  NEW_NOTES_OVERLAP_MS: 5 * 60_000,
   FEEDBACK_LOOKBACK_DAYS: 365,
   NOTES_MAX: 2000,
   FEEDBACK_MAX: 500,
@@ -353,13 +513,26 @@ export const GENERATOR_LIMITS = {
   SIGNAL_REF_MAX: 700,
   CLAIMS_MAX: 60,
   CLAIM_MAX: 2000,
-  QUESTIONS_MAX: 6,
+  /** One checklist result's reason. */
+  CHECKLIST_WHY_MAX: 300,
+  /** More than Settings can ask for; `questionsMax` is what a draft keeps. */
+  QUESTIONS_MAX: 20,
   QUESTION_MAX: 500,
   ANSWERS_MIN: 2,
   ANSWERS_MAX: 4,
   ANSWER_OPTION_MAX: 300,
   RECIPIENTS_MAX: 6,
   WATCHING_MAX: 30,
+  /** 12-24: the most topics one run may file its notes under. */
+  NOTE_TOPICS_MAX: 400,
+  /** Themes left out that a run's report keeps (12-25: at 50 a daily run lost the rest). */
+  DROPPED_MAX: 400,
+  /** Runs a picked candidate gets when they end without judging it. */
+  WRITE_UP_TRIES: 3,
+  /** 12-25: accepted proposals read, to pick a few that differ as examples. */
+  EXAMPLES_READ: 10,
+  /** The newest decisions read to see how the lessons do, over all of them. */
+  LESSON_OUTCOMES_READ: 60,
   REPORT_TEXT_MAX: 600,
   /** A person's own answer, and a pass's note. */
   ANSWER_MAX: 2000,
@@ -368,6 +541,14 @@ export const GENERATOR_LIMITS = {
   TOOL_ITEMS_MAX: 25,
   /** Grounded web searches one run may make. */
   WEB_SEARCHES_PER_RUN: 6,
+  /** GitHub searches one run may make: they share the token's 10 a minute with the interviews. */
+  CODEBASE_SEARCHES_PER_RUN: 16,
+  /** Questions to the Analytics Agent a run may ask, and what each is counted as costing. */
+  ANALYTICS_QUESTIONS_PER_RUN: 8,
+  ANALYTICS_QUESTION_USD: 0.02,
+  ANALYTICS_QUESTION_MAX: 300,
+  /** Under ally-ai's 60 s for one tool call. */
+  ANALYTICS_QUESTION_TIMEOUT_MS: 45_000,
   /** PM Agent filings copied in as notes per tick. */
   PM_COPY_BATCH: 50,
   /** Runs the report list shows. */
@@ -385,7 +566,7 @@ export const GENERATOR_LIMITS = {
   NON_GOALS_MAX: 20,
   /** Piece 10: the learning job waits for this many decisions (reactions, accepts, rejects). */
   LEARNING_MIN_DECISIONS: 30,
-  CANDIDATES_LIST_MAX: 40,
+  CANDIDATES_LIST_MAX: 200,
   NEAR_DUPLICATE_OVERLAP: 0.6,
 } as const;
 

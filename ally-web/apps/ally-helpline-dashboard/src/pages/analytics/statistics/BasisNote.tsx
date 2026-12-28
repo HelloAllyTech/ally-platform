@@ -2,6 +2,7 @@ import { FunctionComponent, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { StatisticsChartBasis } from "@types";
 
 import { useGlossary } from "./GlossaryContext";
@@ -22,29 +23,30 @@ export const BasisButton: FunctionComponent<BasisButtonProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      iconOnly
       aria-label={t("statisticsLibrary.basis.toggleAria", { title })}
       aria-expanded={open}
       aria-controls={panelId}
       onClick={onToggle}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-typography-500 hover:bg-background-secondary"
       data-testid="statistics-basis-toggle"
-    >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={open ? "rgb(var(--color-primary-500))" : "currentColor"}
-        strokeWidth="2"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 11v5M12 8h.01" />
-      </svg>
-    </button>
+      icon={
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={open ? "var(--ds-accent)" : "currentColor"}
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
+      }
+    />
   );
 };
 
@@ -95,17 +97,17 @@ export const BasisPanel: FunctionComponent<BasisPanelProps> = ({ basis, id }) =>
             <dd className="flex flex-col gap-1">
               {terms.map(term => (
                 <p key={term} data-testid={`statistics-basis-term-${term}`}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="link"
+                    size="sm"
                     onClick={() => openGlossary(term)}
-                    className="font-medium text-primary-500 underline"
                     aria-label={t("statisticsLibrary.glossary.openTerm", {
                       term: t(`statisticsLibrary.glossary.terms.${term}.title`),
                     })}
                     data-testid={`statistics-basis-more-${term}`}
                   >
                     {t(`statisticsLibrary.glossary.terms.${term}.title`)}
-                  </button>
+                  </Button>
                   {": "}
                   {t(`statisticsLibrary.glossary.terms.${term}.short`)}
                 </p>
@@ -114,14 +116,16 @@ export const BasisPanel: FunctionComponent<BasisPanelProps> = ({ basis, id }) =>
           </div>
         )}
       </dl>
-      <button
-        type="button"
-        onClick={() => openGlossary()}
-        className="mt-2 min-h-11 text-sm text-primary-500 underline"
-        data-testid="statistics-basis-glossary"
-      >
-        {t("statisticsLibrary.glossary.open")}
-      </button>
+      <div className="mt-2">
+        <Button
+          variant="link"
+          size="sm"
+          onClick={() => openGlossary()}
+          data-testid="statistics-basis-glossary"
+        >
+          {t("statisticsLibrary.glossary.open")}
+        </Button>
+      </div>
     </div>
   );
 };
@@ -136,17 +140,19 @@ export const BasisDisclosure: FunctionComponent<{ basis: StatisticsChartBasis; t
   const { t } = useTranslation();
   return (
     <div className="mt-1 flex flex-col gap-2" data-testid="statistics-basis-disclosure">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={t("statisticsLibrary.basis.toggleAria", { title })}
-        onClick={() => setOpen(o => !o)}
-        className="min-h-11 self-start text-sm text-primary-500 underline"
-        data-testid="statistics-basis-toggle"
-      >
-        {t("statisticsLibrary.basis.heading")}
-      </button>
+      <div className="self-start">
+        <Button
+          variant="link"
+          size="sm"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={t("statisticsLibrary.basis.toggleAria", { title })}
+          onClick={() => setOpen(o => !o)}
+          data-testid="statistics-basis-toggle"
+        >
+          {t("statisticsLibrary.basis.heading")}
+        </Button>
+      </div>
       {open && <BasisPanel basis={basis} id={panelId} />}
     </div>
   );

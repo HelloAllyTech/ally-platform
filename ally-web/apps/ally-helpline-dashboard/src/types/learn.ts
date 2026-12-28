@@ -278,18 +278,23 @@ export interface SimulationSummary {
   metadata: {
     sessionName: string;
     languageId?: number;
+    /** With endReason AUTO_TERMINATED: GOAL | TIME | CLIENT | RULE (OPP-1051). */
+    terminationOutcome?: string;
   };
   totalScore: number;
   eventStatus?: string;
   /**
    * Set only when this session was force-ended by the agent's stall
    * watchdog (commonly a network dropout, but any cause of the learner
-   * going silent past the timeout) rather than ending normally. Currently
-   * only value on the wire: "TECHNICAL_INTERRUPTION".
+   * going silent past the timeout) rather than ending normally:
+   * "TECHNICAL_INTERRUPTION". "AUTO_TERMINATED" when one of the roleplay's
+   * ending rules ended the call (why: metadata.terminationOutcome).
    */
   endReason?: string | null;
   scenarioPathSessionItemId?: string;
   caseSessionItemId?: string;
+  /** A Roleplay Lab call: its results are on the Lab results screen, not this summary. */
+  isLabRoleplay?: boolean;
   /** Assessment submitted with results withheld: no score, debrief or transcript. */
   resultsHidden?: boolean;
   details: {

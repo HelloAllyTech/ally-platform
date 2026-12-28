@@ -298,7 +298,7 @@ export interface TestChatbotResponse {
    * RX1 J1: what a declined turn was. Only `unknown` is a question the bot didn't know; a feeling,
    * a possible risk or a safety refusal gets no "Add a fact" box.
    */
-  declineKind?: "unknown" | "refused" | "feelings" | "not_a_question" | null;
+  declineKind?: "unknown" | "refused" | "feelings" | "not_a_question" | "action" | null;
   wouldAlert: string | null;
   latencyMs: number;
   usedDraft: boolean;

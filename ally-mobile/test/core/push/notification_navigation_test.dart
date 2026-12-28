@@ -64,4 +64,17 @@ void main() {
       expect(routeForNotificationTap(data: {'type': 'SOMETHING_ELSE'}), isNull);
     });
   });
+  group('course reminders (OPP-1055)', () {
+    test('a tap opens the course', () {
+      expect(
+        routeForNotificationTap(data: {'type': 'COURSE_REMINDER', 'trackId': 't-1'}),
+        '/courses/t-1',
+      );
+    });
+
+    test('without a course id there is nothing to open', () {
+      expect(routeForNotificationTap(data: {'type': 'COURSE_REMINDER'}), isNull);
+      expect(courseReminderRouteFor({'trackId': ''}), isNull);
+    });
+  });
 }

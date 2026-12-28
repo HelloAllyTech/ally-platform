@@ -93,11 +93,17 @@ class _Recorder:
     def __init__(self):
         self.bodies = []
         self.threads = []
+        self.calls = []
         self._event = threading.Event()
 
     def __call__(self, body):
         self.threads.append(threading.current_thread().name)
-        self.bodies.append(json.loads(body)["data"]["llm_usage"])
+        data = json.loads(body)["data"]
+        if "model_call" in data:
+            # FX20 TR-27: an embedding's call-log row, kept apart from usage rows.
+            self.calls.append(data["model_call"])
+        else:
+            self.bodies.append(data["llm_usage"])
         self._event.set()
 
     def wait(self, n, timeout=5.0):
@@ -207,6 +213,28 @@ class TestEmbeddingsAreMetered:
         assert usage["metadata"]["call"] == "embedding"
         assert usage["metadata"]["run_id"] == "run-1"
         assert usage["metadata"]["seq"] == 1
+
+    @pytest.mark.asyncio
+    async def test_search_writes_a_call_log_row_too(self, service, sent):
+        """FX20 TR-27: every embedding has a model_calls row, with its scope's ids."""
+        with use_scope(**SCOPE):
+            try:
+                await service.search(
+                    "how do I ask about suicide?", audience=ChunkAudience.unrestricted()
+                )
+            except Exception:
+                pass
+        sent.wait(1)
+        deadline = time.monotonic() + 5
+        while not sent.calls and time.monotonic() < deadline:
+            time.sleep(0.01)
+        (call,) = sent.calls
+        assert call["job"] == "embedding_search"
+        assert call["kind"] == "embedding"
+        assert call["route"] == "direct"
+        assert call["input_tokens"] > 0
+        assert call["run_id"] == "run-1"
+        assert "suicide" not in json.dumps(call)
 
     @pytest.mark.asyncio
     async def test_bulk_upsert_emits_an_embedding_index_row(self, service, sent):

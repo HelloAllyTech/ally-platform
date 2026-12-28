@@ -60,12 +60,17 @@ export const PopupWrapper: FC<PopupWrapperProps> = ({
     setPosition(newPos);
   }, [anchorElement]);
 
+  // Forget the position while closed, so a reopen starts hidden until it is measured.
+  const isPositioned = isOpen && !!anchorElement;
+  const [wasPositioned, setWasPositioned] = useState(isPositioned);
+  if (wasPositioned !== isPositioned) {
+    setWasPositioned(isPositioned);
+    if (!isPositioned) setPosition(null);
+  }
+
   // Handle position update
   useEffect(() => {
-    if (!isOpen || !anchorElement) {
-      setPosition(null);
-      return undefined;
-    }
+    if (!isOpen || !anchorElement) return undefined;
 
     updatePosition();
     window.addEventListener("scroll", updatePosition, true);
@@ -129,7 +134,7 @@ export const PopupWrapper: FC<PopupWrapperProps> = ({
       {/* Popup */}
       <div
         ref={popupRef}
-        className={`fixed z-50 max-w-[calc(100vw-1rem)] bg-white rounded-none border border-border-light shadow-[0_2px_6px_rgba(0,0,0,0.2)]
+        className={`fixed z-50 max-w-[calc(100vw-1rem)] bg-white rounded-none border border-border-light shadow-ds-float
           ${position ? "animate-slideInFromRight" : "opacity-0"} 
           ${className}`}
         style={popupStyle}

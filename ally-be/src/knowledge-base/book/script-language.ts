@@ -5,7 +5,7 @@
  * read as English (the only Latin-script language Ally serves today).
  */
 const SCRIPTS: Array<[RegExp, string]> = [
-  [/[ऀ-ॿ]/g, 'hi'], // Devanagari (Hindi, Marathi: told apart by the model, not here)
+  [/[ऀ-ॿ]/g, 'hi'], // Devanagari: Hindi, or Marathi by its words (`devanagariLanguage`)
   [/[ঀ-৿]/g, 'bn'],
   [/[਀-੿]/g, 'pa'],
   [/[઀-૿]/g, 'gu'],
@@ -28,7 +28,71 @@ export function detectLanguage(texts: string[]): string {
     const n = (sample.match(pattern) ?? []).length;
     if (n > best[1]) best = [lang, n];
   }
-  return best[1] / letters >= SCRIPT_SHARE ? best[0] : 'en';
+  if (best[1] / letters < SCRIPT_SHARE) return 'en';
+  return best[0] === 'hi' ? devanagariLanguage(sample) : best[0];
+}
+
+/**
+ * FX21 E (TA-15): small words Marathi uses and Hindi doesn't, and the reverse. Devanagari is
+ * Hindi's and Marathi's script, so the script alone tagged a Marathi brochure `hi`, and its
+ * chapter titles and fallback notices followed. The same approach as the chat's own check
+ * (`reply-language.ts`, MARATHI_WORDS), counted over the document: whichever language's words
+ * appear more often wins, and Hindi when neither shows (as before). Words both languages use
+ * ("या", "का", "की", "होते") count for neither.
+ */
+const MARATHI_DOC_WORDS = new Set([
+  'आहे',
+  'आहेत',
+  'आणि',
+  'नाही',
+  'मध्ये',
+  'साठी',
+  'आमच्या',
+  'आमची',
+  'आमचा',
+  'तुमच्या',
+  'तुमची',
+  'तुम्ही',
+  'आम्ही',
+  'किंवा',
+  'असते',
+  'असतात',
+  'करा',
+  'पाहिजे',
+  'मला',
+  'येथे',
+  'कसे',
+]);
+const HINDI_DOC_WORDS = new Set([
+  'है',
+  'हैं',
+  'और',
+  'नहीं',
+  'में',
+  'के',
+  'को',
+  'लिए',
+  'हम',
+  'आप',
+  'होता',
+  'होती',
+  'करें',
+  'चाहिए',
+  'यहाँ',
+  'कैसे',
+]);
+
+/** A Devanagari document's language: `mr` when its Marathi words outnumber its Hindi ones. */
+export function devanagariLanguage(text: string): 'hi' | 'mr' {
+  // Words of Devanagari letters and signs; the danda (।, ॥) and digits split them.
+  const words = text.match(/[\u0900-\u0963\u0971-\u097F]+/g) ?? [];
+  let marathi = 0;
+  let hindi = 0;
+  for (const word of words) {
+    if (MARATHI_DOC_WORDS.has(word)) marathi += 1;
+    else if (HINDI_DOC_WORDS.has(word)) hindi += 1;
+  }
+  return marathi > hindi ? 'mr' : 'hi';
 }
 
 /** A generic chapter title in the document's language, for when a generated one is refused. */

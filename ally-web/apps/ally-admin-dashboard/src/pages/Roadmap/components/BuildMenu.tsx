@@ -4,6 +4,7 @@ import { ArrowDown } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
+import { Button, Dialog, Field, Input, RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSessionQuery,
   useGetBuilderSettingsQuery,
@@ -11,8 +12,6 @@ import {
   useRecordRoadmapExternalBuildMutation,
 } from "@api";
 import { StartBuildDialog, designBuildBlock } from "@components/builder";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapBuildBrief, RoadmapBuildMode, RoadmapItemDetail } from "@types";
 
@@ -83,33 +82,47 @@ const FolderDialog: React.FC<{
   }, [open, initial]);
   const valid = isPlausibleFolder(value);
   return (
-    <Modal
+    <Dialog
       open={open}
       size="sm"
-      modalHeading={copy.folderTitle}
-      primaryButtonText={copy.folderSave}
-      secondaryButtonText={copy.folderCancel}
-      primaryButtonDisabled={!valid}
-      onRequestClose={onClose}
-      onRequestSubmit={() => {
-        setTouched(true);
-        if (valid) onSave(value.trim());
+      title={copy.folderTitle}
+      onOpenChange={o => {
+        if (!o) onClose();
       }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {copy.folderCancel}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!valid}
+            onClick={() => {
+              setTouched(true);
+              if (valid) onSave(value.trim());
+            }}
+          >
+            {copy.folderSave}
+          </Button>
+        </>
+      }
     >
       <p className="mb-4 text-sm text-typography-600">{copy.folderBody}</p>
-      <TextInput
+      <Field
         id="roadmap-claude-code-folder"
-        labelText={copy.folderLabel}
-        placeholder={copy.folderPlaceholder}
-        value={value}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}
-        onBlur={() => setTouched(true)}
-        invalid={touched && !valid}
-        invalidText={copy.folderInvalid}
-        autoComplete="off"
-        spellCheck={false}
-      />
-    </Modal>
+        label={copy.folderLabel}
+        error={touched && !valid ? copy.folderInvalid : undefined}
+      >
+        <Input
+          placeholder={copy.folderPlaceholder}
+          value={value}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}
+          onBlur={() => setTouched(true)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Field>
+    </Dialog>
   );
 };
 
@@ -121,14 +134,23 @@ export const BriefPreviewDialog: React.FC<{
 }> = ({ brief, onClose, onCopy }) => {
   const copy = en.roadmapV2Tools.build;
   return (
-    <Modal
+    <Dialog
       open={!!brief}
       size="lg"
-      modalHeading={brief ? copy.previewTitle(brief.code) : ""}
-      primaryButtonText={copy.copyBrief}
-      secondaryButtonText={copy.previewClose}
-      onRequestClose={onClose}
-      onRequestSubmit={onCopy}
+      title={brief ? copy.previewTitle(brief.code) : ""}
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {copy.previewClose}
+          </Button>
+          <Button variant="primary" onClick={onCopy}>
+            {copy.copyBrief}
+          </Button>
+        </>
+      }
     >
       {brief && (
         <div className="flex flex-col gap-2">
@@ -144,7 +166,7 @@ export const BriefPreviewDialog: React.FC<{
           </pre>
         </div>
       )}
-    </Modal>
+    </Dialog>
   );
 };
 
@@ -372,13 +394,12 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({ item, phone = false, fullW
     <div ref={menuRef} className={`relative ${fullWidth ? "w-full" : "inline-flex"} flex-col`}>
       <Button
         ref={buttonRef}
-        kind="primary"
-        size={fullWidth ? "lg" : "md"}
-        className={fullWidth ? "w-full max-w-none" : ""}
+        variant="primary"
+        fullWidth={fullWidth}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        renderIcon={() => <ArrowDown size={16} aria-hidden />}
+        icon={<ArrowDown size={16} aria-hidden />}
       >
         {copy.button}
       </Button>
@@ -397,19 +418,19 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({ item, phone = false, fullW
             transition={motionTransition("fast", "productive", reduced)}
           >
             {actions.map(action => (
-              <button
+              <RowButton
                 key={action}
-                type="button"
                 role="menuitem"
                 disabled={disabled(action)}
                 onClick={() => void run(action)}
-                className="flex min-h-11 flex-col items-start px-4 py-2 text-left text-sm text-typography-900 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <span>{labels[action].label}</span>
-                {labels[action].help && (
-                  <span className="text-xs text-typography-600">{labels[action].help}</span>
-                )}
-              </button>
+                <span className="flex flex-col items-start">
+                  <span className="ds-type-body-compact">{labels[action].label}</span>
+                  {labels[action].help && (
+                    <span className="ds-type-caption text-ds-muted">{labels[action].help}</span>
+                  )}
+                </span>
+              </RowButton>
             ))}
           </motion.div>
         )}
@@ -438,17 +459,29 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({ item, phone = false, fullW
         onClose={() => setPreview(null)}
         onCopy={() => preview && void copyText(preview)}
       />
-      <Modal
+      <Dialog
         open={confirmBuildHere}
         size="sm"
-        modalHeading={copy.buildHereConfirmTitle}
-        primaryButtonText={copy.buildHereConfirm}
-        secondaryButtonText={en.roadmapV2Tools.ship.cancel}
-        onRequestClose={() => setConfirmBuildHere(false)}
-        onRequestSubmit={() => {
-          setConfirmBuildHere(false);
-          setStartOpen(true);
+        title={copy.buildHereConfirmTitle}
+        onOpenChange={o => {
+          if (!o) setConfirmBuildHere(false);
         }}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmBuildHere(false)}>
+              {en.roadmapV2Tools.ship.cancel}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setConfirmBuildHere(false);
+                setStartOpen(true);
+              }}
+            >
+              {copy.buildHereConfirm}
+            </Button>
+          </>
+        }
       >
         <p className="text-sm text-typography-900">
           {copy.buildHereConfirmBody(
@@ -456,7 +489,7 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({ item, phone = false, fullW
               en.roadmapV2.idea.unknownPerson,
           )}
         </p>
-      </Modal>
+      </Dialog>
       {startDialog}
     </div>
   );

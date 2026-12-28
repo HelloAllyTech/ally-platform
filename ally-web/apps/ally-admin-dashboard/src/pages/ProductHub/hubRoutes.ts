@@ -22,7 +22,7 @@ export const HUB_SEGMENTS = {
   pmAgent: "pm-agent",
   /** 12-15: a question asked on Home, as a chat of its own. */
   chats: "chats",
-  /** 12-15: a note saved from Home, read-only. */
+  /** 12-22: the team's notes; under it, one note, read-only (12-15). */
   notes: "notes",
 } as const;
 
@@ -32,6 +32,9 @@ export const hubPath = {
   /** 12-15 (HP11): a product owner's decision on a manual Opportunity, under Decisions. */
   ownerDecision: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/decide/${encodeURIComponent(id)}`,
+  /** 12-24: who leads an Opportunity, with its PRD beside the question. */
+  leaderDecision: (code: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/leader/${encodeURIComponent(code)}`,
   /** Chunk 13g: a draft the Hub agent wrote: its questions, and the product owners' decision. */
   generatedDraft: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/drafts/${encodeURIComponent(id)}`,
@@ -39,11 +42,9 @@ export const hubPath = {
   /** An Opportunity's full page (chunk 08). */
   opportunity: (code: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}`,
-  /** An Opportunity's PRD on its own page (to share or deep-link); `section` scrolls to one. */
-  opportunityPrd: (code: string, section?: string): string =>
-    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/prd${
-      section ? `#prd-${encodeURIComponent(section)}` : ""
-    }`,
+  /** An Opportunity's page with its PRD showing (a narrow screen shows the PRD or the chat). */
+  opportunityPrd: (code: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}#prd`,
   /** One of an Opportunity's documents (older links: it opens the PRD at that section). */
   opportunityDocument: (code: string, pieceKey: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
@@ -83,9 +84,11 @@ export const hubPath = {
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.strategy}${view ? `?view=${encodeURIComponent(view)}` : ""}`,
   /** The PM Agent (12-20). */
   pmAgent: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.pmAgent}`,
-  /** Chunk 13g: one Hub agent run's report, under Settings › Hub agent. */
+  /** 12-25: every run of the Hub agent, from Settings › Agent. */
+  hubAgentRuns: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/agent/runs`,
+  /** Chunk 13g: one Hub agent run's report, under Settings › Agent. */
   hubAgentRun: (id: string): string =>
-    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/hub-agent/runs/${encodeURIComponent(id)}`,
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/agent/runs/${encodeURIComponent(id)}`,
   settings: (section?: string): string =>
     section
       ? `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/${section}`

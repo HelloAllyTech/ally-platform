@@ -2,6 +2,16 @@ import React, { useId, useState } from "react";
 
 import { toast } from "sonner";
 
+import {
+  Checkbox,
+  Input,
+  RadioGroup,
+  RowButton,
+  Select,
+  Textarea,
+  Button,
+  Spinner,
+} from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubCriterionState,
@@ -23,12 +33,8 @@ import {
 
 import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
 import { decisionCardCopy as dc, homeCopy, piecesCopy as c, shortDate } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 import { sourceDisplay } from "../sourceRefs";
 
-const field =
-  "w-full border border-border-dark bg-background-secondary px-3 py-2 text-sm text-typography-900";
 const labelCls = "flex flex-col gap-1 text-xs text-typography-700";
 
 const verdictTone: Record<string, string> = {
@@ -132,25 +138,22 @@ const EvidenceItem: React.FC<{
         </span>
       )}
       {!e.withdrawn && piece.state === "open" && !asking && (
-        <Button kind="ghost" size="sm" className="self-start" onClick={() => setAsking(true)}>
-          {c.withdraw}
-        </Button>
+        <div className="self-start">
+          <Button variant="ghost" size="sm" onClick={() => setAsking(true)}>
+            {c.withdraw}
+          </Button>
+        </div>
       )}
       {asking && (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
           <label htmlFor={reasonId} className={`${labelCls} min-w-0 flex-1`}>
             {c.withdrawReason}
-            <input
-              id={reasonId}
-              className={field}
-              value={reason}
-              onChange={ev => setReason(ev.target.value)}
-            />
+            <Input id={reasonId} value={reason} onChange={ev => setReason(ev.target.value)} />
           </label>
-          <Button kind="tertiary" size="sm" type="submit" disabled={isLoading}>
+          <Button variant="secondary" size="sm" type="submit" disabled={isLoading}>
             {c.withdraw}
           </Button>
-          <Button kind="ghost" size="sm" onClick={() => setAsking(false)}>
+          <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
             {c.cancel}
           </Button>
         </form>
@@ -223,9 +226,11 @@ const AddEvidence: React.FC<{
 
   if (!open)
     return (
-      <Button kind="ghost" size="sm" className="self-start" onClick={() => setOpen(true)}>
-        {c.addEvidence}
-      </Button>
+      <div className="self-start">
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+          {c.addEvidence}
+        </Button>
+      </div>
     );
 
   return (
@@ -239,66 +244,51 @@ const AddEvidence: React.FC<{
       )}
       <fieldset className="m-0 flex flex-wrap gap-4 border-0 p-0 text-sm">
         <legend className="mb-1 text-xs text-typography-700">{c.kindLabel}</legend>
-        {(["answer", "source"] as const).map(k => (
-          <label key={k} className="flex items-center gap-1.5">
-            <input
-              type="radio"
-              name={`kind-${criterion.key}`}
-              checked={kind === k}
-              onChange={() => setKind(k)}
-            />
-            {k === "answer" ? c.answerKind : c.sourceKind}
-          </label>
-        ))}
+        <RadioGroup
+          label={c.kindLabel}
+          value={kind}
+          onValueChange={v => setKind(v as "answer" | "source")}
+          options={[
+            { value: "answer", label: c.answerKind },
+            { value: "source", label: c.sourceKind },
+          ]}
+        />
       </fieldset>
       {kind === "source" && linkedIdeas.length > 0 && (
         <fieldset className="m-0 flex flex-wrap gap-4 border-0 p-0 text-sm">
-          {[false, true].map(n => (
-            <label key={String(n)} className="flex items-center gap-1.5">
-              <input
-                type="radio"
-                name={`from-${criterion.key}`}
-                checked={fromNote === n}
-                onChange={() => setFromNote(n)}
-              />
-              {n ? c.fromNote : c.fromElsewhere}
-            </label>
-          ))}
+          <RadioGroup
+            label={c.fromNote}
+            value={fromNote ? "note" : "elsewhere"}
+            onValueChange={v => setFromNote(v === "note")}
+            options={[
+              { value: "elsewhere", label: c.fromElsewhere },
+              { value: "note", label: c.fromNote },
+            ]}
+          />
         </fieldset>
       )}
       {kind === "source" && fromNote && (
         <label htmlFor={ids.note} className={labelCls}>
           {c.noteLabel}
-          <select
+          <Select
             id={ids.note}
-            className={field}
+            aria-label={c.noteLabel}
             value={noteId}
-            onChange={e => setNoteId(e.target.value)}
-          >
-            {linkedIdeas.map(n => (
-              <option key={n.id} value={n.id}>
-                {n.title}
-              </option>
-            ))}
-          </select>
+            onValueChange={setNoteId}
+            options={linkedIdeas.map(n => ({ value: n.id, label: n.title }))}
+          />
         </label>
       )}
       {kind === "source" && !fromNote && (
         <>
           <label htmlFor={ids.ref} className={labelCls}>
             {c.sourceRefLabel}
-            <input
-              id={ids.ref}
-              className={field}
-              value={sourceRef}
-              onChange={e => setSourceRef(e.target.value)}
-            />
+            <Input id={ids.ref} value={sourceRef} onChange={e => setSourceRef(e.target.value)} />
           </label>
           <label htmlFor={ids.label} className={labelCls}>
             {c.sourceLabelLabel}
-            <input
+            <Input
               id={ids.label}
-              className={field}
               value={sourceLabel}
               onChange={e => setSourceLabel(e.target.value)}
             />
@@ -307,34 +297,26 @@ const AddEvidence: React.FC<{
       )}
       <label htmlFor={ids.quote} className={labelCls}>
         {kind === "answer" ? c.answerLabel : fromNote ? c.quoteFromNote : c.quoteOptional}
-        <textarea
-          id={ids.quote}
-          rows={3}
-          className={field}
-          value={quote}
-          onChange={e => setQuote(e.target.value)}
-        />
+        <Textarea id={ids.quote} rows={3} value={quote} onChange={e => setQuote(e.target.value)} />
       </label>
       <label htmlFor={ids.grade} className={labelCls}>
         {c.gradeLabel}
-        <select
+        <Select
           id={ids.grade}
-          className={field}
+          aria-label={c.gradeLabel}
           value={grade}
-          onChange={e => setGrade(e.target.value as HubGrade)}
-        >
-          {(["met", "partly_met", "missing"] as const).map(g => (
-            <option key={g} value={g}>
-              {c.grade[g]}
-            </option>
-          ))}
-        </select>
+          onValueChange={g => setGrade(g as HubGrade)}
+          options={(["met", "partly_met", "missing"] as const).map(g => ({
+            value: g,
+            label: c.grade[g],
+          }))}
+        />
       </label>
       <div className="flex gap-3">
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+        <Button size="sm" type="submit" disabled={isLoading}>
           {c.save}
         </Button>
-        <Button kind="ghost" size="sm" onClick={reset}>
+        <Button variant="ghost" size="sm" onClick={reset}>
           {c.cancel}
         </Button>
       </div>
@@ -388,14 +370,11 @@ const Criterion: React.FC<{
       )}
       {withdrawn.length > 0 && (
         <>
-          <Button
-            kind="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() => setShowWithdrawn(s => !s)}
-          >
-            {showWithdrawn ? c.hideWithdrawn : c.showWithdrawn(withdrawn.length)}
-          </Button>
+          <div className="self-start">
+            <Button variant="ghost" size="sm" onClick={() => setShowWithdrawn(s => !s)}>
+              {showWithdrawn ? c.hideWithdrawn : c.showWithdrawn(withdrawn.length)}
+            </Button>
+          </div>
           {showWithdrawn && (
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {withdrawn.map(e => (
@@ -447,34 +426,26 @@ const ReopenForm: React.FC<{ ideaId: string; piece: HubIdeaPiece; onDone: () => 
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0 text-sm">
         <legend className="mb-1 text-xs text-typography-700">{c.reopenWhich}</legend>
         {piece.criteria.map(cr => (
-          <label key={cr.key} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={keys.includes(cr.key)}
-              onChange={e =>
-                setKeys(k => (e.target.checked ? [...k, cr.key] : k.filter(x => x !== cr.key)))
-              }
-            />
-            {cr.label}
-          </label>
+          <Checkbox
+            key={cr.key}
+            label={cr.label}
+            checked={keys.includes(cr.key)}
+            onCheckedChange={on =>
+              setKeys(k => (on ? [...k, cr.key] : k.filter(x => x !== cr.key)))
+            }
+          />
         ))}
       </fieldset>
       <label htmlFor={reasonId} className={labelCls}>
         {c.reopenWhy}
-        <textarea
-          id={reasonId}
-          rows={2}
-          className={field}
-          value={reason}
-          onChange={e => setReason(e.target.value)}
-        />
+        <Textarea id={reasonId} rows={2} value={reason} onChange={e => setReason(e.target.value)} />
       </label>
       <p className="m-0 text-xs text-typography-700">{c.reopenHint}</p>
       <div className="flex gap-3">
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+        <Button size="sm" type="submit" disabled={isLoading}>
           {c.reopen}
         </Button>
-        <Button kind="ghost" size="sm" onClick={onDone}>
+        <Button variant="ghost" size="sm" onClick={onDone}>
           {c.cancel}
         </Button>
       </div>
@@ -588,12 +559,10 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
 
   return (
     <li data-testid={`hub-piece-${piece.piece.key}`} className="border-t border-border-light">
-      <button
-        type="button"
+      <RowButton
         aria-expanded={expanded}
         aria-controls={bodyId}
         onClick={() => setExpanded(x => !x)}
-        className="flex w-full min-w-0 items-start gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-background-secondary"
       >
         <span className="min-w-0 flex-1 break-words text-sm font-medium text-typography-900">
           {piece.section ?? piece.section ?? piece.piece.name}
@@ -605,7 +574,7 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
           {c.checksMet(piece.counts.met, piece.counts.total)}
         </span>
         <PieceStateChip state={piece.state} />
-      </button>
+      </RowButton>
       {expanded && (
         <div id={bodyId} className="flex flex-col gap-3 px-4 pb-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-typography-700">
@@ -615,32 +584,31 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
           {piece.requirement === "required_if_ui" && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span>{c.hasScreens}</span>
-              {[true, false].map(v => (
-                <label key={String(v)} className="flex items-center gap-1.5">
-                  <input
-                    type="radio"
-                    name={`needed-${piece.id}`}
-                    checked={piece.needed === v}
-                    onChange={() => void needed(v)}
-                  />
-                  {v ? c.yes : c.no}
-                </label>
-              ))}
+              <RadioGroup
+                label={c.hasScreens}
+                value={piece.needed === true ? "yes" : piece.needed === false ? "no" : ""}
+                onValueChange={v => void needed(v === "yes")}
+                options={[
+                  { value: "yes", label: c.yes },
+                  { value: "no", label: c.no },
+                ]}
+              />
             </div>
           )}
           {piece.newerVersion && (
             <div className="flex flex-col gap-2 border border-border-light bg-primary-50 p-3 text-sm">
               <span>{c.newerVersion(piece.newerVersion)}</span>
               <span className="text-xs text-typography-700">{c.moveHint}</span>
-              <Button
-                kind="tertiary"
-                size="sm"
-                disabled={moving.isLoading}
-                className="self-start"
-                onClick={() => void moveUp()}
-              >
-                {c.moveTo(piece.newerVersion)}
-              </Button>
+              <div className="self-start">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={moving.isLoading}
+                  onClick={() => void moveUp()}
+                >
+                  {c.moveTo(piece.newerVersion)}
+                </Button>
+              </div>
             </div>
           )}
           {piece.proposals.map(p => (
@@ -651,14 +619,11 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
               reopening ? (
                 <ReopenForm ideaId={ideaId} piece={piece} onDone={() => setReopening(false)} />
               ) : (
-                <Button
-                  kind="tertiary"
-                  size="sm"
-                  className="self-start"
-                  onClick={() => setReopening(true)}
-                >
-                  {c.reopen}
-                </Button>
+                <div className="self-start">
+                  <Button variant="secondary" size="sm" onClick={() => setReopening(true)}>
+                    {c.reopen}
+                  </Button>
+                </div>
               )
             ) : (
               <span className="text-xs text-typography-700">{c.noReopen}</span>
@@ -712,12 +677,12 @@ export const IdeaPieces: React.FC<{ ideaId: string }> = ({ ideaId }) => {
   const [setUp, setting] = useSetUpHubPiecesMutation();
 
   const body = () => {
-    if (isLoading) return <InlineLoading />;
+    if (isLoading) return <Spinner label="Loading" />;
     if (isError || !data)
       return (
         <p className="m-0 text-sm text-typography-700">
           {c.loadFailed}{" "}
-          <Button kind="ghost" size="sm" onClick={() => void refetch()}>
+          <Button variant="ghost" size="sm" onClick={() => void refetch()}>
             {homeCopy.retry}
           </Button>
         </p>
@@ -728,19 +693,20 @@ export const IdeaPieces: React.FC<{ ideaId: string }> = ({ ideaId }) => {
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm text-typography-700">{c.waiting[why]}</p>
           {why === "setup" && (
-            <Button
-              kind="tertiary"
-              size="sm"
-              disabled={setting.isLoading}
-              className="self-start"
-              onClick={() =>
-                void setUp(ideaId)
-                  .unwrap()
-                  .catch(error => toast.error(hubErrorMessage(error, c.setUpFailed)))
-              }
-            >
-              {c.setUp}
-            </Button>
+            <div className="self-start">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={setting.isLoading}
+                onClick={() =>
+                  void setUp(ideaId)
+                    .unwrap()
+                    .catch(error => toast.error(hubErrorMessage(error, c.setUpFailed)))
+                }
+              >
+                {c.setUp}
+              </Button>
+            </div>
           )}
         </div>
       );

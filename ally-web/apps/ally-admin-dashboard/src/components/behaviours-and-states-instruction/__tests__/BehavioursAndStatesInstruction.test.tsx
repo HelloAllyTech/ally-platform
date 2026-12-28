@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useForm, UseFormReturn } from "react-hook-form";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 
@@ -175,12 +176,16 @@ describe("BehavioursAndStatesInstruction score column", () => {
     expect(saved().find(r => r.id === "row-dont").score).toBeUndefined();
   });
 
-  it("resets a custom score to the new category default when the category changes", () => {
+  it("resets a custom score to the new category default when the category changes", async () => {
     render(<Harness initial={[{ ...rows()[0], score: 75 }, rows()[1]]} />);
-    const select = document.getElementById("rubric-category-row-do-b1") as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: "SHOULD_NOT_DO" } });
+    // The category is a design-system (Radix) select: a combobox that opens a listbox of options.
+    const select = document.getElementById("rubric-category-row-do-b1") as HTMLElement;
+    expect(select).toHaveAttribute("role", "combobox");
+    await userEvent.click(select);
+    await userEvent.click(screen.getByRole("option", { name: "Helper should not do" }));
 
-    expect(scoreInput("Reflects feelings").value).toBe("-10");
+    // The category change lands after the select closes, so wait for the result.
+    await waitFor(() => expect(scoreInput("Reflects feelings").value).toBe("-10"));
     const moved = saved().find(r => r.behaviors.some((b: any) => b.id === "b1"));
     expect(moved.category).toBe("SHOULD_NOT_DO");
     expect(moved.score).toBeUndefined();

@@ -122,26 +122,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   TextInput: () => null,
   InlineNotification: ({ title }: { title: string }) => <div role="alert">{title}</div>,
   FilterableMultiSelect: () => null,
-  RadioButton: ({ labelText, value }: { labelText: string; value: string }) => (
-    <span data-testid={`radio-${value}`}>{labelText}</span>
-  ),
-  // Renders the two choices and lets a test pick one, which is the only interaction that
-  // matters here.
-  RadioButtonGroup: ({
-    children,
-    valueSelected,
-    onChange,
-  }: {
-    children?: React.ReactNode;
-    valueSelected: string;
-    onChange: (value: string) => void;
-  }) => (
-    <div data-testid="audience-group" data-selected={valueSelected}>
-      {children}
-      <button onClick={() => onChange("all")}>Pick all</button>
-      <button onClick={() => onChange("specific")}>Pick specific</button>
-    </div>
-  ),
 }));
 
 vi.mock("../DocumentUploadField", () => ({
@@ -199,7 +179,7 @@ describe("CorpusDocumentPanel audience", () => {
   it("clears the organisations when the document is made global", async () => {
     render(<CorpusDocumentPanel isOpen document={doc() as never} onClose={closeSpy} />);
 
-    await userEvent.click(screen.getByText("Pick all"));
+    await userEvent.click(screen.getByRole("radio", { name: "All organisations" }));
     await userEvent.click(screen.getByText("Save"));
 
     expect(setAudienceSpy).toHaveBeenCalledWith({
@@ -216,7 +196,7 @@ describe("CorpusDocumentPanel audience", () => {
 
     render(<CorpusDocumentPanel isOpen document={doc() as never} onClose={closeSpy} />);
 
-    await userEvent.click(screen.getByText("Pick all"));
+    await userEvent.click(screen.getByRole("radio", { name: "All organisations" }));
     await userEvent.click(screen.getByText("Save"));
 
     expect(toastError).toHaveBeenCalledWith("Index not updated");
@@ -227,7 +207,7 @@ describe("CorpusDocumentPanel audience", () => {
     // The permissive outcome must not be the one you get by not reading the form.
     render(<CorpusDocumentPanel isOpen document={null} onClose={closeSpy} />);
 
-    expect(screen.getByTestId("audience-group").dataset.selected).toBe("specific");
+    expect(screen.getByRole("radio", { name: "Specific organisations" })).toBeChecked();
     expect(screen.getByRole("alert").textContent).toBe("No organisations selected.");
   });
 });

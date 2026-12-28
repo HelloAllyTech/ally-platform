@@ -3,6 +3,7 @@ import { FC, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { DropdownField, RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { useGetScenarioCaseDetailsQuery, useGetScenarioQuery, useGetScenariosQuery } from "@api";
 import { ArrowDownFilled, PlayIcon, Refresh, TickGreenBackground } from "@assets";
@@ -29,6 +30,7 @@ import {
 import { getFormattedDateTime } from "@utils";
 
 import { RoleplaySessionLogPanel } from "./RoleplaySessionLogPanel";
+import { RoleplayWayForward } from "./RoleplayWayForward";
 
 interface RoleplayItemPlayerProps {
   payload: StartRoleplayItemPayload | StartCaseItemPayload;
@@ -42,6 +44,8 @@ interface RoleplayItemPlayerProps {
   trackContextExtras?: Partial<ActiveTrackContext>;
   /** Called just before the simulation or case opens. Optional. */
   onBeforeLaunch?: () => void;
+  /** Called after the learner marks a practice roleplay incomplete (go to the next item). */
+  onMovedOn?: () => void;
 }
 
 /**
@@ -68,6 +72,7 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
   alreadyCompleted,
   trackContextExtras,
   onBeforeLaunch,
+  onMovedOn,
 }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -109,6 +114,10 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
     payload.type === "ROLEPLAY" && !alreadyCompleted ? (payload.lastRoleplayAttempt ?? null) : null;
   const failureLines = lastAttempt ? getRoleplayFailureLines(lastAttempt, t) : [];
   const shortAttemptLine = lastAttempt ? getRoleplayShortAttemptLine(lastAttempt, t) : null;
+  // Practice roleplays only: what to work on before a retry, and a way on
+  // after repeated misses (OPP-1050).
+  const wayForward =
+    payload.type === "ROLEPLAY" && !alreadyCompleted ? (payload.wayForward ?? null) : null;
 
   const { data: scenario } = useGetScenarioQuery({ scenarioId, isPrivate: true }, { skip: isCase });
   const { data: caseDetails } = useGetScenarioCaseDetailsQuery(
@@ -190,6 +199,8 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
     await startSimulation({
       params: {
         scenarioId: payload.scenarioId,
+        // Not loaded yet (an early click): the hook looks the engine up rather than guessing.
+        engine: scenario ? (scenario.engine ?? null) : undefined,
         trackItemProgressId: payload.trackItemProgressId,
         languageId: selectedLanguage?.language_id,
         ...(textChatAvailable && { interactionMode: preferredMode }),
@@ -253,6 +264,17 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
           </div>
         )}
 
+        {wayForward && (
+          <RoleplayWayForward
+            itemId={item.id}
+            scenarioId={scenarioId}
+            wayForward={wayForward}
+            hasMissedAttempt={failureLines.length > 0}
+            onMovedOn={() => onMovedOn?.()}
+            part="points"
+          />
+        )}
+
         {shortAttemptLine && !assessmentLocked && (
           <div
             className="mt-4 w-full max-w-sm rounded-2xl border border-warning-200 bg-warning-50 px-4 py-3 text-left text-sm text-typography-800"
@@ -292,58 +314,59 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
             </span>
           </div>
         ) : alreadyCompleted && lastScenarioSessionId && item.completedAt ? (
-          <button
-            type="button"
-            onClick={() => setLogExpanded(prev => !prev)}
-            aria-expanded={logExpanded}
-            className="mt-4 flex w-full max-w-sm items-center justify-between gap-3 rounded-2xl border border-success-100 bg-success-50 px-4 py-2.5 text-left transition-colors hover:bg-success-100"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <TickGreenBackground className="h-4 w-4 shrink-0" />
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium text-success-800">
-                  {item.title}
+          <div className="mt-4 w-full max-w-sm">
+            <RowButton onClick={() => setLogExpanded(prev => !prev)} aria-expanded={logExpanded}>
+              <span className="flex w-full items-center justify-between gap-3 rounded-ds-card border border-success-100 bg-success-50 px-4 py-2.5 text-left">
+                <span className="flex min-w-0 items-center gap-2">
+                  <TickGreenBackground className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-success-800">
+                      {item.title}
+                    </span>
+                    <span className="block text-xs text-success-700">
+                      {t("tracks2.roleplay.completedOn", {
+                        date: getFormattedDateTime(item.completedAt, "MMM d, yyyy"),
+                      })}
+                    </span>
+                  </span>
                 </span>
-                <span className="block text-xs text-success-700">
-                  {t("tracks2.roleplay.completedOn", {
-                    date: getFormattedDateTime(item.completedAt, "MMM d, yyyy"),
-                  })}
-                </span>
+                <ArrowDownFilled
+                  className={`h-3 w-3 shrink-0 text-success-700 transition-transform ${
+                    logExpanded ? "rotate-180" : ""
+                  }`}
+                />
               </span>
-            </span>
-            <ArrowDownFilled
-              className={`h-3 w-3 shrink-0 text-success-700 transition-transform ${
-                logExpanded ? "rotate-180" : ""
-              }`}
-            />
-          </button>
+            </RowButton>
+          </div>
         ) : assessmentLocked && assessmentSubmittedAt && !alreadyCompleted ? (
-          <button
-            type="button"
-            onClick={() => lastScenarioSessionId && setLogExpanded(prev => !prev)}
-            aria-expanded={logExpanded}
-            disabled={!lastScenarioSessionId}
-            className="mt-4 flex w-full max-w-sm items-center justify-between gap-3 rounded-2xl border border-border-light bg-neutral-50 px-4 py-2.5 text-left transition-colors enabled:hover:bg-neutral-100"
-            data-testid="roleplay-assessment-submitted"
-          >
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-typography-900">
-                {t("tracks2.roleplay.assessmentSubmitted", {
-                  date: getFormattedDateTime(assessmentSubmittedAt, "MMM d, yyyy"),
-                })}
+          <div className="mt-4 w-full max-w-sm">
+            <RowButton
+              onClick={() => lastScenarioSessionId && setLogExpanded(prev => !prev)}
+              aria-expanded={logExpanded}
+              disabled={!lastScenarioSessionId}
+              data-testid="roleplay-assessment-submitted"
+            >
+              <span className="flex w-full items-center justify-between gap-3 rounded-ds-card border border-border-light bg-neutral-50 px-4 py-2.5 text-left">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-typography-900">
+                    {t("tracks2.roleplay.assessmentSubmitted", {
+                      date: getFormattedDateTime(assessmentSubmittedAt, "MMM d, yyyy"),
+                    })}
+                  </span>
+                  <span className="block text-xs text-typography-600">
+                    {t("tracks2.roleplay.assessmentNotPassed")}
+                  </span>
+                </span>
+                {lastScenarioSessionId && (
+                  <ArrowDownFilled
+                    className={`h-3 w-3 shrink-0 text-typography-600 transition-transform ${
+                      logExpanded ? "rotate-180" : ""
+                    }`}
+                  />
+                )}
               </span>
-              <span className="block text-xs text-typography-600">
-                {t("tracks2.roleplay.assessmentNotPassed")}
-              </span>
-            </span>
-            {lastScenarioSessionId && (
-              <ArrowDownFilled
-                className={`h-3 w-3 shrink-0 text-typography-600 transition-transform ${
-                  logExpanded ? "rotate-180" : ""
-                }`}
-              />
-            )}
-          </button>
+            </RowButton>
+          </div>
         ) : (
           alreadyCompleted && (
             <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-success-50 px-4 py-1.5 text-sm font-medium text-success-800">
@@ -396,11 +419,7 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
             )}
 
             <div className="mt-6 flex items-center gap-3">
-              <button
-                onClick={launch}
-                disabled={isStarting || postLocked}
-                className="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-50 max-md:min-h-11"
-              >
+              <Button onClick={launch} disabled={isStarting || postLocked}>
                 {alreadyCompleted && !isCase ? (
                   <>
                     <Refresh className="h-4 w-4" />
@@ -412,8 +431,19 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
                     {primaryLabel}
                   </>
                 )}
-              </button>
+              </Button>
             </div>
+
+            {wayForward && (
+              <RoleplayWayForward
+                itemId={item.id}
+                scenarioId={scenarioId}
+                wayForward={wayForward}
+                hasMissedAttempt={failureLines.length > 0}
+                onMovedOn={() => onMovedOn?.()}
+                part="attempts"
+              />
+            )}
           </>
         )}
       </div>

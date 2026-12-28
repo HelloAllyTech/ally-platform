@@ -22,7 +22,7 @@ const ThreadCard = ({ thread, isFeedOwner, isScribeReview }: ThreadCardProps) =>
       key={thread.id}
     >
       <div className="flex items-center min-h-9 border-b-[0.5px] pb-2">
-        <div className="text-[14px] font-primary line-clamp-2 break-words min-w-0 text-typography-900">
+        <div className="ds-type-body-compact line-clamp-2 break-words min-w-0 text-typography-900">
           Selected text: "{thread.selection.text}"
         </div>
       </div>
@@ -60,7 +60,7 @@ const ThreadCard = ({ thread, isFeedOwner, isScribeReview }: ThreadCardProps) =>
             </div>
           ))}
           {thread.comments.length - 1 > 3 && (
-            <div className="text-primary-500 cursor-pointer text-[14px] flex items-center justify-end gap-2">
+            <div className="text-primary-500 cursor-pointer ds-type-body-compact flex items-center justify-end gap-2">
               Show more
             </div>
           )}
@@ -69,7 +69,7 @@ const ThreadCard = ({ thread, isFeedOwner, isScribeReview }: ThreadCardProps) =>
       {thread.comments.length > 1 && (
         <div
           onClick={event => updateShowComments(event)}
-          className="border-t-[0.5px] transition-all duration-300 cursor-pointer py-2 text-typography-800 text-[14px] flex items-center justify-center gap-2"
+          className="border-t-[0.5px] transition-all duration-300 cursor-pointer py-2 text-typography-800 ds-type-body-compact flex items-center justify-center gap-2"
         >
           {showComments
             ? "Collapse"

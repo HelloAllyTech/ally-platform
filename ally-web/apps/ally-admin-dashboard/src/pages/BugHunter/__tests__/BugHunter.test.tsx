@@ -134,13 +134,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   TextArea: ({ value, onChange, placeholder }: any) => (
     <textarea value={value} onChange={onChange} placeholder={placeholder} />
   ),
-  SidePanel: ({ open, title, children }: any) =>
-    open ? (
-      <div data-testid="side-panel">
-        <h2>{title}</h2>
-        {children}
-      </div>
-    ) : null,
 }));
 
 // @components is a large barrel: @constants -> SimulationCreator.ts reads
@@ -262,10 +255,10 @@ describe("BugHunter", () => {
 
   it("opens About in a side panel from the help button, with every question in it", () => {
     mountPage();
-    expect(screen.queryByTestId("side-panel")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "About Bug Hunter" }));
-    const panel = screen.getByTestId("side-panel");
+    const panel = screen.getByRole("dialog");
     expect(panel).toHaveTextContent("About me");
     expect(panel).toHaveTextContent("What do you do?");
     expect(panel).toHaveTextContent("What's the difference between the two working styles?");
@@ -277,6 +270,11 @@ describe("BugHunter", () => {
   it("names the control's labels and the API's in About", () => {
     mountPage();
     fireEvent.click(screen.getByRole("button", { name: "About Bug Hunter" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "What's the difference between the two working styles?",
+      }),
+    );
     expect(screen.getByText(/On Autonomous \(AI mode\)/)).toBeInTheDocument();
     expect(screen.getByText(/On Manual a bug waits/)).toBeInTheDocument();
   });
@@ -286,6 +284,7 @@ describe("BugHunter", () => {
   it("points About at where things are now", () => {
     mountPage();
     fireEvent.click(screen.getByRole("button", { name: "About Bug Hunter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Where do you tell me you're stuck?" }));
     expect(screen.getByText(/Under Needs you, the first tab of my bugs table/)).toBeInTheDocument();
     expect(screen.queryByText(/Analytics → Bug Agent/)).not.toBeInTheDocument();
     expect(screen.queryByText(/In my messages at the top of this page/)).not.toBeInTheDocument();
@@ -293,7 +292,7 @@ describe("BugHunter", () => {
 
   it("opens the help panel for an old ?section=about link, and drops the param", () => {
     mountPage("/?section=about");
-    expect(screen.getByTestId("side-panel")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByTestId("location").textContent).toBe("/");
   });
 

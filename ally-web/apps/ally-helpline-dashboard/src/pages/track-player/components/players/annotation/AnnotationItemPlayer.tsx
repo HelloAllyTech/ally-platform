@@ -3,6 +3,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   ArtifactLabelPalette,
   ArtifactMarker,
@@ -120,6 +121,7 @@ export const AnnotationItemPlayer: FC<AnnotationItemPlayerProps> = ({
   };
 
   const showingResult = !!result;
+  const armedLabel = annotation.labels.find(label => label.id === armedLabelId) ?? null;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -144,48 +146,49 @@ export const AnnotationItemPlayer: FC<AnnotationItemPlayerProps> = ({
             </p>
           )}
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
-            <ArtifactMarker
-              units={annotation.units}
-              labels={annotation.labels}
-              marks={marks}
-              armedLabelId={armedLabelId}
-              onToggleMark={toggleMark}
-              verdicts={verdicts}
-              notes={notes}
-              readOnly={showingResult}
-            />
+          {/* OPP-1049: the labels stay pinned while the learner scrolls a long
+              transcript — on an iPad the old side panel scrolled away, leaving
+              lines that could not be marked and no hint why. */}
+          {!showingResult && (
+            <div
+              data-testid="annotation-label-bar"
+              className="sticky -top-6 z-10 -mx-4 border-b border-border-light bg-white px-4 py-3 shadow-sm sm:-mx-6 sm:px-6"
+            >
+              <ArtifactLabelPalette
+                labels={annotation.labels}
+                armedLabelId={armedLabelId}
+                onArm={setArmedLabelId}
+                title={t("tracks2.annotation.labels")}
+                layout="row"
+              />
+              <p className="mt-2 text-sm text-typography-700" aria-live="polite">
+                {armedLabel
+                  ? t("tracks2.annotation.tapLines", { label: armedLabel.text })
+                  : t("tracks2.annotation.pickLabel")}
+                <span className="ml-2 text-typography-500">
+                  · {t("tracks2.annotation.markedCount", { count: marks.length })}
+                </span>
+              </p>
+            </div>
+          )}
 
-            {/* Single column below lg: the palette goes first, since nothing in
-                the artifact can be marked until a label is picked from it. */}
-            {!showingResult && (
-              <div className="max-lg:order-first lg:sticky lg:top-0 lg:self-start">
-                <ArtifactLabelPalette
-                  labels={annotation.labels}
-                  armedLabelId={armedLabelId}
-                  onArm={setArmedLabelId}
-                  title={t("tracks2.annotation.labels")}
-                />
-                <p className="mt-2 text-xs text-typography-500">
-                  {t("tracks2.annotation.markedCount", { count: marks.length })}
-                </p>
-              </div>
-            )}
-          </div>
+          <ArtifactMarker
+            units={annotation.units}
+            labels={annotation.labels}
+            marks={marks}
+            armedLabelId={armedLabelId}
+            onToggleMark={toggleMark}
+            verdicts={verdicts}
+            notes={notes}
+            readOnly={showingResult}
+          />
         </div>
       </div>
 
       <div className="flex flex-shrink-0 flex-wrap items-center justify-center gap-3 border-t border-border-light bg-white px-4 py-3">
         {showingResult ? (
           <>
-            {canRetry && (
-              <button
-                onClick={handleRetry}
-                className="rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-              >
-                {t("tracks2.annotation.tryAgain")}
-              </button>
-            )}
+            {canRetry && <Button onClick={handleRetry}>{t("tracks2.annotation.tryAgain")}</Button>}
             {attemptsLeft !== null && (
               <span className="text-sm text-typography-500">
                 {t("tracks2.annotation.attemptsLeft", { count: attemptsLeft })}
@@ -194,13 +197,12 @@ export const AnnotationItemPlayer: FC<AnnotationItemPlayerProps> = ({
           </>
         ) : (
           <>
-            <button
+            <Button
               onClick={handleSubmit}
               disabled={!marks.length || isSubmitting || alreadyCompleted}
-              className="rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 max-md:min-h-11"
             >
               {t("tracks2.annotation.submit")}
-            </button>
+            </Button>
             {!marks.length && (
               <span className="text-sm text-typography-500">
                 {t("tracks2.annotation.markSomethingFirst")}

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const setupData = {
@@ -43,9 +43,15 @@ vi.mock("../sections/whatsapp/WhatsAppSetup", () => ({
 const { WhatsAppNumbers } = await import("../sections/PeopleLists");
 
 describe("WhatsAppNumbers setup entry labels", () => {
-  it("still offers the connect button label for an in-progress setup", () => {
+  // FX20 T20-21: this test pinned the bug. The resume button carried the aria-label "Connect a
+  // WhatsApp number" while it read "Continue setting up" (label-in-name, WCAG 2.5.3). The e2e
+  // fixture opens a setup in progress by `wa-setup-resume`, so it needs no borrowed name.
+  it("names the resume button by the words on it", () => {
     render(<WhatsAppNumbers bot={{ id: "bot-1" } as never} canManage />);
 
-    expect(screen.getByRole("button", { name: "Connect a WhatsApp number" })).toBeInTheDocument();
+    const resume = within(screen.getByTestId("wa-setup-resume")).getByRole("button");
+    expect(resume).toHaveAccessibleName("Continue setting up");
+    expect(resume.textContent).toBe("Continue setting up");
+    expect(screen.queryByRole("button", { name: "Connect a WhatsApp number" })).toBeNull();
   });
 });

@@ -1,36 +1,14 @@
-import type { HubSettings } from "@api/productHub";
+import type { DecisionRules } from "@api/productHubDecisionRules";
+import type { HubJobHolder, HubRolesView, HubSettings } from "@api/productHub";
 
 /** A small Settings answer in chunk 01's shape: two pieces, two types, one tag. Generic wording. */
 export const hubSettingsFixture = (over: Partial<HubSettings> = {}): HubSettings => ({
   canEdit: true,
   general: {
-    productOwner: { userId: 1, name: "Asha Rao" },
-    ownerAssignsLeaders: false,
     reminderWorkingDays: 1,
     updatedAt: null,
     updatedBy: null,
   },
-  decisions: [
-    {
-      key: "assign_leader",
-      allowedRoles: ["idea_owner", "product_owner"],
-      holder: { kind: "role", role: "idea_owner", person: null },
-      backup: null,
-      effectiveHolder: { kind: "role", role: "idea_owner", person: null },
-      updatedAt: null,
-      updatedBy: null,
-    },
-  ],
-  expertise: [
-    {
-      id: "tag-product",
-      key: "product",
-      name: "Product",
-      position: 0,
-      archived: false,
-      people: [{ userId: 1, name: "Asha Rao", areas: [], position: 0, isDefault: true }],
-    },
-  ],
   pieces: [
     {
       id: "piece-case",
@@ -101,3 +79,151 @@ export const hubSettingsFixture = (over: Partial<HubSettings> = {}): HubSettings
   },
   ...over,
 });
+
+const role = (roleId: string): HubJobHolder => ({ kind: "role", roleId });
+const auto = (a: "idea_owner" | "opportunity_leader" | "answerers"): HubJobHolder => ({
+  kind: "auto",
+  auto: a,
+});
+
+/** Settings › People (12-25): two roles and seven jobs. */
+export const hubRolesFixture = (over: Partial<HubRolesView> = {}): HubRolesView => ({
+  canEdit: true,
+  reminderWorkingDays: 2,
+  people: [
+    { userId: 1, name: "Asha Rao", hubOn: true, canPick: true },
+    { userId: 7, name: "Ravi K", hubOn: false, canPick: true },
+  ],
+  roles: [
+    { id: "r-po", name: "Product owner", userIds: [1] },
+    { id: "r-eng", name: "Engineering", userIds: [7] },
+  ],
+  jobs: [
+    {
+      key: "decide_opportunity",
+      group: "decides",
+      piece: null,
+      autos: [],
+      locked: [],
+      holders: [role("r-po")],
+    },
+    {
+      key: "pick_leader",
+      group: "decides",
+      piece: null,
+      autos: ["idea_owner", "opportunity_leader"],
+      locked: [],
+      holders: [auto("idea_owner")],
+    },
+    {
+      key: "reopen_piece",
+      group: "decides",
+      piece: null,
+      autos: ["idea_owner", "opportunity_leader", "answerers"],
+      locked: [],
+      holders: [auto("idea_owner"), auto("answerers")],
+    },
+    {
+      key: "own_agent_ideas",
+      group: "decides",
+      piece: null,
+      autos: [],
+      locked: [],
+      holders: [role("r-po")],
+    },
+    {
+      key: "answers_prd",
+      group: "answers",
+      piece: "PRD",
+      autos: ["idea_owner", "opportunity_leader"],
+      locked: [],
+      holders: [role("r-po")],
+    },
+    {
+      key: "answers_engineering_doc",
+      group: "answers",
+      piece: "Engineering doc",
+      autos: ["idea_owner", "opportunity_leader"],
+      locked: [],
+      holders: [role("r-eng")],
+    },
+    {
+      key: "told_build",
+      group: "told",
+      piece: null,
+      autos: ["idea_owner", "opportunity_leader"],
+      locked: ["idea_owner", "opportunity_leader"],
+      holders: [auto("idea_owner"), auto("opportunity_leader")],
+    },
+    {
+      key: "look_after_settings",
+      group: "settings",
+      piece: null,
+      autos: [],
+      locked: [],
+      holders: [role("r-po")],
+    },
+  ],
+  ...over,
+});
+
+/** Settings › Opportunities. */
+export const decisionRulesFixture: DecisionRules = {
+  version: 3,
+  isCurrent: true,
+  savedAt: "2026-12-23T06:00:00.000Z",
+  savedBy: { userId: 1, name: "Asha Rao" },
+  manual: [
+    { key: "clear_why", label: "Clear why", check: "Says why.", who: "person", required: true },
+    {
+      key: "outcome",
+      label: "Says what changes",
+      check: "What.",
+      who: "agent",
+      required: true,
+      topic: "prd",
+    },
+    { key: "story", label: "Has a user story", check: "Who.", who: "agent", required: true },
+  ],
+  notes: [{ key: "clear_why", label: "Clear why", check: "Says why.", required: true }],
+  questions: { min: 0, max: 5 },
+  roles: [{ id: "r-po", name: "Product owner", people: 1 }],
+  topics: [{ id: "prd", name: "PRD", answers: ["Product owner", "Design"] }],
+  newTopic: "prd",
+  definitions: {
+    words: {
+      note: { is: "Something noticed.", isNot: "A request." },
+      theme: { is: "Several notes.", isNot: "A shared word." },
+      idea: { is: "One person's view.", isNot: "A decision." },
+      opportunity: { is: "A real problem.", isNot: "A feature." },
+      bug: { is: "Broken now.", isNot: "Could be better." },
+    },
+    good: ["It matters.", "We believe it."],
+    tooBig: "Two problems.",
+    tooSmall: "One click.",
+    examples: [],
+  },
+};
+
+/** Settings › Agent as saved. */
+export const hubAgentValues = {
+  enabled: false,
+  weekday: 1,
+  hourIst: 9,
+  maxDrafts: 5,
+  queueMax: 5,
+  monthlyUsd: 30,
+  evidenceMinSignals: 2,
+  evidenceMinPersonNotes: 1,
+  explorationOneIn: 5,
+  questionDays: 7,
+  sources: {
+    notes: true,
+    pm_agent: true,
+    bug_hunter: true,
+    ux_signals: true,
+    issue_reports: true,
+    web: true,
+  },
+  runCapUsd: 7.5,
+};

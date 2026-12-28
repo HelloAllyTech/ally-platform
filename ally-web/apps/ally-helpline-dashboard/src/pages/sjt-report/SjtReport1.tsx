@@ -1,4 +1,6 @@
-import { ChangeEvent, FC, useEffect, useMemo, useRef, useState } from "react";
+import { FC, useMemo, useState } from "react";
+
+import { Button, FilePicker, Select } from "@ally-ui-mono/design-system";
 
 import {
   BANDS,
@@ -23,6 +25,7 @@ import {
   scenarioStats,
   sgn,
 } from "./reportData";
+import { DesignSystemV2Scope } from "../../design-system-v2/DesignSystemV2Scope";
 import { usePageMeta } from "../blog/usePageMeta";
 
 import "./sjtReport.css";
@@ -34,28 +37,6 @@ export const SJT_REPORT1_DESCRIPTION =
 
 const SAMPLE_SOURCE =
   "Teacher situational judgement self-assessment, September 2026. Sample data for 500 teachers.";
-
-/**
- * Literata and Public Sans, which no other route uses. Loaded from here rather
- * than index.html so the rest of the app never fetches them; sjtReport.css
- * falls back to Georgia / system-ui until (or unless) they arrive.
- */
-const FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600" +
-  "&family=Public+Sans:wght@400;500;600&display=swap";
-
-const useReportFonts = () => {
-  useEffect(() => {
-    // A concurrent mount (or a fast back/forward) must not append a second copy.
-    const existing = document.head.querySelector<HTMLLinkElement>(`link[href="${FONTS_HREF}"]`);
-    if (existing) return undefined;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = FONTS_HREF;
-    document.head.appendChild(link);
-    return () => link.remove();
-  }, []);
-};
 
 /* ---------- hero ---------- */
 
@@ -328,9 +309,11 @@ const Scenarios: FC<{
           );
         })}
       </div>
-      <button className="more" type="button" onClick={onToggle}>
-        {showAll ? "Show the 8 hardest only" : "Show all 25 situations"}
-      </button>
+      <div className="more">
+        <Button variant="secondary" size="sm" onClick={onToggle}>
+          {showAll ? "Show the 8 hardest only" : "Show all 25 situations"}
+        </Button>
+      </div>
     </>
   );
 };
@@ -362,7 +345,6 @@ export const SjtReport1: FC = () => {
     description: SJT_REPORT1_DESCRIPTION,
     url: "/sjtreport1",
   });
-  useReportFonts();
 
   const [data, setData] = useState<Teacher[]>(generate);
   const [hasItems, setHasItems] = useState(true);
@@ -371,7 +353,6 @@ export const SjtReport1: FC = () => {
   const [showAll, setShowAll] = useState(false);
   const [source, setSource] = useState(SAMPLE_SOURCE);
   const [msg, setMsg] = useState<Message>({ text: "" });
-  const fileRef = useRef<HTMLInputElement>(null);
 
   // Only dimensions with at least two values in the data can filter or segment.
   const dims = useMemo(
@@ -391,8 +372,8 @@ export const SjtReport1: FC = () => {
   const n = list.length;
   const count = n === data.length ? `All ${n} teachers` : `Showing ${n} of ${data.length} teachers`;
 
-  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+  const onFile = (files: File[]) => {
+    const f = files[0];
     if (!f) return;
     const rd = new FileReader();
     rd.onload = () => {
@@ -430,221 +411,222 @@ export const SjtReport1: FC = () => {
     setShowAll(false);
     setSource(SAMPLE_SOURCE);
     setMsg({ text: "Showing sample data." });
-    if (fileRef.current) fileRef.current.value = "";
   };
 
   return (
-    <div className="sjtr">
-      <Hero source={source} list={list} cs={cs} />
+    <DesignSystemV2Scope>
+      <div className="sjtr ds-type-body">
+        <Hero source={source} list={list} cs={cs} />
 
-      <div className="filters" role="region" aria-label="Filter teachers">
-        <div className="wrap">
-          {dims.map(({ d, opts }) => (
-            <label key={d.f}>
-              {d.label}
-              <select
-                value={filters[d.f] ?? "all"}
-                onChange={e => setFilters(prev => ({ ...prev, [d.f]: e.target.value }))}
-              >
-                <option value="all">All</option>
-                {opts.map(o => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <button type="button" onClick={() => setFilters({})}>
-            Clear filters
-          </button>
-          <span className="count">{count}</span>
+        <div className="filters" role="region" aria-label="Filter teachers">
+          <div className="wrap">
+            {dims.map(({ d, opts }) => (
+              <div key={d.f} className="filter">
+                <span>{d.label}</span>
+                <Select
+                  aria-label={d.label}
+                  value={filters[d.f] ?? "all"}
+                  onValueChange={v => setFilters(prev => ({ ...prev, [d.f]: v }))}
+                  options={[
+                    { value: "all", label: "All" },
+                    ...opts.map(o => ({ value: o, label: o })),
+                  ]}
+                />
+              </div>
+            ))}
+            <Button variant="secondary" onClick={() => setFilters({})}>
+              Clear filters
+            </Button>
+            <span className="count">{count}</span>
+          </div>
         </div>
-      </div>
 
-      <main className="wrap">
-        <section aria-labelledby="sjtr-h-skills">
-          <h2 id="sjtr-h-skills">How teachers scored on each skill</h2>
-          <p className="intro">
-            Every teacher answered five student situations per skill. The best response earned +10
-            and the most harmful −10, so each skill is scored from −50 to +50. Each dot below is one
-            teacher.
-          </p>
-          <div className="legend">
-            {BANDS.map(b => (
-              <span key={b.k}>
-                <i className={`c-${b.k}`} />
-                {b.name} ({b.range})
-              </span>
-            ))}
-            <span>One dot per teacher</span>
-          </div>
-          <div>
-            <Strips cs={cs} n={n} />
-          </div>
-          <Gap list={list} />
-        </section>
-
-        <section aria-labelledby="sjtr-h-seg">
-          <h2 id="sjtr-h-seg">Where readiness differs across your staff</h2>
-          <p className="intro">
-            Average score per skill for each group. Darker green is stronger, darker red is weaker.
-            The last column shows the share of teachers who scored below zero on either crisis
-            skill.
-          </p>
-          <div className="seg-controls" role="group" aria-label="Compare teachers by">
-            {dims.map(({ d }) => (
-              <button
-                key={d.f}
-                type="button"
-                aria-pressed={d.f === activeSeg}
-                onClick={() => setSeg(d.f)}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-          <div className="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{segDim.label}</th>
-                  <th scope="col">Teachers</th>
-                  {COMPS.map(c => (
-                    <th key={c.key} scope="col">
-                      {c.name}
-                    </th>
-                  ))}
-                  <th scope="col">Crisis gap</th>
-                </tr>
-              </thead>
-              <tbody>
-                <SegRow label="All selected teachers" g={list} total />
-                {orderFor(data, segDim).map(v => (
-                  <SegRow key={v} label={v} g={list.filter(t => t[segDim.f] === v)} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="note">
-            Groups with fewer than 10 teachers are hidden so no individual&apos;s answers can be
-            identified.
-          </p>
-        </section>
-
-        <section aria-labelledby="sjtr-h-scn">
-          <h2 id="sjtr-h-scn">The situations teachers found hardest</h2>
-          <p className="intro">
-            Situations ranked by average score, lowest first. These are the moments where students
-            are most likely to get an unhelpful or harmful response today.
-          </p>
-          <div className="legend">
-            <span>
-              <i className="c-ready" />
-              Best response (+10)
-            </span>
-            <span>
-              <i className="c-dev" />
-              Acceptable (+5)
-            </span>
-            <span>
-              <i className="c-emg" />
-              Unhelpful (−5)
-            </span>
-            <span>
-              <i className="c-need" />
-              Harmful (−10)
-            </span>
-          </div>
-          <Scenarios
-            list={list}
-            hasItems={hasItems}
-            showAll={showAll}
-            onToggle={() => setShowAll(v => !v)}
-          />
-        </section>
-
-        <section aria-labelledby="sjtr-h-act">
-          <h2 id="sjtr-h-act">What to do next</h2>
-          <p className="intro">Priorities in order, based on the teachers currently selected.</p>
-          <ol className="actions">
-            {actions.map(a => (
-              <li key={a.h}>
-                <div>
-                  <h3>{a.h}</h3>
-                  <p>{a.p}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section aria-labelledby="sjtr-h-data">
-          <h2 id="sjtr-h-data">About this data</h2>
-          <div className="data">
-            <h3>How scores are read</h3>
-            <ul>
-              <li>
-                <b>Ready</b> (30 to 50): consistently picks the best or an acceptable response.
-              </li>
-              <li>
-                <b>Developing</b> (10 to 25): mostly sound, with some unhelpful choices.
-              </li>
-              <li>
-                <b>Emerging</b> (−10 to 5): as likely to get it wrong as right.
-              </li>
-              <li>
-                <b>Needs support</b> (−15 and below): often picks responses that could harm a
-                student.
-              </li>
-            </ul>
-            <p>
-              The school readiness index is the average of all five skill scores, shifted to a 0 to
-              100 scale. Risk and handoff and safety first response are treated as crisis skills,
-              because a wrong move there can put a student in danger.
+        <main className="wrap">
+          <section aria-labelledby="sjtr-h-skills">
+            <h2 id="sjtr-h-skills">How teachers scored on each skill</h2>
+            <p className="intro">
+              Every teacher answered five student situations per skill. The best response earned +10
+              and the most harmful −10, so each skill is scored from −50 to +50. Each dot below is
+              one teacher.
             </p>
-
-            <h3>Use your own results</h3>
-            <p>
-              This report currently shows sample data. Load a CSV file with one row per teacher and
-              these columns:
-            </p>
-            <pre>
-              {
-                "teacher_id,gender,grade,tenure_years,experience_years,prior_training,active_listening,recognise,self_regulation,risk_and_handoff,safety_first_response"
-              }
-            </pre>
-            <p>
-              Optionally add <code>q1</code> to <code>q25</code> with each answer&apos;s score (10,
-              5, −5 or −10) to see the hardest situations. Questions 1 to 5 are active listening, 6
-              to 10 recognise, 11 to 15 self-regulation, 16 to 20 risk and handoff, 21 to 25 safety
-              first response. If you include all 25, the skill columns can be left out.{" "}
-              <code>prior_training</code> is optional (Yes or No).
-            </p>
-            <div className="upload">
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".csv,text/csv"
-                aria-label="Choose a CSV file"
-                onChange={onFile}
-              />
-              <button type="button" onClick={loadSample}>
-                Use sample data
-              </button>
+            <div className="legend">
+              {BANDS.map(b => (
+                <span key={b.k}>
+                  <i className={`c-${b.k}`} />
+                  {b.name} ({b.range})
+                </span>
+              ))}
+              <span>One dot per teacher</span>
             </div>
-            <p className={msg.err ? "msg err" : "msg"} role="status">
-              {msg.text}
-            </p>
-            <p className="note">
-              Your file is read inside your browser. It is not uploaded or stored anywhere.
-            </p>
-          </div>
-        </section>
-      </main>
+            <div>
+              <Strips cs={cs} n={n} />
+            </div>
+            <Gap list={list} />
+          </section>
 
-      <footer className="wrap">
-        Built for school leadership teams. Self-assessment results show how teachers say they would
-        act, not a clinical evaluation.
-      </footer>
-    </div>
+          <section aria-labelledby="sjtr-h-seg">
+            <h2 id="sjtr-h-seg">Where readiness differs across your staff</h2>
+            <p className="intro">
+              Average score per skill for each group. Darker green is stronger, darker red is
+              weaker. The last column shows the share of teachers who scored below zero on either
+              crisis skill.
+            </p>
+            <div className="seg-controls" role="group" aria-label="Compare teachers by">
+              {dims.map(({ d }) => (
+                <Button
+                  key={d.f}
+                  variant={d.f === activeSeg ? "primary" : "secondary"}
+                  size="sm"
+                  aria-pressed={d.f === activeSeg}
+                  onClick={() => setSeg(d.f)}
+                >
+                  {d.label}
+                </Button>
+              ))}
+            </div>
+            <div className="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{segDim.label}</th>
+                    <th scope="col">Teachers</th>
+                    {COMPS.map(c => (
+                      <th key={c.key} scope="col">
+                        {c.name}
+                      </th>
+                    ))}
+                    <th scope="col">Crisis gap</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <SegRow label="All selected teachers" g={list} total />
+                  {orderFor(data, segDim).map(v => (
+                    <SegRow key={v} label={v} g={list.filter(t => t[segDim.f] === v)} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="note">
+              Groups with fewer than 10 teachers are hidden so no individual&apos;s answers can be
+              identified.
+            </p>
+          </section>
+
+          <section aria-labelledby="sjtr-h-scn">
+            <h2 id="sjtr-h-scn">The situations teachers found hardest</h2>
+            <p className="intro">
+              Situations ranked by average score, lowest first. These are the moments where students
+              are most likely to get an unhelpful or harmful response today.
+            </p>
+            <div className="legend">
+              <span>
+                <i className="c-ready" />
+                Best response (+10)
+              </span>
+              <span>
+                <i className="c-dev" />
+                Acceptable (+5)
+              </span>
+              <span>
+                <i className="c-emg" />
+                Unhelpful (−5)
+              </span>
+              <span>
+                <i className="c-need" />
+                Harmful (−10)
+              </span>
+            </div>
+            <Scenarios
+              list={list}
+              hasItems={hasItems}
+              showAll={showAll}
+              onToggle={() => setShowAll(v => !v)}
+            />
+          </section>
+
+          <section aria-labelledby="sjtr-h-act">
+            <h2 id="sjtr-h-act">What to do next</h2>
+            <p className="intro">Priorities in order, based on the teachers currently selected.</p>
+            <ol className="actions">
+              {actions.map(a => (
+                <li key={a.h}>
+                  <div>
+                    <h3>{a.h}</h3>
+                    <p>{a.p}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section aria-labelledby="sjtr-h-data">
+            <h2 id="sjtr-h-data">About this data</h2>
+            <div className="data">
+              <h3>How scores are read</h3>
+              <ul>
+                <li>
+                  <b>Ready</b> (30 to 50): consistently picks the best or an acceptable response.
+                </li>
+                <li>
+                  <b>Developing</b> (10 to 25): mostly sound, with some unhelpful choices.
+                </li>
+                <li>
+                  <b>Emerging</b> (−10 to 5): as likely to get it wrong as right.
+                </li>
+                <li>
+                  <b>Needs support</b> (−15 and below): often picks responses that could harm a
+                  student.
+                </li>
+              </ul>
+              <p>
+                The school readiness index is the average of all five skill scores, shifted to a 0
+                to 100 scale. Risk and handoff and safety first response are treated as crisis
+                skills, because a wrong move there can put a student in danger.
+              </p>
+
+              <h3>Use your own results</h3>
+              <p>
+                This report currently shows sample data. Load a CSV file with one row per teacher
+                and these columns:
+              </p>
+              <pre>
+                {
+                  "teacher_id,gender,grade,tenure_years,experience_years,prior_training,active_listening,recognise,self_regulation,risk_and_handoff,safety_first_response"
+                }
+              </pre>
+              <p>
+                Optionally add <code>q1</code> to <code>q25</code> with each answer&apos;s score
+                (10, 5, −5 or −10) to see the hardest situations. Questions 1 to 5 are active
+                listening, 6 to 10 recognise, 11 to 15 self-regulation, 16 to 20 risk and handoff,
+                21 to 25 safety first response. If you include all 25, the skill columns can be left
+                out. <code>prior_training</code> is optional (Yes or No).
+              </p>
+              <div className="upload">
+                <FilePicker
+                  label="Choose a CSV file"
+                  accept=".csv,text/csv"
+                  onFiles={onFile}
+                  data-testid="sjt-csv-input"
+                />
+                <Button variant="secondary" onClick={loadSample}>
+                  Use sample data
+                </Button>
+              </div>
+              <p className={msg.err ? "msg err" : "msg"} role="status">
+                {msg.text}
+              </p>
+              <p className="note">
+                Your file is read inside your browser. It is not uploaded or stored anywhere.
+              </p>
+            </div>
+          </section>
+        </main>
+
+        <footer className="wrap">
+          Built for school leadership teams. Self-assessment results show how teachers say they
+          would act, not a clinical evaluation.
+        </footer>
+      </div>
+    </DesignSystemV2Scope>
   );
 };

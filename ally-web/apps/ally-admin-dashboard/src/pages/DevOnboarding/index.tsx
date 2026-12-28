@@ -2,7 +2,15 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { baseView, QUESTIONS, READING_FINDINGS, SAFETY_LINE, say } from "./fixtures";
+import {
+  baseView,
+  PREVIEW_ACCENT,
+  PREVIEW_ACCENT_CONTRAST,
+  QUESTIONS,
+  READING_FINDINGS,
+  SAFETY_LINE,
+  say,
+} from "./fixtures";
 import { flowFor, PassedScreens } from "../Onboarding/flow";
 import { OnboardingView } from "../Onboarding/OnboardingSession";
 import { OnboardingStart } from "../Onboarding/OnboardingStart";
@@ -114,8 +122,8 @@ const noop = () => undefined;
 const staticEditor: BrandEditor = {
   brand: {
     logo: null,
-    accent: "#C4512D",
-    accentContrast: "#B5431F",
+    accent: PREVIEW_ACCENT,
+    accentContrast: PREVIEW_ACCENT_CONTRAST,
     headingStyle: "classic",
     theme: "light",
     coverImage: null,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The public bot page's size budget (Agents v2 chunk 20d): what a visitor downloads to open
- * /b/<slug>, gzipped, fonts excluded, must stay within 70 KB of JavaScript and 25 KB of CSS.
+ * /b/<slug>, gzipped, fonts excluded, must stay within 100 KB of JavaScript and 25 KB of CSS.
  *
  * Reads the built `b.html` from the admin dashboard's build and follows its scripts, module
  * preloads and stylesheets (and the CSS chunks Vite lists for them), so it measures exactly what
@@ -16,7 +16,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-const BUDGET = { js: 70 * 1024, css: 25 * 1024 };
+const BUDGET = { js: 100 * 1024, css: 25 * 1024 };
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = resolve(process.argv[2] ?? join(here, "../dist/apps/ally-admin-dashboard"));

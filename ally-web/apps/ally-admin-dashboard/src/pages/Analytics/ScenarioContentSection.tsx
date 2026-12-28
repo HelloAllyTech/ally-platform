@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import { Combobox, Select } from "@ally-ui-mono/design-system";
 import {
   useGetScenarioCalibrationQuery,
   useGetScenarioOpportunityCoverageQuery,
@@ -80,19 +80,25 @@ const InlinePicker = <T extends { id: string; label: string }>({
   selected: T["id"] | undefined;
   onChange: (id: T["id"]) => void;
 }) => (
-  <Dropdown
-    id={id}
-    size="sm"
-    type="inline"
-    label={label}
-    // Visually hidden, but it names the control for a screen reader.
-    titleText={label}
-    hideLabel
-    items={items}
-    itemToString={(i: T) => i?.label ?? ""}
-    selectedItem={items.find(i => i.id === selected) ?? null}
-    onChange={({ selectedItem }: { selectedItem: T }) => selectedItem && onChange(selectedItem.id)}
-  />
+  <div className="min-w-48 max-w-xs">
+    {items.length >= 8 ? (
+      <Combobox
+        id={id}
+        aria-label={label}
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={items.find(i => i.id === selected)?.id ?? ""}
+        onValueChange={onChange}
+      />
+    ) : (
+      <Select
+        id={id}
+        aria-label={label}
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={items.find(i => i.id === selected)?.id ?? ""}
+        onValueChange={onChange}
+      />
+    )}
+  </div>
 );
 
 /* -------------------------------------------------------------------------- */
@@ -172,7 +178,8 @@ export const OpportunityGrid = ({
                   style={{
                     background: style.background,
                     color: style.color,
-                    boxShadow: cell.tagged ? `inset 0 0 0 2px ${TAGGED_OUTLINE}` : undefined,
+                    outline: cell.tagged ? `2px solid ${TAGGED_OUTLINE}` : undefined,
+                    outlineOffset: cell.tagged ? -2 : undefined,
                   }}
                 >
                   {cell.value === null ? "—" : Math.round(cell.value)}
@@ -199,7 +206,7 @@ export const OpportunityGrid = ({
         <span
           aria-hidden
           className="inline-block h-3 w-4 rounded-sm"
-          style={{ boxShadow: `inset 0 0 0 2px ${TAGGED_OUTLINE}` }}
+          style={{ outline: `2px solid ${TAGGED_OUTLINE}`, outlineOffset: -2 }}
         />
         tagged on the scenario
       </span>

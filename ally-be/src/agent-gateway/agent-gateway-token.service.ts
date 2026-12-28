@@ -11,6 +11,20 @@ export const AGENT_GATEWAY_TOKEN_TTL_S = 15 * 60;
 const SECRET_LABEL = 'shared-agent-gateway-v1';
 
 /**
+ * A gateway's signing secret, derived under its own label from AGENT_GATEWAY_SECRET (or the access
+ * secret): tokens signed under one label never verify under another. Shared with the Copilot's
+ * core gateway (AF1), which signs its own `copilot_run` tokens under its own label.
+ */
+export function deriveGatewaySecret(
+  config: AppConfigService,
+  label: string,
+): string {
+  const base = config.agentGatewaySecret || config.jwt.accessToken.secret;
+  if (!base) throw new Error('No secret to sign agent gateway tokens with');
+  return createHmac('sha256', base).update(label).digest('hex');
+}
+
+/**
  * Signs and verifies the shared agent gateway's run tokens: HS256, claims
  * `{ kind, agent, runId, tools, exp }`, 15 minutes at most.
  *
@@ -26,10 +40,7 @@ export class AgentGatewayTokenService {
   constructor(private readonly config: AppConfigService) {}
 
   private secret(): string {
-    const base =
-      this.config.agentGatewaySecret || this.config.jwt.accessToken.secret;
-    if (!base) throw new Error('No secret to sign agent gateway tokens with');
-    return createHmac('sha256', base).update(SECRET_LABEL).digest('hex');
+    return deriveGatewaySecret(this.config, SECRET_LABEL);
   }
 
   sign(

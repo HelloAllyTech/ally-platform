@@ -24,8 +24,8 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
 
-// Carbon's filterable list is a combobox; these stand in for the few components used, one button
-// per option, so the test is about what the screen does with a choice, not about driving Downshift.
+// These stand in for the few ui-shared components used. The picker is the design-system
+// MultiCombobox, driven for real: focus the input, then press an option (it toggles on mousedown).
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   Button: ({ children, onClick, disabled }: any) => (
     <button onClick={onClick} disabled={disabled}>
@@ -42,28 +42,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
         <button onClick={onRequestSubmit}>{primaryButtonText}</button>
       </div>
     ) : null,
-  FilterableMultiSelect: ({ items, selectedItems, onChange }: any) => (
-    <div>
-      {items.map((item: { id: number; label: string }) => {
-        const on = selectedItems.some((s: { id: number }) => s.id === item.id);
-        return (
-          <button
-            key={item.id}
-            aria-pressed={on}
-            onClick={() =>
-              onChange({
-                selectedItems: on
-                  ? selectedItems.filter((s: { id: number }) => s.id !== item.id)
-                  : [...selectedItems, item],
-              })
-            }
-          >
-            {item.label}
-          </button>
-        );
-      })}
-    </div>
-  ),
 }));
 
 describe("RoadmapBuildersManager", () => {
@@ -81,15 +59,15 @@ describe("RoadmapBuildersManager", () => {
   it("starts with today's builders chosen, and Save disabled until something changes", () => {
     render(<RoadmapBuildersManager />);
 
-    expect(screen.getByText("Bea Builder")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Ida Idea")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Remove Bea Builder" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Ida Idea" })).toBeNull();
     expect(screen.getByRole("button", { name: "Save builders" })).toBeDisabled();
   });
 
   it("lists neither Owners nor org-restricted admins as choices, and says why", () => {
     render(<RoadmapBuildersManager />);
 
-    expect(screen.queryByText("Owen Owner", { selector: "button" })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Owen Owner/ })).toBeNull();
     expect(screen.queryByText("Rex Restricted")).toBeNull();
     expect(screen.getByText(/Owners always can.*Owen Owner/)).toBeInTheDocument();
     expect(screen.getByText(/1 admin is limited to some organisations/)).toBeInTheDocument();
@@ -98,8 +76,9 @@ describe("RoadmapBuildersManager", () => {
   it("asks before saving, then makes the added person a builder and sends the removed one back to Idea", async () => {
     render(<RoadmapBuildersManager />);
 
-    fireEvent.click(screen.getByText("Ida Idea"));
-    fireEvent.click(screen.getByText("Bea Builder"));
+    fireEvent.focus(screen.getByRole("combobox"));
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Ida Idea" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Bea Builder" }));
     fireEvent.click(screen.getByRole("button", { name: "Save builders" }));
 
     expect(screen.getByText(/Give the Builder role to: Ida Idea/)).toBeInTheDocument();
@@ -128,7 +107,8 @@ describe("RoadmapBuildersManager", () => {
     users = [entry({ userId: 7, name: "Sam Same" }), entry({ userId: 8, name: "Sam Same" })];
     render(<RoadmapBuildersManager />);
 
-    expect(screen.getByText("Sam Same (#7)")).toBeInTheDocument();
-    expect(screen.getByText("Sam Same (#8)")).toBeInTheDocument();
+    fireEvent.focus(screen.getByRole("combobox"));
+    expect(screen.getByRole("option", { name: "Sam Same (#7)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Sam Same (#8)" })).toBeInTheDocument();
   });
 });

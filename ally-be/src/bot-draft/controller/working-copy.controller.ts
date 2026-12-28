@@ -1,3 +1,4 @@
+import { OwnOrgRoute } from '../../auth/decorators/own-org-route.decorator';
 import {
   Body,
   Controller,
@@ -62,6 +63,9 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 @ApiTags('Onboarding')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
+// FX20 C1: the draft routes act in the caller's own organisation; the service checks the team
+// (`access.assert`). The chatbot routes are team routes and pass on the team.
+@OwnOrgRoute()
 @Controller('v1')
 export class WorkingCopyController {
   constructor(

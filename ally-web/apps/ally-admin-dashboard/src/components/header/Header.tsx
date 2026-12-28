@@ -2,7 +2,7 @@ import { FC, ReactNode } from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ArrowDown } from "@assets";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -84,13 +84,9 @@ export const Header: FC<HeaderProps> = ({
   return (
     <>
       <div className="flex items-center px-0 md:px-2 py-2 md:py-4 gap-2">
-        <button
-          type="button"
-          className="text-typography-800 cursor-pointer max-md:min-h-10"
-          onClick={onBack}
-        >
+        <DsButton variant="link" size="sm" onClick={onBack}>
           {en.simulation.rolePlays}
-        </button>
+        </DsButton>
         <span className="-rotate-90">
           <ArrowDown />
         </span>
@@ -121,16 +117,20 @@ export const Header: FC<HeaderProps> = ({
                 (isValid ? (
                   previewButton
                 ) : (
-                  <Tooltip label={en.simulation.previewTooltipMessage} align="top">
-                    <span>{previewButton}</span>
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={en.simulation.previewTooltipMessage}>
+                      <span>{previewButton}</span>
+                    </Tooltip>
+                  </TooltipProvider>
                 ))}
               {isValid ? (
                 publishButton
               ) : (
-                <Tooltip label={en.simulation.publishTooltipMessage} align="top">
-                  <span>{publishButton}</span>
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={en.simulation.publishTooltipMessage}>
+                    <span>{publishButton}</span>
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </div>
             {actionsFooter}

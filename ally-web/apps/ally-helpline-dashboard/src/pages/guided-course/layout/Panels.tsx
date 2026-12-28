@@ -2,6 +2,8 @@ import { FC, ReactNode, RefObject, useEffect, useId, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { AllyPresence } from "../presence/AllyPresence";
 
 const FOCUSABLE =
@@ -74,18 +76,16 @@ export const useBackToClose = (open: boolean, onClose: () => void) => {
 const BackToAllyPill: FC<{ onClick: () => void; dark?: boolean }> = ({ onClick, dark }) => {
   const { t } = useTranslation();
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 font-primary text-sm font-semibold ${
-        dark
-          ? "text-[var(--g-theatre-ally)] hover:bg-white/10"
-          : "border border-[var(--g-line)] bg-[var(--g-card)] text-[var(--g-ink)]"
-      }`}
-    >
-      <AllyPresence state={dark ? "waiting" : "idle"} size={dark ? 28 : 16} />
-      {t("guide.panel.backToAlly")}
-    </button>
+    // On the dark theatre the button wears the library's dark tokens.
+    <div data-theme={dark ? "dark" : undefined} className="shrink-0">
+      <Button
+        variant={dark ? "ghost" : "secondary"}
+        icon={<AllyPresence state={dark ? "waiting" : "idle"} size={dark ? 28 : 16} />}
+        onClick={onClick}
+      >
+        {t("guide.panel.backToAlly")}
+      </Button>
+    </div>
   );
 };
 

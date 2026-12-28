@@ -29,12 +29,30 @@ export interface HubOwnerDecisionRound {
   code: string | null;
 }
 
+/** 12-22: one part of a manual Opportunity, with who wrote it. */
+export interface HubDraftPart {
+  pieceId: string;
+  key: string;
+  label: string;
+  by: "person" | "agent";
+  /**
+   * `open`: a question the agent couldn't settle. `conflict`: it goes against the strategy.
+   * `remark` (12-23): how it doesn't fit the definitions in Settings.
+   */
+  state: "answer" | "open" | "conflict" | "remark";
+  text: string;
+  sources: string[];
+}
+
 export interface HubIdeaOwnerDecision {
   ideaId: string;
   latest: HubOwnerDecisionRound | null;
   rounds: HubOwnerDecisionRound[];
   /** After a rejection and a reopen, once every section is settled again. */
   canSendAgain: boolean;
+  /** 12-22: the agent wrote part of it, so its creator reads and sends it (older ally-be: absent). */
+  canSend?: boolean;
+  parts?: HubDraftPart[];
   owners: { userId: number; name: string | null }[];
 }
 
@@ -47,7 +65,35 @@ export interface HubOwnerDecisionDetail extends HubOwnerDecisionRound {
   from: { userId: number; name: string | null } | null;
   canDecide: boolean;
   earlier: HubOwnerDecisionRound[];
+  /** 12-22 (older ally-be: absent). */
+  parts?: HubDraftPart[];
 }
+
+/** 12-24: one Opportunity I accepted or rejected, for the Decided list. */
+export interface HubOwnerDecided extends HubOwnerDecisionRound {
+  title: string | null;
+}
+
+/** 12-28: what a proposal's place in Decisions rests on. */
+export interface HubDecisionWhy {
+  people: number;
+  /** Kinds of source besides people's notes. */
+  sources: number;
+  /** The strategy statement it serves. */
+  lane: string | null;
+  /** The earlier decision it is most like. */
+  like: { title: string; accepted: boolean } | null;
+  /** Notes about the same thing that came in after it was written up. */
+  newNotes: number;
+}
+
+/** 12-28: one click says why; `other` needs words. */
+export type HubRejectReason =
+  | "not_priority"
+  | "already_have"
+  | "off_strategy"
+  | "unclear"
+  | "other";
 
 export interface HubMyDecisions {
   /** Chunk 13g: `agent` rows are drafts the Hub agent wrote: no idea, no creator. */
@@ -58,10 +104,15 @@ export interface HubMyDecisions {
     /** Set on an `agent` row: the draft it decides. */
     generatedDraftId?: string | null;
     title: string;
+    /** 12-22: an `agent` row's draft summary, for its Decisions card. */
+    summary?: string | null;
     round: number;
     since: string;
     from: { userId: number; name: string | null } | null;
     earlierFeedback: string | null;
+    /** 12-28: put off, and nothing new has backed it since (older ally-be: absent). */
+    notNow?: boolean;
+    why?: HubDecisionWhy | null;
   }[];
   assigned: {
     id: string;
@@ -96,6 +147,10 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
       query: () => ({ url: P.OWNER_DECISIONS, method: HttpMethod.GET }),
       providesTags: all,
     }),
+    getHubOwnerDecided: builder.query<HubOwnerDecided[], void>({
+      query: () => ({ url: P.OWNER_DECISIONS_DECIDED, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
     getHubOwnerDecision: builder.query<HubOwnerDecisionDetail, string>({
       query: id => ({ url: P.OWNER_DECISION(id), method: HttpMethod.GET }),
       providesTags: all,
@@ -113,12 +168,20 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
     }),
     rejectHubOwnerDecision: builder.mutation<
       { status: "rejected" },
-      { id: string; feedback: string }
+      { id: string; reason: HubRejectReason; feedback?: string }
     >({
-      query: ({ id, feedback }) => ({
+      query: ({ id, ...body }) => ({
         url: P.OWNER_DECISION_ACT(id, "reject"),
         method: HttpMethod.POST,
-        body: { feedback },
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    notNowHubOwnerDecision: builder.mutation<{ notNow: boolean }, { id: string; on: boolean }>({
+      query: ({ id, on }) => ({
+        url: P.OWNER_DECISION_ACT(id, "not-now"),
+        method: HttpMethod.POST,
+        body: { on },
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
@@ -132,6 +195,17 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
     }),
     sendHubIdeaAgain: builder.mutation<HubIdeaOwnerDecision, string>({
       query: id => ({ url: P.IDEA_OWNER_DECISION(id), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    correctHubDraftPart: builder.mutation<
+      { parts: HubDraftPart[] },
+      { ideaId: string; ideaPieceId: string; criterionKey: string; words: string }
+    >({
+      query: ({ ideaId, ...body }) => ({
+        url: `${P.IDEA_INTERVIEW(ideaId)}/written`,
+        method: HttpMethod.POST,
+        body,
+      }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
     getHubIdeaDraft: builder.query<HubPrdDocument, { ideaId: string; version?: number | null }>({
@@ -160,12 +234,15 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
 
 export const {
   useGetHubMyDecisionsQuery,
+  useGetHubOwnerDecidedQuery,
   useGetHubOwnerDecisionQuery,
   useAcceptHubOwnerDecisionMutation,
   useRejectHubOwnerDecisionMutation,
+  useNotNowHubOwnerDecisionMutation,
   useSeenHubOwnerDecisionMutation,
   useGetHubIdeaOwnerDecisionQuery,
   useSendHubIdeaAgainMutation,
+  useCorrectHubDraftPartMutation,
   useGetHubIdeaDraftQuery,
   useGetHubDraftChangesQuery,
   useAskHubDraftChangeMutation,

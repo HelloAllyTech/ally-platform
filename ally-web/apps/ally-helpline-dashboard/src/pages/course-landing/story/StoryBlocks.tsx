@@ -93,7 +93,7 @@ export const HowItPlays: FC<{
       </SectionHeading>
       <ul className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {kinds.map(({ type, count }) => (
-          <li key={type} className="rounded-[10px] bg-background-tertiary p-3">
+          <li key={type} className="rounded-ds-card bg-background-tertiary p-3">
             <span className="flex items-center gap-1.5 text-gray-500">
               <TrackTypeIcon type={type} className="h-4 w-4" />
             </span>
@@ -178,7 +178,7 @@ export const StoryCastAndXp: FC<{
               <li className="flex gap-3">
                 <Portrait name={cast.caller.name} imageUrl={cast.caller.imageUrl} tone="persona" />
                 <div className="min-w-0">
-                  <p className="font-primary text-[15px] font-medium text-gray-900">
+                  <p className="ds-type-label text-gray-900">
                     {t("courseLanding.story.cast.caller", { name: cast.caller.name })}
                   </p>
                   {cast.caller.line && (
@@ -193,7 +193,7 @@ export const StoryCastAndXp: FC<{
               <li className="flex gap-3">
                 <Portrait name={cast.guide.name} tone="guide" />
                 <div className="min-w-0">
-                  <p className="font-primary text-[15px] font-medium text-gray-900">
+                  <p className="ds-type-label text-gray-900">
                     {cast.guide.role ? `${cast.guide.name} · ${cast.guide.role}` : cast.guide.name}
                   </p>
                   {cast.guide.line && (
@@ -212,9 +212,7 @@ export const StoryCastAndXp: FC<{
           className="self-start rounded-xl border border-border-light bg-white p-4"
           data-testid="story-xp"
         >
-          <p className="font-primary text-[15px] font-medium text-gray-900">
-            {t("courseLanding.story.xp.title")}
-          </p>
+          <p className="ds-type-label text-gray-900">{t("courseLanding.story.xp.title")}</p>
           <p className="mt-1 font-secondary text-base leading-snug text-gray-700">
             {xp.hasRoleplays
               ? t("courseLanding.story.xp.withPractice", { xp: xp.activityXp })
@@ -252,7 +250,7 @@ export const ContentNotes: FC<{ notes: NonNullable<PublicTrackStory["contentNote
           <path d="M12 8v5M12 16.5v.01" />
         </svg>
         <div className="min-w-0">
-          <h2 className="font-primary text-[15px] font-medium text-status-ochreFg">
+          <h2 className="ds-type-label text-status-ochreFg">
             {t("courseLanding.story.notes.title")}
           </h2>
           <p className="break-words font-secondary text-base leading-relaxed text-status-ochreFg">

@@ -96,7 +96,7 @@ export class AppConfigService {
   }
 
   /**
-   * Read-only token for fetching `ally-changelog`'s CHANGELOG.md, which IS the
+   * Read-only token for fetching `ally-private`'s CHANGELOG.md, which IS the
    * public changelog feed — there is no database copy of it any more. The repo
    * is private, so an unauthenticated read gets a 404.
    *
@@ -790,6 +790,10 @@ export class AppConfigService {
       lifespanSecondsPerCredit: this.configService.get<number>(
         'SIMULATION_SESSION_SECONDS_PER_CREDIT',
       ),
+      /** Highest limit a course roleplay top-up may raise a learner to (OPP-1052). */
+      courseTopUpCap: Number(
+        this.configService.get<string>('SIMULATION_COURSE_TOPUP_CAP') ?? 300,
+      ),
     };
   }
 
@@ -987,19 +991,30 @@ export class AppConfigService {
   /**
    * The roadmap's opportunity copilot — the guided interview that files every opportunity.
    *
-   * Sonnet by default: each turn is a short tool loop over research (board, analytics, code,
-   * interview notes) followed by a structured answer, which is squarely what it is for, at a
-   * fraction of Opus's per-turn cost. (It was gpt-5 until 8 Dec 2026; OpenAI shuts gpt-5 down
-   * on 11 Dec 2026.) A `roadmap_opportunity_copilot` prompt row naming a model beats this. When
-   * the resolved provider has no key on this environment, or a turn fails on it, the copilot
+   * gpt-5.4 since 23 Dec 2026: on six real drafts, twice each, it answered every time in 15-20
+   * seconds at about $0.03 a turn, and graded as strictly as gemini-2.5-pro, which took a
+   * minute and sometimes never answered. (Before that claude-sonnet-4-6, which could not run:
+   * the Anthropic account holds no credit.) A `roadmap_opportunity_copilot` prompt row naming a model beats this. When
+   * the resolved provider has no key on this environment, or a turn fails or ends unanswered, the copilot
    * falls back to `fallbackModel` rather than refusing to file anything.
    */
-  get roadmapCopilot() {
+  /** Course Lab's build agent: the model when the Skills Store names none, and its fallback. */
+  get courseLabBuilder() {
     return {
       model: this.configService.get<string>(
-        'ROADMAP_COPILOT_MODEL',
-        'claude-sonnet-4-6',
+        'COURSE_LAB_BUILDER_MODEL',
+        'gpt-5.4',
       ),
+      fallbackModel: this.configService.get<string>(
+        'COURSE_LAB_BUILDER_FALLBACK_MODEL',
+        'gemini-2.5-pro',
+      ),
+    };
+  }
+
+  get roadmapCopilot() {
+    return {
+      model: this.configService.get<string>('ROADMAP_COPILOT_MODEL', 'gpt-5.4'),
       fallbackModel: this.configService.get<string>(
         'ROADMAP_COPILOT_FALLBACK_MODEL',
         'gemini-2.5-pro',
@@ -1100,6 +1115,16 @@ export class AppConfigService {
    * seeing it, and live for tenants switched on in the Console; `off` stops
    * new runs everywhere — an emergency stop, not a rollback.
    */
+  /**
+   * The after-session integrity review of roleplays. On unless ROLEPLAY_INTEGRITY_REVIEW=off:
+   * one small model call per ended session, a second only where something is in doubt.
+   */
+  get roleplayIntegrityReview(): boolean {
+    return (
+      this.configService.get<string>('ROLEPLAY_INTEGRITY_REVIEW') !== 'off'
+    );
+  }
+
   /**
    * Roleplay scoring v2 (Roleplay Pilot phase 4). `off` (default): nothing is judged.
    * `shadow`: every ended session is judged once more over its whole conversation and the v2

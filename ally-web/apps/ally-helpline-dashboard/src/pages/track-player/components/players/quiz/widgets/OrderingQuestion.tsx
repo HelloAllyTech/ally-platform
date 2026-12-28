@@ -17,6 +17,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ArrowUp, ArrowDownFilled, MenuIcon } from "@assets";
 import { QuizOption, SanitizedQuizQuestion } from "@types";
 
@@ -45,39 +46,40 @@ const SortableRow: FC<RowProps> = ({ option, index, total, onMove }) => {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex items-center gap-2 rounded-[12px] border bg-white p-3 ${
+      className={`flex items-center gap-2 rounded-ds-control border bg-white p-3 ${
         isDragging ? "border-primary-500 shadow-md" : "border-border-light"
       }`}
     >
-      <button
-        type="button"
-        aria-label={t("tracks2.quiz.question.dragHandle")}
-        {...attributes}
-        {...listeners}
-        className="flex flex-shrink-0 items-center justify-center p-2 cursor-grab touch-none text-typography-400 active:cursor-grabbing"
-      >
-        <MenuIcon className="h-5 w-5" />
-      </button>
+      <span className="flex-shrink-0 cursor-grab touch-none active:cursor-grabbing">
+        <Button
+          variant="ghost"
+          iconOnly
+          aria-label={t("tracks2.quiz.question.dragHandle")}
+          {...attributes}
+          {...listeners}
+          icon={<MenuIcon className="h-5 w-5" />}
+        />
+      </span>
       <span className="flex-1 text-base text-typography-900">{option.text}</span>
       <div className="flex flex-shrink-0 flex-col gap-0.5">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-label={t("tracks2.quiz.question.moveUp")}
           disabled={index === 0}
           onClick={() => onMove(index, index - 1)}
-          className="flex h-9 w-9 items-center justify-center rounded-md text-typography-600 hover:bg-neutral-100 disabled:opacity-30 max-md:h-10 max-md:w-10"
-        >
-          <ArrowUp className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
+          icon={<ArrowUp className="h-3.5 w-3.5" />}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-label={t("tracks2.quiz.question.moveDown")}
           disabled={index === total - 1}
           onClick={() => onMove(index, index + 1)}
-          className="flex h-9 w-9 items-center justify-center rounded-md text-typography-600 hover:bg-neutral-100 disabled:opacity-30 max-md:h-10 max-md:w-10"
-        >
-          <ArrowDownFilled className="h-3.5 w-3.5" />
-        </button>
+          icon={<ArrowDownFilled className="h-3.5 w-3.5" />}
+        />
       </div>
     </div>
   );

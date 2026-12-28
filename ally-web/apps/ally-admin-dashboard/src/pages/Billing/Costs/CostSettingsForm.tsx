@@ -2,13 +2,14 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { CostOverview, useUpdateCostSettingsMutation } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
 
 import { BILLING } from "../copy";
 import { NoteConfirm, NoteConfirmRequest } from "../NoteConfirm";
-import { Field, inputClass } from "../SidePanel";
+import { Field } from "../SidePanel";
 
 const S = BILLING.costs.settings;
 
@@ -66,9 +67,8 @@ export const CostSettingsForm: React.FC<{ settings: Settings | null }> = ({ sett
 
   const field = (key: keyof FormState, id: string, label: string, help: string) => (
     <Field id={id} label={label} help={help}>
-      <input
+      <Input
         id={id}
-        className={inputClass}
         inputMode="decimal"
         value={form[key]}
         onChange={event => setForm({ ...form, [key]: event.target.value })}

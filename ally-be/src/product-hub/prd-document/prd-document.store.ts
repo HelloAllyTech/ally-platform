@@ -5,6 +5,7 @@ import {
   type PrdTrigger,
   type PrdVersionStatus,
 } from './prd-document.constants';
+import type { AcceptedDraft } from './accepted-draft.rules';
 import type {
   DocFinding,
   DocStep,
@@ -95,6 +96,8 @@ export interface PrdDocumentStorePort {
    * and its trail of lookups, newest run first. Optional so older fakes keep working.
    */
   research?(ideaId: string): Promise<PrdResearch>;
+  /** 12-24: the Hub agent draft the idea's Opportunity was accepted from, with its signals. */
+  acceptedDraft?(ideaId: string): Promise<AcceptedDraft | null>;
 }
 
 export interface PrdResearch {
@@ -262,6 +265,30 @@ export class PrdDocumentStore implements PrdDocumentStorePort {
       [ideaId, version, key, JSON.stringify(proposal)],
     );
     return rows.length > 0;
+  }
+
+  async acceptedDraft(ideaId: string): Promise<AcceptedDraft | null> {
+    const [draft]: Omit<AcceptedDraft, 'signals'>[] = await this.db.query(
+      `SELECT g."id", g."summary", g."prd", g."miniPrd", g."caseCriteriaSetId", g."claims",
+              g."questions", g."reviewer", g."createdAt"
+         FROM "product_hub_generated_drafts" g
+         JOIN "product_hub_opportunities" o ON o."id" = g."opportunityId"
+        WHERE o."ideaId" = $1 AND g."state" = 'accepted'
+        ORDER BY g."createdAt" DESC LIMIT 1`,
+      [ideaId],
+    );
+    if (!draft) return null;
+    const signals: AcceptedDraft['signals'] = await this.db.query(
+      `SELECT s."ref", s."source", s."sourceRef", s."quote", s."noteId", s."seenAt",
+              n."body" AS "noteBody", n."authorUserId" AS "noteAuthorUserId",
+              u."name" AS "noteAuthorName"
+         FROM "product_hub_draft_signals" s
+         LEFT JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
+         LEFT JOIN "users" u ON u."id" = n."authorUserId"
+        WHERE s."draftId" = $1 ORDER BY s."createdAt", s."ref"`,
+      [draft.id],
+    );
+    return { ...draft, signals };
   }
 
   async research(ideaId: string): Promise<PrdResearch> {

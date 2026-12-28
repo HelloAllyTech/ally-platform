@@ -96,8 +96,8 @@ export type LifecycleActivityKind = (typeof LIFECYCLE_ACTIVITY_KINDS)[number];
 export type ActivityKind = HubEventKind | LifecycleActivityKind | 'prd_version';
 
 const STAGE_LABEL: Record<string, string> = {
-  to_build: 'To build',
-  accepted: 'Accepted for building',
+  to_build: 'Opportunity',
+  accepted: 'To Build',
   building: 'Building',
   released: 'Released',
 };

@@ -73,7 +73,7 @@ const SummaryHeader: FC<SummaryHeaderProps> = ({
         onChange={handleSummaryNameChange}
         onBlur={() => setIsRenaming(false)}
         className={`${isRenaming ? "" : "pointer-events-none"} w-fit`}
-        inputStyles={{ fontSize: "24px", fontWeight: "700", fontFamily: "IBM_Plex_Serif" }}
+        inputStyles={{ fontSize: "24px", fontWeight: "700" }}
         showBorder={false}
       />
       {!isRenaming && shouldAllowEdit && (

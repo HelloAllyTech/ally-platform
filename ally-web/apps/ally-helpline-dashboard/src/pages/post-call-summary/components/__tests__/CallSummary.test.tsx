@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -318,7 +319,7 @@ describe("CallSummary Component", () => {
 
   it("renders loading spinner when summary is loading", () => {
     render(<CallSummary chatId={1} isSummaryLoading={true} callSummary={undefined} />);
-    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading summary");
   });
 
   it("renders the editable summary form for a resolved note even when no AI summary was generated", () => {
@@ -635,7 +636,13 @@ describe("CallSummary — a section with custom fields renders even with zero vi
 
     // The field's value starts at the "--" placeholder and settles to the
     // real value (and the tooltip with it) on a later render.
-    expect(await screen.findByTestId("tooltip")).toHaveAttribute("data-align", "top");
+    vi.useRealTimers(); // the library tooltip opens on a real timer
+    const enhance = await screen.findByRole("button", { name: /enhance/i });
+    await userEvent.hover(enhance.parentElement as HTMLElement);
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent(/enhance/i);
+    // The library tooltip carries its side on the popup; "top" keeps it off the button.
+    expect(tip.closest("[data-side]")?.getAttribute("data-side") ?? "top").toBe("top");
   });
 });
 

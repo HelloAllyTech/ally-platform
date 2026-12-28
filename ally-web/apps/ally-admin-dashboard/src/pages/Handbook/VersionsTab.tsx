@@ -2,15 +2,20 @@ import React, { useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { SidePanel, SkeletonText, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  SidePanel,
+  Skeleton,
+  Tag,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useGetHandbookVersionQuery,
   useGetHandbookVersionsQuery,
   type HandbookVersionReview,
   type HandbookVersionRow,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { shortDate, summaryLine, usd } from "./handbookRun";
@@ -57,7 +62,7 @@ export const VersionsTab: React.FC<HandbookTabContext> = ({ slug, overview, run 
       </div>
 
       {list.isLoading ? (
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       ) : list.isError ? (
         <LoadFailed onRetry={() => void list.refetch()} />
       ) : versions.length === 0 ? (
@@ -81,14 +86,14 @@ export const VersionsTab: React.FC<HandbookTabContext> = ({ slug, overview, run 
 
       <SidePanel
         open={openId !== null}
-        onClose={() => setOpen(null)}
+        onOpenChange={next => {
+          if (!next) setOpen(null);
+        }}
         title={
           versions.find(v => v.id === openId)
             ? copy.reviewTitle(versions.find(v => v.id === openId)!.number)
             : copy.open
         }
-        className="w-full sm:w-[36rem]"
-        closeLabel={en.handbook.chapter.close}
       >
         {openId && <Review slug={slug} id={openId} />}
       </SidePanel>
@@ -130,15 +135,9 @@ const VersionRow: React.FC<{
             {copy.row(version.number, shortDate(version.publishedAt))}
           </span>
           {version.status === "published" && (
-            <Tag type={live ? "green" : "gray"} size="sm">
-              {live ? copy.live : copy.currentHidden}
-            </Tag>
+            <Tag tone={live ? "success" : "neutral"}>{live ? copy.live : copy.currentHidden}</Tag>
           )}
-          {version.status === "draft" && (
-            <Tag type="warm-gray" size="sm">
-              {copy.held}
-            </Tag>
-          )}
+          {version.status === "draft" && <Tag tone="warning">{copy.held}</Tag>}
         </span>
         <span className="text-sm text-typography-700" data-testid="handbook-version-summary">
           {summaryLine(version.summary)}
@@ -151,20 +150,19 @@ const VersionRow: React.FC<{
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button kind="ghost" size="sm" onClick={onOpen}>
+        <Button variant="ghost" size="sm" onClick={onOpen}>
           {copy.open}
         </Button>
         {version.status === "superseded" && (
-          <Tooltip
-            description={updateRunning ? copy.restoreUnavailableRunning : copy.restoreTip}
-            align="top"
-          >
-            <span className="inline-flex">
-              <Button kind="tertiary" size="sm" disabled={updateRunning} onClick={onRestore}>
-                {copy.restore}
-              </Button>
-            </span>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={updateRunning ? copy.restoreUnavailableRunning : copy.restoreTip}>
+              <span className="inline-flex">
+                <Button variant="secondary" size="sm" disabled={updateRunning} onClick={onRestore}>
+                  {copy.restore}
+                </Button>
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         )}
       </div>
     </li>
@@ -183,12 +181,12 @@ const Review: React.FC<{ slug: string; id: string }> = ({ slug, id }) => {
   const copy = en.handbook.versions;
   const query = useGetHandbookVersionQuery({ slug, id });
 
-  if (query.isLoading) return <SkeletonText paragraph lineCount={5} />;
+  if (query.isLoading) return <Skeleton lines={5} />;
   if (query.isError || !query.data) {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-4">
         <p className="text-sm text-typography-900">{copy.reviewFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void query.refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
           {en.handbook.chapter.retry}
         </Button>
       </div>
@@ -218,11 +216,7 @@ const Review: React.FC<{ slug: string; id: string }> = ({ slug, id }) => {
                 >
                   <span className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
                     {change.title}
-                    {change.grade && (
-                      <Tag type="cool-gray" size="sm">
-                        {en.handbook.grades[change.grade] ?? change.grade}
-                      </Tag>
-                    )}
+                    {change.grade && <Tag>{en.handbook.grades[change.grade] ?? change.grade}</Tag>}
                   </span>
                   {change.whatChanged && (
                     <span className="text-xs text-typography-700">{change.whatChanged}</span>

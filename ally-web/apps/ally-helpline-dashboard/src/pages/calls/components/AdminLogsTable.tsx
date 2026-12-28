@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState, useRef, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
-import { GenericTable, Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import {
   useGetAdminCallLogsQuery,
@@ -223,7 +224,7 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
   if (isLoading && offset === 0) {
     return (
       <div className="flex justify-center items-center h-[calc(100dvh-80px)]">
-        <Loading withOverlay={false} />
+        <Spinner label="Loading logs" size="lg" />
       </div>
     );
   }
@@ -415,16 +416,18 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
             key: "addCustomField",
             header: "",
             headerNode: (
-              <Tooltip label="Add custom field" align="top">
-                <button
-                  type="button"
-                  onClick={() => setIsManageFieldsOpen(true)}
-                  className="flex items-center justify-center w-6 h-6 rounded-full border border-dashed border-gray-400 text-gray-400 hover:border-gray-600 hover:text-gray-600 transition-colors"
-                  data-testid="admin-logs-add-field-button"
-                >
-                  <span className="text-base leading-none">+</span>
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Add custom field">
+                  <DsButton
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setIsManageFieldsOpen(true)}
+                    data-testid="admin-logs-add-field-button"
+                  >
+                    +
+                  </DsButton>
+                </Tooltip>
+              </TooltipProvider>
             ),
             style: { width: "48px", minWidth: "48px" },
             render: () => null,

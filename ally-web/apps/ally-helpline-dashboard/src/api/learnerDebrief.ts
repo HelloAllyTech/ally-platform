@@ -9,6 +9,13 @@ import {
 
 import { baseAPI } from "./baseAPI";
 
+/** GET /debriefs/scenarios/:id/latest-points. */
+export interface LatestDebriefPoints {
+  runId: string | null;
+  workOnThis: Array<{ lead: string; trySaying: string }>;
+  practiseNext: { skill: string; reason: string } | null;
+}
+
 /**
  * How often to re-ask while waiting (v9 FR-33): every 3 s while the Debrief
  * agent writes, for up to 4 minutes, then every 30 s — also while a person
@@ -38,6 +45,17 @@ export type DebriefEventKind =
 
 const learnerDebriefAPI = baseAPI.injectEndpoints({
   endpoints: builder => ({
+    /**
+     * The "Work on this" points from the caller's latest debrief for one
+     * roleplay: shown before a retry and as call-screen reminders. Empty when
+     * there is no debrief yet or the organisation is not switched on.
+     */
+    getLatestDebriefPoints: builder.query<LatestDebriefPoints, number>({
+      query: scenarioId => ({
+        url: ApiEndpoints.DEBRIEFS.LATEST_POINTS(scenarioId),
+        method: HttpMethod.GET,
+      }),
+    }),
     /**
      * The new Debrief agent's debrief for one of the caller's own sessions.
      * Poll it with `pollingInterval` only while `state === "working"` — see
@@ -158,6 +176,7 @@ const learnerDebriefAPI = baseAPI.injectEndpoints({
 });
 
 export const {
+  useGetLatestDebriefPointsQuery,
   useAnswerDebriefPulseMutation,
   useGetSupervisorDebriefQuery,
   useLazyGetDebriefCardAudioQuery,

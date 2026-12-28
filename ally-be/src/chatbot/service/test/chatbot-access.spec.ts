@@ -47,7 +47,12 @@ describe('ChatbotAccessService', () => {
           platformWide ? null : ['org-a'],
         ),
       } as never,
-      { hasToggle } as never,
+      // FX20 C1: canCreate reads the shared own-org rule; here it is the toggle alone (its own
+      // cases are in own-org-route.parity.guard.spec).
+      {
+        hasToggle,
+        mayActInOwnOrg: (userId: number, key: string) => hasToggle(userId, key),
+      } as never,
     );
   });
 

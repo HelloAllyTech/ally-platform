@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/translate_ref.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../simulations/data/simulations_repository.dart';
 import '../data/lab_roleplay_models.dart';
@@ -126,6 +127,33 @@ class _LabResultScreenState extends ConsumerState<LabResultScreen> {
               const Text(LabStrings.notJoined, textAlign: TextAlign.center),
               const SizedBox(height: 12),
               TextButton(onPressed: () => context.pop(), child: const Text(LabStrings.done)),
+            ],
+          ),
+        ),
+      );
+    }
+    // An assessment whose results are withheld from the learner: no score,
+    // levels or coach notes, just that it was submitted (the Simulation
+    // feedback screen's copy).
+    if (result.resultsHidden) {
+      return Center(
+        key: const Key('lab-result-assessment-submitted'),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.check_circle, color: AppColors.success, size: 48),
+              const SizedBox(height: 16),
+              Text(
+                ref.t('postSim.assessment.submittedTitle'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(ref.t('postSim.assessment.submittedBody'), textAlign: TextAlign.center),
+              const SizedBox(height: 24),
+              FilledButton(onPressed: () => context.pop(), child: Text(ref.t('postSim.assessment.continue'))),
             ],
           ),
         ),

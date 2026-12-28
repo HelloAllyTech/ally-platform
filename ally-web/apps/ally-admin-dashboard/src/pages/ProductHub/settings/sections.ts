@@ -1,17 +1,13 @@
-import { hubAgentCopy, hubCopy, hubModelsCopy } from "../copy";
+import type { HubSettingsTab } from "@api/productHub";
+
+import { decisionRulesCopy, hubAgentCopy, peopleCopy } from "../copy";
 
 /**
- * The Settings sections, in the order the left menu shows them. One list, so a new section is one
- * entry here plus its `<Route>` in HubSettings.tsx. "Old Roadmap" is chunk 03's dry run
- * (`OldRoadmap.tsx`).
+ * Settings' own tabs, in order (12-25). Seen and changed only by whoever looks after Settings
+ * (Settings › People); ally-be checks the same.
  */
-export const HUB_SETTINGS_SECTIONS = [
-  { key: "people", label: hubCopy.settings.sections.people },
-  { key: "criteria", label: hubCopy.settings.sections.criteria },
-  { key: "types", label: hubCopy.settings.sections.types },
-  // Chunk 13g: shown only to people who edit Settings (SettingsTabs).
-  { key: "hub-agent", label: hubAgentCopy.settings.tab },
-  // 12-17: shown only to people who edit Settings (SettingsTabs).
-  { key: "models", label: hubModelsCopy.tab },
-  { key: "old-roadmap", label: hubCopy.settings.sections.oldRoadmap },
-] as const;
+export const HUB_SETTINGS_SECTIONS: { key: HubSettingsTab; label: string }[] = [
+  { key: "people", label: peopleCopy.title },
+  { key: "opportunities", label: decisionRulesCopy.title },
+  { key: "agent", label: hubAgentCopy.settings.pageTitle },
+];

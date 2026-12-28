@@ -9,6 +9,9 @@ function returningRows<T>(result: any): T[] {
   return (Array.isArray(result?.[0]) ? result[0] : result) as T[];
 }
 
+/** AF3-M: the analysis receipts a bot's thread keeps for the action log. */
+export const ANALYSIS_RECEIPTS_KEPT = 50;
+
 @Injectable()
 export class AssistantCopilotSessionRepository extends Repository<AssistantCopilotSession> {
   constructor(private readonly dataSource: DataSource) {
@@ -37,6 +40,26 @@ export class AssistantCopilotSessionRepository extends Repository<AssistantCopil
           SET metadata = metadata || $2::jsonb, "updatedAt" = now()
         WHERE id = $1`,
       [id, JSON.stringify(patch)],
+    );
+  }
+
+  /**
+   * AF3-M: keep one analysis's receipt with the bot's thread, newest first, the last
+   * `ANALYSIS_RECEIPTS_KEPT` only, in a single statement (no read-modify-write).
+   */
+  async keepAnalysisReceipt(id: string, receipt: Record<string, unknown>) {
+    await this.dataSource.query(
+      `UPDATE assistant_copilot_sessions
+          SET metadata = jsonb_set(metadata, '{analysisReceipts}', (
+                SELECT COALESCE(jsonb_agg(x ORDER BY n), '[]'::jsonb)
+                  FROM jsonb_array_elements(
+                         jsonb_build_array($2::jsonb)
+                         || COALESCE(metadata->'analysisReceipts', '[]'::jsonb)
+                       ) WITH ORDINALITY AS t(x, n)
+                 WHERE n <= $3)),
+              "updatedAt" = now()
+        WHERE id = $1`,
+      [id, JSON.stringify(receipt), ANALYSIS_RECEIPTS_KEPT],
     );
   }
 
@@ -153,6 +176,38 @@ export class AssistantCopilotMessageRepository extends Repository<AssistantCopil
     >,
   ): Promise<void> {
     await this.update(messageId, patch);
+  }
+
+  /**
+   * S-199: marks one card on a message answered, so the thread read after a reload shows it settled
+   * and not with a live Confirm (whose second press finds no card and fails).
+   */
+  async settleCard(
+    messageId: string,
+    confirmationId: string,
+    answer: 'confirmed' | 'declined' | 'not_made',
+    userId: number,
+  ): Promise<void> {
+    if (!messageId) return;
+    const row = await this.findOne({ where: { id: messageId } });
+    const cards = row?.metadata?.confirmations as
+      | Record<string, unknown>[]
+      | undefined;
+    if (!Array.isArray(cards) || !cards.some((c) => c?.id === confirmationId))
+      return;
+    const confirmations = cards.map((card) =>
+      card.id === confirmationId
+        ? {
+            ...card,
+            answer,
+            answeredBy: userId,
+            answeredAt: new Date().toISOString(),
+          }
+        : card,
+    );
+    await this.update(messageId, {
+      metadata: { ...row!.metadata, confirmations },
+    });
   }
 
   /** Close rows a turn left streaming (a restart, a closed tab). Run at the next turn's start. */

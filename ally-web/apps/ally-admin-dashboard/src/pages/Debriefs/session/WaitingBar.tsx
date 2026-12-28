@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { DebriefDecision, DebriefSessionView } from "@types";
 
@@ -59,9 +59,9 @@ const Jump: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({
   onClick,
   children,
 }) => (
-  <button type="button" className="text-primary-500 underline" onClick={onClick}>
+  <DsButton variant="link" size="sm" onClick={onClick}>
     {children}
-  </button>
+  </DsButton>
 );
 
 /**
@@ -129,7 +129,9 @@ export const WaitingBar: React.FC<{
             data-kind={item.kind}
             className={[
               "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-l-[3px] px-4 py-3",
-              red ? "border-destructive-500 bg-destructive-50" : "border-[#FF832B] bg-[#FFF2E8]",
+              red
+                ? "border-destructive-500 bg-destructive-50"
+                : "border-ds-warning bg-ds-warning-bg",
             ].join(" ")}
           >
             <div className="flex min-w-[min(420px,100%)] flex-1 flex-col gap-1">
@@ -137,7 +139,7 @@ export const WaitingBar: React.FC<{
                 <b>{pendingHeadline(item)}</b> {pendingBody(item, view)}
               </div>
               {links.length > 0 && (
-                <div className="flex flex-wrap gap-x-1 text-[13px] text-neutral-700">
+                <div className="flex flex-wrap gap-x-1 text-ds-caption text-neutral-700">
                   {s.readFirst}{" "}
                   {links.map((l, j) => (
                     <React.Fragment key={j}>
@@ -150,16 +152,17 @@ export const WaitingBar: React.FC<{
             </div>
             <div className="flex flex-wrap gap-2">
               {decisions.map(d => (
-                <Button
+                <DsButton
                   key={d}
-                  kind={d === "correct" && item.kind !== "escalated_flag" ? "primary" : "tertiary"}
-                  size="md"
+                  variant={
+                    d === "correct" && item.kind !== "escalated_flag" ? "primary" : "secondary"
+                  }
                   onClick={() =>
                     onDecide({ decision: d, flagId: item.flagId, section: a.cardSection })
                   }
                 >
                   {decisionLabel(d)}
-                </Button>
+                </DsButton>
               ))}
             </div>
           </div>

@@ -163,6 +163,11 @@ describe("MESH3 AI and cost, every part", () => {
       "The re-read stopped. It still reads with text-embedding-3-small.",
     );
     expect(screen.queryByTestId("knowledge-reading-progress")).toBeNull();
+    // S-168: why it stopped, and the approved "Try again" (TEXTS-MESH3 embed.retry, embed.reason.*).
+    expect(screen.getByTestId("knowledge-reading-reason")).toHaveTextContent(
+      "It was interrupted before it finished.",
+    );
+    expect(screen.getByTestId("knowledge-reading-retry")).toHaveTextContent("Try again");
     // One way to start again, not two.
     expect(screen.queryByTestId("knowledge-reading-start")).toBeNull();
     expect(h.recipeOptions).toEqual(expect.objectContaining({ pollingInterval: 0 }));
@@ -170,6 +175,25 @@ describe("MESH3 AI and cost, every part", () => {
     await waitFor(() =>
       expect(h.start).toHaveBeenCalledWith({ id: "b1", model: "text-embedding-3-large" }),
     );
+  });
+
+  it("S-168: each reason reads as approved, and none shows when there is none", () => {
+    const cases: [string | null, string | null][] = [
+      ["documents_failed", "Some documents couldn't be read."],
+      ["interrupted", "It was interrupted before it finished."],
+      ["error", "Something went wrong on our side."],
+      [null, null],
+    ];
+    for (const [failureReason, text] of cases) {
+      h.recipe = view({
+        embedding: { ...EMBEDDING, job: { ...JOB, state: "failed", failureReason, done: 0 } },
+      });
+      const { unmount } = render(<AiAndCostParts {...props} />);
+      const reason = screen.queryByTestId("knowledge-reading-reason");
+      if (text) expect(reason).toHaveTextContent(text);
+      else expect(reason).toBeNull();
+      unmount();
+    }
   });
 
   it("says when a re-read finished", () => {

@@ -21,11 +21,18 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
-const payload = (): StartBucketSortItemPayload => ({
+const payload = (over: Partial<StartBucketSortItemPayload> = {}): StartBucketSortItemPayload => ({
   type: TrackItemType.BUCKET_SORT,
   trackItemProgressId: "p1",
   rounds: 0,
   bestFirstTryPct: null,
+  passScore: null,
+  maxAttempts: null,
+  attemptsUsed: 0,
+  exhausted: false,
+  nextRoundAt: null,
+  completed: false,
+  ...over,
   bucketSort: {
     buckets: [
       { id: "b1", label: "Helps" },
@@ -49,6 +56,12 @@ const reply = (over: object) => ({
   totalCount: 2,
   finished: false,
   firstTryPct: null,
+  passed: null,
+  passScore: null,
+  maxAttempts: null,
+  attemptsUsed: 0,
+  exhausted: false,
+  nextRoundAt: null,
   itemCompleted: false,
   completion: null,
   ...over,
@@ -115,5 +128,102 @@ describe("BucketSortPlayer", () => {
     expect(onCompleted).toHaveBeenCalledTimes(1);
     expect(screen.getByText("tracks2.bucketSort.resultsHeading")).toBeTruthy();
     expect(screen.getByText("tracks2.bucketSort.allRight")).toBeTruthy();
+  });
+
+  // OPP-0915: a pass mark and attempt limit.
+  describe("with a pass mark", () => {
+    const finishRound = async (last: object) => {
+      place.mockReturnValueOnce({ unwrap: () => Promise.resolve(reply({})) }).mockReturnValueOnce({
+        unwrap: () =>
+          Promise.resolve(
+            reply({
+              sortItemId: "i2",
+              correct: false,
+              placedBucketId: "b1",
+              correctBucketId: "b2",
+              placedCount: 2,
+              finished: true,
+              firstTryPct: 50,
+              ...last,
+            }),
+          ),
+      });
+      fireEvent.click(screen.getByLabelText(/bucketAria.*Helps/));
+      await waitFor(() => screen.getByText("tracks2.bucketSort.next"));
+      fireEvent.click(screen.getByText("tracks2.bucketSort.next"));
+      fireEvent.click(screen.getByLabelText(/bucketAria.*Helps/));
+      await waitFor(() => screen.getByText("tracks2.bucketSort.seeResults"));
+      fireEvent.click(screen.getByText("tracks2.bucketSort.seeResults"));
+    };
+
+    it("says what passing takes before the learner starts", () => {
+      render(
+        <BucketSortPlayer
+          payload={payload({ passScore: 80, maxAttempts: 3 })}
+          itemId="item"
+          onCompleted={vi.fn()}
+          onRequestNext={vi.fn()}
+        />,
+      );
+      const gate = screen.getByTestId("bucket-sort-gate").textContent;
+      expect(gate).toContain('gateIntro|{"pct":80}');
+      expect(gate).toContain('gateAttempts|{"count":3}');
+    });
+
+    it("below the mark: Not yet, Try again and attempts left, no Continue", async () => {
+      const onRequestNext = vi.fn();
+      render(
+        <BucketSortPlayer
+          payload={payload({ passScore: 80, maxAttempts: 3 })}
+          itemId="item"
+          onCompleted={vi.fn()}
+          onRequestNext={onRequestNext}
+        />,
+      );
+      await finishRound({ passed: false, attemptsUsed: 1, maxAttempts: 3, passScore: 80 });
+      expect(screen.getByTestId("bucket-sort-verdict").textContent).toContain("notYet");
+      expect(screen.getByText("tracks2.bucketSort.tryAgain")).toBeTruthy();
+      expect(screen.getByText('tracks2.bucketSort.attemptsLeft|{"count":2}')).toBeTruthy();
+      expect(screen.queryByText("tracks2.bucketSort.continue")).toBeNull();
+    });
+
+    it("out of attempts: says when the next try opens, offers no retry", async () => {
+      render(
+        <BucketSortPlayer
+          payload={payload({ passScore: 80, maxAttempts: 1 })}
+          itemId="item"
+          onCompleted={vi.fn()}
+          onRequestNext={vi.fn()}
+        />,
+      );
+      await finishRound({
+        passed: false,
+        attemptsUsed: 1,
+        exhausted: true,
+        nextRoundAt: "2026-12-26T10:00:00.000Z",
+      });
+      expect(screen.getByText(/tracks2.bucketSort.outOfAttempts/)).toBeTruthy();
+      expect(screen.queryByText("tracks2.bucketSort.tryAgain")).toBeNull();
+      expect(screen.queryByText("tracks2.bucketSort.continue")).toBeNull();
+    });
+
+    it("opened while locked out: shows the wait message instead of the sort", () => {
+      render(
+        <BucketSortPlayer
+          payload={payload({
+            passScore: 80,
+            maxAttempts: 1,
+            attemptsUsed: 1,
+            exhausted: true,
+            nextRoundAt: "2026-12-26T10:00:00.000Z",
+          })}
+          itemId="item"
+          onCompleted={vi.fn()}
+          onRequestNext={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("bucket-sort-locked")).toBeTruthy();
+      expect(screen.queryByText("Reflect feelings")).toBeNull();
+    });
   });
 });

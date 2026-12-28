@@ -424,6 +424,18 @@ export function computeInterviewState(input: {
       (topicById(meta.revisit) || meta.revisit.startsWith('template:'))
     ) {
       next = nextFor(meta.revisit, true);
+    } else if (
+      stage === 'essentials' &&
+      meta.mode === 'template' &&
+      templateViews.some((v) => !v.done && !v.skipped && !v.proposed)
+    ) {
+      // Build lane (25 Dec): on a template, its own questions (the helpline's number, the
+      // services) come first; they are what the template needs. The generic steps follow.
+      const open = templateViews.find(
+        (v) => !v.done && !v.skipped && !v.proposed,
+      )!;
+      if (asked.deeper >= limits.deeper) limitReached = true;
+      else next = nextFor(open.id, false);
     } else if (stage === 'essentials') {
       // RX1 C8a: a topic whose answer is on a waiting card is not asked again.
       const open = essentialViews.find((v) => !v.done && !v.proposed);
@@ -464,8 +476,11 @@ export function computeInterviewState(input: {
     stage,
     stageLabel: stage === 'done' ? '' : INTERVIEW_STAGE_LABELS[stage],
     essentials: essentialViews,
-    essentialsDone,
-    essentialsTotal: essentialViews.length,
+    // FX20 D7 (B-C15): the pill counts the same steps as "question N of M" (`essentialSteps`):
+    // what was set before the interview started is no step of it, in either.
+    essentialsDone: essentialSteps(essentialViews, meta).filter((v) => v.done)
+      .length,
+    essentialsTotal: essentialSteps(essentialViews, meta).length,
     deeper: deeperViews,
     templateQuestions: templateViews,
     next,

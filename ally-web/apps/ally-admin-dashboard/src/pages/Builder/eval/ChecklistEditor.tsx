@@ -2,10 +2,14 @@ import React from "react";
 
 import { Add, Delete } from "@icons";
 
-import { SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Select,
+  Textarea,
+  Tooltip as DsTooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalChecklistItem, BuilderEvalChecklistKind } from "@types";
 
@@ -47,11 +51,17 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-1.5">
         <h3 className="text-sm font-semibold text-typography-900">{strings.heading}</h3>
-        <Tooltip label={strings.hint} align="top">
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <DsTooltip label={strings.hint}>
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label={strings.hint}
+            />
+          </DsTooltip>
+        </TooltipProvider>
       </div>
 
       {items.length === 0 ? (
@@ -67,27 +77,24 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
                 <span className="font-mono text-xs text-typography-500">{item.id}</span>
                 <Select
                   id={`builder-eval-checklist-kind-${item.id}`}
-                  labelText={strings.kindLabel(item.id)}
-                  hideLabel
-                  size="sm"
+                  aria-label={strings.kindLabel(item.id)}
                   value={item.kind}
                   disabled={disabled}
-                  onChange={event =>
-                    update(item.id, { kind: event.target.value as BuilderEvalChecklistKind })
+                  onValueChange={kind =>
+                    update(item.id, { kind: kind as BuilderEvalChecklistKind })
                   }
-                >
-                  <SelectItem value="must" text={strings.kindMust} />
-                  <SelectItem value="must_not" text={strings.kindMustNot} />
-                </Select>
+                  options={[
+                    { value: "must", label: strings.kindMust },
+                    { value: "must_not", label: strings.kindMustNot },
+                  ]}
+                />
               </div>
               <div className="min-w-0 flex-1">
-                <TextArea
+                <Textarea
                   id={`builder-eval-checklist-text-${item.id}`}
-                  labelText={strings.textLabel(item.id)}
-                  hideLabel
+                  aria-label={strings.textLabel(item.id)}
                   rows={4}
-                  maxCount={MAX_CHECKLIST_TEXT}
-                  enableCounter
+                  maxLength={MAX_CHECKLIST_TEXT}
                   placeholder={
                     item.kind === "must_not" ? strings.placeholderMustNot : strings.placeholderMust
                   }
@@ -95,13 +102,16 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
                   disabled={disabled}
                   onChange={event => update(item.id, { text: event.target.value })}
                 />
+                <p className="ds-type-caption text-right text-ds-muted">
+                  {item.text.length}/{MAX_CHECKLIST_TEXT}
+                </p>
               </div>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
-                hasIconOnly
-                iconDescription={strings.remove(item.id)}
-                renderIcon={Delete}
+                iconOnly
+                aria-label={strings.remove(item.id)}
+                icon={<Delete aria-hidden />}
                 disabled={disabled}
                 onClick={() => remove(item.id)}
               />
@@ -112,9 +122,9 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
 
       <div className="flex items-center gap-3">
         <Button
-          kind="tertiary"
+          variant="secondary"
           size="sm"
-          renderIcon={Add}
+          icon={<Add aria-hidden />}
           disabled={disabled || atLimit}
           onClick={add}
         >

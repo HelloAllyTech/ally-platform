@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import {
   useGetLabEvaluatorsQuery,
   useLazyGetRunAssignmentsQuery,
@@ -245,23 +246,20 @@ export const BulkAssignEvaluatorsDrawer: React.FC<BulkAssignEvaluatorsDrawerProp
                 const indeterminate = explicit === undefined && agg === "some";
                 const assignedN = assignedCountFor(evaluator.id);
                 return (
-                  <label
+                  <div
                     key={evaluator.id}
-                    className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-background-secondary/50"
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-background-secondary/50"
                   >
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4"
-                      checked={checked}
-                      ref={el => {
-                        if (el) el.indeterminate = indeterminate;
-                      }}
-                      onChange={() => handleToggle(evaluator.id)}
-                      disabled={busy}
-                    />
-                    <span className="flex-1 min-w-0 break-all text-base text-typography-900">
-                      {evaluator.email}
-                    </span>
+                    <div className="flex-1 min-w-0 break-all">
+                      <Checkbox
+                        label={
+                          <span className="text-base text-typography-900">{evaluator.email}</span>
+                        }
+                        checked={indeterminate ? "indeterminate" : checked}
+                        onCheckedChange={() => handleToggle(evaluator.id)}
+                        disabled={busy}
+                      />
+                    </div>
                     <span className="text-xs text-typography-500">
                       {agg === "all"
                         ? en.aiLab.bulkAssign.assignedAll
@@ -269,7 +267,7 @@ export const BulkAssignEvaluatorsDrawer: React.FC<BulkAssignEvaluatorsDrawerProp
                           ? en.aiLab.bulkAssign.assignedNone
                           : en.aiLab.bulkAssign.assignedSome(assignedN, runs.length)}
                     </span>
-                  </label>
+                  </div>
                 );
               })}
             </div>

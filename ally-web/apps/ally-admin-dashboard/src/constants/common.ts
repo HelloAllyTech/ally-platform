@@ -221,6 +221,8 @@ export const ApiEndpoints = {
     // The trainer's notes for Ally and per-item tension.
     GUIDE_NOTES: (id: string) => `/v1/learn/admin/tracks/${id}/guide-notes`,
     DUPLICATE: (id: string) => `/v1/learn/admin/tracks/${id}/duplicate`,
+    // OPP-0818: the caller's own learner-side run-through of an unpublished course.
+    PREVIEW: (id: string) => `/v1/learn/admin/tracks/${id}/preview`,
     TENANT_VISIBILITY: (tenantId: string) => `/v1/learn/admin/tracks/tenant/${tenantId}`,
     MEDIA_UPLOAD_URL: "/v1/learn/admin/tracks/media/upload-url",
     MEDIA: "/v1/learn/admin/tracks/media",
@@ -1126,6 +1128,8 @@ export const ApiEndpoints = {
       `/v1/chatbots/${chatbotId}/mistakes/${encodeURIComponent(key)}/leave`,
     SINCE_LAST_VISIT: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/since-last-visit`,
     HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
+    // AF3-M: the Copilot's changes and analyses across the bots this person works on.
+    ACTION_LOG: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/action-log`,
     UNDO: (chatbotId: string, eventId: string) =>
       `/v1/chatbots/${chatbotId}/change-history/${eventId}/undo`,
     // Book plan P8: one knowledge operation by its id (the copilot's change card).
@@ -1157,6 +1161,14 @@ export const ApiEndpoints = {
       `/v1/chatbots/${chatbotId}/copilot/first-win/questions`,
     PASSAGE: (chatbotId: string, chunkId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/passages/${chunkId}`,
+  },
+  // Course Lab (ally-be track-course-file): courses loaded from course files, with their checks.
+  COURSE_LAB: {
+    LIST: "/v1/learn/admin/course-lab",
+    BUILDS: "/v1/learn/admin/course-lab/builds",
+    BUILD: (id: string) => `/v1/learn/admin/course-lab/builds/${id}`,
+    BUILD_MESSAGES: (id: string) => `/v1/learn/admin/course-lab/builds/${id}/messages`,
+    BUILD_STOP: (id: string) => `/v1/learn/admin/course-lab/builds/${id}/stop`,
   },
   COURSE_COPILOT: {
     // Platform admins only: success metrics over the last `days` (7/30/90).
@@ -1705,8 +1717,9 @@ export const ApiEndpoints = {
     DECISION_CARD_ACT: (id: string, act: "answer" | "skip" | "reopen") =>
       `/v1/product-hub/decision-cards/${encodeURIComponent(id)}/${act}`,
     OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
+    OWNER_DECISIONS_DECIDED: "/v1/product-hub/owner-decisions/decided",
     OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
-    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen") =>
+    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen" | "not-now") =>
       `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
     IDEA_OWNER_DECISION: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/owner-decision`,
@@ -1715,13 +1728,31 @@ export const ApiEndpoints = {
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft/changes`,
     SETTINGS: "/v1/product-hub/settings",
     // Chunk 13g: Settings › Hub agent, its runs, and the drafts it writes.
+    /** 12-25: the Settings tabs you look after, and a tab's recent edits. */
+    SETTINGS_ACCESS: "/v1/product-hub/settings/access",
+    SETTINGS_AUDIT: (tab: string) =>
+      `/v1/product-hub/settings/audit?tab=${encodeURIComponent(tab)}`,
     SETTINGS_HUB_AGENT: "/v1/product-hub/settings/hub-agent",
+    /** Settings › Opportunities. */
+    SETTINGS_DECISION_RULES: "/v1/product-hub/settings/decision-rules",
+    SETTINGS_DECISION_RULES_VERSIONS: "/v1/product-hub/settings/decision-rules/versions",
+    SETTINGS_DECISION_RULES_VERSION: (version: number) =>
+      `/v1/product-hub/settings/decision-rules/versions/${version}`,
     /** 12-17: Settings › Models. */
     SETTINGS_MODELS: "/v1/product-hub/settings/models",
     HUB_AGENT_RUNS: "/v1/product-hub/hub-agent/runs",
+    HUB_AGENT_TODAY: "/v1/product-hub/hub-agent/today",
     HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
     HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",
     HUB_AGENT_PASS_OPTIONS: "/v1/product-hub/hub-agent/pass-options",
+    /** 12-25: what the agent learned, and how its doubts were decided. */
+    HUB_AGENT_LESSONS: "/v1/product-hub/hub-agent/lessons",
+    HUB_AGENT_LESSON_RESTORE: (id: string) =>
+      `/v1/product-hub/hub-agent/lessons/${encodeURIComponent(id)}/restore`,
+    HUB_AGENT_LESSON_REMOVE: (id: string) =>
+      `/v1/product-hub/hub-agent/lessons/${encodeURIComponent(id)}/remove`,
+    HUB_AGENT_RESULTS: "/v1/product-hub/hub-agent/results",
+    HUB_AGENT_OVERRULES: "/v1/product-hub/hub-agent/overrules",
     /** Pieces 8-9: candidate cards and the owner's reaction. */
     HUB_AGENT_CANDIDATES: "/v1/product-hub/hub-agent/candidates",
     /** Piece 10: the Hub agent's suggestions and strategy questions. */
@@ -1731,17 +1762,15 @@ export const ApiEndpoints = {
     HUB_AGENT_CANDIDATE_REACTION: (id: string) =>
       `/v1/product-hub/hub-agent/candidates/${encodeURIComponent(id)}/reaction`,
     HUB_AGENT_DRAFT: (id: string) => `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}`,
-    HUB_AGENT_DRAFT_QUESTION: (id: string, questionId: string, act: "answer" | "pass") =>
+    HUB_AGENT_DRAFT_QUESTION: (id: string, questionId: string, act: "answer" | "pass" | "unsure") =>
       `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/${act}`,
     SETTINGS_PEOPLE_OPTIONS: "/v1/product-hub/settings/people-options",
     SETTINGS_GENERAL: "/v1/product-hub/settings/general",
-    SETTINGS_DECISION: (key: string) =>
-      `/v1/product-hub/settings/decisions/${encodeURIComponent(key)}`,
-    SETTINGS_EXPERTISE: "/v1/product-hub/settings/expertise",
-    SETTINGS_EXPERTISE_TAG: (id: string) =>
-      `/v1/product-hub/settings/expertise/${encodeURIComponent(id)}`,
-    SETTINGS_EXPERTISE_PEOPLE: (id: string) =>
-      `/v1/product-hub/settings/expertise/${encodeURIComponent(id)}/people`,
+    SETTINGS_ROLES: "/v1/product-hub/settings/roles",
+    SETTINGS_ROLE: (id: string) => `/v1/product-hub/settings/roles/${encodeURIComponent(id)}`,
+    SETTINGS_ROLE_DELETE: (id: string) =>
+      `/v1/product-hub/settings/roles/${encodeURIComponent(id)}/delete`,
+    SETTINGS_JOB: (key: string) => `/v1/product-hub/settings/jobs/${encodeURIComponent(key)}`,
     SETTINGS_PIECES: "/v1/product-hub/settings/pieces",
     SETTINGS_PIECE: (id: string) => `/v1/product-hub/settings/pieces/${encodeURIComponent(id)}`,
     SETTINGS_PIECE_CRITERIA: (id: string) =>
@@ -1848,8 +1877,11 @@ export const ApiEndpoints = {
     /** 12-15: my question chats, and one of them. */
     COMPOSER_CHATS: "/v1/product-hub/composer/chats",
     COMPOSER_CHAT: (id: string) => `/v1/product-hub/composer/chats/${id}`,
+    /** 12-22: everyone's notes, newest first. */
     /** 12-15: notes from Home's Note kind (read-only; withdraw hides one). */
+    NOTES_FEED: "/v1/product-hub/notes/feed",
     NOTE: (id: string) => `/v1/product-hub/notes/${id}`,
+    NOTE_MOVE: (id: string) => `/v1/product-hub/notes/${id}/move`,
     NOTE_WITHDRAW: (id: string) => `/v1/product-hub/notes/${id}/withdraw`,
     COMPOSER_AGENT: "/v1/product-hub/composer/agent",
     COMPOSER_TURN_UNDO: (id: string, index: number) =>
@@ -2109,6 +2141,8 @@ export const ROUTES = {
   /** User Interviews, out of the Roadmap into its own sidebar entry (D14). */
   USER_INTERVIEWS: "/user-interviews",
   COURSE_COPILOT: "/course-copilot",
+  // Course Lab: courses an agent wrote as files and loaded as drafts, with their check reports.
+  COURSE_LAB: "/course-lab",
   // Registered before the session route in RouteLayout: "new" would otherwise match `:sessionId`.
   // Optional `?trackId=` binds the session to an existing course (EDIT mode).
   COURSE_COPILOT_NEW: "/course-copilot/new",
@@ -2478,6 +2512,7 @@ export const TAG_TYPES = {
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
   ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
   ROLEPLAY_LAB_BUILDS: "roleplayLabBuilds",
+  COURSE_LAB_BUILDS: "courseLabBuilds",
   ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // Your Ally MCP keys (Connect Claude Code). Also registered in baseApi.ts's `tagTypes`.
   ALLY_MCP_KEYS: "allyMcpKeys",

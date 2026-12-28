@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 
+import { Button as DsButton, Checkbox, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunRatingsQuery,
@@ -8,8 +9,6 @@ import {
   type RoleplayLabRunRatings,
   type RoleplayLabTranscriptLine,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 /** The reasons a line is "not real", as ally-be takes them (RATING_REASONS). */
@@ -118,32 +117,26 @@ const CharacterLineRating: React.FC<{ seq: number; context: RatingsContextValue 
   return (
     <div className="mt-1 flex flex-col gap-1 select-none" aria-label={`Rate line ${seq}`}>
       <div className="flex flex-wrap items-center gap-1 text-xs text-typography-500">
-        <button
-          type="button"
+        <DsButton
+          variant={mine === "real" ? "primary" : "secondary"}
+          size="sm"
           title={t.realHelp}
           aria-pressed={mine === "real"}
           disabled={isLoading}
           onClick={() => void save("real")}
-          className={`rounded border px-2 py-0.5 ${
-            mine === "real" ? "border-green-600 bg-green-50 text-green-800" : "border-border-light"
-          }`}
         >
           {t.real}
-        </button>
-        <button
-          type="button"
+        </DsButton>
+        <DsButton
+          variant={mine === "not_real" ? "primary" : "secondary"}
+          size="sm"
           aria-pressed={mine === "not_real"}
           aria-expanded={open}
           onClick={() => setOpen(value => !value)}
-          className={`rounded border px-2 py-0.5 ${
-            mine === "not_real"
-              ? "border-amber-600 bg-amber-50 text-amber-800"
-              : "border-border-light"
-          }`}
         >
           {t.notReal}
           {mine === "not_real" && row?.mine?.reason ? ` · ${t.reasons[row.mine.reason]}` : ""}
-        </button>
+        </DsButton>
         {counts && <span>{counts}</span>}
         {row?.golden && (
           <span title={t.goldenHelp} className="rounded bg-green-100 px-1.5 text-green-800">
@@ -160,28 +153,19 @@ const CharacterLineRating: React.FC<{ seq: number; context: RatingsContextValue 
             void save("not_real");
           }}
         >
-          <fieldset className="flex flex-wrap gap-2 text-xs">
-            <legend className="pb-1 text-xs text-typography-700">{t.reasonLabel}</legend>
-            {RATING_REASONS.map(item => (
-              <label key={item} className="inline-flex items-center gap-1">
-                <input
-                  type="radio"
-                  name={`reason-${seq}`}
-                  value={item}
-                  checked={reason === item}
-                  onChange={() => {
-                    setReason(item);
-                    setError(null);
-                  }}
-                />
-                {t.reasons[item]}
-              </label>
-            ))}
-          </fieldset>
-          <TextArea
+          <p className="text-xs text-typography-700">{t.reasonLabel}</p>
+          <RadioGroup
+            label={t.reasonLabel}
+            value={reason}
+            onValueChange={value => {
+              setReason(value);
+              setError(null);
+            }}
+            options={RATING_REASONS.map(item => ({ value: item, label: t.reasons[item] }))}
+          />
+          <Textarea
             id={`lab-rating-note-${context.runRef}-${seq}`}
-            labelText={t.notePlaceholder}
-            hideLabel
+            aria-label={t.notePlaceholder}
             placeholder={t.notePlaceholder}
             rows={2}
             maxLength={NOTE_MAX}
@@ -196,12 +180,12 @@ const CharacterLineRating: React.FC<{ seq: number; context: RatingsContextValue 
             </p>
           )}
           <div className="flex gap-2">
-            <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+            <DsButton variant="primary" size="sm" type="submit" disabled={isLoading}>
               {t.save}
-            </Button>
-            <Button kind="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
+            </DsButton>
+            <DsButton variant="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
               {t.cancel}
-            </Button>
+            </DsButton>
           </div>
         </form>
       )}
@@ -238,19 +222,19 @@ const TurnLabels: React.FC<{ seq: number; context: RatingsContextValue }> = ({ s
   return (
     <div className="mt-1 flex flex-col gap-1 select-none" aria-label={`Label turn ${seq}`}>
       <div className="flex flex-wrap items-center gap-2 text-xs text-typography-500">
-        <button
-          type="button"
+        <DsButton
+          variant="secondary"
+          size="sm"
           title={t.labelHelp}
           aria-expanded={open}
           onClick={() => {
             setPicked(row?.mine?.behaviours ?? []);
             setOpen(value => !value);
           }}
-          className="rounded border border-border-light px-2 py-0.5"
         >
           {t.label}
           {row?.mine ? ` (${row.mine.behaviours.join(", ") || "–"})` : ""}
-        </button>
+        </DsButton>
         {row && (
           <span>
             {t.labelled(row.labelled)} · {t.observerSaw(row.observer.join(", "))}
@@ -273,16 +257,15 @@ const TurnLabels: React.FC<{ seq: number; context: RatingsContextValue }> = ({ s
             <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto text-xs">
               {context.behaviours.map(item => (
                 <li key={item.id}>
-                  <label className="inline-flex items-start gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={picked.includes(item.id)}
-                      onChange={() => toggle(item.id)}
-                    />
-                    <span>
-                      <span className="font-mono text-typography-500">{item.id}</span> {item.text}
-                    </span>
-                  </label>
+                  <Checkbox
+                    checked={picked.includes(item.id)}
+                    onCheckedChange={() => toggle(item.id)}
+                    label={
+                      <span>
+                        <span className="font-mono text-typography-500">{item.id}</span> {item.text}
+                      </span>
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -293,17 +276,17 @@ const TurnLabels: React.FC<{ seq: number; context: RatingsContextValue }> = ({ s
             </p>
           )}
           <div className="flex gap-2">
-            <Button
-              kind="primary"
+            <DsButton
+              variant="primary"
               size="sm"
               type="submit"
               disabled={isLoading || context.behaviours.length === 0}
             >
               {t.labelSave}
-            </Button>
-            <Button kind="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
+            </DsButton>
+            <DsButton variant="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
               {t.cancel}
-            </Button>
+            </DsButton>
           </div>
         </form>
       )}

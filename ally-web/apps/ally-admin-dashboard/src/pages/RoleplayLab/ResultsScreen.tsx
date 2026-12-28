@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { CarbonTabs, Tab, TabList, TabPanel, TabPanels } from "@ally-ui-mono/ui-shared";
+import { Tabs, Button, Tag } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabRunQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CommentableTranscript } from "./CommentableTranscript";
@@ -120,18 +118,15 @@ export const SessionResults: React.FC<{
   return (
     <>
       <SkillResults report={shownReport} activity={shownActivity} waiting={!hasLog && !gaveUp} />
-      <CarbonTabs
-        selectedIndex={TABS.indexOf(tab)}
-        onChange={({ selectedIndex }: { selectedIndex: number }) => setTab(TABS[selectedIndex])}
-      >
-        <TabList aria-label={t.results.tabsLabel}>
-          {TABS.map(item => (
-            <Tab key={item}>{t.results.tabs[item]}</Tab>
-          ))}
-        </TabList>
-        <TabPanels>
-          {TABS.map(item => (
-            <TabPanel key={item} className="!px-0">
+      <Tabs
+        label={t.results.tabsLabel}
+        value={tab}
+        onValueChange={value => setTab(value as ResultsTab)}
+        items={TABS.map(item => ({
+          value: item,
+          label: t.results.tabs[item],
+          content: (
+            <>
               {item === tab && item === "transcript" && (
                 <div className="flex flex-col gap-2">
                   {hasLog && run ? (
@@ -162,10 +157,10 @@ export const SessionResults: React.FC<{
                   <ActivityPanel entries={shownActivity} className="max-h-[70dvh]" />
                 </div>
               )}
-            </TabPanel>
-          ))}
-        </TabPanels>
-      </CarbonTabs>
+            </>
+          ),
+        }))}
+      />
       <FeedbackForm key={runRef} runRef={runRef} />
     </>
   );
@@ -195,17 +190,13 @@ export const ResultsScreen: React.FC<{
           ) : (
             roleplay.code && <CopyRef value={roleplay.code} help={t.codeHelp(roleplay.code)} />
           )}
-          <Tag type="gray" size="sm" className="!m-0">
-            {t.status.ended}
-          </Tag>
+          <Tag>{t.status.ended}</Tag>
         </div>
         <div className="flex items-center gap-2">
-          <Button kind="tertiary" size="md" onClick={onBack}>
+          <Button variant="secondary" onClick={onBack}>
             {t.back}
           </Button>
-          <Button kind="primary" size="md" onClick={onPlayAgain}>
-            {t.playAgain}
-          </Button>
+          <Button onClick={onPlayAgain}>{t.playAgain}</Button>
         </div>
       </div>
       {lab.error ? (

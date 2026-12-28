@@ -3,6 +3,7 @@ import { FC, KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 
 import type { SupervisorAlertState } from "../useSupervisorAlert";
@@ -73,9 +74,10 @@ export const AlertSupervisorButton: FC<AlertSupervisorButtonProps> = ({
 
   return (
     <div className="flex flex-col gap-2" data-testid={`alert-supervisor-${variant}`}>
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="secondary"
+        size="sm"
         aria-expanded={open}
         aria-controls={panelId}
         disabled={disabled}
@@ -83,15 +85,10 @@ export const AlertSupervisorButton: FC<AlertSupervisorButtonProps> = ({
           alert.coolingDown ? t("helplineWorkspace.alertSupervisor.coolingDownHint") : undefined
         }
         onClick={() => setOpen(current => !current)}
-        className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border px-4 font-primary text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-default disabled:opacity-60 ${
-          variant === "banner"
-            ? "border-current bg-white text-typography-900 hover:bg-background-secondary"
-            : "border-border-medium text-typography-900 hover:bg-background-secondary"
-        }`}
+        icon={<BellRing aria-hidden="true" className="h-4 w-4" />}
       >
-        <BellRing aria-hidden="true" className="h-4 w-4" />
         {label}
-      </button>
+      </Button>
 
       {alert.noSupervisor && (
         <p role="alert" className="font-primary text-xs font-medium text-typography-900">
@@ -115,7 +112,7 @@ export const AlertSupervisorButton: FC<AlertSupervisorButtonProps> = ({
           <label htmlFor={noteId} className="text-xs font-medium text-typography-800">
             {t("helplineWorkspace.alertSupervisor.noteLabel")}
           </label>
-          <textarea
+          <Textarea
             id={noteId}
             ref={noteRef}
             rows={2}
@@ -123,7 +120,6 @@ export const AlertSupervisorButton: FC<AlertSupervisorButtonProps> = ({
             maxLength={HELPLINE_LIMITS.SUPERVISOR_ALERT_NOTE_MAX}
             onChange={event => setNote(event.target.value)}
             placeholder={t("helplineWorkspace.alertSupervisor.notePlaceholder")}
-            className="rounded-lg border border-border-medium px-2 py-1 text-sm text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           />
           <p className="text-right text-xs text-typography-700">
             {t("helplineWorkspace.alertSupervisor.noteCount", {
@@ -132,23 +128,14 @@ export const AlertSupervisorButton: FC<AlertSupervisorButtonProps> = ({
             })}
           </p>
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={close}
-              className="min-h-[40px] rounded-full border border-border-medium px-3 text-sm text-typography-900 hover:bg-background-secondary md:min-h-[36px]"
-            >
+            <Button variant="secondary" size="sm" onClick={close}>
               {t("helplineWorkspace.info.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void send()}
-              disabled={alert.sending}
-              className="min-h-[40px] rounded-full bg-typography-900 px-4 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 md:min-h-[36px]"
-            >
+            </Button>
+            <Button size="sm" onClick={() => void send()} disabled={alert.sending}>
               {alert.sending
                 ? t("helplineWorkspace.alertSupervisor.sending")
                 : t("helplineWorkspace.alertSupervisor.send")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

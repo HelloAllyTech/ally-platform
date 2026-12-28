@@ -1,19 +1,26 @@
 import { FC } from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+  Tag,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import { EmptyState } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { IosTestflightHistoryEntry } from "@types";
 import { formatDateTime } from "@utils";
 
 import { getTestflightStatusDisplay } from "../mobileReleaseStatus";
+
+const TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  blue: "accent",
+};
 
 interface TestflightHistoryTableProps {
   history: IosTestflightHistoryEntry[];
@@ -45,47 +52,40 @@ export const TestflightHistoryTable: FC<TestflightHistoryTableProps> = ({
 
   return (
     <>
-      <Table className="w-full text-left border-collapse">
+      <TableFrame aria-label="TestFlight submission history" dense bare>
         <TableHead>
-          <TableRow className="border-b border-border-light text-sm text-typography-700">
-            <TableHeader className="py-3 pr-4 font-medium">Version</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Uploaded</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Beta review status</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium" />
+          <TableRow header>
+            <TableHeader>Version</TableHeader>
+            <TableHeader>Uploaded</TableHeader>
+            <TableHeader>Beta review status</TableHeader>
+            <TableHeader>
+              <span className="sr-only">Current build</span>
+            </TableHeader>
           </TableRow>
         </TableHead>
         <TableBody>
           {history.map(entry => {
             const statusDisplay = getTestflightStatusDisplay(entry);
-            const isCurrent = currentBuildId && entry.buildId === currentBuildId;
+            const isCurrent = Boolean(currentBuildId && entry.buildId === currentBuildId);
             return (
-              <TableRow
-                key={entry.buildId}
-                className={`border-b border-border-light text-sm text-typography-900 align-top ${
-                  isCurrent ? "bg-primary-50" : ""
-                }`}
-              >
-                <TableCell className="py-3 pr-4 whitespace-nowrap">{entry.buildVersion}</TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
+              <TableRow key={entry.buildId} selected={isCurrent}>
+                <TableCell top width="shrink">
+                  {entry.buildVersion}
+                </TableCell>
+                <TableCell top width="shrink">
                   {formatDateTime(entry.uploadedDate)}
                 </TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
-                  <Tag type={statusDisplay.type} size="sm">
-                    {statusDisplay.label}
-                  </Tag>
+                <TableCell top width="shrink">
+                  <Tag tone={TONE[statusDisplay.type] ?? "neutral"}>{statusDisplay.label}</Tag>
                 </TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
-                  {isCurrent && (
-                    <Tag type="blue" size="sm">
-                      Current
-                    </Tag>
-                  )}
+                <TableCell top width="shrink">
+                  {isCurrent && <Tag tone="accent">Current</Tag>}
                 </TableCell>
               </TableRow>
             );
           })}
         </TableBody>
-      </Table>
+      </TableFrame>
       {isError && history.length > 0 && (
         <p className="text-sm text-destructive-500 mt-2">
           Couldn't refresh just now — showing the last known submissions.

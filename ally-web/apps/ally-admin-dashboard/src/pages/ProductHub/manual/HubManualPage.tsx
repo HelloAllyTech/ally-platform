@@ -1,10 +1,10 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { Search } from "@carbon/icons-react";
+import { MoreVertical, Search } from "lucide-react";
 import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { OverflowMenu, OverflowMenuItem, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, Menu, Skeleton, Spinner, Textarea } from "@ally-ui-mono/design-system";
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
 import { TAG_TYPES, en } from "@constants";
@@ -30,13 +30,12 @@ import type { ManualPageDetail, ManualState } from "@types";
 
 import "../../../components/v2/core/tokens.css";
 import "../../Roadmap/manual/manual.css";
+
 import { shortDate } from "../copy";
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { useManualAccess } from "./access";
 import { manualCopy as c } from "./copy";
 import { setHubManualUi, useHubManualData, useHubManualUi } from "./useHubManual";
-import { InlineLoading } from "../HubControls";
 
 const p = () => en.productManual;
 
@@ -189,28 +188,28 @@ const AskBar: React.FC<{
         <label className="sr-only" htmlFor="hub-manual-ask">
           {c.ask.label}
         </label>
-        <textarea
-          id="hub-manual-ask"
-          rows={1}
-          value={draft}
-          maxLength={4000}
-          placeholder={slug ? c.ask.placeholder : c.ask.placeholderHome}
-          onChange={event => setDraft(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-          className="max-h-40 min-h-11 flex-1 resize-none border-0 border-b border-solid border-border-dark bg-background-secondary px-3.5 py-3 text-md text-typography-900 outline-none focus:border-primary-500"
-          style={{ fieldSizing: "content" } as React.CSSProperties}
-        />
-        <Button kind="primary" size="md" type="submit" disabled={!draft.trim()}>
+        <div className="min-w-0 flex-1">
+          <Textarea
+            id="hub-manual-ask"
+            rows={1}
+            value={draft}
+            maxLength={4000}
+            placeholder={slug ? c.ask.placeholder : c.ask.placeholderHome}
+            onChange={event => setDraft(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+          />
+        </div>
+        <Button variant="primary" size="md" type="submit" disabled={!draft.trim()}>
           {c.ask.send}
         </Button>
       </div>
       {stream.state.messages.length > 0 && (
-        <Button kind="ghost" size="sm" onClick={() => setOpen(true)}>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
           {c.ask.reopen}
         </Button>
       )}
@@ -247,9 +246,13 @@ const PageBody: React.FC<{
   if (isLoading || (isFetching && page?.slug !== slug)) {
     return (
       <div className="flex flex-col gap-3 p-6" aria-busy="true" aria-label={p().loading}>
-        <SkeletonText width="30%" />
-        <SkeletonText heading width="60%" />
-        <SkeletonText paragraph lineCount={8} />
+        <div className="w-1/3">
+          <Skeleton lines={1} />
+        </div>
+        <div className="w-3/5">
+          <Skeleton lines={1} />
+        </div>
+        <Skeleton lines={8} />
       </div>
     );
   }
@@ -316,32 +319,47 @@ const PageBody: React.FC<{
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="sm"
             onClick={() => setHubManualUi({ changes: { open: true, slug: page.slug } })}
           >
             {c.history}
           </Button>
-          <OverflowMenu aria-label={c.more} iconDescription={c.more} flipped size="sm">
-            <OverflowMenuItem
-              itemText={p().askAboutSelection}
-              disabled={!last}
-              onClick={() => act("ask", last)}
-            />
-            <OverflowMenuItem
-              itemText={p().draftFromSelection}
-              disabled={!last}
-              onClick={() => act("draft", last)}
-            />
-            <OverflowMenuItem itemText={c.map} onClick={() => navigate(hubPath.manualMap())} />
-            {state?.canAdminister && (
-              <OverflowMenuItem
-                itemText={c.openSettings}
-                hasDivider
-                onClick={() => navigate(hubPath.settings("manual"))}
+          <Menu
+            trigger={
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={c.more}
+                icon={<MoreVertical aria-hidden />}
               />
-            )}
-          </OverflowMenu>
+            }
+            items={[
+              {
+                id: "ask",
+                label: p().askAboutSelection,
+                disabled: !last,
+                onSelect: () => act("ask", last),
+              },
+              {
+                id: "draft",
+                label: p().draftFromSelection,
+                disabled: !last,
+                onSelect: () => act("draft", last),
+              },
+              { id: "map", label: c.map, onSelect: () => navigate(hubPath.manualMap()) },
+              ...(state?.canAdminister
+                ? [
+                    {
+                      id: "settings",
+                      label: c.openSettings,
+                      onSelect: () => navigate(hubPath.settings("manual")),
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </div>
       </header>
       <div className="flex gap-6 px-6 py-[18px]">
@@ -503,7 +521,7 @@ const HubManualReader: React.FC = () => {
   if (tree.isLoading) {
     main = (
       <div className="p-6">
-        <InlineLoading description={c.loading} />
+        <Spinner label={c.loading} showLabel />
       </div>
     );
   } else if (tree.isError) {
@@ -557,9 +575,9 @@ const HubManualReader: React.FC = () => {
         {/* On a phone the panel (and its search field) is in the drawer: search sits here too. */}
         <div className="flex shrink-0 justify-end border-0 border-b border-solid border-border-light bg-white px-4 py-1.5 lg:hidden">
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
-            renderIcon={Search}
+            icon={<Search size={16} aria-hidden />}
             onClick={() => setHubManualUi({ paletteOpen: true })}
           >
             {c.search}

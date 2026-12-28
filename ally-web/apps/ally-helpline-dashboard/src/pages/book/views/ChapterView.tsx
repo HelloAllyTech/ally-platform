@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   handbookPublicAPI,
   useGetBookChapterQuery,
@@ -522,9 +523,8 @@ const ChapterPage = ({
               <strong>{COPY.updatedBanner(shortDate(chapter.lastUpdatedAt))}</strong>
               {chapter.whatChanged ? ` — ${chapter.whatChanged}` : ""}
             </p>
-            <button
-              type="button"
-              className="book-button book-button--quiet"
+            <Button
+              variant="secondary"
               onClick={() => {
                 setBannerSeen(true);
                 dispatch({
@@ -536,7 +536,7 @@ const ChapterPage = ({
               }}
             >
               {COPY.marks.gotIt}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -603,9 +603,9 @@ const ChapterPage = ({
           ) : (
             <span />
           )}
-          <button
-            type="button"
-            className="book-textbtn"
+          <Button
+            variant="link"
+            size="sm"
             onClick={() =>
               read
                 ? dispatch({
@@ -626,7 +626,7 @@ const ChapterPage = ({
             }
           >
             {read ? C.markUnread : C.markRead}
-          </button>
+          </Button>
         </div>
 
         {showNudge && (

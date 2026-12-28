@@ -67,8 +67,8 @@ describe("ChatbotSettingsTab — Show typing", () => {
 
   it("is on by default for a platform admin, and switching it off saves showTyping: false", () => {
     render(<ChatbotSettingsTab chatbotId="bot-1" chatbotName="Ally FAQ" canEdit isPlatformAdmin />);
-    const toggle = document.getElementById("wa-org-show-typing") as HTMLInputElement;
-    expect(screen.getByText("Show typing on WhatsApp")).toBeInTheDocument();
+    // The design-system switch: a role="switch" named by its label.
+    const toggle = screen.getByRole("switch", { name: "Show typing on WhatsApp" });
     expect(toggle).toBeChecked();
 
     fireEvent.click(toggle);

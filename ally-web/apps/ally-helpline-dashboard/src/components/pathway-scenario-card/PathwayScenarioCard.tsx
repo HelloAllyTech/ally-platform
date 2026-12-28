@@ -3,6 +3,7 @@ import { FC } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Lock, TickGreenBackground } from "@assets";
 import { PathwayScenarioStatus } from "@types";
@@ -52,7 +53,7 @@ export const PathwayScenarioCard: FC<PathwayScenarioCardProps> = ({
       transition={{ delay: index * 0.05 }}
       onClick={() => onScenarioClick(scenario.scenarioId, scenario.status)}
       className={`
-        hover:bg-[#F8F9FA] border-b border-b-[0.5px] border-border-light overflow-hidden
+        hover:bg-ds-sunken border-b border-b-[0.5px] border-border-light overflow-hidden
         transition-all duration-200
         ${isLocked ? "cursor-not-allowed" : "cursor-pointer"}
       `}
@@ -63,10 +64,10 @@ export const PathwayScenarioCard: FC<PathwayScenarioCardProps> = ({
           <CustomImage
             src={scenario.coverImageUrl}
             alt={scenario.title}
-            className="w-20 h-10 sm:w-[120px] sm:h-[60px] object-cover rounded-[8px] bg-background-secondary"
+            className="w-20 h-10 sm:w-[120px] sm:h-[60px] object-cover rounded-ds-control bg-background-secondary"
           />
           {isLocked && (
-            <div className="absolute inset-0 bg-black/40 rounded-[8px] flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/40 rounded-ds-control flex items-center justify-center">
               <div className="flex items-center justify-center">
                 <Lock className="w-5 h-5" />
               </div>
@@ -89,12 +90,11 @@ export const PathwayScenarioCard: FC<PathwayScenarioCardProps> = ({
 
         {/* View Summary Link */}
         {isCompleted && (
-          <button
-            onClick={handleViewSummary}
-            className="flex-shrink-0 text-primary-500 font-medium text-sm hover:underline whitespace-nowrap max-md:min-h-11"
-          >
-            {t("common.viewSummary")}
-          </button>
+          <div className="flex-shrink-0">
+            <Button variant="link" size="sm" onClick={handleViewSummary}>
+              {t("common.viewSummary")}
+            </Button>
+          </div>
         )}
       </div>
     </motion.div>

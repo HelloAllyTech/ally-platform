@@ -1,7 +1,6 @@
 import React from "react";
 
-import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 interface RemoveDialogProps {
@@ -30,29 +29,29 @@ export const RemoveDialog: React.FC<RemoveDialogProps> = ({
   const title = many ? copy.titleMany(targets.length) : copy.title(targets[0]?.label ?? "");
 
   return (
-    <ComposedModal open={targets.length > 0} onClose={onClose} size="sm" aria-label={title}>
-      <ModalBody>
-        <div className="flex flex-col gap-4" data-testid="handbook-remove-dialog">
-          <h2 className="text-lg text-typography-900">{title}</h2>
-          <div className="flex flex-col gap-3 text-sm text-typography-800">
-            <p>{many ? copy.bodyMany : copy.body(targets[0]?.keyPoints ?? 0)}</p>
-            <p className="text-typography-900">{many ? copy.cantUndoMany : copy.cantUndo}</p>
-            {failed && (
-              <p role="alert" className="text-typography-900">
-                {copy.failed}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button kind="tertiary" onClick={onClose}>
-              {copy.cancel}
-            </Button>
-            <Button kind="danger" disabled={isWorking} onClick={onConfirm}>
-              {copy.confirm}
-            </Button>
-          </div>
-        </div>
-      </ModalBody>
-    </ComposedModal>
+    <Dialog
+      open={targets.length > 0}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      title={title}
+      size="sm"
+      footer={
+        <>
+          <DsButton variant="ghost" onClick={onClose}>
+            {copy.cancel}
+          </DsButton>
+          <DsButton variant="danger" disabled={isWorking} onClick={onConfirm}>
+            {copy.confirm}
+          </DsButton>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-ds-3" data-testid="handbook-remove-dialog">
+        <p>{many ? copy.bodyMany : copy.body(targets[0]?.keyPoints ?? 0)}</p>
+        <p>{many ? copy.cantUndoMany : copy.cantUndo}</p>
+        {failed && <p role="alert">{copy.failed}</p>}
+      </div>
+    </Dialog>
   );
 };

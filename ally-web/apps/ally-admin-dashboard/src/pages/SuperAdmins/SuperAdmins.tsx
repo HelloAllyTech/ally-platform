@@ -3,14 +3,18 @@ import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Table,
-  TableHead,
+  Button as DsButton,
+  Input,
+  RadioGroup,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useAssignPlatformAdminMutation,
   useListClinicalAdvisorsQuery,
@@ -175,49 +179,56 @@ export const SuperAdmins: React.FC = () => {
     }
 
     return (
-      <Table className="w-full text-left text-sm text-typography-900">
+      <TableFrame aria-label="Platform admins">
         <TableHead>
-          <TableRow className="border-b border-border-dark text-typography-600">
-            <TableHeader className="py-3 pr-4 font-medium">{strings.name}</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">{strings.email}</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">{strings.status}</TableHeader>
+          <TableRow>
+            <TableHeader>{strings.name}</TableHeader>
+            <TableHeader>{strings.email}</TableHeader>
+            <TableHeader>{strings.status}</TableHeader>
             {showRoadmapRoles && (
-              <TableHeader className="py-3 pr-4 font-medium">
+              <TableHeader>
                 <span className="inline-flex items-center gap-1">
                   {en.roadmapV2Tools.roles.column}
-                  <Tooltip label={en.roadmapV2Tools.roles.columnHelp} align="top">
-                    <button type="button" className="cursor-pointer inline-flex items-center">
-                      <TooltipIcon />
-                    </button>
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={en.roadmapV2Tools.roles.columnHelp}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={en.roadmapV2Tools.roles.columnHelp}
+                        icon={<TooltipIcon />}
+                      />
+                    </Tooltip>
+                  </TooltipProvider>
                 </span>
               </TableHeader>
             )}
-            <TableHeader className="py-3 pr-4 font-medium">
+            <TableHeader>
               {/* The date is the role grant, not the account — worth spelling
                   out, since the two are years apart for long-time users and
                   this column is what people read when auditing grants. */}
               <span className="inline-flex items-center gap-1">
                 {strings.addedOn}
-                <Tooltip label={strings.addedOnTooltip} align="top">
-                  <button type="button" className="cursor-pointer inline-flex items-center">
-                    <TooltipIcon />
-                  </button>
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={strings.addedOnTooltip}>
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={strings.addedOnTooltip}
+                      icon={<TooltipIcon />}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
               </span>
             </TableHeader>
-            <TableHeader className="py-3" />
+            <TableHeader />
           </TableRow>
         </TableHead>
         <TableBody>
           {admins.map(admin => (
-            <TableRow
-              key={admin.id}
-              className="border-b border-border-light cursor-pointer hover:bg-background-secondary"
-              data-testid="sa-row"
-              onClick={() => setSelectedAdmin(admin)}
-            >
-              <TableCell className="py-3 pr-4">
+            <TableRow key={admin.id} data-testid="sa-row" onClick={() => setSelectedAdmin(admin)}>
+              <TableCell>
                 <div className="flex min-w-0 flex-nowrap items-center gap-2">
                   <span className="truncate">{admin.name || admin.email}</span>
                   {(debriefRoles.get(admin.id) ?? []).map(role => (
@@ -231,17 +242,15 @@ export const SuperAdmins: React.FC = () => {
                   ))}
                 </div>
               </TableCell>
-              <TableCell className="py-3 pr-4">{admin.email}</TableCell>
-              <TableCell className="py-3 pr-4">
+              <TableCell>{admin.email}</TableCell>
+              <TableCell>
                 <StatusBadge status={admin.status} />
               </TableCell>
               {showRoadmapRoles && (
-                <TableCell className="py-3 pr-4" data-testid="sa-roadmap-role">
-                  {roadmapRoleLabel(admin.id)}
-                </TableCell>
+                <TableCell data-testid="sa-roadmap-role">{roadmapRoleLabel(admin.id)}</TableCell>
               )}
-              <TableCell className="py-3 pr-4">{formatDate(admin.roleGrantedAt)}</TableCell>
-              <TableCell className="py-3 text-right whitespace-nowrap">
+              <TableCell>{formatDate(admin.roleGrantedAt)}</TableCell>
+              <TableCell align="right">
                 <CustomLoginButton
                   variant={ButtonVariant.TERTIARY}
                   onClick={event => {
@@ -267,7 +276,7 @@ export const SuperAdmins: React.FC = () => {
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+      </TableFrame>
     );
   };
 
@@ -280,14 +289,15 @@ export const SuperAdmins: React.FC = () => {
           <h2 className="text-xl text-typography-900 font-secondary mb-4">
             {strings.addPlatformAdmin}
           </h2>
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={candidateSearch}
-            onChange={event => setCandidateSearch(event.target.value)}
-            placeholder={strings.searchPlaceholder}
-            className="border border-border-dark px-3 py-2 mb-4 text-sm outline-none shrink-0"
-          />
+          <div className="mb-4 shrink-0">
+            <Input
+              type="search"
+              enterKeyHint="search"
+              value={candidateSearch}
+              onChange={event => setCandidateSearch(event.target.value)}
+              placeholder={strings.searchPlaceholder}
+            />
+          </div>
           {/* min-h-0 lets this flex child shrink below its content height —
               without it the list grows past max-h-[80vh] and never scrolls. */}
           <div className="flex-1 min-h-0 overflow-y-auto">
@@ -301,25 +311,21 @@ export const SuperAdmins: React.FC = () => {
                 className="!py-8"
               />
             ) : (
-              candidates.map(user => (
-                <label
-                  key={user.id}
-                  className="flex items-center gap-3 py-2 px-1 cursor-pointer hover:bg-neutral-50"
-                >
-                  <input
-                    type="radio"
-                    name="add-platform-admin-target"
-                    checked={addTarget?.id === user.id}
-                    onChange={() => setAddTarget(user)}
-                  />
-                  <span className="flex flex-col">
-                    {/* Bulk-created accounts can have a blank name — fall back
-                        to the email as the primary line. */}
-                    <span className="text-sm text-typography-900">{user.name || user.email}</span>
-                    {user.name && <span className="text-xs text-typography-600">{user.email}</span>}
-                  </span>
-                </label>
-              ))
+              <RadioGroup
+                label={strings.addPlatformAdmin}
+                value={addTarget ? String(addTarget.id) : ""}
+                onValueChange={id => {
+                  const picked = candidates.find(user => String(user.id) === id);
+                  if (picked) setAddTarget(picked);
+                }}
+                options={candidates.map(user => ({
+                  value: String(user.id),
+                  // Bulk-created accounts can have a blank name — fall back to the email as the
+                  // primary line.
+                  label: user.name || user.email,
+                  description: user.name ? user.email : undefined,
+                }))}
+              />
             )}
           </div>
           <div className="flex flex-wrap justify-end gap-2 mt-4">

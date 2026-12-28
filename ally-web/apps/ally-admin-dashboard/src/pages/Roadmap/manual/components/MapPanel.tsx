@@ -1,6 +1,6 @@
 import React, { Component, Suspense, lazy } from "react";
 
-import { SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import { Skeleton } from "@ally-ui-mono/design-system";
 import { useGetManualGraphQuery } from "@api";
 import { en } from "@constants";
 import type { ManualGraph } from "@types";
@@ -44,7 +44,7 @@ export const MapPanel: React.FC<{
   if (isLoading) {
     return (
       <div className="h-[60vh] w-full" aria-busy="true" aria-label={copy.loading}>
-        <SkeletonPlaceholder className="!h-full !w-full" />
+        <Skeleton block />
       </div>
     );
   }
@@ -70,7 +70,7 @@ export const MapPanel: React.FC<{
         <Suspense
           fallback={
             <div className="h-full w-full" aria-busy="true" aria-label={copy.loading}>
-              <SkeletonPlaceholder className="!h-full !w-full" />
+              <Skeleton block />
             </div>
           }
         >

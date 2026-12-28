@@ -1,17 +1,24 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { Download, Info, Plus, RefreshCw, RotateCcw, UploadCloud } from "@icons";
 import { toast } from "sonner";
 
 import {
-  SelectItem,
-  Table,
+  Button as DsButton,
+  Checkbox,
+  Combobox,
+  FilePicker,
+  Input,
+  Select,
+  type SelectOption,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useAutoTranslateI18nMutation,
   useGetAllI18nTranslationsQuery,
@@ -22,7 +29,6 @@ import {
   useUpdateI18nTranslationsMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
@@ -122,6 +128,35 @@ const ChangeList: React.FC<{
   );
 };
 
+/** The library asks for a searchable Combobox from 8 options up, a plain Select below. */
+const OptionPicker: React.FC<{
+  id: string;
+  ariaLabel: string;
+  value: string;
+  options: SelectOption[];
+  disabled?: boolean;
+  onValueChange: (value: string) => void;
+}> = ({ id, ariaLabel, value, options, disabled, onValueChange }) =>
+  options.length >= 8 ? (
+    <Combobox
+      id={id}
+      aria-label={ariaLabel}
+      value={value}
+      options={options}
+      disabled={disabled}
+      onValueChange={onValueChange}
+    />
+  ) : (
+    <Select
+      id={id}
+      aria-label={ariaLabel}
+      value={value}
+      options={options}
+      disabled={disabled}
+      onValueChange={onValueChange}
+    />
+  );
+
 export const TranslationManagement: React.FC = () => {
   const { permissions } = useUser();
   const canEdit = permissions.includes(Permissions.EDIT_I18N_TRANSLATIONS);
@@ -148,7 +183,6 @@ export const TranslationManagement: React.FC = () => {
   const [confirmAction, setConfirmAction] = useState<"publish" | "rollback" | null>(null);
   const [importPlanState, setImportPlanState] = useState<ImportPlan | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   const languages = useMemo(() => aggregated?.languages ?? [], [aggregated?.languages]);
   const rows = useMemo(() => aggregated?.rows ?? [], [aggregated?.rows]);
@@ -394,10 +428,7 @@ export const TranslationManagement: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  const onImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
+  const onImportFile = async (file: File) => {
     const plan = planImport(parseCsv(await file.text()), rows, languages);
     if (plan.changes.length === 0) {
       toast.info(
@@ -477,13 +508,12 @@ export const TranslationManagement: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="group relative">
-              <button
-                type="button"
+              <DsButton
+                variant="secondary"
+                iconOnly
                 aria-label="Recent audit"
-                className="flex h-9 w-9 items-center justify-center rounded-md border border-neutral-300 bg-white text-typography-700 hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-primary-200"
-              >
-                <Info size={16} />
-              </button>
+                icon={<Info size={16} />}
+              />
               <div className="invisible absolute right-0 max-md:left-0 max-md:right-auto top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-md border border-neutral-200 bg-white p-3 opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
                 <h3 className="font-secondary text-sm">Recent audit</h3>
                 <div className="mt-2 max-h-72 divide-y divide-neutral-100 overflow-auto">
@@ -512,25 +542,22 @@ export const TranslationManagement: React.FC = () => {
               <RefreshCw size={16} />
               Refresh
             </Button>
-            <Select
-              id="i18n-rollback-version"
-              labelText="Version"
-              hideLabel
-              value={rollbackVersion}
-              onChange={event =>
-                setRollbackVersion(event.target.value ? Number(event.target.value) : "")
-              }
-              disabled={!canEdit || isRollingBack}
-            >
-              <SelectItem value="" text="Versions" />
-              {status?.versions?.map(version => (
-                <SelectItem
-                  key={version.name}
-                  value={version.version}
-                  text={`${version.name}${version.current ? " (live)" : ""}`}
-                />
-              ))}
-            </Select>
+            <div className="w-48">
+              <OptionPicker
+                id="i18n-rollback-version"
+                ariaLabel="Version"
+                value={String(rollbackVersion)}
+                onValueChange={value => setRollbackVersion(value ? Number(value) : "")}
+                disabled={!canEdit || isRollingBack}
+                options={[
+                  { value: "", label: "Versions" },
+                  ...(status?.versions ?? []).map(version => ({
+                    value: String(version.version),
+                    label: `${version.name}${version.current ? " (live)" : ""}`,
+                  })),
+                ]}
+              />
+            </div>
             <Button
               variant={ButtonVariant.TEXT}
               onClick={exportCsv}
@@ -541,39 +568,30 @@ export const TranslationManagement: React.FC = () => {
               <Download size={16} />
               Export
             </Button>
-            <Button
-              variant={ButtonVariant.TEXT}
-              onClick={() => importInputRef.current?.click()}
-              disabled={!canEdit || isUpdating || isImporting}
-              className="h-9 rounded-md px-3"
-              title="Upload a CSV in the exported format; you review the changes before they are saved as drafts"
-            >
-              <UploadCloud size={16} />
-              Import
-            </Button>
-            <input
-              ref={importInputRef}
-              type="file"
+            <FilePicker
+              variant="ghost"
+              label="Import"
+              icon={<UploadCloud size={16} />}
               accept=".csv,text/csv"
-              className="hidden"
+              disabled={!canEdit || isUpdating || isImporting}
+              onFiles={([file]) => void onImportFile(file)}
               data-testid="i18n-import-input"
-              onChange={onImportFile}
             />
-            <Select
-              id="i18n-missing-filter"
-              labelText="Missing translations"
-              hideLabel
-              value={missingFilter}
-              onChange={event => setMissingFilter(event.target.value)}
-            >
-              <SelectItem value="" text="All keys" />
-              <SelectItem value={MISSING_ANY} text="Missing a translation" />
-              {languages
-                .filter(lang => lang !== SOURCE_LANGUAGE)
-                .map(lang => (
-                  <SelectItem key={lang} value={lang} text={`Missing ${labelForLanguage(lang)}`} />
-                ))}
-            </Select>
+            <div className="w-56">
+              <OptionPicker
+                id="i18n-missing-filter"
+                ariaLabel="Missing translations"
+                value={missingFilter}
+                onValueChange={setMissingFilter}
+                options={[
+                  { value: "", label: "All keys" },
+                  { value: MISSING_ANY, label: "Missing a translation" },
+                  ...languages
+                    .filter(lang => lang !== SOURCE_LANGUAGE)
+                    .map(lang => ({ value: lang, label: `Missing ${labelForLanguage(lang)}` })),
+                ]}
+              />
+            </div>
             <Button
               variant={ButtonVariant.SECONDARY}
               onClick={() => setConfirmAction("rollback")}
@@ -609,56 +627,43 @@ export const TranslationManagement: React.FC = () => {
             <div className="min-h-0 flex-1 overflow-auto">
               {/* Below md only Section stays pinned: pinning Key as well (440px together) would
                   cover a phone screen and leave no room for the language columns. */}
-              <Table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-sm">
-                <TableHead className="sticky top-0 z-20 bg-neutral-50 text-xs text-typography-600">
+              <TableFrame aria-label="Translations" bare wide stickyHeader>
+                <TableHead>
                   <TableRow>
-                    <TableHeader className="sticky left-0 z-30 w-[160px] min-w-[160px] border-b border-neutral-200 bg-neutral-50 px-3 py-3">
-                      Section
-                    </TableHeader>
-                    <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-neutral-50 px-3 py-3 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
-                      Key
-                    </TableHeader>
+                    <TableHeader pin="first">Section</TableHeader>
+                    <TableHeader pin="second">Key</TableHeader>
                     {languages.map(lang => (
-                      <TableHeader
-                        key={lang}
-                        className="border-b border-neutral-200 px-3 py-3"
-                        style={{ minWidth: 280 }}
-                      >
-                        {labelForLanguage(lang)}
-                      </TableHeader>
+                      <TableHeader key={lang}>{labelForLanguage(lang)}</TableHeader>
                     ))}
                   </TableRow>
-                  <TableRow className="bg-white">
-                    <TableHeader className="sticky left-0 z-30 w-[160px] min-w-[160px] border-b border-neutral-200 bg-white px-2 py-2">
-                      <Select
-                        id="i18n-section-filter"
-                        labelText="Section"
-                        hideLabel
-                        value={filters[SECTION_FILTER_KEY] ?? ""}
-                        onChange={event => setFilter(SECTION_FILTER_KEY, event.target.value)}
-                        className="w-full"
-                      >
-                        <SelectItem value="" text="All sections" />
-                        {sections.map(section => (
-                          <SelectItem key={section} value={section} text={section} />
-                        ))}
-                      </Select>
+                  <TableRow>
+                    <TableHeader pin="first">
+                      <div className="w-full">
+                        <OptionPicker
+                          id="i18n-section-filter"
+                          ariaLabel="Section"
+                          value={filters[SECTION_FILTER_KEY] ?? ""}
+                          onValueChange={value => setFilter(SECTION_FILTER_KEY, value)}
+                          options={[
+                            { value: "", label: "All sections" },
+                            ...sections.map(section => ({ value: section, label: section })),
+                          ]}
+                        />
+                      </div>
                     </TableHeader>
-                    <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-white px-2 py-2 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
-                      <input
+                    <TableHeader pin="second">
+                      <Input
                         value={filters[KEY_FILTER_KEY] ?? ""}
                         onChange={event => setFilter(KEY_FILTER_KEY, event.target.value)}
                         placeholder="Filter key"
-                        className="h-8 w-full rounded-md border border-neutral-300 px-2 text-xs outline-none focus:border-primary-500"
                       />
                     </TableHeader>
                     {languages.map(lang => (
-                      <TableHeader key={lang} className="border-b border-neutral-200 px-2 py-2">
-                        <input
+                      <TableHeader key={lang}>
+                        <Input
                           value={filters[lang] ?? ""}
                           onChange={event => setFilter(lang, event.target.value)}
                           placeholder={`Filter ${labelForLanguage(lang)}`}
-                          className="h-8 w-full rounded-md border border-neutral-300 px-2 text-xs outline-none focus:border-primary-500"
                         />
                       </TableHeader>
                     ))}
@@ -667,33 +672,27 @@ export const TranslationManagement: React.FC = () => {
                 <TableBody>
                   {isFetching && rows.length === 0 && (
                     <TableRow>
-                      <TableCell
-                        className="px-3 py-6 text-typography-600"
-                        colSpan={2 + languages.length}
-                      >
+                      <TableCell muted colSpan={2 + languages.length}>
                         Loading translations...
                       </TableCell>
                     </TableRow>
                   )}
                   {!isFetching && filteredRows.length === 0 && (
                     <TableRow>
-                      <TableCell
-                        className="px-3 py-6 text-typography-600"
-                        colSpan={2 + languages.length}
-                      >
+                      <TableCell muted colSpan={2 + languages.length}>
                         No translations match your filters
                       </TableCell>
                     </TableRow>
                   )}
                   {filteredRows.map(row => (
-                    <TableRow key={row.fullKey} className="group align-top">
-                      <TableCell className="sticky left-0 z-10 w-[160px] min-w-[160px] border-b border-neutral-100 bg-white px-3 py-3 text-typography-700 group-hover:bg-neutral-50">
+                    <TableRow key={row.fullKey}>
+                      <TableCell pin="first" top>
                         <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs">
                           {row.namespace}
                         </span>
                       </TableCell>
-                      <TableCell className="md:sticky md:left-[160px] z-10 w-[280px] min-w-[280px] border-b border-r border-neutral-100 bg-white px-3 py-3 font-mono text-xs text-typography-700 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)] group-hover:bg-neutral-50">
-                        {row.fullKey}
+                      <TableCell pin="second" top>
+                        <span className="font-mono text-xs">{row.fullKey}</span>
                         {row.placeholders.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
                             {row.placeholders.map(placeholder => (
@@ -714,16 +713,10 @@ export const TranslationManagement: React.FC = () => {
                         const trailing =
                           lang === SOURCE_LANGUAGE ? languagesTrailingSource(row) : [];
                         return (
-                          <TableCell
-                            key={lang}
-                            className={`border-b border-neutral-100 px-2 py-2 ${
-                              dirty ? "bg-amber-50" : ""
-                            }`}
-                          >
-                            <TextArea
+                          <TableCell key={lang} top changed={dirty}>
+                            <Textarea
                               id={`i18n-cell-${row.fullKey}-${lang}`}
-                              labelText={`${labelForLanguage(lang)} translation`}
-                              hideLabel
+                              aria-label={`${labelForLanguage(lang)} translation`}
                               value={value}
                               onChange={event => setEdit(row.fullKey, lang, event.target.value)}
                               onBlur={() => {
@@ -734,7 +727,6 @@ export const TranslationManagement: React.FC = () => {
                                 lang === "en" ? "" : `Translate to ${labelForLanguage(lang)}`
                               }
                               rows={2}
-                              className="min-h-[56px] w-full"
                             />
                             {dirty && placeholderMismatch && (
                               <div className="mt-1 text-xs text-red-600">
@@ -752,7 +744,7 @@ export const TranslationManagement: React.FC = () => {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 px-3 py-2 text-xs text-typography-600">
               <span>
@@ -852,14 +844,15 @@ export const TranslationManagement: React.FC = () => {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-typography-700">Section</label>
-                  <input
-                    list="add-key-section-options"
-                    value={addKeyNamespace}
-                    onChange={event => setAddKeyNamespace(event.target.value)}
-                    placeholder="e.g. review or new-section"
-                    className="mt-1 h-9 w-full rounded-md border border-neutral-300 px-3 text-sm outline-none focus:border-primary-500"
-                    disabled={addingKey}
-                  />
+                  <div className="mt-1">
+                    <Input
+                      list="add-key-section-options"
+                      value={addKeyNamespace}
+                      onChange={event => setAddKeyNamespace(event.target.value)}
+                      placeholder="e.g. review or new-section"
+                      disabled={addingKey}
+                    />
+                  </div>
                   <datalist id="add-key-section-options">
                     {sections.map(section => (
                       <option key={section} value={section} />
@@ -871,13 +864,14 @@ export const TranslationManagement: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-typography-700">Key</label>
-                  <input
-                    value={addKeyKey}
-                    onChange={event => setAddKeyKey(event.target.value)}
-                    placeholder="e.g. tabs.scribe"
-                    className="mt-1 h-9 w-full rounded-md border border-neutral-300 px-3 text-sm outline-none focus:border-primary-500"
-                    disabled={addingKey}
-                  />
+                  <div className="mt-1">
+                    <Input
+                      value={addKeyKey}
+                      onChange={event => setAddKeyKey(event.target.value)}
+                      placeholder="e.g. tabs.scribe"
+                      disabled={addingKey}
+                    />
+                  </div>
                   <p className="mt-1 text-xs text-typography-500">
                     Use dots for nested paths (e.g. <code>tabs.scribe</code>).
                   </p>
@@ -891,22 +885,20 @@ export const TranslationManagement: React.FC = () => {
                   </code>
                 </div>
               )}
-              <label className="flex items-start gap-2 rounded-md border border-primary-100 bg-primary-50 px-3 py-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={addKeyAutoTranslate}
-                  onChange={event => setAddKeyAutoTranslate(event.target.checked)}
-                  disabled={addingKey}
-                  className="mt-0.5"
-                />
-                <span>
-                  <span className="font-medium">Auto-translate from English</span>
-                  <span className="ml-1 text-typography-600">
-                    — fills Hindi, Marathi, Tamil and Kannada using OpenAI. Uncheck to type
-                    translations manually.
+              <Checkbox
+                checked={addKeyAutoTranslate}
+                onCheckedChange={setAddKeyAutoTranslate}
+                disabled={addingKey}
+                label={
+                  <span>
+                    <span className="font-medium">Auto-translate from English</span>
+                    <span className="ml-1 text-typography-600">
+                      — fills Hindi, Marathi, Tamil and Kannada using OpenAI. Uncheck to type
+                      translations manually.
+                    </span>
                   </span>
-                </span>
-              </label>
+                }
+              />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {(languages.length > 0 ? languages : FALLBACK_LANGUAGES)
                   .filter(lang => !addKeyAutoTranslate || lang === "en")
@@ -916,10 +908,9 @@ export const TranslationManagement: React.FC = () => {
                         {labelForLanguage(lang)}
                         {lang === "en" && <span className="ml-1 text-red-600">*</span>}
                       </label>
-                      <TextArea
+                      <Textarea
                         id={`add-key-value-${lang}`}
-                        labelText={labelForLanguage(lang)}
-                        hideLabel
+                        aria-label={labelForLanguage(lang)}
                         value={addKeyValues[lang] ?? ""}
                         onChange={event =>
                           setAddKeyValues(prev => ({ ...prev, [lang]: event.target.value }))
@@ -930,7 +921,6 @@ export const TranslationManagement: React.FC = () => {
                             : `Optional — leave blank to skip ${labelForLanguage(lang)}`
                         }
                         rows={2}
-                        className="mt-1 min-h-[56px] w-full"
                         disabled={addingKey}
                       />
                     </div>

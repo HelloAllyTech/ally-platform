@@ -1,10 +1,18 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { hubSettingsFixture } from "./fixture";
+import { pickOption } from "@src/test-utils/dsPick";
+
+import {
+  decisionRulesFixture,
+  hubAgentValues,
+  hubRolesFixture,
+  hubSettingsFixture,
+} from "./fixture";
+import { generatorApi } from "./generatorMock";
 
 // The screens' data comes from one query; each write is a mutation whose result the test decides.
 const api = vi.hoisted(() => {
@@ -14,9 +22,12 @@ const api = vi.hoisted(() => {
   };
   return {
     settings: { current: null as unknown },
-    people: [{ userId: 1, name: "Asha Rao" }] as { userId: number; name: string | null }[],
-    saveCriteria: mutation(),
-    saveMatrix: mutation(),
+    mine: { current: true },
+    roles: { current: undefined as unknown, error: undefined as unknown },
+    create: mutation(),
+    update: mutation(),
+    remove: mutation(),
+    job: mutation(),
     other: mutation(),
     refetch: vi.fn(),
   };
@@ -35,22 +46,48 @@ vi.mock("@api/productHub", () => ({
     isError: false,
     refetch: api.refetch,
   }),
-  useGetHubPeopleOptionsQuery: () => ({ data: api.people }),
-  useSaveHubCriteriaMutation: api.saveCriteria.hook,
-  useSaveHubMatrixMutation: api.saveMatrix.hook,
+  useGetHubSettingsAccessQuery: () => ({
+    data: { settings: api.mine.current },
+    isError: false,
+    refetch: api.refetch,
+  }),
+  useGetHubSettingsAuditQuery: () => ({ data: [] }),
+  useGetHubPeopleOptionsQuery: () => ({ data: [] }),
+  useGetHubRolesQuery: () => ({
+    data: api.roles.current,
+    error: api.roles.error,
+    refetch: api.refetch,
+  }),
+  useCreateHubRoleMutation: api.create.hook,
+  useUpdateHubRoleMutation: api.update.hook,
+  useDeleteHubRoleMutation: api.remove.hook,
+  useSetHubJobMutation: api.job.hook,
   useUpdateHubGeneralMutation: api.other.hook,
-  useSetHubDecisionMutation: api.other.hook,
-  useCreateHubTagMutation: api.other.hook,
-  useUpdateHubTagMutation: api.other.hook,
-  useSetHubTagPeopleMutation: api.other.hook,
-  useCreateHubPieceMutation: api.other.hook,
-  useUpdateHubPieceMutation: api.other.hook,
+  useUpdateHubModelsMutation: api.other.hook,
 }));
+vi.mock("@api/productHubDecisionRules", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api/productHubDecisionRules")>()),
+  useGetDecisionRulesQuery: () => ({
+    data: decisionRulesFixture,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useGetDecisionRulesVersionsQuery: () => ({ data: [] }),
+  useLazyGetDecisionRulesVersionQuery: () => [vi.fn(), { isFetching: false }],
+  useSaveDecisionRulesMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-// 12-15: the tools are Settings tabs; which ones show is each tool's own gate, set per test here.
+// The tools sit in Settings' Tools menu; which ones show is each tool's own gate, set per test.
 const tools = vi.hoisted(() => ({
-  current: [] as { key: string; label: string; about: string; to: string; leaves: boolean }[],
+  current: [] as { key: string; label: string; about: string; to: string; needsRole?: boolean }[],
 }));
+const role = vi.hoisted(() => ({ current: "idea" }));
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGetRoadmapMeRoleQuery: () => ({ data: { role: role.current }, isLoading: false }),
+}));
+vi.mock("../manual/access", () => ({ useManualAccess: () => ({ manage: false, known: true }) }));
 vi.mock("../settings/OldRoadmap", () => ({ OldRoadmap: () => null }));
 vi.mock("../HubTools", () => ({
   useToolLinks: () => tools.current,
@@ -58,385 +95,292 @@ vi.mock("../HubTools", () => ({
 }));
 
 const { HubSettings } = await import("../settings/HubSettings");
-const { cellsFromGrid, gridFromSettings, typesWithoutRequired } =
-  await import("../settings/TypesSettings");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) });
 
-const open = (section: string, canEdit = true) => {
-  api.settings.current = hubSettingsFixture({ canEdit });
+const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
+const open = (section: string) => {
+  api.settings.current = hubSettingsFixture({ canEdit: true, hubAgent: hubAgentValues } as never);
+  api.roles.current = hubRolesFixture();
   return render(
     <MemoryRouter initialEntries={[`/product-hub/settings/${section}`]}>
+      <Where />
       <Routes>
         <Route path="/product-hub/settings/*" element={<HubSettings />} />
+        <Route path="*" element={null} />
       </Routes>
     </MemoryRouter>,
   );
 };
+const where = () => screen.getByTestId("where").textContent;
 
 beforeEach(() => {
   tools.current = [];
-  api.people = [{ userId: 1, name: "Asha Rao" }];
-  api.saveCriteria.fn.mockReset();
-  api.saveMatrix.fn.mockReset();
-  api.other.fn.mockReset();
+  role.current = "idea";
+  api.mine.current = true;
+  generatorApi.runs.current = undefined;
+  api.roles.current = hubRolesFixture();
+  api.roles.error = undefined;
+  for (const m of [api.other, api.create, api.update, api.remove, api.job]) {
+    m.fn.mockReset();
+    m.fn.mockReturnValue(resolved({}));
+  }
 });
 
-describe("Hub Settings: tabs as the canvas draws them", () => {
-  it("offers only the sections that exist: no Agents or Budget yet", () => {
-    open("people");
-    const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe(
-      "People & decisionsPieces & criteriaTypesHub agentModelsOld Roadmap import",
-    );
-    expect(within(nav).getAllByRole("link")).toHaveLength(6);
+describe("Hub Settings: its tabs, and Tools (12-25)", () => {
+  const link = (key: string, label: string, needsRole = false) => ({
+    key,
+    label,
+    about: `About ${label}`,
+    to: `/product-hub/${key}`,
+    needsRole,
   });
+  const names = () =>
+    within(screen.getByTestId("hub-settings-tabs"))
+      .getAllByRole("link", { hidden: true })
+      .map(a => a.getAttribute("data-testid")?.replace("hub-settings-tab-", ""));
 
-  it("chunk 13g, 12-17: the Hub agent and Models tabs are only for people who edit Settings", () => {
-    open("people", false);
-    const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap import");
-  });
-
-  it("12-15: carries the tools the person can open as tabs, after the Hub's own sections", () => {
-    const link = (key: string, label: string, to: string, leaves = false) => ({
-      key,
-      label,
-      about: "",
-      to,
-      leaves,
-    });
+  it("one row: your tabs, then every tool in its order with the import last", () => {
     tools.current = [
-      link("strategy", "Strategy", "/product-hub/strategy"),
-      link("interviews", "Interviews", "/product-hub/interviews"),
-      link("updates", "Updates", "/product-hub/updates"),
-      link("roadmap", "Old Roadmap", "/roadmap", true),
+      link("updates", "Updates"),
+      link("pm-agent", "PM Agent"),
+      link("manual", "Manual", true),
+      link("strategy", "Strategy"),
+      link("interviews", "Interviews"),
+      link("roadmap", "Open the old Roadmap"),
     ];
     open("old-roadmap");
-    const nav = screen.getByTestId("hub-settings-tabs");
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map(a => a.textContent),
-    ).toEqual([
-      "People & decisions",
-      "Pieces & criteria",
-      "Types",
-      "Hub agent",
-      "Models",
-      "Strategy",
-      "Interviews",
-      "Updates",
-      "Old Roadmap import",
+    expect(names()).toEqual([
+      "people",
+      "opportunities",
+      "agent",
+      "strategy",
+      "manual",
+      "pm-agent",
+      "interviews",
+      "updates",
+      "old-roadmap",
     ]);
-    expect(within(nav).getByRole("link", { name: "Strategy" }).getAttribute("href")).toBe(
-      "/product-hub/strategy",
-    );
-    // The old Roadmap itself is not a tab: its import's page links to it, as before.
-    expect(within(nav).queryByRole("link", { name: /Open the old Roadmap/ })).toBeNull();
+    // Inside a tool the menu carries its name.
+    const menu = screen.getByTestId("hub-settings-tools") as HTMLDetailsElement;
+    const summary = menu.querySelector("summary")!;
+    expect(summary.textContent).toBe("Old Roadmap import ▾");
+    expect(menu.open).toBe(false);
+    fireEvent.click(summary);
+    expect(menu.open).toBe(true);
+    expect(within(menu).getByText("About Strategy")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(menu.open).toBe(false);
+  });
+
+  it("leaves out the Manual for someone with no Roadmap role", () => {
+    role.current = "none";
+    tools.current = [link("manual", "Manual", true), link("strategy", "Strategy")];
+    open("people");
+    expect(names()).not.toContain("manual");
+  });
+
+  it("someone who doesn't look after Settings sees Tools alone and lands on one; with none, on Home", () => {
+    api.mine.current = false;
+    tools.current = [link("interviews", "Interviews")];
+    const view = open("people");
+    expect(where()).toBe("/product-hub/interviews");
+    view.unmount();
+    tools.current = [];
+    open("people");
+    expect(where()).toBe("/product-hub");
+  });
+});
+
+const row = (testId: string) => within(screen.getByTestId(testId));
+const panel = () => within(screen.getByRole("dialog"));
+const add = async (label: string, name: string | RegExp) => {
+  fireEvent.focus(panel().getByLabelText(label));
+  fireEvent.click(await panel().findByRole("button", { name }));
+};
+const items = (list: string) =>
+  within(panel().getByRole("list", { name: list }))
+    .getAllByRole("listitem")
+    .map(li => li.textContent);
+
+describe("Hub Settings › People: roles, then who does what (12-25)", () => {
+  it("has one row for who sees and changes Settings", () => {
+    open("people");
+    const row = screen.getByTestId("hub-job-look_after_settings");
+    expect(within(row).getByText("Sees and changes Settings")).toBeTruthy();
+    expect(within(row).getByText("Product owner")).toBeTruthy();
+    expect(screen.getByText("Nobody else sees People, Opportunities or Agent.")).toBeTruthy();
+  });
+
+  it("shows each role with its people, and who can't open the Hub", () => {
+    open("people");
+    expect(row("hub-role-r-po").getByText("4 jobs")).toBeTruthy();
+    expect(row("hub-role-r-eng").getByText("Hub off")).toBeTruthy();
+    expect(screen.getAllByText("Hub off")).toHaveLength(1);
+  });
+
+  it("shows the ten jobs in three groups, by name", () => {
+    open("people");
     expect(
-      within(nav).getByRole("link", { name: "Old Roadmap import" }).getAttribute("aria-current"),
-    ).toBe("page");
+      within(screen.getByRole("region", { name: "Decides" })).getAllByRole("listitem"),
+    ).toHaveLength(4);
+    expect(row("hub-job-told_build").getByText("Idea owner")).toBeTruthy();
+    expect(row("hub-job-answers_prd").getByText("PRD")).toBeTruthy();
   });
 
-  it("leaves out the People table's columns it has no counts for", () => {
+  it("changes who answers for a piece: add, reorder, save", async () => {
     open("people");
-    expect(screen.queryByRole("columnheader", { name: "Open questions" })).toBeNull();
-    expect(screen.queryByRole("columnheader", { name: "Leading" })).toBeNull();
-    expect(screen.queryByText(/Coming soon/)).toBeNull();
-  });
-});
-
-describe("Hub Settings: decisions nobody can make (audit #9)", () => {
-  const withNoOwner = (ownerAssignsLeaders = false) => {
-    const base = hubSettingsFixture();
-    api.settings.current = {
-      ...base,
-      general: { ...base.general, productOwner: null, ownerAssignsLeaders },
-      decisions: [
-        ...base.decisions,
-        {
-          key: "edit_settings",
-          allowedRoles: ["product_owner"],
-          holder: { kind: "role", role: "product_owner", person: null },
-          backup: null,
-          effectiveHolder: { kind: "role", role: "product_owner", person: null },
-          updatedAt: null,
-          updatedBy: null,
-        },
-      ],
-    };
-    return render(
-      <MemoryRouter initialEntries={["/product-hub/settings/people"]}>
-        <Routes>
-          <Route path="/product-hub/settings/*" element={<HubSettings />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-  };
-
-  it("flags a decision held by the product owner, with no backup, while there is none", () => {
-    withNoOwner();
-    expect(screen.getByTestId("hub-decision-nobody-edit_settings").textContent).toBe(
-      "No one decides this yet: pick a product owner or a backup.",
-    );
-    // The idea owner always exists: that row is fine.
-    expect(screen.queryByTestId("hub-decision-nobody-assign_leader")).toBeNull();
-    expect(screen.getByTestId("hub-owner-needed").textContent).toMatch(/1 decision below waits/);
-  });
-
-  it("flags nothing with a product owner", () => {
-    open("people");
-    expect(screen.queryByTestId(/hub-decision-nobody-/)).toBeNull();
-    expect(screen.queryByTestId("hub-owner-needed")).toBeNull();
-  });
-
-  it("says which control decides the leader: the switch wins while it is on", () => {
-    withNoOwner();
-    expect(screen.getByText(/below decides/)).toBeTruthy();
-  });
-});
-
-describe("Hub Settings: two people with one name", () => {
-  it("tells same-name people apart in Product owner, Decided by and Backup", () => {
-    api.people = [
-      { userId: 1, name: "Asha Rao" },
-      { userId: 7, name: "Sandeep Malhotra" },
-      { userId: 208, name: "Sandeep Malhotra" },
-    ];
-    open("people");
-    const texts = (el: HTMLElement) =>
-      within(el)
-        .getAllByRole("option")
-        .map(o => o.textContent);
-    const owner = document.getElementById("hub-product-owner") as HTMLElement;
-    expect(texts(owner)).toEqual(
-      expect.arrayContaining(["Asha Rao", "Sandeep Malhotra · #7", "Sandeep Malhotra · #208"]),
-    );
-    expect(texts(owner)).not.toContain("Sandeep Malhotra");
-    const holders = document.querySelectorAll<HTMLElement>("select[id^='hub-decision-']");
-    expect(holders.length).toBeGreaterThan(0);
-    holders.forEach(sel => {
-      expect(texts(sel)).toEqual(
-        expect.arrayContaining(["Sandeep Malhotra · #7", "Sandeep Malhotra · #208"]),
-      );
-    });
-  });
-});
-
-describe("Hub Settings: one name per piece (audit #13)", () => {
-  it("names a piece as the rest of the Hub does, with its Settings name beside it", () => {
-    open("criteria");
-    expect(screen.getAllByText("Problem & evidence (Opportunity case)").length).toBeGreaterThan(0);
-  });
-});
-
-describe("Hub Settings: read-only mode", () => {
-  it.each(["people", "criteria", "types"])(
-    "says why in one line and offers no edit on %s",
-    section => {
-      open(section, false);
-      expect(screen.getByTestId("hub-settings-read-only")).toHaveTextContent(
-        "You can look at these Settings but not change them. Ask the product owner for Settings access.",
-      );
-      for (const name of [/add a check/i, /new piece/i, /add a tag/i, /add a person/i, /^edit$/i]) {
-        expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-      }
-      // Saved values stay visible, but nothing can be changed.
-      for (const control of [
-        ...screen.queryAllByRole("combobox"),
-        ...screen.queryAllByRole("switch"),
-        ...screen.queryAllByRole("checkbox"),
-      ]) {
-        expect(control).toBeDisabled();
-      }
-    },
-  );
-
-  it("disables the Decisions controls rather than hiding what is set", () => {
-    open("people", false);
-    // Chunk 10f adds "The Hub reads each message" beside "Product owner picks leaders".
-    for (const sw of screen.getAllByRole("switch")) expect(sw).toBeDisabled();
-    expect(screen.getByRole("combobox", { hidden: true, name: "Product owner" })).toBeDisabled();
-  });
-
-  it("shows no read-only line to an editor", () => {
-    open("criteria", true);
-    expect(screen.queryByTestId("hub-settings-read-only")).toBeNull();
-  });
-});
-
-describe("Hub Settings: criteria editor", () => {
-  it("shows the piece's version and who last edited it", () => {
-    open("criteria");
-    expect(screen.getByTestId("hub-piece-version")).toHaveTextContent(
-      "Version 3 · edited by Asha Rao · 4 Dec",
-    );
-    const list = screen.getByRole("list", { name: "Pieces" });
-    expect(within(list).getByRole("button", { name: /Opportunity case/ })).toHaveTextContent("2");
-  });
-
-  it("says before saving that ideas being interviewed keep their version, then saves the whole list", async () => {
-    api.saveCriteria.fn.mockReturnValue(resolved({ version: 4, created: true }));
-    open("criteria");
-    fireEvent.click(screen.getByRole("button", { name: "Move down: Names who it affects" }));
-    expect(screen.getByTestId("hub-criteria-version-note")).toHaveTextContent(
-      "Ideas already being interviewed keep the version they started with.",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit PRD" }));
+    expect(panel().getByRole("button", { name: "Save" })).toBeDisabled();
+    await add("Add a role or person", /^Engineering/);
+    fireEvent.click(panel().getByRole("button", { name: "Move Engineering up" }));
+    expect(items("Asked in this order")).toEqual(["1EngineeringRavi", "2Product ownerAsha"]);
+    fireEvent.click(panel().getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(
-        screen.getByText(
-          /Saved as version 4\. Ideas already being interviewed keep the version they started with\./,
-        ),
-      ).toBeInTheDocument(),
+      expect(api.job.fn).toHaveBeenCalledWith({
+        key: "answers_prd",
+        holders: [
+          { kind: "role", roleId: "r-eng" },
+          { kind: "role", roleId: "r-po" },
+        ],
+      }),
     );
-    const sent = api.saveCriteria.fn.mock.calls[0][0];
-    expect(sent.pieceId).toBe("piece-case");
-    expect(sent.baseVersion).toBe(3);
-    // Keys travel with each check, so they carry over to the new version, in the new order.
-    expect(sent.criteria.map((c: { key: string }) => c.key)).toEqual([
-      "evidence",
-      "who_it_affects",
-    ]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("says nothing changed when the server made no new version", async () => {
-    api.saveCriteria.fn.mockReturnValue(resolved({ version: 3, created: false }));
-    open("criteria");
-    fireEvent.click(screen.getByRole("button", { name: "Move down: Names who it affects" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
-    expect(
-      await screen.findByText("Nothing changed, so no new version was made."),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps the edits and explains a version saved by someone else meanwhile", async () => {
-    api.saveCriteria.fn.mockReturnValue(rejected({ status: 409 }));
-    open("criteria");
-    fireEvent.click(screen.getByRole("button", { name: "Move down: Names who it affects" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
-    expect(
-      await screen.findByText(/Someone else saved a change while you were editing/),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Unsaved changes" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Load the latest" }));
-    expect(api.refetch).toHaveBeenCalled();
-  });
-
-  it("will not save a list with no required check", () => {
-    open("criteria");
-    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
-    expect(screen.getByText("At least one check must be required.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save as a new version" })).toBeDisabled();
-  });
-
-  it("lists which types need the piece, in plain words, linking to Types", () => {
-    open("criteria");
-    const detail = screen.getByTestId("hub-piece-detail");
-    expect(within(detail).getByText("Feature · required")).toBeInTheDocument();
-    expect(within(detail).getByText("Bug · not used")).toBeInTheDocument();
-    expect(within(detail).getByRole("link", { name: "Edit in Types" })).toHaveAttribute(
-      "href",
-      "/product-hub/settings/types",
-    );
-  });
-});
-
-describe("Hub Settings: Types matrix editor", () => {
-  it("shows the four values in plain words", () => {
-    open("types");
-    const cell = screen.getByRole("combobox", { name: "PRD for Feature" });
-    expect(
-      within(cell)
-        .getAllByRole("option")
-        .map(o => o.textContent),
-    ).toEqual(["Required", "Required if it has screens", "Optional", "Not used"]);
-    expect(cell).toHaveValue("required_if_ui");
-  });
-
-  it("saves a new version with only the stored cells", async () => {
-    api.saveMatrix.fn.mockReturnValue(resolved({ version: 3, created: true }));
-    open("types");
-    fireEvent.change(screen.getByRole("combobox", { name: "PRD for Bug" }), {
-      target: { value: "optional" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
-    expect(await screen.findByText(/Saved as version 3\./)).toBeInTheDocument();
-    const sent = api.saveMatrix.fn.mock.calls[0][0];
-    expect(sent.baseVersion).toBe(2);
-    expect(sent.cells).toEqual(
-      expect.arrayContaining([
-        { typeId: "type-bug", pieceId: "piece-prd", requirement: "optional" },
-      ]),
-    );
-    expect(sent.cells.some((c: { requirement: string }) => c.requirement === "not_used")).toBe(
-      false,
-    );
-  });
-
-  it("names a type left without a Required piece and blocks the save", () => {
-    open("types");
-    fireEvent.change(screen.getByRole("combobox", { name: "Opportunity case for Bug" }), {
-      target: { value: "required_if_ui" },
-    });
-    expect(screen.getByText("Bug needs at least one Required piece.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save as a new version" })).toBeDisabled();
-  });
-
-  it("reads read-only cells as words, not controls", () => {
-    open("types", false);
-    const table = screen.getByTestId("hub-matrix");
-    expect(within(table).queryByRole("combobox")).toBeNull();
-    expect(within(table).getAllByText("Required if it has screens")).toHaveLength(1);
-  });
-
-  it("builds the grid from the full answer and back to stored cells", () => {
-    const settings = hubSettingsFixture();
-    const grid = gridFromSettings(settings);
-    expect(grid["type-bug"]["piece-prd"]).toBe("not_used");
-    expect(cellsFromGrid(grid)).toHaveLength(3);
-    expect(typesWithoutRequired(settings, grid)).toEqual([]);
-  });
-});
-
-describe("Hub Settings: Home reports bugs (chunk 10l)", () => {
-  it("is off by default, says what off means, and saves only that field when switched on", async () => {
+  it("won't save a job with nobody, or only the leader, who may not exist yet", async () => {
     open("people");
-    const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
-    expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(
-      screen.getByText(/Off: every message is read as an idea, a question or a request/),
-    ).toBeTruthy();
-    api.other.fn.mockReturnValue(resolved({}));
-    fireEvent.click(toggle);
-    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ composerReportsBugs: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit PRD" }));
+    fireEvent.click(panel().getByRole("button", { name: "Remove Product owner" }));
+    expect(panel().getByRole("alert").textContent).toMatch(/at least one person/);
+    await add("Add a role or person", "Opportunity leader");
+    expect(panel().getByRole("alert").textContent).toMatch(/may not have a leader yet/);
+    expect(panel().getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
-  it("is read-only to people who can't edit Settings", () => {
-    open("people", false);
-    const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
-    expect(toggle.disabled).toBe(true);
+  it("keeps the idea owner and leader on builds, and an edit through a click outside", async () => {
+    open("people");
+    fireEvent.click(screen.getByRole("button", { name: "Edit When something goes to build" }));
+    expect(panel().getAllByText("Always")).toHaveLength(2);
+    await add("Add a role or person", "Asha Rao");
+    fireEvent.mouseDown(document.body);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.click(panel().getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("creates a role with its people and jobs in one step", async () => {
+    open("people");
+    fireEvent.click(screen.getByRole("button", { name: "New role" }));
+    fireEvent.change(panel().getByLabelText("Name"), { target: { value: "Design" } });
+    await add("Add a person", /Ravi K/);
+    expect(panel().getByRole("note").textContent).toMatch(/^Ravi can't open the Hub yet/);
+    expect(panel().getAllByRole("checkbox")).toHaveLength(2);
+    fireEvent.click(panel().getByRole("button", { name: "Show all 8 jobs" }));
+    fireEvent.click(panel().getByRole("checkbox", { name: "PRD" }));
+    fireEvent.click(panel().getByRole("button", { name: "Create role" }));
+    await waitFor(() =>
+      expect(api.create.fn).toHaveBeenCalledWith({
+        name: "Design",
+        userIds: [7],
+        jobs: ["answers_prd"],
+      }),
+    );
+  });
+
+  it("asks who takes over when a role loses its last person", async () => {
+    open("people");
+    fireEvent.click(screen.getByRole("button", { name: "Edit Engineering" }));
+    fireEvent.click(panel().getByRole("button", { name: "Remove Ravi K" }));
+    expect(panel().getByRole("button", { name: "Save" })).toBeDisabled();
+    await pickOption(select("hub-takeover-answers_engineering_doc"), "Idea owner");
+    fireEvent.click(panel().getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.update.fn).toHaveBeenCalledWith({
+        id: "r-eng",
+        name: "Engineering",
+        userIds: [],
+        takeovers: [
+          { job: "answers_engineering_doc", holder: { kind: "auto", auto: "idea_owner" } },
+        ],
+      }),
+    );
+  });
+
+  it("deletes a role only once each job it did alone has someone", async () => {
+    open("people");
+    fireEvent.click(screen.getByRole("button", { name: "Edit Engineering" }));
+    fireEvent.click(panel().getByRole("button", { name: "Delete role" }));
+    expect(panel().getByText(/Nobody else does this job/)).toBeTruthy();
+    expect(panel().getByRole("button", { name: "Delete role" })).toBeDisabled();
+    await pickOption(select("hub-takeover-answers_engineering_doc"), "Product owner");
+    fireEvent.click(screen.getByRole("button", { name: "Delete role" }));
+    await waitFor(() =>
+      expect(api.remove.fn).toHaveBeenCalledWith({
+        id: "r-eng",
+        takeovers: [{ job: "answers_engineering_doc", holder: { kind: "role", roleId: "r-po" } }],
+      }),
+    );
+  });
+
+  it("keeps the panel open when a save is refused", async () => {
+    api.job.fn.mockReturnValue(rejected({ data: { message: "No." } }));
+    open("people");
+    fireEvent.click(screen.getByRole("button", { name: "Edit PRD" }));
+    await add("Add a role or person", "Asha Rao");
+    fireEvent.click(panel().getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.job.fn).toHaveBeenCalled());
+    expect(items("Asked in this order")).toHaveLength(2);
+  });
+
+  it("saves the wait before the next person at once", async () => {
+    open("people");
+    await pickOption(select("hub-reminder-days"), "3 working days");
+    expect(api.other.fn).toHaveBeenCalledWith({ reminderWorkingDays: 3 });
+  });
+
+  it("tells same-name people apart", async () => {
+    const base = hubRolesFixture();
+    open("people");
+    api.roles.current = {
+      ...base,
+      people: [...base.people, { userId: 208, name: "Asha Rao", hubOn: true, canPick: true }],
+    };
+    fireEvent.click(screen.getByRole("button", { name: "New role" }));
+    fireEvent.focus(panel().getByLabelText("Add a person"));
+    expect(await panel().findByRole("button", { name: "Asha Rao · #208" })).toBeTruthy();
+  });
+
+  it("says so when the server is from before roles", () => {
+    api.settings.current = hubSettingsFixture();
+    open("people");
+    api.roles.current = undefined;
+    api.roles.error = { status: 404 };
+    fireEvent.click(screen.getByRole("button", { name: "New role" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/newest server version/);
   });
 });
 
-describe("Hub Settings: Research may search the web (chunk 10o)", () => {
-  it("is on unless turned off, says what on costs, and saves only that field when switched off", async () => {
-    open("people");
-    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
-    expect(toggle.getAttribute("aria-checked")).toBe("true");
-    expect(
-      screen.getByText(/At most 3 Google searches an interview pass, about \$0\.035 each/),
-    ).toBeTruthy();
-    api.other.fn.mockReturnValue(resolved({}));
-    fireEvent.click(toggle);
-    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ researchWebSearch: false }));
+const select = (id: string) => document.getElementById(id) as HTMLElement;
+
+describe("Hub Settings: old links", () => {
+  it.each([
+    ["decisions", "opportunities"],
+    ["criteria", "opportunities"],
+    ["types", "opportunities"],
+    ["hub-agent", "agent"],
+    ["models", "agent"],
+    ["hub-agent/runs/r1", "agent/runs/r1"],
+    ["anything-else", "people"],
+  ])("%s opens %s", (from, to) => {
+    open(from);
+    expect(where()).toBe(`/product-hub/settings/${to}`);
   });
 
-  it("is read-only to people who can't edit Settings", () => {
-    open("people", false);
-    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
-    expect(toggle.disabled).toBe(true);
+  it("notifications opens Home", () => {
+    open("notifications");
+    expect(where()).toBe("/product-hub");
   });
 });

@@ -2,6 +2,7 @@ import { FunctionComponent, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import type { StatisticsChartEntry } from "@types";
 
 /** A chart in the library and the group it is listed under (a section of the tab, or a tab). */
@@ -64,13 +65,12 @@ export const LibraryDrawer: FunctionComponent<LibraryDrawerProps> = ({
     >
       <div className="flex flex-none flex-col gap-3 border-b border-border-light p-4">
         <h2 className="text-xl font-medium text-typography-900">{t(`${prefix}.title`)}</h2>
-        <input
+        <Input
           type="search"
           value={query}
           onChange={e => setQuery(e.target.value)}
           aria-label={t("statisticsLibrary.library.search")}
           placeholder={t("statisticsLibrary.library.searchPlaceholder")}
-          className="min-h-11 rounded border border-border-light px-3 text-sm text-typography-900"
           data-testid="statistics-library-search"
         />
         {present.length > 1 && (
@@ -81,20 +81,16 @@ export const LibraryDrawer: FunctionComponent<LibraryDrawerProps> = ({
           >
             {[{ key: "all", label: t("statisticsLibrary.library.groups.all") }, ...present].map(
               g => (
-                <button
+                <Button
                   key={g.key}
-                  type="button"
+                  variant={group === g.key ? "primary" : "secondary"}
+                  size="sm"
                   aria-pressed={group === g.key}
                   onClick={() => setGroup(g.key)}
-                  className={`min-h-9 rounded-full border px-3 text-sm ${
-                    group === g.key
-                      ? "border-[#264d8e] bg-[#264d8e] text-white"
-                      : "border-border-light bg-white text-typography-900"
-                  }`}
                   data-testid={`statistics-library-group-${g.key}`}
                 >
                   {g.label}
-                </button>
+                </Button>
               ),
             )}
           </div>
@@ -126,26 +122,21 @@ export const LibraryDrawer: FunctionComponent<LibraryDrawerProps> = ({
                   <span className="text-xs font-medium text-typography-600">{chart.reason}</span>
                 )}
               </div>
-              <button
-                type="button"
-                disabled={unavailable || isAdded}
-                onClick={() => onAdd(chart.id)}
-                aria-label={t(`${prefix}.addAria`, { title: chart.title })}
-                className={`min-h-11 min-w-[76px] self-center rounded border px-3 text-sm font-medium ${
-                  isAdded
-                    ? "border-[#b7d9c4] bg-white text-[#1e6b3a]"
+              <div className="self-center">
+                <Button
+                  variant={isAdded || unavailable ? "secondary" : "primary"}
+                  disabled={unavailable || isAdded}
+                  onClick={() => onAdd(chart.id)}
+                  aria-label={t(`${prefix}.addAria`, { title: chart.title })}
+                  data-testid={`statistics-library-add-${chart.id}`}
+                >
+                  {isAdded
+                    ? t(`${prefix}.added`)
                     : unavailable
-                      ? "cursor-not-allowed border-border-light bg-background-secondary text-typography-600"
-                      : "border-[#264d8e] bg-[#264d8e] text-white"
-                }`}
-                data-testid={`statistics-library-add-${chart.id}`}
-              >
-                {isAdded
-                  ? t(`${prefix}.added`)
-                  : unavailable
-                    ? t("statisticsLibrary.library.unavailable")
-                    : t(`${prefix}.add`)}
-              </button>
+                      ? t("statisticsLibrary.library.unavailable")
+                      : t(`${prefix}.add`)}
+                </Button>
+              </div>
             </li>
           );
         })}

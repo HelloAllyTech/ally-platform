@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Close } from "@assets";
 import { Button } from "@components";
@@ -35,14 +36,16 @@ export const DeletePopup: FC<DeleteSimulationPopupProps> = ({
       <div className="absolute inset-0 bg-black bg-opacity-50" onClick={handleClose} />
       <div className="relative bg-white rounded-none shadow-xl max-w-md w-full mx-4 max-h-[90dvh] overflow-y-auto animate-in fade-in-0 zoom-in-95 duration-200 px-4 sm:px-[32px] py-[24px] text-typography-900 font-primary">
         {/* Close button */}
-        <button
-          type="button"
-          onClick={handleClose}
-          aria-label={en.common.close}
-          className="absolute top-[8px] right-[8px] max-md:top-0 max-md:right-0 max-md:inline-flex max-md:h-10 max-md:w-10 max-md:items-center max-md:justify-center text-typography-600 hover:text-typography-800 transition-colors"
-        >
-          <Close width={24} height={24} />
-        </button>
+        <div className="absolute right-2 top-2">
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            onClick={handleClose}
+            aria-label={en.common.close}
+            icon={<Close width={24} height={24} />}
+          />
+        </div>
 
         {/* Header */}
         <div className="text-center mb-2">
@@ -76,17 +79,11 @@ export const DeletePopup: FC<DeleteSimulationPopupProps> = ({
 
         {/* Confirmation checkbox */}
         <div className="mb-4">
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isConfirmed}
-              onChange={e => setIsConfirmed(e.target.checked)}
-              className="mt-1 w-4 h-4 text-primary border-border-light rounded-none"
-            />
-            <span className="text-base leading-relaxed">
-              {description || en.simulation.deleteConfirmationText}
-            </span>
-          </label>
+          <Checkbox
+            label={description || en.simulation.deleteConfirmationText}
+            checked={isConfirmed}
+            onCheckedChange={setIsConfirmed}
+          />
         </div>
 
         {/* Action buttons */}

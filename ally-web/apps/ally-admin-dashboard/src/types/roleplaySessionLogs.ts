@@ -1,5 +1,22 @@
 export type RoleplaySessionStatus = "ACTIVE" | "ENDED";
 
+/** The after-session integrity review's one flag per session, strongest first. */
+export type IntegrityFlag =
+  | "ai_confirmed"
+  | "ai_likely"
+  | "outside_help"
+  | "worth_listening"
+  | "no_signs"
+  | "not_checked";
+
+export interface IntegrityReview {
+  flag: IntegrityFlag | null;
+  status: "pending" | "running" | "done";
+  reason: string | null;
+  evidence: { line: number; text: string }[];
+  updatedAt: string;
+}
+
 /** A single row in the super-admin roleplay-session-logs table. */
 export interface RoleplaySessionLogRow {
   id: string;
@@ -17,6 +34,8 @@ export interface RoleplaySessionLogRow {
   score: number | null;
   /** Scoring v2 (shadow trial) percent, list rows only; null when not judged. */
   v2Percent?: number | null;
+  /** Integrity review flag, list rows only; null until reviewed. */
+  integrityFlag?: IntegrityFlag | null;
   platform: string | null;
   /** Display label of the session's language (e.g. "English"), null if unresolved. */
   language: string | null;
@@ -29,6 +48,11 @@ export interface RoleplaySessionLogRow {
   costPriced: boolean;
   /** True when this session was started by the super-admin V2V test tool. */
   isV2VTest: boolean;
+  /**
+   * A Roleplay Lab call: the Lab scores it, and the integrity check, Scoring v2 and actor
+   * review don't run on it. Absent from an older server.
+   */
+  isLabRoleplay?: boolean;
 }
 
 /** A (provider, model) pair used by one of the AI services. */
@@ -211,6 +235,7 @@ export interface ScoringV2 {
 export interface RoleplaySessionLogDetail extends RoleplaySessionLogRow {
   /** Scoring v2 (shadow trial); null when the session has not been judged. */
   scoringV2?: ScoringV2 | null;
+  integrityReview?: IntegrityReview | null;
   summary: Record<string, unknown> | null;
   scenarioVersionId: string | null;
   voiceId: string | null;
@@ -288,6 +313,7 @@ export interface RoleplaySessionLogsParams {
   sortBy?: "createdAt" | "startedAt" | "endedAt" | "score" | "status";
   order?: "ASC" | "DESC";
   /** true = only V2V test sessions, false = only real sessions, omit = all */
+  integrityFlag?: IntegrityFlag;
   isV2VTest?: boolean;
 }
 

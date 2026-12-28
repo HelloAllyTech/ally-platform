@@ -1,19 +1,20 @@
 import React, { useState } from "react";
 
 import {
-  Table,
+  Button,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
   Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReleasesQuery, useGetAllyGuideRollbackTargetQuery } from "@api";
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideRelease } from "@types";
@@ -90,21 +91,20 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
         </p>
         {canEdit &&
           (canRollBack ? (
-            <Button kind="danger--tertiary" size="md" onClick={() => setRollbackOpen(true)}>
+            <Button variant="danger" onClick={() => setRollbackOpen(true)}>
               {strings.rollback}
             </Button>
           ) : (
-            <Tooltip
-              label={targetLoading ? strings.rollbackChecking : strings.rollbackNeedsTwo}
-              align="top"
-            >
-              {/* Wrapped in a span: a disabled button receives no hover, so it could not say why. */}
-              <span>
-                <Button kind="danger--tertiary" size="md" disabled>
-                  {strings.rollback}
-                </Button>
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={targetLoading ? strings.rollbackChecking : strings.rollbackNeedsTwo}>
+                {/* Wrapped in a span: a disabled button receives no hover, so it could not say why. */}
+                <span>
+                  <Button variant="danger" disabled>
+                    {strings.rollback}
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           ))}
       </div>
 
@@ -127,16 +127,14 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
           </div>
           <div className="flex flex-wrap gap-2">
             {onOpenOverview && (
-              <Button kind="tertiary" size="md" onClick={onOpenOverview}>
+              <Button variant="secondary" onClick={onOpenOverview}>
                 {strings.canaryBanner.compare}
               </Button>
             )}
             {canEdit && (
               <>
-                <Button kind="primary" size="md" onClick={() => setPromoting(canary)}>
-                  {strings.canaryBanner.promote}
-                </Button>
-                <Button kind="danger--tertiary" size="md" onClick={() => setStoppingCanary(canary)}>
+                <Button onClick={() => setPromoting(canary)}>{strings.canaryBanner.promote}</Button>
+                <Button variant="danger" onClick={() => setStoppingCanary(canary)}>
                   {strings.canaryBanner.stop}
                 </Button>
               </>
@@ -145,23 +143,21 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <Table className="w-full border-collapse text-left" data-testid="ally-releases-table">
+      <div>
+        <TableFrame aria-label="Releases" data-testid="ally-releases-table">
           <TableHead>
-            <TableRow className="border-b border-border-light text-sm text-typography-700">
-              <TableHeader className="py-3 pr-4 font-medium">{strings.columns.version}</TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">
+            <TableRow header>
+              <TableHeader>{strings.columns.version}</TableHeader>
+              <TableHeader>
                 <span className="inline-flex items-center gap-1">
                   {strings.columns.status}
                   <InfoTip label={strings.statusHelp} ariaLabel="About release statuses" />
                 </span>
               </TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">{strings.columns.author}</TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">{strings.columns.notes}</TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">
-                {strings.columns.promoted}
-              </TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">{strings.columns.created}</TableHeader>
+              <TableHeader>{strings.columns.author}</TableHeader>
+              <TableHeader>{strings.columns.notes}</TableHeader>
+              <TableHeader>{strings.columns.promoted}</TableHeader>
+              <TableHeader>{strings.columns.created}</TableHeader>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -171,13 +167,12 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
                 <TableRow
                   key={release.id}
                   onClick={() => setOpenId(release.id)}
-                  className="cursor-pointer border-b border-border-light align-top text-sm text-typography-900 hover:bg-background-secondary"
                   data-testid="release-row"
                 >
-                  <TableCell className="py-3 pr-4">
-                    <button
-                      type="button"
-                      className="font-medium text-primary-500 hover:underline"
+                  <TableCell top>
+                    <Button
+                      variant="link"
+                      size="sm"
                       aria-label={strings.open(version)}
                       onClick={event => {
                         event.stopPropagation();
@@ -185,33 +180,35 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
                       }}
                     >
                       {version}
-                    </button>
+                    </Button>
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     <ReleaseStatusPill
                       status={release.status}
                       rolloutPercent={release.rolloutPercent}
                     />
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     {strings.authors[release.authorKind] ?? release.authorKind}
                   </TableCell>
-                  <TableCell className="max-w-md py-3 pr-4">
-                    <span className="line-clamp-2 break-words" title={release.notes ?? undefined}>
-                      {release.notes ?? strings.noNotes}
-                    </span>
+                  <TableCell top>
+                    <div className="max-w-md">
+                      <span className="line-clamp-2 break-words" title={release.notes ?? undefined}>
+                        {release.notes ?? strings.noNotes}
+                      </span>
+                    </div>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap py-3 pr-4">
+                  <TableCell top width="shrink">
                     {release.promotedAt ? formatDateTime(release.promotedAt) : strings.notPromoted}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap py-3 pr-4">
+                  <TableCell top width="shrink">
                     {formatDateTime(release.createdAt)}
                   </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
-        </Table>
+        </TableFrame>
       </div>
 
       <ReleaseAuditTrail />

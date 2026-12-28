@@ -11,19 +11,29 @@ const quickPresets = [
     label: "Today",
     getRange: (): [Date, Date] => {
       const today = new Date();
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
-      return [yesterday, today];
+      const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+      return [start, end];
     },
   },
   {
     label: "This week",
     getRange: (): [Date, Date] => {
       const today = new Date();
-      const start = new Date(today);
-      start.setDate(today.getDate() - today.getDay());
-      const end = new Date(start);
-      end.setDate(start.getDate() + 6);
+      const start = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() - today.getDay(),
+      );
+      const end = new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate() + 6,
+        23,
+        59,
+        59,
+        999,
+      );
       return [start, end];
     },
   },
@@ -32,7 +42,7 @@ const quickPresets = [
     getRange: (): [Date, Date] => {
       const today = new Date();
       const start = new Date(today.getFullYear(), today.getMonth(), 1);
-      const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      const end = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 999);
       return [start, end];
     },
   },

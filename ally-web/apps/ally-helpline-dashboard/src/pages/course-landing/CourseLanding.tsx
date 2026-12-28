@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage, RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useEnrollTrackMutation,
@@ -184,13 +185,9 @@ export const CourseLanding: FC = () => {
         >
           <Ally role="img" aria-label="Ally" className="h-7 w-auto text-typography-900" />
           {withLogin && !isSignedIn() && (
-            <button
-              type="button"
-              onClick={() => openLogin(false)}
-              className="rounded-full border border-primary-500 px-4 py-1.5 text-sm font-medium text-primary-500 transition-colors hover:bg-primary-50 max-md:min-h-11"
-            >
+            <Button variant="secondary" size="sm" onClick={() => openLogin(false)}>
               {t("courseLanding.logIn")}
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -227,13 +224,11 @@ export const CourseLanding: FC = () => {
           <p className="mb-6 max-w-md text-sm text-typography-700">
             {t("courseLanding.unavailable.body")}
           </p>
-          <button
-            type="button"
+          <Button
             onClick={() => navigate(isSignedIn() ? `${ROUTES.LEARN}?tab=courses` : ROUTES.LOGIN)}
-            className="rounded-full bg-primary-500 px-6 py-2 text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
           >
             {isSignedIn() ? t("courseLanding.goToCourses") : t("courseLanding.logIn")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -260,13 +255,9 @@ export const CourseLanding: FC = () => {
             ? t("courseLanding.denied.bodyWithEmail", { email: user.email })
             : t("courseLanding.denied.body")}
       </p>
-      <button
-        type="button"
-        onClick={() => navigate(`${ROUTES.LEARN}?tab=courses`)}
-        className="rounded-full bg-primary-500 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-      >
+      <Button onClick={() => navigate(`${ROUTES.LEARN}?tab=courses`)}>
         {t("courseLanding.goToCourses")}
-      </button>
+      </Button>
     </div>
   );
 
@@ -298,7 +289,7 @@ export const CourseLanding: FC = () => {
       {renderHeader(true)}
       <main className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
         {outline.coverImageUrl && (
-          <div className="relative mt-4 h-[140px] w-full overflow-hidden rounded-[12px] sm:h-[220px]">
+          <div className="relative mt-4 h-[140px] w-full overflow-hidden rounded-ds-card sm:h-[220px]">
             <CustomImage
               src={outline.coverImageUrl}
               alt={outline.title}
@@ -334,14 +325,11 @@ export const CourseLanding: FC = () => {
             deniedBox
           ) : (
             <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-              <button
-                type="button"
-                onClick={handleStart}
-                disabled={isBusy}
-                className="w-full rounded-full bg-primary-500 px-6 py-2 font-tertiary text-base font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-60 max-md:min-h-11 sm:w-auto"
-              >
-                {isBusy ? t("common.starting") : t("courseLanding.start")}
-              </button>
+              <div className="w-full sm:w-auto">
+                <Button onClick={handleStart} disabled={isBusy}>
+                  {isBusy ? t("common.starting") : t("courseLanding.start")}
+                </Button>
+              </div>
               {!isSignedIn() && (
                 <span className="text-xs text-typography-700">{t("courseLanding.loginHint")}</span>
               )}

@@ -163,9 +163,9 @@ describe("StartBuildDialog", () => {
 
     expect(screen.getByText("The last attempt failed:")).toBeInTheDocument();
     expect(screen.getByText("npm test failed in ally-be")).toBeInTheDocument();
-    // Both the heading and the submit button read "Retry build" — asserting
-    // there are two rather than picking one keeps the test honest about that.
-    expect(screen.getAllByText("Retry build")).toHaveLength(2);
+    // Both the heading and the submit button read "Retry build".
+    expect(screen.getByRole("heading", { name: "Retry build" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry build" })).toBeInTheDocument();
   });
 
   it("blocks starting until the technical design is approved", () => {

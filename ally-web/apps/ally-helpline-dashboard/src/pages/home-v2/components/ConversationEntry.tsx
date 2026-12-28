@@ -3,6 +3,7 @@ import { FunctionComponent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { ALLY_URL, ROUTES } from "@constants";
 import { cn } from "@utils";
 
@@ -90,7 +91,7 @@ export const ConversationEntry: FunctionComponent<ConversationEntryProps> = ({
 
     case "user":
       return (
-        <p className="m-0 max-w-[78%] self-end rounded-[18px] rounded-br-[4px] bg-primary-500 px-4 py-2.5 text-lg leading-relaxed text-white">
+        <p className="m-0 max-w-[78%] self-end rounded-ds-card bg-primary-500 px-4 py-2.5 text-lg leading-relaxed text-white">
           <span className="sr-only">{t("homeV2.speakers.you")}: </span>
           {entry.key ? t(entry.key) : entry.text}
         </p>
@@ -109,7 +110,7 @@ export const ConversationEntry: FunctionComponent<ConversationEntryProps> = ({
             <span className="text-xs tracking-wide text-gray-600">
               {t("homeV2.speakers.client")}
             </span>
-            <p className="m-0 rounded-[18px] rounded-tl-[4px] bg-primary-50 px-4 py-2.5 text-lg leading-relaxed">
+            <p className="m-0 rounded-ds-card bg-primary-50 px-4 py-2.5 text-lg leading-relaxed">
               {t(entry.key)}
             </p>
           </div>
@@ -128,14 +129,9 @@ export const ConversationEntry: FunctionComponent<ConversationEntryProps> = ({
             {t("homeV2.practice.prompt")}
           </span>
           {PRACTICE_CHOICES.map(choice => (
-            <button
-              key={choice}
-              type="button"
-              onClick={() => onPick(choice)}
-              className="min-h-12 rounded-[14px] border-[1.5px] border-primary-200 bg-white px-4 py-3 text-left text-lg leading-relaxed text-primary-700 hover:border-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-            >
+            <RowButton key={choice} onClick={() => onPick(choice)}>
               {t(`homeV2.practice.choices.${choice}`)}
-            </button>
+            </RowButton>
           ))}
         </div>
       );

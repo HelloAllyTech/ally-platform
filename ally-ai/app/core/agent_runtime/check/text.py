@@ -385,6 +385,9 @@ def _without_stray_closes(text: str) -> str:
         elif _STRAY_CLOSE.match(text, match.start()):
             out.append(text[last : match.start()])
             last = match.end()
+            # FX20 J: never "…a year.)Next" → "…a year.Next".
+            if last < len(text) and text[last].isalnum():
+                out.append(" ")
     out.append(text[last:])
     return "".join(out)
 
@@ -397,22 +400,63 @@ def without_unclosed_brackets(text: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", tidy).strip()
 
 
+#: FX20 J (T20-16): a source named in a "See:" aside, "(See: crop insurance claims
+#: section.)" or a line of its own "See: crop insurance claims section.", is citation
+#: talk, removed whole. Before, `_SOURCE_LIST` took only "(See:" and the stray ")"
+#: went after it, so the reply ended "…laana hoga.crop insurance claims section.".
+#: Never one with a number: "(see: 4, 11)" is read by `_EARLY`, and a label with a
+#: number may be a real reference.
+_SOURCE_NOUN = (
+    r"\b(?:section|chapter|brochure|leaflet|guide|document|handbook|faq|policy"
+    r"|policies|notes?|page)s?\s*\.?"
+)
+_SOURCE_LABEL = re.compile(
+    r"[ \t]*\(\s*(?:cited|sources?)\s*:[^()\n\d]{1,80}\)"
+    # "(see: application form, ID card)" is a fact and stays: only a "See:" that
+    # names a section, a page or a document goes.
+    r"|[ \t]*\(\s*see\s*:[^()\n\d]{0,60}" + _SOURCE_NOUN + r"\s*\)"
+    r"|^[ \t]*(?:cited|sources?)[ \t]*:[^\n\d]{1,80}$"
+    r"|^[ \t]*see[ \t]*:[^\n\d]{0,60}" + _SOURCE_NOUN + r"[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _cut(pattern: "re.Pattern[str]", text: str, keep=None) -> str:
+    """`text` with `pattern`'s matches removed, never joining what stood either side
+    of one (FX20 J, T20-16): a match with a word right after it, and text right
+    before it, leaves a space, or the line break it took. `keep(match)` keeps a
+    match as it is."""
+
+    def replace(match: "re.Match[str]") -> str:
+        if keep is not None and keep(match):
+            return match.group(0)
+        before = text[match.start() - 1] if match.start() else ""
+        after = text[match.end()] if match.end() < len(text) else ""
+        if not before or before.isspace() or not after.isalnum():
+            return ""
+        return "\n" if "\n" in match.group(0) else " "
+
+    return pattern.sub(replace, text)
+
+
 def without_citation_marks(text: str) -> str:
     """A reply as it is sent: no citation numbers or "Sources:" lists in the text."""
-    text = _SOURCES_BLOCK.sub("", text or "")
+    text = _cut(_SOURCES_BLOCK, text or "")
     for early in _EARLY:
-        text = early.sub("", text)
-    text = _CITE_ASIDE.sub("", text)
-    text = _SOURCE_LIST.sub(
-        lambda m: "" if re.search(r"\[\d|:\s*\)?\.?$", m.group(0)) else m.group(0),
+        text = _cut(early, text)
+    text = _cut(_CITE_ASIDE, text)
+    text = _cut(_SOURCE_LABEL, text)
+    text = _cut(
+        _SOURCE_LIST,
         text,
+        keep=lambda m: not re.search(r"\[\d|:\s*\)?\.?$", m.group(0)),
     )
-    text = _MARKS.sub("", text)
-    text = _WORDED_MARKS.sub("", text)
+    text = _cut(_MARKS, text)
+    text = _cut(_WORDED_MARKS, text)
     for stray in _STRAY:
-        text = stray.sub("", text)
-    text = _UNCLOSED.sub("", text)
-    text = _EMPTY_PARENS.sub("", text)
+        text = _cut(stray, text)
+    text = _cut(_UNCLOSED, text)
+    text = _cut(_EMPTY_PARENS, text)
     text = _without_stray_closes(text)
     text = re.sub(r"[ \t]+([.,;:!?])", r"\1", text)
     # A mark removed between two full stops leaves "..": one, never a real "...".

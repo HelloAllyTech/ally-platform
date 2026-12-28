@@ -5,7 +5,12 @@ export interface DrawerProps {
   onClose: () => void;
   children: ReactNode;
   className?: string;
-  title?: string | ReactNode;
+  /** Plain text: it is the dialog's accessible name. Controls go in `toolbar`. */
+  title?: string;
+  /** Controls for the whole panel, in a row above the body. */
+  toolbar?: ReactNode;
+  /** Panel width, from the design system: md (default) for short forms, lg for wide content. */
+  size?: "sm" | "md" | "lg";
   drawerClassName?: string;
   bodyClassName?: string;
   headerButtons?: {

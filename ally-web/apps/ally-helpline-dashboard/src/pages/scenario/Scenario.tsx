@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { DropdownField, MaxActiveUsersDialog } from "@ally-ui-mono/ui-shared";
 import {
   useEndSimulationMutation,
@@ -42,6 +43,7 @@ import { LanguageOption } from "@types";
 import { hasPermissions } from "@utils";
 
 import i18n from "../../i18n";
+import { isLabEngine, labRoleplayRoute } from "../lab-roleplay/labRoleplay";
 import { learnPageExpandedVariants } from "../learn/constants";
 import PeerSessionsDrawer from "./components/PeerSessionsDrawer";
 
@@ -85,15 +87,28 @@ export const Scenario: FC = () => {
     languageCode: i18n.language,
   });
 
-  // Read availableLanguages from the already-cached scenarios list (v2 endpoint returns it)
-  const { availableLanguages } = useGetScenariosQuery(
+  // A Roleplay Lab roleplay has its own call screen (reached here from "Next challenge", the
+  // streak button or a shared link): go straight there.
+  useEffect(() => {
+    if (isLabEngine(scenario?.engine)) {
+      navigate(labRoleplayRoute(id), { replace: true });
+    }
+  }, [scenario?.engine, id, navigate]);
+
+  // The scenario's own detail carries its voiced languages (OPP-0003); the
+  // cached catalog list is only a fallback. Reading the list alone hid the
+  // picker for any scenario outside it (a draft, a course-only roleplay).
+  const { catalogLanguages } = useGetScenariosQuery(
     { isPrivate: isAuthenticated(), languageCode: i18n.language },
     {
       selectFromResult: ({ data }) => ({
-        availableLanguages: data?.data?.find(s => s.id === id)?.availableLanguages ?? [],
+        catalogLanguages: data?.data?.find(s => s.id === id)?.availableLanguages ?? [],
       }),
     },
   );
+  const availableLanguages = scenario?.availableLanguages?.length
+    ? scenario.availableLanguages
+    : catalogLanguages;
   // Cheap count-only probe: decides whether to surface the "watch peers" entry
   // point. The drawer fetches the full list on open. Tenant + IN_REVIEW filtering
   // is applied server-side, so this only counts shared sessions for this scenario.
@@ -212,6 +227,8 @@ export const Scenario: FC = () => {
     await startSimulation({
       params: {
         scenarioId: id,
+        // Known once the roleplay has loaded; before that the hook looks it up.
+        engine: scenario ? (scenario.engine ?? null) : undefined,
         languageId: selectedLanguage?.language_id,
         // Only where the learner had the choice; otherwise the start request
         // is the voice one it has always been.
@@ -306,20 +323,6 @@ export const Scenario: FC = () => {
               exit="exit"
               className="flex flex-1 min-h-0 flex-col justify-start gap-6 w-full max-w-[600px] mx-auto px-4 overflow-y-auto py-4"
             >
-              {/* Language dropdown — shown when scenario has languages from the API */}
-              {(availableLanguages?.length ?? 0) > 0 && (
-                <div className="w-full sm:w-48 self-start">
-                  <div className="relative w-48">
-                    <DropdownField
-                      data-testid="language-dropdown"
-                      options={availableLanguages.map(lang => lang.label)}
-                      value={selectedLanguage?.label || ""}
-                      onChange={handleLanguageChange}
-                      valueClassName="text-typography-900 font-primary"
-                    />
-                  </div>
-                </div>
-              )}
               {textChatAvailable && (
                 <InteractionModePicker
                   className="w-full sm:w-80 self-start"
@@ -350,21 +353,36 @@ export const Scenario: FC = () => {
                   noCredits={buttonDisable}
                   triggerWarnings={scenario?.triggerWarnings}
                   attemptCount={scenario?.completion?.attemptCount}
+                  beforeStart={
+                    (availableLanguages?.length ?? 0) > 0 ? (
+                      <DropdownField
+                        data-testid="language-dropdown"
+                        label={t("tracks2.roleplay.language")}
+                        options={availableLanguages.map(lang => lang.label)}
+                        value={selectedLanguage?.label || ""}
+                        onChange={handleLanguageChange}
+                        valueClassName="text-typography-900 font-primary"
+                        portal
+                      />
+                    ) : undefined
+                  }
                 />
               </div>
               {canSeeSharedReviews && peerSessionCount > 0 && (
-                <button
-                  type="button"
-                  data-testid="watch-peer-sessions-button"
-                  onClick={() => setIsPeerDrawerOpen(true)}
-                  className="flex w-full max-w-[600px] items-center justify-center gap-2 rounded-lg border border-primary-500 py-3 font-tertiary text-base text-primary-500 transition-colors hover:bg-primary-50"
-                >
-                  <PlayIcon className="h-5 w-5" />
-                  <span>
-                    {t("learn.scenario.peerSessions.button", "Watch how peers handled this")} (
-                    {peerSessionCount})
-                  </span>
-                </button>
+                <div className="w-full max-w-[600px]">
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    data-testid="watch-peer-sessions-button"
+                    onClick={() => setIsPeerDrawerOpen(true)}
+                    icon={<PlayIcon className="h-5 w-5" />}
+                  >
+                    <span>
+                      {t("learn.scenario.peerSessions.button", "Watch how peers handled this")} (
+                      {peerSessionCount})
+                    </span>
+                  </Button>
+                </div>
               )}
               {canSeeSharedReviews && isPeerDrawerOpen && (
                 <PeerSessionsDrawer scenarioId={id} onClose={() => setIsPeerDrawerOpen(false)} />

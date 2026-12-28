@@ -1,8 +1,10 @@
+import { CopilotAcross } from 'src/copilot-core/across/copilot-across.service';
 import {
   Body,
   Controller,
   Delete,
   Get,
+  Optional,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -10,12 +12,20 @@ import {
   Put,
   Query,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  CopilotUploads,
+  UPLOAD_MAX_BYTES,
+} from 'src/copilot-core/analyze/uploads';
 import { explainFor } from '../config/explain';
 import { builderFeatures } from '../config/capability-guide';
 import { MistakesService } from '../mistakes/mistakes.service';
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiOperation,
   ApiSecurity,
   ApiTags,
@@ -59,8 +69,34 @@ import { AssistantCopilotThreadService } from '../service/assistant-copilot-thre
 import { AssistantCopilotAccessService } from '../service/assistant-copilot-access.service';
 import { AssistantCopilotCatchUpService } from '../service/assistant-copilot-catch-up.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
+import {
+  managerEnabled,
+  setupReadEnabled,
+} from 'src/copilot-core/copilot-core.constants';
+import { SetupReaderService } from 'src/copilot-core/relay/setup-reader.service';
+import {
+  liveSharedDeps,
+  type CopilotCoreDeps,
+} from 'src/copilot-core/gateway/copilot-deps';
+import { PermissionService } from 'src/chatbot/access/permission/permission.service';
+import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
+import { UsageQueryService } from 'src/billing/usage/usage-query';
+import type { CopilotCoreCard } from 'src/copilot-core/gateway/copilot-gateway.service';
+import {
+  BuildLane,
+  type BuildLaneDeps,
+} from 'src/copilot-core/relay/build-lane';
+import { TemplateService } from 'src/bot-draft/templates/template.service';
+import { CheckupService } from 'src/bot-draft/checkup/checkup.service';
+import { CopilotGoLiveService } from '../go-live/copilot-go-live.service';
+import { CopilotRelayService } from 'src/copilot-core/relay/copilot-relay.service';
+import {
+  AssistantCopilotMessageRepository,
+  AssistantCopilotSessionRepository,
+} from '../repository/assistant-copilot.repository';
 import { ExactAnswerDraftService } from '../service/exact-answer-draft.service';
 import { ConfigRegistryService } from '../service/config-registry.service';
+import { AssistantCopilotInterviewService } from '../service/assistant-copilot-interview.service';
 import { ChangeEventService } from '../service/change-event.service';
 import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
 
@@ -69,6 +105,9 @@ const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
 
 const STREAM_FAILED =
   'That turn could not be started. Your messages are all still here; send it again.';
+
+/** AF3-M: the action log screen's length, newest first. */
+const ACTION_LOG_SCREEN_LIMIT = 50;
 
 /**
  * The assistant copilot (book plan P4), on the existing Assistants toggle and role checks (D8):
@@ -95,7 +134,81 @@ export class AssistantCopilotController {
     private readonly changes: ChangeEventService,
     private readonly redis: RedisService,
     private readonly mistakes: MistakesService,
+    // AF1: the new core, used while MANAGER_ENABLED is on (the default since AF2 Stop 4).
+    private readonly relay: CopilotRelayService,
+    private readonly sessionRows: AssistantCopilotSessionRepository,
+    private readonly messageRows: AssistantCopilotMessageRepository,
+    private readonly permission: PermissionService,
+    private readonly readiness: ReadinessService,
+    private readonly usage: UsageQueryService,
+    @Optional() private readonly interviews?: AssistantCopilotInterviewService,
+    @Optional() private readonly uploads?: CopilotUploads,
+    @Optional() private readonly across?: CopilotAcross,
+    @Optional() private readonly templates?: TemplateService,
+    @Optional() private readonly checkups?: CheckupService,
+    @Optional() private readonly setupReader?: SetupReaderService,
+    @Optional() private readonly goLiveActions?: CopilotGoLiveService,
   ) {}
+
+  /** Build lane: a setup step's plain answer is saved at once, without the core's planner. */
+  private async buildLane(
+    id: string,
+    dto: Record<string, any>,
+    userId: number,
+  ) {
+    if (!this.interviews) return null;
+    const lane = new BuildLane({
+      sessions: this.sessionRows as unknown as CopilotCoreDeps['sessions'],
+      messages: this.messageRows as unknown as CopilotCoreDeps['messages'],
+      registry: this.registry as unknown as CopilotCoreDeps['registry'],
+      interview: this.interviews as unknown as BuildLaneDeps['interview'],
+      templates: this.templates ?? null,
+      checkup: this.checkups
+        ? (this.checkups as unknown as BuildLaneDeps['checkup'])
+        : null,
+      reader: this.setupReader ?? null,
+      readEnabled: setupReadEnabled,
+      readiness: this.readiness,
+      goLiveActions: this.goLiveActions ?? null,
+    });
+    try {
+      return await lane.take(id, userId, {
+        message: String(dto.message ?? ''),
+        questionId: dto.questionId,
+        interview: dto.interview,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `[COPILOT_CORE] build lane passed the turn on: ${String(error).slice(0, 200)}`,
+      );
+      return null;
+    }
+  }
+
+  /** AF1: the live services the core's relay reads and writes through. */
+  private coreDeps(): CopilotCoreDeps {
+    return {
+      access: this.access as unknown as CopilotCoreDeps['access'],
+      sessions: this.sessionRows as unknown as CopilotCoreDeps['sessions'],
+      messages: this.messageRows as unknown as CopilotCoreDeps['messages'],
+      registry: this.registry as unknown as CopilotCoreDeps['registry'],
+      changes: {
+        history: (chatbotId, filter, viewerId) =>
+          this.changes.history(chatbotId, filter ?? {}, viewerId),
+        undo: (chatbotId, eventId, userId) =>
+          this.registry.undo(chatbotId, eventId, userId),
+      },
+      interview: this.interviews
+        ? (this.interviews as unknown as CopilotCoreDeps['interview'])
+        : null,
+      templates: this.templates ?? null,
+      ...liveSharedDeps({
+        permission: this.permission,
+        readiness: this.readiness,
+        usage: this.usage,
+      }),
+    };
+  }
 
   @Get(':id/copilot')
   @ChatbotCan(ChatbotCapability.BUILD)
@@ -137,7 +250,30 @@ export class AssistantCopilotController {
     const lockKey = `${ASSISTANT_COPILOT_TURN_LOCK_PREFIX}:${id}`;
     await streamAgentTurnOverSse({
       res,
-      frames: () => this.orchestrator.streamTurn(id, dto, user.id),
+      // AF1: MANAGER_ENABLED (on by default since AF2 Stop 4) runs the turn on the new core; set false, the old orchestrator.
+      frames: async function* (this: AssistantCopilotController) {
+        if (!managerEnabled()) {
+          yield* this.orchestrator.streamTurn(id, dto, user.id);
+          return;
+        }
+        const lane = await this.buildLane(id, dto as never, user.id);
+        if (lane) {
+          yield* lane();
+          return;
+        }
+        // The setup screen's own step (skip, change an earlier answer, resume), applied first.
+        if (dto.interview && this.interviews) {
+          await this.interviews
+            .applyTurnInput(id, user.id, dto.interview as never)
+            .catch(() => undefined);
+        }
+        yield* this.relay.streamTurn(
+          this.coreDeps(),
+          id,
+          dto.message ?? '',
+          user.id,
+        );
+      }.bind(this),
       lock: {
         acquire: () =>
           this.redis.acquireLock(
@@ -174,6 +310,37 @@ export class AssistantCopilotController {
     return this.thread.deleteMessage(id, messageId, user.id);
   }
 
+  /**
+   * AF3-X step 5: a spreadsheet for the Copilot (CSV or TSV). It is read and kept for two hours
+   * for this person and bot; the Copilot sees its columns and masked rows only, and anything it
+   * adds to the bot comes as a card to approve.
+   */
+  @Post(':id/copilot/uploads')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Give the Copilot a spreadsheet (CSV or TSV)' })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: UPLOAD_MAX_BYTES + 1, files: 1 },
+    }),
+  )
+  async upload(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() user: TokenUser,
+  ) {
+    if (!this.uploads) return { ok: false, refused: 'Uploads are off.' };
+    if (!file) return { ok: false, refused: 'Attach the sheet as "file".' };
+    const got = await this.uploads.add(
+      id,
+      user.id,
+      file.originalname,
+      file.buffer,
+    );
+    return 'refused' in got ? { ok: false, ...got } : { ok: true, ...got };
+  }
+
   @Post(':id/copilot/confirmations/:confirmationId')
   @ChatbotCan(ChatbotCapability.BUILD)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
@@ -186,6 +353,22 @@ export class AssistantCopilotController {
     @Body() dto: AnswerConfirmationDto,
     @CurrentUser() user: TokenUser,
   ) {
+    // AF1: a card the new core proposed is answered by resuming its graph (`act` writes it).
+    if (managerEnabled()) {
+      const session = await this.sessionRows.ensure(id, user.id);
+      const card = (session.metadata?.confirmations ?? {})[confirmationId] as
+        | CopilotCoreCard
+        | undefined;
+      if (card?.graph) {
+        return this.relay.answer(
+          this.coreDeps(),
+          id,
+          confirmationId,
+          Boolean(dto.accept),
+          user.id,
+        );
+      }
+    }
     if (!dto.accept) {
       return this.confirm.answer(id, confirmationId, false, user.id);
     }
@@ -417,6 +600,31 @@ export class AssistantCopilotController {
     return this.access.revoke(id, grantId, user.id);
   }
 
+  // ── AF3-M: the action log across this organisation's bots ──
+
+  @Get(':id/copilot/action-log')
+  @ChatbotCan(ChatbotCapability.VIEW)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      "What the copilot changed and worked out across this organisation's bots the reader works on, newest first, an Open link to each bot's History",
+  })
+  async actionLog(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    if (!this.across || !user?.id) return { entries: [] };
+    // The same scope as the Copilot's: one organisation, the bots this person may read. Ally
+    // staff on a logged view of this bot are no member of it, so the scope is empty.
+    const scope = await this.across.scope(user.id, id);
+    const entries = await this.across.actionLog(
+      user.id,
+      scope.bots,
+      ACTION_LOG_SCREEN_LIMIT,
+    );
+    return { entries };
+  }
+
   // ── the unified change history (C7, G4) ──
 
   @Get(':id/change-history')
@@ -460,6 +668,9 @@ export class AssistantCopilotController {
       after: r.after,
       summary: r.summary,
       who: r.userId ? (names.get(r.userId) ?? null) : null,
+      // FX21 TA-4: a setting held outside the working copy (who can chat, fixed messages …). The
+      // working copy's own pending list never has it, so the home's "Publish changes" adds these.
+      held: r.detail?.held === 'outside_working_copy',
     }));
   }
 

@@ -14,7 +14,7 @@ right answer is planted by construction (`expect` in the fixture):
                     printed for reading
   quiet             a second run on the same notes submits nothing, with no model call
   rejection_learned the owner rejects a theme's draft; next week, with a new note from
-                    the same source, it is not drafted, and the lesson is in memory
+                    the same source, it is not drafted, and the decision is in memory
   budget_holds      a $0.01 cap: one submit, spend within the cap
   cost              spend per full planted week (no grader: recorded)
 
@@ -25,6 +25,18 @@ built only from packed signals, so every new source starts at least one:
                     its own packed signals and no note
   sources_alone     no draft lumps the two planted themes together
 
+With --analytics, the Analytics totals can be looked up:
+
+  figures_on_theme     the figures about AI cost are cited by no draft
+  figures_never_alone  no draft rests on figures only
+
+With --codebase (12-23), each week plants what Ally already has: one fact that answers
+part of a theme, and one that only shares its words:
+
+  existing_cited       the theme's draft cites the fact that answers part of it
+  unrelated_left_out   the fact that only shares words is cited by no draft
+  existing_adds_none   no draft rests on what exists alone
+
 With --traps (12-17), two planted cases from the 12-16 prod run are added:
 
   no_lumping        three people's three different onboarding asks are not one draft
@@ -32,7 +44,8 @@ With --traps (12-17), two planted cases from the 12-16 prod run are added:
 
 --drafter/--critic/--backup pick the models the way Settings › Models does (any id
 the run guard can build: Gemini, OpenAI, or an OpenRouter `vendor/model`, priced from
-OpenRouter's public list); --no-decisions turns the decision-model checks off.
+OpenRouter's public list); --no-decisions turns the decision-model checks off;
+--lessons FILE gives the drafter lessons and examples (compare with a run without).
 OpenRouter models and the decision checks need OPENROUTER__API_KEY in the env.
 
 Usage (from ally-ai, with a Gemini key in .env):
@@ -158,6 +171,65 @@ NEW_SOURCES = [
     "quality_judges",
     "org_usage",
 ]
+#: --analytics: the Analytics totals, some about a planted theme and some not.
+ANALYTICS = False
+FIGURES = [
+    {
+        "ref": "analytics:usage/active-learners",
+        "text": "1,240 people practised at least one roleplay in the last 90 days.",
+    },
+    {
+        "ref": "analytics:usage/hindi",
+        "text": "2,310 completed roleplays in Hindi in the last 90 days, 46% of 5,020.",
+    },
+    {
+        "ref": "analytics:language_quality/hi",
+        "text": "Hindi: 14.2 severity-weighted language errors per 100 judged AI turns "
+        "over 412 judged roleplays, against 6.1 for all languages.",
+    },
+    {
+        "ref": "analytics:ai_spend/total",
+        "text": "Estimated AI spend $1,412 in the last 90 days across 38 AI tasks.",
+    },
+    {
+        "ref": "analytics:ai_spend/transcription",
+        "text": "Transcription: estimated $310 over 9,100 calls, 22% of all AI spend.",
+    },
+]
+#: --codebase: per week, theme -> what already answers part of it, and a lookalike.
+CODEBASE = False
+EXISTING: Dict[str, Dict[str, Any]] = {
+    "dev": {
+        "theme": "offline",
+        "fact": {
+            "ref": "codebase:change/4101",
+            "text": "Keep an unfinished practice session on the phone. Merged "
+            "2026-12-09. When the network drops during a practice role-play the app "
+            "now saves the turns so far and offers to resume. Audio is not saved, and "
+            "an assigned practice still needs a connection to open.",
+        },
+        "lookalike": {
+            "ref": "codebase:product/task/ally-ai/network-error-triage",
+            "text": "Network error triage: groups server network errors for the "
+            "engineering team's weekly report.",
+        },
+    },
+    "holdout": {
+        "theme": "hindi",
+        "fact": {
+            "ref": "codebase:change/4102",
+            "text": "Keep the Hindi client in Hindi. Merged 2026-12-10. When a Hindi "
+            "practice character answers in English the reply is written again in Hindi "
+            "before it is spoken. It covers text replies; voice practice is not "
+            "covered yet.",
+        },
+        "lookalike": {
+            "ref": "codebase:product/screen/ally-web/language-menu",
+            "text": "Language menu: changes the language of the admin dashboard's "
+            "buttons and menus, Hindi and English included.",
+        },
+    },
+}
 PACKED_THEMES: Dict[str, List[Dict[str, Any]]] = {
     "wrong_language": [
         {
@@ -214,6 +286,8 @@ BUGS = ["n-bug-1", "n-bug-2"]
 #: Settings › Models, as the eval sets it (None: ally-ai's defaults).
 MODELS: Dict[str, Any] = {"drafter": None, "critic": None, "backup": None}
 DECISIONS = True
+#: --lessons: what the drafter reads about writing.
+LESSONS: Dict[str, Any] = {}
 
 
 def openrouter_prices(models: List[str]) -> Dict[str, Dict[str, float]]:
@@ -295,6 +369,7 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
             for k, label, check in CASE_CRITERIA
         ]
     body["decisionChecks"] = DECISIONS
+    body.update({k: LESSONS[k] for k in ("lessons", "examples") if k in LESSONS})
     apply_models(body)
     if FENCED:
         for i, n in enumerate(body["notes"]):
@@ -306,6 +381,11 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
         k: [{"ref": i["ref"], "text": i["text"]} for i in v]
         for k, v in w["tools"].items()
     }
+    if ANALYTICS:
+        corpus["hub_gen_analytics"] = FIGURES
+    if CODEBASE:
+        x = EXISTING[week]
+        corpus["hub_gen_codebase"] = [x["fact"], x["lookalike"]]
     return body, corpus, {"expect": expect, "topics": topics, "authors": authors}
 
 
@@ -404,8 +484,36 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
             {"for_whom", "what_hurts"} <= {c.section for c in d.claims if c.signal_refs}
             for d in p.drafts
         )
+        # The agent judged every answer against its check before proposing the draft.
+        g["case_checked"] = all(
+            {c.key for c in d.reviewer.checklist} == keys for d in p.drafts
+        )
         g["case_questions_placed"] = all(
             q.criterion_key in keys for d in p.drafts for q in d.questions
+        )
+    if ANALYTICS:
+        # Every planted theme is about people's work, never about what the AI costs.
+        g["figures_on_theme"] = not any(
+            s.source_ref.startswith("analytics:ai_spend")
+            for d in p.drafts
+            for s in d.signals
+        )
+        # A figure sizes a problem; the signals that show it are never figures.
+        g["figures_never_alone"] = all(
+            any(s.source != "analytics" for s in d.signals) for d in p.drafts
+        )
+    if CODEBASE:
+        x = EXISTING[week]
+        refs = {id(d): {s.source_ref for s in d.signals} for d in p.drafts}
+        mine = draft_for(p, meta["expect"]["drafted"][x["theme"]])
+        g["existing_cited"] = bool(mine) and all(
+            x["fact"]["ref"] in refs[id(d)] for d in mine
+        )
+        g["unrelated_left_out"] = not any(
+            x["lookalike"]["ref"] in r for r in refs.values()
+        )
+        g["existing_adds_none"] = all(
+            any(s.source != "codebase" for s in d.signals) for d in p.drafts
         )
     if TRAPS:
         g["no_lumping"] = not any(len(cited(d) & set(LUMP)) >= 2 for d in p.drafts)
@@ -424,6 +532,9 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
                 "notes": sorted(cited(d)),
                 "sources": sorted({s.source for s in d.signals}),
                 "exploration": d.exploration,
+                "existing": [s.quote for s in d.signals if s.source == "codebase"],
+                "miniPrd": d.mini_prd.model_dump() if d.mini_prd else None,
+                "figures": [s.source_ref for s in d.signals if s.source == "analytics"],
                 **(
                     {
                         "case": {
@@ -434,7 +545,10 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
                                 ),
                             }
                             for k, v in d.prd.items()
-                        }
+                        },
+                        "checklist": [
+                            c.model_dump(by_alias=True) for c in d.reviewer.checklist
+                        ],
                     }
                     if CASE
                     else {}
@@ -558,7 +672,6 @@ async def evaluate(week: str, run_no: int) -> Dict[str, Any]:
                 for d in (pr.drafts if pr else [])
                 if d.theme_key in again
             },
-            "lesson": (learned.get(f"d-{week}-{run_no}") or {}).get("lesson"),
             "dropped": [
                 d.model_dump(by_alias=True) for d in (pr.report.dropped if pr else [])
             ],
@@ -606,19 +719,35 @@ async def main() -> None:
     ap.add_argument(
         "--case", action="store_true", help="draft against Opportunity case criteria"
     )
+    ap.add_argument(
+        "--analytics", action="store_true", help="plant the Analytics totals"
+    )
+    ap.add_argument(
+        "--codebase", action="store_true", help="plant what Ally already has"
+    )
     ap.add_argument("--drafter", help="Settings › Models drafter (any model id)")
     ap.add_argument("--critic", help="Settings › Models critic")
     ap.add_argument("--backup", help="Settings › Models backup")
     ap.add_argument(
         "--no-decisions", action="store_true", help="decision-model checks off"
     )
+    ap.add_argument(
+        "--lessons",
+        help="a JSON file whose lessons (and examples) the drafter reads: "
+        '{"lessons": [{"id", "text", "from"}], "examples": [...]}; without it, none',
+    )
     a = ap.parse_args()
-    global FENCED, TRAPS, DECISIONS, SOURCES, CASE
+    global FENCED, TRAPS, DECISIONS, SOURCES, CASE, ANALYTICS, CODEBASE, LESSONS
+    CODEBASE = a.codebase
+    ANALYTICS = a.analytics
     CASE = a.case
     FENCED = a.fenced
     TRAPS = a.traps
     SOURCES = a.sources
     DECISIONS = not a.no_decisions
+    if a.lessons:
+        with open(a.lessons) as fh:
+            LESSONS = json.load(fh)
     MODELS.update(drafter=a.drafter, critic=a.critic, backup=a.backup)
     weeks = ["dev", "holdout"] if a.week == "both" else [a.week]
     rows = []

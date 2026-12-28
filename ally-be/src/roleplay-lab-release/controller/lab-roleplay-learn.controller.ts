@@ -6,6 +6,7 @@ import {
   ParseIntPipe,
   ParseUUIDPipe,
   Post,
+  Query,
   Res,
 } from '@nestjs/common';
 import {
@@ -21,7 +22,10 @@ import { AuthPermissions } from 'src/auth/decorators/auth-permissions.decorator'
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import { StartLabRoleplaySessionDto } from '../dto/roleplay-lab-release.dto';
+import {
+  LabContainerQueryDto,
+  StartLabRoleplaySessionDto,
+} from '../dto/roleplay-lab-release.dto';
 import {
   LabCounselorResult,
   LabCounselorSession,
@@ -59,10 +63,11 @@ export class LabRoleplayLearnController {
   @ApiOperation({ summary: "The roleplay's portrait; 404 when it has none" })
   async portrait(
     @Param('scenarioId', ParseIntPipe) scenarioId: number,
+    @Query() container: LabContainerQueryDto,
     @CurrentUser() user: TokenUser,
     @Res() res: Response,
   ): Promise<void> {
-    const image = await this.counselor.portrait(user.id, scenarioId);
+    const image = await this.counselor.portrait(user.id, scenarioId, container);
     res.set({
       'Content-Type': image.contentType,
       'Cache-Control': ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL,
@@ -77,9 +82,10 @@ export class LabRoleplayLearnController {
   })
   brief(
     @Param('scenarioId', ParseIntPipe) scenarioId: number,
+    @Query() container: LabContainerQueryDto,
     @CurrentUser() user: TokenUser,
   ): Promise<LabRoleplayBrief> {
-    return this.counselor.brief(user.id, scenarioId);
+    return this.counselor.brief(user.id, scenarioId, container);
   }
 
   @AuthPermissions([PERMISSIONS.EDIT_SCENARIO_SESSION])

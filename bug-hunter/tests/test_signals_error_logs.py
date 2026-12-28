@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
+from bug_hunter.queue.auto_retry import retryable
 from bug_hunter.signals import error_logs
+from bug_hunter.signals.runner import human_only_outcome
 from bug_hunter.signals.state import InMemoryState
 from tests.signal_fakes import FIXTURES
 
@@ -75,3 +77,56 @@ def test_apps_without_log_groups_are_skipped() -> None:
     logs = FixtureLogs()
     cands, _ = error_logs.collect(logs, InMemoryState(), {}, ["ally-ai"], now=NOW)
     assert cands == [] and logs.queries == []
+
+
+# the line that went unnoticed from 2026-12-14: coloured, no stack frame
+REFUSED = (
+    "\x1b[31merror\x1b[39m: [2026-11-15T0{h}:01:18.849Z][3f1c2a9e-0b1d-4c55-9a77-"
+    "0d2f6b8e1a{h}{h}][ProductUpdatePipelineService] [PRODUCT-UPDATES] Pipeline pass "
+    "failed: GitHub returned 401 for https://api.github.com/repos/o/r/contents/"
+    "CHANGELOG.md \u2014 the configured changelog token is rejected, expired or "
+    "rate-limited."
+)
+
+
+class Lines:
+    def __init__(self, *messages):
+        self.rows = [{"@message": m, "count": "1"} for m in messages]
+
+    def query(self, log_group, query, start, end):
+        return self.rows
+
+
+def _collect(*messages, state=None, now=NOW):
+    return error_logs.collect(
+        Lines(*messages),
+        state or InMemoryState(),
+        {"ally-be": ["/ally/prod/ally-be"]},
+        ["ally-be"],
+        now=now,
+    )[0]
+
+
+def test_a_refused_credential_without_a_frame_goes_to_a_person() -> None:
+    (cand,) = _collect(*[REFUSED.format(h=h) for h in range(1, 5)])
+    assert cand.extra["count"] == 4 and cand.extra["human_only"] is True
+    assert cand.severity_hint == "high" and "ProductUpdatePipeline" in cand.summary
+    outcome = human_only_outcome(cand)
+    assert outcome.status == "escalated" and outcome.cost_usd == 0.0
+    assert "crisis" not in outcome.body_md
+    assert not retryable({"body_md": outcome.body_md})
+
+
+def test_it_comes_back_weekly_while_it_keeps_happening() -> None:
+    lines = [REFUSED.format(h=h) for h in range(1, 5)]
+    today = _collect(*lines)[0].key
+    assert _collect(*lines, now=NOW.replace(day=16))[0].key != today
+    assert _collect(*lines)[0].key == today
+
+
+def test_one_offs_sign_ins_and_non_errors_are_left_alone() -> None:
+    line = REFUSED.format(h=1)
+    assert _collect(line, line) == []  # under the minimum
+    assert _collect(*["error: [t][Auth] Invalid token: jwt expired"] * 9) == []
+    assert _collect(*["warn: [t][X] the API key is invalid"] * 9) == []
+    assert _collect(*["error: [t][X] request timed out after 30s"] * 9) == []

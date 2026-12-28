@@ -2,6 +2,8 @@ import { FC, KeyboardEvent, ReactNode, useState } from "react";
 
 import { X } from "lucide-react";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+
 import { addTags } from "./todoListView";
 
 interface TagInputProps {
@@ -63,34 +65,36 @@ export const TagInput: FC<TagInputProps> = ({
             className="inline-flex items-center gap-1 bg-white border border-border-light pl-2 pr-1 py-0.5 text-sm text-typography-900"
           >
             {tag}
-            <button
-              type="button"
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
               onClick={() => onChange(tags.filter(t => t !== tag))}
               aria-label={removeLabel(tag)}
-              className="inline-flex h-6 w-6 items-center justify-center text-typography-700 hover:text-typography-900"
-            >
-              <X size={14} aria-hidden />
-            </button>
+              icon={<X size={14} aria-hidden />}
+            />
           </span>
         ))}
-        <input
-          id={id}
-          type="text"
-          value={draft}
-          list={suggestions.length ? listId : undefined}
-          onChange={e => {
-            // A pasted "a, b, c" becomes three chips at once.
-            if (e.target.value.includes(",")) commit(e.target.value);
-            else setDraft(e.target.value);
-          }}
-          onKeyDown={handleKeyDown}
-          onBlur={() => draft.trim() && commit(draft)}
-          placeholder={tags.length ? "" : placeholder}
-          enterKeyHint="done"
-          autoCapitalize="none"
-          maxLength={40}
-          className="min-w-[8rem] flex-1 bg-transparent text-base md:text-sm outline-none"
-        />
+        <div className="min-w-[8rem] flex-1">
+          <Input
+            bare
+            id={id}
+            type="text"
+            value={draft}
+            list={suggestions.length ? listId : undefined}
+            onChange={e => {
+              // A pasted "a, b, c" becomes three chips at once.
+              if (e.target.value.includes(",")) commit(e.target.value);
+              else setDraft(e.target.value);
+            }}
+            onKeyDown={handleKeyDown}
+            onBlur={() => draft.trim() && commit(draft)}
+            placeholder={tags.length ? "" : placeholder}
+            enterKeyHint="done"
+            autoCapitalize="none"
+            maxLength={40}
+          />
+        </div>
         {suggestions.length > 0 && (
           <datalist id={listId}>
             {suggestions

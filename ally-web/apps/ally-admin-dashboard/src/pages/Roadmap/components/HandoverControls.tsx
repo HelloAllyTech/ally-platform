@@ -2,9 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Button, Field, InlineMessage, Input, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
@@ -33,13 +31,9 @@ export const ClosedPrNotice: React.FC<{ item: RoadmapItemDetail }> = ({ item }) 
   const closed = closedOnlyPrs(item);
   if (!closed.length) return null;
   return (
-    <InlineNotification
-      kind="warning"
-      lowContrast
-      hideCloseButton
-      title={copy.prClosedTitle}
-      subtitle={copy.prClosed(closed.map(n => `#${n}`).join(", "))}
-    />
+    <InlineMessage tone="warning" title={copy.prClosedTitle}>
+      {copy.prClosed(closed.map(n => `#${n}`).join(", "))}
+    </InlineMessage>
   );
 };
 
@@ -58,7 +52,7 @@ export const LinkPrControl: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =
   if (!open) {
     return (
       <div>
-        <Button kind="tertiary" size="sm" onClick={() => setOpen(true)}>
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
           {copy.linkPr}
         </Button>
       </div>
@@ -85,21 +79,20 @@ export const LinkPrControl: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =
         void submit();
       }}
     >
-      <TextInput
-        id={`roadmap-link-pr-${item.code}`}
-        labelText={copy.linkPrLabel}
-        helperText={copy.linkPrHelp}
-        placeholder={copy.linkPrPlaceholder}
-        value={value}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}
-        autoComplete="off"
-        spellCheck={false}
-      />
+      <Field id={`roadmap-link-pr-${item.code}`} label={copy.linkPrLabel} hint={copy.linkPrHelp}>
+        <Input
+          placeholder={copy.linkPrPlaceholder}
+          value={value}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Field>
       <div className="flex gap-2">
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading || !value.trim()}>
+        <Button variant="primary" size="sm" type="submit" disabled={isLoading || !value.trim()}>
           {copy.linkPrSave}
         </Button>
-        <Button kind="ghost" size="sm" onClick={() => setOpen(false)}>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           {copy.linkPrCancel}
         </Button>
       </div>
@@ -119,7 +112,7 @@ export const UnlinkPrButton: React.FC<{
   if (!item.can?.linkPr) return null;
   return (
     <Button
-      kind="ghost"
+      variant="ghost"
       size="sm"
       disabled={isLoading}
       aria-label={copy.unlinkPrLabel(pr.number)}
@@ -150,7 +143,7 @@ export const RemoveBuilderButton: React.FC<{ item: RoadmapItemDetail }> = ({ ite
   if (!item.can?.unassignLead || !item.lead) return null;
   return (
     <Button
-      kind={confirming ? "danger--ghost" : "ghost"}
+      variant="ghost"
       size="sm"
       disabled={isLoading}
       title={copy.removeBuilderHelp}
@@ -208,18 +201,22 @@ export const RecordOutcomeForm: React.FC<{ item: RoadmapItemDetail }> = ({ item 
       <p className="m-0 text-sm text-typography-primary">
         {copy.outcomeIntro(shortDate(due.dueDate) || due.dueDate, due.metric)}
       </p>
-      <TextArea
+      <Field
         id={`roadmap-outcome-${item.code}`}
-        labelText={copy.outcomeLabel}
-        value={observed}
-        maxCount={4000}
-        rows={3}
-        onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-          setObserved(event.target.value)
-        }
-      />
+        label={copy.outcomeLabel}
+        hint={`${observed.length}/${4000}`}
+      >
+        <Textarea
+          value={observed}
+          rows={3}
+          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+            setObserved(event.target.value)
+          }
+          maxLength={4000}
+        />
+      </Field>
       <div>
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading || !observed.trim()}>
+        <Button variant="primary" size="sm" type="submit" disabled={isLoading || !observed.trim()}>
           {copy.outcomeSave}
         </Button>
       </div>

@@ -107,13 +107,24 @@ export class GeminiAgentProvider implements IAgentLlmProvider {
         // 'none' keeps the declarations (the request's prefix) but forbids a
         // call on this pass, as the interface promises and the other adapters
         // already do.
-        ...(request.tools?.length && request.toolChoice === 'none'
+        ...(request.tools?.length && request.forcedTool
           ? {
               toolConfig: {
-                functionCallingConfig: { mode: FunctionCallingConfigMode.NONE },
+                functionCallingConfig: {
+                  mode: FunctionCallingConfigMode.ANY,
+                  allowedFunctionNames: [request.forcedTool],
+                },
               },
             }
-          : {}),
+          : request.tools?.length && request.toolChoice === 'none'
+            ? {
+                toolConfig: {
+                  functionCallingConfig: {
+                    mode: FunctionCallingConfigMode.NONE,
+                  },
+                },
+              }
+            : {}),
         ...(request.thinkingBudget !== undefined &&
         !isGemini3OrLater(request.model)
           ? { thinkingConfig: { thinkingBudget: request.thinkingBudget } }

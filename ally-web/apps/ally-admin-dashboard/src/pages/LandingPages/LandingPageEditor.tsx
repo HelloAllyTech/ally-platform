@@ -3,6 +3,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   LandingCardKey,
   LandingLanguage,
@@ -150,9 +151,9 @@ export const LandingPageEditor: FC = () => {
     return (
       <div className="lp-editor-empty">
         <p>This landing page couldn&apos;t be found. It may have been deleted.</p>
-        <button type="button" className="underline" onClick={() => navigate("/landing-pages")}>
+        <Button variant="link" onClick={() => navigate("/landing-pages")}>
           Back to landing pages
-        </button>
+        </Button>
       </div>
     );
   }
@@ -191,7 +192,7 @@ export const LandingPageEditor: FC = () => {
       />
 
       {problems.length > 0 && (
-        <div className="lp-editor-banner" role="alert">
+        <div className="lp-editor-banner ds-type-body-compact" role="alert">
           <strong>This page isn&apos;t ready to publish yet.</strong>
           <ul>
             {problems.map(problem => (
@@ -219,9 +220,9 @@ export const LandingPageEditor: FC = () => {
         ) : (
           <div className="lp-editor-empty">
             <p>This page isn&apos;t published yet, so there is no live version to show.</p>
-            <button type="button" className="underline" onClick={() => setView("latest")}>
+            <Button variant="link" onClick={() => setView("latest")}>
               Back to the latest version
-            </button>
+            </Button>
           </div>
         )}
       </div>

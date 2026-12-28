@@ -2,14 +2,20 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonDropdown, NumberInput, SkeletonText } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  NumberField as DsNumberField,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useGetHandbookSettingsQuery,
   useUpdateHandbookSettingsMutation,
   type HandbookSettings,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -75,7 +81,11 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
   );
 
   if (query.isLoading || (!draft && !query.isError)) {
-    return <SkeletonText paragraph lineCount={6} data-testid="handbook-settings-loading" />;
+    return (
+      <div data-testid="handbook-settings-loading">
+        <Skeleton lines={6} />
+      </div>
+    );
   }
   if (query.isError || !query.data || !draft || !problems) {
     return <LoadFailed onRetry={() => void query.refetch()} />;
@@ -137,17 +147,12 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
             {copy.voiceLabel}
             <HelpTip text={copy.voiceTip} name={copy.voiceLabel} />
           </span>
-          <CarbonDropdown
+          <Select
             id="handbook-voice"
-            titleText={copy.voiceLabel}
-            hideLabel
-            label={copy.voiceLabel}
-            items={[...VOICES]}
-            itemToString={(item: string | null) => (item ? (copy.voices[item] ?? item) : "")}
-            selectedItem={draft.voice}
-            onChange={({ selectedItem }: { selectedItem: string | null }) =>
-              selectedItem && set("voice", selectedItem)
-            }
+            aria-label={copy.voiceLabel}
+            options={VOICES.map(v => ({ value: v, label: copy.voices[v] ?? v }))}
+            value={draft.voice}
+            onValueChange={v => v && set("voice", v)}
           />
           <figure
             className="flex flex-col gap-1 border-l-4 border-neutral-300 bg-neutral-50 px-4 py-3"
@@ -158,25 +163,26 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
           </figure>
         </div>
 
-        <TextInput
-          id="handbook-tagline"
-          labelText={copy.taglineLabel}
-          helperText={copy.taglineHelp}
-          value={draft.tagline}
-          maxLength={SETTINGS_LIMITS.taglineMax}
-          onChange={event => set("tagline", event.target.value)}
-        />
+        <Field label={copy.taglineLabel} hint={copy.taglineHelp} id="handbook-tagline">
+          <Input
+            value={draft.tagline}
+            maxLength={SETTINGS_LIMITS.taglineMax}
+            onChange={event => set("tagline", event.target.value)}
+          />
+        </Field>
 
-        <TextArea
+        <Field
+          label={copy.aboutLabel}
+          hint={`${copy.aboutHelp} (${draft.aboutText.length}/${SETTINGS_LIMITS.aboutMax})`}
           id="handbook-about"
-          labelText={copy.aboutLabel}
-          helperText={copy.aboutHelp}
-          value={draft.aboutText}
-          rows={6}
-          maxCount={SETTINGS_LIMITS.aboutMax}
-          enableCounter
-          onChange={event => set("aboutText", event.target.value)}
-        />
+        >
+          <Textarea
+            value={draft.aboutText}
+            rows={6}
+            maxLength={SETTINGS_LIMITS.aboutMax}
+            onChange={event => set("aboutText", event.target.value)}
+          />
+        </Field>
 
         <div className="grid gap-6 sm:grid-cols-2">
           <NumberField
@@ -185,7 +191,6 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
             tip={copy.newWindowTip}
             value={draft.newWindowDays}
             problem={problems.newWindowDays}
-            range={SETTINGS_LIMITS.newWindowDays}
             onChange={value => set("newWindowDays", number(value))}
           />
           <NumberField
@@ -194,7 +199,6 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
             tip={copy.nudgeTip}
             value={draft.nudgeAfterDocuments}
             problem={problems.nudgeAfterDocuments}
-            range={SETTINGS_LIMITS.nudgeAfterDocuments}
             onChange={value => set("nudgeAfterDocuments", number(value))}
           />
         </div>
@@ -218,7 +222,6 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
 
         <div>
           <Button
-            kind="primary"
             type="submit"
             disabled={!dirty || blocked || saveState.isLoading}
             data-testid="handbook-settings-save"
@@ -251,26 +254,26 @@ const NumberField: React.FC<{
   tip: string;
   value: number | null;
   problem: string | null;
-  range: readonly [number, number];
   onChange: (value: number | string | undefined) => void;
-}> = ({ id, label, tip, value, problem, range, onChange }) => (
+}> = ({ id, label, tip, value, problem, onChange }) => (
   <div className="flex flex-col gap-1">
     <span className="flex items-center gap-1 text-xs text-typography-600">
       {label}
       <HelpTip text={tip} name={label} />
     </span>
-    <NumberInput
+    <DsNumberField
       id={id}
-      label={label}
-      hideLabel
-      min={range[0]}
-      max={range[1]}
+      aria-label={label}
       step={1}
-      allowEmpty
-      value={value ?? ""}
-      invalid={Boolean(problem)}
-      invalidText={problem ?? undefined}
-      onChange={(_event: unknown, state: { value: number | string }) => onChange(state?.value)}
+      value={value}
+      decrementLabel={`Decrease ${label}`}
+      incrementLabel={`Increase ${label}`}
+      onValueChange={next => onChange(next ?? undefined)}
     />
+    {problem && (
+      <p role="alert" className="ds-type-caption text-ds-danger">
+        {problem}
+      </p>
+    )}
   </div>
 );

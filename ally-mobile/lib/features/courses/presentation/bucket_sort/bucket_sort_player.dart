@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/localization/cached_date_format.dart';
 import '../../../../core/localization/translate_ref.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../course_button.dart';
@@ -18,6 +19,12 @@ class _BucketSortData {
     required this.buckets,
     required this.items,
     required this.bestFirstTryPct,
+    required this.passScore,
+    required this.maxAttempts,
+    required this.attemptsUsed,
+    required this.exhausted,
+    required this.nextRoundAt,
+    required this.completed,
   });
 
   factory _BucketSortData.fromPayload(StartItemPayload p) => _BucketSortData(
@@ -25,12 +32,27 @@ class _BucketSortData {
     buckets: p.bucketSortBuckets!,
     items: p.bucketSortItems!,
     bestFirstTryPct: p.bucketSortBestFirstTryPct,
+    passScore: p.bucketSortPassScore,
+    maxAttempts: p.maxAttempts,
+    attemptsUsed: p.attemptsUsed ?? 0,
+    exhausted: p.bucketSortExhausted ?? false,
+    nextRoundAt: p.bucketSortNextRoundAt,
+    completed: p.bucketSortCompleted ?? false,
   );
 
   final String? intro;
   final List<BucketSortBucket> buckets;
   final List<BucketSortItem> items;
   final int? bestFirstTryPct;
+
+  /// OPP-0915: the pass mark and attempts. Without a pass mark they stay
+  /// inert and the player behaves as it always has.
+  final int? passScore;
+  final int? maxAttempts;
+  int attemptsUsed;
+  bool exhausted;
+  String? nextRoundAt;
+  bool completed;
 }
 
 /// Bucket sort: one item at a time, placed by tapping the bucket it belongs
@@ -125,6 +147,12 @@ class _BucketSortPlayerState extends ConsumerState<BucketSortPlayer> {
           ),
         };
         _reviewingId = sortItemId;
+        if (result.finished) {
+          _data.attemptsUsed = result.attemptsUsed;
+          _data.exhausted = result.exhausted;
+          _data.nextRoundAt = result.nextRoundAt;
+          _data.completed = _data.completed || result.itemCompleted;
+        }
       });
       if (result.completion != null) _pendingCompletion = result.completion;
     } catch (_) {
@@ -176,6 +204,9 @@ class _BucketSortPlayerState extends ConsumerState<BucketSortPlayer> {
             100)
         .round();
     final missed = _items.where((i) => _answered[i.id] != null && !_answered[i.id]!.correct).toList();
+    final passScore = _data.passScore;
+    // Opened with every attempt used and no round in progress: nothing to sort yet.
+    final lockedOut = _data.exhausted && !_data.completed && _placedCount == 0;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -184,7 +215,37 @@ class _BucketSortPlayerState extends ConsumerState<BucketSortPlayer> {
           Text(_data.intro!, style: CourseText.serif(CourseType.bodyMedium, AppColors.mediumEmphasis)),
           const SizedBox(height: 12),
         ],
-        if (!finished && current != null) ...[
+        if (passScore != null && !_data.completed && !finished && !lockedOut) ...[
+          Container(
+            key: const Key('bucket-sort-gate'),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.grey100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              [
+                ref.t('courses.bucketSort.gateIntro', {'pct': passScore}),
+                if (_data.maxAttempts != null)
+                  ref.t('courses.bucketSort.gateAttempts', {'count': _data.maxAttempts}),
+              ].join(' '),
+              style: CourseText.serif(CourseType.bodyMedium, AppColors.highEmphasis),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (lockedOut) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _outOfAttemptsText(),
+              key: const Key('bucket-sort-locked'),
+              style: CourseText.serif(CourseType.bodyMedium, AppColors.highEmphasis),
+            ),
+          ),
+        ],
+        if (!lockedOut && !finished && current != null) ...[
           Text(
             ref.t('courses.bucketSort.progress', {'placed': _placedCount, 'total': _items.length}),
             key: const Key('bucket-sort-progress'),
@@ -218,7 +279,8 @@ class _BucketSortPlayerState extends ConsumerState<BucketSortPlayer> {
           ],
           const SizedBox(height: 12),
         ],
-        for (final bucket in _buckets) _buildBucket(bucket, current, feedback),
+        if (!lockedOut)
+          for (final bucket in _buckets) _buildBucket(bucket, current, feedback),
         if (_failed) ...[
           const SizedBox(height: 8),
           // RN `accessibilityRole="alert"`.
@@ -235,6 +297,14 @@ class _BucketSortPlayerState extends ConsumerState<BucketSortPlayer> {
         if (finished) _buildResults(firstTryPct, missed),
       ],
     );
+  }
+
+  String _outOfAttemptsText() {
+    final iso = _data.nextRoundAt;
+    final date = iso == null
+        ? ''
+        : cachedDateFormat('MMM dd, HH:mm').format(DateTime.parse(iso).toLocal());
+    return ref.t('courses.bucketSort.outOfAttempts', {'date': date});
   }
 
   Widget _buildBucket(BucketSortBucket bucket, BucketSortItem? current, BucketSortFeedback? feedback) {
@@ -385,6 +455,15 @@ class _BucketSortPlayerState extends ConsumerState<BucketSortPlayer> {
   }
 
   Widget _buildResults(int firstTryPct, List<BucketSortItem> missed) {
+    final passScore = _data.passScore;
+    final gated = passScore != null;
+    final passedRound = gated && firstTryPct >= passScore;
+    // A gated sort whose round fell short: they must sort again to continue.
+    final mustRetry = gated && !_data.completed && !passedRound;
+    final maxAttempts = _data.maxAttempts;
+    final attemptsLeft = maxAttempts == null
+        ? null
+        : (maxAttempts - _data.attemptsUsed).clamp(0, maxAttempts);
     return Container(
       key: const Key('bucket-sort-results'),
       width: double.infinity,
@@ -405,9 +484,28 @@ class _BucketSortPlayerState extends ConsumerState<BucketSortPlayer> {
             ref.t('courses.bucketSort.firstTry', {'pct': firstTryPct}),
             style: CourseText.serif(CourseType.bodyMedium, AppColors.highEmphasis),
           ),
+          if (gated)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                ref.t(
+                  passedRound ? 'courses.bucketSort.passed' : 'courses.bucketSort.notYet',
+                  {'pct': passScore},
+                ),
+                key: const Key('bucket-sort-verdict'),
+                style: CourseText.serif(
+                  CourseType.bodyMedium,
+                  passedRound ? AppColors.onSuccessContainer : AppColors.onErrorContainer,
+                  weight: FontWeight.w500,
+                ),
+              ),
+            ),
           if (_data.bestFirstTryPct != null)
             Text(
-              ref.t('courses.bucketSort.best', {'pct': _data.bestFirstTryPct}),
+              // The payload's best predates this round, which may have beaten it.
+              ref.t('courses.bucketSort.best', {
+                'pct': _data.bestFirstTryPct! > firstTryPct ? _data.bestFirstTryPct : firstTryPct,
+              }),
               style: CourseText.serif(CourseType.bodySmall, AppColors.mediumEmphasis),
             ),
           if (missed.isEmpty)
@@ -452,19 +550,51 @@ class _BucketSortPlayerState extends ConsumerState<BucketSortPlayer> {
               ),
           ],
           const SizedBox(height: 16),
-          CourseButton(
-            key: const Key('bucket-sort-continue'),
-            label: ref.t('courses.bucketSort.continue'),
-            onPressed: widget.onRequestNext,
-          ),
-          const SizedBox(height: 10),
-          CourseButton(
-            key: const Key('bucket-sort-restart'),
-            label: ref.t('courses.bucketSort.practiceAgain'),
-            variant: CourseButtonVariant.secondary,
-            isLoading: _isRestarting,
-            onPressed: _handleRestart,
-          ),
+          if (mustRetry && _data.exhausted)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _outOfAttemptsText(),
+                key: const Key('bucket-sort-out-of-attempts'),
+                style: CourseText.serif(CourseType.bodyMedium, AppColors.highEmphasis),
+              ),
+            )
+          else if (mustRetry) ...[
+            Text(
+              ref.t('courses.bucketSort.notYetHint'),
+              style: CourseText.serif(CourseType.bodyMedium, AppColors.mediumEmphasis),
+            ),
+            const SizedBox(height: 10),
+            CourseButton(
+              key: const Key('bucket-sort-try-again'),
+              label: ref.t('courses.bucketSort.tryAgain'),
+              isLoading: _isRestarting,
+              onPressed: _handleRestart,
+            ),
+            if (attemptsLeft != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                ref.t('courses.bucketSort.attemptsLeft', {'count': attemptsLeft}),
+                key: const Key('bucket-sort-attempts-left'),
+                textAlign: TextAlign.center,
+                style: CourseText.serif(CourseType.bodySmall, AppColors.mediumEmphasis),
+              ),
+            ],
+          ] else ...[
+            CourseButton(
+              key: const Key('bucket-sort-continue'),
+              label: ref.t('courses.bucketSort.continue'),
+              onPressed: widget.onRequestNext,
+            ),
+            const SizedBox(height: 10),
+            CourseButton(
+              key: const Key('bucket-sort-restart'),
+              label: ref.t('courses.bucketSort.practiceAgain'),
+              variant: CourseButtonVariant.secondary,
+              isLoading: _isRestarting,
+              onPressed: _handleRestart,
+            ),
+          ],
         ],
       ),
     );

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useGetCharactersQuery } from "@api";
 import { en } from "@constants";
 
@@ -52,17 +53,16 @@ export const CharacterLibraryPicker: React.FC<CharacterLibraryPickerProps> = ({
           <h3 className="font-medium text-typography-900">{strings.title}</h3>
           <p className="text-xs text-typography-600">{strings.help}</p>
         </div>
-        <button type="button" onClick={onClose} className="text-primary-700 hover:underline">
+        <Button variant="link" size="sm" onClick={onClose}>
           {strings.close}
-        </button>
+        </Button>
       </div>
-      <input
+      <Input
         type="search"
         value={draft}
         onChange={event => setDraft(event.target.value)}
         placeholder={strings.search}
         aria-label={strings.search}
-        className="w-full rounded border border-border-light px-3 py-2"
         autoFocus
       />
       {isError ? (
@@ -86,13 +86,14 @@ export const CharacterLibraryPicker: React.FC<CharacterLibraryPickerProps> = ({
                   </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => onPick({ id: character.id!, name: character.name })}
-                className="shrink-0 rounded bg-primary px-3 py-1.5 text-white"
-              >
-                {strings.use}
-              </button>
+              <div className="shrink-0">
+                <Button
+                  size="sm"
+                  onClick={() => onPick({ id: character.id!, name: character.name })}
+                >
+                  {strings.use}
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

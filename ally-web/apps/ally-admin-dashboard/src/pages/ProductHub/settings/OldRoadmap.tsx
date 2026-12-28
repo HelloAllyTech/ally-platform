@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, RowButton, Select, Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   OLD_ROADMAP_LANDINGS,
@@ -36,10 +37,11 @@ import {
   usd,
   usdSmall,
 } from "../copy";
-import { Button } from "../HubButton";
-import { InlineLoading } from "../HubControls";
 
 /** How often a running check is re-read. Owner-only screen, one small read each. */
+/** Radix Select cannot hold an empty value: "none picked" is this stand-in. */
+const NONE = "__none";
+
 const POLL_MS = 4000;
 const PAGE_SIZE = 100;
 
@@ -200,14 +202,14 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
   });
   const [review, { isLoading: saving }] = useReviewOldRoadmapItemMutation();
 
-  if (isLoading) return <InlineLoading description={c.loading} />;
+  if (isLoading) return <Spinner label={c.loading} showLabel />;
   if (isError || !item) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p className="m-0 text-base">{c.itemLoadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </div>
     );
   }
@@ -254,20 +256,23 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
         </div>
         <label className="flex min-w-0 max-w-full items-center gap-2">
           <span className="shrink-0">{c.landsAs}</span>
-          <select
-            aria-label={c.landsAs}
-            value={item.overrideLanding ?? ""}
-            disabled={saving}
-            onChange={e => save({ landsAs: (e.target.value || null) as OldRoadmapLanding | null })}
-            className="min-h-9 min-w-0 max-w-full border border-border-medium bg-white px-3 text-base"
-          >
-            <option value="">{c.landsAsAuto(c.landing[item.landing])}</option>
-            {OLD_ROADMAP_LANDINGS.filter(l => l !== item.landing).map(l => (
-              <option key={l} value={l}>
-                {c.landing[l]}
-              </option>
-            ))}
-          </select>
+          <span className="min-w-0 max-w-full">
+            <Select
+              aria-label={c.landsAs}
+              value={item.overrideLanding ?? NONE}
+              disabled={saving}
+              onValueChange={v =>
+                save({ landsAs: (v === NONE ? null : v) as OldRoadmapLanding | null })
+              }
+              options={[
+                { value: NONE, label: c.landsAsAuto(c.landing[item.landing]) },
+                ...OLD_ROADMAP_LANDINGS.filter(l => l !== item.landing).map(l => ({
+                  value: l,
+                  label: c.landing[l],
+                })),
+              ]}
+            />
+          </span>
         </label>
       </div>
 
@@ -293,46 +298,46 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
         {item.looksRight ? (
           <span className="flex items-center gap-2 text-base text-success-500">
             {c.looksRightDone}
-            <button
-              type="button"
+            <DsButton
+              variant="link"
+              size="sm"
               disabled={saving}
               onClick={() => save({ looksRight: false })}
-              className="min-h-10 text-base text-primary-500"
             >
               {c.undoLooksRight}
-            </button>
+            </DsButton>
           </span>
         ) : (
-          <button
-            type="button"
+          <DsButton
+            variant="link"
+            size="sm"
             disabled={saving}
             onClick={() => save({ looksRight: true })}
-            className="min-h-10 text-base text-primary-500"
           >
             {c.looksRight}
-          </button>
+          </DsButton>
         )}
         {item.leftOut ? (
           <span className="flex items-center gap-2 text-base text-typography-700">
             {c.leftOut}
-            <button
-              type="button"
+            <DsButton
+              variant="link"
+              size="sm"
               disabled={saving}
               onClick={() => save({ leftOut: false })}
-              className="min-h-10 text-base text-primary-500"
             >
               {c.putBack}
-            </button>
+            </DsButton>
           </span>
         ) : (
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            size="sm"
             disabled={saving}
             onClick={() => save({ leftOut: true })}
-            className="min-h-10 text-base text-typography-700"
           >
             {c.leaveOut}
-          </button>
+          </DsButton>
         )}
       </div>
     </section>
@@ -393,21 +398,21 @@ const RunHeader: React.FC<{ run: OldRoadmapRunSummary }> = ({ run }) => {
       </div>
       {running ? (
         <>
-          <InlineLoading description="" />
-          <Button kind="tertiary" size="sm" onClick={onStop} disabled={stopping}>
+          <Spinner label="Loading" />
+          <DsButton variant="secondary" size="sm" onClick={onStop} disabled={stopping}>
             {stopping ? c.stopping : c.stop}
-          </Button>
+          </DsButton>
         </>
       ) : (
-        <Button
-          kind="tertiary"
+        <DsButton
+          variant="secondary"
           size="sm"
           onClick={onStart}
           disabled={starting}
           title={c.startAgainHint}
         >
           {starting ? c.starting : c.startAgain}
-        </Button>
+        </DsButton>
       )}
     </div>
   );
@@ -445,13 +450,13 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
         <p className="m-0 text-base">{c.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </div>
     );
   }
-  if (!run) return <InlineLoading description={c.loading} />;
+  if (!run) return <Spinner label={c.loading} showLabel />;
 
   const count = (l: OldRoadmapLanding) => run.byLanding[l]?.items ?? 0;
   const leftOut = OLD_ROADMAP_LANDINGS.reduce((n, l) => n + (run.byLanding[l]?.leftOut ?? 0), 0);
@@ -501,22 +506,18 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
             {filters.map(f => {
               const active = filter === f.key;
               return (
-                <button
+                <DsButton
                   key={f.label}
-                  type="button"
+                  variant={active ? "primary" : "secondary"}
+                  size="sm"
                   aria-pressed={active}
                   onClick={() => {
                     setFilter(f.key);
                     setOffset(0);
                   }}
-                  className={`px-2.5 py-1.5 text-sm ${
-                    active
-                      ? "bg-gray-900 text-white"
-                      : "border border-border-medium bg-background-secondary"
-                  }`}
                 >
                   {f.label}
-                </button>
+                </DsButton>
               );
             })}
           </div>
@@ -525,33 +526,35 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
               const current = item.id === itemId;
               return (
                 <li key={item.id}>
-                  <button
-                    type="button"
-                    aria-current={current ? "true" : undefined}
-                    onClick={() => setSelected(item.id)}
-                    className={`flex w-full flex-col gap-1 border-t border-border-light px-4 py-3 text-left ${
-                      current
-                        ? "bg-primary-50 shadow-[inset_3px_0_0_theme(colors.primary.500)]"
-                        : "hover:bg-gray-100"
+                  <div
+                    className={`border-t border-border-light ${
+                      current ? "border-l-4 border-l-ds-accent bg-ds-accent-soft" : ""
                     }`}
                   >
-                    <span className="flex w-full items-start gap-2">
-                      <span
-                        className={`line-clamp-3 min-w-0 flex-auto break-words text-base ${current ? "font-medium" : ""}`}
-                        title={item.title}
-                      >
-                        {item.title}
-                      </span>
-                      {item.leftOut && <Tag className={landingTone.closed}>{c.leftOutTag}</Tag>}
-                      <LandingTag landing={item.effectiveLanding} />
-                    </span>
-                    <span
-                      className="line-clamp-3 break-words text-xs text-typography-700"
-                      title={listDetail(item)}
+                    <RowButton
+                      aria-current={current ? "true" : undefined}
+                      onClick={() => setSelected(item.id)}
                     >
-                      {listDetail(item)}
-                    </span>
-                  </button>
+                      <span className="flex w-full min-w-0 flex-col gap-1">
+                        <span className="flex w-full items-start gap-2">
+                          <span
+                            className={`line-clamp-3 min-w-0 flex-auto break-words text-base ${current ? "font-medium" : ""}`}
+                            title={item.title}
+                          >
+                            {item.title}
+                          </span>
+                          {item.leftOut && <Tag className={landingTone.closed}>{c.leftOutTag}</Tag>}
+                          <LandingTag landing={item.effectiveLanding} />
+                        </span>
+                        <span
+                          className="line-clamp-3 break-words text-xs text-typography-700"
+                          title={listDetail(item)}
+                        >
+                          {listDetail(item)}
+                        </span>
+                      </span>
+                    </RowButton>
+                  </div>
                 </li>
               );
             })}
@@ -566,22 +569,22 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
               <span className="flex-auto">
                 {c.showing(offset + 1, Math.min(offset + PAGE_SIZE, total), total)}
               </span>
-              <button
-                type="button"
+              <DsButton
+                variant="link"
+                size="sm"
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-                className="text-primary-500 disabled:text-neutral-400"
               >
                 {c.previous}
-              </button>
-              <button
-                type="button"
+              </DsButton>
+              <DsButton
+                variant="link"
+                size="sm"
                 disabled={offset + PAGE_SIZE >= total}
                 onClick={() => setOffset(offset + PAGE_SIZE)}
-                className="text-primary-500 disabled:text-neutral-400"
               >
                 {c.next}
-              </button>
+              </DsButton>
             </div>
           )}
         </div>
@@ -669,13 +672,13 @@ const ImportPanel: React.FC<{
           </p>
         </div>
         {running ? (
-          <Button kind="secondary" size="md" onClick={onStop} disabled={stopping}>
+          <DsButton variant="secondary" onClick={onStop} disabled={stopping}>
             {k.stop}
-          </Button>
+          </DsButton>
         ) : (
-          <Button kind="primary" size="md" onClick={onStart} disabled={starting}>
+          <DsButton onClick={onStart} disabled={starting}>
             {state.imported ? k.refresh : k.bring}
-          </Button>
+          </DsButton>
         )}
       </div>
       {counts && (
@@ -764,7 +767,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       </p>
     );
   } else if (isLoading) {
-    body = <InlineLoading description={c.loading} />;
+    body = <Spinner label={c.loading} showLabel />;
   } else if (isError || !runs) {
     body = (
       <div
@@ -772,9 +775,9 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
         <p className="m-0 text-base">{c.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </div>
     );
   } else if (!runs.length) {
@@ -782,9 +785,9 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       <section className="flex flex-col items-start gap-3 border border-border-light bg-white p-6">
         <h3 className="m-0 text-base font-medium">{c.empty.title}</h3>
         <p className="m-0 max-w-[60ch] text-base text-typography-700">{c.empty.body(cap)}</p>
-        <Button kind="primary" size="md" onClick={onStart} disabled={starting}>
+        <DsButton onClick={onStart} disabled={starting}>
           {starting ? c.starting : c.start}
-        </Button>
+        </DsButton>
       </section>
     );
   } else {
@@ -796,9 +799,9 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       importState.latest?.status !== "running" &&
       runs[0].status !== "running" &&
       runs[0].status !== "failed" ? (
-        <Button kind="primary" onClick={onImport} disabled={importing}>
+        <DsButton size="sm" onClick={onImport} disabled={importing}>
           {c.bringOverButton}
-        </Button>
+        </DsButton>
       ) : null;
     body = <RunView key={runs[0].id} runId={runs[0].id} bring={firstBring} />;
   }

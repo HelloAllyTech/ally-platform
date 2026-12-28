@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Modal } from "@components/design-system-v2/adapters/Controls";
+import { Dialog } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 interface ShortcutsDialogProps {
@@ -26,13 +26,13 @@ export const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({ open, onClose,
     rows.push(["L", t.lead], ["D", t.decline], ["U", t.undo]);
   }
   return (
-    <Modal
+    <Dialog
       open={open}
-      passiveModal
       size="sm"
-      modalHeading={copy.title}
-      onRequestClose={onClose}
-      closeButtonLabel={copy.dismiss}
+      title={copy.title}
+      onOpenChange={o => {
+        if (!o) onClose();
+      }}
     >
       <p className="mb-3 text-sm text-typography-secondary">{copy.intro}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
@@ -45,6 +45,6 @@ export const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({ open, onClose,
           </React.Fragment>
         ))}
       </dl>
-    </Modal>
+    </Dialog>
   );
 };

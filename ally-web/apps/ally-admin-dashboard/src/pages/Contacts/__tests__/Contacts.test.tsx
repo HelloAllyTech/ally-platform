@@ -131,7 +131,7 @@ describe("Contacts quick log", () => {
     fireEvent.change(document.getElementById("quick-log-contact") as HTMLElement, {
       target: { value: "Ada" },
     });
-    fireEvent.click(screen.getByRole("option", { name: /Ada Lovelace/ }));
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Ada Lovelace/ }));
     fireEvent.change(within(panel).getByLabelText("What happened"), {
       target: { value: "  Agreed to a pilot  " },
     });

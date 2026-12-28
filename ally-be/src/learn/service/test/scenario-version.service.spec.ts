@@ -1,3 +1,4 @@
+import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
 import { Test, TestingModule } from '@nestjs/testing';
 import { permissiveContentAccessProvider } from 'src/authorization/service/test/content-access.fixtures';
 import { BadRequestException } from '@nestjs/common';
@@ -87,6 +88,17 @@ describe('ScenarioVersionService', () => {
   });
 
   describe('createVersion', () => {
+    it('refuses a Lab roleplay: it changes in the Lab', async () => {
+      (scenariosRepo.findOne as jest.Mock).mockResolvedValue({
+        ...scenario,
+        engine: ScenarioEngine.ROLEPLAY_LAB,
+      });
+      await expect(service.createVersion(10, {}, 1)).rejects.toThrow(
+        'built in the Roleplay Lab',
+      );
+      expect(txVersionRepo.create).not.toHaveBeenCalled();
+    });
+
     it('branches from an explicit version, cloning its config as a DRAFT', async () => {
       (versionRepo.findOne as jest.Mock).mockResolvedValue({
         id: 'v-parent',

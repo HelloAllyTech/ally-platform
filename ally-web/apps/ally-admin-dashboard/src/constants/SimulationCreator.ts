@@ -1588,7 +1588,7 @@ export const CHARACTER_LIBRARY_TABLE_COLUMNS = [
     id: "characterProfileText",
     label: "Character Backstory",
     accessor: "characterProfileText",
-    dataType: cellTypes.wrapText,
+    dataType: cellTypes.clampText,
     minWidth: 300,
   },
 ];

@@ -46,6 +46,7 @@ vi.mock("react-router-dom", () => ({
 
 vi.mock("@api", () => ({
   useEndSimulationMutation: () => [mockEndSimulation, { isLoading: false }],
+  useGetLatestDebriefPointsQuery: () => ({ data: undefined }),
 }));
 
 vi.mock("@hooks", () => ({

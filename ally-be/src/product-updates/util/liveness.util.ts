@@ -77,7 +77,7 @@ const WEB_APPS: [RegExp, Deployable][] = [
   [/^apps\/ally-helpline-dashboard\//, 'ally-web:helpline'],
 ];
 
-/** ally-changelog's `changed_apps` names, for when a file list is unavailable. */
+/** ally-private's `changed_apps` names, for when a file list is unavailable. */
 const WEB_APP_NAMES: Record<string, Deployable> = {
   'ally-admin-dashboard': 'ally-web:admin',
   'ally-helpline-dashboard': 'ally-web:helpline',

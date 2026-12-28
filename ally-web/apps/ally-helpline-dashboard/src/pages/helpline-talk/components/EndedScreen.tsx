@@ -2,6 +2,7 @@ import { FC, FormEvent, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 import type { GuestChatDto, GuestFeedbackBody } from "@types";
 
@@ -112,28 +113,24 @@ export const EndedScreen: FC<EndedScreenProps> = ({
               >
                 {t("helplineTalker.ended.ratingQuestion")}
               </legend>
-              <div className="mt-3 flex gap-2">
-                {RATINGS.map(value => (
-                  <label
-                    key={value}
-                    className={`inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border font-primary text-base focus-within:ring-2 focus-within:ring-primary-500 ${
-                      rating === value
-                        ? "border-primary-500 bg-primary-500 text-white"
-                        : "border-border-medium bg-white text-typography-900"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="helpline-rating"
-                      value={value}
-                      checked={rating === value}
-                      onChange={() => setRating(value)}
-                      className="sr-only"
-                      aria-label={t("helplineTalker.ended.ratingOption", { count: value })}
-                    />
-                    <span aria-hidden="true">{value}</span>
-                  </label>
-                ))}
+              <div className="mt-3">
+                <RadioGroup
+                  label={t("helplineTalker.ended.ratingQuestion")}
+                  display="cards"
+                  value={rating === null ? "" : String(rating)}
+                  onValueChange={value => setRating(Number(value) as GuestFeedbackBody["rating"])}
+                  options={RATINGS.map(value => ({
+                    value: String(value),
+                    label: (
+                      <>
+                        <span className="sr-only">
+                          {t("helplineTalker.ended.ratingOption", { count: value })}
+                        </span>
+                        <span aria-hidden="true">{value}</span>
+                      </>
+                    ),
+                  }))}
+                />
               </div>
               <div
                 className="mt-1 flex max-w-[236px] justify-between font-primary text-xs text-typography-700"
@@ -149,13 +146,12 @@ export const EndedScreen: FC<EndedScreenProps> = ({
                 <label htmlFor={commentId} className="font-primary text-base text-typography-900">
                   {t("helplineTalker.ended.commentLabel")}
                 </label>
-                <textarea
+                <Textarea
                   id={commentId}
                   rows={3}
                   value={comment}
                   maxLength={HELPLINE_LIMITS.FEEDBACK_COMMENT_MAX}
                   onChange={event => setComment(event.target.value)}
-                  className="rounded-xl border border-border-medium bg-white px-4 py-2 font-primary text-base text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 />
               </div>
             )}
@@ -184,7 +180,7 @@ export const EndedScreen: FC<EndedScreenProps> = ({
         <TalkerButton variant="secondary" onClick={onStartNew}>
           {t("helplineTalker.ended.startNew")}
         </TalkerButton>
-        <TalkerButton variant="ghost" className="text-destructive-700" onClick={onDelete}>
+        <TalkerButton variant="ghost" onClick={onDelete}>
           {t("helplineTalker.header.deleteConversation")}
         </TalkerButton>
       </div>

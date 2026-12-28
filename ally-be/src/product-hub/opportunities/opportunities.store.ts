@@ -1,9 +1,12 @@
+import type { HubJobs } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { recordHubEvent } from '../front-door/hub-events';
 import { DataSource, EntityManager } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import type { NewNotification } from '../needs-you/needs-you.store';
+import type { OutcomeFigure, StopReason } from '../outcomes/outcomes.constants';
 import {
   OPPORTUNITY_CODE_SQL,
   OPPORTUNITY_LIMITS,
@@ -47,6 +50,9 @@ export interface LifecycleColumns {
   builderSessionId?: string | null;
   builderSentAt?: Date | null;
   builderSentBy?: number | null;
+  /** 12-25: why work stopped; the note is an archive's (Not pursuing has its own reason). */
+  stopReason?: StopReason | null;
+  stopNote?: string | null;
 }
 
 export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
@@ -66,6 +72,8 @@ export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
   'builderSessionId',
   'builderSentAt',
   'builderSentBy',
+  'stopReason',
+  'stopNote',
 ];
 
 export interface CommentRow {
@@ -83,7 +91,7 @@ export interface OpportunityAssignPatch {
   leaderUserId: number | null;
   leaderChosenBy: number | null;
   leaderChosenAt: Date | null;
-  stageOverride: 'accepted' | null;
+  stageOverride: 'accepted' | 'building' | null;
   stageOverrideBy: number | null;
   stageOverrideAt: Date | null;
 }
@@ -146,20 +154,13 @@ export interface FeedRow extends LifecycleColumns {
   locked: number;
 }
 
-/** An idea in interview on the Roadmap board (revamp R4b). */
-export interface BoardIdeaRow {
-  id: string;
-  title: string;
-  ownerUserId: number;
-  ownerName: string | null;
-  since: Date;
-}
-
 export interface OpportunityFacts extends OpportunityRow, LifecycleColumns {
   title: string;
   /** Landed by the old Roadmap import (it kept its old code): its old row is the source of truth. */
   imported?: boolean;
   goalName?: string | null;
+  /** 12-25: its success signal's figure when it was accepted. */
+  figureBefore?: OutcomeFigure | null;
   words: string;
   typeName: string | null;
   area: string | null;
@@ -194,26 +195,14 @@ export interface OpportunityEventRow {
 }
 
 export interface LeaderSettings {
-  holderKind: 'role' | 'person';
-  holderRole: string | null;
-  holderUserId: number | null;
-  backupKind: 'role' | 'person' | null;
-  backupRole: string | null;
-  backupUserId: number | null;
+  /** Settings › People: who picks a leader, who is told about a build. */
+  jobs: HubJobs;
   productOwnerUserId: number | null;
-  ownerAssignsLeaders: boolean;
-  /** 12-15: told when an Opportunity is sent to Builder (absent before the migration runs). */
-  buildWatcherUserIds?: number[] | null;
-  reminderWorkingDays: number;
 }
 
 /** Reads for the Roadmap feed and an Opportunity, and the leader's write. */
 export interface OpportunityStorePort {
   feed(limit: number): Promise<FeedRow[]>;
-  /** Revamp R4b: the board's idea columns. Optional so older fakes read as no ideas. */
-  boardIdeas?(
-    limit: number,
-  ): Promise<{ inInterview: BoardIdeaRow[]; notStarted: number }>;
   byCode(code: string): Promise<OpportunityFacts | null>;
   answers(ideaId: string): Promise<AnswerRow[]>;
   events(opportunityId: string): Promise<OpportunityEventRow[]>;
@@ -282,7 +271,7 @@ const OPP_COLUMNS = `o."id", o."ideaId", o."code", o."status", o."leaderUserId",
 
 /** Chunk 10d: a Hub-born Opportunity's lifecycle and details. */
 const LIFECYCLE_COLUMNS = `o."stageOverride", o."stageOverrideBy", o."stageOverrideAt",\n  o."releasedAt", o."releasedBy", o."notPursuingReason", o."notPursuingAt", o."notPursuingBy",\n  o."archivedAt", o."archivedBy", o."plannedMonth", o."size", o."goalId",
-  o."builderSessionId", o."builderSentAt", o."builderSentBy"`;
+  o."builderSessionId", o."builderSentAt", o."builderSentBy", o."stopReason", o."stopNote"`;
 
 const first = <T>(rows: unknown): T | null => {
   const list = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : rows;
@@ -515,36 +504,9 @@ export class OpportunityStore implements OpportunityStorePort {
     return rows;
   }
 
-  /**
-   * The board's idea columns (revamp R4b), team-wide: every idea in interview with who raised it
-   * and since when, and how many have not started. Archived ideas are left out.
-   */
-  async boardIdeas(limit: number): Promise<{
-    inInterview: BoardIdeaRow[];
-    notStarted: number;
-  }> {
-    const [inInterview, [counts]] = await Promise.all([
-      this.db.query(
-        `SELECT i."id", i."title", i."ownerUserId", u."name" AS "ownerName",
-                COALESCE(i."readyForInterviewAt", i."createdAt") AS "since"
-           FROM "product_hub_ideas" i
-           LEFT JOIN "users" u ON u."id" = i."ownerUserId"
-          WHERE i."state" = 'in_interview' AND i."archivedAt" IS NULL
-          ORDER BY COALESCE(i."readyForInterviewAt", i."createdAt") ASC
-          LIMIT $1`,
-        [limit],
-      ),
-      this.db.query(
-        `SELECT COUNT(*)::int AS "notStarted" FROM "product_hub_ideas"
-          WHERE "state" = 'not_started' AND "archivedAt" IS NULL`,
-      ),
-    ]);
-    return { inInterview, notStarted: Number(counts?.notStarted ?? 0) };
-  }
-
   async byCode(code: string): Promise<OpportunityFacts | null> {
     const [row] = await this.db.query(
-      `SELECT ${OPP_COLUMNS}, ${LIFECYCLE_COLUMNS}, i."title", i."words", t."name" AS "typeName", i."area",
+      `SELECT ${OPP_COLUMNS}, ${LIFECYCLE_COLUMNS}, o."figureBefore" - 'sql' AS "figureBefore", i."title", i."words", t."name" AS "typeName", i."area",
               i."ownerUserId", i."createdAt" AS "ideaCreatedAt", i."state" AS "ideaState",
               COALESCE(o."code" = i."oldRoadmapCode", false) AS "imported", g."name" AS "goalName"
          FROM "product_hub_opportunities" o
@@ -618,14 +580,14 @@ export class OpportunityStore implements OpportunityStorePort {
 
   async leaderSettings(): Promise<LeaderSettings | null> {
     const [row] = await this.db.query(
-      `SELECT d."holderKind", d."holderRole", d."holderUserId", d."backupKind", d."backupRole",
-              d."backupUserId", s."productOwnerUserId", s."ownerAssignsLeaders",
-              s."reminderWorkingDays", s."buildWatcherUserIds"
-         FROM "product_hub_decisions" d
-         CROSS JOIN "product_hub_settings" s
-        WHERE d."key" = 'assign_leader' AND s."id" = 1`,
+      `SELECT "productOwnerUserId" FROM "product_hub_settings" WHERE "id" = 1`,
     );
-    return row ?? null;
+    return row
+      ? {
+          jobs: await loadHubJobs(this.db),
+          productOwnerUserId: row.productOwnerUserId ?? null,
+        }
+      : null;
   }
 
   async names(userIds: number[]): Promise<Map<number, string | null>> {

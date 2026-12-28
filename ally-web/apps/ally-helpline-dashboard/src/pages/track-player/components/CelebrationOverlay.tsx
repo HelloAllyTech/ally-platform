@@ -4,6 +4,8 @@ import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 export type CelebrationKind = "section" | "track";
 
 interface CelebrationOverlayProps {
@@ -14,11 +16,10 @@ interface CelebrationOverlayProps {
   onBackToLearn: () => void;
 }
 
-/** Reads a CSS custom property as an rgb() string; falls back to a hex. */
-const cssVarColor = (name: string, fallback: string): string => {
-  if (typeof window === "undefined") return fallback;
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return raw ? `rgb(${raw})` : fallback;
+/** Reads a design-token CSS custom property as a colour string; empty when it is not set. */
+const cssVarColor = (name: string): string => {
+  if (typeof window === "undefined") return "";
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 };
 
 const prefersReducedMotion = (): boolean =>
@@ -40,17 +41,15 @@ export const CelebrationOverlay: FC<CelebrationOverlayProps> = ({
 
   useEffect(() => {
     if (!kind || prefersReducedMotion()) return;
-    const colors = [
-      cssVarColor("--color-primary-500", "#5a3f50"),
-      cssVarColor("--color-primary-300", "#A5B4FC"),
-      cssVarColor("--color-success-300", "#4e6b54"),
-    ];
+    const colors = ["--ds-accent", "--ds-accent-hover", "--ds-success"]
+      .map(cssVarColor)
+      .filter(Boolean);
     confetti({
       particleCount: kind === "track" ? 160 : 90,
       spread: kind === "track" ? 100 : 70,
       startVelocity: 42,
       origin: { x: 0.5, y: 0.6 },
-      colors,
+      ...(colors.length > 0 ? { colors } : {}),
       disableForReducedMotion: true,
     });
   }, [kind]);
@@ -69,7 +68,7 @@ export const CelebrationOverlay: FC<CelebrationOverlayProps> = ({
           aria-modal="true"
         >
           <motion.div
-            className="max-h-[90dvh] w-full max-w-sm touch-pan-y overflow-y-auto rounded-[20px] bg-white p-6 text-center shadow-xl"
+            className="max-h-[90dvh] w-full max-w-sm touch-pan-y overflow-y-auto rounded-ds-card bg-ds-surface p-6 text-center shadow-ds-float"
             initial={{ scale: 0.85, y: 20, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
@@ -90,25 +89,19 @@ export const CelebrationOverlay: FC<CelebrationOverlayProps> = ({
             </p>
 
             {isTrack && completedCount !== undefined && (
-              <div className="mb-5 rounded-[12px] bg-neutral-50 py-3 text-sm font-medium text-typography-800">
+              <div className="mb-5 rounded-ds-control bg-ds-sunken py-3 text-sm font-medium text-typography-800">
                 {t("tracks2.celebration.itemsCompleted", { count: completedCount })}
               </div>
             )}
 
             {isTrack ? (
-              <button
-                onClick={onBackToLearn}
-                className="w-full rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-              >
-                {t("tracks2.celebration.backToLearn")}
-              </button>
+              <div className="flex w-full flex-col [&>button]:w-full">
+                <Button onClick={onBackToLearn}>{t("tracks2.celebration.backToLearn")}</Button>
+              </div>
             ) : (
-              <button
-                onClick={onContinue}
-                className="w-full rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-              >
-                {t("tracks2.celebration.continue")}
-              </button>
+              <div className="flex w-full flex-col [&>button]:w-full">
+                <Button onClick={onContinue}>{t("tracks2.celebration.continue")}</Button>
+              </div>
             )}
           </motion.div>
         </motion.div>

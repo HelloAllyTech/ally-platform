@@ -96,9 +96,48 @@ describe("SessionEditor (SS1 S11)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     h.check.mockReset().mockResolvedValue({ problems: [] });
     h.signOff.mockReset();
+    window.sessionStorage.clear();
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("brings back an unsaved edit after leaving the editor, and saves it on the old version (S-163)", async () => {
+    const save = vi.fn(
+      async (): Promise<SaveOutcome> => ({
+        status: "saved",
+        version: "v3",
+        value: { ...SCRIPT, title: "Smaller steps" },
+      }),
+    );
+    const first = editor(SCRIPT);
+    fireEvent.change(screen.getByDisplayValue("Small steps"), {
+      target: { value: "Smaller steps" },
+    });
+    // Leaving (History from the ⋯ menu, another section) unmounts the editor; the edit used to go.
+    first.unmount();
+
+    editor(SCRIPT, { save });
+    expect(screen.getByDisplayValue("Smaller steps")).toBeTruthy();
+    expect(screen.getByText(S.restored)).toBeTruthy();
+    await act(async () => {
+      vi.advanceTimersByTime(CHECK_DELAY_MS);
+    });
+    fireEvent.click(screen.getByText(S.save));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect((save.mock.calls[0] as unknown as [unknown, string])[1]).toBe("v1");
+    // Saved, nothing is kept: the next visit shows what was saved.
+    await waitFor(() => expect(window.sessionStorage.length).toBe(0));
+  });
+
+  it("keeps nothing once the edit is undone", () => {
+    editor(SCRIPT);
+    fireEvent.change(screen.getByDisplayValue("Small steps"), {
+      target: { value: "Smaller steps" },
+    });
+    expect(window.sessionStorage.length).toBe(1);
+    fireEvent.click(screen.getByText(S.discard));
+    expect(window.sessionStorage.length).toBe(0);
   });
 
   // FX15 N10: "This is a short session from {name}" in the preview, with nothing saying what it is.

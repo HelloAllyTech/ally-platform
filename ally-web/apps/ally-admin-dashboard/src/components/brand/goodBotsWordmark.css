@@ -8,7 +8,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: calc(var(--good-bots-size) / 3);
-  color: var(--ally-ink, #141413);
+  color: var(--ally-ink, var(--ds-ink));
   line-height: 1;
   white-space: nowrap;
 }
@@ -26,10 +26,10 @@
 }
 /* Claude's clay. A logotype, so it may use the decorative clay rather than the text accent. */
 .good-bots-wordmark__product {
-  font-family: "Newsreader", Georgia, serif;
+  font-family: var(--ds-font-serif);
   font-style: italic;
   font-weight: 600;
   font-size: var(--good-bots-size);
   line-height: 1;
-  color: var(--ally-clay, #d97757);
+  color: var(--ally-clay, var(--ds-accent));
 }

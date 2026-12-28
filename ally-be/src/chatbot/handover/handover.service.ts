@@ -22,10 +22,14 @@ import type { Chatbot } from '../entity/chatbot.entity';
 import {
   ConversationChannel,
   ConversationMessageRole,
+  ConversationStatus,
 } from '../enum/conversation.enum';
 import { InboxEventsService } from '../inbox/inbox-events.service';
 import { ChatbotSettingsService } from '../service/chatbot-settings.service';
-import { ConversationService } from '../service/conversation.service';
+import {
+  ConversationService,
+  VISITOR_LEFT_AT,
+} from '../service/conversation.service';
 import { AlertOutboxService } from '../safety/alert-outbox.service';
 import { ALERT_COPY } from '../safety/crisis-copy';
 import { CrisisAlertService } from '../safety/crisis-alert.service';
@@ -37,6 +41,7 @@ import {
   autoHandBackMessage,
   fill,
   HANDOVER_COPY,
+  backToBotLine,
   handoverLanguageOf,
   handoverContactOf,
   handoverMessage,
@@ -364,7 +369,10 @@ export class HandoverService implements OnModuleInit {
     }
   }
 
-  /** Back to the assistant: by the person holding it, or by an owner (`force`). */
+  /**
+   * Back to the assistant: by the person holding it, or by an owner (`force`). FX21 TA-7: a chat
+   * the visitor already left with "New chat" (kept open for the team) is closed by this.
+   */
   async handBack(
     chatbotId: string,
     conversationId: string,
@@ -374,7 +382,9 @@ export class HandoverService implements OnModuleInit {
     const rows = await this.dataSource.query(
       `UPDATE chatbot_conversations
           SET handled_by_user_id = NULL, handled_since = NULL,
-              needs_person_since = NULL, needs_person_reason = NULL
+              needs_person_since = NULL, needs_person_reason = NULL,
+              status = CASE WHEN (metadata->>'${VISITOR_LEFT_AT}') IS NOT NULL
+                            THEN '${ConversationStatus.CLOSED}' ELSE status END
         WHERE id = $1 AND chatbot_id = $2
           AND handled_by_user_id IS NOT NULL
           AND (handled_by_user_id = $3 OR $4)
@@ -387,7 +397,19 @@ export class HandoverService implements OnModuleInit {
         message: 'Only the person replying can hand this chat back.',
       });
     }
-    await this.announce(chatbotId, conversationId, 'assistant');
+    // FX21 TA-26: the page's "back to the bot" line, in the language the person last wrote in.
+    const [last] = (await this.dataSource.query(
+      `SELECT language FROM chatbot_messages
+        WHERE conversation_id = $1 AND direction = 'inbound'
+        ORDER BY "createdAt" DESC LIMIT 1`,
+      [conversationId],
+    )) as { language: string | null }[];
+    await this.announce(
+      chatbotId,
+      conversationId,
+      'assistant',
+      backToBotLine(last?.language),
+    );
     return { ok: true as const };
   }
 
@@ -528,6 +550,7 @@ export class HandoverService implements OnModuleInit {
     chatbotId: string,
     conversationId: string,
     by: 'person' | 'assistant',
+    text?: string,
   ): Promise<void> {
     await this.events.publishInbox({
       type: 'state',
@@ -535,7 +558,11 @@ export class HandoverService implements OnModuleInit {
       conversationId,
       state: by === 'person' ? 'held' : 'assistant',
     });
-    await this.events.publishVisitor(conversationId, { type: 'state', by });
+    await this.events.publishVisitor(conversationId, {
+      type: 'state',
+      by,
+      ...(text ? { text } : {}),
+    });
   }
 
   // ── the jobs ──────────────────────────────────────────────────────────

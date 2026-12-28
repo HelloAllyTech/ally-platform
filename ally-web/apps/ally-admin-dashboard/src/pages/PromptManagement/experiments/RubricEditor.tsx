@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import { Button as DsButton, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
@@ -103,69 +104,72 @@ export const RubricEditor: React.FC<RubricEditorProps> = ({
           className="flex flex-col gap-2 rounded-md border border-border-light p-3"
         >
           <div className="flex items-end gap-3">
-            <label className="flex flex-1 flex-col gap-1 text-xs text-typography-600">
-              {copy.name}
-              <input
-                className="rounded border border-border-light px-2 py-1.5 text-sm text-typography-900 disabled:bg-neutral-50"
+            <div className="flex flex-1 flex-col gap-1">
+              <label htmlFor={`rubric-name-${index}`} className="ds-type-caption text-ds-muted">
+                {copy.name}
+              </label>
+              <Input
+                id={`rubric-name-${index}`}
                 value={row.name}
                 maxLength={80}
                 disabled={readOnly}
                 onChange={e => update(index, { name: e.target.value })}
               />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-typography-600">
-              <span className="flex items-center gap-1">
-                {copy.weight}
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="flex items-center gap-1 ds-type-caption text-ds-muted">
+                <label htmlFor={`rubric-weight-${index}`}>{copy.weight}</label>
                 <FieldHelp text={copy.weightHelp} />
               </span>
-              <select
-                className="rounded border border-border-light px-2 py-1.5 text-sm text-typography-900 disabled:bg-neutral-50"
-                value={row.weight}
+              <Select
+                id={`rubric-weight-${index}`}
+                options={WEIGHTS.map(w => ({ value: String(w), label: String(w) }))}
+                value={String(row.weight)}
                 disabled={readOnly}
-                onChange={e => update(index, { weight: Number(e.target.value) })}
-              >
-                {WEIGHTS.map(w => (
-                  <option key={w} value={w}>
-                    {w}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onValueChange={v => update(index, { weight: Number(v) })}
+              />
+            </div>
             {!readOnly && (
-              <button
-                type="button"
-                className="pb-1.5 text-sm text-destructive-700 hover:underline"
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<span aria-hidden>✕</span>}
                 onClick={() => setRows(prev => prev.filter((_, i) => i !== index))}
                 aria-label={copy.remove(row.name)}
-              >
-                ✕
-              </button>
+              />
             )}
           </div>
-          <label className="flex flex-col gap-1 text-xs text-typography-600">
-            {copy.description}
-            <textarea
-              className="min-h-[56px] rounded border border-border-light px-2 py-1.5 text-sm text-typography-900 disabled:bg-neutral-50"
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={`rubric-description-${index}`}
+              className="ds-type-caption text-ds-muted"
+            >
+              {copy.description}
+            </label>
+            <Textarea
+              id={`rubric-description-${index}`}
+              rows={2}
               value={row.description}
               maxLength={600}
               disabled={readOnly}
               onChange={e => update(index, { description: e.target.value })}
             />
-          </label>
+          </div>
         </div>
       ))}
 
       {!readOnly && (
         <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            className="text-sm text-typography-700 hover:text-typography-900 disabled:opacity-50"
+          <DsButton
+            variant="ghost"
+            size="sm"
             disabled={rows.length >= RUBRIC_MAX_CRITERIA}
             title={rows.length >= RUBRIC_MAX_CRITERIA ? copy.max(RUBRIC_MAX_CRITERIA) : undefined}
             onClick={() => setRows(prev => [...prev, { name: "", description: "", weight: 2 }])}
           >
             + {copy.add}
-          </button>
+          </DsButton>
           <Button
             variant={ButtonVariant.SECONDARY}
             disabled={!dirty || errors.length > 0 || saving}

@@ -2,6 +2,7 @@ import { FC, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetHelplineAdminSettingsQuery, useUpdateHelplineAdminSettingsMutation } from "@src/api";
 import { ToggleSwitch } from "@src/components/toggle-switch";
 import { en } from "@src/constants";
@@ -9,7 +10,7 @@ import { HelplineAdminSettingsDto, HelplineSettings } from "@src/types";
 
 import { AvailabilitySection } from "./text-helpline/AvailabilitySection";
 import { CopilotSection } from "./text-helpline/CopilotSection";
-import { HelpTip, primaryButtonClass, secondaryButtonClass } from "./text-helpline/formControls";
+import { HelpTip } from "./text-helpline/formControls";
 import {
   buildPublicLink,
   cloneSettings,
@@ -51,9 +52,9 @@ export const TextHelplineSettings: FC<TextHelplineSettingsProps> = ({ tenantId }
         >
           <p className="text-sm text-typography-900">{en.textHelpline.loadFailed}</p>
           {detail !== "" && <p className="text-sm text-typography-700">{detail}</p>}
-          <button type="button" className={secondaryButtonClass} onClick={() => void refetch()}>
+          <Button variant="secondary" onClick={() => void refetch()}>
             {en.textHelpline.retry}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -192,22 +193,12 @@ const TextHelplineForm: FC<{ tenantId: string; data: HelplineAdminSettingsDto }>
       <SummaryFieldsSection {...sectionProps} />
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border-light bg-white py-3">
-        <button
-          type="button"
-          className={primaryButtonClass}
-          disabled={!isDirty || isSaving}
-          onClick={() => void handleSave()}
-        >
+        <Button disabled={!isDirty || isSaving} onClick={() => void handleSave()}>
           {isSaving ? text.saving : text.save}
-        </button>
-        <button
-          type="button"
-          className={secondaryButtonClass}
-          disabled={!isDirty || isSaving}
-          onClick={handleDiscard}
-        >
+        </Button>
+        <Button variant="secondary" disabled={!isDirty || isSaving} onClick={handleDiscard}>
           {text.discard}
-        </button>
+        </Button>
         {isDirty && <span className="text-sm text-typography-700">{text.unsavedChanges}</span>}
       </div>
     </div>

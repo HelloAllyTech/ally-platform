@@ -863,6 +863,7 @@ describe('LearnController', () => {
       const sessionId = 'session-123';
       const mockSession = {
         ...mockScenarioSessionResponse,
+        isLabRoleplay: false,
         hasFeedback: true,
         sessionFeedback: { rating: 1, feedback: 'test', tags: ['test'] },
         reviewId: 'review-id',

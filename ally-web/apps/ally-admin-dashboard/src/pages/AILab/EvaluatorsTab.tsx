@@ -4,13 +4,15 @@ import { Copy, Delete, Refresh } from "@icons";
 import { toast } from "sonner";
 
 import {
-  Table,
-  TableHead,
+  Button as DsButton,
+  Input,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
-} from "@ally-ui-mono/ui-shared";
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   useGetLabEvaluatorsQuery,
   useCreateLabEvaluatorMutation,
@@ -70,15 +72,16 @@ const PasswordModal: React.FC<{
         <div className="text-xs text-typography-500 mb-1 break-all">{email}</div>
         <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-lg text-typography-900 break-all">{password}</span>
-          <button
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<Copy size={18} />}
             type="button"
             onClick={() => copyToClipboard(password)}
-            className="text-typography-600 hover:text-primary-600 shrink-0 -m-2 p-2 md:m-0 md:p-0"
             aria-label={en.aiLab.evaluators.copyPassword}
             title={en.aiLab.evaluators.copyPassword}
-          >
-            <Copy size={18} />
-          </button>
+          />
         </div>
       </div>
       <p className="text-xs text-typography-500 mb-4">
@@ -187,78 +190,55 @@ export const EvaluatorsTab: React.FC = () => {
             }}
           />
         ) : (
-          <div className="border border-border-light rounded-md overflow-hidden">
-            <Table className="w-full text-left font-primary text-base">
-              <TableHead>
-                <TableRow className="bg-background-secondary text-typography-700 text-sm">
-                  <TableHeader className="px-4 py-3 font-medium">
-                    {en.aiLab.evaluators.columnEmail}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium w-[110px]">
-                    {en.aiLab.evaluators.columnAssigned}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium w-[110px]">
-                    {en.aiLab.evaluators.columnSubmitted}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium w-[160px]">
-                    {en.aiLab.evaluators.columnLastLogin}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium w-[130px]">
-                    {en.aiLab.evaluators.columnCreated}
-                  </TableHeader>
-                  <TableHeader className="px-4 py-3 font-medium text-right w-[100px]">
-                    Actions
-                  </TableHeader>
+          <TableFrame aria-label={en.aiLab.evaluators.heading}>
+            <TableHead>
+              <TableRow header>
+                <TableHeader>{en.aiLab.evaluators.columnEmail}</TableHeader>
+                <TableHeader>{en.aiLab.evaluators.columnAssigned}</TableHeader>
+                <TableHeader>{en.aiLab.evaluators.columnSubmitted}</TableHeader>
+                <TableHeader>{en.aiLab.evaluators.columnLastLogin}</TableHeader>
+                <TableHeader>{en.aiLab.evaluators.columnCreated}</TableHeader>
+                <TableHeader align="right">Actions</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {evaluators.map(evaluator => (
+                <TableRow key={evaluator.id}>
+                  <TableCell>{evaluator.email}</TableCell>
+                  <TableCell>{evaluator.assignedCount ?? 0}</TableCell>
+                  <TableCell>{evaluator.submittedCount ?? 0}</TableCell>
+                  <TableCell muted>
+                    {evaluator.lastLoginAt
+                      ? new Date(evaluator.lastLoginAt).toLocaleString()
+                      : en.aiLab.evaluators.never}
+                  </TableCell>
+                  <TableCell muted>{new Date(evaluator.createdAt).toLocaleDateString()}</TableCell>
+                  <TableCell align="right" width="shrink">
+                    <div className="flex items-center justify-end gap-1 md:gap-3">
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={<Refresh size={18} />}
+                        onClick={() => setRegenerateTarget(evaluator)}
+                        aria-label={en.aiLab.evaluators.regenerate}
+                        title={en.aiLab.evaluators.regenerate}
+                      />
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={<Delete size={18} />}
+                        onClick={() => setDeleteTarget(evaluator)}
+                        aria-label="Delete"
+                        title="Delete"
+                      />
+                    </div>
+                  </TableCell>
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {evaluators.map(evaluator => (
-                  <TableRow
-                    key={evaluator.id}
-                    className="border-t border-border-light hover:bg-background-secondary/50 transition-colors"
-                  >
-                    <TableCell className="px-4 py-3 text-typography-900">
-                      {evaluator.email}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-typography-700">
-                      {evaluator.assignedCount ?? 0}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-typography-700">
-                      {evaluator.submittedCount ?? 0}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-typography-500 text-sm">
-                      {evaluator.lastLoginAt
-                        ? new Date(evaluator.lastLoginAt).toLocaleString()
-                        : en.aiLab.evaluators.never}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-typography-500 text-sm">
-                      {new Date(evaluator.createdAt).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1 text-typography-600 md:gap-3">
-                        <button
-                          onClick={() => setRegenerateTarget(evaluator)}
-                          className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 md:block md:h-auto md:w-auto"
-                          aria-label={en.aiLab.evaluators.regenerate}
-                          title={en.aiLab.evaluators.regenerate}
-                        >
-                          <Refresh size={18} />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(evaluator)}
-                          className="inline-flex h-10 w-10 items-center justify-center hover:text-destructive-600 md:block md:h-auto md:w-auto"
-                          aria-label="Delete"
-                          title="Delete"
-                        >
-                          <Delete size={18} />
-                        </button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </TableFrame>
         )}
       </div>
 
@@ -272,12 +252,11 @@ export const EvaluatorsTab: React.FC = () => {
         onSave={handleCreate}
       >
         <LabField label={en.aiLab.evaluators.emailLabel} required>
-          <input
+          <Input
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
             placeholder={en.aiLab.evaluators.emailPlaceholder}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
           />
         </LabField>
       </LabSidePanel>

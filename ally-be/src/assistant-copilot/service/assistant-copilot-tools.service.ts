@@ -41,6 +41,7 @@ import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.servi
 import { ModelRouterSettingsService } from 'src/llm/router/model-router-settings.service';
 import { partWaitsFor } from 'src/llm/router/recipe/recipe-resolve';
 import type { PartWaitsFor } from 'src/llm/router/recipe/recipe-resolve';
+import type { PartRef } from 'src/llm/router/recipe/recipe.types';
 import { parseRecipe } from 'src/llm/router/recipe/recipe.types';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { AgentToolDefinition } from 'src/llm-agent/type/agent-llm.type';
@@ -139,6 +140,11 @@ export interface CopilotToolContext {
    * times, phone numbers) must come from here, never from the notes.
    */
   personWords?: string;
+  /**
+   * FX20 L (TR-4): only the message this turn answers. What a request asks for is judged on it,
+   * never on the whole chat: one earlier mention must not decide every later request.
+   */
+  latestWords?: string;
   /** MESH4: the screen the builder has open (`<where screen>`), to scope the model tools. */
   screen?: string | null;
   /** MESH4: work started after the turn's last save (a test run), so the two never race. */
@@ -1040,11 +1046,16 @@ export class AssistantCopilotToolsService {
   /** FX17 F3 (D5): 'routing' when a recipe with a part model won't reach calls until routing is on. */
   private async recipeWaitsFor(after: unknown): Promise<PartWaitsFor | null> {
     if (!this.routerSettings) return null;
-    if (!Object.values(parseRecipe(after).parts).some((p) => p.model)) {
-      return null;
-    }
+    const withModel = Object.entries(parseRecipe(after).parts)
+      .filter(([, p]) => p.model)
+      .map(([ref]) => ref as PartRef);
+    if (!withModel.length) return null;
     try {
-      return partWaitsFor(await this.routerSettings.routing());
+      // FX20 G7: per part, the same rule the part's own block reads (`partWaitsFor`).
+      const routing = await this.routerSettings.routing();
+      return withModel.some((ref) => partWaitsFor(routing, ref))
+        ? 'routing'
+        : null;
     } catch {
       return null;
     }
@@ -2272,6 +2283,7 @@ export class AssistantCopilotToolsService {
       ctx.chatbotId,
       ctx.userId,
       ctx.personWords,
+      ctx.latestWords,
     );
     if ('refuse' in proposal) {
       const refused = await this.execute(

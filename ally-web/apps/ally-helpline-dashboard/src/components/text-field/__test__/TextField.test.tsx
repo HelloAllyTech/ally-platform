@@ -151,7 +151,7 @@ describe("TextField", () => {
     it("should mark the input invalid when errorMessage is present", () => {
       render(<TextField {...defaultProps} errorMessage="Error" hideError={true} />);
       const input = screen.getByRole("textbox");
-      expect(input).toHaveAttribute("data-invalid", "true");
+      expect(input).toHaveAttribute("aria-invalid", "true");
     });
 
     it("should display react-hook-form error message when hideError is false", () => {
@@ -182,14 +182,14 @@ describe("TextField", () => {
       expect(textarea).toHaveAttribute("rows", String(mockRows));
     });
 
-    it.each([
-      ["small", "cds--text-input--sm"],
-      ["medium", "cds--text-input--md"],
-      ["large", "cds--text-input--lg"],
-    ])('should apply the Carbon size class for fieldSize="%s"', (size, expectedClass) => {
-      render(<TextField {...defaultProps} fieldSize={size as "small" | "medium" | "large"} />);
-      const input = screen.getByRole("textbox");
-      expect(input).toHaveClass(expectedClass);
-    });
+    it.each(["small", "medium", "large"])(
+      'accepts fieldSize="%s" without passing it on to the input element',
+      size => {
+        render(<TextField {...defaultProps} fieldSize={size as "small" | "medium" | "large"} />);
+        const input = screen.getByRole("textbox");
+        expect(input).not.toHaveAttribute("fieldsize");
+        expect(input).not.toHaveAttribute("size");
+      },
+    );
   });
 });

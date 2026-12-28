@@ -3,6 +3,7 @@ import React, { useMemo, useEffect, useRef } from "react";
 import clsx from "clsx";
 import { useTable, useBlockLayout, useResizeColumns, useSortBy, useRowSelect } from "react-table";
 
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
 import { DockToRight } from "@assets";
 
@@ -22,29 +23,30 @@ const defaultColumn = {
   sortType: "alphanumericFalsyLast",
 };
 
-const IndeterminateCheckbox = React.forwardRef<
-  HTMLInputElement,
-  { indeterminate?: boolean; disabled?: boolean } & React.InputHTMLAttributes<HTMLInputElement>
->(({ indeterminate, disabled, ...rest }, ref) => {
-  const defaultRef = React.useRef<HTMLInputElement>(null);
-  const resolvedRef = (ref || defaultRef) as React.MutableRefObject<HTMLInputElement>;
+interface IndeterminateCheckboxProps {
+  checked?: boolean;
+  indeterminate?: boolean;
+  disabled?: boolean;
+  /** react-table's own name for the box ("Toggle Row Selected"). */
+  title?: string;
+  onChange?: (event: { target: { checked: boolean } }) => void;
+}
 
-  useEffect(() => {
-    if (resolvedRef.current) resolvedRef.current.indeterminate = indeterminate ?? false;
-  }, [resolvedRef, indeterminate]);
-
-  return (
-    <input
-      type="checkbox"
-      disabled={disabled}
-      ref={resolvedRef}
-      {...rest}
-      className="w-4 h-4 text-black border-border-light rounded focus:ring-black cursor-pointer"
-    />
-  );
-});
-
-IndeterminateCheckbox.displayName = "IndeterminateCheckbox";
+const IndeterminateCheckbox = ({
+  checked,
+  indeterminate,
+  disabled,
+  title,
+  onChange,
+}: IndeterminateCheckboxProps) => (
+  <Checkbox
+    aria-label={title ?? "Select row"}
+    checked={checked}
+    indeterminate={indeterminate}
+    disabled={disabled}
+    onCheckedChange={next => onChange?.({ target: { checked: next } })}
+  />
+);
 
 const SelectionHeaderCell = ({ getToggleAllRowsSelectedProps }) => (
   <div className="flex items-center justify-center w-[20px]">
@@ -296,13 +298,16 @@ export const NotionTable = ({
                   isEditable && (
                     // Always visible below md: touch has no hover, and this is the only way into
                     // the row's editor there.
-                    <button
-                      type="button"
-                      className="absolute ml-auto p-2 md:p-1 bg-white border-[1px] border-border-light shadow-md rounded-sm z-10 right-[6px] opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-                      onClick={() => onRowClick(rowIndex)}
-                    >
-                      <DockToRight />
-                    </button>
+                    <div className="absolute ml-auto z-10 right-[6px] opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                      <DsButton
+                        variant="secondary"
+                        size="sm"
+                        iconOnly
+                        aria-label="Open row editor"
+                        onClick={() => onRowClick(rowIndex)}
+                        icon={<DockToRight />}
+                      />
+                    </div>
                   )}
                 {renderTableCell(cell, rowIndex, row?.original, onRowChange)}
               </div>

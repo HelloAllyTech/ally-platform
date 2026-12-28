@@ -3,6 +3,7 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { useGetCurrentUserQuery, useGetProgressQuery } from "@api";
 import { NoResults } from "@assets";
 import { FallbackUI, PracticeStreakHeatmap, XpLevelCard } from "@components";
@@ -140,26 +141,26 @@ export const Progress = () => {
     if (!myRank?.rank) return null;
 
     return (
-      <button
-        type="button"
-        onClick={() => navigate(ROUTES.COMMUNITY_LEADERBOARD)}
-        className="mt-4 w-full rounded-xl border border-border-light bg-white p-4 text-left text-sm text-typography-700 hover:bg-background-tertiary"
-        data-testid="progress-rank-peek"
-      >
-        {t("progress.rank.line", { rank: myRank.rank })}
-      </button>
+      <div className="mt-4">
+        <RowButton
+          onClick={() => navigate(ROUTES.COMMUNITY_LEADERBOARD)}
+          data-testid="progress-rank-peek"
+        >
+          {t("progress.rank.line", { rank: myRank.rank })}
+        </RowButton>
+      </div>
     );
   };
 
   const renderBadgesLink = () => (
-    <button
-      type="button"
-      onClick={() => navigate(ROUTES.ACHIEVEMENTS_VIEW_ALL)}
-      className="mt-4 w-full rounded-xl border border-border-light bg-white p-4 text-left text-sm text-typography-700 hover:bg-background-tertiary"
-      data-testid="progress-badges-link"
-    >
-      {t("progress.badges.link")}
-    </button>
+    <div className="mt-4">
+      <RowButton
+        onClick={() => navigate(ROUTES.ACHIEVEMENTS_VIEW_ALL)}
+        data-testid="progress-badges-link"
+      >
+        {t("progress.badges.link")}
+      </RowButton>
+    </div>
   );
 
   const renderContent = () => {

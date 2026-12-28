@@ -1,26 +1,23 @@
 import { FC, useState } from "react";
 
-import { ArrowDown, ArrowUp, Edit, Table, TrashCan } from "@carbon/icons-react";
+import { ArrowDown, ArrowUp, Pencil, Table, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
-  ActionDialogFooter,
-  ComposedModal,
-  ModalHeader,
-  ModalBody,
-  IconButton,
-  Loading,
-  InlineLoading,
-} from "@ally-ui-mono/ui-shared";
+  Button as DsButton,
+  Dialog,
+  Spinner,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useGetCustomFieldDefinitionsQuery,
   useDeleteCustomFieldDefinitionMutation,
   useReorderCustomFieldDefinitionsMutation,
   useUpdateCustomFieldDefinitionMutation,
 } from "@api";
-import { Button } from "@components";
 import { Permissions } from "@constants";
 import { useCustomFieldsEnabled } from "@hooks";
 import { RootState } from "@store";
@@ -43,22 +40,28 @@ const ConfirmDeleteDialog: FC<ConfirmDeleteDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <ComposedModal open={Boolean(field)} onClose={onCancel} size="xs" danger>
-      <ModalHeader title={t("customFields.deleteTitle")} />
-      <ModalBody>
-        <p className="text-sm text-typography-600">
-          {t("customFields.deleteDesc", { name: field?.name })}
-        </p>
-      </ModalBody>
-      <ActionDialogFooter>
-        <Button variant="secondary" onClick={onCancel} className="flex-1">
-          {t("customFields.cancel")}
-        </Button>
-        <Button onClick={onConfirm} disabled={isDeleting} className="flex-1">
-          {isDeleting ? <InlineLoading /> : t("customFields.delete")}
-        </Button>
-      </ActionDialogFooter>
-    </ComposedModal>
+    <Dialog
+      open={Boolean(field)}
+      onOpenChange={next => {
+        if (!next) onCancel();
+      }}
+      title={t("customFields.deleteTitle")}
+      size="sm"
+      footer={
+        <>
+          <DsButton variant="secondary" onClick={onCancel}>
+            {t("customFields.cancel")}
+          </DsButton>
+          <DsButton variant="danger" onClick={onConfirm} disabled={isDeleting} loading={isDeleting}>
+            {t("customFields.delete")}
+          </DsButton>
+        </>
+      }
+    >
+      <p className="text-sm text-typography-600">
+        {t("customFields.deleteDesc", { name: field?.name })}
+      </p>
+    </Dialog>
   );
 };
 
@@ -137,94 +140,122 @@ const ManageCustomFieldsDialog: FC<ManageCustomFieldsDialogProps> = ({ open, onC
 
   return (
     <>
-      <ComposedModal open={open} onClose={onClose} size="sm">
-        <ModalHeader title={t("customFields.manageTitle")} />
-        <ModalBody>
-          {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loading withOverlay={false} />
-            </div>
-          ) : definitions.length === 0 ? (
-            <p className="text-sm text-typography-500 text-center py-6">
-              {t("customFields.noFields")}
-            </p>
-          ) : (
-            <div className="flex flex-col divide-y divide-gray-100">
-              {definitions.map((field, index) => (
-                <div key={field.id} className="flex items-center justify-between py-3 px-1">
-                  <div>
-                    <p className="text-sm font-medium text-typography-800">{field.name}</p>
-                    <p className="text-xs text-typography-400">
-                      {TYPE_LABELS[field.fieldType]} · {field.sectionLabel ?? field.sectionKey}
-                    </p>
-                  </div>
+      <Dialog
+        open={open}
+        onOpenChange={next => {
+          if (!next) onClose();
+        }}
+        title={t("customFields.manageTitle")}
+        size="sm"
+        footer={
+          <>
+            <DsButton variant="secondary" onClick={onClose}>
+              {t("customFields.close")}
+            </DsButton>
+            <DsButton variant="primary" onClick={() => setIsAddOpen(true)}>
+              {t("customFields.addField")}
+            </DsButton>
+          </>
+        }
+      >
+        {isLoading ? (
+          <div className="flex justify-center py-8">
+            <Spinner label="Loading" />
+          </div>
+        ) : definitions.length === 0 ? (
+          <p className="text-sm text-typography-500 text-center py-6">
+            {t("customFields.noFields")}
+          </p>
+        ) : (
+          <div className="flex flex-col divide-y divide-gray-100">
+            {definitions.map((field, index) => (
+              <div key={field.id} className="flex items-center justify-between py-3 px-1">
+                <div>
+                  <p className="text-sm font-medium text-typography-800">{field.name}</p>
+                  <p className="text-xs text-typography-400">
+                    {TYPE_LABELS[field.fieldType]} · {field.sectionLabel ?? field.sectionKey}
+                  </p>
+                </div>
+                <TooltipProvider>
                   <div className="flex gap-1 items-center">
                     <div className="flex flex-col">
-                      <IconButton
-                        label={t("customFields.moveUp")}
-                        kind="ghost"
-                        size="sm"
-                        onClick={() => handleMove(index, "up")}
-                        disabled={index === 0}
-                      >
-                        <ArrowUp />
-                      </IconButton>
-                      <IconButton
-                        label={t("customFields.moveDown")}
-                        kind="ghost"
-                        size="sm"
-                        onClick={() => handleMove(index, "down")}
-                        disabled={index === definitions.length - 1}
-                      >
-                        <ArrowDown />
-                      </IconButton>
+                      <Tooltip label={t("customFields.moveUp")}>
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label={t("customFields.moveUp")}
+                          icon={<ArrowUp size={16} />}
+                          onClick={() => handleMove(index, "up")}
+                          disabled={index === 0}
+                        />
+                      </Tooltip>
+                      <Tooltip label={t("customFields.moveDown")}>
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label={t("customFields.moveDown")}
+                          icon={<ArrowDown size={16} />}
+                          onClick={() => handleMove(index, "down")}
+                          disabled={index === definitions.length - 1}
+                        />
+                      </Tooltip>
                     </div>
-                    <IconButton
+                    <Tooltip
                       label={
                         field.showInTable
                           ? t("customFields.hideFromTable")
                           : t("customFields.showInTable")
                       }
-                      align="top"
-                      kind="ghost"
-                      size="sm"
-                      onClick={() => handleToggleShowInTable(field)}
                     >
-                      <Table
-                        className={field.showInTable ? "text-primary-600" : "text-typography-400"}
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={
+                          field.showInTable
+                            ? t("customFields.hideFromTable")
+                            : t("customFields.showInTable")
+                        }
+                        icon={
+                          <Table
+                            size={16}
+                            className={
+                              field.showInTable ? "text-primary-600" : "text-typography-400"
+                            }
+                          />
+                        }
+                        onClick={() => handleToggleShowInTable(field)}
                       />
-                    </IconButton>
-                    <IconButton
-                      label={t("customFields.edit")}
-                      kind="ghost"
-                      size="sm"
-                      onClick={() => setFieldToEdit(field)}
-                    >
-                      <Edit />
-                    </IconButton>
-                    <IconButton
-                      label={t("customFields.delete")}
-                      kind="ghost"
-                      size="sm"
-                      onClick={() => setFieldToDelete(field)}
-                    >
-                      <TrashCan />
-                    </IconButton>
+                    </Tooltip>
+                    <Tooltip label={t("customFields.edit")}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={t("customFields.edit")}
+                        icon={<Pencil size={16} />}
+                        onClick={() => setFieldToEdit(field)}
+                      />
+                    </Tooltip>
+                    <Tooltip label={t("customFields.delete")}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={t("customFields.delete")}
+                        icon={<Trash2 size={16} />}
+                        onClick={() => setFieldToDelete(field)}
+                      />
+                    </Tooltip>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </ModalBody>
-        <ActionDialogFooter>
-          <Button onClick={() => setIsAddOpen(true)} className="flex-1">
-            {t("customFields.addField")}
-          </Button>
-          <Button variant="secondary" onClick={onClose} className="flex-1">
-            {t("customFields.close")}
-          </Button>
-        </ActionDialogFooter>
-      </ComposedModal>
+                </TooltipProvider>
+              </div>
+            ))}
+          </div>
+        )}
+      </Dialog>
 
       <ConfirmDeleteDialog
         field={fieldToDelete}

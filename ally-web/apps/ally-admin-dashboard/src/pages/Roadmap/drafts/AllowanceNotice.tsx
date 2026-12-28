@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { errorMessage } from "./draftUtils";
@@ -61,7 +61,7 @@ export const AllowanceNotice: React.FC<AllowanceNoticeProps> = ({ draft, touch }
         <>
           <div>
             <Button
-              kind="tertiary"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 setFigure((current + 2).toFixed(2));
@@ -88,19 +88,20 @@ export const AllowanceNotice: React.FC<AllowanceNoticeProps> = ({ draft, touch }
             >
               {copy.raiseLabel}
             </label>
-            <input
-              id="draft-allowance"
-              type="number"
-              inputMode="decimal"
-              min={current}
-              max={max}
-              step="0.5"
-              value={figure}
-              onChange={event => setFigure(event.target.value)}
-              aria-describedby="draft-allowance-help"
-              aria-invalid={!valid || undefined}
-              className="mb-1 w-full rounded border border-border-light bg-transparent px-3 py-2 text-sm text-typography-primary"
-            />
+            <div className="mb-1">
+              <Input
+                id="draft-allowance"
+                type="number"
+                inputMode="decimal"
+                min={current}
+                max={max}
+                step="0.5"
+                value={figure}
+                onChange={event => setFigure(event.target.value)}
+                aria-describedby="draft-allowance-help"
+                aria-invalid={!valid || undefined}
+              />
+            </div>
             <p id="draft-allowance-help" className="m-0 text-xs text-typography-secondary">
               {valid
                 ? copy.raiseHelp(draft.spend.spentUsd, current, max)

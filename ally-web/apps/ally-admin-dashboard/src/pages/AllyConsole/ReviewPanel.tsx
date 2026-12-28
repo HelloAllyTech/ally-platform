@@ -4,14 +4,19 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
+  Button,
+  RadioGroup,
   SidePanel,
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+  Checkbox,
+  Textarea,
+  Field,
+} from "@ally-ui-mono/design-system";
 import {
   useClaimAllyGuideReviewMutation,
   useDismissAllyGuideReviewMutation,
@@ -23,8 +28,6 @@ import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { AllyGuideReviewDetail, AllyGuideRubricVerdict } from "@types";
@@ -34,28 +37,26 @@ const strings = lazyCopy(() => en.allyConsole.evals.review);
 const VERDICTS: AllyGuideRubricVerdict[] = ["pass", "fail", "na"];
 
 const VerdictRadios: React.FC<{
-  criterionId: string;
   label: string;
   value: AllyGuideRubricVerdict | undefined;
   disabled: boolean;
   onChange: (value: AllyGuideRubricVerdict) => void;
-}> = ({ criterionId, label, value, disabled, onChange }) => (
-  <fieldset className="flex flex-wrap items-center gap-4" disabled={disabled}>
-    <legend className="sr-only">{label}</legend>
-    {VERDICTS.map(verdict => (
-      <label key={verdict} className="inline-flex items-center gap-1 text-sm text-typography-900">
-        <input
-          type="radio"
-          name={`review-${criterionId}`}
-          value={verdict}
-          checked={value === verdict}
-          onChange={() => onChange(verdict)}
-          aria-label={`${label}: ${strings[verdict]}`}
-        />
-        {strings[verdict]}
-      </label>
-    ))}
-  </fieldset>
+}> = ({ label, value, disabled, onChange }) => (
+  <RadioGroup
+    label={label}
+    value={value ?? ""}
+    onValueChange={next => onChange(next as AllyGuideRubricVerdict)}
+    options={VERDICTS.map(verdict => ({
+      value: verdict,
+      disabled,
+      label: (
+        <>
+          <span className="sr-only">{label}: </span>
+          {strings[verdict]}
+        </>
+      ),
+    }))}
+  />
 );
 
 const verdictOf = (
@@ -77,60 +78,42 @@ const JudgesTable: React.FC<{ detail: AllyGuideReviewDetail }> = ({ detail }) =>
         <InfoTip label={strings.judgesHelp} ariaLabel="About the judges" />
       </h3>
       <p className="text-sm text-typography-700">{strings.judgesHelp}</p>
-      <div className="overflow-x-auto">
-        <Table className="w-full border-collapse text-left">
-          <TableHead>
-            <TableRow className="border-b border-border-light text-sm text-typography-700">
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.judgesColumns.criterion}
-              </TableHeader>
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.judgesColumns.you}
-              </TableHeader>
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.judgesColumns.critic}
-              </TableHeader>
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.judgesColumns.verifier}
-              </TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {detail.rubric.map(criterion => {
-              const yours = labels[criterion.id];
-              const critic = verdictOf(detail.evaluation?.critic, criterion.id);
-              const verifier = verdictOf(detail.evaluation?.verifier, criterion.id);
-              const cell = (judge: typeof critic) => (
-                <>
-                  {word(judge?.verdict)}
-                  {judge && yours && judge.verdict !== yours && (
-                    <span className="block text-xs text-destructive-600">
-                      {strings.judgeDiffers}
-                    </span>
-                  )}
-                  {judge?.reason && (
-                    <span className="block max-w-xs text-xs text-typography-700">
-                      {judge.reason}
-                    </span>
-                  )}
-                </>
-              );
-              return (
-                <TableRow
-                  key={criterion.id}
-                  className="border-b border-border-light align-top text-sm text-typography-900"
-                  data-testid={`judge-row-${criterion.id}`}
-                >
-                  <TableCell className="py-2 pr-4">{criterion.label}</TableCell>
-                  <TableCell className="py-2 pr-4">{word(yours)}</TableCell>
-                  <TableCell className="py-2 pr-4">{cell(critic)}</TableCell>
-                  <TableCell className="py-2 pr-4">{cell(verifier)}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
+      <TableFrame aria-label={strings.judgesHeading} dense bare>
+        <TableHead>
+          <TableRow header>
+            <TableHeader>{strings.judgesColumns.criterion}</TableHeader>
+            <TableHeader>{strings.judgesColumns.you}</TableHeader>
+            <TableHeader>{strings.judgesColumns.critic}</TableHeader>
+            <TableHeader>{strings.judgesColumns.verifier}</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {detail.rubric.map(criterion => {
+            const yours = labels[criterion.id];
+            const critic = verdictOf(detail.evaluation?.critic, criterion.id);
+            const verifier = verdictOf(detail.evaluation?.verifier, criterion.id);
+            const cell = (judge: typeof critic) => (
+              <>
+                {word(judge?.verdict)}
+                {judge && yours && judge.verdict !== yours && (
+                  <span className="block text-xs text-destructive-600">{strings.judgeDiffers}</span>
+                )}
+                {judge?.reason && (
+                  <span className="block max-w-xs text-xs text-typography-700">{judge.reason}</span>
+                )}
+              </>
+            );
+            return (
+              <TableRow key={criterion.id} data-testid={`judge-row-${criterion.id}`}>
+                <TableCell top>{criterion.label}</TableCell>
+                <TableCell top>{word(yours)}</TableCell>
+                <TableCell top>{cell(critic)}</TableCell>
+                <TableCell top>{cell(verifier)}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </TableFrame>
     </section>
   );
 };
@@ -290,7 +273,7 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
           {review.status === "open" ? (
             <div className="flex items-center gap-3">
               <Button
-                kind="tertiary"
+                variant="secondary"
                 size="md"
                 disabled={isClaiming}
                 onClick={() => void handleClaim()}
@@ -344,7 +327,6 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
                     </p>
                   </details>
                   <VerdictRadios
-                    criterionId={criterion.id}
                     label={strings.criterionLabel(criterion.label)}
                     value={labels[criterion.id]}
                     disabled={takenByOther || isSubmitting}
@@ -356,52 +338,48 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
               ))}
             </ul>
 
-            <fieldset className="flex flex-col gap-2" disabled={takenByOther || isSubmitting}>
-              <legend className="mb-1 text-sm font-semibold text-typography-900">
+            <div className="flex flex-col gap-2">
+              <p className="mb-1 text-sm font-semibold text-typography-900">
                 {strings.overallLegend}
-              </legend>
-              {(["ok", "problem"] as const).map(option => (
-                <label key={option} className="flex items-center gap-2 text-sm text-typography-900">
-                  <input
-                    type="radio"
-                    name="review-overall"
-                    value={option}
-                    checked={verdict === option}
-                    onChange={() => setVerdict(option)}
-                  />
-                  {strings[option]}
-                </label>
-              ))}
-            </fieldset>
+              </p>
+              <RadioGroup
+                label={strings.overallLegend}
+                value={verdict ?? ""}
+                onValueChange={next => setVerdict(next as "ok" | "problem")}
+                options={(["ok", "problem"] as const).map(option => ({
+                  value: option,
+                  label: strings[option],
+                  disabled: takenByOther || isSubmitting,
+                }))}
+              />
+            </div>
 
-            <TextArea
-              id="review-notes"
-              labelText={strings.notesLabel}
-              helperText={strings.notesHint}
-              rows={3}
-              maxCount={2000}
-              enableCounter
-              value={notes}
-              onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-                setNotes(event.target.value)
-              }
-            />
+            <div className="flex flex-col gap-1">
+              <Field label={strings.notesLabel} hint={strings.notesHint} id="review-notes">
+                <Textarea
+                  rows={3}
+                  maxLength={2000}
+                  value={notes}
+                  onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                    setNotes(event.target.value)
+                  }
+                />
+              </Field>
+              <p className="m-0 text-right text-xs text-typography-700">{notes.length}/2000</p>
+            </div>
             <div>
               <Checkbox
-                id="review-save-case"
-                labelText={strings.saveAsCase}
+                label={strings.saveAsCase}
                 checked={saveAsCase}
                 disabled={takenByOther}
-                onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                  setSaveAsCase(checked)
-                }
+                onCheckedChange={setSaveAsCase}
               />
               <p className="mt-1 pl-7 text-xs text-typography-700">{strings.saveAsCaseHelp}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <Button
-                kind="primary"
+                variant="primary"
                 size="md"
                 disabled={!complete || takenByOther || isSubmitting}
                 onClick={() => void handleSubmit()}
@@ -417,7 +395,7 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
 
             <div className="flex flex-col items-start gap-1 border-t border-border-light pt-4">
               <Button
-                kind="danger--tertiary"
+                variant="danger"
                 size="sm"
                 disabled={takenByOther || isDismissing}
                 onClick={() => void handleDismiss()}
@@ -440,17 +418,11 @@ export const ReviewPanel: React.FC<{ reviewId: string | null; onClose: () => voi
 }) => (
   <SidePanel
     open={reviewId !== null}
-    onClose={onClose}
-    title={
-      <h2 className="truncate text-lg font-semibold text-typography-900">
-        {strings.title}
-        {reviewId && (
-          <span className="ml-2 font-mono text-sm font-normal">{shortId(reviewId)}</span>
-        )}
-      </h2>
-    }
-    closeLabel={strings.close}
-    className="w-[min(860px,100vw)]"
+    onOpenChange={next => {
+      if (!next) onClose();
+    }}
+    size="lg"
+    title={reviewId ? `${strings.title} ${shortId(reviewId)}` : strings.title}
   >
     {reviewId && <ReviewBody key={reviewId} reviewId={reviewId} onClose={onClose} />}
   </SidePanel>

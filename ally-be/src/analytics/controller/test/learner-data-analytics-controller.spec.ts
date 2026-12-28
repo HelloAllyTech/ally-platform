@@ -20,6 +20,8 @@ describe('LearnerDataAnalyticsController', () => {
     getLearnerExport: jest.fn(),
     getLearnerActivity: jest.fn(),
     getCourseSubmissions: jest.fn(),
+    getCourseItem: jest.fn(),
+    getQuizResponses: jest.fn(),
     getChatbotUsage: jest.fn(),
   };
   const allow = { canActivate: () => true };
@@ -50,6 +52,7 @@ describe('LearnerDataAnalyticsController', () => {
       'getLearners',
       'getLearnerActivity',
       'getCourseSubmissions',
+      'getQuizResponses',
       'getChatbotUsage',
     ] as const)(
       '%s needs the Analytics toggle and is marked org-scoped',
@@ -158,6 +161,60 @@ describe('LearnerDataAnalyticsController', () => {
           `/v1/analytics/learner-data/courses/${UUID}/submissions?since=yesterday`,
         )
         .expect(400);
+    });
+  });
+
+  describe('GET /v1/analytics/learner-data/courses/:trackId/items/:itemId', () => {
+    const ITEM = '00000000-0000-4000-8000-0000000000e1';
+
+    it('needs the Analytics toggle, and is not open to org-restricted admins', () => {
+      const fn = LearnerDataAnalyticsController.prototype.getCourseItem;
+      expect(Reflect.getMetadata(FEATURE_TOGGLE_KEY, fn)).toMatchObject({
+        featureKey: FeatureToggleKey.ANALYTICS,
+      });
+      expect(Reflect.getMetadata(ORG_SCOPED_ROUTE_KEY, fn)).toBeUndefined();
+    });
+
+    it('passes both ids on, and rejects ones that are not uuids', async () => {
+      service.getCourseItem.mockResolvedValue({ itemId: ITEM });
+      await request(app.getHttpServer())
+        .get(`/v1/analytics/learner-data/courses/${UUID}/items/${ITEM}`)
+        .expect(200);
+      expect(service.getCourseItem).toHaveBeenCalledWith(UUID, ITEM);
+      await request(app.getHttpServer())
+        .get(`/v1/analytics/learner-data/courses/${UUID}/items/7`)
+        .expect(400);
+    });
+
+    it('answers 404 for an item that is not in the course', async () => {
+      service.getCourseItem.mockRejectedValue(new NotFoundException('nope'));
+      await request(app.getHttpServer())
+        .get(`/v1/analytics/learner-data/courses/${UUID}/items/${ITEM}`)
+        .expect(404);
+    });
+  });
+
+  describe('GET /v1/analytics/learner-data/courses/:trackId/items/:itemId/responses', () => {
+    const ITEM = '00000000-0000-4000-8000-0000000000e1';
+    const url = `/v1/analytics/learner-data/courses/${UUID}/items/${ITEM}/responses`;
+
+    it('passes the attempt choice, window and paging on', async () => {
+      service.getQuizResponses.mockResolvedValue({ questions: [] });
+      await request(app.getHttpServer())
+        .get(`${url}?attempt=first&since=2026-12-01&tenantId=allen1&limit=20`)
+        .expect(200);
+      expect(service.getQuizResponses).toHaveBeenCalledWith(UUID, ITEM, {
+        attempt: 'first',
+        since: '2026-12-01',
+        tenantId: 'allen1',
+        limit: 20,
+      });
+    });
+
+    it('rejects an unknown attempt choice, a bad date and an oversize page', async () => {
+      await request(app.getHttpServer()).get(`${url}?attempt=best`).expect(400);
+      await request(app.getHttpServer()).get(`${url}?since=lately`).expect(400);
+      await request(app.getHttpServer()).get(`${url}?limit=500`).expect(400);
     });
   });
 

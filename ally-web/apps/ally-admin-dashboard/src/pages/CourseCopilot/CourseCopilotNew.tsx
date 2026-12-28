@@ -2,10 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
+import { Button, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
 import { useCreateCourseCopilotSessionMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 
 import { errorMessageFrom, errorStatusOf } from "./courseCopilotErrors";
@@ -63,26 +61,22 @@ export const CourseCopilotNew: React.FC = () => {
     <div className="mx-auto w-full max-w-xl p-4 md:p-6">
       {error ? (
         <div className="flex flex-col items-start gap-3">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={error.message}
-            className="w-full"
-          />
+          <div className="w-full">
+            <InlineMessage tone="danger">{error.message}</InlineMessage>
+          </div>
           <div className="flex gap-2">
-            <Button kind="primary" size="sm" onClick={() => navigate(ROUTES.COURSE_COPILOT)}>
+            <Button variant="primary" size="sm" onClick={() => navigate(ROUTES.COURSE_COPILOT)}>
               {strings.backToList}
             </Button>
             {!error.isCap && (
-              <Button kind="tertiary" size="sm" onClick={handleTryAgain}>
+              <Button variant="secondary" size="sm" onClick={handleTryAgain}>
                 {en.courseCopilot.chat.retry}
               </Button>
             )}
           </div>
         </div>
       ) : (
-        <InlineLoading description={strings.starting} />
+        <Spinner size="sm" showLabel label={strings.starting} />
       )}
     </div>
   );

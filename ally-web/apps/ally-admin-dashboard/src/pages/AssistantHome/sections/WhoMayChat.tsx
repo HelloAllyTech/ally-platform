@@ -80,6 +80,8 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   const { data, isError } = useGetAccessListQuery(bot.id);
   const { data: page } = useGetBotPageQuery(bot.id);
   const link = page?.saved ? page.link : null;
+  // FX21 TA-4: "Anyone with the link" is offered once the platform allows public pages.
+  const publicAllowed = Boolean(page?.publicAllowed);
   const [copied, setCopied] = useState(false);
   // UX3 (U5): copying the link or sharing it on WhatsApp ticks "Share the link".
   const markShared = useChecklistMark(bot.id, canEdit);
@@ -143,12 +145,13 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         <p className="ally-field__hint" data-testid="care-team-access">
           {MD1.access}
         </p>
-      ) : pageAccess !== "invite" && home?.fields?.pageAccess ? (
+      ) : (pageAccess !== "invite" || publicAllowed) && home?.fields?.pageAccess ? (
         <PublicPageSwitch
           bot={bot}
           canEdit={canEdit}
           field={home.fields.pageAccess}
           onInvite={inviteListed}
+          publicAllowed={publicAllowed}
         />
       ) : (
         <AccessChoices
@@ -317,81 +320,104 @@ const AccessChoices: React.FC<{
   onInvite: () => void;
   /** TF1 round 2: shown, and selectable, while the page is organisation-only. */
   onOrganisation?: () => void;
+  /** FX21 TA-4: Public as a working choice, while the platform allows it (after a confirm). */
+  onPublic?: () => void;
   error?: string | null;
-}> = ({ botId, canEdit, pageAccess, onInvite, onOrganisation, error }) => (
-  <>
-    <fieldset className="ally-home__choices" disabled={!canEdit}>
-      <legend className="ally-sr-only">{C.mode.label}</legend>
-      {onOrganisation && (
-        <label
-          className={`ally-home__choice${pageAccess === "organisation" ? " is-on" : ""}`}
-          data-testid="access-organisation"
-        >
+}> = ({ botId, canEdit, pageAccess, onInvite, onOrganisation, onPublic, error }) => {
+  const [confirmingPublic, setConfirmingPublic] = useState(false);
+  return (
+    <>
+      <fieldset className="ally-home__choices" disabled={!canEdit}>
+        <legend className="ally-sr-only">{C.mode.label}</legend>
+        {onOrganisation && (
+          <label
+            className={`ally-home__choice${pageAccess === "organisation" ? " is-on" : ""}`}
+            data-testid="access-organisation"
+          >
+            <Input
+              type="radio"
+              name={`access-mode-${botId}`}
+              checked={pageAccess === "organisation"}
+              onChange={onOrganisation}
+            />
+            <span>
+              <span className="ally-home__strong">{TF1_COPY.access.organisationChoice}</span>
+              <span className="ally-field__hint">{TF1_COPY.access.organisationChoiceHint}</span>
+            </span>
+          </label>
+        )}
+        <label className={`ally-home__choice${pageAccess === "invite" ? " is-on" : ""}`}>
           <Input
             type="radio"
             name={`access-mode-${botId}`}
-            checked={pageAccess === "organisation"}
-            onChange={onOrganisation}
+            checked={pageAccess === "invite"}
+            onChange={onInvite}
           />
           <span>
-            <span className="ally-home__strong">{TF1_COPY.access.organisationChoice}</span>
-            <span className="ally-field__hint">{TF1_COPY.access.organisationChoiceHint}</span>
+            <span className="ally-home__strong">{C.mode.listed}</span>
+            <span className="ally-field__hint">{C.mode.listedHint}</span>
           </span>
         </label>
-      )}
-      <label className={`ally-home__choice${pageAccess === "invite" ? " is-on" : ""}`}>
-        <Input
-          type="radio"
-          name={`access-mode-${botId}`}
-          checked={pageAccess === "invite"}
-          onChange={onInvite}
+        {/* UX2: Public is hidden until it exists; a page that is public already still shows it.
+          FX21 TA-4: once the platform allows it, it is a choice that works. */}
+        {(pageAccess === "public" || onPublic) && (
+          <label
+            className={`ally-home__choice${pageAccess === "public" ? " is-on" : ""}`}
+            data-testid="access-public"
+          >
+            <Input
+              type="radio"
+              name={`access-mode-${botId}`}
+              checked={pageAccess === "public"}
+              disabled={!onPublic}
+              readOnly={!onPublic}
+              onChange={onPublic ? () => setConfirmingPublic(true) : undefined}
+              aria-label={onPublic ? TF1_COPY.access.publicOpen : TF1_COPY.access.publicChoiceLabel}
+            />
+            <span>
+              <span className="ally-home__strong">
+                {onPublic ? TF1_COPY.access.publicOpen : TF1_COPY.access.publicChoice}
+              </span>
+              <span className="ally-field__hint">
+                {onPublic ? TF1_COPY.access.publicOpenHint : TF1_COPY.access.publicChoiceHint}
+              </span>
+            </span>
+          </label>
+        )}
+      </fieldset>
+      {onPublic && confirmingPublic && pageAccess !== "public" && (
+        <InlineConfirm
+          question={TF1_COPY.access.publicConfirm}
+          confirmLabel={TF1_COPY.access.publicConfirmYes}
+          cancelLabel={TF1_COPY.access.publicConfirmNo}
+          onConfirm={() => {
+            setConfirmingPublic(false);
+            onPublic();
+          }}
+          onCancel={() => setConfirmingPublic(false)}
         />
-        <span>
-          <span className="ally-home__strong">{C.mode.listed}</span>
-          <span className="ally-field__hint">{C.mode.listedHint}</span>
-        </span>
-      </label>
-      {/* UX2: Public is hidden until it exists; a page that is public already still shows it. */}
-      {pageAccess === "public" && (
-        <label
-          className={`ally-home__choice${pageAccess === "public" ? " is-on" : ""}`}
-          data-testid="access-public"
-        >
-          <Input
-            type="radio"
-            name={`access-mode-${botId}`}
-            checked={pageAccess === "public"}
-            disabled
-            readOnly
-            aria-label={TF1_COPY.access.publicChoiceLabel}
-          />
-          <span>
-            <span className="ally-home__strong">{TF1_COPY.access.publicChoice}</span>
-            <span className="ally-field__hint">{TF1_COPY.access.publicChoiceHint}</span>
-          </span>
-        </label>
       )}
-    </fieldset>
-    {/* TF1 B2: who can chat now, in one plain line, from the page's own access. */}
-    <p className="ally-field__hint" data-testid="who-can-chat-line">
-      {pageAccess === "organisation"
-        ? TF1_COPY.access.organisation
-        : pageAccess === "public"
-          ? TF1_COPY.access.public
-          : TF1_COPY.access.invite}
-    </p>
-    {pageAccess === "public" && (
-      <p className="ally-field__hint" data-testid="access-public-now">
-        {TF1_COPY.access.publicNow}
+      {/* TF1 B2: who can chat now, in one plain line, from the page's own access. */}
+      <p className="ally-field__hint" data-testid="who-can-chat-line">
+        {pageAccess === "organisation"
+          ? TF1_COPY.access.organisation
+          : pageAccess === "public"
+            ? TF1_COPY.access.public
+            : TF1_COPY.access.invite}
       </p>
-    )}
-    {error && (
-      <p className="ally-error" role="alert">
-        {error}
-      </p>
-    )}
-  </>
-);
+      {pageAccess === "public" && (
+        <p className="ally-field__hint" data-testid="access-public-now">
+          {TF1_COPY.access.publicNow}
+        </p>
+      )}
+      {error && (
+        <p className="ally-error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+};
 
 /**
  * A page that is public or organisation-only now: choosing Invite only (or Organisation only)
@@ -402,7 +428,8 @@ const PublicPageSwitch: React.FC<{
   canEdit: boolean;
   field: NonNullable<SectionProps["home"]>["fields"]["pageAccess"];
   onInvite: () => void;
-}> = ({ bot, canEdit, field, onInvite }) => {
+  publicAllowed?: boolean;
+}> = ({ bot, canEdit, field, onInvite, publicAllowed }) => {
   const access = useHomeField(bot.id, "pageAccess", field, TF1_COPY.access.switchFailed);
   return (
     <AccessChoices
@@ -419,6 +446,9 @@ const PublicPageSwitch: React.FC<{
           ? () => access.set("organisation", { now: true })
           : undefined
       }
+      // FX21 TA-4: saved to the page's own access at once, like Invite only (the server checks
+      // the platform still allows public pages).
+      onPublic={publicAllowed ? () => access.set("public", { now: true }) : undefined}
     />
   );
 };

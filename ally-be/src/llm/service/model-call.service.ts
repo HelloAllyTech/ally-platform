@@ -7,6 +7,7 @@ import { ModelCall } from '../entity/model-call.entity';
 import { priceModelCall } from '../util/call-price.util';
 import { currentBenchRoute } from '../router/bench-route.context';
 import { ROUTER_VERSION } from '../router/router-table.constants';
+import { callPart } from '../router/recipe/call-part';
 import {
   OWN_KEY_REFUSED_CODE,
   OWN_KEY_REFUSED_EVENT,
@@ -16,6 +17,11 @@ import {
 /** One call, as a caller reports it. No text field exists, on purpose. */
 export interface ModelCallRecord {
   job: string;
+  /**
+   * FX20 B4: a failed or cancelled call's input, estimated from what was sent (the vendor may bill
+   * it). Priced as input only, `cost_source = 'estimated'`. Never on a call that answered.
+   */
+  estimatedInputTokens?: number | null;
   kind?: 'completion' | 'embedding' | 'transcription';
   route: string;
   privacyLevel?: string | null;
@@ -125,7 +131,7 @@ export class ModelCallService {
       const id = uuidOrNull(call.id);
       if (id) {
         await this.dataSource.query(
-          `UPDATE model_calls m SET cost_micros = round(e."costMicros"), cost_source = 'ledger'
+          `UPDATE model_calls m SET cost_micros = e."costMicros", cost_source = 'ledger'
              FROM usage_events e
             WHERE m.id = $1 AND e."modelCallId" = $1 AND e."costMicros" IS NOT NULL`,
           [id],
@@ -144,15 +150,17 @@ export class ModelCallService {
   toRow(call: ModelCallRecord): Partial<ModelCall> {
     // RO1 E: the one per-call price (OpenRouter's real figure, else tokens × our table, else
     // none: never a silent $0).
-    const price = priceModelCall({
-      reportedUsd: call.costUsd,
-      model: call.modelServed ?? call.modelRequested,
-      inputTokens: call.inputTokens,
-      outputTokens: call.outputTokens,
-      cachedTokens: call.cachedTokens,
-    });
-    const costMicros =
-      price.usd === null ? null : String(Math.round(price.usd * 1_000_000));
+    const estimate = estimatedInputOf(call);
+    const price = estimate
+      ? estimatedPrice(call.modelServed ?? call.modelRequested, estimate)
+      : priceModelCall({
+          reportedUsd: call.costUsd,
+          model: call.modelServed ?? call.modelRequested,
+          inputTokens: call.inputTokens,
+          outputTokens: call.outputTokens,
+          cachedTokens: call.cachedTokens,
+        });
+    const costMicros = price.usd === null ? null : costMicrosText(price.usd);
     const costSource = price.source;
     const id = uuidOrNull(call.id);
     return {
@@ -179,7 +187,7 @@ export class ModelCallService {
       privacyLevel: short(call.privacyLevel, 16),
       ownModel: Boolean(call.ownModel),
       ownModelOverridden: short(call.ownModelOverridden, 120),
-      inputTokens: Math.max(0, Math.round(call.inputTokens ?? 0)),
+      inputTokens: Math.max(0, Math.round(estimate ?? call.inputTokens ?? 0)),
       outputTokens: Math.max(0, Math.round(call.outputTokens ?? 0)),
       cachedTokens: call.cachedTokens ?? null,
       reasoningTokens: call.reasoningTokens ?? null,
@@ -194,7 +202,8 @@ export class ModelCallService {
       routerVersion: call.routerVersion ?? ROUTER_VERSION,
       botLanguage: short(call.botLanguage, 16),
       templateType: short(call.templateType, 40),
-      part: short(call.part, 90),
+      // FX20 G4: a call that didn't say its part gets its job's (`callPart`).
+      part: short(call.part ?? callPart(call.job), 90),
       benchRunId: uuidOrNull(
         call.benchRunId === undefined
           ? currentBenchRoute()?.runId
@@ -256,3 +265,45 @@ export class ModelCallService {
 }
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, Number(n) || 0));
+
+/**
+ * FX21 TA-29: a call's cost in micros as stored (`numeric(20,3)`): to a thousandth of a micro, so
+ * a short embedding (8 tokens × $0.02 per million = 0.16 micros) is kept, not rounded to 0.
+ * The price itself is worked out as before; only the stored figure keeps more decimals. Exported
+ * for its test.
+ */
+export function costMicrosText(usd: number): string {
+  const micros = Math.round(usd * 1_000_000_000) / 1000;
+  return String(Object.is(micros, -0) ? 0 : micros);
+}
+
+/**
+ * FX20 B4: the estimate stands only for a failed call that reported no tokens and no price of its
+ * own: a vendor's own figure always wins.
+ */
+function estimatedInputOf(call: ModelCallRecord): number | null {
+  const est = call.estimatedInputTokens;
+  if (call.ok || typeof est !== 'number' || !Number.isFinite(est) || est <= 0)
+    return null;
+  if ((call.inputTokens ?? 0) > 0 || (call.outputTokens ?? 0) > 0) return null;
+  if (typeof call.costUsd === 'number' && call.costUsd > 0) return null;
+  return Math.round(est);
+}
+
+function estimatedPrice(
+  model: string | null | undefined,
+  inputTokens: number,
+): { usd: number | null; source: string | null } {
+  const price = priceModelCall({ model, inputTokens, outputTokens: 0 });
+  return price.usd === null
+    ? { usd: null, source: null }
+    : { usd: price.usd, source: 'estimated' };
+}
+
+/** FX20 B4: about four characters a token; an estimate, marked as one. */
+export function estimateTokens(
+  ...texts: (string | null | undefined)[]
+): number {
+  const chars = texts.reduce((n, t) => n + (t?.length ?? 0), 0);
+  return Math.ceil(chars / 4);
+}

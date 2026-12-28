@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useLocation, useParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { ChapterView } from "./ChapterView";
 import { SectionOverview } from "./SectionOverview";
+import { DesignSystemV2Scope } from "../../../design-system-v2/DesignSystemV2Scope";
 import { useBookData, useBookUi } from "../BookContext";
 import { TopBar } from "../components/Chrome";
 import { ContentsNav } from "../components/ContentsNav";
@@ -84,62 +87,68 @@ export const ReaderShell = () => {
       : nav.ancestors(knownChapter.id).map(a => ({ id: a.id, title: a.title, path: a.path }));
 
   return (
-    <div
-      className="book-reader"
-      data-pane={paneVisible ? "open" : "closed"}
-      data-revealed={revealed ? "true" : "false"}
-    >
-      {ui.focusMode && (
-        <button
-          type="button"
-          className="book-focus-edge"
-          aria-label={COPY.exitFocus}
-          onClick={() => setFocusMode(false)}
-          onPointerEnter={reveal}
-          onFocus={reveal}
-        >
-          <span className="book-visually-hidden">{COPY.exitFocus}</span>
-        </button>
-      )}
-      <TopBar
-        trail={trail}
-        chapterMinutes={chrome.chapterMinutes}
-        showFocus={chrome.isChapter}
-        chapterId={chrome.isChapter ? currentId : undefined}
-      />
-      <div className="book-reader__body">
-        {paneVisible && (
-          <aside id="book-contents" className="book-pane" aria-label={COPY.contents}>
-            <nav aria-label={COPY.contents}>
-              <ContentsNav currentId={currentId} branchId={isBranch ? node?.id : undefined} />
-            </nav>
-          </aside>
+    <DesignSystemV2Scope>
+      <div
+        className="book-reader"
+        data-pane={paneVisible ? "open" : "closed"}
+        data-revealed={revealed ? "true" : "false"}
+      >
+        {ui.focusMode && (
+          <div
+            className="fixed inset-x-0 top-0 z-[45] flex h-6 justify-center opacity-0 focus-within:opacity-100"
+            onPointerEnter={reveal}
+          >
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label={COPY.exitFocus}
+              onClick={() => setFocusMode(false)}
+              onFocus={reveal}
+            >
+              {COPY.exitFocus}
+            </Button>
+          </div>
         )}
-        <main id="book-main" className="book-main" tabIndex={-1}>
-          {isBranch ? (
-            <SectionOverview node={node!} setChrome={setChrome} />
-          ) : (
-            <ChapterView path={path} setChrome={setChrome} />
+        <TopBar
+          trail={trail}
+          chapterMinutes={chrome.chapterMinutes}
+          showFocus={chrome.isChapter}
+          chapterId={chrome.isChapter ? currentId : undefined}
+        />
+        <div className="book-reader__body">
+          {paneVisible && (
+            <aside id="book-contents" className="book-pane" aria-label={COPY.contents}>
+              <nav aria-label={COPY.contents}>
+                <ContentsNav currentId={currentId} branchId={isBranch ? node?.id : undefined} />
+              </nav>
+            </aside>
           )}
-        </main>
+          <main id="book-main" className="book-main" tabIndex={-1}>
+            {isBranch ? (
+              <SectionOverview node={node!} setChrome={setChrome} />
+            ) : (
+              <ChapterView path={path} setChrome={setChrome} />
+            )}
+          </main>
+        </div>
+        {!ui.isWide && (
+          <Sheet
+            open={ui.contentsOpen}
+            onClose={() => ui.setContentsOpen(false)}
+            label={COPY.contents}
+            side="left"
+            closeLabel={COPY.closeContents}
+          >
+            <nav aria-label={COPY.contents}>
+              <ContentsNav
+                currentId={currentId}
+                branchId={isBranch ? node?.id : undefined}
+                onNavigate={() => ui.setContentsOpen(false)}
+              />
+            </nav>
+          </Sheet>
+        )}
       </div>
-      {!ui.isWide && (
-        <Sheet
-          open={ui.contentsOpen}
-          onClose={() => ui.setContentsOpen(false)}
-          label={COPY.contents}
-          side="left"
-          closeLabel={COPY.closeContents}
-        >
-          <nav aria-label={COPY.contents}>
-            <ContentsNav
-              currentId={currentId}
-              branchId={isBranch ? node?.id : undefined}
-              onNavigate={() => ui.setContentsOpen(false)}
-            />
-          </nav>
-        </Sheet>
-      )}
-    </div>
+    </DesignSystemV2Scope>
   );
 };

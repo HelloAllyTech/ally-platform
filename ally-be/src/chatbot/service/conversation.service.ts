@@ -63,6 +63,12 @@ export type MessagePatch = Partial<
 /** Rows blanked per pass by `blankBefore`, as in the WhatsApp retention sweep. */
 const BLANK_BATCH_SIZE = 500;
 
+/** FX21 TA-7: set on a flagged thread the visitor left with "New chat" (see `leaveForNewChat`). */
+export const VISITOR_LEFT_AT = 'visitorLeftAt';
+/** SQL: the thread waits for a person, or a person holds it. */
+const FLAGGED_FOR_PERSON =
+  '(needs_person_since IS NOT NULL OR handled_by_user_id IS NOT NULL)';
+
 /**
  * The one way to read and write conversations on any channel (Agents v2, chunk 12).
  *
@@ -195,6 +201,9 @@ export class ConversationService {
       .andWhere('c.channel = :channel', { channel })
       // Only the bot page closes a thread ("New chat"); WhatsApp threads are always open.
       .andWhere('c.status = :open', { open: ConversationStatus.OPEN })
+      // FX21 TA-7: a flagged chat the visitor left with "New chat" stays open for the team, but
+      // the visitor's next message starts a new one.
+      .andWhere(`(c.metadata->>'${VISITOR_LEFT_AT}') IS NULL`)
       .andWhere('c.lastMessageAt >= :cutoff', { cutoff })
       .orderBy('c.lastMessageAt', 'DESC')
       .getOne();
@@ -237,9 +246,38 @@ export class ConversationService {
       .andWhere('c.chatbotId = :chatbotId', { chatbotId })
       .andWhere('c.channel = :channel', { channel })
       .andWhere('c.status = :open', { open: ConversationStatus.OPEN })
+      .andWhere(`(c.metadata->>'${VISITOR_LEFT_AT}') IS NULL`)
       .andWhere('c.lastMessageAt >= :cutoff', { cutoff })
       .orderBy('c.lastMessageAt', 'DESC')
       .getOne();
+  }
+
+  /**
+   * FX21 TA-7: the visitor's "New chat". A chat that waits for a person or that a person holds
+   * (a crisis among them) stays open until a team member hands it back; it is only set aside for
+   * the visitor (`metadata.visitorLeftAt`), so their next message starts a new thread. Any other
+   * thread is closed, as before. One statement, so a flag raised meanwhile is never lost. The
+   * crisis record (reason, holder, risk state, alert time) is left exactly as it is.
+   */
+  async leaveForNewChat(id: string): Promise<'closed' | 'set_aside'> {
+    const rows = (await this.dataSource.query(
+      `UPDATE chatbot_conversations
+          SET status = CASE WHEN ${FLAGGED_FOR_PERSON} THEN status ELSE $2 END,
+              metadata = CASE WHEN ${FLAGGED_FOR_PERSON}
+                              THEN metadata || jsonb_build_object('${VISITOR_LEFT_AT}', now())
+                              ELSE metadata END,
+              "updatedAt" = now()
+        WHERE id = $1
+        RETURNING status`,
+      [id, ConversationStatus.CLOSED],
+    )) as unknown;
+    // `UPDATE … RETURNING` answers [rows, count] through TypeORM's postgres driver.
+    const list = (
+      Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : rows
+    ) as { status?: string }[];
+    return list?.[0]?.status === ConversationStatus.CLOSED
+      ? 'closed'
+      : 'set_aside';
   }
 
   /** Close a thread, so the contact's next message starts a new one (the bot page's "New chat"). */

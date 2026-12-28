@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { Search } from "@icons";
 
+import { Button, Input, RowButton, Select } from "@ally-ui-mono/design-system";
 import { useGetBuilderHistoryQuery } from "@api";
 import { en } from "@constants";
 import { BuilderHistoryItem, BuilderHistoryQuery } from "@types";
@@ -94,64 +95,55 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ initial, compact, onMake
   return (
     <div className="flex max-w-[880px] flex-col gap-4">
       <header>
-        <h1 className="text-[28px] font-normal leading-9">{strings.title}</h1>
+        <h1 className="ds-type-h2">{strings.title}</h1>
         <p className="mt-1 max-w-[62ch] text-sm text-typography-600">{strings.subtitle}</p>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-10 min-w-0 flex-[1_1_260px] items-center gap-2 border-b border-neutral-500 bg-white px-3 focus-within:ring-2 focus-within:ring-primary-600">
+        <div className="flex min-w-0 flex-[1_1_260px] items-center gap-2">
           <Search className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="sr-only">{strings.search}</span>
-          <input
+          <label className="sr-only" htmlFor="history-search">
+            {strings.search}
+          </label>
+          <Input
+            id="history-search"
             type="search"
             value={q}
             onChange={event => setQ(event.target.value)}
             placeholder={strings.search}
-            className="h-full min-w-0 flex-1 bg-transparent text-base focus:outline-none sm:text-sm"
           />
-        </label>
+        </div>
         {compact && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             aria-expanded={showFilters}
-            className="h-10 border border-neutral-500 px-3 text-sm"
             onClick={() => setShowFilters(value => !value)}
           >
             {strings.filterCount(filtersActive)}
-          </button>
+          </Button>
         )}
         {showFilters && (
           <>
-            <label className="sr-only" htmlFor="history-type">
-              {strings.filters}
-            </label>
-            <select
-              id="history-type"
-              value={entryType}
-              onChange={event => setEntryType(event.target.value as typeof entryType)}
-              className="h-10 border-b border-neutral-500 bg-white px-2 text-base sm:text-sm"
-            >
-              {Object.entries(strings.types).map(([value, label]) => (
-                <option key={value} value={value === "all" ? "" : value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <label className="sr-only" htmlFor="history-who">
-              {strings.filters}
-            </label>
-            <select
-              id="history-who"
-              value={who}
-              onChange={event => setWho(event.target.value as typeof who)}
-              className="h-10 border-b border-neutral-500 bg-white px-2 text-base sm:text-sm"
-            >
-              {Object.entries(strings.who).map(([value, label]) => (
-                <option key={value} value={value === "all" ? "" : value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <div className="w-40">
+              <Select
+                id="history-type"
+                aria-label={strings.filters}
+                value={entryType || "all"}
+                onValueChange={value =>
+                  setEntryType((value === "all" ? "" : value) as typeof entryType)
+                }
+                options={Object.entries(strings.types).map(([value, label]) => ({ value, label }))}
+              />
+            </div>
+            <div className="w-40">
+              <Select
+                id="history-who"
+                aria-label={strings.filters}
+                value={who || "all"}
+                onValueChange={value => setWho((value === "all" ? "" : value) as typeof who)}
+                options={Object.entries(strings.who).map(([value, label]) => ({ value, label }))}
+              />
+            </div>
           </>
         )}
       </div>
@@ -159,22 +151,20 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ initial, compact, onMake
       {isError ? (
         <div className="text-sm">
           <p>{strings.loadFailed}</p>
-          <button type="button" className="mt-2 underline" onClick={() => refetch()}>
+          <Button variant="link" size="sm" onClick={() => refetch()}>
             {en.builder.room.card.retry}
-          </button>
+          </Button>
         </div>
       ) : !entries.length && !isFetching ? (
         <div className="py-6 text-sm text-typography-700">
           {debounced || filtersActive ? (
             <>
               <p>{strings.emptyFiltered(debounced)}</p>
-              <button
-                type="button"
-                className="mt-3 min-h-[40px] border border-typography-900 px-4"
-                onClick={clear}
-              >
-                {strings.clear}
-              </button>
+              <div className="mt-3">
+                <Button variant="secondary" onClick={clear}>
+                  {strings.clear}
+                </Button>
+              </div>
             </>
           ) : (
             <p>{strings.empty}</p>
@@ -197,51 +187,51 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ initial, compact, onMake
                         ? strings.told
                         : "";
                   return (
-                    <li key={entry.id} className="border-b border-border-light bg-white">
-                      <button
-                        type="button"
+                    <li key={entry.id} className="border-b border-ds-line bg-ds-surface">
+                      <RowButton
                         aria-expanded={expanded}
                         onClick={() => setOpen(expanded ? null : entry.id)}
-                        className="grid w-full grid-cols-[48px_minmax(0,1fr)] gap-x-4 gap-y-1 px-3 py-2.5 text-left hover:bg-neutral-100 sm:grid-cols-[56px_150px_minmax(0,1fr)_150px]"
                       >
-                        <span className="text-xs tabular-nums text-typography-500">
-                          {timeOfDay(entry.decidedAt)}
-                        </span>
-                        <span className="col-start-2 min-w-0 truncate text-xs text-typography-600 sm:col-start-auto">
-                          {entry.sessionTitle}
-                        </span>
-                        <span
-                          className={[
-                            "col-start-2 min-w-0 sm:col-start-auto",
-                            entry.undoneAt ? "text-typography-400 line-through" : "",
-                          ].join(" ")}
-                        >
-                          {entry.entryType === "start" || entry.entryType === "putback" ? (
-                            <span className="font-medium">
-                              {highlight(entry.chosenLabel ?? entry.prompt, debounced)}
-                            </span>
-                          ) : (
-                            <>
-                              {prefix && <span className="text-typography-500">{prefix} </span>}
-                              {highlight(entry.prompt, debounced)}
-                              <span className="mt-0.5 block font-medium">
-                                {highlight(
-                                  entry.entryType === "ask"
-                                    ? (entry.answerText ?? "").split("\n")[0]
-                                    : (entry.chosenLabel ?? ""),
-                                  debounced,
-                                )}
-                                {entry.undoneAt ? ` ${strings.undone}` : ""}
+                        <span className="grid min-w-0 flex-1 grid-cols-[48px_minmax(0,1fr)] gap-x-4 gap-y-1 sm:grid-cols-[56px_150px_minmax(0,1fr)_150px]">
+                          <span className="text-xs tabular-nums text-ds-muted">
+                            {timeOfDay(entry.decidedAt)}
+                          </span>
+                          <span className="col-start-2 min-w-0 truncate text-xs text-ds-muted sm:col-start-auto">
+                            {entry.sessionTitle}
+                          </span>
+                          <span
+                            className={[
+                              "col-start-2 min-w-0 sm:col-start-auto",
+                              entry.undoneAt ? "text-ds-muted line-through" : "",
+                            ].join(" ")}
+                          >
+                            {entry.entryType === "start" || entry.entryType === "putback" ? (
+                              <span className="font-medium">
+                                {highlight(entry.chosenLabel ?? entry.prompt, debounced)}
                               </span>
-                            </>
-                          )}
+                            ) : (
+                              <>
+                                {prefix && <span className="text-ds-muted">{prefix} </span>}
+                                {highlight(entry.prompt, debounced)}
+                                <span className="mt-0.5 block font-medium">
+                                  {highlight(
+                                    entry.entryType === "ask"
+                                      ? (entry.answerText ?? "").split("\n")[0]
+                                      : (entry.chosenLabel ?? ""),
+                                    debounced,
+                                  )}
+                                  {entry.undoneAt ? ` ${strings.undone}` : ""}
+                                </span>
+                              </>
+                            )}
+                          </span>
+                          <span className="col-start-2 text-xs text-ds-muted sm:col-start-auto">
+                            {byLine(entry)}
+                          </span>
                         </span>
-                        <span className="col-start-2 text-xs text-typography-600 sm:col-start-auto">
-                          {byLine(entry)}
-                        </span>
-                      </button>
+                      </RowButton>
                       {expanded && (
-                        <div className="flex flex-col gap-1.5 px-3 pb-3 text-[13px] text-typography-600 sm:pl-[88px]">
+                        <div className="flex flex-col gap-1.5 px-3 pb-3 ds-type-body-compact text-typography-600 sm:pl-[88px]">
                           {entry.entryType === "ask" && entry.answerText && (
                             <p className="whitespace-pre-wrap">{entry.answerText}</p>
                           )}
@@ -252,13 +242,11 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ initial, compact, onMake
                             <p className="text-red-700">{strings.failed(entry.applyError)}</p>
                           )}
                           {entry.entryType === "decision" && !entry.undoneAt && !readOnly && (
-                            <button
-                              type="button"
-                              className="w-fit underline underline-offset-2"
-                              onClick={() => onMakeRule(entry)}
-                            >
-                              {strings.makeRule}
-                            </button>
+                            <div className="w-fit">
+                              <Button variant="link" size="sm" onClick={() => onMakeRule(entry)}>
+                                {strings.makeRule}
+                              </Button>
+                            </div>
                           )}
                         </div>
                       )}
@@ -269,13 +257,11 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ initial, compact, onMake
             </section>
           ))}
           {data?.nextBefore && (
-            <button
-              type="button"
-              className="mt-4 min-h-[40px] border border-typography-900 px-4 text-sm"
-              onClick={() => setBefore(data.nextBefore ?? undefined)}
-            >
-              {strings.loadMore}
-            </button>
+            <div className="mt-4">
+              <Button variant="secondary" onClick={() => setBefore(data.nextBefore ?? undefined)}>
+                {strings.loadMore}
+              </Button>
+            </div>
           )}
         </div>
       )}

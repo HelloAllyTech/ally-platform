@@ -694,6 +694,44 @@ void main() {
     ];
     expect(findNextTrackItemId(sections), 'c');
   });
+
+  test('findNextTrackItemId skips a roleplay marked incomplete while anything else is open (OPP-1050)', () {
+    const movedOn = RoleplayWayForward(
+      countedFailedAttempts: 3,
+      attemptsNeeded: 3,
+      minTurnsToCount: 10,
+      canMoveOn: false,
+      movedOnAt: '2026-12-21T10:00:00.000Z',
+    );
+    TrackDetailItem item(String id, int order, TrackItemStatus status,
+            {String? startedAt, RoleplayWayForward? wayForward}) =>
+        TrackDetailItem(
+          id: id,
+          type: TrackItemType.roleplay,
+          order: order,
+          title: id,
+          description: null,
+          status: status,
+          score: null,
+          maxWatchedPct: null,
+          startedAt: startedAt,
+          wayForward: wayForward,
+        );
+    final withNext = [
+      TrackSection(id: 's', title: 's', order: 0, items: [
+        item('rp', 0, TrackItemStatus.unlocked, startedAt: '2026-12-20', wayForward: movedOn),
+        item('next', 1, TrackItemStatus.unlocked),
+      ]),
+    ];
+    expect(findNextTrackItemId(withNext), 'next');
+    final onlyMovedOn = [
+      TrackSection(id: 's', title: 's', order: 0, items: [
+        item('rp', 0, TrackItemStatus.unlocked, startedAt: '2026-12-20', wayForward: movedOn),
+        item('done', 1, TrackItemStatus.completed),
+      ]),
+    ];
+    expect(findNextTrackItemId(onlyMovedOn), 'rp');
+  });
 }
 
 extension on TrackDetailItem {

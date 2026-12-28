@@ -4,8 +4,8 @@ import { Close } from "@icons";
 import { AnimatePresence, PanInfo, motion, useMotionValue, useTransform } from "framer-motion";
 import { createPortal } from "react-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetRoadmapItemQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
@@ -110,24 +110,23 @@ export const TriageReviewMode: React.FC<TriageReviewModeProps> = ({
         <h2 className="m-0 text-base font-semibold text-typography-primary" aria-live="polite">
           {current ? copy.reviewTitle(index, total) : en.roadmapV2.views.todo}
         </h2>
-        <button
+        <DsButton
           ref={closeRef}
-          type="button"
+          variant="ghost"
           onClick={onClose}
-          className="inline-flex h-11 items-center gap-1 rounded px-2 text-sm text-primary-700"
+          icon={<Close size={18} aria-hidden />}
         >
-          <Close size={18} aria-hidden />
           {copy.done}
-        </button>
+        </DsButton>
       </header>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4">
         {!current ? (
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="m-0 text-base text-typography-primary">{copy.reviewEmpty}</p>
-            <Button kind="tertiary" size="lg" onClick={onClose}>
+            <DsButton variant="secondary" onClick={onClose}>
               {copy.reviewAgain}
-            </Button>
+            </DsButton>
           </div>
         ) : (
           <div className="relative h-full max-h-[560px] w-full max-w-md">
@@ -166,10 +165,8 @@ export const TriageReviewMode: React.FC<TriageReviewModeProps> = ({
             {copy.swipeHint}
           </p>
           <footer className="grid grid-cols-2 gap-2 border-t border-border-light bg-white px-4 py-3">
-            <Button
-              kind="secondary"
-              size="lg"
-              className="max-w-none"
+            <DsButton
+              variant="secondary"
               disabled={!needsReview(current.code)}
               onClick={() => {
                 setFly("decline");
@@ -177,15 +174,10 @@ export const TriageReviewMode: React.FC<TriageReviewModeProps> = ({
               }}
             >
               {en.roadmapV2.review.decline}
-            </Button>
-            <Button
-              kind="primary"
-              size="lg"
-              className="max-w-none"
-              onClick={() => onPickLead(current)}
-            >
+            </DsButton>
+            <DsButton onClick={() => onPickLead(current)}>
               {en.roadmapV2.triage.nextStep[todoNextStep(current)]}
-            </Button>
+            </DsButton>
           </footer>
         </>
       )}

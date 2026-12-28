@@ -128,6 +128,26 @@ export const SESSION_COST_COMPONENT_BY_TASK: Partial<
   [LlmTask.SCENARIO_EVALUATION_LANGUAGE]: 'debrief',
   [LlmTask.DEBRIEF_CHAT]: 'debrief',
   [LlmTask.DEBRIEF_CHAT_SUMMARY]: 'debrief',
+  // The Debrief agent, which replaced SCENARIO_EVALUATION and DEBRIEF_CHAT: the
+  // steps that write a debrief, then what the learner does with it (Ask Ally,
+  // Listen, the reflection check, a flagged card). DEBRIEF_EVALUATOR is the
+  // gate inside the run, so it is delivery; DEBRIEF_QUALITY_JUDGE and
+  // DEBRIEF_LANGUAGE_JUDGE score the finished debrief for us, so they are not.
+  // Usage rows carry no run mode, so a staff replay of a session counts here.
+  [LlmTask.DEBRIEF_SAFETY_READER]: 'debrief',
+  [LlmTask.DEBRIEF_ANALYST]: 'debrief',
+  [LlmTask.DEBRIEF_PROGRESS_READER]: 'debrief',
+  [LlmTask.DEBRIEF_WRITER]: 'debrief',
+  [LlmTask.DEBRIEF_EVALUATOR]: 'debrief',
+  [LlmTask.DEBRIEF_REVISER]: 'debrief',
+  [LlmTask.DEBRIEF_PLANNER]: 'debrief',
+  [LlmTask.DEBRIEF_PROTOCOL_CHECK]: 'debrief',
+  [LlmTask.DEBRIEF_HISTORY_DEEP]: 'debrief',
+  [LlmTask.DEBRIEF_LANGUAGE_SPECIALIST]: 'debrief',
+  [LlmTask.DEBRIEF_REPLY]: 'debrief',
+  [LlmTask.DEBRIEF_READ_ALOUD]: 'debrief',
+  [LlmTask.DEBRIEF_REFLECTION_CHECK]: 'debrief',
+  [LlmTask.DEBRIEF_FLAG_ANSWER]: 'debrief',
   [LlmTask.TRACK_MEMORY_FOLD]: 'debrief',
 };
 

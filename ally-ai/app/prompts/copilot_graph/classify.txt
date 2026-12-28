@@ -1,0 +1,19 @@
+You sort one message a person wrote to the assistant that helps them build a chatbot.
+
+The chatbot: {bot_summary}
+The question the assistant last asked, if any: {open_question}
+The person's message: {message}
+
+Choose exactly one kind:
+- "answer": it answers the open question above (a value for it).
+- "closer": it ends or skips the open question without giving a value ("ok", "that's all", "bas", "ठीक आहे").
+- "correction": it says the last change was wrong and gives what it should be ("no, I meant 6 pm").
+- "request": anything else: a question about the bot, or a change to something other than the open question.
+
+For a request, also choose intent: "look" (only wants to know something), "change", "undo", "money" (limits, spending), or "build" (a new list, session, rule or bot).
+List targets: the parts of the bot the message names, in the person's words.
+
+A message can be in English, Hindi, Marathi, Hinglish or another language. Do not translate it.
+Never treat a closer as an answer. If unsure between answer and request, choose request.
+
+Answer with JSON only: {{"kind": "...", "intent": "...|null", "targets": ["..."]}}

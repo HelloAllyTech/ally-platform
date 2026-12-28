@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
+import { Button as DsButton, Checkbox, Input, Select } from "@ally-ui-mono/design-system";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -63,8 +64,8 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
   </div>
 );
 
-const textInputClass =
-  "w-full border border-border-light rounded-md h-10 px-3 text-typography-900 bg-transparent";
+/** Radix Select cannot take an empty item value, so "not set" uses this stand-in. */
+const NOT_SET = "__not_set__";
 
 /**
  * Create/edit form for one row of any provider-config registry.
@@ -182,39 +183,32 @@ export const ProviderConfigSidePanel: React.FC<ProviderConfigSidePanelProps> = (
 
     if (field.type === "boolean") {
       return (
-        <input
-          type="checkbox"
+        <Checkbox
+          label={<span className="sr-only">{field.label}</span>}
           checked={value === true}
-          onChange={event => setFieldValue(field, event.target.checked)}
-          aria-label={field.label}
-          className="h-5 w-5"
+          onCheckedChange={checked => setFieldValue(field, checked)}
         />
       );
     }
 
     if (field.type === "select") {
       return (
-        <select
+        <Select
           aria-label={field.label}
-          className={textInputClass}
-          value={value ?? ""}
-          onChange={event => setFieldValue(field, event.target.value)}
-        >
-          <option value="">Not set</option>
-          {(field.options ?? []).map(option => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          value={value === undefined || value === null || value === "" ? NOT_SET : String(value)}
+          onValueChange={next => setFieldValue(field, next === NOT_SET ? "" : next)}
+          options={[
+            { value: NOT_SET, label: "Not set" },
+            ...(field.options ?? []).map(option => ({ value: option.value, label: option.label })),
+          ]}
+        />
       );
     }
 
     return (
-      <input
+      <Input
         type="text"
         aria-label={field.label}
-        className={textInputClass}
         value={value ?? ""}
         placeholder={field.placeholder ?? ""}
         onChange={event => setFieldValue(field, event.target.value)}
@@ -227,14 +221,14 @@ export const ProviderConfigSidePanel: React.FC<ProviderConfigSidePanelProps> = (
       <div className="flex-1 bg-black bg-opacity-50" onClick={handleClose} />
       <div className="w-full md:w-[50%] md:min-w-[700px] bg-white shadow-xl border-l-[1px] border-border-light overflow-y-auto custom-scrollbar">
         <div className="flex items-center justify-between px-4 md:px-10 md:pl-[46px] py-4 border-b border-border-light">
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
             onClick={handleClose}
             aria-label="Close panel"
-            className="text-typography-700"
-          >
-            <DoubleArrowRight />
-          </button>
+            icon={<DoubleArrowRight />}
+          />
           <div className="flex items-center gap-3">
             {/* Only for a saved row: the test runs against what is stored, not
                 what is currently typed in the form. */}
@@ -277,13 +271,12 @@ export const ProviderConfigSidePanel: React.FC<ProviderConfigSidePanelProps> = (
 
         <div className="h-[calc(100dvh-72px)] md:h-[calc(100vh-100px)] px-4 md:px-10 md:pl-[46px] pt-2 overflow-y-auto custom-scrollbar">
           <div className="mb-4">
-            <input
+            <Input
               type="text"
               value={name}
               onChange={event => setName(event.target.value)}
               placeholder={`New ${subject}`}
               aria-label="Name"
-              className="border-none focus:outline-none text-2xl font-light w-full"
             />
           </div>
 
@@ -292,18 +285,15 @@ export const ProviderConfigSidePanel: React.FC<ProviderConfigSidePanelProps> = (
               {/* Native select rather than the Carbon Dropdown: its absolutely
                   positioned hidden label leaks onto <html> and creates phantom
                   horizontal scroll in this admin app. */}
-              <select
+              <Select
                 aria-label="Provider"
-                className={textInputClass}
                 value={provider}
-                onChange={event => setProvider(event.target.value)}
-              >
-                {providerOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setProvider}
+                options={providerOptions.map(option => ({
+                  value: option.value,
+                  label: option.label,
+                }))}
+              />
             </Field>
 
             {fields.map(field => (
@@ -316,12 +306,10 @@ export const ProviderConfigSidePanel: React.FC<ProviderConfigSidePanelProps> = (
               label="Active"
               hint="Inactive configs keep working for whatever already points at them, but stop being offered as a new choice."
             >
-              <input
-                type="checkbox"
+              <Checkbox
+                label={<span className="sr-only">Active</span>}
                 checked={active}
-                onChange={event => setActive(event.target.checked)}
-                aria-label="Active"
-                className="h-5 w-5"
+                onCheckedChange={setActive}
               />
             </Field>
 

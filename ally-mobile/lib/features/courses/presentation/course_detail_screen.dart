@@ -13,6 +13,7 @@ import '../../simulations/presentation/widgets/learning_path_widgets.dart';
 import '../data/course_models.dart';
 import '../data/courses_repository.dart';
 import 'course_language_sheet.dart';
+import 'course_due_line.dart';
 import 'course_progress_screen.dart';
 import 'roleplay/roleplay_requirement.dart';
 import 'track_blocker.dart';
@@ -170,6 +171,11 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
         completed: detail.completedItems,
         total: detail.totalItems,
         isCompleted: isCompleted,
+        belowTitle: CourseDueLine.maybe(
+          detail.dueAt,
+          isComplete: isCompleted,
+          alignment: MainAxisAlignment.center,
+        ),
         startButtonLabel: (!detail.enrolled || detail.completedItems == 0)
             ? ref.t('common.start')
             : ref.t('common.continue'),
@@ -215,13 +221,22 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
 
 /// RN's `utils/trackNavigation.ts` `findNextItemId`: the first in-progress
 /// item (UNLOCKED and started) in section/item order, else the first
-/// UNLOCKED one.
+/// UNLOCKED one — skipping roleplays marked incomplete while anything else
+/// is open.
 String? findNextTrackItemId(List<TrackSection> sortedSections) {
   List<TrackDetailItem> sorted(TrackSection s) =>
       [...s.items]..sort((a, b) => a.order.compareTo(b.order));
+  // A roleplay the learner marked incomplete (OPP-1050) is not where
+  // "continue" takes them, unless nothing else is open.
+  bool open(TrackDetailItem item) => item.status == TrackItemStatus.unlocked && item.wayForward?.movedOnAt == null;
   for (final section in sortedSections) {
     for (final item in sorted(section)) {
-      if (item.status == TrackItemStatus.unlocked && item.startedAt != null) return item.id;
+      if (open(item) && item.startedAt != null) return item.id;
+    }
+  }
+  for (final section in sortedSections) {
+    for (final item in sorted(section)) {
+      if (open(item)) return item.id;
     }
   }
   for (final section in sortedSections) {
@@ -458,10 +473,15 @@ class _CourseItemRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isLocked = item.status == TrackItemStatus.locked;
     final isCompleted = item.status == TrackItemStatus.completed;
-    final isInProgress = item.status == TrackItemStatus.unlocked && item.startedAt != null;
+    // A practice roleplay the learner marked incomplete (OPP-1050).
+    final isMarkedIncomplete = item.status == TrackItemStatus.unlocked && item.wayForward?.movedOnAt != null;
+    final isInProgress =
+        item.status == TrackItemStatus.unlocked && item.startedAt != null && !isMarkedIncomplete;
     final isCurrent = isNext || isInProgress;
     final statusLabel = isCompleted
         ? ref.t('courses.status.completed')
+        : isMarkedIncomplete
+        ? ref.t('courses.status.markedIncomplete')
         : isInProgress
         ? ref.t('courses.status.inProgress')
         : isNext

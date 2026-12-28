@@ -105,9 +105,6 @@ export const FeatureToggleKey = {
   PRODUCT_HUB: "product_hub",
   // Editing the Product Hub's Settings, on top of PRODUCT_HUB. Mirrors ally-be.
   PRODUCT_HUB_SETTINGS: "product_hub_settings",
-  // The new design system: holders see migrated screens in the new look; promoted by flipping it
-  // on for everyone. Mirrors ally-be FeatureToggleKey.DESIGN_SYSTEM_V2.
-  DESIGN_SYSTEM_V2: "design_system_v2",
 } as const;
 
 export type FeatureToggleKeyType = (typeof FeatureToggleKey)[keyof typeof FeatureToggleKey];
@@ -184,6 +181,9 @@ export const buildSidebarItemFeatureKeyMap = (
     [sidebarItems.HANDBOOK, FeatureToggleKey.HANDBOOK],
     // Roleplay Lab: its own toggle alone; the screen needs nothing else.
     [sidebarItems.ROLEPLAY_LAB, FeatureToggleKey.ROLEPLAY_LAB],
+    // Course Lab: the Lab's toggle too (its builders are the same people). The route also needs
+    // the course edit permission, which every Lab builder has.
+    [sidebarItems.COURSE_LAB, FeatureToggleKey.ROLEPLAY_LAB],
     // The Product Hub: its own toggle alone, so nobody without it sees the entry.
     [sidebarItems.PRODUCT_HUB, FeatureToggleKey.PRODUCT_HUB],
   ]);
@@ -277,7 +277,6 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   // Where the editor already put them (DEFAULT_FEATURE_TOGGLE_SECTION): nothing moves.
   [FeatureToggleKey.PRODUCT_HUB]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.PRODUCT_HUB_SETTINGS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
-  [FeatureToggleKey.DESIGN_SYSTEM_V2]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
 
   [FeatureToggleKey.AGENT_TEST_CASES]: FEATURE_TOGGLE_SECTIONS.TESTING,
   [FeatureToggleKey.ROLEPLAY_SESSION_LOGS]: FEATURE_TOGGLE_SECTIONS.TESTING,

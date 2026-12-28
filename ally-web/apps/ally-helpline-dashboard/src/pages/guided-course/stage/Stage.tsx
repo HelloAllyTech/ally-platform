@@ -2,6 +2,8 @@ import { FC, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import {
   AllyProse,
   LearnerBubble,
@@ -362,29 +364,22 @@ const Welcome: FC<{ journey: GuideJourney; courseTitle: string }> = ({ journey, 
   const { t } = useTranslation();
   const { actions, session } = journey;
   const busy = session.turn !== "idle";
-  const chip =
-    "min-h-11 rounded-lg border border-[var(--g-line)] bg-[var(--g-card)] px-4 font-primary text-[15px] text-[var(--g-ink)] hover:border-[var(--g-ink-faint)] disabled:opacity-50";
   return (
     <section className="g-rise flex flex-col items-start gap-4 pt-4" data-testid="journey-welcome">
       <AllyPresence state={busy ? "thinking" : "idle"} size={64} />
       <div>
         <p className="g-label text-[var(--g-ally-label)]">{t("guide.header.disclosure")}</p>
-        <h1 className="mt-1 font-primary text-[28px] font-semibold leading-[34px] text-[var(--g-ink)] [text-wrap:balance] md:text-[40px] md:leading-[46px]">
+        <h1 className="mt-1 font-primary font-semibold text-[var(--g-ink)] [text-wrap:balance] ds-type-h1 md:ds-type-display">
           {courseTitle}
         </h1>
         <p className="g-prose mt-2 text-[var(--g-ink-soft)]">{t("guide.welcome.line")}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void actions.startCourse()}
-          className={chip}
-        >
+        <Button variant="secondary" disabled={busy} onClick={() => void actions.startCourse()}>
           {t("guide.welcome.start")}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
           disabled={busy}
           onClick={() =>
             actions.submitTurn({
@@ -393,12 +388,11 @@ const Welcome: FC<{ journey: GuideJourney; courseTitle: string }> = ({ journey, 
               verb: "whatWillILearn",
             })
           }
-          className={chip}
         >
           {t("guide.welcome.whatWillILearn")}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
           disabled={busy}
           onClick={() =>
             actions.submitTurn({
@@ -407,10 +401,9 @@ const Welcome: FC<{ journey: GuideJourney; courseTitle: string }> = ({ journey, 
               verb: "howLong",
             })
           }
-          className={chip}
         >
           {t("guide.welcome.howLong")}
-        </button>
+        </Button>
       </div>
     </section>
   );

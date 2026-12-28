@@ -186,3 +186,12 @@ export const TRACK_PROGRESS_MIN_SKILL_SAMPLE = 2;
  * skill coverage specifically.
  */
 export const TRACK_PROGRESS_SKILL_DEMONSTRATED_PCT = 70;
+
+/**
+ * Average Roleplay Lab level (1–4) at/above which a Lab skill reads
+ * `demonstrated`. Level 3 is the Lab's "All basic skills": every basic helping
+ * behaviour and nothing unhelpful. The Lab's own score sets the same bar (level 3
+ * on every skill = 75). Lab skills need TRACK_PROGRESS_MIN_SKILL_SAMPLE calls,
+ * like the judged categories, before they are classified.
+ */
+export const TRACK_PROGRESS_LAB_SKILL_DEMONSTRATED_LEVEL = 3;

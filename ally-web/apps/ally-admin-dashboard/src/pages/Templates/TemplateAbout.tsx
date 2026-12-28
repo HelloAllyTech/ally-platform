@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 
-import { Information } from "@carbon/icons-react";
+import { Info } from "lucide-react";
 
-import { Link, SidePanel } from "@ally-ui-mono/ui-shared";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Link, SidePanel, Tag } from "@ally-ui-mono/design-system";
 import { Button } from "@components/v2";
 import type { TemplateAbout as About } from "@types";
 
@@ -25,7 +24,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode; aside?: Reac
   aside,
 }) => (
   <section className="ally-templates__about-section">
-    <h3 className="ally-templates__about-heading">
+    <h3 className="ally-templates__about-heading ds-type-label">
       {title}
       {aside}
     </h3>
@@ -62,9 +61,9 @@ export const TemplateAboutBody: React.FC<{ about?: About | null; documents?: Doc
           title={C.science}
           aside={
             C.evidence[about.evidence] ? (
-              <Tag type="cool-gray" size="sm" data-testid="template-about-evidence">
-                {C.evidence[about.evidence]}
-              </Tag>
+              <span data-testid="template-about-evidence">
+                <Tag tone="neutral">{C.evidence[about.evidence]}</Tag>
+              </span>
             ) : null
           }
         >
@@ -75,9 +74,8 @@ export const TemplateAboutBody: React.FC<{ about?: About | null; documents?: Doc
             <ul className="ally-templates__about-list">
               {about.sources.map(source => (
                 <li key={source.url}>
-                  <Link href={source.url} target="_blank" rel="noopener noreferrer">
+                  <Link href={source.url} target="_blank" newTabLabel={C.newTab}>
                     {source.title}
-                    <span className="cds--visually-hidden"> ({C.newTab})</span>
                   </Link>
                 </li>
               ))}
@@ -127,21 +125,18 @@ export const AboutTemplateButton: React.FC<{
         onClick={() => setOpen(true)}
         data-testid={testId}
       >
-        <Information size={16} aria-hidden="true" />
+        <Info size={16} aria-hidden="true" />
         {C.open}
       </Button>
       <SidePanel
         open={open}
-        onClose={() => setOpen(false)}
-        title={
-          <span className="ally-templates__about-title">
-            <span>{C.title}</span>
-            <span className="ally-small">{name}</span>
-          </span>
-        }
-        width="30rem"
-        closeLabel={C.close}
+        onOpenChange={next => {
+          if (!next) setOpen(false);
+        }}
+        title={C.title}
+        size="sm"
       >
+        <p className="ally-small">{name}</p>
         <TemplateAboutBody about={about} documents={documents} />
       </SidePanel>
     </>

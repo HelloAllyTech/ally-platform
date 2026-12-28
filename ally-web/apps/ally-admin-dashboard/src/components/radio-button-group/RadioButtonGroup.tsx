@@ -2,6 +2,8 @@ import { FC, useEffect } from "react";
 
 import { UseFormReturn } from "react-hook-form";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
+
 export interface RadioButtonGroupProps {
   label: string;
   id: string;
@@ -43,31 +45,16 @@ export const RadioButtonGroup: FC<RadioButtonGroupProps> = ({
 
   return (
     <div className="flex flex-col gap-3 w-full">
-      <label className="text-typography-900 text-base cursor-pointer flex items-center gap-1">
+      <p className="ds-type-label text-ds-ink flex items-center gap-1">
         {label}
-        {isMandatory && <span className="text-destructive-500">*</span>}
-      </label>
-      <div className="flex flex-col gap-2">
-        {options.map(option => (
-          <div key={option.value} className="flex items-center gap-2">
-            <input
-              type="radio"
-              id={`${id}-${option.value}`}
-              name={id}
-              value={option.value}
-              checked={selectedValue === option.value}
-              onChange={() => handleChange(option.value)}
-              className="w-4 h-4 cursor-pointer"
-            />
-            <label
-              htmlFor={`${id}-${option.value}`}
-              className="cursor-pointer text-typography-700 text-base"
-            >
-              {option.label}
-            </label>
-          </div>
-        ))}
-      </div>
+        {isMandatory && <span className="text-ds-danger">*</span>}
+      </p>
+      <RadioGroup
+        label={label}
+        options={options}
+        value={selectedValue ?? ""}
+        onValueChange={handleChange}
+      />
     </div>
   );
 };

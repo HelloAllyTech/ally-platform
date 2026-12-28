@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { LANDING } from "./heroCopy";
 
 /** How long each example stays up, in seconds. The progress bar under the chat runs for this long. */
@@ -91,9 +93,9 @@ export const ExampleChats: React.FC<{
           </span>
         )}
         {onChoose && (
-          <button
-            type="button"
-            className="ally-landing__chat-use"
+          <Button
+            variant="secondary"
+            size="sm"
             data-testid="landing-example-use"
             onClick={() => onChoose(E.chats[index].template)}
           >
@@ -106,7 +108,7 @@ export const ExampleChats: React.FC<{
                 fill="none"
               />
             </svg>
-          </button>
+          </Button>
         )}
         <div className="ally-landing__dots" role="group" aria-label={E.pick}>
           {E.chats.map((chat, i) => (
@@ -127,22 +129,24 @@ export const ExampleChats: React.FC<{
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className="ally-landing__pause"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-label={paused ? E.play : E.pause}
           aria-pressed={paused}
           data-testid="landing-example-pause"
           onClick={() => setPaused(p => !p)}
-        >
-          <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
-            {paused ? (
-              <path d="M3 2l7 4-7 4z" fill="currentColor" />
-            ) : (
-              <path d="M3 2h2v8H3zM7 2h2v8H7z" fill="currentColor" />
-            )}
-          </svg>
-        </button>
+          icon={
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+              {paused ? (
+                <path d="M3 2l7 4-7 4z" fill="currentColor" />
+              ) : (
+                <path d="M3 2h2v8H3zM7 2h2v8H7z" fill="currentColor" />
+              )}
+            </svg>
+          }
+        />
       </div>
     </section>
   );

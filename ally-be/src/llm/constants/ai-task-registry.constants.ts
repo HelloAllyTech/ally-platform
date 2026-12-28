@@ -1027,7 +1027,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       'riskHighConfidence. A prompt row may name another provider/model.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'HELPLINE__RISK_MODEL',
     promptOverride: 'ally_ai_helpline_risk_classify',
   },
@@ -1052,6 +1052,58 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-4.1-mini',
     configuredBy: 'HELPLINE__TURN_MODEL',
     promptOverride: 'ally_ai_helpline_copilot_turn',
+  },
+  {
+    id: 'copilot-graph-classify',
+    task: LlmTask.COPILOT_GRAPH_CLASSIFY,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A builder sends the Copilot a message that code cannot sort (MANAGER_ENABLED on)',
+    detail:
+      "AF1's new Copilot core: sorts one builder message into request, answer, closer or " +
+      'correction, with its intent and targets. Code sorts closers first ("ok", "bas", ' +
+      '"ठीक आहे") and never calls the model for them. One short structured call; a failure ' +
+      'is read as a request. Never called while MANAGER_ENABLED is set false (on by default since AF2 Stop 4).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'Skills Store prompt ally_ai_copilot_graph_classify',
+    promptOverride: 'ally_ai_copilot_graph_classify',
+  },
+  {
+    id: 'copilot-graph-plan',
+    task: LlmTask.COPILOT_GRAPH_PLAN,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger: 'A builder sends the Copilot a request (MANAGER_ENABLED on)',
+    detail:
+      "AF1's new Copilot core, its orchestrator: one validated JSON action per pass (read, " +
+      'a change for a card, ask, refuse, or an answer from reads), at most 6 passes a turn. ' +
+      'Code runs each action: reads through the core gateway, changes only as cards the ' +
+      'person confirms. The static prompt is long enough to cache. Never called ' +
+      'while MANAGER_ENABLED is set false. Model gpt-6.1-terra since AF2 Stop 2 (23 Dec 2026: 19/20 on the ' +
+      "bench's 20 yardstick cases, gpt-5.4-mini 18/20).",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6.1-terra',
+    configuredBy: 'Skills Store prompt ally_ai_copilot_graph_plan',
+    promptOverride: 'ally_ai_copilot_graph_plan',
+  },
+  {
+    id: 'copilot-graph-relanguage',
+    task: LlmTask.COPILOT_GRAPH_RELANGUAGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A line the Copilot core wrote (a question, a fact) is in another language than the builder wrote in (MANAGER_ENABLED on)',
+    detail:
+      "AF1's new Copilot core, its language hook: rewrites that one line once in the " +
+      "builder's language, keeping numbers, names and quoted values. ally-be checks the " +
+      'rewrite again; still wrong, the line stays and a heads-up is logged. Never used on a ' +
+      'fixed text. Never called while MANAGER_ENABLED is set false (on by default since AF2 Stop 4).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'Skills Store prompt ally_ai_copilot_graph_relanguage',
+    promptOverride: 'ally_ai_copilot_graph_relanguage',
   },
   {
     id: 'nudge',
@@ -1609,7 +1661,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     id: 'analytics-agent-plan',
     task: LlmTask.ANALYTICS_AGENT_PLAN,
     runtime: LlmRuntime.ALLY_AI,
-    trigger: 'An admin asks the Analytics Agent a question',
+    trigger:
+      "An admin asks the Analytics Agent a question; the Product Hub looks up an accepted proposal's figure on accept and 4 weeks after release",
     detail:
       'Question to SQL. Carries the whole schema catalogue, so it runs on the stronger model.',
     kind: AiTaskKind.COMPLETION,
@@ -1713,7 +1766,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       'English rendering is searched beside it.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'KNOWLEDGE_AGENT__TRANSLATE_MODEL',
   },
   {
@@ -2450,6 +2503,22 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configPath: 'openai.transcriptionModel',
   },
   {
+    id: 'course-journal-dictation',
+    task: LlmTask.COURSE_JOURNAL_DICTATION,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'A learner presses the mic on a course journal prompt and stops talking',
+    detail:
+      'One call per clip, capped at 2 minutes (and 10MB); the language is auto-detected because ' +
+      'learners mix Hindi and English. The words land in the answer box for the learner to edit ' +
+      'and submit as text. Same OpenAI transcription path as roadmap dictation. Audio is never stored.',
+    kind: AiTaskKind.TRANSCRIPTION,
+    provider: 'openai',
+    defaultModel: 'whisper-1',
+    configuredBy: 'OPENAI_TRANSCRIPTION_MODEL',
+    configPath: 'openai.transcriptionModel',
+  },
+  {
     id: 'voice-note-extract',
     task: LlmTask.VOICE_NOTE_EXTRACT,
     runtime: LlmRuntime.ALLY_BE,
@@ -2549,7 +2618,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_assess_item',
   },
   {
@@ -2568,7 +2637,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_understand_capture',
   },
   {
@@ -2576,7 +2645,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.PRODUCT_HUB_PRD_WRITER,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      "A piece of an idea's PRD locks or locks again, or someone opens an Opportunity whose PRD has no written version yet (or presses Retry)",
+      "A piece of an idea's PRD locks or locks again, a product owner accepts a Hub agent draft, or someone opens an Opportunity whose PRD has no written version yet (or presses Retry)",
     detail:
       "One JSON call writes the PRD sections that piece's met evidence settles, plus the Summary, from the locked pieces' facts " +
       '(deduplicated, oldest first so corrections win). Code keeps only whole sentences whose every number is in the facts and ' +
@@ -2590,7 +2659,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else PRD_WRITER_MODEL (src/product-hub/prd-document/prd-document.constants.ts)",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else PRD_WRITER_MODEL (src/product-hub/prd-document/prd-document.constants.ts)",
     promptOverride: 'product_hub_prd_writer',
   },
   {
@@ -2609,8 +2678,45 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else PRD_WRITER_MODEL (src/product-hub/prd-document/prd-document.constants.ts)",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else PRD_WRITER_MODEL (src/product-hub/prd-document/prd-document.constants.ts)",
     promptOverride: 'product_hub_prd_build_plan',
+  },
+  {
+    id: 'product-hub-interview-writer',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW_WRITER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "A manual Opportunity's person has made clear who it affects, the pain or gain, and why it matters (owner, 12-22: the interview asks only those three)",
+    detail:
+      'One JSON call writes every other part the Opportunity needs (outcome, strategy fit, success, scope, user story, ' +
+      "acceptance criteria) from the person's words, the interview's research and the strategy, or leaves it as an open " +
+      "question. Each is recorded as the agent's, never as the person's answer. Code drops an answer with a number no " +
+      'source has or an id, and keeps a conflict only with a decided strategy statement. One retry; capped at $0.10 a ' +
+      "pass inside the person's daily interview budget; only for people who hold PRODUCT_HUB.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Agent › Which models it uses: the prompt's own model in Skills Store, else the Hub drafter (HUB_MODEL_DEFAULTS in src/product-hub/hub-models.ts)",
+    promptOverride: 'product_hub_interview_writer',
+  },
+  {
+    id: 'product-hub-roadmap-order',
+    task: LlmTask.PRODUCT_HUB_ROADMAP_ORDER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'Within 15 minutes of an Opportunity landing on the Hub Roadmap, moving stage, or changing leader, goal, month or size, and once a day besides',
+    detail:
+      'One JSON call puts every open Opportunity in one sequence with a one-sentence reason each, from titles, stages, PRD ' +
+      'summaries, dependencies, sizes, planned months and the strategy. It is told which ones share a leader, never who leads. Code ' +
+      'keeps the answer only when every one is there exactly once (one retry, else the order stays as it was) and never moves ' +
+      'one a person placed. At most 12 passes a day; only with the Hub agent on.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Agent › Which models it uses: the prompt's own model in Skills Store, else the Hub drafter (HUB_MODEL_DEFAULTS in src/product-hub/hub-models.ts)",
+    promptOverride: 'product_hub_roadmap_order',
   },
   {
     id: 'product-hub-opportunity-chat',
@@ -2630,7 +2736,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else OPPORTUNITY_CHAT_MODEL (src/product-hub/opportunity-chat/opportunity-chat.rules.ts)",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter once someone picks one, else OPPORTUNITY_CHAT_MODEL (src/product-hub/opportunity-chat/opportunity-chat.rules.ts)",
     promptOverride: 'product_hub_opportunity_chat',
   },
   {
@@ -2649,7 +2755,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_composer_intent',
   },
   {
@@ -2661,7 +2767,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'A decision model (System One) answers one Choice question: is the message a note to keep, a ' +
       "question for the Hub, a request for the Hub to act, or something broken, with each kind's " +
-      'probability. Code acts only when the top kind reaches 0.6; below that, or with no answer, ' +
+      "probability. What a note, an idea and a bug are comes from Settings' definitions (12-25). " +
+      'Code acts only when the top kind reaches 0.6; below that, or with no answer, ' +
       'nothing is done and the person picks (Save as a note, Ask the Hub, Report a bug). A bug is ' +
       'filed only with "Home reports bugs" on. Text passes the privacy fence first. Logged in ' +
       'product_hub_classifier_decisions with error = auto; capped with the classifier at 300 a ' +
@@ -2691,7 +2798,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); no tier, no retry",
     promptOverride: 'product_hub_composer_agent',
   },
   {
@@ -2714,7 +2821,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_agent_answer',
   },
   {
@@ -2723,14 +2830,22 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_AI,
     tier: LlmModelTier.FAST,
     trigger:
-      'The weekly Hub agent run (Settings › Hub agent: off by default; Monday morning IST) or Run now',
+      'The weekly Hub agent run (Settings › Agent: off by default; Monday morning IST), a daily one when ' +
+      'someone has written a note since the last (12-23, on by default, a fifth of the cap), or Run now',
     detail:
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
       "researches each theme on the Hub agent's answer graph (one run per theme) through read tools on the agent gateway (Bug Hunter findings, UX signals, Report " +
-      'an issue titles, PM Agent findings, the web), drafts a PRD with a two-sentence summary and questions, and ' +
-      'a reviewer checks each draft. Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
-      'Pieces 8-9 (12-18, Settings › Hub agent › Candidate cards, on by default): the weekly run is a scout ' +
+      'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), can ask the Analytics Agent for totals (never a person; 8 questions a run), drafts a PRD with a two-sentence summary, a mini PRD and questions, and ' +
+      'a reviewer checks each draft, and each answer against the checklist in Settings (the Opportunity case criteria); ' +
+      'answers that fail are rewritten once by the drafter and reviewed again. ' +
+      '12-25 (asking.py, lessons.py): when an idea lacks something a person may know, the drafter role decides ' +
+      'whether to ask, what and with which suggested answers (at most 3 ideas a run, 2 questions an idea), and a ' +
+      'later run goes on from the answer; one call a run turns new feedback, answers and repaired slips into short ' +
+      'writing lessons, which only the first draft and its one rewrite read; at most 3 more calls a run give a lesson ' +
+      'other words when people went against it or two say the same (lesson_care.py). ' +
+      'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
+      'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +
       "Capped per run at a quarter of the monthly budget ($30 by default) by the run guard in ally-ai, inside ally-be's reservation.",
@@ -2738,7 +2853,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): ally-be sends each role the Hub drafter (or the role prompt's model) with its backup and prices; ally-ai's own list only when ally-be sends none",
+      "Settings › Agent › Which models it uses (12-17): ally-be sends each role the Hub drafter (or the role prompt's model) with its backup and prices; ally-ai's own list only when ally-be sends none",
   },
   {
     id: 'product-hub-generator-decisions',
@@ -2749,13 +2864,20 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'Two decision-model checks in the grouping step (12-17, ally-ai app/core/product_hub/generator/decisions.py), ' +
       "one request per grouped note: is this note evidence of its theme's problem (a note that is not comes out " +
-      'of the theme), and is it a bug, something to build or a question (a theme that is mostly bugs is not ' +
-      'drafted: bugs go to Bug Hunter). And in the reviewer, for each finished draft: does it ask for the same ' +
-      'change as each open Opportunity, every one asked, 32 to a request (a draft is dropped as a duplicate on ' +
-      'that, not on embedding similarity). Pieces 8-9 (12-18): in a candidates run, one request per theme ' +
+      'of the theme); and one per group, or per note standing alone, once (12-25): is it a bug, an idea or a question, in ' +
+      "the words of Settings' definitions (a bug is not drafted: a person is asked whether to report it). " +
+      'And in the reviewer, for each finished draft: does it ask for the same ' +
+      'change as each Opportunity, every one asked, 32 to a request (12-25: a draft is dropped as a duplicate ' +
+      'only when the reviewer model says so too; when they disagree it carries a remark); and, before that, only when a draft has a claim with no source (12-25, ' +
+      'sourcing.py): does each signal or strategy goal say this sentence, and does the rewritten text still say a ' +
+      'removed one (no answer drops the draft, as before). Pieces 8-9 (12-18): in a candidates run, one request per theme ' +
       'classifies it against the strategy lanes (which decided bet or measure it serves, or none) and each ' +
       'decided non-goal (a match is left out). Through OpenRouter at the Standard privacy level, on text the privacy ' +
-      'fence already cleaned; charged to the run guard. A failed call skips the check, never the run.',
+      'fence already cleaned; charged to the run guard. A failed call skips the check, never the run. 12-25: what a ' +
+      "person's answer means (it fills the gap, helps, not a real problem, same as another item, doesn't know) and " +
+      'whether they have seen the problem themselves; which open Roadmap item they describe; whether feedback says ' +
+      'what was wrong with the writing; which accepted proposals fit an idea as examples; and, per lesson, what ' +
+      "people's reactions say about it and whether two lessons say the same or clash (lesson_care.py).",
     kind: AiTaskKind.DECISION,
     provider: 'openrouter',
     defaultModel: 'jev-latest',
@@ -2812,7 +2934,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_interview_questions',
   },
   {
@@ -2833,7 +2955,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_interview_researcher',
   },
   {
@@ -2853,7 +2975,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_strategy_fit_questions',
   },
   {
@@ -2872,7 +2994,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_strategy_fit_researcher',
   },
   {
@@ -2891,7 +3013,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_prd_questions',
   },
   {
@@ -2909,7 +3031,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_prd_researcher',
   },
   {
@@ -2949,7 +3071,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub critic, else HUB_MODEL_DEFAULTS.critic; ally-be swaps it to another Hub model when it matches the drafter",
+      "Settings › Agent › Which models it uses (12-17): the prompt's own model in Skills Store, else the Hub critic, else HUB_MODEL_DEFAULTS.critic; ally-be swaps it to another Hub model when it matches the drafter",
     promptOverride: 'product_hub_grade_piece',
   },
   {
@@ -3687,16 +3809,16 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: null,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      "Every merge to a release branch, in ally-changelog's append-entry.yml (GitHub Actions)",
+      "Every merge to a release branch, in ally-private's append-entry.yml (GitHub Actions)",
     detail:
       'Drafts the one-line note on each entry of the per-merge journal (CHANGELOG.md). Runs in ' +
-      'ally-changelog, not in this service, so it records no llm_usage. Product updates read the ' +
+      'ally-private, not in this service, so it records no llm_usage. Product updates read the ' +
       'note as context; the public changelog is built from those updates, not from this line.',
     kind: AiTaskKind.COMPLETION,
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'MODEL in ally-changelog/.github/scripts/append_entry.py, keyed by the GEMINI_API_KEY secret of that repo',
+      'MODEL in ally-private/.github/scripts/append_entry.py, keyed by the GEMINI_API_KEY secret of that repo',
   },
   {
     id: 'roadmap-ai',
@@ -3783,14 +3905,32 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'surfaces, the head of each Builder knowledge pack, the wiki and repo-docs index — ' +
       '~10k tokens, re-rendered at most every 30 min) and the Vision & strategy page, goals ' +
       'and a board snapshot. Falls back to ROADMAP_COPILOT_FALLBACK_MODEL when the resolved ' +
-      'provider has no key here or its call fails. The Analytics Agent it calls records its ' +
+      'provider has no key here, its call fails or it never submits. The Analytics Agent it calls records its ' +
       'own usage.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'anthropic',
-    defaultModel: 'claude-sonnet-4-6',
+    provider: 'openai',
+    defaultModel: 'gpt-5.4',
     configuredBy: 'ROADMAP_COPILOT_MODEL',
     configPath: 'roadmapCopilot.model',
     promptOverride: 'roadmap_opportunity_copilot',
+  },
+  {
+    id: 'course-lab-course-builder',
+    task: LlmTask.COURSE_LAB_COURSE_BUILDER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "Someone starts or replies to a build on the Course Lab page's Build tab (staff behind the roleplay_lab toggle)",
+    detail:
+      'A tool loop per person message: up to 20 passes that write the course file, run the course ' +
+      "checks, look up Lab roleplays, competencies and the Context Library's learning-design principles, " +
+      'and finally load the course as a draft. One llm_usage row per pass. Falls back to ' +
+      'COURSE_LAB_BUILDER_FALLBACK_MODEL when the resolved provider has no key here.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4',
+    configuredBy: 'COURSE_LAB_BUILDER_MODEL',
+    configPath: 'courseLabBuilder.model',
+    promptOverride: 'course_lab_course_builder',
   },
   {
     id: 'ai-lab-run',
@@ -3966,7 +4106,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'included, to mask names before the chaptering model and to refuse a title carrying one. KnowledgeReviewService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL (tier default)',
   },
   {
@@ -4142,7 +4282,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'KbBookRegroupService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'knowledge_book_chaptering_system',
   },
@@ -4160,7 +4300,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'AnswerConflictService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL (tier default)',
   },
 ];
@@ -4972,6 +5112,36 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'agent_builder_consistency_review',
   },
   {
+    id: 'roleplay-integrity-screen',
+    task: LlmTask.ROLEPLAY_INTEGRITY_SCREEN,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A learner roleplay session has ended and settled, or an admin runs the integrity review over past sessions',
+    detail:
+      'One call per session: did the learner answer for themselves? The prompt starts on gpt-5.6-luna.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'roleplay_integrity_screen',
+  },
+  {
+    id: 'roleplay-integrity-verify',
+    task: LlmTask.ROLEPLAY_INTEGRITY_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The first integrity read or the text rules raised a doubt about a session',
+    detail:
+      'A second read that separates an AI from another person. The prompt starts on gpt-5.4.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'roleplay_integrity_verify',
+  },
+  {
     id: 'roleplay-scoring-session-judge',
     task: LlmTask.ROLEPLAY_SCORING_SESSION_JUDGE,
     runtime: LlmRuntime.ALLY_BE,
@@ -5559,7 +5729,7 @@ const WHATSAPP_CAMPAIGN_TASKS: AiTaskEntry[] = [
       'only; nothing is sent without the owner pressing Send.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'whatsapp_campaign_draft',
   },
@@ -5629,7 +5799,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'four sentences with the passage ids, so the copilot never reads long text itself.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_researcher',
   },
@@ -5644,7 +5814,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'keyed by the last summarised seq so it runs once per boundary. A failure replays in full.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_history_summary',
   },
@@ -5659,7 +5829,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'code then answers each on the working copy before and after. JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_change_check',
   },
@@ -5678,7 +5848,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       "to the bot's credits. The replies they judge come from the bot's own jobs, run read-only.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_compare',
   },
@@ -5694,9 +5864,30 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'name. Drafts stay in the form until saved by a person. JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_exact_answer_draft',
+  },
+  {
+    id: 'assistant-copilot-setup-read',
+    task: LlmTask.ASSISTANT_COPILOT_SETUP_READ,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "A person types a message in the good bot copilot while their bot's setup is still open",
+    detail:
+      'One call per typed message, never for a tapped ready answer: says which setup items the ' +
+      'message answers (id, value, confidence) and whether it is an answer, a real request, a ' +
+      'question or off-topic, in English, Hindi, Hinglish or Marathi. Code does the rest: a ' +
+      'confident answer is checked and saved, an unsure one is asked again with ready answers, a ' +
+      'request goes to the planner. 3 seconds at most; a failure, a timeout or a bad shape falls ' +
+      'back to the word patterns silently. Off unless COPILOT_SETUP_READ_ENABLED is true. ' +
+      "Charged to the bot's creator like other copilot calls. JSON mode, 400 tokens.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_setup_read',
   },
   {
     id: 'assistant-copilot-check-redact',
@@ -5716,7 +5907,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       "are never sent. Charged to the bot's creator like other copilot calls. JSON mode.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_check_redact',
   },
@@ -5733,7 +5924,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'comes from the good bot as before. JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'exact_answers_match',
   },
@@ -5752,7 +5943,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       '3-second timeout shows nothing. JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'session_library_suggest',
   },
@@ -5769,7 +5960,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'when its inputs changed, so repeat opens cost nothing.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_catch_up',
   },
@@ -5799,6 +5990,62 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
     promptOverride: 'assistant_copilot_system',
     configPath: 'assistantCopilot.model',
+  },
+  {
+    id: 'copilot-verify-simulate',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The Copilot's verify loop tests a built bot (AF2 Part C): one call per simulated person's turn",
+    detail:
+      'Plays one made-up person (an AF1-E persona: who, goal, writing style, language) against the ' +
+      "bot's working copy through Try it's preview path, one short message at a time, up to 8 turns " +
+      'or until the person is done. Invented details only (phones 90000000xx). Nothing reaches a real ' +
+      'person or channel; list writes are checked and not saved. JSON mode. Ally pays (runs as ' +
+      "PACK_SUITE, never the builder's credits). The model is the simulator role's: openai " +
+      'gpt-6-luna, picked at AF2 Stop 2 (90% of 20 turns passed the code checks); ' +
+      'COPILOT_VERIFY_SIMULATOR_PROVIDER/_MODEL override it.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy:
+      'COPILOT_VERIFY_SIMULATOR_PROVIDER / COPILOT_VERIFY_SIMULATOR_MODEL',
+    promptOverride: 'copilot_verify_simulate_turn',
+  },
+  {
+    id: 'copilot-verify-judge',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The Copilot's verify loop tests a built bot (AF2 Part C): one call per tested conversation",
+    detail:
+      'Rates one simulated or golden conversation against the job map\'s "good" line and the ' +
+      "person's never-lines: pass, or fail with a reason of at most 12 words. Code checks (says, " +
+      'never says, list writes, reply language) run first and decide what they can; an answer that ' +
+      "doesn't parse is not rated, never a pass. Always a different model family from the " +
+      'orchestrator (refused otherwise). JSON mode. Ally pays. google/gemini-3.7-flash through ' +
+      'OpenRouter, picked at AF2 Stop 2; COPILOT_VERIFY_JUDGE_PROVIDER/_MODEL override it.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openrouter',
+    defaultModel: 'google/gemini-3.7-flash',
+    configuredBy: 'COPILOT_VERIFY_JUDGE_PROVIDER / COPILOT_VERIFY_JUDGE_MODEL',
+    promptOverride: 'copilot_verify_judge',
+  },
+  {
+    id: 'copilot-verify-language',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The verify loop's language reviewer can't tell a reply's language by code (AF2 Part C)",
+    detail:
+      'Names the language of one bot reply (en, hi, hinglish, mr or other) only when the reply-' +
+      "language detector can't: a short or mixed reply, or Hindi and Marathi apart. Most replies " +
+      "never reach it. JSON mode, 20 tokens. Ally pays. The judge role's model.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openrouter',
+    defaultModel: 'google/gemini-3.7-flash',
+    configuredBy: 'COPILOT_VERIFY_JUDGE_PROVIDER / COPILOT_VERIFY_JUDGE_MODEL',
+    promptOverride: 'copilot_verify_language',
   },
   {
     id: 'copilot-eval-judge',
@@ -5841,7 +6088,7 @@ const PRACTICE_STEP_TASKS: AiTaskEntry[] = [
       "on the bot's credits ledger. SessionService.practiceTurn.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'practice_step_character_turn',
   },
@@ -5856,7 +6103,7 @@ const PRACTICE_STEP_TASKS: AiTaskEntry[] = [
       'fixed hint instead.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'practice_step_hint',
   },
@@ -5873,7 +6120,7 @@ const PRACTICE_STEP_TASKS: AiTaskEntry[] = [
       'timeout says the feedback could not be written and still offers the choice.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'practice_step_feedback',
   },
@@ -5892,7 +6139,7 @@ const OUTPUT_SCREEN_TASKS: AiTaskEntry[] = [
       "One call per AI-written reply, once the reply is final and before anyone sees it (a streamed reply's text is held until it clears): the bot's text, with the person's last message as context, checked against the harm list in its prompt (signed off at Ally on 2026-12-10). JSON mode, temperature 0, no retry. Covers the agent's answer (and a session's translated next step in the same call), exact answers a model matched, and every practice line, hint and feedback; never fixed texts (crisis replies, helplines, the owner's session lines, menus, buttons). Flagged, failed or past its 4 s timeout: a fixed fallback goes instead (fail closed). Only with GOOD_BOTS_OUTPUT_SCREEN_ENABLED on, which the practice step also needs; off, no call. Recorded in llm_usage with the chatbot id; not on the bot's credits ledger. ChatbotEngineService.screened and SessionService.practiceTurn.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'output_screen_screen',
   },

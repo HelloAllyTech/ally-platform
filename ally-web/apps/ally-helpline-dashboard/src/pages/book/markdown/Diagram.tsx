@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { Maximize2 } from "lucide-react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
+
 import { useFocusTrap } from "../components/Sheet";
 import { COPY } from "../copy";
 
@@ -39,7 +41,6 @@ const themeVars = (el: Element) => {
     nodeBorder: v("--reader-ink-soft"),
     clusterBkg: v("--reader-bg"),
     edgeLabelBackground: v("--reader-bg"),
-    fontFamily: v("--reader-ui-font") || "serif",
     fontSize: "15px",
   };
 };
@@ -133,9 +134,7 @@ export const Diagram = ({ code, alt, caption }: { code: string; alt: string; cap
           {COPY.chapter.diagramFailed} {alt}
         </p>
       ) : (
-        <button
-          type="button"
-          className="book-diagram__frame"
+        <RowButton
           onClick={() => svg && setEnlarged(true)}
           aria-label={`${alt} — ${COPY.chapter.diagramEnlarge}`}
           disabled={!svg}
@@ -150,7 +149,7 @@ export const Diagram = ({ code, alt, caption }: { code: string; alt: string; cap
             <span className="book-diagram__placeholder book-skeleton" aria-hidden="true" />
           )}
           {svg && <Maximize2 className="book-diagram__zoom" aria-hidden="true" size={16} />}
-        </button>
+        </RowButton>
       )}
       {caption && (
         <figcaption id={captionId} className="book-diagram__caption">
@@ -184,14 +183,9 @@ const DiagramLightbox = ({
       ref={ref}
       tabIndex={-1}
     >
-      <button
-        type="button"
-        className="book-lightbox__close book-button"
-        onClick={onClose}
-        data-autofocus
-      >
+      <Button onClick={onClose} data-autofocus>
         {COPY.chapter.diagramClose}
-      </button>
+      </Button>
       <div
         className="book-lightbox__svg"
         role="img"

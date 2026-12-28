@@ -53,6 +53,7 @@ import {
   RoleplayLabAvailabilityService,
   playStateOf,
 } from './roleplay-lab-availability.service';
+import { countLabLearnerTurns } from 'src/track/util/roleplay-gate.util';
 import { DebriefSessionInputService } from 'src/debrief/service/debrief-session-input.service';
 import type { SuppliedSkill } from 'src/debrief/util/debrief-session-source.util';
 import {
@@ -73,12 +74,26 @@ const TECHNICAL_REASONS = new Set(['roleplay_lab_failed']);
 const PAUSED_MESSAGE = 'This roleplay is being updated. Try again later.';
 
 /** Where a counselor starts a Lab roleplay from (as for a Simulation). */
-export interface LabStartInput {
+/** The course, path or case item a Lab roleplay is opened from, if any. */
+export interface LabContainer {
   trackItemProgressId?: string;
   caseSessionItemId?: string;
   scenarioPathSessionItemId?: string;
+}
+
+export interface LabStartInput extends LabContainer {
   platform?: string;
 }
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const hasContainer = (c: LabContainer): boolean =>
+  !!(
+    c.trackItemProgressId ||
+    c.caseSessionItemId ||
+    c.scenarioPathSessionItemId
+  );
 
 /** The join screen: what the call is about. Never the persona or the cases. */
 export interface LabRoleplayBrief {
@@ -107,6 +122,9 @@ export interface LabCounselorSession {
 export interface LabCounselorResult {
   scenarioSessionId: string;
   scenarioId: number;
+  trackItemProgressId: string | null;
+  caseSessionItemId: string | null;
+  scenarioPathSessionItemId: string | null;
   title: string;
   /** pending: the call's report has not arrived yet. abandoned: nobody joined. */
   status: 'pending' | 'ready' | 'abandoned';
@@ -132,6 +150,11 @@ export interface LabCounselorResult {
    * `GET /v1/debriefs/sessions/:sessionId` (the debrief engine's own view).
    */
   debrief: boolean;
+  /**
+   * A course assessment whose trainer withheld results: no score, levels,
+   * safety line, coach notes or debrief, only the transcript.
+   */
+  resultsHidden?: boolean;
 }
 
 /**
@@ -175,14 +198,18 @@ export class RoleplayLabCounselorService {
     private readonly debriefInput: DebriefSessionInputService,
   ) {}
 
-  /** The join screen's brief. 404 for anything this counselor may not see. */
-  async brief(userId: number, scenarioId: number): Promise<LabRoleplayBrief> {
+  /**
+   * The join screen's brief. 404 for anything this counselor may not see: a
+   * roleplay of the standalone list, or one inside their course, path or case.
+   */
+  async brief(
+    userId: number,
+    scenarioId: number,
+    container: LabContainer = {},
+  ): Promise<LabRoleplayBrief> {
     const tenantId = requireTenant();
     const { scenario, release } = await this.requireReleased(scenarioId);
-    await this.assertOffered(tenantId, scenarioId);
-    if (!(await this.visibleToCounselor(tenantId, scenarioId, userId))) {
-      throw new NotFoundException('Simulation not found');
-    }
+    await this.assertMaySee(tenantId, scenarioId, userId, container);
     const digests = await this.availability.digests();
     const digest = digests
       ? (digests.get(release.roleplayId) ?? null)
@@ -202,20 +229,7 @@ export class RoleplayLabCounselorService {
   ): Promise<LabCounselorSession> {
     const tenantId = requireTenant();
     const { scenario, release } = await this.requireReleased(scenarioId);
-    await this.assertOffered(tenantId, scenarioId);
-    const inContainer = !!(
-      input.trackItemProgressId ||
-      input.caseSessionItemId ||
-      input.scenarioPathSessionItemId
-    );
-    // A course, path or case admits its own items; the standalone list needs
-    // staff to have picked this counselor's group (or everyone).
-    if (
-      !inContainer &&
-      !(await this.visibleToCounselor(tenantId, scenarioId, userId))
-    ) {
-      throw new NotFoundException('Simulation not found');
-    }
+    await this.assertMaySee(tenantId, scenarioId, userId, input);
     const digests = await this.availability.digests({ fresh: true });
     if (!digests) {
       throw new ServiceUnavailableException(
@@ -316,13 +330,11 @@ export class RoleplayLabCounselorService {
   async portrait(
     userId: number,
     scenarioId: number,
+    container: LabContainer = {},
   ): Promise<{ bytes: Buffer; contentType: string }> {
     const tenantId = requireTenant();
     const { release } = await this.requireReleased(scenarioId);
-    await this.assertOffered(tenantId, scenarioId);
-    if (!(await this.visibleToCounselor(tenantId, scenarioId, userId))) {
-      throw new NotFoundException('Simulation not found');
-    }
+    await this.assertMaySee(tenantId, scenarioId, userId, container);
     return this.lab.portrait(release.roleplayId);
   }
 
@@ -348,6 +360,10 @@ export class RoleplayLabCounselorService {
     const base = {
       scenarioSessionId: session.id,
       scenarioId: session.scenarioId,
+      // The course, case or pathway item it was played as, so "Play again" counts for it too.
+      trackItemProgressId: session.trackItemProgressId ?? null,
+      caseSessionItemId: session.caseSessionItemId ?? null,
+      scenarioPathSessionItemId: session.scenarioPathSessionItemId ?? null,
       title: scenario?.title ?? '',
       cap: LAB_SAFETY_CAP,
       debrief: labDebriefOn(scenario?.metadata),
@@ -371,6 +387,38 @@ export class RoleplayLabCounselorService {
     }
     const scored = labScore(run.report);
     const joined = !NO_LEARNER_REASONS.has(run.endReason ?? '');
+    const transcript = (run.transcript ?? []).map((l) => ({
+      seq: l.seq,
+      t: l.t,
+      speaker:
+        l.speaker === 'player' ? ('you' as const) : ('character' as const),
+      text: l.text,
+    }));
+    // A course assessment whose trainer withheld results: as for a Simulation,
+    // no score and no evaluation, only the learner's own conversation.
+    if (
+      await this.sessions.isAssessmentResultHidden(
+        session.id,
+        userId,
+        session.counselorId,
+        session.trackItemProgressId ?? null,
+      )
+    ) {
+      return {
+        ...base,
+        debrief: false,
+        resultsHidden: true,
+        status: joined ? 'ready' : 'abandoned',
+        score: null,
+        capped: false,
+        capReason: null,
+        safety: { asked: false, line: null },
+        skills: [],
+        transcript,
+        coachNotes: [],
+        durationS: run.durationS ?? null,
+      };
+    }
     return {
       ...base,
       status: joined ? 'ready' : 'abandoned',
@@ -382,13 +430,7 @@ export class RoleplayLabCounselorService {
         : null,
       safety: { asked: scored.safetyAsked, line: scored.safetyLine },
       skills: scored.skills,
-      transcript: (run.transcript ?? []).map((l) => ({
-        seq: l.seq,
-        t: l.t,
-        speaker:
-          l.speaker === 'player' ? ('you' as const) : ('character' as const),
-        text: l.text,
-      })),
+      transcript,
       // Only the coach's notes: never the character's inner state.
       coachNotes: (run.activity ?? [])
         .filter((e) => e.agent === 'coach' && e.kind === 'note')
@@ -436,6 +478,7 @@ export class RoleplayLabCounselorService {
         activeMs: activeS * 1000,
         joined,
         technical: TECHNICAL_REASONS.has(reason),
+        learnerTurns: countLabLearnerTurns(run.transcript),
         labResult: {
           runId: run.id,
           score: scored.score,
@@ -537,6 +580,72 @@ export class RoleplayLabCounselorService {
       throw new NotFoundException('Simulation not found');
     }
     return { scenario, release };
+  }
+
+  /**
+   * Who may open a Lab roleplay. Inside a course, path or case: that container
+   * admits its own items, as for a Simulation, so the roleplay need not be
+   * offered to the organization on its own (the course was). The container
+   * must be this counselor's and hold this roleplay. Otherwise: offered to the
+   * organization and visible to the counselor's group (or everyone).
+   */
+  private async assertMaySee(
+    tenantId: string,
+    scenarioId: number,
+    userId: number,
+    container: LabContainer,
+  ): Promise<void> {
+    if (hasContainer(container)) {
+      if (!(await this.containerHolds(userId, scenarioId, container))) {
+        throw new NotFoundException('Simulation not found');
+      }
+      return;
+    }
+    await this.assertOffered(tenantId, scenarioId);
+    if (!(await this.visibleToCounselor(tenantId, scenarioId, userId))) {
+      throw new NotFoundException('Simulation not found');
+    }
+  }
+
+  /** Whether the counselor's course, path or case item is this roleplay. */
+  private async containerHolds(
+    userId: number,
+    scenarioId: number,
+    container: LabContainer,
+  ): Promise<boolean> {
+    const [sql, id] = container.trackItemProgressId
+      ? [
+          `SELECT 1 FROM track_item_progress p
+             JOIN track_items i ON i.id = p."trackItemId" AND i."deletedAt" IS NULL
+            WHERE p.id = $1::uuid AND p."userId" = $2 AND p."deletedAt" IS NULL
+              AND i."scenarioId" = $3
+            LIMIT 1`,
+          container.trackItemProgressId,
+        ]
+      : container.caseSessionItemId
+        ? [
+            `SELECT 1 FROM case_session_items si
+               JOIN case_items i ON i.id = si."caseItemId" AND i."deletedAt" IS NULL
+              WHERE si.id = $1::uuid AND si."userId" = $2 AND si."deletedAt" IS NULL
+                AND i."scenarioId" = $3
+              LIMIT 1`,
+            container.caseSessionItemId,
+          ]
+        : [
+            `SELECT 1 FROM scenario_path_session_items si
+               JOIN scenario_path_items i ON i.id = si."scenarioPathItemId" AND i."deletedAt" IS NULL
+              WHERE si.id = $1::uuid AND si."userId" = $2 AND si."deletedAt" IS NULL
+                AND i."scenarioId" = $3
+              LIMIT 1`,
+            container.scenarioPathSessionItemId,
+          ];
+    if (!id || !UUID_PATTERN.test(id)) return false;
+    const rows: unknown[] = await this.scenarioSessions.query(sql, [
+      id,
+      userId,
+      scenarioId,
+    ]);
+    return rows.length > 0;
   }
 
   private async assertOffered(

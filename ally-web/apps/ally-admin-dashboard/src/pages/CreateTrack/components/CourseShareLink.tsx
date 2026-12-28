@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { toast } from "sonner";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { Button } from "@components";
 import { buildPublicLink } from "@components/organization-access-details/text-helpline/helpers";
 import { ButtonVariant } from "@components/types";
@@ -53,14 +54,15 @@ export const CourseShareLink: FC<CourseShareLinkProps> = ({ trackId, state }) =>
     <div className="flex flex-col gap-2" data-testid="course-share-link">
       <span className="text-sm font-medium text-typography-800">Course link</span>
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          readOnly
-          value={url}
-          aria-label="Course link"
-          onFocus={event => event.currentTarget.select()}
-          className="flex-1 min-w-[16rem] border border-border-light rounded-md px-3 py-2 text-sm font-mono text-typography-800 outline-none focus:border-primary-400"
-        />
+        <div className="flex-1 min-w-[16rem]">
+          <Input
+            type="text"
+            readOnly
+            value={url}
+            aria-label="Course link"
+            onFocus={event => event.currentTarget.select()}
+          />
+        </div>
         <Button
           variant={ButtonVariant.SECONDARY}
           className="!h-9 text-sm"

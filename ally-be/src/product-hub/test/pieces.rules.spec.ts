@@ -1,7 +1,6 @@
 import {
   answererAllowed,
   criterionVerdict,
-  holdsReopen,
   meetsLock,
   neededFor,
   pieceOutcomes,
@@ -174,98 +173,19 @@ describe('Product Hub piece rules (chunk 05)', () => {
   });
 
   describe('who may answer', () => {
-    const who = {
-      userId: 1,
-      ideaOwnerId: 1,
-      userTagIds: new Set(['eng']),
-      pieceTagIds: ['eng', 'design'],
-    };
+    const who = { userId: 1, ideaOwnerId: 1, answererIds: [2, 3] };
 
-    it('idea owner criteria: the idea owner only', () => {
-      expect(
-        answererAllowed(
-          { answeredBy: 'idea_owner', expertiseTagId: null },
-          who,
-        ),
-      ).toBe(true);
-      expect(
-        answererAllowed(
-          { answeredBy: 'idea_owner', expertiseTagId: null },
-          { ...who, ideaOwnerId: 2 },
-        ),
-      ).toBe(false);
+    it("a check the idea's owner answers: they or anyone who answers for the piece", () => {
+      const c = { answeredBy: 'idea_owner' as const };
+      expect(answererAllowed(c, who)).toBe(true);
+      expect(answererAllowed(c, { ...who, userId: 3 })).toBe(true);
+      expect(answererAllowed(c, { ...who, userId: 4 })).toBe(false);
     });
 
-    it("expertise criteria: a holder of the criterion's tag", () => {
-      expect(
-        answererAllowed(
-          { answeredBy: 'expertise', expertiseTagId: 'eng' },
-          who,
-        ),
-      ).toBe(true);
-      expect(
-        answererAllowed(
-          { answeredBy: 'expertise', expertiseTagId: 'strategy' },
-          who,
-        ),
-      ).toBe(false);
-    });
-
-    it("piece expertise: a holder of one of the piece's tags", () => {
-      expect(
-        answererAllowed(
-          { answeredBy: 'piece_expertise', expertiseTagId: null },
-          who,
-        ),
-      ).toBe(true);
-      expect(
-        answererAllowed(
-          { answeredBy: 'piece_expertise', expertiseTagId: null },
-          { ...who, userTagIds: new Set() },
-        ),
-      ).toBe(false);
-    });
-  });
-
-  describe('who may reopen (the reopen_piece decision)', () => {
-    const base = {
-      userId: 1,
-      ideaOwnerId: 1,
-      productOwnerUserId: 9,
-      userTagIds: new Set<string>(),
-      pieceTagIds: ['eng'],
-    };
-
-    it('defaults to the idea owner or the piece expertise when no row exists', () => {
-      expect(holdsReopen(null, base)).toBe(true);
-      expect(holdsReopen(null, { ...base, ideaOwnerId: 2 })).toBe(false);
-      expect(
-        holdsReopen(null, {
-          ...base,
-          ideaOwnerId: 2,
-          userTagIds: new Set(['eng']),
-        }),
-      ).toBe(true);
-    });
-
-    it('moved to the product owner: only they reopen', () => {
-      const holder = {
-        holderKind: 'role' as const,
-        holderRole: 'product_owner' as const,
-        holderUserId: null,
-      };
-      expect(holdsReopen(holder, base)).toBe(false);
-      expect(holdsReopen(holder, { ...base, userId: 9 })).toBe(true);
-    });
-
-    it('a named person', () => {
-      const holder = {
-        holderKind: 'person' as const,
-        holderRole: null,
-        holderUserId: 5,
-      };
-      expect(holdsReopen(holder, base)).toBe(false);
-      expect(holdsReopen(holder, { ...base, userId: 5 })).toBe(true);
+    it('any other check: only those who answer for the piece', () => {
+      const c = { answeredBy: 'piece_expertise' as const };
+      expect(answererAllowed(c, who)).toBe(false);
+      expect(answererAllowed(c, { ...who, userId: 2 })).toBe(true);
     });
   });
 

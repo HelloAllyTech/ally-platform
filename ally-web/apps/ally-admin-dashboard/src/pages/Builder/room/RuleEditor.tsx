@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCreateBuilderRuleMutation,
   useDraftBuilderRuleMutation,
@@ -148,11 +149,7 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ source, placement, onClo
     }
   };
 
-  const chip = (active: boolean) =>
-    [
-      "min-h-[36px] rounded-full border px-3 text-sm",
-      active ? "border-typography-900 bg-typography-900 text-white" : "border-neutral-500",
-    ].join(" ");
+  const chipVariant = (active: boolean) => (active ? "primary" : "secondary");
 
   return (
     <Sheet
@@ -161,23 +158,14 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ source, placement, onClo
       onClose={onClose}
       footer={
         <>
-          <button
-            type="button"
-            className="min-h-[40px] border border-typography-900 px-4 text-sm"
-            onClick={onClose}
-          >
+          <Button variant="secondary" onClick={onClose}>
             {strings.cancel}
-          </button>
-          <button
-            type="button"
-            disabled={!canSave}
-            onClick={save}
-            className="min-h-[40px] bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-          >
+          </Button>
+          <Button variant="primary" disabled={!canSave} onClick={save}>
             {effect === "decide" && decideAllowed
               ? strings.saveDecide(preview?.matches.length ?? 0)
               : strings.save}
-          </button>
+          </Button>
         </>
       }
     >
@@ -195,13 +183,12 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ source, placement, onClo
           >
             {strings.statement}
           </label>
-          <textarea
+          <Textarea
             id="rule-statement"
             value={statement}
             onChange={event => setStatement(event.target.value)}
             disabled={drafting}
             placeholder={drafting ? strings.drafting : ""}
-            className="min-h-[88px] w-full resize-y border-0 border-b border-neutral-500 bg-neutral-100 px-3 py-2 text-base leading-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
           />
           <p className="mt-1.5 text-xs text-typography-500">
             {drafting
@@ -218,43 +205,41 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ source, placement, onClo
           </legend>
           <div className="flex flex-wrap items-center gap-2">
             {sessionId && (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant={chipVariant(scopeKind === "session")}
                 aria-pressed={scopeKind === "session"}
-                className={chip(scopeKind === "session")}
                 onClick={() => setScopeKind("session")}
               >
                 {strings.scopes.session}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant={chipVariant(scopeKind === "area")}
               aria-pressed={scopeKind === "area"}
-              className={chip(scopeKind === "area")}
               onClick={() => setScopeKind("area")}
             >
               {strings.scopes.area}
-            </button>
+            </Button>
             {scopeKind === "area" && (
-              <select
-                aria-label={strings.scopes.area}
-                value={area}
-                onChange={event => setArea(event.target.value)}
-                className="min-h-[36px] rounded-full border border-neutral-500 bg-white px-3 text-sm"
-              >
-                {RULE_AREAS.map(name => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
+              <div className="w-48">
+                <Select
+                  aria-label={strings.scopes.area}
+                  value={area}
+                  onValueChange={setArea}
+                  options={RULE_AREAS.map(name => ({ value: name, label: name }))}
+                />
+              </div>
             )}
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant={chipVariant(scopeKind === "everywhere")}
               aria-pressed={scopeKind === "everywhere"}
-              className={chip(scopeKind === "everywhere")}
               onClick={() => setScopeKind("everywhere")}
             >
               {strings.scopes.everywhere}
-            </button>
+            </Button>
           </div>
         </fieldset>
 
@@ -263,23 +248,23 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ source, placement, onClo
             {strings.effect}
           </legend>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant={chipVariant(effect === "guide")}
               aria-pressed={effect === "guide"}
-              className={chip(effect === "guide")}
               onClick={() => setEffect("guide")}
             >
               {strings.guide}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              size="sm"
+              variant={chipVariant(effect === "decide")}
               aria-pressed={effect === "decide"}
               disabled={!decideAllowed || !match}
-              className={[chip(effect === "decide"), "disabled:opacity-40"].join(" ")}
               onClick={() => setEffect("decide")}
             >
               {en.builder.room.rules.decideForMe}
-            </button>
+            </Button>
           </div>
           <p className="mt-1.5 text-xs text-typography-500">
             {effect === "decide"
@@ -304,7 +289,7 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ source, placement, onClo
                 <p className="font-semibold">
                   {strings.previewCount(preview.matches.length, agree)}
                 </p>
-                <ul className="mt-2 flex flex-col gap-2 text-[13px]">
+                <ul className="mt-2 flex flex-col gap-2 ds-type-body-compact">
                   {preview.matches.map(entry => (
                     <li key={entry.historyId} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2">
                       <span
@@ -338,7 +323,7 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ source, placement, onClo
         {conflicts.length > 0 && (
           <div className="border-l-[3px] border-amber-600 bg-amber-50 px-3 py-3 text-sm">
             <p className="font-semibold">{strings.conflict}</p>
-            <ul className="my-2 flex flex-col gap-1 text-[13px]">
+            <ul className="my-2 flex flex-col gap-1 ds-type-body-compact">
               {conflicts.map(rule => (
                 <li key={rule.id}>
                   {rule.area}: {rule.statement}
@@ -346,27 +331,22 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ source, placement, onClo
               ))}
             </ul>
             <p className="text-xs tracking-wide text-typography-600">{strings.whichWins}</p>
-            <label className="mt-1.5 flex items-start gap-2">
-              <input
-                type="radio"
-                name="rule-winner"
-                checked={winner === "new"}
-                onChange={() => setWinner("new")}
-              />
-              <span>{strings.newWins}</span>
-            </label>
-            <label className="mt-1.5 flex items-start gap-2">
-              <input
-                type="radio"
-                name="rule-winner"
-                checked={winner === "old"}
-                onChange={() => {
+            <RadioGroup
+              label={strings.whichWins}
+              value={winner}
+              onValueChange={value => {
+                if (value === "old") {
                   setWinner("old");
                   onClose();
-                }}
-              />
-              <span>{strings.oldWins}</span>
-            </label>
+                } else {
+                  setWinner("new");
+                }
+              }}
+              options={[
+                { value: "new", label: strings.newWins },
+                { value: "old", label: strings.oldWins },
+              ]}
+            />
           </div>
         )}
       </div>

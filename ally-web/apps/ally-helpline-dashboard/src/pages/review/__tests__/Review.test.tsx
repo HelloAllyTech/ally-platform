@@ -60,39 +60,11 @@ const mockDropdownField = ({ value, options, onChange }: any) => (
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   FEATURE_FLAGS_MAP: mockFeatureFlags,
   DropdownField: (props: any) => mockDropdownField(props),
-  Tabs: ({ items, activeId, onChange, className }: any) => (
-    <div data-testid="tabs" className={className}>
-      {items?.map((item: any) => (
-        <button
-          key={item.id}
-          data-testid={`tab-${item.id}`}
-          onClick={() => onChange(item.id)}
-          className={activeId === item.id ? "active" : ""}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
 }));
 
 vi.mock("@ally-ui-mono/ui-shared/index", () => ({
   FEATURE_FLAGS_MAP: mockFeatureFlags,
   DropdownField: (props: any) => mockDropdownField(props),
-  Tabs: ({ items, activeId, onChange, className }: any) => (
-    <div data-testid="tabs" className={className}>
-      {items?.map((item: any) => (
-        <button
-          key={item.id}
-          data-testid={`tab-${item.id}`}
-          onClick={() => onChange(item.id)}
-          className={activeId === item.id ? "active" : ""}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
   InfiniteScroll: ({ children, onInfiniteScroll, isLoading }: any) => (
     <div data-testid="infinite-scroll" data-is-loading={isLoading}>
       {children}
@@ -138,8 +110,8 @@ vi.mock("@hooks", async importOriginal => {
   return {
     ...actual,
     useUser: () => ({ permissions: mockPermissionsList }),
-  // useAnalytics reads the role from the Redux store; this suite renders without one.
-  useAnalytics: () => ({ track: vi.fn() }),
+    // useAnalytics reads the role from the Redux store; this suite renders without one.
+    useAnalytics: () => ({ track: vi.fn() }),
   };
 });
 
@@ -436,7 +408,7 @@ describe("Review Component", () => {
           <Review />
         </TestWrapper>,
       );
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
     });
 
     it("hides tab UI and renders content when user has only one review permission", () => {
@@ -446,7 +418,7 @@ describe("Review Component", () => {
           <Review />
         </TestWrapper>,
       );
-      expect(screen.queryByTestId("tabs")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
       expect(screen.getByTestId("toggle-button-group")).toBeInTheDocument();
       expect(screen.getByTestId("feed-card-review-1")).toBeInTheDocument();
     });

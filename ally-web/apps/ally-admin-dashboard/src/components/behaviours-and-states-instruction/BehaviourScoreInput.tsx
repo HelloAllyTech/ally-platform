@@ -1,5 +1,6 @@
 import { FC, useEffect, useId, useState } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { effectiveBehaviourScore, validateBehaviourScore } from "@utils";
 
 interface BehaviourScoreInputProps {
@@ -52,7 +53,7 @@ export const BehaviourScoreInput: FC<BehaviourScoreInputProps> = ({
 
   return (
     <div className="flex flex-col">
-      <input
+      <Input
         type="text"
         inputMode="numeric"
         value={draft}
@@ -73,11 +74,6 @@ export const BehaviourScoreInput: FC<BehaviourScoreInputProps> = ({
             setError(null);
           }
         }}
-        className={`w-full rounded border bg-white px-2 py-1.5 text-sm tabular-nums text-typography-900 focus:outline-none focus:ring-1 ${
-          error
-            ? "border-destructive-500 focus:ring-destructive-500"
-            : "border-border-light focus:ring-primary"
-        }`}
       />
       {error && (
         <span id={errorId} role="alert" className="mt-1 text-xs text-destructive-600">

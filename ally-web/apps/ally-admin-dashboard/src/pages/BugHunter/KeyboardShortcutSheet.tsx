@@ -1,5 +1,6 @@
 import { FC, useEffect, useRef } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 /**
@@ -163,14 +164,9 @@ export const KeyboardShortcutSheet: FC<KeyboardShortcutSheetProps> = ({
         </div>
 
         <div className="mt-5 flex justify-end">
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className="rounded border border-border-light px-3 py-1.5 text-sm text-typography-800 cursor-pointer hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          >
+          <Button ref={closeRef} variant="secondary" size="sm" onClick={onClose}>
             {en.bugHunter.shortcutsClose}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Copy, Quote } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button, Field, Input, Select } from "@ally-ui-mono/design-system";
 import {
   BlogStatus,
   BlogSuggestion,
@@ -23,10 +24,6 @@ export interface BlogShareTarget {
 
 const EXPIRY_DAYS = [7, 14, 30, 60];
 const DEFAULT_DAYS = 14;
-
-const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
-const quietButton = `inline-flex min-h-[32px] items-center gap-1.5 rounded border border-border-light bg-white px-3 text-sm hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
-const primaryButton = `inline-flex min-h-[32px] items-center gap-1.5 rounded bg-primary-600 px-3 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60 ${focusRing}`;
 
 export const reviewUrl = (token: string): string =>
   `${window.location.origin}/blog/review/${token}`;
@@ -54,20 +51,25 @@ const CopyField: React.FC<{ label: string; value: string; testId: string }> = ({
   };
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <label className="min-w-[12rem] flex-1">
-        <span className="mb-1 block text-xs text-typography-700">{label}</span>
-        <input
-          ref={inputRef}
-          readOnly
-          value={value}
-          onFocus={event => event.currentTarget.select()}
-          className="h-10 w-full rounded border border-border-light bg-neutral-50 px-2 font-mono text-xs"
-          data-testid={testId}
-        />
-      </label>
-      <button type="button" className={quietButton} onClick={() => void copy()}>
-        <Copy size={14} aria-hidden /> {strings.copy}
-      </button>
+      <div className="min-w-[12rem] flex-1">
+        <Field label={label}>
+          <Input
+            ref={inputRef}
+            readOnly
+            value={value}
+            onFocus={event => event.currentTarget.select()}
+            data-testid={testId}
+          />
+        </Field>
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<Copy size={14} aria-hidden />}
+        onClick={() => void copy()}
+      >
+        {strings.copy}
+      </Button>
     </div>
   );
 };
@@ -77,20 +79,20 @@ const DaysSelect: React.FC<{
   value: number;
   onChange: (days: number) => void;
 }> = ({ label, value, onChange }) => (
-  <label className="flex items-center gap-2 text-sm text-typography-700">
+  <div className="flex items-center gap-2 text-sm text-typography-700">
     {label}
-    <select
-      value={value}
-      onChange={event => onChange(Number(event.target.value))}
-      className="h-9 rounded border border-border-light bg-white px-2"
-    >
-      {EXPIRY_DAYS.map(days => (
-        <option key={days} value={days}>
-          {en.blogShareReview.expiryOption(days)}
-        </option>
-      ))}
-    </select>
-  </label>
+    <div className="w-44">
+      <Select
+        aria-label={label}
+        value={String(value)}
+        onValueChange={next => onChange(Number(next))}
+        options={EXPIRY_DAYS.map(days => ({
+          value: String(days),
+          label: en.blogShareReview.expiryOption(days),
+        }))}
+      />
+    </div>
+  </div>
 );
 
 const SuggestionRow: React.FC<{
@@ -118,14 +120,9 @@ const SuggestionRow: React.FC<{
       <p className={resolved ? "text-typography-500" : "text-typography-800"}>
         {suggestion.comment}
       </p>
-      <button
-        type="button"
-        className={quietButton}
-        disabled={busy}
-        onClick={() => onToggle(suggestion)}
-      >
+      <Button variant="secondary" size="sm" disabled={busy} onClick={() => onToggle(suggestion)}>
         {resolved ? strings.reopen : strings.markDone}
-      </button>
+      </Button>
     </li>
   );
 };
@@ -180,9 +177,8 @@ const DraftSharing: React.FC<{ postId: string }> = ({ postId }) => {
             <div className="space-y-2 rounded border border-amber-300 bg-amber-50 p-3" role="alert">
               <p className="text-sm text-amber-900">{strings.turnOffConfirm}</p>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  className={primaryButton}
+                <Button
+                  size="sm"
                   disabled={revoking}
                   onClick={() =>
                     void run(async () => {
@@ -192,25 +188,21 @@ const DraftSharing: React.FC<{ postId: string }> = ({ postId }) => {
                   }
                 >
                   {strings.turnOffYes}
-                </button>
-                <button
-                  type="button"
-                  className={quietButton}
-                  onClick={() => setConfirmingOff(false)}
-                >
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setConfirmingOff(false)}>
                   {strings.turnOffCancel}
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" className={quietButton} onClick={() => setConfirmingOff(true)}>
+              <Button variant="secondary" size="sm" onClick={() => setConfirmingOff(true)}>
                 {strings.turnOff}
-              </button>
+              </Button>
               <DaysSelect label={strings.extendLabel} value={days} onChange={setDays} />
-              <button
-                type="button"
-                className={quietButton}
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={creating || revoking}
                 onClick={() =>
                   void run(async () => {
@@ -221,22 +213,21 @@ const DraftSharing: React.FC<{ postId: string }> = ({ postId }) => {
                 }
               >
                 {strings.extend}
-              </button>
+              </Button>
             </div>
           )}
         </section>
       ) : (
         <section className="flex flex-wrap items-center gap-3">
           <DaysSelect label={strings.expiryLabel} value={days} onChange={setDays} />
-          <button
-            type="button"
-            className={primaryButton}
+          <Button
+            size="sm"
             disabled={creating}
             onClick={() => void run(() => createLink({ id: postId, days }).unwrap())}
             data-testid="blog-share-create"
           >
             {creating ? strings.creating : strings.create}
-          </button>
+          </Button>
         </section>
       )}
       {error && (
@@ -250,14 +241,14 @@ const DraftSharing: React.FC<{ postId: string }> = ({ postId }) => {
           <h3 id="blog-share-suggestions" className="font-semibold text-typography-900">
             {strings.suggestionsHeading(openCount)}
           </h3>
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={review.isFetching}
             onClick={() => void review.refetch()}
           >
             {review.isFetching ? en.blogPostPreview.refreshing : strings.refreshSuggestions}
-          </button>
+          </Button>
         </div>
         {suggestions.length === 0 ? (
           <p className="text-sm text-typography-600">{strings.noSuggestions}</p>
@@ -327,9 +318,9 @@ export const BlogShareReview: React.FC<{ post: BlogShareTarget; onClose: () => v
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-typography-900">{strings.title}</h2>
-          <button type="button" className={quietButton} onClick={onClose}>
+          <Button variant="secondary" size="sm" onClick={onClose}>
             {strings.close}
-          </button>
+          </Button>
         </div>
         {post.status === "PUBLISHED" ? (
           <div className="space-y-3 text-sm">

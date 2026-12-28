@@ -3,10 +3,12 @@ import { FC } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { DragIndicator, WarningAlt } from "@assets";
 import { TRACK_ITEM_TYPE_LABELS } from "@constants";
 import { TrackItemFormValue } from "@types";
+
+import type { OutlineDragData } from "./TrackOutlineRail";
 
 interface ItemNodeProps {
   item: TrackItemFormValue;
@@ -17,9 +19,14 @@ interface ItemNodeProps {
   onSelect: () => void;
 }
 
+/** The outline's name for a component: its title, else its type and place. */
+export const itemLabel = (item: TrackItemFormValue, itemIndex: number): string =>
+  item.title?.trim() || `${TRACK_ITEM_TYPE_LABELS[item.type]} ${itemIndex + 1}`;
+
 /** A single sortable item row inside a section in the outline rail. */
 export const ItemNode: FC<ItemNodeProps> = ({
   item,
+  sectionIndex,
   itemIndex,
   isSelected,
   hasError,
@@ -27,6 +34,7 @@ export const ItemNode: FC<ItemNodeProps> = ({
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.localId,
+    data: { type: "item", sectionIndex } satisfies OutlineDragData,
   });
 
   const style = {
@@ -35,7 +43,7 @@ export const ItemNode: FC<ItemNodeProps> = ({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const label = item.title?.trim() || `${TRACK_ITEM_TYPE_LABELS[item.type]} ${itemIndex + 1}`;
+  const label = itemLabel(item, itemIndex);
 
   return (
     <div
@@ -46,18 +54,22 @@ export const ItemNode: FC<ItemNodeProps> = ({
         isSelected ? "bg-primary-50 text-primary-700" : "hover:bg-secondary-50 text-typography-800"
       }`}
     >
-      <Tooltip label="Drag to reorder this item" align="top">
-        <button
-          {...attributes}
-          {...listeners}
-          type="button"
-          onClick={event => event.stopPropagation()}
-          className="cursor-grab active:cursor-grabbing text-typography-400 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 max-lg:p-2 max-lg:-m-1"
-          aria-label="Reorder item"
-        >
-          <DragIndicator className="w-3.5 h-3.5" />
-        </button>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label="Drag to reorder this item, or into another section">
+          <span className="cursor-grab active:cursor-grabbing opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+            <Button
+              {...attributes}
+              {...listeners}
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<DragIndicator className="w-3.5 h-3.5" />}
+              onClick={event => event.stopPropagation()}
+              aria-label="Reorder item"
+            />
+          </span>
+        </Tooltip>
+      </TooltipProvider>
       <span className="text-xs tracking-wide text-typography-400 flex-shrink-0">
         {TRACK_ITEM_TYPE_LABELS[item.type].slice(0, 4)}
       </span>

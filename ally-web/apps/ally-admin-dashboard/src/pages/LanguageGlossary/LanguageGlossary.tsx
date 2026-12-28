@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, RowButton, Select, Field, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptGlossaryProposalMutation,
@@ -17,7 +18,6 @@ import {
   useUpsertGlossarySectionMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 import { GlossaryInjectionMode, GlossarySectionStatus, LanguageGlossarySection } from "@types";
@@ -316,13 +316,13 @@ export const LanguageGlossary: React.FC = () => {
     <div className="md:p-8 max-w-[1200px] mx-auto">
       <div className="flex flex-col items-start gap-3 md:flex-row md:items-center md:justify-between mb-4 md:mb-6">
         <div className="min-w-0">
-          <button
-            type="button"
-            className="min-h-[40px] md:min-h-0 text-sm text-gray-500 hover:text-gray-800"
+          <DsButton
+            variant="ghost"
+            size="sm"
             onClick={() => navigate(ROUTES.MANAGE_SCENARIO_LANGUAGES)}
           >
             ← Languages
-          </button>
+          </DsButton>
           <h1 className="text-2xl font-semibold mt-1 break-words">
             {language?.label ?? `Language ${languageId}`} — glossary
           </h1>
@@ -348,13 +348,9 @@ export const LanguageGlossary: React.FC = () => {
         <div className="border border-gray-200 rounded flex flex-col">
           <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200">
             <span className="text-sm font-medium">Sections</span>
-            <button
-              type="button"
-              className="min-h-[40px] md:min-h-0 text-sm text-primary-500"
-              onClick={addSection}
-            >
+            <DsButton variant="link" size="sm" onClick={addSection}>
               + Add
-            </button>
+            </DsButton>
           </div>
           {isLoading && <div className="p-3 text-sm text-gray-500">Loading…</div>}
           {!isLoading && views.length === 0 && (
@@ -375,36 +371,39 @@ export const LanguageGlossary: React.FC = () => {
                 variant => sectionKey(variant.section) === selectedCode,
               );
               return (
-                <button
-                  key={g.code}
-                  className={`w-full text-left px-3 py-2 border-b border-gray-100 hover:bg-gray-50 ${
-                    isSelected ? "bg-gray-100" : ""
-                  }`}
-                  onClick={() => selectSection(sectionKey(v.section))}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium truncate">{v.section.title}</span>
-                    <Pill className={MODE_STYLES[v.section.injectionMode]}>
-                      {MODE_LABELS[v.section.injectionMode]}
-                    </Pill>
-                  </div>
-                  <div className="flex items-center justify-between mt-1">
-                    <span className="flex items-center gap-1">
-                      <Pill className={STATUS_STYLES[v.section.status]}>{v.section.status}</Pill>
-                      {styleCount > 0 && (
-                        <Pill className="bg-indigo-100 text-indigo-800">
-                          {styleCount} style{styleCount > 1 ? "s" : ""}
+                <div key={g.code} className="border-b border-ds-line">
+                  <RowButton
+                    selected={isSelected}
+                    onClick={() => selectSection(sectionKey(v.section))}
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium truncate">{v.section.title}</span>
+                        <Pill className={MODE_STYLES[v.section.injectionMode]}>
+                          {MODE_LABELS[v.section.injectionMode]}
                         </Pill>
-                      )}
-                      {proposals > 0 && (
-                        <Pill className="bg-orange-100 text-orange-800">
-                          {proposals} proposal{proposals > 1 ? "s" : ""}
-                        </Pill>
-                      )}
-                    </span>
-                    <span className="text-xs text-gray-500">{v.compiledTokens} tok</span>
-                  </div>
-                </button>
+                      </div>
+                      <div className="flex items-center justify-between mt-1">
+                        <span className="flex items-center gap-1">
+                          <Pill className={STATUS_STYLES[v.section.status]}>
+                            {v.section.status}
+                          </Pill>
+                          {styleCount > 0 && (
+                            <Pill className="bg-indigo-100 text-indigo-800">
+                              {styleCount} style{styleCount > 1 ? "s" : ""}
+                            </Pill>
+                          )}
+                          {proposals > 0 && (
+                            <Pill className="bg-orange-100 text-orange-800">
+                              {proposals} proposal{proposals > 1 ? "s" : ""}
+                            </Pill>
+                          )}
+                        </span>
+                        <span className="text-xs text-gray-500">{v.compiledTokens} tok</span>
+                      </div>
+                    </div>
+                  </RowButton>
+                </div>
               );
             })}
           </div>
@@ -440,64 +439,70 @@ export const LanguageGlossary: React.FC = () => {
               {selectedGroup && selectedGroup.variants.length > 1 && (
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-600">Variant</span>
-                  <select
-                    className="border border-gray-300 rounded px-2 py-1 text-sm"
-                    value={selectedCode ?? ""}
-                    onChange={e => selectSection(e.target.value)}
+                  <div
+                    className="min-w-[240px]"
                     title="The global section serves every org; a style variant replaces it for the orgs speaking that style."
                   >
-                    {selectedGroup.variants.map(variant => {
-                      const pid = variant.section.profileId;
-                      const label = pid
-                        ? `Style: ${profileInfo.get(pid)?.name ?? "variety overlay"} (${
-                            (profileInfo.get(pid)?.orgs ?? []).join(", ") || "no orgs yet"
-                          })`
-                        : "Global (all orgs)";
-                      return (
-                        <option
-                          key={sectionKey(variant.section)}
-                          value={sectionKey(variant.section)}
-                        >
-                          {label} — {variant.section.status}
-                        </option>
-                      );
-                    })}
-                  </select>
+                    <Select
+                      aria-label="Variant"
+                      value={selectedCode ?? ""}
+                      onValueChange={selectSection}
+                      options={selectedGroup.variants.map(variant => {
+                        const pid = variant.section.profileId;
+                        const label = pid
+                          ? `Style: ${profileInfo.get(pid)?.name ?? "variety overlay"} (${
+                              (profileInfo.get(pid)?.orgs ?? []).join(", ") || "no orgs yet"
+                            })`
+                          : "Global (all orgs)";
+                        return {
+                          value: sectionKey(variant.section),
+                          label: `${label} — ${variant.section.status}`,
+                        };
+                      })}
+                    />
+                  </div>
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_220px] gap-3">
-                <TextInput
-                  id="glossary-title"
-                  labelText="Title"
-                  value={draft.title}
-                  onChange={e => updateDraft({ title: e.target.value })}
-                  placeholder="Section title (shown to the retrieval selector)"
-                />
-                <TextInput
-                  id="glossary-code"
-                  labelText="Section code"
-                  value={draft.sectionCode}
-                  onChange={e => draft.isNew && updateDraft({ sectionCode: e.target.value.trim() })}
-                  placeholder="e.g. clinical_terms"
-                  disabled={!draft.isNew}
-                />
+                <Field id="glossary-title" label="Title">
+                  <Input
+                    value={draft.title}
+                    onChange={e => updateDraft({ title: e.target.value })}
+                    placeholder="Section title (shown to the retrieval selector)"
+                  />
+                </Field>
+                <Field id="glossary-code" label="Section code">
+                  <Input
+                    value={draft.sectionCode}
+                    onChange={e =>
+                      draft.isNew && updateDraft({ sectionCode: e.target.value.trim() })
+                    }
+                    placeholder="e.g. clinical_terms"
+                    disabled={!draft.isNew}
+                  />
+                </Field>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <label className="text-sm text-gray-600 flex items-center gap-2">
-                  Used
-                  <select
-                    className="border border-gray-300 rounded px-2 py-1 text-sm"
-                    value={draft.injectionMode}
-                    onChange={e =>
-                      updateDraft({ injectionMode: e.target.value as GlossaryInjectionMode })
-                    }
-                    title="Every turn: part of the agent's standing instructions on every reply (counts against the token budget). On demand: pulled in only when the conversation needs this vocabulary."
-                  >
-                    <option value="always">every turn (core style rules)</option>
-                    <option value="retrieved">on demand (when relevant)</option>
-                  </select>
-                </label>
+                <div
+                  className="text-sm text-gray-600 flex items-center gap-2"
+                  title="Every turn: part of the agent's standing instructions on every reply (counts against the token budget). On demand: pulled in only when the conversation needs this vocabulary."
+                >
+                  <span>Used</span>
+                  <div className="min-w-[240px]">
+                    <Select
+                      aria-label="Used"
+                      value={draft.injectionMode}
+                      onValueChange={value =>
+                        updateDraft({ injectionMode: value as GlossaryInjectionMode })
+                      }
+                      options={[
+                        { value: "always", label: "every turn (core style rules)" },
+                        { value: "retrieved", label: "on demand (when relevant)" },
+                      ]}
+                    />
+                  </div>
+                </div>
                 <Pill className={STATUS_STYLES[draft.status]}>{draft.status}</Pill>
                 {selectedView && (
                   <span className="text-xs text-gray-500">
@@ -507,13 +512,16 @@ export const LanguageGlossary: React.FC = () => {
               </div>
 
               {draft.injectionMode === "retrieved" && (
-                <TextInput
+                <Field
                   id="glossary-hint"
-                  labelText="When should this be pulled in? (guides the on-demand lookup)"
-                  value={draft.retrievalHint}
-                  onChange={e => updateDraft({ retrievalHint: e.target.value })}
-                  placeholder="e.g. Retrieve when the reply turns toward diagnosis, symptoms, medication"
-                />
+                  label="When should this be pulled in? (guides the on-demand lookup)"
+                >
+                  <Input
+                    value={draft.retrievalHint}
+                    onChange={e => updateDraft({ retrievalHint: e.target.value })}
+                    placeholder="e.g. Retrieve when the reply turns toward diagnosis, symptoms, medication"
+                  />
+                </Field>
               )}
 
               <div>
@@ -546,20 +554,20 @@ export const LanguageGlossary: React.FC = () => {
                         {proposal.markdown}
                       </pre>
                       <span className="flex gap-2 shrink-0">
-                        <button
-                          type="button"
-                          className="text-sm text-green-700 underline py-2 md:py-0"
+                        <DsButton
+                          variant="link"
+                          size="sm"
                           onClick={() => handleProposal(proposal.id, true)}
                         >
                           Accept
-                        </button>
-                        <button
-                          type="button"
-                          className="text-sm text-red-700 underline py-2 md:py-0"
+                        </DsButton>
+                        <DsButton
+                          variant="danger"
+                          size="sm"
                           onClick={() => handleProposal(proposal.id, false)}
                         >
                           Reject
-                        </button>
+                        </DsButton>
                       </span>
                     </div>
                   ))}

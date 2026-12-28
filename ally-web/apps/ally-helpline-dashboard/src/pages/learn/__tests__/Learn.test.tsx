@@ -546,7 +546,7 @@ describe("Learn Component", () => {
           <Learn />
         </TestWrapper>,
       );
-      expect(screen.getByTestId("tab-simulations")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Simulations" })).toBeInTheDocument();
     });
   });
 
@@ -608,7 +608,7 @@ describe("Learn Component", () => {
           <Learn />
         </TestWrapper>,
       );
-      expect(screen.queryByTestId("tab-simulations")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Simulations" })).not.toBeInTheDocument();
     });
 
     it("should hide the Cases tab when there are no cases and loading has finished", () => {
@@ -623,7 +623,7 @@ describe("Learn Component", () => {
           <Learn />
         </TestWrapper>,
       );
-      expect(screen.queryByTestId("tab-cases")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Cases" })).not.toBeInTheDocument();
     });
 
     it("should hide the Learning Pathways tab when there are no pathways and loading has finished", () => {
@@ -638,7 +638,7 @@ describe("Learn Component", () => {
           <Learn />
         </TestWrapper>,
       );
-      expect(screen.queryByTestId("tab-tracks")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Learning Pathways" })).not.toBeInTheDocument();
     });
 
     it("should hide the Courses tab when there are no tracks and loading has finished", () => {
@@ -653,7 +653,7 @@ describe("Learn Component", () => {
           <Learn />
         </TestWrapper>,
       );
-      expect(screen.queryByTestId("tab-courses")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Courses" })).not.toBeInTheDocument();
     });
   });
 
@@ -1187,7 +1187,7 @@ describe("Tab Navigation", () => {
         <Learn />
       </TestWrapper>,
     );
-    expect(screen.getByTestId("tabs")).not.toBeNull();
+    expect(screen.getByRole("tablist")).not.toBeNull();
   });
 
   it("should render Simulations tab", () => {
@@ -1207,11 +1207,8 @@ describe("Tab Navigation", () => {
         <Learn />
       </TestWrapper>,
     );
-    const tabsContainer = screen.getByTestId("tabs");
-    const tabButtonIds = Array.from(tabsContainer.querySelectorAll("button")).map(button =>
-      button.getAttribute("data-testid"),
-    );
-    expect(tabButtonIds).toEqual(["tab-courses", "tab-cases", "tab-simulations", "tab-tracks"]);
+    const tabNames = screen.getAllByRole("tab").map(tab => tab.textContent);
+    expect(tabNames).toEqual(["Courses", "Cases", "Simulations", "Learning Pathways"]);
   });
 
   it("should re-evaluate useEffect when isValidTabId changes due to tabs array change", async () => {
@@ -1353,7 +1350,7 @@ describe("Tab Navigation", () => {
         </TestWrapper>,
       );
 
-      await userEvent.click(screen.getByTestId("tab-tracks"));
+      await userEvent.click(screen.getByRole("tab", { name: "Learning Pathways" }));
 
       expect(mockTrack).toHaveBeenCalledWith("learn.tab_switched", { tab: "learning_pathway" });
     });
@@ -1366,7 +1363,7 @@ describe("Tab Navigation", () => {
         </TestWrapper>,
       );
 
-      await userEvent.click(screen.getByTestId("tab-cases"));
+      await userEvent.click(screen.getByRole("tab", { name: "Cases" }));
 
       expect(mockTrack).not.toHaveBeenCalledWith("learn.tab_switched", expect.anything());
     });

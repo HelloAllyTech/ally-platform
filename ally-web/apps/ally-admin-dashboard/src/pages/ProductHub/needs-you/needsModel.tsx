@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubLeaderDecision, HubNeedsYou, HubUpdate } from "@api/productHubNeedsYou";
 
 import { decisionCardCopy as dc } from "../copy";
@@ -50,7 +51,7 @@ const asksForLeader = (u: HubUpdate): boolean =>
  * rule the Roadmap list's red dot uses, so they are the decisions. An older ally-be sends no list:
  * its `choose_leader` updates are the decisions, as before.
  *
- * Updates follow the bell's rule (SinceAway's `asksYou` / `missedUpdates`): what asks something of
+ * Updates follow the toast's rule (SinceAway's `asksYou` / `missedUpdates`): what asks something of
  * me is never an update. `choose_leader`, `passed_to_you`, `sent_back` and `reminder` are left out
  * (the decisions and questions are shown as cards), and so is an `opportunity` update that ends
  * "Choose its leader." (board B folds it into its decision). Those come back as `folded`.
@@ -94,17 +95,14 @@ export const updateHref = (u: HubUpdate): string | null =>
 /** ✓ on an update: marks it read where it is. */
 export const MarkReadButton: React.FC<{ onClick: () => void; size?: "sm" | "md" }> = ({
   onClick,
-  size = "sm",
 }) => (
-  <button
-    type="button"
+  <Button
+    variant="secondary"
+    size="sm"
+    iconOnly
     aria-label={dc.needs.markRead}
     title={dc.needs.markRead}
     onClick={onClick}
-    className={`flex shrink-0 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white text-sm font-semibold text-success-400 hover:bg-background-secondary ${
-      size === "sm" ? "size-7" : "size-8"
-    }`}
-  >
-    ✓
-  </button>
+    icon={<span aria-hidden>✓</span>}
+  />
 );

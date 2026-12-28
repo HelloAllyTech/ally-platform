@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetRoleplayInterviewStagesQuery } from "@api";
 import { en } from "@constants";
 
@@ -35,9 +36,11 @@ export const RoleplayStagesPanel: React.FC<RoleplayStagesPanelProps> = ({
     return (
       <div className="p-4 text-sm">
         <p className="text-red-700">{strings.error}</p>
-        <button type="button" className="mt-2 text-primary-700 underline" onClick={() => refetch()}>
-          {strings.retry}
-        </button>
+        <div className="mt-2">
+          <Button variant="link" size="sm" onClick={() => refetch()}>
+            {strings.retry}
+          </Button>
+        </div>
       </div>
     );
   }

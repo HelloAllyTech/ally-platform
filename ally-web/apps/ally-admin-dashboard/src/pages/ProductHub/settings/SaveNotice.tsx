@@ -1,9 +1,10 @@
 import React from "react";
 
-import { Close } from "@carbon/icons-react";
+import { X } from "lucide-react";
+
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 
 import { hubCopy } from "../copy";
-import { Button } from "../HubButton";
 
 export interface SaveNoticeState {
   kind: "success" | "error" | "info";
@@ -35,17 +36,17 @@ export const SaveNotice: React.FC<{
   >
     <span className="min-w-0 flex-[1_1_240px]">{notice.text}</span>
     {notice.conflict && onReloadLatest && (
-      <Button kind="tertiary" size="sm" onClick={onReloadLatest}>
+      <DsButton variant="secondary" size="sm" onClick={onReloadLatest}>
         {hubCopy.settings.reloadLatest}
-      </Button>
+      </DsButton>
     )}
-    <button
-      type="button"
+    <DsButton
+      variant="ghost"
+      size="sm"
+      iconOnly
       aria-label={hubCopy.settings.dismiss}
       onClick={onClose}
-      className="inline-flex h-8 w-8 items-center justify-center hover:bg-black/5"
-    >
-      <Close size={16} aria-hidden />
-    </button>
+      icon={<X size={16} aria-hidden />}
+    />
   </div>
 );

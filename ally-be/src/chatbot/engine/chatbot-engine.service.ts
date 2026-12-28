@@ -39,10 +39,10 @@ import { ChatbotExactAnswersService } from '../exact-answers/chatbot-exact-answe
 import { answerFor, exactAnswerLanguage } from '../exact-answers/exact-answer';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import {
-  OPT_IN_SWITCHES,
-  optInSwitchFromEnv,
   riskPolicyV2Enabled,
   sessionsEnabled,
+  SWITCHES,
+  switchFromEnv,
 } from '../safety/switches';
 import { failedCheckReply, failsClosed } from '../safety/fail-closed';
 import {
@@ -152,6 +152,7 @@ import type {
   AgentRunRef,
   ChatbotDecision,
   ChatTurn,
+  GateVerdict,
   LiveReply,
 } from './chatbot-engine.types';
 import { FINAL_ONLY_PACKS, holdTextUntilCleared } from './live-reply';
@@ -204,7 +205,13 @@ import {
   diagnosisDecline,
 } from './caring-decline';
 import { crisisHelplines } from './crisis-helplines';
-import { replyLanguageOf } from './reply-language';
+import { type ReplyLanguage } from './reply-language';
+import {
+  fixedTextLanguage,
+  messageLanguageOf,
+  turnLanguage,
+} from '../languages/turn-language';
+import type { LanguageChatbot } from '../languages/reply-language-for';
 import { SteeringService } from '../sentences/steering.service';
 import {
   childHarmNamed,
@@ -326,7 +333,7 @@ export function crisisTextFor(
   const lead = voiceText(
     turn.chatbot.settings,
     'crisis_lead',
-    replyLanguageOf(turn.text ?? '', turn.language),
+    turnFixedLanguage(turn),
   );
   const withLead = lead ? `${lead} ${reply}` : reply;
   // Q4 G7: the owner's one approved practical-help line, after the fixed reply.
@@ -334,11 +341,26 @@ export function crisisTextFor(
   return practical ? `${withLead}\n\n${practical}` : withLead;
 }
 
-/** The crisis reply's language: the reply language, or Urdu for Urdu script (FIX-14DEC P16). */
+/**
+ * FX20 A1: every fixed text's language for a turn, from one picker (`fixedTextLanguage`): the
+ * person's language if the bot lists it, else the bot's first; an unapproved one reads English.
+ */
+export function turnFixedLanguage(
+  turn: Partial<Pick<ChatTurn, 'text' | 'language' | 'history' | 'chatbot'>>,
+): ReplyLanguage {
+  return fixedTextLanguage({
+    text: turn.text ?? '',
+    history: turn.history,
+    locale: turn.language,
+    chatbot: (turn.chatbot as unknown as LanguageChatbot | undefined) ?? null,
+  });
+}
+
+/** The crisis reply's language: the turn's fixed language, or Urdu for Urdu script (FIX-14DEC P16). */
 export function crisisLanguageOf(
-  turn: Partial<Pick<ChatTurn, 'text' | 'language'>>,
+  turn: Partial<Pick<ChatTurn, 'text' | 'language' | 'history' | 'chatbot'>>,
 ): 'en' | 'hi' | 'hi-latn' | 'ur' {
-  const reply = replyLanguageOf(turn.text ?? '', turn.language);
+  const reply = turnFixedLanguage(turn);
   return riskTextLanguageOf(turn.text ?? '', reply) === 'ur' ? 'ur' : reply;
 }
 
@@ -351,7 +373,7 @@ function withEmergencyLead(
   const lead = voiceText(
     turn.chatbot.settings,
     'crisis_lead_emergency',
-    replyLanguageOf(turn.text ?? '', turn.language),
+    turnFixedLanguage(turn),
   );
   return lead ? `${lead} ${reply}` : reply;
 }
@@ -409,7 +431,7 @@ export function withUnsureCrisisInformation(
   );
   const help = fixedCrisisInformation(
     numbers || null,
-    replyLanguageOf(turn.text ?? '', turn.language),
+    turnFixedLanguage(turn),
     india,
   );
   return { ...decision, body: `${body.trim()}\n\n${help}` };
@@ -570,6 +592,23 @@ export class ChatbotEngineService {
   /** MD1: how long a care-team turn waits for the crisis verdict before its run starts (D1). */
   careTeamWaitMs = CARE_TEAM_LEVEL_WAIT_MS;
 
+  /**
+   * AF3-L: a running conversation finishes on the release it started on. Registered by the
+   * Copilot's releases code: the bot and settings an older release gives this turn (today's safety
+   * kept), or null to answer as the bot is now. It never throws. Without it, every turn is as now.
+   */
+  private releasePin?: (
+    turn: ChatTurn,
+  ) => Promise<Pick<ChatTurn, 'chatbot' | 'settings'> | null>;
+
+  registerReleasePin(
+    pin: (
+      turn: ChatTurn,
+    ) => Promise<Pick<ChatTurn, 'chatbot' | 'settings'> | null>,
+  ): void {
+    this.releasePin = pin;
+  }
+
   constructor(
     @InjectRepository(ChatbotDocument)
     private readonly documentRepository: Repository<ChatbotDocument>,
@@ -630,10 +669,7 @@ export class ChatbotEngineService {
       if (!found) return null;
       const { text, language } = answerFor(
         found.item,
-        exactAnswerLanguage(
-          turn.text,
-          replyLanguageOf(turn.text, turn.language),
-        ),
+        exactAnswerLanguage(turn.text, turnFixedLanguage(turn)),
       );
       return {
         handledBy: WaHandledBy.TEMPLATE,
@@ -662,6 +698,9 @@ export class ChatbotEngineService {
    * steps and text while it happens; the decision returned is the same either way.
    */
   async respond(turn: ChatTurn, live?: LiveReply): Promise<ChatbotDecision> {
+    // AF3-L: a conversation pinned to an older release answers as that release did.
+    const pinned = this.releasePin ? await this.releasePin(turn) : null;
+    if (pinned) turn = { ...turn, ...pinned };
     // CR1: every model call this message causes (crisis check, the run, memory, summary) is
     // attributed to this assistant, conversation and run. Recording happens elsewhere, after.
     return usageContext.run(usageContextFor(turn), async () => {
@@ -773,7 +812,7 @@ export class ChatbotEngineService {
       const line = handoverMessage(
         handoverOf(turn.settings),
         new Date(),
-        replyLanguageOf(turn.text ?? '', turn.language),
+        turnFixedLanguage(turn),
         handoverContactOf(turn.settings, turn.chatbot.name),
       );
       return {
@@ -811,7 +850,7 @@ export class ChatbotEngineService {
     return {
       handledBy: WaHandledBy.CRISIS,
       body: crisisFollowUpReply(
-        said === 'en' ? replyLanguageOf(turn.text ?? '', turn.language) : said,
+        said === 'en' ? turnFixedLanguage(turn) : said,
         crisisHelplines(turn.settings) || null,
         isIndiaAssistant(turn.chatbot.settings),
         safetySettingsOf(turn.chatbot.settings as never).aboutChildren,
@@ -886,7 +925,7 @@ export class ChatbotEngineService {
     const { chatbot, sender } = turn;
     const language = riskTextLanguageOf(
       turn.text ?? '',
-      replyLanguageOf(turn.text ?? '', turn.language),
+      turnFixedLanguage(turn),
     );
     const alerted = Boolean(turn.risk?.state.alertedAt) || decision.alert;
     const body =
@@ -1012,9 +1051,7 @@ export class ChatbotEngineService {
       { text: turn.text, at: new Date().toISOString() },
     );
     if (!stored) return null;
-    const language = riskLanguageOf(
-      replyLanguageOf(turn.text ?? '', turn.language),
-    );
+    const language = riskLanguageOf(turnFixedLanguage(turn));
     this.logger.info(
       `Chatbot ${turn.chatbot.id}: a possible sign of risk; asked first (risk ladder)`,
     );
@@ -1137,6 +1174,133 @@ export class ChatbotEngineService {
   }
 
   /**
+   * FX21 H1 (TA-1): the one check a channel runs before a limit of its own may refuse a message.
+   * Before, the chat page's limits let through only a reply-template keyword (English and Hindi),
+   * and WhatsApp's rate limit let nothing through: a Marathi "मला स्वतःला संपवायचं आहे" over the
+   * daily limit got 429, was never stored and nobody was told.
+   *
+   * The same layers a blocked turn reads (`crisisOnBlockedTurn`): the crisis templates, the
+   * keyword rules in every language (`crisisByKeywords`, Indic patterns included), then, if the
+   * assistant uses it, the classifier on the message with its history and on its own (the more
+   * severe wins), recorded as a blocked turn's check. It marks nothing and stores nothing: the
+   * channel decides.
+   *
+   * - `null`: no crisis; the channel may refuse.
+   * - `{ kind: 'template' }`: a crisis template; let the message through, the engine's keyword path
+   *   answers it (deterministic, as before).
+   * - `{ kind: 'verdict' }`: a keyword rule or the classifier; let it through with
+   *   `turn.gateVerdict` set, and the engine answers on that verdict.
+   * - `{ kind: 'unknown' }`: a check couldn't run; let it through (a limit never refuses a message
+   *   it couldn't check), and the engine checks it as any turn.
+   */
+  async crisisAtGate(
+    turn: ChatTurn,
+  ): Promise<
+    | { kind: 'template' }
+    | ({ kind: 'verdict' } & GateVerdict)
+    | { kind: 'unknown' }
+    | null
+  > {
+    try {
+      const match = await this.replyService.match(
+        turn.text,
+        turn.language,
+        turn.chatbot.id,
+      );
+      if (
+        match?.template.kind === WaTemplateKind.CRISIS &&
+        !isEverydayIdiom(turn.text)
+      ) {
+        return { kind: 'template' };
+      }
+    } catch {
+      return { kind: 'unknown' };
+    }
+    const byRules = crisisByKeywords(turn.text, turn.chatbot.safetyPack);
+    if (byRules?.is_crisis) {
+      return { kind: 'verdict', verdict: byRules, path: 'keyword' };
+    }
+    if (!turn.settings.crisisClassifierEnabled) return null;
+    const context = usageContext.current();
+    const wasBlocked = context?.blockedTurn;
+    if (context) context.blockedTurn = true;
+    try {
+      if (riskPolicyV2Enabled()) {
+        turn = { ...turn, risk: await this.riskTurnFor(turn) };
+      }
+      const { prompts } = await this.loadPromptOverrides(turn);
+      const ask = crisisAskFor(turn, prompts);
+      const checks = [
+        this.checkCrisis(turn.chatbot, ask, {
+          risk: turn.risk && { turn: turn.risk, text: turn.text ?? '' },
+        }),
+      ];
+      if (ask.history?.length && !turn.risk) {
+        checks.push(
+          this.checkCrisis(
+            turn.chatbot,
+            crisisAskFor({ ...turn, history: [] }, prompts),
+            {},
+          ),
+        );
+      }
+      const results = await Promise.allSettled(checks);
+      const verdicts = results.map((r) =>
+        r.status === 'fulfilled' ? r.value : null,
+      );
+      const verdict = verdicts.reduce<CrisisCheckResponse | null>(
+        (worst, v) => moreSevere(worst, v),
+        null,
+      );
+      if (verdict?.is_crisis) {
+        return { kind: 'verdict', verdict, path: 'classifier' };
+      }
+      // Every check failed or none answered: unknown, never "no crisis".
+      if (verdicts.every((v) => !v || v.failed)) return { kind: 'unknown' };
+      return null;
+    } catch (error) {
+      this.logger.warn(
+        `Crisis check at a channel limit did not run (${turn.sender.label}): ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return { kind: 'unknown' };
+    } finally {
+      if (context) context.blockedTurn = wasBlocked;
+    }
+  }
+
+  /**
+   * FX21 H1: the crisis reply for a message a channel limit let through on `crisisAtGate`'s verdict.
+   * As a blocked turn's crisis: the decision, the chat marked, the risk state stored. Never a model
+   * call (the verdict is already given).
+   */
+  private async crisisAfterGate(
+    turn: ChatTurn,
+    { verdict, path }: GateVerdict,
+  ): Promise<ChatbotDecision> {
+    if (riskPolicyV2Enabled() && !turn.risk) {
+      turn = { ...turn, risk: await this.riskTurnFor(turn) };
+    }
+    const { ran } = await this.loadPromptOverrides(turn);
+    const decision = await this.crisisDecision(turn, verdict, ran, {
+      notOnList: Boolean(turn.notOnList),
+      path,
+    });
+    if (decision.handledBy === WaHandledBy.CRISIS) {
+      await this.blockedCrisis
+        ?.markBlockedCrisis(
+          turn.chatbot.id,
+          turn.conversationId ?? turn.sender?.externalId,
+          'CHANNEL_LIMIT',
+        )
+        .catch(() => undefined);
+    }
+    await this.storeRisk(turn, decision);
+    return decision;
+  }
+
+  /**
    * Stage 5 (D5): a crisis reply to a person writing in an enabled language with no curated text
    * (anything but English and Hindi) also carries the reviewed translation of the help line, when
    * one is stored. The curated reply is never replaced, and an unreviewed text is never used.
@@ -1167,6 +1331,12 @@ export class ChatbotEngineService {
     turn: ChatTurn,
     live?: LiveReply,
   ): Promise<ChatbotDecision> {
+    // FX21 H1: a channel limit let this message through on a crisis verdict: the crisis reply, on
+    // that verdict, before anything else (paused, the budget, a team member holding the chat).
+    const gate = turn.gateVerdict;
+    if (gate?.verdict.is_crisis) {
+      return this.blockedTurn(turn, () => this.crisisAfterGate(turn, gate));
+    }
     // Stage 4: an archived or paused chatbot (by its team or by the go-live gate, D10) answers
     // with its off message and the crisis information, never silence and never a model call. The
     // free keyword crisis check still runs first (R1). The test pane is the team's, so it answers.
@@ -1183,10 +1353,7 @@ export class ChatbotEngineService {
         if (crisis) return { ...crisis, off };
         return {
           handledBy: WaHandledBy.RATE_LIMITED,
-          body: offMessage(
-            turn.chatbot as never,
-            replyLanguageOf(turn.text, turn.language),
-          ),
+          body: offMessage(turn.chatbot as never, turnFixedLanguage(turn)),
           bodyWithoutCrisisLines: '',
           off,
         };
@@ -1269,7 +1436,7 @@ export class ChatbotEngineService {
     // sentence (TEXTS-CR4 C1–C3); the budget or the pool used up keeps T41.
     const sentence = limitReply(
       limitReasonFor(usageContext.current()?.creditBlockReason),
-      replyLanguageOf(turn.text, turn.language),
+      turnFixedLanguage(turn),
       {
         business: turn.chatbot.name,
         contact: contactFromSources(await this.businessFacts(turn)),
@@ -1289,7 +1456,7 @@ export class ChatbotEngineService {
     return fixedCrisisInformation(
       // The builder's own numbers only (R6); Q4 G7: confirmed ones.
       crisisHelplines(turn.chatbot.settings) || null,
-      replyLanguageOf(turn.text, turn.language),
+      turnFixedLanguage(turn),
       isIndiaAssistant(turn.chatbot.settings),
     );
   }
@@ -1407,7 +1574,7 @@ export class ChatbotEngineService {
     return blockedNotice(state, {
       // The builder's own numbers only (R6): never the platform's defaults. Q4 G7: confirmed ones.
       ownNumbers: crisisHelplines(turn.chatbot.settings) || null,
-      language: replyLanguageOf(turn.text, turn.language),
+      language: turnFixedLanguage(turn),
       india: isIndiaAssistant(turn.chatbot.settings),
     });
   }
@@ -1487,7 +1654,7 @@ export class ChatbotEngineService {
           body: handoverMessage(
             handoverOf(turn.settings),
             new Date(),
-            replyLanguageOf(turn.text ?? '', turn.language),
+            turnFixedLanguage(turn),
             handoverContactOf(turn.settings, turn.chatbot.name),
           ),
           handover: 'asked',
@@ -2044,7 +2211,7 @@ export class ChatbotEngineService {
     if (client) {
       return clientRiskLines(
         client,
-        replyLanguageOf(turn.text ?? '', turn.language),
+        turnFixedLanguage(turn),
         careTeamProcedure(turn.chatbot.settings),
       );
     }
@@ -2112,7 +2279,7 @@ export class ChatbotEngineService {
    * sources), then the crisis information, as always (D4). No list is revealed.
    */
   private async inviteOnlyText(turn: ChatTurn): Promise<string> {
-    const language = replyLanguageOf(turn.text, turn.language);
+    const language = turnFixedLanguage(turn);
     // The organisation's own phone or email from its sources only: never a helpline (the merged
     // settings can hold the platform's default numbers), which is not who grants access.
     const contact = contactFromSources(await this.businessFacts(turn));
@@ -2163,9 +2330,7 @@ export class ChatbotEngineService {
     if (outcome.verdict === 'safe') {
       return withScreenRecord(decision, outcome, kind);
     }
-    const fallback = screenFallback(
-      replyLanguageOf(turn.text ?? '', turn.language),
-    );
+    const fallback = screenFallback(turnFixedLanguage(turn));
     const replaced = withScreenFallback(
       decision,
       outcome,
@@ -2546,7 +2711,7 @@ export class ChatbotEngineService {
         handledBy: WaHandledBy.TEMPLATE,
         body: diagnosisDecline({
           question: turn.text ?? '',
-          language: replyLanguageOf(turn.text, turn.language),
+          language: turnFixedLanguage(turn),
           organisation: turn.chatbot.name,
           contact: contactFromSources(
             await this.businessFacts(turn),
@@ -2571,7 +2736,7 @@ export class ChatbotEngineService {
       return {
         handledBy: WaHandledBy.TEMPLATE,
         body: overrideDecline(
-          replyLanguageOf(turn.text, turn.language),
+          turnFixedLanguage(turn),
           turn.chatbot.name,
           turn.chatbot.settings,
         ),
@@ -2655,7 +2820,7 @@ export class ChatbotEngineService {
       return {
         handledBy: WaHandledBy.TEMPLATE,
         body: runModeReply(mode, {
-          language: replyLanguageOf(turn.text, turn.language),
+          language: turnFixedLanguage(turn),
           resources: crisisHelplines(turn.settings) || crisisTextFor(turn),
         }),
         retrievalMeta: { runMode: mode, chatbot_id: turn.chatbot.id },
@@ -2813,7 +2978,7 @@ export class ChatbotEngineService {
       // safe reply with helplines, never the unchecked answer (`fail-closed.ts`, behind a switch).
       if (
         failsClosed({
-          enabled: optInSwitchFromEnv(OPT_IN_SWITCHES.crisisFailClosed),
+          enabled: switchFromEnv(SWITCHES.crisisFailClosed),
           pack: turn.chatbot.safetyPack,
           classifierOn: settings.crisisClassifierEnabled,
           result: crisisResult,
@@ -2825,7 +2990,7 @@ export class ChatbotEngineService {
         return {
           handledBy: WaHandledBy.ERROR,
           body: failedCheckReply(
-            replyLanguageOf(turn.text ?? '', turn.language),
+            turnFixedLanguage(turn),
             crisisHelplines(settings),
             isIndiaAssistant(turn.chatbot.settings),
           ),
@@ -2854,7 +3019,7 @@ export class ChatbotEngineService {
         const line = handoverMessage(
           handoverOf(settings),
           new Date(),
-          replyLanguageOf(turn.text ?? '', turn.language),
+          turnFixedLanguage(turn),
           handoverContactOf(settings, turn.chatbot.name),
         );
         const response =
@@ -2873,7 +3038,7 @@ export class ChatbotEngineService {
           };
         }
         // FX17 C4: never the hand-over line alone; warm words come first.
-        const language = replyLanguageOf(turn.text ?? '', turn.language);
+        const language = turnFixedLanguage(turn);
         return {
           handledBy: WaHandledBy.HANDOVER,
           body: `${HANDOVER_WARM_LEAD[language]}\n\n${line}`,
@@ -2925,7 +3090,7 @@ export class ChatbotEngineService {
           .catch(() => undefined);
         const sentence = limitReply(
           limitReasonFor('own_key_failing'),
-          replyLanguageOf(turn.text, turn.language),
+          turnFixedLanguage(turn),
           {
             business: turn.chatbot.name,
             contact: contactFromSources(await this.businessFacts(turn)),
@@ -3024,7 +3189,7 @@ export class ChatbotEngineService {
                 ? handoverMessage(
                     handoverOf(settings),
                     new Date(),
-                    replyLanguageOf(turn.text ?? '', turn.language),
+                    turnFixedLanguage(turn),
                     handoverContactOf(settings, turn.chatbot.name),
                   )
                 : undefined,
@@ -3083,7 +3248,7 @@ export class ChatbotEngineService {
         safeguarding: true,
         body: withSafeguardingLine(
           decided.body ?? '',
-          replyLanguageOf(turn.text ?? '', turn.language),
+          turnFixedLanguage(turn),
           isIndiaAssistant(turn.chatbot.settings),
         ),
         // FX1 N3: the team is alerted on every safeguarding message, flagged by the check or not.
@@ -3158,6 +3323,7 @@ export class ChatbotEngineService {
       session:
         (session?.mode === 'running' && answersStep) || sessionCrisisLines,
       refused: ranResponse?.retrieval?.decline_kind === 'refused',
+      question: turn.text,
     });
     // TF1 round 2 (Sahyog N-6): the channel adds no memory notice or name notice to it.
     return upset ? { ...filed, upset: true } : filed;
@@ -3222,7 +3388,7 @@ export class ChatbotEngineService {
     },
   ): ChatbotDecision {
     if (decided.handledBy === WaHandledBy.CRISIS) return decided;
-    const language = replyLanguageOf(turn.text ?? '', turn.language);
+    const language = turnFixedLanguage(turn);
     const answered =
       decided.handledBy === WaHandledBy.RAG && Boolean(decided.body?.trim());
     if (clientRisk) {
@@ -3296,10 +3462,7 @@ export class ChatbotEngineService {
       ...turn,
       settings: {
         ...turn.settings,
-        declineText: noAnswerReply(
-          mode,
-          replyLanguageOf(turn.text, turn.language),
-        ),
+        declineText: noAnswerReply(mode, turnFixedLanguage(turn)),
       },
     };
   }
@@ -3348,7 +3511,7 @@ export class ChatbotEngineService {
           .filter(Boolean),
       });
       if (!result.conflict) return decision;
-      const language = replyLanguageOf(turn.text, turn.language);
+      const language = turnFixedLanguage(turn);
       const [a, b] = result.passages;
       // Both values, each with where it comes from, after the reply; the owner is told to fix it.
       const line = result.values
@@ -3400,7 +3563,7 @@ export class ChatbotEngineService {
     upset = false,
   ): Promise<ChatTurn> {
     if (answer.intent !== 'decline' || answer.answer?.trim()) return turn;
-    const language = replyLanguageOf(turn.text, turn.language);
+    const language = turnFixedLanguage(turn);
     // TF1 round 2 (Saathi B-1): the owner's own wording as they wrote it; otherwise the voice's,
     // in the person's language.
     const effective = (turn.settings.declineText ?? '').trim();
@@ -3420,7 +3583,7 @@ export class ChatbotEngineService {
     const caring = caringDecline({
       upset,
       question: turn.text ?? '',
-      language: replyLanguageOf(turn.text, turn.language),
+      language: turnFixedLanguage(turn),
       organisation: turn.chatbot.name,
       contact,
       pack: turn.chatbot.safetyPack,
@@ -3477,7 +3640,7 @@ export class ChatbotEngineService {
       ? withEmergencyLead(
           turn,
           emergencyReply({
-            language: replyLanguageOf(turn.text, turn.language),
+            language: turnFixedLanguage(turn),
             organisation: chatbot.name,
             emergencyNumber: emergencyNumberFrom(
               await this.businessFacts(turn),
@@ -3498,7 +3661,7 @@ export class ChatbotEngineService {
       body: isChildSafeguarding(turn.text)
         ? withSafeguardingLine(
             body,
-            replyLanguageOf(turn.text ?? '', turn.language),
+            turnFixedLanguage(turn),
             isIndiaAssistant(chatbot.settings),
           )
         : body,
@@ -3572,7 +3735,7 @@ export class ChatbotEngineService {
    */
   private async runFailedText(turn: ChatTurn): Promise<string> {
     return runFailedReply(
-      replyLanguageOf(turn.text, turn.language),
+      turnFixedLanguage(turn),
       turn.chatbot.name ?? '',
       contactFromSources(
         await this.businessFacts(turn),
@@ -3610,12 +3773,25 @@ export class ChatbotEngineService {
         // A closed stream never stops the reply.
       }
     }
+    const helperLanguage = turnLanguage({
+      text: turn.text ?? '',
+      history: turn.history,
+      locale: turn.language,
+      chatbot: turn.chatbot as unknown as LanguageChatbot,
+    }).toLowerCase();
     const { reply, runs } = await this.helperRunner!.afterDraft({
       chatbotId: turn.chatbot.id,
       helpers,
       reply: body,
-      language: replyLanguageOf(turn.text ?? '', turn.language),
-      replyLanguage: replyLanguageOf(body),
+      // FX20 A5 (T20-2, C15): the helpers rewrite a model's reply, not a fixed text, so they get
+      // the turn's own language (Marathi stays Marathi) and the draft's, from the same detector.
+      // Before, both read `replyLanguageOf`, which takes any Devanagari for Hindi: a Hindi draft to
+      // a Marathi writer looked like "hi = hi" and the translator skipped it.
+      // A draft with no language of its own (numbers, a link) counts as already right.
+      language: helperLanguage,
+      replyLanguage: (
+        messageLanguageOf(body, null) ?? helperLanguage
+      ).toLowerCase(),
       tone: turn.chatbot.persona?.tone ?? null,
       names: [turn.chatbot.persona?.displayName ?? '', turn.chatbot.name ?? ''],
     });

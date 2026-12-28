@@ -4,21 +4,22 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
 import {
-  CarbonDropdown as Dropdown,
-  CarbonToggle,
-  MultiSelect,
-  Search,
-  Table,
+  Card,
+  Combobox,
+  Input,
+  MultiCombobox,
+  RowButton,
+  Switch,
+  Tag,
+  TableFrame,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { FeatureToggleKey, ROUTES } from "@constants";
 import { RootState } from "@store";
@@ -37,6 +38,8 @@ const STAR_ITEMS: { id: number; label: string }[] = [1, 2, 3, 4, 5].map(s => ({
   id: s,
   label: `${s} star${s === 1 ? "" : "s"}`,
 }));
+
+const RATING_TONE = { red: "danger", gray: "neutral", green: "success" } as const;
 
 /** Red for 1-2, neutral for 3, green for 4-5: the reading a triager needs first. */
 export const ratingTagType = (rating: number): "red" | "gray" | "green" =>
@@ -71,7 +74,7 @@ export const emptyFeedText = (
 };
 
 const RatingTag = ({ rating }: { rating: number }) => (
-  <Tag type={ratingTagType(rating)} size="sm" className="!m-0">
+  <Tag tone={RATING_TONE[ratingTagType(rating)]}>
     <span aria-hidden="true">{rating} ★</span>
     <span className="sr-only">{rating} out of 5</span>
   </Tag>
@@ -93,14 +96,14 @@ const SummaryStrip = ({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Tile className="analytics-kpi">
+        <Card>
           <p className="text-sm text-typography-600 mb-2">Ratings</p>
           <p className="text-2xl font-medium text-typography-900">
             {summary.ratings.toLocaleString()}
           </p>
           <p className="text-xs text-typography-500 mt-1">Roleplays a learner rated</p>
-        </Tile>
-        <Tile className="analytics-kpi">
+        </Card>
+        <Card>
           <p className="text-sm text-typography-600 mb-2">With a comment</p>
           <p className="text-2xl font-medium text-typography-900">
             {summary.withComment.toLocaleString()}
@@ -108,14 +111,14 @@ const SummaryStrip = ({
           <p className="text-xs text-typography-500 mt-1">
             {commentPct === null ? "—" : `${commentPct}% of ratings`}
           </p>
-        </Tile>
-        <Tile className="analytics-kpi">
+        </Card>
+        <Card>
           <p className="text-sm text-typography-600 mb-2">Average rating</p>
           <p className="text-2xl font-medium text-typography-900">
             {summary.avgRating === null ? "—" : `${summary.avgRating.toFixed(2)} / 5`}
           </p>
           <p className="text-xs text-typography-500 mt-1">Mean of the 1–5 stars</p>
-        </Tile>
+        </Card>
       </div>
       {/* One button per star: the bar is the count, the click narrows the feed
           to that star (and clicking it again clears it). */}
@@ -127,29 +130,29 @@ const SummaryStrip = ({
         {summary.distribution.map(d => {
           const active = stars.length === 1 && stars[0] === d.rating;
           return (
-            <button
+            <div
               key={d.rating}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onPickStar(d.rating)}
-              title={`${d.count} rated ${d.rating}, ${d.withComment} with a comment`}
-              className={`flex flex-col gap-1 rounded border px-2 py-2 text-left text-xs transition-colors ${
-                active
-                  ? "border-blue-600 bg-blue-50"
-                  : "border-border-light hover:bg-background-secondary"
-              }`}
+              className={`rounded-ds-control border ${active ? "border-ds-accent" : "border-ds-line"}`}
             >
-              <span className="font-medium text-typography-900">{d.rating} ★</span>
-              <span
-                className="block h-1.5 rounded-sm bg-neutral-400"
-                style={{ width: `${Math.max(4, (d.count / max) * 100)}%` }}
-                aria-hidden="true"
-              />
-              <span className="text-typography-600">
-                {d.count}
-                <span className="max-sm:hidden"> · {d.withComment} with a comment</span>
-              </span>
-            </button>
+              <RowButton
+                selected={active}
+                onClick={() => onPickStar(d.rating)}
+                title={`${d.count} rated ${d.rating}, ${d.withComment} with a comment`}
+              >
+                <span className="ds-type-caption flex w-full flex-col gap-1">
+                  <span className="font-medium text-ds-ink">{d.rating} ★</span>
+                  <span
+                    className="block h-1.5 rounded-sm bg-neutral-400"
+                    style={{ width: `${Math.max(4, (d.count / max) * 100)}%` }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-ds-muted">
+                    {d.count}
+                    <span className="max-sm:hidden"> · {d.withComment} with a comment</span>
+                  </span>
+                </span>
+              </RowButton>
+            </div>
           );
         })}
       </div>
@@ -166,8 +169,8 @@ const FeedRow = ({
   showOrg: boolean;
   canOpenSession: boolean;
 }) => (
-  <TableRow className="border-b border-border-light align-top text-sm text-typography-900">
-    <TableCell className="py-3 pr-4 whitespace-nowrap">
+  <TableRow>
+    <TableCell top>
       {canOpenSession ? (
         <Link
           to={ROUTES.ROLEPLAY_SESSION_LOG_DETAIL(item.sessionId)}
@@ -180,10 +183,10 @@ const FeedRow = ({
         formatDate(item.sessionAt)
       )}
     </TableCell>
-    <TableCell className="py-3 pr-4">
+    <TableCell top>
       <RatingTag rating={item.rating} />
     </TableCell>
-    <TableCell className="py-3 pr-4 min-w-[16rem] max-w-[36rem]">
+    <TableCell top>
       {item.comment ? (
         <p className="whitespace-pre-wrap break-words">{item.comment}</p>
       ) : (
@@ -192,19 +195,17 @@ const FeedRow = ({
       {item.tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {item.tags.map(t => (
-            <Tag key={t} type="gray" size="sm" className="!m-0">
-              {t}
-            </Tag>
+            <Tag key={t}>{t}</Tag>
           ))}
         </div>
       )}
     </TableCell>
-    <TableCell className="py-3 pr-4 min-w-[9rem]">
+    <TableCell top>
       <p>{item.learnerName ?? "Unknown learner"}</p>
       {item.language && <p className="text-xs text-typography-500">{item.language}</p>}
     </TableCell>
-    {showOrg && <TableCell className="py-3 pr-4 min-w-[8rem]">{item.orgName ?? "—"}</TableCell>}
-    <TableCell className="py-3 pr-4 min-w-[12rem] max-w-[20rem]">
+    {showOrg && <TableCell top>{item.orgName ?? "—"}</TableCell>}
+    <TableCell top>
       <p className="line-clamp-2" title={item.scenarioTitle ?? undefined}>
         {item.scenarioTitle ?? "—"}
       </p>
@@ -300,56 +301,42 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
       <TabControls>
         {!orgScope.restricted && (
           <div className="w-full sm:w-56">
-            <Dropdown
+            <Combobox
               id="ratings-org"
-              size="md"
-              titleText="Organisation"
-              hideLabel
-              label="All organisations"
-              items={orgItems}
-              selectedItem={orgItems.find(o => o.id === orgId) ?? orgItems[0]}
-              itemToString={item => item?.label ?? ""}
-              onChange={({ selectedItem }) => setOrgId(selectedItem?.id ?? "")}
+              aria-label="Organisation"
+              placeholder="All organisations"
+              options={orgItems.map(o => ({ value: o.id, label: o.label }))}
+              value={orgId}
+              onValueChange={setOrgId}
             />
           </div>
         )}
         <div className="w-full sm:w-44">
-          <MultiSelect
+          <MultiCombobox
             id="ratings-stars"
-            size="md"
-            titleText="Rating"
-            hideLabel
-            label="All ratings"
-            items={STAR_ITEMS}
-            selectedItems={STAR_ITEMS.filter(i => stars.includes(i.id))}
-            itemToString={item => item?.label ?? ""}
-            sortItems={list => [...list]}
-            onChange={({ selectedItems }) =>
-              setStars((selectedItems ?? []).map(i => i.id).sort((a, b) => a - b))
-            }
+            aria-label="Rating"
+            placeholder="All ratings"
+            removeLabel="Remove rating"
+            options={STAR_ITEMS.map(i => ({ value: String(i.id), label: i.label }))}
+            values={stars.map(String)}
+            onValuesChange={values => setStars(values.map(Number).sort((a, b) => a - b))}
           />
         </div>
         <div className="w-full sm:w-64">
-          <Search
+          <Input
             id="ratings-search"
-            size="md"
-            labelText="Search comments"
+            type="search"
+            aria-label="Search comments"
             placeholder="Search comments, learners, roleplays"
             value={searchInput}
-            onChange={(e: { target: { value: string } }) => setSearchInput(e.target.value)}
-            closeButtonLabelText="Clear search"
+            onChange={e => setSearchInput(e.target.value)}
           />
         </div>
         <div className="flex items-center">
-          <CarbonToggle
-            id="ratings-comments-only"
-            size="sm"
-            // With hideLabel, Carbon shows labelText as the side label in both
-            // states, so the control reads as one sentence rather than On/Off.
-            labelText="Only with a comment"
-            hideLabel
-            toggled={commentsOnly}
-            onToggle={setCommentsOnly}
+          <Switch
+            label="Only with a comment"
+            checked={commentsOnly}
+            onCheckedChange={setCommentsOnly}
           />
         </div>
       </TabControls>
@@ -399,17 +386,15 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
       >
         <div className={isFetching ? "opacity-60 transition-opacity" : undefined}>
           <div className="overflow-x-auto">
-            <Table className="w-full text-left border-collapse">
+            <TableFrame aria-label="Learner feedback" bare>
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-3 pr-4 font-medium">Date</TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">Rating</TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">Comment</TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">Learner</TableHeader>
-                  {showOrg && (
-                    <TableHeader className="py-3 pr-4 font-medium">Organisation</TableHeader>
-                  )}
-                  <TableHeader className="py-3 pr-4 font-medium">Roleplay</TableHeader>
+                <TableRow header>
+                  <TableHeader>Date</TableHeader>
+                  <TableHeader>Rating</TableHeader>
+                  <TableHeader>Comment</TableHeader>
+                  <TableHeader>Learner</TableHeader>
+                  {showOrg && <TableHeader>Organisation</TableHeader>}
+                  <TableHeader>Roleplay</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -422,7 +407,7 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
                   />
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-light pt-3 mt-2">
             <span className="text-sm text-typography-700">

@@ -3,14 +3,18 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Table,
+  Button as DsButton,
+  Checkbox,
+  Select as DsSelect,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
   Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 // Reached past the barrel on purpose. Importing the barrel pulls @constants,
 // which reads `cellTypes` back off it at module-eval time — a test that needs
 // the real boundary while stubbing the barrel deadlocks on that cycle. Same
@@ -24,7 +28,6 @@ import {
 import { TooltipIcon } from "@assets";
 import { EmptyState } from "@components";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ErrorBoundary } from "@components/error-boundary";
 import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
 import { en } from "@constants";
@@ -98,16 +101,6 @@ const SEVERITY_DOTS: Record<BugFindingSeverity, string> = {
 };
 
 /**
- * Sticks the header to the top of the page's scroll container.
- *
- * On a `<th>` rather than on the `<tr>`, because `position: sticky` on a table
- * row is ignored by Safari and by older Chrome — the cells are what stick. The
- * opaque background is not optional: without it, rows scroll visibly *through*
- * the header text.
- */
-const STICKY_HEADER = "sticky top-0 z-20 bg-neutral-50";
-
-/**
  * Age tint. Only ever applied to bugs waiting on you — see `showsStaleness` —
  * and in the needs-you orange rather than amber and red: a decision you have
  * owed for a month is late, not failed.
@@ -135,51 +128,14 @@ const STALENESS_STYLES = {
 const FINDINGS_BASE_LIMIT = 100;
 const FINDINGS_LOAD_INCREMENT = 100;
 
-/**
- * A checkbox that can render the third state.
- *
- * Same shape as `NotionTable`'s: `indeterminate` is a DOM property with no HTML
- * attribute, so it can only be set through a ref. A header checkbox for a
- * partial selection has to show it — a plain unchecked box next to twelve
- * selected rows reads as "nothing is selected".
- */
-const TriStateCheckbox: FC<{
-  id: string;
-  checked: boolean;
-  indeterminate?: boolean;
-  onChange: () => void;
-  label: string;
-  disabled?: boolean;
-}> = ({ id, checked, indeterminate = false, onChange, label, disabled }) => {
-  const ref = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = indeterminate && !checked;
-  }, [indeterminate, checked]);
-
-  return (
-    <input
-      ref={ref}
-      id={id}
-      type="checkbox"
-      checked={checked}
-      disabled={disabled}
-      aria-label={label}
-      onChange={onChange}
-      // Stops a click on the box from also opening the row underneath it.
-      onClick={event => event.stopPropagation()}
-      className="w-4 h-4 text-black border-border-light rounded focus:ring-black cursor-pointer disabled:cursor-not-allowed"
-    />
-  );
-};
-
 const SortableHeader: FC<{
   sortKey: SortKey;
   label: string;
   activeKey: SortKey;
   direction: SortDirection;
   onSort: (key: SortKey) => void;
-  className?: string;
+  /** Takes the width the other columns leave. */
+  fill?: boolean;
   /**
    * Help text for a column whose name does not fully explain it.
    *
@@ -189,22 +145,18 @@ const SortableHeader: FC<{
    * explanation.
    */
   tooltip?: string;
-}> = ({ sortKey, label, activeKey, direction, onSort, className, tooltip }) => {
+}> = ({ sortKey, label, activeKey, direction, onSort, fill, tooltip }) => {
   const isActive = activeKey === sortKey;
   return (
     <TableHeader
-      className={`py-2.5 pr-3 font-medium ${STICKY_HEADER} ${className ?? ""}`}
+      width={fill ? "fill" : "shrink"}
       // Real `aria-sort` on the header cell rather than a visual caret only:
       // the old table had no sort at all, and adding one that a screen reader
       // cannot read the state of would be adding half of it.
-      aria-sort={isActive ? (direction === "asc" ? "ascending" : "descending") : "none"}
+      sort={isActive ? direction : "none"}
     >
       <span className="inline-flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onSort(sortKey)}
-          className="inline-flex items-center gap-1 cursor-pointer hover:text-typography-900"
-        >
+        <DsButton variant="ghost" size="sm" onClick={() => onSort(sortKey)}>
           {label}
           {/* The inactive marker is deliberately faint rather than absent:
               every column here sorts now, and a caret that appears only on the
@@ -216,17 +168,23 @@ const SortableHeader: FC<{
           >
             {isActive ? (direction === "asc" ? "▲" : "▼") : "↕"}
           </span>
-        </button>
+        </DsButton>
         {tooltip && (
           // `autoAlign` is on by default in the shared wrapper, which matters
           // here specifically: this header is `position: sticky` at the top of
           // the page's scroll container, so a top-aligned tooltip would open
           // into the chrome above it and flips itself instead.
-          <Tooltip label={tooltip} align="top">
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={tooltip}>
+              <DsButton
+                variant="ghost"
+                size="xs"
+                iconOnly
+                aria-label={tooltip}
+                icon={<TooltipIcon />}
+              />
+            </Tooltip>
+          </TooltipProvider>
         )}
       </span>
     </TableHeader>
@@ -242,13 +200,9 @@ const SortableHeader: FC<{
  * and the bulk bar, and keyboard `r` and `f` still reach them from the row.
  */
 const NextStepButton: FC<{ onClick: () => void; children: string }> = ({ onClick, children }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="inline-flex h-9 items-center whitespace-nowrap rounded-md border border-primary-200 bg-white px-2.5 text-xs font-medium text-primary-700 md:h-7 cursor-pointer transition-colors hover:bg-primary-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-  >
+  <DsButton variant="secondary" size="sm" onClick={onClick}>
     {children}
-  </button>
+  </DsButton>
 );
 
 /** Read inside a function — see `bucketLabels` in FindingsTabs on why not at module scope. */
@@ -307,12 +261,6 @@ export const pagerItems = (page: number, pageCount: number): (number | null)[] =
   return [0, null, page - 1, page, page + 1, null, last];
 };
 
-const PAGER_BUTTON =
-  "inline-flex h-10 min-w-10 items-center justify-center rounded-md border px-2 text-xs font-medium tabular-nums cursor-pointer md:h-8 md:min-w-8 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-40";
-const PAGER_BUTTON_IDLE =
-  "border-border-light bg-white text-typography-800 hover:bg-neutral-50 hover:border-border-medium";
-const PAGER_BUTTON_ACTIVE = "border-primary-500 bg-primary-500 text-white";
-
 /**
  * Previous / numbered pages / Next.
  *
@@ -333,15 +281,15 @@ const TablePager: FC<{
       .replace("{page}", String(page + 1))
       .replace("{pages}", String(pageCount))}
   >
-    <button
-      type="button"
-      className={`${PAGER_BUTTON} ${PAGER_BUTTON_IDLE} gap-1`}
+    <DsButton
+      variant="secondary"
+      size="sm"
       disabled={page === 0}
       onClick={() => onChange(Math.max(0, page - 1))}
     >
       <span aria-hidden="true">‹</span>
       {en.bugHunter.pagePrev}
-    </button>
+    </DsButton>
     {pagerItems(page, pageCount).map((item, index) =>
       item === null ? (
         <span
@@ -352,29 +300,29 @@ const TablePager: FC<{
           …
         </span>
       ) : (
-        <button
+        <DsButton
           key={item}
-          type="button"
+          variant={item === page ? "primary" : "secondary"}
+          size="sm"
           aria-current={item === page ? "page" : undefined}
           aria-label={en.bugHunter.pageStatus
             .replace("{page}", String(item + 1))
             .replace("{pages}", String(pageCount))}
-          className={`${PAGER_BUTTON} ${item === page ? PAGER_BUTTON_ACTIVE : PAGER_BUTTON_IDLE}`}
           onClick={() => onChange(item)}
         >
           {item + 1}
-        </button>
+        </DsButton>
       ),
     )}
-    <button
-      type="button"
-      className={`${PAGER_BUTTON} ${PAGER_BUTTON_IDLE} gap-1`}
+    <DsButton
+      variant="secondary"
+      size="sm"
       disabled={page >= pageCount - 1}
       onClick={() => onChange(page + 1)}
     >
       {en.bugHunter.pageNext}
       <span aria-hidden="true">›</span>
-    </button>
+    </DsButton>
   </nav>
 );
 
@@ -666,33 +614,6 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
     [findings, selectedIds],
   );
 
-  // Which rows just showed up, so they can get a one-time fade-in — never on
-  // the first successful load, only on a poll that grew the list. `null`
-  // means "haven't seen a real response yet"; once set, it's the id set from
-  // the previous render to diff the new one against.
-  const seenIdsRef = useRef<Set<string> | null>(null);
-  const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
-
-  // from `data` and nothing else, so a new response is the only thing that can
-  // change it; adding it would re-run this on identity churn instead.
-  useEffect(() => {
-    if (!data) return undefined;
-    const currentIds = new Set(findings.map(finding => finding.id));
-    if (seenIdsRef.current === null) {
-      seenIdsRef.current = currentIds;
-      return undefined;
-    }
-    const fresh = new Set<string>();
-    currentIds.forEach(id => {
-      if (!seenIdsRef.current!.has(id)) fresh.add(id);
-    });
-    seenIdsRef.current = currentIds;
-    if (fresh.size === 0) return undefined;
-    setFreshIds(fresh);
-    const timer = setTimeout(() => setFreshIds(new Set()), 250);
-    return () => clearTimeout(timer);
-  }, [data]);
-
   const toggleId = useCallback((id: string) => {
     setSelectedIds(current => {
       const next = new Set(current);
@@ -926,11 +847,6 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
     togglePage,
   ]);
 
-  // One row height. The comfortable/compact toggle came off the toolbar on
-  // 2026-10-01 along with the "Keyboard" button; compact is what everyone had
-  // switched to, and `?` still opens the shortcut sheet.
-  const rowPadding = "py-2";
-
   const labels = nextStepLabels();
   const emptyCopy = tabEmptyCopy()[bucket];
 
@@ -971,9 +887,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
         {isStale && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded border border-border-light bg-neutral-50 px-3 py-2">
             <p className="text-xs text-typography-800">{en.bugHunter.findingsStaleNotice}</p>
-            <Button size="sm" kind="ghost" onClick={() => refetch()}>
+            <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
               {en.bugHunter.retry}
-            </Button>
+            </DsButton>
           </div>
         )}
 
@@ -982,13 +898,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
         ) : isError && hasNothingToShow ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-destructive-600 text-sm">{en.bugHunter.findingsLoadFailed}</p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="text-sm text-primary-600 underline"
-            >
+            <DsButton variant="link" size="sm" onClick={() => refetch()}>
               {en.bugHunter.retry}
-            </button>
+            </DsButton>
           </div>
         ) : hasNothingToShow ? (
           <EmptyState
@@ -1004,9 +916,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
             <p className="text-sm font-medium text-typography-900">{en.bugHunter.noMatchTitle}</p>
             <p className="text-xs text-typography-600 mt-1">{en.bugHunter.noMatchSubtitle}</p>
             <div className="mt-3">
-              <Button size="sm" kind="tertiary" onClick={clearFilters}>
+              <DsButton variant="secondary" size="sm" onClick={clearFilters}>
                 {en.bugHunter.clearFilters}
-              </Button>
+              </DsButton>
             </div>
           </div>
         ) : view.matched === 0 ? (
@@ -1032,16 +944,12 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                   "{count}",
                   String(view.matchedIds.length),
                 )}{" "}
-                <button
-                  type="button"
-                  onClick={selectAllMatching}
-                  className="font-semibold text-primary-700 underline cursor-pointer"
-                >
+                <DsButton variant="link" size="sm" onClick={selectAllMatching}>
                   {en.bugHunter.selectAllMatchingAction.replace(
                     "{count}",
                     String(view.matchedIds.length),
                   )}
-                </button>
+                </DsButton>
               </div>
             )}
 
@@ -1050,27 +958,29 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                 round a corner — and deliberately without `overflow-hidden`,
                 which would make this box the scrollport and stop the sticky
                 header sticking to the page. */}
-            <div className="rounded-lg border border-border-light bg-white">
-              <Table className="w-full text-left border-collapse">
+            <div>
+              <TableFrame aria-label={en.bugHunter.findingColumnTitle} pageScroll stickyHeader>
                 <TableHead>
-                  <TableRow className="border-b border-border-medium text-xs font-semibold text-typography-700">
+                  <TableRow header>
                     {/* No selection column at all for a reader who cannot act —
                       bulk triage is a decision, gated like the row button and
                       the drawer's. The whole <TableHeader> goes, not just the
                       checkbox, or an empty gutter runs down every row. */}
                     {canTriage && (
-                      <TableHeader className={`py-2.5 pl-3 pr-3 w-8 ${STICKY_HEADER}`}>
-                        <Tooltip label={en.bugHunter.selectAllTooltip} align="right">
-                          <span className="inline-flex">
-                            <TriStateCheckbox
-                              id="bug-findings-select-all"
-                              checked={allPageSelected}
-                              indeterminate={somePageSelected}
-                              onChange={togglePage}
-                              label={en.bugHunter.selectAllLabel}
-                            />
-                          </span>
-                        </Tooltip>
+                      <TableHeader width="shrink">
+                        <TooltipProvider>
+                          <Tooltip label={en.bugHunter.selectAllTooltip}>
+                            <span className="inline-flex">
+                              <Checkbox
+                                checked={allPageSelected}
+                                indeterminate={somePageSelected && !allPageSelected}
+                                onCheckedChange={togglePage}
+                                aria-label={en.bugHunter.selectAllLabel}
+                                stopPropagation
+                              />
+                            </span>
+                          </Tooltip>
+                        </TooltipProvider>
                       </TableHeader>
                     )}
                     {/* The one column that holds prose, and the one that absorbs
@@ -1084,7 +994,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                       activeKey={sortKey}
                       direction={sortDirection}
                       onSort={toggleSort}
-                      className={`w-full ${canTriage ? "" : "pl-3"}`}
+                      fill
                     />
                     <SortableHeader
                       sortKey="status"
@@ -1093,7 +1003,6 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                       activeKey={sortKey}
                       direction={sortDirection}
                       onSort={toggleSort}
-                      className="whitespace-nowrap"
                     />
                     {/* The magnitude is what a triager reads ("this has been
                       sitting three weeks"); the exact timestamp is a hover away. */}
@@ -1104,16 +1013,13 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                       activeKey={sortKey}
                       direction={sortDirection}
                       onSort={toggleSort}
-                      className="whitespace-nowrap"
                     />
                     {/* Named for screen readers only: most rows have no button,
                       and a visible heading over an empty column promises
                       buttons that are not there. Same gate as the selection
                       column — a read-only reader gets no column at all. */}
                     {canTriage && (
-                      <TableHeader
-                        className={`py-2.5 pr-3 font-medium whitespace-nowrap ${STICKY_HEADER}`}
-                      >
+                      <TableHeader width="shrink">
                         <span className="sr-only">{en.bugHunter.quickActionsColumn}</span>
                       </TableHeader>
                     )}
@@ -1131,14 +1037,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                     return (
                       <TableRow
                         key={finding.id}
-                        className={`border-b border-border-light text-sm text-typography-900 cursor-pointer ${
-                          isSelected ? "bg-primary-50" : "hover:bg-neutral-50"
-                        } ${
-                          // The keyboard cursor's own mark: a left rule on the
-                          // row, so "where am I" is answerable at a glance while
-                          // paging with j/k.
-                          isCursor ? "shadow-[inset_3px_0_0_0_var(--cds-interactive,#0f62fe)]" : ""
-                        } ${freshIds.has(finding.id) ? "animate-fadeIn motion-reduce:animate-none" : ""}`}
+                        selected={isSelected}
+                        current={isCursor}
+                        mouseOnly
                         // Mouse convenience only. The row deliberately carries no
                         // role or tabIndex — see the button in the title cell.
                         onClick={() => setBug(finding.id)}
@@ -1147,12 +1048,15 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                           body cell that outlives its column shifts every other
                           cell on the row one place left. */}
                         {canTriage && (
-                          <TableCell className={`${rowPadding} pl-3 pr-3`}>
-                            <TriStateCheckbox
-                              id={`bug-finding-select-${finding.id}`}
+                          <TableCell width="shrink">
+                            <Checkbox
                               checked={isSelected}
-                              onChange={() => toggleId(finding.id)}
-                              label={en.bugHunter.rowSelectLabel.replace("{title}", finding.title)}
+                              onCheckedChange={() => toggleId(finding.id)}
+                              aria-label={en.bugHunter.rowSelectLabel.replace(
+                                "{title}",
+                                finding.title,
+                              )}
+                              stopPropagation
                             />
                           </TableCell>
                         )}
@@ -1165,9 +1069,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                           column out of that floor: the header's `w-full` then
                           gets it the leftover space, and `truncate` does the
                           rest. */}
-                        <TableCell
-                          className={`${rowPadding} ${canTriage ? "" : "pl-3"} pr-4 min-w-[14rem] max-w-0`}
-                        >
+                        <TableCell width="fill">
                           <div className="flex items-center gap-2">
                             {finding.severity && (
                               <span
@@ -1189,11 +1091,12 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                               the table for a screen reader, so the row stays a
                               row and one cell holds a named control. It doubles
                               as the keyboard cursor's focus target. */}
-                            <button
+                            <DsButton
                               ref={element => {
                                 rowButtonRefs.current[index] = element;
                               }}
-                              type="button"
+                              variant="ghost"
+                              size="sm"
                               aria-label={en.bugHunter.rowOpenLabel.replace(
                                 "{title}",
                                 finding.title,
@@ -1204,51 +1107,52 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                                 event.stopPropagation();
                                 setBug(finding.id);
                               }}
-                              className="min-w-0 truncate text-left rounded cursor-pointer hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                             >
-                              {finding.title}
-                            </button>
+                              <span className="min-w-0 truncate">{finding.title}</span>
+                            </DsButton>
                             {duplicateCount != null && (
-                              <Tooltip
-                                label={en.bugHunter.duplicateTooltip.replace(
-                                  "{count}",
-                                  String(duplicateCount),
-                                )}
-                                align="top"
-                              >
-                                <span className="shrink-0 inline-flex items-center whitespace-nowrap rounded border border-border-light bg-neutral-100 px-1.5 text-xs font-semibold text-typography-600 cursor-help">
-                                  {en.bugHunter.duplicateTag.replace(
+                              <TooltipProvider>
+                                <Tooltip
+                                  label={en.bugHunter.duplicateTooltip.replace(
                                     "{count}",
                                     String(duplicateCount),
                                   )}
-                                </span>
-                              </Tooltip>
+                                >
+                                  <span className="shrink-0 inline-flex items-center whitespace-nowrap rounded border border-border-light bg-neutral-100 px-1.5 text-xs font-semibold text-typography-600 cursor-help">
+                                    {en.bugHunter.duplicateTag.replace(
+                                      "{count}",
+                                      String(duplicateCount),
+                                    )}
+                                  </span>
+                                </Tooltip>
+                              </TooltipProvider>
                             )}
                             {/* A shipped fix that came back — the one row state
                               where the reasonable next move is NOT to fix it
                               again. Neutral, like every chip here: the status
                               badge is the only coloured thing on a row. */}
                             {(finding.regressed || finding.regressionOf) && (
-                              <Tooltip label={en.bugHunter.findingRegressedTooltip} align="top">
-                                <span className="shrink-0 inline-flex items-center whitespace-nowrap rounded border border-border-light bg-neutral-100 px-1.5 text-xs font-semibold text-typography-700 cursor-help">
-                                  {finding.regressionOf
-                                    ? en.bugHunter.findingRegressionOfChip
-                                    : en.bugHunter.findingRegressedChip}
-                                </span>
-                              </Tooltip>
+                              <TooltipProvider>
+                                <Tooltip label={en.bugHunter.findingRegressedTooltip}>
+                                  <span className="shrink-0 inline-flex items-center whitespace-nowrap rounded border border-border-light bg-neutral-100 px-1.5 text-xs font-semibold text-typography-700 cursor-help">
+                                    {finding.regressionOf
+                                      ? en.bugHunter.findingRegressionOfChip
+                                      : en.bugHunter.findingRegressedChip}
+                                  </span>
+                                </Tooltip>
+                              </TooltipProvider>
                             )}
                             {/* Both verifiers accepted it, one of them hesitantly
                               — a reason to open THIS bug before the others. */}
                             {finding.confidence != null &&
                               finding.confidence < BUG_FINDING_LOW_CONFIDENCE_THRESHOLD && (
-                                <Tooltip
-                                  label={en.bugHunter.findingLowConfidenceTooltip}
-                                  align="top"
-                                >
-                                  <span className="shrink-0 inline-flex items-center whitespace-nowrap rounded border border-border-light bg-neutral-100 px-1.5 text-xs font-semibold text-typography-600 cursor-help">
-                                    {en.bugHunter.findingLowConfidenceChip}
-                                  </span>
-                                </Tooltip>
+                                <TooltipProvider>
+                                  <Tooltip label={en.bugHunter.findingLowConfidenceTooltip}>
+                                    <span className="shrink-0 inline-flex items-center whitespace-nowrap rounded border border-border-light bg-neutral-100 px-1.5 text-xs font-semibold text-typography-600 cursor-help">
+                                      {en.bugHunter.findingLowConfidenceChip}
+                                    </span>
+                                  </Tooltip>
+                                </TooltipProvider>
                               )}
                           </div>
                           {/* One meta line: where it lives and where it came
@@ -1275,7 +1179,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                           </div>
                         </TableCell>
 
-                        <TableCell className={`${rowPadding} pr-3 whitespace-nowrap`}>
+                        <TableCell width="shrink">
                           <span className="inline-flex items-center gap-1.5">
                             <BugFindingStatusBadge status={finding.status} />
                             {/* A plan parked on a person: say which step and
@@ -1296,7 +1200,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                           </span>
                         </TableCell>
 
-                        <TableCell className={`${rowPadding} pr-3 whitespace-nowrap`}>
+                        <TableCell width="shrink">
                           {/* The exact timestamp stays reachable as the hover
                             title; the staleness wording rides in it too, for
                             the Needs-you rows whose age is tinted. */}
@@ -1320,7 +1224,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                           accept the move — there is no such thing as a
                           disabled one here. */}
                         {canTriage && (
-                          <TableCell className={`${rowPadding} pr-3 text-right`}>
+                          <TableCell width="shrink" align="right">
                             {step && (
                               <span
                                 className="inline-flex"
@@ -1339,7 +1243,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                     );
                   })}
                 </TableBody>
-              </Table>
+              </TableFrame>
 
               {/* Only while something is ticked — an always-present bar with a
                 zero in it is a permanent strip of chrome. */}
@@ -1372,11 +1276,11 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                       {en.bugHunter.windowNotice
                         .replace("{loaded}", String(view.loaded))
                         .replace("{total}", String(view.total))}{" "}
-                      <button
-                        type="button"
+                      <DsButton
+                        variant="link"
+                        size="sm"
                         onClick={handleLoadMore}
                         disabled={loadingMore}
-                        className="font-medium text-primary-700 underline cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {loadingMore
                           ? en.bugHunter.loadMorePending
@@ -1384,7 +1288,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                               "{count}",
                               String(Math.min(FINDINGS_LOAD_INCREMENT, view.total - view.loaded)),
                             )}
-                      </button>
+                      </DsButton>
                     </span>
                   )}
                 </p>
@@ -1397,18 +1301,17 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                     className="flex items-center gap-1.5 text-xs text-typography-600"
                   >
                     {en.bugHunter.pageSizeLabel}
-                    <select
-                      id="bug-findings-page-size"
-                      value={pageSize}
-                      onChange={event => setPageSize(Number(event.target.value) as PageSize)}
-                      className="h-10 rounded-md border border-border-light bg-white pl-2 pr-6 text-xs text-typography-900 md:h-8 cursor-pointer hover:border-border-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-                    >
-                      {PAGE_SIZES.map(size => (
-                        <option key={size} value={size}>
-                          {size}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="w-24">
+                      <DsSelect
+                        id="bug-findings-page-size"
+                        value={String(pageSize)}
+                        onValueChange={value => setPageSize(Number(value) as PageSize)}
+                        options={PAGE_SIZES.map(size => ({
+                          value: String(size),
+                          label: String(size),
+                        }))}
+                      />
+                    </span>
                   </label>
 
                   {view.pageCount > 1 && (

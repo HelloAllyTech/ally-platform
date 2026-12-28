@@ -1,3 +1,4 @@
+import { PlatformAdminOnly } from 'src/auth/decorators/platform-admin-only.decorator';
 import { Body, Controller, Get, Post, Put } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -51,6 +52,8 @@ export class AppVersionController {
 
   @Post('app-version')
   @AuthPermissions([PERMISSIONS.EDIT_GLOBAL_SETTINGS])
+  // FX21 H2 (TA-2): unrestricted Ally staff only; an organisation-pinned admin (a custom login) holds this permission too.
+  @PlatformAdminOnly()
   @ApiOperation({ summary: 'Create global settings' })
   async createAppVersionSettings(
     @Body() createAppVersionSettingsDto: CreateAppVersionSettingsDto,
@@ -62,6 +65,7 @@ export class AppVersionController {
 
   @Put('app-version')
   @AuthPermissions([PERMISSIONS.EDIT_GLOBAL_SETTINGS])
+  @PlatformAdminOnly()
   @ApiOperation({ summary: 'Update global settings' })
   async updateAppVersionSettings(
     @Body() updateAppVersionSettingsDto: UpdateAppVersionSettingsDto,

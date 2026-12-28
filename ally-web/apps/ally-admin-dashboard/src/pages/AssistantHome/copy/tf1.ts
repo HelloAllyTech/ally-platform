@@ -69,5 +69,19 @@ export const TF1_COPY = {
     /** TF1 round 2 (Akshar): an organisation-only page shows its setting as a choice. COPY: needs approval. */
     organisationChoice: "Organisation only",
     organisationChoiceHint: "People in your organisation, after they confirm their work email.",
+    /**
+     * FX21 TA-4: Public, once the platform allows it, as a choice that works. Asks first: it opens
+     * the chat to anyone who has the link.
+     */
+    // COPY: TEXTS-FX21 C-2, needs approval
+    publicOpen: "Anyone with the link",
+    // COPY: TEXTS-FX21 C-3, needs approval
+    publicOpenHint: "Anyone who has the link can chat, with no sign-in.",
+    // COPY: TEXTS-FX21 C-4, needs approval
+    publicConfirm: "Let anyone with the link chat? They won't need to sign in.",
+    // COPY: TEXTS-FX21 C-5, needs approval
+    publicConfirmYes: "Yes, open it",
+    // COPY: TEXTS-FX21 C-6, needs approval
+    publicConfirmNo: "Cancel",
   },
 } as const;

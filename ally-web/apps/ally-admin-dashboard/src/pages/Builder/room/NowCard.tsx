@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { Locked, Timer } from "@icons";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AnswerBuilderDecisionRequest, BuilderDecision, BuilderDecisionOption } from "@types";
 
@@ -273,14 +274,10 @@ export const NowCard: React.FC<NowCardProps> = ({
       data-testid="now-card"
     >
       <header className="flex items-baseline gap-3 text-sm text-typography-600">
-        <button
-          type="button"
-          className="min-w-0 truncate text-left hover:text-typography-900 hover:underline"
-          onClick={onOpenSession}
-        >
-          <span className="mr-1.5 font-mono text-xs">{sessionLabel}</span>
+        <Button variant="link" size="sm" onClick={onOpenSession}>
+          <span className="ds-type-code">{sessionLabel}</span>
           {decision.sessionTitle}
-        </button>
+        </Button>
         <span
           className={[
             "ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs tabular-nums",
@@ -300,10 +297,7 @@ export const NowCard: React.FC<NowCardProps> = ({
         )}
         <span>{kindLine}</span>
       </p>
-      <h2
-        id={`now-q-${decision.id}`}
-        className="mt-1.5 text-balance text-[22px] font-normal leading-7 text-typography-900 sm:text-[28px] sm:leading-9"
-      >
+      <h2 id={`now-q-${decision.id}`} className="ds-type-h2 mt-1.5 text-balance text-ds-ink">
         {decision.prompt}
       </h2>
       <p className="mt-2 text-sm text-typography-600">
@@ -316,9 +310,9 @@ export const NowCard: React.FC<NowCardProps> = ({
           <Timer className="h-4 w-4" aria-hidden />
           <span>{strings.stale(Math.floor(waited / 86_400_000))}</span>
           {canPutBack && (
-            <button type="button" className="underline underline-offset-2" onClick={onPutBack}>
+            <Button variant="link" size="sm" onClick={onPutBack}>
               {strings.putBackInstead}
-            </button>
+            </Button>
           )}
         </p>
       )}
@@ -334,10 +328,9 @@ export const NowCard: React.FC<NowCardProps> = ({
           <label className="sr-only" htmlFor={`now-text-${decision.id}`}>
             {strings.textPlaceholder}
           </label>
-          <textarea
+          <Textarea
             id={`now-text-${decision.id}`}
             ref={customRef}
-            className="min-h-[88px] w-full resize-y border-0 border-b border-neutral-500 bg-neutral-100 px-3 py-2 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
             placeholder={strings.textPlaceholder}
             value={custom}
             disabled={locked}
@@ -350,14 +343,9 @@ export const NowCard: React.FC<NowCardProps> = ({
             }}
           />
           <div className="mt-2 flex justify-end">
-            <button
-              type="button"
-              className="min-h-[40px] bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-              disabled={locked || !custom.trim()}
-              onClick={sendCustom}
-            >
+            <Button disabled={locked || !custom.trim()} onClick={sendCustom}>
               {strings.send}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -392,7 +380,7 @@ export const NowCard: React.FC<NowCardProps> = ({
                   {showKeys && (
                     <kbd
                       className={[
-                        "hidden h-5 min-w-5 items-center justify-center border px-1 font-mono text-[11px] sm:inline-flex",
+                        "hidden h-5 min-w-5 items-center justify-center border px-1 ds-type-code sm:inline-flex",
                         filled
                           ? "border-white/60 text-white"
                           : "border-neutral-500 text-typography-600",
@@ -425,7 +413,7 @@ export const NowCard: React.FC<NowCardProps> = ({
                   {option.description && !isArmed && (
                     <span
                       className={[
-                        "col-start-1 text-[13px]",
+                        "ds-type-body-compact col-start-1",
                         showKeys ? "sm:col-start-2" : "",
                         filled ? "text-white/90" : "text-typography-600",
                       ].join(" ")}
@@ -437,7 +425,7 @@ export const NowCard: React.FC<NowCardProps> = ({
                     <span
                       role="status"
                       className={[
-                        "col-span-full mt-1 border-t border-current pt-1.5 text-[13px] font-medium",
+                        "col-span-full mt-1 border-t border-current pt-1.5 ds-type-label",
                       ].join(" ")}
                     >
                       {option.consequence}
@@ -452,40 +440,31 @@ export const NowCard: React.FC<NowCardProps> = ({
 
       {isMulti && (
         <div className="mt-3 flex justify-end">
-          <button
-            type="button"
-            className="min-h-[40px] bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-            disabled={locked || !picked.length}
-            onClick={sendMulti}
-          >
+          <Button disabled={locked || !picked.length} onClick={sendMulti}>
             {strings.sendSelected(picked.length)}
-          </button>
+          </Button>
         </div>
       )}
 
       {!textOnly && (
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
           {decision.allowCustom && !showCustom && (
-            <button
-              type="button"
-              className="min-h-[32px] text-typography-700 underline underline-offset-2"
+            <Button
+              variant="link"
+              size="sm"
               onClick={() => {
                 setShowCustom(true);
                 setTimeout(() => customRef.current?.focus(), 0);
               }}
             >
               {strings.somethingElse}
-              {showKeys && <kbd className="ml-1.5 font-mono text-[11px]">C</kbd>}
-            </button>
+              {showKeys && <kbd className="ds-type-code">C</kbd>}
+            </Button>
           )}
-          <button
-            type="button"
-            className="min-h-[32px] text-typography-700 underline underline-offset-2"
-            onClick={onLater}
-          >
+          <Button variant="link" size="sm" onClick={onLater}>
             {strings.later}
-            {showKeys && <kbd className="ml-1.5 font-mono text-[11px]">S</kbd>}
-          </button>
+            {showKeys && <kbd className="ds-type-code">S</kbd>}
+          </Button>
           {decision.pullRequestUrl && (
             <a
               href={decision.pullRequestUrl}
@@ -504,10 +483,9 @@ export const NowCard: React.FC<NowCardProps> = ({
           <label className="sr-only" htmlFor={`now-custom-${decision.id}`}>
             {strings.somethingElse}
           </label>
-          <textarea
+          <Textarea
             id={`now-custom-${decision.id}`}
             ref={customRef}
-            className="min-h-[72px] w-full resize-y border-0 border-b border-neutral-500 bg-neutral-100 px-3 py-2 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
             placeholder={decision.customPlaceholder ?? strings.customPlaceholder}
             value={custom}
             disabled={locked}
@@ -524,21 +502,12 @@ export const NowCard: React.FC<NowCardProps> = ({
             }}
           />
           <div className="mt-2 flex justify-end gap-2">
-            <button
-              type="button"
-              className="min-h-[40px] border border-typography-900 px-4 text-sm"
-              onClick={() => setShowCustom(false)}
-            >
+            <Button variant="secondary" onClick={() => setShowCustom(false)}>
               {strings.cancel}
-            </button>
-            <button
-              type="button"
-              className="min-h-[40px] border border-typography-900 px-4 text-sm disabled:opacity-50"
-              disabled={locked || !custom.trim()}
-              onClick={sendCustom}
-            >
+            </Button>
+            <Button variant="secondary" disabled={locked || !custom.trim()} onClick={sendCustom}>
               {strings.send}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -549,27 +518,18 @@ export const NowCard: React.FC<NowCardProps> = ({
           className="mt-3 flex flex-wrap items-center gap-3 border-l-[3px] border-red-600 bg-red-50 px-3 py-2 text-sm"
         >
           <span>{error}</span>
-          <button
-            type="button"
-            className="border border-typography-900 px-3 py-1"
-            onClick={onRetry}
-          >
+          <Button variant="secondary" size="sm" onClick={onRetry}>
             {strings.retry}
-          </button>
+          </Button>
         </div>
       )}
 
       {hasWhy && (
-        <div className="mt-5 max-w-[65ch] text-[13px] text-typography-600">
+        <div className="mt-5 ds-type-body-compact max-w-[65ch] text-typography-600">
           {compact && !showWhy ? (
-            <button
-              type="button"
-              className="min-h-[32px] underline underline-offset-2"
-              aria-expanded={false}
-              onClick={() => setShowWhy(true)}
-            >
+            <Button variant="link" size="sm" aria-expanded={false} onClick={() => setShowWhy(true)}>
               {strings.whyToggle} ▸
-            </button>
+            </Button>
           ) : (
             <div className="flex flex-col gap-1">
               {why && (
@@ -587,14 +547,14 @@ export const NowCard: React.FC<NowCardProps> = ({
                 {decision.context.length > 0 && (
                   <>
                     {basedOn ? " · " : ""}
-                    <button
-                      type="button"
-                      className="underline underline-offset-2"
+                    <Button
+                      variant="link"
+                      size="sm"
                       aria-expanded={showContext}
                       onClick={() => setShowContext(value => !value)}
                     >
                       {showContext ? strings.less : strings.more}
-                    </button>
+                    </Button>
                   </>
                 )}
               </p>

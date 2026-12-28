@@ -29,9 +29,15 @@ export class SessionEngagementRepository {
    */
   async countLearnerTurns(scenarioSessionId: string): Promise<number> {
     try {
+      // A Roleplay Lab call writes no messages: its turns, counted from the
+      // Lab run's transcript, are stamped on the session when it ends.
       const rows: { count: string }[] = await this.dataSource.query(
-        `SELECT COUNT(*)::int AS count FROM "scenario_session_messages" ` +
-          `WHERE "scenarioSessionId" = $1 AND "senderId" > 0`,
+        `SELECT GREATEST(
+           (SELECT COUNT(*) FROM "scenario_session_messages"
+             WHERE "scenarioSessionId" = $1 AND "senderId" > 0),
+           COALESCE((SELECT s."learnerTurns" FROM "scenario_sessions" s
+             WHERE s."id" = $1 AND s."metadata" ? 'labRoleplay'), 0)
+         )::int AS count`,
         [scenarioSessionId],
       );
       return Number(rows[0]?.count ?? 0);

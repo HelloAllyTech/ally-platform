@@ -600,8 +600,14 @@ export class ChatbotService {
     days = STATS_DAYS,
     fromSharedStore = false,
   ): Promise<Map<string, ChatbotStats>> {
+    // FX20 G3 (T20-17): the bots list and a bot's own stats count from one store. The shared
+    // store holds every channel (the bot page's chats too) whenever it is written; `wa_*` holds
+    // WhatsApp only, so the list said "0 messages" for a bot that chats on its page.
+    const settings = await this.settingsService.get();
     const shared =
-      fromSharedStore || dashboardReadsShared(await this.settingsService.get());
+      fromSharedStore ||
+      settings.sharedStoreWrites === true ||
+      dashboardReadsShared(settings);
     const messages = shared ? 'chatbot_messages' : 'wa_messages';
     const conversations = shared ? 'chatbot_conversations' : 'wa_conversations';
     const rows = await this.chatbotRepository.manager.query<

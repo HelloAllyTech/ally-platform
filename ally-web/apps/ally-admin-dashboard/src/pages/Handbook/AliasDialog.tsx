@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { ComposedModal, ModalBody, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Dialog, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 /** The server's own limit (ally-be `HANDBOOK_ALIAS_MAX_LENGTH`). */
@@ -39,57 +37,68 @@ export const AliasDialog: React.FC<AliasDialogProps> = ({
   const title = copy.title(target?.label ?? "");
 
   return (
-    <ComposedModal open={target !== null} onClose={onClose} size="sm" aria-label={title}>
-      <ModalBody>
-        <form
-          className="flex flex-col gap-4"
-          data-testid="handbook-alias-dialog"
-          onSubmit={event => {
-            event.preventDefault();
-            const cleaned = value.replace(/\s+/g, " ").trim();
-            onSave(cleaned === "" ? null : cleaned);
-          }}
-        >
-          <h2 className="text-lg text-typography-900">{title}</h2>
-          <div className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-xs text-typography-600">
-              {copy.field}
-              <Tooltip label={en.handbook.actions.aliasTip} align="top">
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center"
+    <Dialog
+      open={target !== null}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      size="sm"
+      title={title}
+      footer={
+        <>
+          <Button variant="secondary" type="button" onClick={onClose} size="sm">
+            {copy.cancel}
+          </Button>
+          <Button type="submit" form="handbook-alias-form" disabled={isWorking} size="sm">
+            {copy.save}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="handbook-alias-form"
+        className="flex flex-col gap-4"
+        data-testid="handbook-alias-dialog"
+        onSubmit={event => {
+          event.preventDefault();
+          const cleaned = value.replace(/\s+/g, " ").trim();
+          onSave(cleaned === "" ? null : cleaned);
+        }}
+      >
+        <div className="flex flex-col gap-1">
+          <span className="flex items-center gap-1 text-xs text-typography-600">
+            {copy.field}
+            <TooltipProvider>
+              <Tooltip label={en.handbook.actions.aliasTip}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
                   aria-label={en.handbook.actions.aliasTip}
-                >
-                  <TooltipIcon />
-                </button>
+                />
               </Tooltip>
-            </span>
-            <TextInput
-              id="handbook-alias-input"
-              labelText={copy.field}
-              hideLabel
-              value={value}
-              maxLength={ALIAS_MAX_LENGTH}
-              helperText={copy.hint}
-              autoComplete="off"
-              onChange={event => setValue(event.target.value)}
-            />
-          </div>
-          {failed && (
-            <p role="alert" className="text-sm text-typography-900">
-              {copy.failed}
-            </p>
-          )}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button kind="tertiary" type="button" onClick={onClose}>
-              {copy.cancel}
-            </Button>
-            <Button kind="primary" type="submit" disabled={isWorking}>
-              {copy.save}
-            </Button>
-          </div>
-        </form>
-      </ModalBody>
-    </ComposedModal>
+            </TooltipProvider>
+          </span>
+          <Input
+            id="handbook-alias-input"
+            aria-label={copy.field}
+            aria-describedby="handbook-alias-hint"
+            value={value}
+            maxLength={ALIAS_MAX_LENGTH}
+            autoComplete="off"
+            onChange={event => setValue(event.target.value)}
+          />
+          <span id="handbook-alias-hint" className="text-xs text-typography-600">
+            {copy.hint}
+          </span>
+        </div>
+        {failed && (
+          <p role="alert" className="text-sm text-typography-900">
+            {copy.failed}
+          </p>
+        )}
+      </form>
+    </Dialog>
   );
 };

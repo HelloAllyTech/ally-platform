@@ -184,6 +184,27 @@ describe('LanguageGlossaryService', () => {
     });
   });
 
+  // Gemini thinks inside its output limit, so the shared 8192 default cut
+  // glossary replies off mid-JSON.
+  describe('resolvePromptByCode output limit', () => {
+    it('raises the limit for a Gemini prompt', async () => {
+      const { engine } = await service.resolvePromptByCode('any');
+      expect(engine).toMatchObject({ provider: 'gemini', maxTokens: 32768 });
+    });
+
+    it('leaves other providers on the configured limit', async () => {
+      promptRepository.findOne.mockResolvedValue({
+        id: 'p1',
+        currentVersion: 1,
+        provider: 'openai',
+        model: 'gpt-4o',
+        temperature: null,
+      });
+      const { engine } = await service.resolvePromptByCode('any');
+      expect(engine).toMatchObject({ provider: 'openai', maxTokens: 8192 });
+    });
+  });
+
   describe('publishSection', () => {
     it('publishes an under-cap always-section', async () => {
       glossaryRepository.findSection.mockResolvedValue(makeSection());

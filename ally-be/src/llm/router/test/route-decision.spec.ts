@@ -372,7 +372,7 @@ describe('MESH1 decideRoute: models the daily check found unavailable', () => {
     it('a builder may choose only from the screen’s model list once saved', () => {
       const own = {
         mode: 'own' as const,
-        jobs: { 'whatsapp-agent-step': 'anthropic/claude-haiku-5.5' },
+        jobs: { 'whatsapp-agent-step': 'anthropic/claude-sonnet-5.5' },
       };
       const refused = decideRoute(
         input({
@@ -382,12 +382,12 @@ describe('MESH1 decideRoute: models the daily check found unavailable', () => {
         }),
       );
       expect(refused.ownModel).toBeUndefined();
-      expect(refused.ownModelRefused).toBe('anthropic/claude-haiku-5.5');
+      expect(refused.ownModelRefused).toBe('anthropic/claude-sonnet-5.5');
       const allowed = decideRoute(
         input({
           ...on('whatsapp-agent-step'),
           modelChoice: own,
-          allowlist: ['anthropic/claude-haiku-5.5'],
+          allowlist: ['anthropic/claude-sonnet-5.5'],
         }),
       );
       expect(allowed.ownModel).toBe(true);

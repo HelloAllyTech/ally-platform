@@ -65,11 +65,10 @@ export const researchRange = (v: unknown): ResearchRange =>
     : '90d';
 
 /**
- * Web search per deep pass, on Gemini with Google Search grounding (owner, 12-10): at most 3
- * grounded searches a run. Gemini 2.x bills $35 per 1,000 grounded requests ($0.035 each, on top
+ * Web search, on Gemini with Google Search grounding (owner, 12-10; since 12-23 only for the facts
+ * `web-need.rules` lets through, WEB_FACTS_PER_RUN at most). Gemini 2.x bills $35 per 1,000 grounded requests ($0.035 each, on top
  * of tokens), charged to the run's cap only when a search succeeds.
  */
-export const WEB_SEARCHES_PER_RUN = 3;
 export const WEB_SEARCH_USD = GROUNDED_REQUEST_USD;
 /** How many web results one run may record as seen. */
 export const WEB_RESULTS_PER_RUN = 30;

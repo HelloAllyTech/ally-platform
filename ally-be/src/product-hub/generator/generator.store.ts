@@ -1,15 +1,31 @@
+import type { LessonOutcome } from './agent-lessons.rules';
+import type { HubJobs } from '../roles/hub-roles.rules';
+import type { CheckAsk } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { excludeTestTenants } from 'src/analytics/util/test-tenant.util';
 import { returnedRows } from '../front-door/hub-events';
 import { SqlOpportunityTx } from '../opportunities/opportunities.store';
+import { rowIdeaStage } from '../opportunities/old-roadmap-link';
+import {
+  bornStage,
+  hubStageOf,
+  type BornLifecycle,
+} from '../opportunities/opportunity-stage.rules';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
-import { emptyContent } from '../prd-document/prd-document.rules';
+import {
+  emptyContent,
+  type PrdDocBody,
+} from '../prd-document/prd-document.rules';
 import { PRD_SECTION_OF_CHECK } from '../prd-document/prd-document.constants';
 import { SqlPieceTx } from '../pieces/pieces.store';
-import { meetsLock, pieceOutcomes, planPins } from '../pieces/pieces.rules';
+import { meetsLock, pieceOutcomes } from '../pieces/pieces.rules';
+import type { AskKind, Doubt, WaitingFor } from './ask.constants';
+import type { AcceptedExample, HeldIdea } from './ask.rules';
 import { caseEvidence, HUB_AGENT_CHECK } from './case-evidence.rules';
 import {
+  GENERATOR_LIMITS as L,
   HUB_AGENT_AUTHOR,
   HUB_AGENT_EDIT_USER_ID,
 } from './generator.constants';
@@ -26,7 +42,16 @@ import {
   type GateCandidate,
   type GateDraft,
   type GateSignal,
+  type NoteTopic,
 } from './generator.rules';
+
+import {
+  prdBodyText,
+  prdSectionsText,
+  REJECTED_PRD_LIMITS,
+  withMiniPrd,
+  type MiniPrd,
+} from './mini-prd.rules';
 
 export const GENERATOR_STORE = Symbol('GENERATOR_STORE');
 
@@ -59,6 +84,8 @@ export interface GenerationInputRefs {
     authorUserId: number | null;
     /** A Roadmap idea read in place (its id is the idea's, not a note's). */
     idea?: boolean;
+    /** 12-23: a saved plan: a draft citing it meets the evidence bar by itself. */
+    plan?: boolean;
   }[];
   decisionIds?: string[];
   opportunityCodes?: string[];
@@ -73,12 +100,18 @@ export interface GenerationInputRefs {
     criteria: { key: string; required: boolean }[];
   };
   typeIds?: Record<string, string>;
+  /** 12-23: the version of How things get decided whose definitions this run was given. */
+  rulesVersion?: number;
   /** Piece 8: the lanes sent (a candidate may name only these). */
   laneIds?: string[];
   /** Piece 9: a candidate run's 👍 candidates: candidate id → theme key. */
   candidates?: Record<string, string>;
+  /** 12-25: those the agent picked itself: the evidence bar still holds for them. */
+  agentPicked?: string[];
   /** Which mode ally-ai ran in (absent: drafts). */
   mode?: 'drafts' | 'candidates' | 'draft_candidates';
+  /** 12-25: people's answers about the ideas it drafts, by source ref (`GateContext.answers`). */
+  answers?: Record<string, number | null>;
 }
 
 /** Piece 12: the Opportunity case piece's current criteria, as a run sends them. */
@@ -113,6 +146,14 @@ export interface DraftQuestion {
     at: string;
   }[];
   askedAt: string;
+  /** When it last went to someone new because nobody before them answered. */
+  movedAt?: string;
+  /** 12-25: asked before the idea was written up, and what for. One person at a time holds it. */
+  kind?: AskKind;
+  /** 12-25: who a question like that was given to, and when: a person gets only a few a day. */
+  given?: { userId: number; at: string }[];
+  /** 12-25: who said they don't know. */
+  unsure?: { userId: number; at: string }[];
 }
 
 export interface GeneratedDraftRow {
@@ -122,6 +163,7 @@ export interface GeneratedDraftRow {
   title: string;
   summary: string;
   prd: Record<string, string>;
+  miniPrd?: MiniPrd | null;
   claims: GateDraft['claims'];
   questions: DraftQuestion[];
   reviewer: GateDraft['reviewer'] | Record<string, never>;
@@ -146,6 +188,9 @@ export interface GeneratedDraftRow {
   reactedBy?: number | null;
   reactedAt?: Date | null;
   draftRunId?: string | null;
+  /** 12-25: what it waits for; kept, with when it was answered, once it is back in line. */
+  waiting?: (WaitingFor & { answeredAt?: string }) | null;
+  doubts?: Doubt[];
   createdAt: Date;
 }
 
@@ -171,6 +216,8 @@ export interface DraftSignalRow {
   noteBody?: string | null;
   noteAuthorName?: string | null;
   noteAuthorUserId?: number | null;
+  /** 12-25: the note is a saved plan, which meets the evidence bar by itself. */
+  notePlan?: boolean | null;
   authorUserId?: number | null;
 }
 
@@ -190,6 +237,24 @@ export interface PackedOpportunity {
   leaderUserId: number | null;
   workerUserIds: number[];
   rejectedFeedback: string | null;
+  /** 12-25: when it was released (at the latest), for one whose stage is `released`. */
+  releasedAt?: string | null;
+}
+
+/** An Opportunity as `opportunities` reads it, with its old Roadmap row when it was copied in. */
+interface OpportunityStageRow extends BornLifecycle {
+  imported: boolean;
+  oldStage: string | null;
+  oldStageOverride: string | null;
+  oldReviewState: string | null;
+  oldReleasedAt: Date | null;
+  createdAt: Date;
+}
+
+export interface QuestionsWrite<T> {
+  questions?: DraftQuestion[];
+  move?: 'candidate' | 'lapsed' | null;
+  out: T;
 }
 
 export interface GeneratorStorePort {
@@ -210,7 +275,16 @@ export interface GeneratorStorePort {
   spentSince(since: Date): Promise<number>;
   /** Drafts still waiting on people or the product owners. */
   openDraftCount(): Promise<number>;
+  /** 12-25: drafts that reached the product owners since `since`, whatever became of them. */
+  sentSince(since: Date): Promise<number>;
   runningRun(): Promise<GenerationRunRow | null>;
+  /** Whether that IST date's weekly or daily run already has a row (run, skipped or failed). */
+  scheduledRunTaken(
+    trigger: 'schedule' | 'new_notes' | 'daily_min',
+    date: string,
+  ): Promise<boolean>;
+  /** 12-23: a person's note, not withdrawn, that no finished run has read. */
+  hasNewNotes(since: Date): Promise<boolean>;
   insertRun(row: {
     trigger: GenerationTrigger;
     scheduledFor: string | null;
@@ -247,6 +321,12 @@ export interface GeneratorStorePort {
     dropped: { themeKey: string; title: string | null; reason: string }[],
     authors?: Map<string, number | null>,
   ): Promise<{ themeKey: string; draftId: string }[]>;
+  /** 12-24: which notes each topic of the run held, and what came of it, in `m`. */
+  insertNoteTopics(
+    m: EntityManager,
+    runId: string,
+    topics: NoteTopic[],
+  ): Promise<void>;
   transaction<T>(fn: (m: EntityManager) => Promise<T>): Promise<T>;
   draft(id: string): Promise<GeneratedDraftRow | null>;
   /** Piece 9: a weekly run's candidates (state `candidate`), with their signals. */
@@ -256,8 +336,20 @@ export interface GeneratorStorePort {
     candidates: GateCandidate[],
     authors: Map<string, number | null>,
   ): Promise<{ themeKey: string; draftId: string }[]>;
-  /** Piece 9: unreacted candidates go `lapsed` when the next weekly run starts. */
-  lapseCandidates(): Promise<number>;
+  /**
+   * 12-22: the named waiting cards go `lapsed`, in the run's transaction: replaced by a new card
+   * on the same theme, or pushed out of the 15 places by a stronger one. Only while unanswered.
+   */
+  lapseCandidates(m: EntityManager, ids: string[]): Promise<number>;
+  /**
+   * 12-28: a fresher card keeps the notes behind the one it replaced on the same theme, so
+   * nobody's note stops counting because this run cited others.
+   */
+  keepNotes(
+    m: EntityManager,
+    fresh: string[],
+    replaced: string[],
+  ): Promise<void>;
   /** Piece 9: candidates waiting for the owner's reaction, newest run first. */
   openCandidates(limit: number): Promise<GeneratedDraftRow[]>;
   /** Piece 9: one reaction, once; null when it was already reacted to. */
@@ -272,8 +364,18 @@ export interface GeneratorStorePort {
   ): Promise<GeneratedDraftRow | null>;
   /** Piece 9: 👍 candidates no run has taken yet, oldest first. */
   likedToDraft(limit: number): Promise<GeneratedDraftRow[]>;
+  /**
+   * 12-24 (one decision): the agent's own pick, best score first. Marked as a 👍 by nobody
+   * (`reactedBy` null), so it is drafted like any other and never counts as a person's.
+   */
+  pickStrongest(limit: number): Promise<number>;
   /** Piece 9: marks them as taken by a run (only those still untaken). */
   takeForRun(ids: string[], runId: string): Promise<string[]>;
+  /**
+   * 12-25: picked candidates whose run ended without writing or refusing them go back in line,
+   * an hour after that run began; one tried `max` times is dropped with `reason` instead.
+   */
+  putBackStranded(max: number, reason: string): Promise<number>;
   /** Piece 9: a candidate's draft, written in place of its card. */
   writeCandidateDraft(
     m: EntityManager,
@@ -281,6 +383,34 @@ export interface GeneratorStorePort {
     draft: GateDraft,
     questions: DraftQuestion[],
   ): Promise<boolean>;
+  /**
+   * 12-25: holds a picked idea to ask a person about (state `waiting`), with what is written so far.
+   * Nothing written this time keeps what was written before.
+   */
+  holdCandidate?(
+    m: EntityManager,
+    held: HeldIdea,
+    questions: DraftQuestion[],
+    caseCriteriaSetId: string | null,
+  ): Promise<boolean>;
+  /** 12-25: a person's answer ended it: set aside with why, neither rejected nor deleted. */
+  stopCandidate?(
+    m: EntityManager,
+    candidateId: string,
+    reason: string,
+  ): Promise<void>;
+  /** 12-25: back in line for the next run, as if this one had not taken it. */
+  putBack?(m: EntityManager, candidateId: string): Promise<void>;
+  /** 12-25: questions given to each person since `since`, on ideas that waited for an answer. */
+  givenSince?(since: Date): Promise<Map<number, number>>;
+  /** 12-25: what was asked on earlier ideas about the same theme that were set aside. */
+  earlierQuestions?(id: string, themeKey: string): Promise<DraftQuestion[]>;
+  /** 12-25: the decisions and cards among `ids` made while testing: `[TEST]` in the words. */
+  testFeedback?(ids: string[]): Promise<Set<string>>;
+  /** 12-25: the newest accepted proposals, and what people changed in them. No tests. */
+  acceptedExamples?(limit: number): Promise<AcceptedExample[]>;
+  /** 12-25: what people made of the newest proposals written with one of `lessonIds`. No tests. */
+  lessonOutcomes?(lessonIds: string[], limit: number): Promise<LessonOutcome[]>;
   /** Piece 9: a 👍 candidate whose draft the gate refused. */
   failCandidateDraft(
     m: EntityManager,
@@ -300,21 +430,40 @@ export interface GeneratorStorePort {
       reactedAt: Date;
     }[]
   >;
+  /**
+   * What each rejection turned down and the PRD the product owner read then, by decision id: a
+   * draft of the agent's as it stood, or a person's Opportunity at the version of that moment.
+   */
+  rejectedPrds?(
+    decisionIds: string[],
+  ): Promise<Map<string, { title: string; prd: string | null }>>;
   draftsOfRun(runId: string): Promise<GeneratedDraftRow[]>;
   signals(draftId: string): Promise<DraftSignalRow[]>;
   /** Drafts asking a question that waits on one of `userIds`. */
   askingDrafts(): Promise<GeneratedDraftRow[]>;
-  /** Runs `fn` on a draft's questions under its lock; the new list is written when fn returns one. */
+  /** Drafts with a question still open: asking, waiting, or with the product owners (12-24). */
+  draftsWithOpenQuestions(): Promise<GeneratedDraftRow[]>;
+  /**
+   * Runs `fn` on a draft's questions under its lock; the new list is written when fn returns one.
+   * 12-25: `move` takes a waiting idea on with it: back in line, or set aside.
+   */
   withQuestions<T>(
     draftId: string,
-    fn: (
-      d: GeneratedDraftRow,
-    ) => Promise<{ questions?: DraftQuestion[]; out: T }>,
+    fn: (d: GeneratedDraftRow) => Promise<QuestionsWrite<T>>,
   ): Promise<T | null>;
   /** asking → with_owner, and its `agent` row in the owners' Decisions, in one transaction. */
   sendToOwners(draftId: string): Promise<boolean>;
   /** Packer reads. */
   opportunities(limit: number): Promise<PackedOpportunity[]>;
+  /** Settings' roles, and who does each job. */
+  jobs(): Promise<HubJobs>;
+  /** 12-25: who a check of the agent's own opportunities names, and the piece it is about. */
+  checkAsk?(
+    key: string,
+    criteriaSetId?: string | null,
+  ): Promise<{ named: number[]; pieceKey: string } | null>;
+  reminderWorkingDays(): Promise<number>;
+  /** Who answers questions, and about which pieces (`expertise`: the pieces' names). */
   people(
     limit: number,
   ): Promise<{ userId: number; name: string; expertise: string[] }[]>;
@@ -372,13 +521,44 @@ const RUN_SELECT = `
     FROM "product_hub_generation_runs" r
     LEFT JOIN "users" u ON u."id" = r."requestedBy"`;
 
+/** Its true stage, and nothing the agent has no use for; null when it was archived. */
+export function packedStage(
+  o: Omit<PackedOpportunity, 'stage' | 'releasedAt'> & OpportunityStageRow,
+): PackedOpportunity | null {
+  const stage = o.imported
+    ? hubStageOf(
+        rowIdeaStage({
+          stage: o.oldStage,
+          stageOverride: o.oldStageOverride,
+          reviewState: o.oldReviewState,
+        }),
+      )
+    : bornStage(o);
+  if (stage === 'archived') return null;
+  // An old item with no date was released before it was copied in.
+  const at = o.imported ? (o.oldReleasedAt ?? o.createdAt) : o.releasedAt;
+  return {
+    id: o.id,
+    code: o.code,
+    title: o.title,
+    problem: o.problem,
+    stage,
+    leaderUserId: o.leaderUserId,
+    workerUserIds: o.workerUserIds,
+    rejectedFeedback: o.rejectedFeedback,
+    ...(stage === 'released' && at
+      ? { releasedAt: new Date(at).toISOString() }
+      : {}),
+  };
+}
+
 const DRAFT_SELECT = `
-  SELECT g."id", g."runId", g."themeKey", g."title", g."summary", g."prd", g."claims",
+  SELECT g."id", g."runId", g."themeKey", g."title", g."summary", g."prd", g."miniPrd", g."claims",
          g."questions", g."reviewer", g."state", g."dropReason", g."signalMix", g."exploration",
          g."withOwnerAt", g."decidedAt", g."opportunityId", o."code", g."typeId",
          g."caseCriteriaSetId", g."bucket", g."laneId", g."card", g."reaction",
          g."reactionReason", g."reactionNote", g."reactedBy", g."reactedAt", g."draftRunId",
-         g."createdAt"
+         g."waiting", g."doubts", g."createdAt"
     FROM "product_hub_generated_drafts" g
     LEFT JOIN "product_hub_opportunities" o ON o."id" = g."opportunityId"`;
 
@@ -391,6 +571,52 @@ const like = (words: string[], column: string, params: unknown[]): string =>
         })
         .join(' OR ')})`
     : '';
+
+/** Whether a draft rests on a note written while testing the Hub (`[TEST]`; `at`: where in it). */
+export const restsOnTestNote = (
+  draftId: string,
+  at: string,
+): string => `EXISTS (
+  SELECT 1 FROM "product_hub_draft_signals" ts
+    JOIN "product_hub_notes" tn ON tn."id" = ts."noteId"
+   WHERE ts."draftId" = ${draftId} AND tn."body" ~* '${at}\\[test\\]')`;
+
+/** A decision made while trying the Hub out, by its words: `[TEST]`, or only "Test opportunity". */
+export const testWords = (feedback: string): string =>
+  `COALESCE(${feedback}, '') ~* '\\[test\\]|^\\s*test( opportunity| proposal| data| idea)?[.!]?\\s*$'`;
+
+/** The Opportunity's current PRD, which carries what people changed. */
+const EDITS_JOIN = `
+         LEFT JOIN "product_hub_opportunities" o ON o."id" = g."opportunityId"
+         LEFT JOIN LATERAL (
+           SELECT p."body" FROM "product_hub_prd_versions" p
+            WHERE p."ideaId" = o."ideaId" AND p."status" = 'written'
+            ORDER BY p."version" DESC LIMIT 1) v ON true`;
+
+export type WrittenRow = Pick<
+  GeneratedDraftRow,
+  'summary' | 'prd' | 'miniPrd' | 'caseCriteriaSetId'
+> & {
+  edits: Record<string, { markdown?: string; userId?: number }> | null;
+};
+
+/** The sections a person rewrote, as the agent wrote them and as they are now. */
+export function peoplesEdits(r: WrittenRow) {
+  const wrote = draftPrdSections(r);
+  return Object.entries(r.edits ?? {})
+    .filter(
+      ([k, e]) =>
+        e?.userId !== HUB_AGENT_EDIT_USER_ID &&
+        !!e?.markdown?.trim() &&
+        !!wrote[k] &&
+        e.markdown.trim() !== wrote[k].trim(),
+    )
+    .map(([section, e]) => ({
+      section,
+      before: wrote[section],
+      after: e.markdown!.trim(),
+    }));
+}
 
 const queryWords = (query: string): string[] =>
   query
@@ -434,6 +660,54 @@ export class GeneratorStore implements GeneratorStorePort {
     return Number(row?.n ?? 0);
   }
 
+  async sentSince(since: Date): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT count(*)::int AS "n" FROM "product_hub_generated_drafts"
+        WHERE "withOwnerAt" >= $1`,
+      [since],
+    );
+    return Number(row?.n ?? 0);
+  }
+
+  async scheduledRunTaken(
+    trigger: 'schedule' | 'new_notes' | 'daily_min',
+    date: string,
+  ): Promise<boolean> {
+    const rows = await this.db.query(
+      `SELECT 1 FROM "product_hub_generation_runs"
+        WHERE "trigger" = $1 AND "scheduledFor" = $2::date LIMIT 1`,
+      [trigger, date],
+    );
+    return rows.length > 0;
+  }
+
+  /**
+   * Measured from the last finished run that looked at every note. A 👍 run drafts one card, so it
+   * doesn't count, and neither does a failed one: its notes are looked at again the next day.
+   */
+  async hasNewNotes(since: Date): Promise<boolean> {
+    const rows = await this.db.query(
+      // 12-25: a note someone just said is not a bug is looked at again, like a new one.
+      `SELECT 1 FROM "product_hub_notes" n
+         LEFT JOIN "product_hub_bug_question_notes" x ON x."noteId" = n."id"
+         LEFT JOIN "product_hub_bug_questions" b
+           ON b."id" = x."questionId" AND b."status" = 'not_bug'
+        WHERE n."source" = 'person' AND n."withdrawnAt" IS NULL
+          AND GREATEST(n."createdAt", b."answeredAt") > GREATEST($1::timestamptz, (
+            SELECT max(r."startedAt") - make_interval(secs => $2)
+              FROM "product_hub_generation_runs" r
+             WHERE r."status" = 'finished' AND r."trigger" <> 'candidate'))
+        UNION ALL
+        -- 12-28: a batch of old Roadmap ideas still waits its turn.
+        SELECT 1 FROM "product_hub_notes" o
+         WHERE o."agentTurn" IS NOT NULL AND o."readByAgentAt" IS NULL AND o."withdrawnAt" IS NULL
+           AND o."movedAt" IS NULL
+        LIMIT 1`,
+      [since, L.NEW_NOTES_OVERLAP_MS / 1000],
+    );
+    return rows.length > 0;
+  }
+
   async runningRun(): Promise<GenerationRunRow | null> {
     const rows = await this.db.query(
       `${RUN_SELECT} WHERE r."status" = 'running' ORDER BY r."startedAt" DESC LIMIT 1`,
@@ -448,7 +722,7 @@ export class GeneratorStore implements GeneratorStorePort {
           "inputCounts", "inputRefs", "settings", "finishedAt")
        VALUES ($1, $2::date, $3, $4::varchar, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb,
                CASE WHEN $4::varchar = 'running' THEN NULL ELSE now() END)
-       ON CONFLICT ("scheduledFor") WHERE "trigger" = 'schedule' DO NOTHING
+       ON CONFLICT DO NOTHING
        RETURNING "id"`,
       [
         row.trigger,
@@ -473,12 +747,21 @@ export class GeneratorStore implements GeneratorStorePort {
     m?: EntityManager,
   ): Promise<boolean> {
     const out = await (m ?? this.db.manager).query(
-      `UPDATE "product_hub_generation_runs"
+      `WITH run AS (
+       UPDATE "product_hub_generation_runs"
           SET "status" = $2, "stopReason" = $3,
               "spendUsd" = COALESCE($4, "spendUsd"), "report" = COALESCE($5::jsonb, "report"),
               "finishedAt" = now()
         WHERE "id" = $1 AND "status" = 'running'
-        RETURNING "id"`,
+        RETURNING "id", "status", "startedAt"
+       ), back AS (
+       -- 12-28: a run cut off (a deploy, a model error) hands its old ideas back, so the batch
+       -- gets its turn again rather than counting as read.
+       UPDATE "product_hub_notes" n SET "readByAgentAt" = NULL
+         FROM run WHERE run."status" = 'failed' AND n."agentTurn" IS NOT NULL
+          AND n."readByAgentAt" >= run."startedAt"
+       )
+       SELECT "id" FROM run`,
       [
         id,
         patch.status,
@@ -539,9 +822,10 @@ export class GeneratorStore implements GeneratorStorePort {
       const out = await m.query(
         `INSERT INTO "product_hub_generated_drafts"
            ("runId", "themeKey", "title", "summary", "prd", "claims", "questions", "reviewer",
-            "state", "signalMix", "exploration", "typeId", "caseCriteriaSetId")
+            "state", "signalMix", "exploration", "typeId", "caseCriteriaSetId", "miniPrd",
+            "doubts", "lessonIds")
          VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, 'asking', $9::jsonb, $10,
-                 $11, $12)
+                 $11, $12, $13::jsonb, $14::jsonb, $15::uuid[])
          RETURNING "id"`,
         [
           runId,
@@ -556,6 +840,9 @@ export class GeneratorStore implements GeneratorStorePort {
           d.exploration,
           d.typeId ?? null,
           d.caseCriteriaSetId ?? null,
+          d.miniPrd ? JSON.stringify(d.miniPrd) : null,
+          JSON.stringify(d.doubts ?? []),
+          d.lessonIds ?? [],
         ],
       );
       const draftId = returnedRows<{ id: string }>(out)[0].id;
@@ -576,6 +863,27 @@ export class GeneratorStore implements GeneratorStorePort {
       );
     }
     return written;
+  }
+
+  async insertNoteTopics(m: EntityManager, runId: string, topics: NoteTopic[]) {
+    for (const t of topics)
+      // From the notes table, so one deleted since the run started is left out, not an error.
+      await m.query(
+        `INSERT INTO "product_hub_note_topics"
+           ("runId", "noteId", "themeKey", "title", "outcome", "needNotes", "needSignals")
+         SELECT $1, n."id", $3, $4, $5, $6, $7
+           FROM "product_hub_notes" n WHERE n."id" = ANY($2::uuid[])
+         ON CONFLICT DO NOTHING`,
+        [
+          runId,
+          t.noteIds,
+          t.themeKey,
+          t.title,
+          t.outcome,
+          t.needNotes,
+          t.needSignals,
+        ],
+      );
   }
 
   private async insertSignals(
@@ -644,14 +952,36 @@ export class GeneratorStore implements GeneratorStorePort {
     return written;
   }
 
-  async lapseCandidates(): Promise<number> {
-    const out = await this.db.query(
+  async lapseCandidates(m: EntityManager, ids: string[]): Promise<number> {
+    if (!ids.length) return 0;
+    const out = await m.query(
       `UPDATE "product_hub_generated_drafts"
           SET "state" = 'lapsed', "updatedAt" = now()
-        WHERE "state" = 'candidate' AND "reaction" IS NULL
+        WHERE "id" = ANY($1::uuid[]) AND "state" = 'candidate' AND "reaction" IS NULL
         RETURNING "id"`,
+      [ids],
     );
     return returnedRows(out).length;
+  }
+
+  async keepNotes(m: EntityManager, fresh: string[], replaced: string[]) {
+    if (!fresh.length || !replaced.length) return;
+    await m.query(
+      `INSERT INTO "product_hub_draft_signals"
+         ("draftId", "ref", "source", "sourceRef", "noteId", "seenAt", "quote", "authorUserId")
+       SELECT DISTINCT ON (f."id", s."noteId")
+              f."id", s."ref", s."source", s."sourceRef", s."noteId", s."seenAt", s."quote", s."authorUserId"
+         FROM "product_hub_generated_drafts" f
+         JOIN "product_hub_generated_drafts" o
+           ON o."themeKey" = f."themeKey" AND o."id" = ANY($2::uuid[])
+         JOIN "product_hub_draft_signals" s ON s."draftId" = o."id"
+         JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
+        WHERE f."id" = ANY($1::uuid[])
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_draft_signals" x
+                           WHERE x."draftId" = f."id" AND x."noteId" = s."noteId")
+        ORDER BY f."id", s."noteId", s."createdAt"`,
+      [fresh, replaced],
+    );
   }
 
   openCandidates(limit: number): Promise<GeneratedDraftRow[]> {
@@ -697,9 +1027,26 @@ export class GeneratorStore implements GeneratorStorePort {
     return this.db.query(
       `${DRAFT_SELECT} WHERE g."state" = 'candidate' AND g."reaction" = 'up'
           AND g."draftRunId" IS NULL
-        ORDER BY g."reactedAt" ASC LIMIT $1`,
+        ORDER BY g."waiting" IS NULL, g."reactedAt" ASC LIMIT $1`,
       [limit],
     );
+  }
+
+  async pickStrongest(limit: number): Promise<number> {
+    if (limit <= 0) return 0;
+    const out = await this.db.query(
+      `UPDATE "product_hub_generated_drafts"
+          SET "reaction" = 'up', "reactedBy" = NULL, "reactedAt" = now(), "updatedAt" = now()
+        WHERE "reaction" IS NULL AND "id" IN (
+          SELECT g."id" FROM "product_hub_generated_drafts" g
+           WHERE g."state" = 'candidate' AND g."reaction" IS NULL
+           ORDER BY (g."rank"->>'score')::float DESC NULLS LAST,
+                    COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
+           LIMIT $1)
+        RETURNING "id"`,
+      [limit],
+    );
+    return returnedRows(out).length;
   }
 
   async takeForRun(ids: string[], runId: string): Promise<string[]> {
@@ -715,6 +1062,30 @@ export class GeneratorStore implements GeneratorStorePort {
     return returnedRows<{ id: string }>(out).map((r) => r.id);
   }
 
+  async putBackStranded(max: number, reason: string): Promise<number> {
+    const out = await this.db.query(
+      `UPDATE "product_hub_generated_drafts" g
+          SET "draftRunId" = CASE WHEN t."n" < $1 THEN NULL ELSE g."draftRunId" END,
+              "state" = CASE WHEN t."n" < $1 THEN g."state" ELSE 'dropped' END,
+              "dropReason" = CASE WHEN t."n" < $1 THEN g."dropReason" ELSE $2 END,
+              "updatedAt" = now()
+         FROM (SELECT c."id",
+                      (SELECT count(*) FROM "product_hub_generation_runs" x
+                        WHERE x."inputRefs"->'candidates' ? c."id"::text
+                          AND x."startedAt" >= COALESCE(
+                            (c."waiting"->>'answeredAt')::timestamptz, '-infinity')) AS "n"
+                 FROM "product_hub_generated_drafts" c
+                 JOIN "product_hub_generation_runs" r ON r."id" = c."draftRunId"
+                WHERE c."state" = 'candidate' AND c."reaction" = 'up'
+                  AND r."status" <> 'running'
+                  AND r."startedAt" < now() - interval '1 hour') t
+        WHERE g."id" = t."id" AND g."state" = 'candidate'
+        RETURNING g."id"`,
+      [max, reason],
+    );
+    return returnedRows(out).length;
+  }
+
   async writeCandidateDraft(
     m: EntityManager,
     candidateId: string,
@@ -726,6 +1097,8 @@ export class GeneratorStore implements GeneratorStorePort {
           SET "title" = $2, "summary" = $3, "prd" = $4::jsonb, "claims" = $5::jsonb,
               "questions" = $6::jsonb, "reviewer" = $7::jsonb, "state" = 'asking',
               "signalMix" = $8::jsonb, "typeId" = $9, "caseCriteriaSetId" = $10,
+              "miniPrd" = $11::jsonb, "doubts" = $12::jsonb, "waiting" = NULL,
+              "lessonIds" = $13::uuid[],
               "dropReason" = NULL, "updatedAt" = now()
         WHERE "id" = $1 AND "state" = 'candidate' AND "reaction" = 'up'
         RETURNING "id"`,
@@ -740,10 +1113,22 @@ export class GeneratorStore implements GeneratorStorePort {
         JSON.stringify(signalMix(d)),
         d.typeId ?? null,
         d.caseCriteriaSetId ?? null,
+        d.miniPrd ? JSON.stringify(d.miniPrd) : null,
+        JSON.stringify(d.doubts ?? []),
+        d.lessonIds ?? [],
       ],
     );
     if (!returnedRows(out).length) return false;
-    // The draft cites what it cites: its card's signals give way to the draft's.
+    await this.replaceSignals(m, candidateId, d.signals);
+    return true;
+  }
+
+  /** The draft cites what it cites: the signals it had give way to these. */
+  private async replaceSignals(
+    m: EntityManager,
+    candidateId: string,
+    signals: GateSignal[],
+  ): Promise<void> {
     const authors = new Map<string, number | null>(
       (
         (await m.query(
@@ -757,8 +1142,164 @@ export class GeneratorStore implements GeneratorStorePort {
       `DELETE FROM "product_hub_draft_signals" WHERE "draftId" = $1`,
       [candidateId],
     );
-    await this.insertSignals(m, candidateId, d.signals, authors);
+    await this.insertSignals(m, candidateId, signals, authors);
+  }
+
+  async holdCandidate(
+    m: EntityManager,
+    h: HeldIdea,
+    questions: DraftQuestion[],
+    caseCriteriaSetId: string | null,
+  ): Promise<boolean> {
+    const written = Object.keys(h.prd).length > 0;
+    const out = await m.query(
+      `UPDATE "product_hub_generated_drafts"
+          SET "state" = 'waiting', "waiting" = $2::jsonb, "questions" = $3::jsonb, "title" = $4,
+              "summary" = COALESCE(NULLIF($5, ''), "summary"),
+              "prd" = CASE WHEN $6 THEN $7::jsonb ELSE "prd" END,
+              "claims" = CASE WHEN $6 THEN $8::jsonb ELSE "claims" END,
+              "caseCriteriaSetId" = CASE WHEN $6 THEN $9::uuid ELSE "caseCriteriaSetId" END,
+              "draftRunId" = NULL, "updatedAt" = now()
+        WHERE "id" = $1 AND "state" = 'candidate' AND "reaction" = 'up'
+        RETURNING "id"`,
+      [
+        h.draftId,
+        JSON.stringify({ ...h.waiting, since: new Date().toISOString() }),
+        JSON.stringify(questions),
+        h.title,
+        h.summary,
+        written,
+        JSON.stringify(h.prd),
+        JSON.stringify(h.claims),
+        caseCriteriaSetId,
+      ],
+    );
+    if (!returnedRows(out).length) return false;
+    if (written && h.signals.length)
+      await this.replaceSignals(m, h.draftId, h.signals);
     return true;
+  }
+
+  async stopCandidate(
+    m: EntityManager,
+    candidateId: string,
+    reason: string,
+  ): Promise<void> {
+    await m.query(
+      `UPDATE "product_hub_generated_drafts"
+          SET "state" = 'lapsed', "dropReason" = $2, "updatedAt" = now()
+        WHERE "id" = $1 AND "state" = 'candidate' AND "reaction" = 'up'`,
+      [candidateId, reason],
+    );
+  }
+
+  async putBack(m: EntityManager, candidateId: string): Promise<void> {
+    await m.query(
+      `UPDATE "product_hub_generated_drafts" SET "draftRunId" = NULL, "updatedAt" = now()
+        WHERE "id" = $1 AND "state" = 'candidate' AND "reaction" = 'up'`,
+      [candidateId],
+    );
+  }
+
+  async givenSince(since: Date): Promise<Map<number, number>> {
+    const rows: { userId: number; n: number }[] = await this.db.query(
+      `SELECT (x->>'userId')::int AS "userId", count(*)::int AS "n"
+         FROM "product_hub_generated_drafts" g,
+              jsonb_array_elements(g."questions") q,
+              jsonb_array_elements(COALESCE(q->'given', '[]'::jsonb)) x
+        WHERE g."updatedAt" >= $1 AND (x->>'at')::timestamptz >= $1
+        GROUP BY 1`,
+      [since],
+    );
+    return new Map(rows.map((r) => [Number(r.userId), Number(r.n)]));
+  }
+
+  async earlierQuestions(
+    id: string,
+    themeKey: string,
+  ): Promise<DraftQuestion[]> {
+    const rows: { q: DraftQuestion }[] = await this.db.query(
+      `SELECT q AS "q" FROM "product_hub_generated_drafts" g,
+              jsonb_array_elements(g."questions") q
+        WHERE g."themeKey" = $2 AND g."id" <> $1 AND g."state" = 'lapsed'
+          AND q->>'kind' IS NOT NULL AND q->>'status' <> 'asked'
+        ORDER BY q->>'askedAt'`,
+      [id, themeKey],
+    );
+    return rows.map((r) => r.q);
+  }
+
+  async testFeedback(ids: string[]): Promise<Set<string>> {
+    if (!ids.length) return new Set();
+    const rows: { id: string }[] = await this.db.query(
+      `SELECT f."id"
+         FROM (SELECT d."id", d."generatedDraftId" AS "draftId",
+                      concat_ws(' ', d."feedback", g."title", i."title", i."words") AS "words"
+                 FROM "product_hub_owner_decisions" d
+                 LEFT JOIN "product_hub_generated_drafts" g ON g."id" = d."generatedDraftId"
+                 LEFT JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
+                WHERE d."id" = ANY($1::uuid[])
+                UNION ALL
+               SELECT g."id", g."id", concat_ws(' ', g."title", g."reactionNote")
+                 FROM "product_hub_generated_drafts" g WHERE g."id" = ANY($1::uuid[])) f
+        WHERE position('[test]' IN lower(f."words")) > 0 OR ${restsOnTestNote('f."draftId"', '')}`,
+      [ids],
+    );
+    return new Set(rows.map((r) => r.id));
+  }
+
+  async acceptedExamples(limit: number): Promise<AcceptedExample[]> {
+    const rows: (WrittenRow & { title: string; summary: string })[] =
+      await this.db.query(
+        `SELECT g."title", g."summary", g."prd", g."miniPrd", g."caseCriteriaSetId",
+                v."body"->'edits' AS "edits"
+           FROM "product_hub_generated_drafts" g ${EDITS_JOIN}
+          WHERE g."state" = 'accepted' AND ltrim(g."title") NOT ILIKE '[TEST]%'
+            AND NOT ${restsOnTestNote('g."id"', '^\\s*')}
+          ORDER BY g."decidedAt" DESC NULLS LAST LIMIT $1`,
+        [limit],
+      );
+    return rows.map((r) => ({
+      title: r.title,
+      summary: r.summary,
+      prd: draftPrdSections(r),
+      edited: peoplesEdits(r),
+    }));
+  }
+
+  async lessonOutcomes(
+    lessonIds: string[],
+    limit: number,
+  ): Promise<LessonOutcome[]> {
+    if (!lessonIds.length) return [];
+    const rows: (WrittenRow & {
+      lessonIds: string[];
+      state: string;
+      feedback: string | null;
+      decidedAt: Date;
+    })[] = await this.db.query(
+      `SELECT g."lessonIds", g."state", d."feedback", d."decidedAt",
+              g."prd", g."miniPrd", g."caseCriteriaSetId", v."body"->'edits' AS "edits"
+         FROM "product_hub_generated_drafts" g
+         JOIN LATERAL (
+           SELECT x."status", x."feedback", x."decidedAt" FROM "product_hub_owner_decisions" x
+            WHERE x."generatedDraftId" = g."id" AND x."decidedBy" IS NOT NULL
+              AND x."status" IN ('accepted', 'rejected')
+            ORDER BY x."decidedAt" DESC LIMIT 1) d ON d."status" = g."state"
+         ${EDITS_JOIN}
+        WHERE g."lessonIds" && $1::uuid[]
+          AND ltrim(g."title") NOT ILIKE '[TEST]%'
+          AND NOT ${testWords('d."feedback"')}
+          AND NOT ${restsOnTestNote('g."id"', '^\\s*')}
+        ORDER BY d."decidedAt" DESC LIMIT $2`,
+      [lessonIds, limit],
+    );
+    return rows.map((r) => ({
+      lessonIds: r.lessonIds,
+      decidedAt: new Date(r.decidedAt),
+      feedback: r.state === 'rejected' ? (r.feedback ?? '').trim() : '',
+      edited: r.state === 'accepted' ? peoplesEdits(r) : [],
+    }));
   }
 
   async failCandidateDraft(
@@ -800,6 +1341,54 @@ export class GeneratorStore implements GeneratorStorePort {
     return rows[0] ?? null;
   }
 
+  async rejectedPrds(decisionIds: string[]) {
+    const out = new Map<string, { title: string; prd: string | null }>();
+    if (!decisionIds.length) return out;
+    const rows: {
+      id: string;
+      title: string | null;
+      draft: Pick<
+        GeneratedDraftRow,
+        'summary' | 'prd' | 'miniPrd' | 'caseCriteriaSetId' | 'questions'
+      > | null;
+      body: PrdDocBody | null;
+    }[] = await this.db.query(
+      `SELECT d."id", COALESCE(g."title", i."title") AS "title",
+              CASE WHEN g."id" IS NULL THEN NULL ELSE jsonb_build_object(
+                'summary', g."summary", 'prd', g."prd", 'miniPrd', g."miniPrd",
+                'caseCriteriaSetId', g."caseCriteriaSetId", 'questions', g."questions") END AS "draft",
+              v."body"
+         FROM "product_hub_owner_decisions" d
+         LEFT JOIN "product_hub_generated_drafts" g ON g."id" = d."generatedDraftId"
+         LEFT JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
+         LEFT JOIN LATERAL (
+           SELECT p."body" FROM "product_hub_prd_versions" p
+            WHERE p."ideaId" = d."ideaId" AND p."status" = 'written'
+              AND p."writtenAt" <= d."decidedAt"
+            ORDER BY p."version" DESC LIMIT 1) v ON true
+        WHERE d."id" = ANY($1::uuid[])
+        ORDER BY d."decidedAt" DESC LIMIT $2`,
+      [decisionIds, REJECTED_PRD_LIMITS.PRD_MAX_COUNT],
+    );
+    for (const r of rows) {
+      if (!r.title) continue;
+      const answers = (r.draft?.questions ?? [])
+        .filter((q) => q.status === 'answered' && q.answer?.text)
+        .map((q) => `${q.text} ${q.answer!.text}`)
+        .join('\n');
+      const prd = r.draft
+        ? prdSectionsText({
+            ...draftPrdSections(r.draft),
+            ...(answers ? { evidence: answers } : {}),
+          })
+        : r.body
+          ? prdBodyText(r.body)
+          : null;
+      out.set(r.id, { title: r.title, prd: prd || null });
+    }
+    return out;
+  }
+
   draftsOfRun(runId: string): Promise<GeneratedDraftRow[]> {
     return this.db.query(
       `${DRAFT_SELECT} WHERE g."runId" = $1 ORDER BY g."state" = 'dropped', g."createdAt"`,
@@ -811,7 +1400,7 @@ export class GeneratorStore implements GeneratorStorePort {
     return this.db.query(
       `SELECT s."id", s."draftId", s."ref", s."source", s."sourceRef", s."noteId", s."seenAt",
               s."quote", s."authorUserId", n."body" AS "noteBody", u."name" AS "noteAuthorName",
-              n."authorUserId" AS "noteAuthorUserId"
+              n."authorUserId" AS "noteAuthorUserId", n."input" = 'plan' AS "notePlan"
          FROM "product_hub_draft_signals" s
          LEFT JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
          LEFT JOIN "users" u ON u."id" = n."authorUserId"
@@ -826,11 +1415,17 @@ export class GeneratorStore implements GeneratorStorePort {
     );
   }
 
+  draftsWithOpenQuestions(): Promise<GeneratedDraftRow[]> {
+    return this.db.query(
+      `${DRAFT_SELECT} WHERE g."state" IN ('asking', 'with_owner', 'waiting')
+          AND g."questions" @> '[{"status": "asked"}]'::jsonb
+        ORDER BY g."createdAt" ASC LIMIT 200`,
+    );
+  }
+
   async withQuestions<T>(
     draftId: string,
-    fn: (
-      d: GeneratedDraftRow,
-    ) => Promise<{ questions?: DraftQuestion[]; out: T }>,
+    fn: (d: GeneratedDraftRow) => Promise<QuestionsWrite<T>>,
   ): Promise<T | null> {
     return this.db.transaction(async (m) => {
       await m.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [
@@ -841,11 +1436,20 @@ export class GeneratorStore implements GeneratorStorePort {
         draftId,
       ]);
       if (!row) return null;
-      const { questions, out } = await fn(row as GeneratedDraftRow);
+      const { questions, move, out } = await fn(row as GeneratedDraftRow);
       if (questions)
         await m.query(
           `UPDATE "product_hub_generated_drafts" SET "questions" = $2::jsonb, "updatedAt" = now() WHERE "id" = $1`,
           [draftId, JSON.stringify(questions)],
+        );
+      if (move)
+        await m.query(
+          `UPDATE "product_hub_generated_drafts"
+              SET "state" = $2::varchar, "draftRunId" = NULL, "updatedAt" = now(),
+                  "waiting" = CASE WHEN $2::varchar = 'candidate'
+                    THEN "waiting" || jsonb_build_object('answeredAt', now()) ELSE "waiting" END
+            WHERE "id" = $1 AND "state" = 'waiting'`,
+          [draftId, move],
         );
       return out;
     });
@@ -877,17 +1481,29 @@ export class GeneratorStore implements GeneratorStorePort {
   }
 
   async opportunities(limit: number): Promise<PackedOpportunity[]> {
-    const hub: PackedOpportunity[] = await this.db.query(
-      `SELECT o."id", o."code", i."title", left(i."words", 1200) AS "problem",
-              COALESCE(o."stageOverride", o."status") AS "stage", o."leaderUserId",
-              ARRAY[i."ownerUserId"]::int[] AS "workerUserIds", NULL AS "rejectedFeedback"
+    // 12-25: one copied from the old Roadmap keeps its stage there (`old-roadmap-link.ts`): read
+    // from the Hub's own row, every released one went to the agent as open work.
+    const rows: (Omit<PackedOpportunity, 'stage' | 'releasedAt'> &
+      OpportunityStageRow)[] = await this.db.query(
+      `SELECT o."id", o."code", i."title", left(i."words", 1200) AS "problem", o."leaderUserId",
+              ARRAY[i."ownerUserId"]::int[] AS "workerUserIds", NULL AS "rejectedFeedback",
+              o."stageOverride", o."releasedAt", o."notPursuingAt", o."archivedAt", o."createdAt",
+              r."id" IS NOT NULL AS "imported", r."stage" AS "oldStage",
+              r."stageOverride" AS "oldStageOverride", r."reviewState" AS "oldReviewState",
+              r."releasedAt" AS "oldReleasedAt"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
+         LEFT JOIN "roadmap_opportunities" r
+           ON upper(r."code") = upper(o."code") AND r."deletedAt" IS NULL
+          -- 12-28: one a product owner moved keeps its number, but the Hub owns its stage.
+          AND o."code" = i."oldRoadmapCode"
         WHERE o."archivedAt" IS NULL AND i."archivedAt" IS NULL
-        ORDER BY o."becameAt" DESC LIMIT $1`,
+        ORDER BY COALESCE(r."stage" = 'released', false), o."becameAt" DESC LIMIT $1`,
       [limit],
     );
-    // Drafts not yet decided (open) and rejected ones, with the owner's feedback.
+    const hub = rows.map((o) => packedStage(o)).filter((o) => o !== null);
+    // Drafts not yet decided (open) and rejected ones, with the owner's feedback. 12-25: an idea that
+    // waits for an answer is one of them, so it is never proposed a second time meanwhile.
     const drafts: PackedOpportunity[] = await this.db.query(
       `SELECT g."id", NULL AS "code", g."title", left(COALESCE(g."prd"->>'problem', g."summary"), 1200) AS "problem",
               CASE g."state" WHEN 'rejected' THEN 'rejected' ELSE 'proposed' END AS "stage",
@@ -896,7 +1512,7 @@ export class GeneratorStore implements GeneratorStorePort {
                 WHERE d."generatedDraftId" = g."id" AND d."status" = 'rejected'
                 ORDER BY d."decidedAt" DESC LIMIT 1) AS "rejectedFeedback"
          FROM "product_hub_generated_drafts" g
-        WHERE g."state" IN ('asking', 'with_owner', 'rejected')
+        WHERE g."state" IN ('asking', 'with_owner', 'waiting', 'rejected')
         ORDER BY g."createdAt" DESC LIMIT $1`,
       [limit],
     );
@@ -907,21 +1523,49 @@ export class GeneratorStore implements GeneratorStorePort {
     }));
   }
 
+  jobs(): Promise<HubJobs> {
+    return loadHubJobs(this.db);
+  }
+
+  async checkAsk(key: string, criteriaSetId?: string | null) {
+    const [row]: (CheckAsk & { pieceKey: string })[] = await this.db.query(
+      `SELECT c."askRoleId", c."askUserId",
+              (SELECT p."key" FROM "product_hub_criteria" h
+                 JOIN "product_hub_criteria_sets" s ON s."id" = h."criteriaSetId"
+                 JOIN "product_hub_pieces" p ON p."id" = s."pieceId"
+                WHERE h."key" = c."key"
+                ORDER BY s."createdAt", s."version", p."position" LIMIT 1) AS "pieceKey"
+         FROM "product_hub_criteria" c
+        WHERE c."key" = $1 AND c."criteriaSetId" = COALESCE($2::uuid,
+                (SELECT "notesSetId" FROM "product_hub_decision_rules" WHERE "isCurrent"))`,
+      [key, criteriaSetId ?? null],
+    );
+    if (!row) return null;
+    return { named: (await this.jobs()).asked(row), pieceKey: row.pieceKey };
+  }
+
+  async reminderWorkingDays(): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT "reminderWorkingDays" FROM "product_hub_settings" WHERE "id" = 1`,
+    );
+    return Number(row?.reminderWorkingDays ?? 2);
+  }
+
   async people(limit: number) {
-    const rows: { userId: number; name: string; expertise: string[] }[] =
-      await this.db.query(
-        `SELECT pe."userId", u."name", array_agg(DISTINCT t."name") AS "expertise"
-           FROM "product_hub_person_expertise" pe
-           JOIN "product_hub_expertise_tags" t ON t."id" = pe."tagId" AND t."archivedAt" IS NULL
-           JOIN "users" u ON u."id" = pe."userId"
-          GROUP BY pe."userId", u."name"
-          ORDER BY u."name" LIMIT $1`,
-        [limit],
-      );
-    return rows.map((r) => ({
-      userId: Number(r.userId),
-      name: r.name ?? '',
-      expertise: r.expertise ?? [],
+    const jobs = await this.jobs();
+    const pieces: { key: string; name: string }[] = await this.db.query(
+      `SELECT "key", "name" FROM "product_hub_pieces" WHERE "archivedAt" IS NULL ORDER BY "position"`,
+    );
+    const knows = new Map<number, string[]>();
+    for (const p of pieces)
+      for (const id of jobs.answerers(p.key))
+        knows.set(id, [...(knows.get(id) ?? []), p.name]);
+    const ids = [...knows.keys()].slice(0, limit);
+    const names = await this.names(ids);
+    return ids.map((userId) => ({
+      userId,
+      name: names.get(userId) ?? '',
+      expertise: knows.get(userId)!,
     }));
   }
 
@@ -929,9 +1573,8 @@ export class GeneratorStore implements GeneratorStorePort {
     const [piece] = await this.db.query(
       `SELECT p."id" AS "pieceId", s."id" AS "criteriaSetId"
          FROM "product_hub_pieces" p
-         JOIN "product_hub_criteria_sets" s ON s."pieceId" = p."id" AND s."isCurrent"
-        WHERE p."agent" = 'idea' AND p."archivedAt" IS NULL
-        ORDER BY p."position", p."createdAt" LIMIT 1`,
+         JOIN "product_hub_criteria_sets" s ON s."pieceId" = p."id"
+         JOIN "product_hub_decision_rules" r ON r."isCurrent" AND r."notesSetId" = s."id"`,
     );
     if (!piece) return null;
     const criteria: CaseShape['criteria'] = await this.db.query(
@@ -1105,10 +1748,8 @@ export class GeneratorStore implements GeneratorStorePort {
   ) {
     // Piece 12: a draft that answered the Opportunity case lands as an idea of its type, with
     // the same pieces and evidence as a manual one; its answers also fill PRD v1 by section.
-    const isCase = !!(o.draft.caseCriteriaSetId && o.draft.typeId);
-    const prdSections = isCase
-      ? caseSections(o.draft.summary, o.draft.prd)
-      : o.draft.prd;
+    const isCase = !!o.draft.caseCriteriaSetId;
+    const prdSections = draftPrdSections(o.draft);
     const words = [o.draft.summary, prdSections.problem ?? '']
       .filter(Boolean)
       .join('\n\n')
@@ -1119,7 +1760,12 @@ export class GeneratorStore implements GeneratorStorePort {
           "typeId")
        VALUES ('idea', 'ready_for_interview', $1, 'typed', $2, $3, 'opportunity', now(), $4)
        RETURNING "id"`,
-      [words, o.draft.title, o.decidedBy, isCase ? o.draft.typeId : null],
+      [
+        words,
+        o.draft.title,
+        o.decidedBy,
+        isCase ? (o.draft.typeId ?? null) : null,
+      ],
     );
     const ideaId = returnedRows<{ id: string }>(ideas)[0].id;
     const caseResult = isCase
@@ -1185,9 +1831,9 @@ export class GeneratorStore implements GeneratorStorePort {
   }
 
   /**
-   * Piece 12: pins the idea type's pieces (today's criteria, as `pinIn` does), writes the
-   * draft's answers and their sources as evidence on the case piece at the criteria version
-   * pinned, then runs the lock rule, as the old-Roadmap import's prefill does.
+   * Piece 12: pins the Opportunity case at the checks the draft answered (12-23: the Hub agent's
+   * own list, whatever the type), writes the draft's answers and their sources as its evidence,
+   * then runs the lock rule, as the old-Roadmap import's prefill does.
    */
   private async pinCase(
     m: EntityManager,
@@ -1195,19 +1841,24 @@ export class GeneratorStore implements GeneratorStorePort {
     draft: GeneratedDraftRow,
   ): Promise<{ pieces: number; locked: boolean }> {
     const ptx = new SqlPieceTx(m, ideaId);
-    const matrix = await ptx.currentMatrixForType(draft.typeId!);
-    if (!matrix?.cells.length) return { pieces: 0, locked: false };
-    const sets = await ptx.currentSets(matrix.cells.map((c) => c.pieceId));
-    await ptx.insertPieces(
-      matrix.matrixVersionId,
-      planPins(matrix.cells, sets, new Set()),
+    const [set]: { pieceId: string; matrixVersionId: string }[] = await m.query(
+      `SELECT s."pieceId", v."id" AS "matrixVersionId"
+         FROM "product_hub_criteria_sets" s
+         JOIN "product_hub_matrix_versions" v ON v."isCurrent"
+        WHERE s."id" = $1`,
+      [draft.caseCriteriaSetId],
     );
+    if (!set) return { pieces: 0, locked: false };
+    await ptx.insertPieces(set.matrixVersionId, [
+      {
+        pieceId: set.pieceId,
+        criteriaSetId: draft.caseCriteriaSetId!,
+        requirement: 'required',
+        needed: true,
+      },
+    ]);
     const pieces = await ptx.pieces();
-    const piece =
-      pieces.find((p) => p.criteriaSetId === draft.caseCriteriaSetId) ??
-      pieces
-        .filter((p) => p.pieceAgent === 'idea')
-        .sort((a, b) => a.piecePosition - b.piecePosition)[0];
+    const [piece] = pieces;
     if (!piece) return { pieces: pieces.length, locked: false };
     const criteria = await ptx.criteria([piece.criteriaSetId]);
     const signals = await this.signals(draft.id);
@@ -1252,6 +1903,17 @@ export class GeneratorStore implements GeneratorStorePort {
     return { pieces: pieces.length, locked };
   }
 }
+
+/** A draft's PRD by section, as the product owner read it: what accept writes as PRD v1. */
+export const draftPrdSections = (
+  d: Pick<GeneratedDraftRow, 'summary' | 'prd' | 'miniPrd'> & {
+    caseCriteriaSetId?: string | null;
+  },
+): Record<string, string> =>
+  withMiniPrd(
+    d.caseCriteriaSetId ? caseSections(d.summary, d.prd) : d.prd,
+    d.miniPrd,
+  );
 
 /**
  * Piece 12: a case draft's answers as PRD v1 sections (the map the PRD writer uses), so an

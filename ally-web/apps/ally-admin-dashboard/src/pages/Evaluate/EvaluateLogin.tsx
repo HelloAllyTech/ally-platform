@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 
 import { Navigate, useNavigate } from "react-router-dom";
 
+import { Field, Input } from "@ally-ui-mono/design-system";
 import { evaluatorAPI, useEvaluatorLoginMutation } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -64,26 +65,22 @@ export const EvaluateLogin: React.FC = () => {
             <h2 className="text-xl text-typography-900">{en.evaluate.loginHeading}</h2>
             <p className="text-sm text-typography-600 mt-1">{en.evaluate.loginSubtitle}</p>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm text-typography-900">{en.evaluate.emailLabel}</label>
-            <input
+          <Field label={en.evaluate.emailLabel}>
+            <Input
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               autoComplete="username"
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm text-typography-900">{en.evaluate.passwordLabel}</label>
-            <input
+          </Field>
+          <Field label={en.evaluate.passwordLabel}>
+            <Input
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
               autoComplete="current-password"
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
             />
-          </div>
+          </Field>
           {error && <p className="text-sm text-destructive-600">{error}</p>}
           <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={!canSubmit} fullWidth>
             {isLoading ? en.evaluate.signingIn : en.evaluate.signIn}

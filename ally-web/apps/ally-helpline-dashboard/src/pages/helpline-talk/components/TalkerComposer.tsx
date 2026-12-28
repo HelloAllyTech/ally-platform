@@ -3,6 +3,7 @@ import { FC, KeyboardEvent, useEffect, useId, useRef } from "react";
 import { Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 
 interface TalkerComposerProps {
@@ -70,11 +71,11 @@ export const TalkerComposer: FC<TalkerComposerProps> = ({
             {hint}
           </p>
         )}
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1">
           <label htmlFor={id} className="sr-only">
             {t("helplineTalker.chat.composerLabel")}
           </label>
-          <textarea
+          <Textarea
             id={id}
             ref={textareaRef}
             rows={1}
@@ -88,17 +89,14 @@ export const TalkerComposer: FC<TalkerComposerProps> = ({
               onTyping?.();
             }}
             onKeyDown={onKeyDown}
-            className="min-h-[44px] min-w-0 flex-1 resize-none rounded-2xl border border-border-medium bg-white px-4 py-2.5 font-primary text-base text-typography-900 placeholder:text-typography-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:bg-background-secondary"
           />
-          <button
-            type="button"
+          <Button
+            iconOnly
             onClick={send}
             disabled={!canSend}
             aria-label={t("helplineTalker.chat.send")}
-            className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-500 text-white hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:opacity-50"
-          >
-            <Send aria-hidden="true" className="h-5 w-5" />
-          </button>
+            icon={<Send aria-hidden="true" className="h-5 w-5" />}
+          />
         </div>
         {value.length >= HELPLINE_LIMITS.MESSAGE_COUNTER_FROM && (
           <p

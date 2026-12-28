@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { SanitizedQuiz } from "@types";
 
 import { isSurveyQuiz } from "./quizHelpers";
@@ -45,13 +46,11 @@ export const QuizIntro: FC<QuizIntroProps> = ({ quiz, attemptsUsed, maxAttempts,
         </span>
       </div>
 
-      <button
-        onClick={onStart}
-        disabled={!canStart}
-        className="mt-6 rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-50 max-md:min-h-11"
-      >
-        {canStart ? t("tracks2.quiz.intro.start") : t("tracks2.quiz.intro.noAttemptsLeft")}
-      </button>
+      <div className="mt-6">
+        <Button onClick={onStart} disabled={!canStart}>
+          {canStart ? t("tracks2.quiz.intro.start") : t("tracks2.quiz.intro.noAttemptsLeft")}
+        </Button>
+      </div>
     </div>
   );
 };

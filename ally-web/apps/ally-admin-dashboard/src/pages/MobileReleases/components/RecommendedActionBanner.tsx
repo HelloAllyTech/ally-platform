@@ -2,7 +2,7 @@ import { FC } from "react";
 
 import { CheckCircle, WarningAlt } from "@icons";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 
 import { RecommendedAction } from "../mobileReleaseStatus";
 
@@ -59,14 +59,11 @@ export const RecommendedActionBanner: FC<RecommendedActionBannerProps> = ({
         </div>
       </div>
       {action.actionKind === "submit-ios-review" && (
-        <Button
-          kind="primary"
-          size="md"
-          className="shrink-0 max-md:!w-full max-md:!max-w-none"
-          onClick={onSubmitReview}
-        >
-          Submit for Review
-        </Button>
+        <div className="shrink-0 w-full md:w-auto">
+          <Button fullWidth variant="primary" size="md" onClick={onSubmitReview}>
+            Submit for Review
+          </Button>
+        </div>
       )}
     </div>
   );

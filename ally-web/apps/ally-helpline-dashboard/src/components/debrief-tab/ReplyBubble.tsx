@@ -2,7 +2,7 @@ import { FC, Fragment, useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Table, TableBody, TableRow, TableCell } from "@ally-ui-mono/ui-shared";
+import { Button, TableBody, TableCell, TableFrame, TableRow } from "@ally-ui-mono/design-system";
 import { AskAiIcon } from "@assets";
 import { Citation } from "@types";
 
@@ -60,17 +60,17 @@ const ReplyCitations: FC<{
 
   return (
     <div className="mt-3 overflow-hidden rounded-md border border-ai-100">
-      <div className="w-full bg-[#EAE7DE80] px-3 py-2 font-primary text-sm">
+      <div className="w-full bg-ds-sunken px-3 py-2 font-primary text-sm">
         {t("postSim.debrief.transcriptReferences")}
       </div>
-      <Table className="w-full font-primary text-xs">
-        <TableBody className="text-sm">
+      <TableFrame aria-label="Transcript references" bare dense>
+        <TableBody>
           {citations.map(citation => (
-            <TableRow key={citation.transcriptId} className="w-full">
-              <TableCell className="w-[8%] min-w-[50px] px-3 py-2 align-top text-typography-800">
+            <TableRow key={citation.transcriptId}>
+              <TableCell top muted width="shrink">
                 {citation.timestamp}
               </TableCell>
-              <TableCell className="w-[92%] font-primary text-typography-900">
+              <TableCell top>
                 <span className="pr-1 font-medium">
                   {/* -1 is the simulated client; anything else is the learner. */}
                   {citation.senderId === -1
@@ -83,7 +83,7 @@ const ReplyCitations: FC<{
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+      </TableFrame>
     </div>
   );
 };
@@ -137,7 +137,7 @@ export const ReplyBubble: FC<ReplyBubbleProps> = ({
   return (
     <div className={`flex w-full ${isLearner ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[80%] rounded-[20px] px-4 py-2.5 ${isLearner ? "bg-primary-50" : "bg-ai-50"}`}
+        className={`max-w-[80%] rounded-ds-card px-4 py-2.5 ${isLearner ? "bg-primary-50" : "bg-ai-50"}`}
       >
         <div className="flex items-start gap-3">
           {!isLearner && <AskAiIcon className="mt-0.5 h-8 w-8 shrink-0" />}
@@ -158,15 +158,15 @@ export const ReplyBubble: FC<ReplyBubbleProps> = ({
                       return <Fragment key={segmentIndex}>[{segment.value}]</Fragment>;
                     }
                     return (
-                      <button
+                      <Button
                         key={segmentIndex}
-                        type="button"
+                        variant="link"
+                        size="xs"
                         onClick={() => onOpenMoment(String(citation.transcriptId))}
                         aria-label={t("postSim.debrief.momentLabel")}
-                        className="border-none bg-transparent p-0 font-medium text-primary-600 hover:text-primary-700 hover:underline"
                       >
                         [{segment.value}]
-                      </button>
+                      </Button>
                     );
                   }
                   return <Fragment key={segmentIndex}>{segment.value}</Fragment>;

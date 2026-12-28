@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useGetNextTrackItemQuery } from "@api";
 import { CircularProgress } from "@components";
@@ -61,7 +62,7 @@ export const ContinueLearningCard: FC<ContinueLearningCardProps> = ({ tracks }) 
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="w-full mb-4 rounded-[16px] border border-border-light bg-primary-50 p-3 sm:p-4 flex items-center gap-3 sm:gap-4"
+      className="w-full mb-4 rounded-ds-card border border-border-light bg-primary-50 p-3 sm:p-4 flex items-center gap-3 sm:gap-4"
       data-testid="continue-learning-card"
     >
       {/* CustomImage wraps the <img> in a w-full h-full box, which as a flex
@@ -72,7 +73,7 @@ export const ContinueLearningCard: FC<ContinueLearningCardProps> = ({ tracks }) 
           <CustomImage
             src={track.coverImageUrl}
             alt={track.title}
-            className="w-full h-full rounded-[10px] object-cover bg-background-secondary"
+            className="w-full h-full rounded-ds-control object-cover bg-background-secondary"
           />
         </div>
       )}
@@ -100,12 +101,9 @@ export const ContinueLearningCard: FC<ContinueLearningCardProps> = ({ tracks }) 
           · {progressPct}%
         </div>
       </div>
-      <button
-        onClick={handleContinue}
-        className="flex-shrink-0 px-4 sm:px-6 py-2 max-md:min-h-11 bg-primary-500 text-white rounded-full text-sm font-medium hover:bg-primary-600 transition-colors font-primary"
-      >
-        {t("common.continue")}
-      </button>
+      <div className="flex-shrink-0">
+        <Button onClick={handleContinue}>{t("common.continue")}</Button>
+      </div>
     </motion.div>
   );
 };

@@ -14,7 +14,7 @@ pattern (`app/core/pm_agent/agent.py`).
 - **Run guard:** `HubAgentGuard` reserves each of the agent's own model calls against
   the run cap before it starts (else the agent is told to finish, no call made), books
   its spend and `llm_usage`, and puts the backup model behind LangChain's fallback.
-- **One way out:** the agent calls `finish` (what to watch, lessons). It never calls
+- **One way out:** the agent calls `finish` (what to watch). It never calls
   `submit_drafts`: the runner builds that payload from the verdicts, in code.
 """
 
@@ -115,13 +115,10 @@ class HubAgentGuard(AgentMiddleware):
 @tool
 def finish(
     watching: List[Dict[str, str]],
-    lessons: List[Dict[str, str]],
     tool_call_id: Annotated[str, InjectedToolCallId],
 ) -> Command:
     """Call once, last. `watching`: themes to keep an eye on, each
-    {"themeKey", "missing"} (what evidence would make it a draft). `lessons`: one or
-    two things learned this week, each {"decisionId" (or ""), "lesson"} in your own
-    words; a lesson about a product owner decision names its decisionId."""
+    {"themeKey", "missing"} (what evidence would make it a draft)."""
     clean_watch = [
         {
             "themeKey": str(w.get("themeKey") or ""),
@@ -130,25 +127,19 @@ def finish(
         for w in watching or []
         if isinstance(w, dict) and w.get("themeKey")
     ][:20]
-    clean_lessons = [
-        {
-            "decisionId": str(lesson.get("decisionId") or ""),
-            "lesson": str(lesson.get("lesson") or "")[:500],
-        }
-        for lesson in lessons or []
-        if isinstance(lesson, dict) and lesson.get("lesson")
-    ][:10]
     return Command(
         update={
-            "finish": {"watching": clean_watch, "lessons": clean_lessons},
+            "finish": {"watching": clean_watch},
             "messages": [ToolMessage("Recorded. Stop now.", tool_call_id=tool_call_id)],
         }
     )
 
 
-#: The agent writes its memory file and scratch, nothing else outside the run.
+#: The agent writes scratch only; code writes the memory file (memory.py).
 MAIN_FILES = [
-    FilesystemPermission(operations=["write"], paths=["/skills/**"], mode="deny")
+    FilesystemPermission(
+        operations=["write"], paths=["/skills/**", "/memories/**"], mode="deny"
+    )
 ]
 
 

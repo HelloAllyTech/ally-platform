@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Textarea, Checkbox } from "@ally-ui-mono/design-system";
 import {
   useAddDebriefCommentMutation,
   useDeleteDebriefCommentMutation,
@@ -12,8 +13,6 @@ import {
 } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   AgreementMeasure,
@@ -132,10 +131,9 @@ export const Thread: React.FC<{
       </div>
       {editing === c.id ? (
         <div className="flex flex-col gap-1">
-          <TextArea
+          <Textarea
+            aria-label={t.edit}
             id={`edit-${c.id}`}
-            labelText={t.edit}
-            hideLabel
             value={editText}
             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEditText(e.target.value)}
           />
@@ -154,7 +152,7 @@ export const Thread: React.FC<{
             >
               {t.save}
             </Button>
-            <Button size="sm" kind="ghost" onClick={() => setEditing(null)}>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
               {s().composer.cancel}
             </Button>
           </div>
@@ -166,7 +164,7 @@ export const Thread: React.FC<{
         <div className="flex gap-2">
           <Button
             size="sm"
-            kind="ghost"
+            variant="ghost"
             onClick={() => {
               setEditing(c.id);
               setEditText(c.body);
@@ -175,7 +173,7 @@ export const Thread: React.FC<{
             {t.edit}
           </Button>
           {!c.idea && (
-            <Button size="sm" kind="ghost" onClick={() => setConfirmDelete(c.id)}>
+            <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(c.id)}>
               {t.delete}
             </Button>
           )}
@@ -212,10 +210,9 @@ export const Thread: React.FC<{
       </p>
       {canAct && (
         <div className="flex flex-col gap-1">
-          <TextArea
+          <Textarea
+            aria-label={s().composer.reply}
             id={`reply-${root.id}`}
-            labelText={s().composer.reply}
-            hideLabel
             value={reply}
             placeholder={s().composer.replyPlaceholder}
             rows={1}
@@ -224,7 +221,7 @@ export const Thread: React.FC<{
           <div className="flex gap-2">
             <Button
               size="sm"
-              kind="tertiary"
+              variant="secondary"
               disabled={!reply.trim() || adding.isLoading}
               onClick={() =>
                 void run(
@@ -242,7 +239,7 @@ export const Thread: React.FC<{
             </Button>
             <Button
               size="sm"
-              kind="ghost"
+              variant="ghost"
               disabled={statusing.isLoading}
               onClick={() =>
                 void run(
@@ -318,7 +315,7 @@ export const VerdictPanel: React.FC<{ detail: ExpertReviewDetail; inSample?: boo
       <div className="flex gap-2" role="group" aria-label={v.heading}>
         <Button
           size="sm"
-          kind={verdict === "good" ? "primary" : "tertiary"}
+          variant={verdict === "good" ? "primary" : "secondary"}
           aria-pressed={verdict === "good"}
           disabled={fails.length > 0}
           onClick={() => setVerdict("good")}
@@ -327,7 +324,7 @@ export const VerdictPanel: React.FC<{ detail: ExpertReviewDetail; inSample?: boo
         </Button>
         <Button
           size="sm"
-          kind={verdict === "needs_work" ? "primary" : "tertiary"}
+          variant={verdict === "needs_work" ? "primary" : "secondary"}
           aria-pressed={verdict === "needs_work"}
           onClick={() => setVerdict("needs_work")}
         >
@@ -340,10 +337,9 @@ export const VerdictPanel: React.FC<{ detail: ExpertReviewDetail; inSample?: boo
         {detail.hardFailCodes.map(code => (
           <Checkbox
             key={code}
-            id={`hard-fail-${code}`}
-            labelText={en.debriefs.hardFails[code] ?? code}
+            label={en.debriefs.hardFails[code] ?? code}
             checked={fails.includes(code)}
-            onChange={(_e: unknown, { checked }: { checked: boolean }) => toggle(code, checked)}
+            onCheckedChange={(checked: boolean) => toggle(code, checked)}
           />
         ))}
       </fieldset>
@@ -409,24 +405,18 @@ const AgreementQuestions: React.FC<{
             data-testid={`agreement-${q.measure}`}
           >
             <div className="flex items-start gap-2">
-              <p className="flex-1 text-[13px] leading-snug text-typography-900">{label}</p>
+              <p className="flex-1 text-ds-caption leading-snug text-typography-900">{label}</p>
               <div className="flex shrink-0" role="group" aria-label={label}>
                 {[true, false].map(yes => (
-                  <button
+                  <Button
                     key={String(yes)}
-                    type="button"
+                    variant={q.answer === yes ? "primary" : "secondary"}
+                    size="sm"
                     aria-pressed={q.answer === yes}
                     onClick={() => onAnswer(q.measure, yes)}
-                    className={[
-                      "h-7 min-w-[44px] border px-2 text-xs",
-                      yes ? "" : "-ml-px",
-                      q.answer === yes
-                        ? "border-primary-500 bg-primary-500 text-white"
-                        : "border-neutral-300 bg-white text-typography-900",
-                    ].join(" ")}
                   >
                     {yes ? a.yes : a.no}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -486,7 +476,7 @@ export const EarlierComments: React.FC<{
               <div>
                 <Button
                   size="sm"
-                  kind="tertiary"
+                  variant="secondary"
                   disabled={isLoading}
                   onClick={() => void markHere(c)}
                 >

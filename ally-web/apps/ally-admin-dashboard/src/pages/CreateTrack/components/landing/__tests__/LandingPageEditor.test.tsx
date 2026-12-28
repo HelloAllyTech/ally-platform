@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@src/test-utils/dsPick";
+
 const { mockToast, mockUpload } = vi.hoisted(() => ({
   mockToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   mockUpload: vi.fn(),
@@ -12,8 +14,8 @@ const { mockToast, mockUpload } = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({ toast: mockToast }));
 
-// Carbon's Tooltip animates through floating-ui state updates that React warns about under test.
-// A stand-in that keeps the label where an assertion can read it is enough here.
+// The old Carbon Tooltip (still what the adapter falls back to) is a stand-in here; the editor's
+// tooltips are the design system's, so tests hover and read the tooltip that opens.
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   Tooltip: ({ label, children }: { label: string; children: ReactNode }) => (
     <span data-tooltip={label}>{children}</span>
@@ -197,9 +199,28 @@ const selectBlock = async (user: ReturnType<typeof userEvent.setup>, name: strin
     }),
   );
 
-/** The tooltip wrapped around an element, read from the stand-in above. */
-const tooltipOf = (element: HTMLElement) =>
-  element.closest("[data-tooltip]")?.getAttribute("data-tooltip");
+/**
+ * The words of the tooltip an element carries: hover it (a disabled button swallows hover, so its
+ * wrapper takes the hover instead), read the tooltip that opens, then press Escape so it closes.
+ */
+const tooltipOf = async (element: HTMLElement): Promise<string | null> => {
+  const user = userEvent.setup();
+  const trigger =
+    (element as HTMLButtonElement).disabled && element.parentElement
+      ? element.parentElement
+      : element;
+  await user.hover(trigger);
+  const text = (await screen.findByRole("tooltip")).textContent;
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  return text;
+};
+
+const tooltipsOf = async (elements: HTMLElement[]): Promise<(string | null)[]> => {
+  const texts: (string | null)[] = [];
+  for (const element of elements) texts.push(await tooltipOf(element));
+  return texts;
+};
 
 const rowOf = (key: string) => screen.getByTestId(`landing-block-${key}`);
 
@@ -555,9 +576,9 @@ describe("LandingPageEditor — Story arc", () => {
     const user = await open();
     const [first, second] = screen.getAllByTestId("landing-chapter");
 
-    await user.selectOptions(within(first).getByRole("combobox"), StoryBeat.SETUP);
+    await pickOption(within(first).getByRole("combobox"), "Setup");
     await user.type(within(first).getByLabelText("Teaser"), "Something is off");
-    await user.selectOptions(within(second).getByRole("combobox"), StoryBeat.CLIMAX);
+    await pickOption(within(second).getByRole("combobox"), "Climax");
 
     expect(stored().arc.chapters).toEqual([
       { sectionId: "s1", beat: StoryBeat.SETUP, teaser: "Something is off" },
@@ -568,10 +589,9 @@ describe("LandingPageEditor — Story arc", () => {
 
   it("offers the five beats and a way to clear one", async () => {
     const user = await open();
-    const select = within(screen.getAllByTestId("landing-chapter")[0]).getByRole(
-      "combobox",
-    ) as HTMLSelectElement;
-    expect(Array.from(select.options).map(option => option.textContent)).toEqual([
+    const select = within(screen.getAllByTestId("landing-chapter")[0]).getByRole("combobox");
+    await user.click(select);
+    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual([
       "No beat",
       "Setup",
       "Conflict",
@@ -579,8 +599,8 @@ describe("LandingPageEditor — Story arc", () => {
       "Climax",
       "Resolution",
     ]);
-    await user.selectOptions(select, StoryBeat.CHALLENGE);
-    await user.selectOptions(select, "");
+    await user.click(screen.getByRole("option", { name: "Challenge" }));
+    await pickOption(select, "No beat");
     expect(stored().arc.chapters[0].beat).toBeNull();
   });
 
@@ -591,9 +611,7 @@ describe("LandingPageEditor — Story arc", () => {
 
     await user.click(screen.getByRole("radio", { name: "Hard call: The debrief" }));
     expect(stored().arc.hardCallSectionId).toBe("s2");
-    expect(
-      (screen.getByRole("radio", { name: "Hard call: The call" }) as HTMLInputElement).checked,
-    ).toBe(false);
+    expect(screen.getByRole("radio", { name: "Hard call: The call" })).not.toBeChecked();
 
     await user.click(screen.getByRole("button", { name: copy.arc.hardCall.clear }));
     expect(stored().arc.hardCallSectionId).toBeNull();
@@ -605,13 +623,11 @@ describe("LandingPageEditor — Story arc", () => {
     page.arc.hardCallSectionId = "s2";
     await open(page);
     const second = screen.getAllByTestId("landing-chapter")[1];
-    expect((within(second).getByRole("combobox") as HTMLSelectElement).value).toBe(
-      StoryBeat.CONFLICT,
-    );
+    expect(within(second).getByRole("combobox")).toHaveTextContent("Conflict");
     expect((within(second).getByLabelText("Teaser") as HTMLInputElement).value).toBe(
       "Saved teaser",
     );
-    expect((within(second).getByRole("radio") as HTMLInputElement).checked).toBe(true);
+    expect(within(second).getByRole("radio")).toBeChecked();
   });
 
   it("says so when the course has no sections", async () => {
@@ -656,7 +672,7 @@ describe("LandingPageEditor — Outcomes, How it plays, Cast, XP, Content notes"
     // Read-only here: the duration is edited in Track settings.
     expect(screen.queryByRole("spinbutton")).toBeNull();
 
-    await user.selectOptions(screen.getByLabelText("Sitting length"), LandingSittingLength.MEDIUM);
+    await pickOption(screen.getByLabelText("Sitting length"), /^Medium/);
     expect(stored().howItPlays.sittingLength).toBe(LandingSittingLength.MEDIUM);
 
     expect(screen.getByText("Retry any roleplay as often as you like")).toBeTruthy();
@@ -733,23 +749,23 @@ describe("LandingPageEditor — help tooltips", () => {
     await selectBlock(user, "Story arc");
     const chapter = screen.getAllByTestId("landing-chapter")[0];
     const arcHelp = within(chapter).getAllByLabelText(/^Help:/);
-    expect(arcHelp.map(tooltipOf)).toEqual([copy.arc.hardCall.tooltip, copy.arc.beat.tooltip]);
+    expect(await tooltipsOf(arcHelp)).toEqual([copy.arc.hardCall.tooltip, copy.arc.beat.tooltip]);
 
     await selectBlock(user, "First move");
     await user.click(screen.getByRole("button", { name: "Add reply" }));
     const replyHelp = within(screen.getByTestId("landing-reply")).getAllByLabelText(/^Help:/);
-    expect(replyHelp.map(tooltipOf)).toEqual([copy.firstMove.replyLabel.tooltip]);
+    expect(await tooltipsOf(replyHelp)).toEqual([copy.firstMove.replyLabel.tooltip]);
 
     await selectBlock(user, "How it plays");
-    expect(screen.getAllByLabelText(/^Help:/).map(tooltipOf)).toEqual([
+    expect(await tooltipsOf(screen.getAllByLabelText(/^Help:/))).toEqual([
       copy.howItPlays.sittingLength.tooltip,
     ]);
   });
 
-  it("explains the lock on Content notes", () => {
+  it("explains the lock on Content notes", async () => {
     render(<Harness />);
     const lock = within(rowOf("contentNotes")).getByLabelText(copy.contentNotesLockHint);
-    expect(tooltipOf(lock)).toBe(
+    expect(await tooltipOf(lock)).toBe(
       "Shown automatically when any roleplay in the course has a trigger warning.",
     );
   });
@@ -774,10 +790,10 @@ describe("LandingPageEditor — Draft with Copilot", () => {
     expect(screen.queryByRole("button", { name: copy.draftWithCopilot })).toBeNull();
   });
 
-  it("is enabled on a saved, clean form, and says what it does", () => {
+  it("is enabled on a saved, clean form, and says what it does", async () => {
     render(<Harness />);
     expect((draftButton() as HTMLButtonElement).disabled).toBe(false);
-    expect(tooltipOf(draftButton())).toBe(copy.draftHint);
+    expect(await tooltipOf(draftButton())).toBe(copy.draftHint);
   });
 
   it("is disabled while the form has unsaved changes, and says to save first", async () => {
@@ -785,7 +801,7 @@ describe("LandingPageEditor — Draft with Copilot", () => {
     render(<Harness />);
     await user.click(screen.getByText("make dirty"));
     expect((draftButton() as HTMLButtonElement).disabled).toBe(true);
-    expect(tooltipOf(draftButton())).toBe(
+    expect(await tooltipOf(draftButton())).toBe(
       "Save your changes first — the copilot works on the saved version of this course.",
     );
     await user.click(draftButton());
@@ -920,7 +936,7 @@ describe("LandingPageEditor — Open page", () => {
     render(<Harness />);
 
     expect(openButton().disabled).toBe(false);
-    expect(tooltipOf(openButton())).toBe(copy.openPageHint);
+    expect(await tooltipOf(openButton())).toBe(copy.openPageHint);
     await user.click(openButton());
 
     expect(open).toHaveBeenCalledWith(
@@ -940,7 +956,7 @@ describe("LandingPageEditor — Open page", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     render(<Harness {...props} />);
     expect(openButton().disabled).toBe(true);
-    expect(tooltipOf(openButton())).toBe(reason);
+    expect(await tooltipOf(openButton())).toBe(reason);
     await user.click(openButton());
     expect(open).not.toHaveBeenCalled();
     open.mockRestore();
@@ -967,6 +983,6 @@ describe("LandingPageEditor — Open page", () => {
     render(<WithToggle />);
     await user.click(screen.getByText("switch on"));
     expect(openButton().disabled).toBe(true);
-    expect(tooltipOf(openButton())).toBe(copy.openPagePendingPublicView);
+    expect(await tooltipOf(openButton())).toBe(copy.openPagePendingPublicView);
   });
 });

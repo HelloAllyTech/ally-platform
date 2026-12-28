@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetXpLevelReachedQuery } from "@api";
 import { ComboChart } from "@components/charts";
 
@@ -120,16 +120,14 @@ export const LevelReachCumulativeCard = () => {
           // `relative`: keeps Carbon's open list from inflating an ancestor's
           // scroll height (see XpLevelReachedCard).
           <div className="relative w-28">
-            <Dropdown
+            <Select
               id="level-reach-cumulative-level"
-              size="sm"
-              titleText="Level"
-              hideLabel
-              label="Level"
-              items={LEVEL_ITEMS}
-              selectedItem={selectedItem}
-              itemToString={item => item?.label ?? ""}
-              onChange={({ selectedItem: picked }) => {
+              aria-label="Level"
+              placeholder="Level"
+              options={LEVEL_ITEMS.map(i => ({ value: String(i.level), label: i.label }))}
+              value={String(selectedItem.level)}
+              onValueChange={v => {
+                const picked = LEVEL_ITEMS.find(i => String(i.level) === v);
                 if (picked) setLevel(picked.level);
               }}
             />

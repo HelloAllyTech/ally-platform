@@ -2,6 +2,7 @@ import { FunctionComponent, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Input, RowButton } from "@ally-ui-mono/design-system";
 import { useGetStatisticsScopeOptionsQuery } from "@api";
 import type { StatisticsFilterKey, StatisticsScopeOption } from "@types";
 
@@ -35,24 +36,20 @@ export const ScopeChooser: FunctionComponent<ScopeChooserProps> = ({ kind, onPic
   return (
     <div className="flex flex-col gap-3" data-testid="statistics-scope-chooser">
       <div className="flex items-center gap-2">
-        <input
-          type="search"
-          autoFocus
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          aria-label={t(`statisticsLibrary.scope.search.${kind}`)}
-          placeholder={t(`statisticsLibrary.scope.search.${kind}`)}
-          className="min-h-11 flex-1 rounded border border-border-light px-3 text-sm text-typography-900"
-          data-testid="statistics-scope-search"
-        />
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 rounded border border-border-light bg-white px-3 text-sm text-typography-900"
-          data-testid="statistics-scope-cancel"
-        >
+        <div className="flex-1">
+          <Input
+            type="search"
+            autoFocus
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            aria-label={t(`statisticsLibrary.scope.search.${kind}`)}
+            placeholder={t(`statisticsLibrary.scope.search.${kind}`)}
+            data-testid="statistics-scope-search"
+          />
+        </div>
+        <Button variant="secondary" onClick={onCancel} data-testid="statistics-scope-cancel">
           {t("statisticsLibrary.scope.cancel")}
-        </button>
+        </Button>
       </div>
       {isError ? (
         <p className="text-sm text-typography-600">{t("statisticsLibrary.scope.error")}</p>
@@ -66,14 +63,12 @@ export const ScopeChooser: FunctionComponent<ScopeChooserProps> = ({ kind, onPic
         <ul className="flex max-h-72 flex-col overflow-y-auto" data-testid="statistics-scope-list">
           {data?.map(option => (
             <li key={option.id}>
-              <button
-                type="button"
+              <RowButton
                 onClick={() => onPick(option)}
-                className="min-h-11 w-full border-b border-border-light px-1 py-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
                 data-testid={`statistics-scope-option-${option.id}`}
               >
                 {option.label}
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

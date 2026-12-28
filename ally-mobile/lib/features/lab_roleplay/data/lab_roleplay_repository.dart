@@ -13,18 +13,32 @@ class LabRoleplayRepository {
 
   final Dio _dio;
 
-  Future<LabRoleplayBrief> getBrief(int scenarioId) async {
-    final response = await _dio.get<Map<String, dynamic>>('/learn/lab-roleplays/$scenarioId');
+  /// [container]: the course item, case or pathway step it is played as —
+  /// inside one, the roleplay is visible even where the Lab never sent it.
+  Future<LabRoleplayBrief> getBrief(
+    int scenarioId, [
+    LabContainer container = const LabContainer(),
+  ]) async {
+    final query = container.toQuery();
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/learn/lab-roleplays/$scenarioId',
+      queryParameters: query.isEmpty ? null : query,
+    );
     return LabRoleplayBrief.fromJson(response.data ?? const {});
   }
 
   /// The roleplay's portrait (a webp), fetched with the counselor's token
   /// because the route checks the roleplay is visible to them. `null` when it
   /// has none (404); other failures throw.
-  Future<Uint8List?> getPortrait(int scenarioId) async {
+  Future<Uint8List?> getPortrait(
+    int scenarioId, [
+    LabContainer container = const LabContainer(),
+  ]) async {
+    final query = container.toQuery();
     try {
       final response = await _dio.get<List<int>>(
         '/learn/lab-roleplays/$scenarioId/portrait',
+        queryParameters: query.isEmpty ? null : query,
         options: Options(responseType: ResponseType.bytes),
       );
       final bytes = response.data;
@@ -68,17 +82,23 @@ final labRoleplayRepositoryProvider = Provider<LabRoleplayRepository>((ref) {
   return LabRoleplayRepository(ref.watch(apiClientProvider));
 });
 
+/// A Lab roleplay as one screen asks for it: the roleplay, and the course
+/// item, case or pathway step it is played as (empty when standalone).
+typedef LabRoleplayRequest = ({int scenarioId, LabContainer container});
+
 final labRoleplayBriefProvider =
-    FutureProvider.autoDispose.family<LabRoleplayBrief, int>((ref, scenarioId) {
-  return ref.watch(labRoleplayRepositoryProvider).getBrief(scenarioId);
+    FutureProvider.autoDispose.family<LabRoleplayBrief, LabRoleplayRequest>((ref, request) {
+  return ref.watch(labRoleplayRepositoryProvider).getBrief(request.scenarioId, request.container);
 });
 
 /// The portrait's bytes, kept while the join and call screens use it. A
 /// failed fetch shows the initials instead of an error: the call still works.
 final labRoleplayPortraitProvider =
-    FutureProvider.autoDispose.family<Uint8List?, int>((ref, scenarioId) async {
+    FutureProvider.autoDispose.family<Uint8List?, LabRoleplayRequest>((ref, request) async {
   try {
-    return await ref.watch(labRoleplayRepositoryProvider).getPortrait(scenarioId);
+    return await ref
+        .watch(labRoleplayRepositoryProvider)
+        .getPortrait(request.scenarioId, request.container);
   } catch (_) {
     return null;
   }

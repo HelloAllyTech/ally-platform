@@ -14,7 +14,7 @@ describe('FX17 F3 recipe card', () => {
   };
   const after = {
     parts: {
-      knowledge: { model: 'anthropic/claude-haiku-5.5', when: 'hard' },
+      knowledge: { model: 'anthropic/claude-sonnet-5.5', when: 'hard' },
       'procedures:session': { steps: 3 },
     },
   };
@@ -22,7 +22,7 @@ describe('FX17 F3 recipe card', () => {
   it('says only the part that changed, never "Details in History"', () => {
     expect(changeWords('recipe', before, after)).toEqual({
       before: 'Knowledge: openai/gpt-5.4-mini',
-      after: 'Knowledge: anthropic/claude-haiku-5.5, only for hard questions',
+      after: 'Knowledge: anthropic/claude-sonnet-5.5, only for hard questions',
     });
     expect(valueWords('recipe', before)).not.toContain('Details in History');
     expect(valueWords('recipe', before)).toContain(

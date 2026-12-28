@@ -657,7 +657,7 @@ describe("MultiLevelCombinationTriggerConditions - Core Logic Tests", () => {
       );
 
       // Click "Add Base" button
-      const addButton = screen.getByLabelText(/add new condition branch/);
+      const addButton = screen.getByRole("button", { name: "Add Branch" });
       fireEvent.click(addButton);
 
       // Should create new root-level condition
@@ -730,7 +730,7 @@ describe("MultiLevelCombinationTriggerConditions - Core Logic Tests", () => {
       );
 
       // Click "Add Base" button (adds at root)
-      const addButton = screen.getByLabelText(/add new condition branch/i);
+      const addButton = screen.getByRole("button", { name: "Add Branch" });
       fireEvent.click(addButton);
 
       // Should wrap entire expression in new AND with empty right node

@@ -2,16 +2,17 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
-import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { useOtherWaitingCount } from "./decisionRows";
+import { DecidedButton } from "./DecisionsBar";
 import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
-import { InlineLoading } from "../HubControls";
+import { TodayShort } from "./TodayShort";
 
 /**
  * Needs you (chunk 07; revamp R3, canvas board 3): what only you can answer as a list, each one
@@ -27,16 +28,15 @@ export const NeedsYouPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div role="status" className="flex items-center gap-2 p-6 text-sm text-typography-700">
-        <InlineLoading />
-        <span>{c.loading}</span>
+      <div className="p-6">
+        <Spinner label={c.loading} showLabel />
       </div>
     );
   if (isError || !data)
     return (
       <div className="flex flex-wrap items-center gap-3 p-6 text-sm">
         <span className="text-typography-900">{c.loadFailed}</span>
-        <Button kind="ghost" size="sm" onClick={() => refetch()}>
+        <Button variant="ghost" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
       </div>
@@ -91,7 +91,7 @@ export const NeedsYouPage: React.FC = () => {
             }
           />
         ) : (
-          <div className="flex flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5">
+          <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5">
             {staleDecision && (
               <p
                 role="status"
@@ -101,6 +101,9 @@ export const NeedsYouPage: React.FC = () => {
                 {c.decision.gone}
               </p>
             )}
+            <div className="flex justify-end empty:hidden">
+              <DecidedButton />
+            </div>
             <AllClear />
           </div>
         )}
@@ -116,5 +119,6 @@ const AllClear: React.FC = () => (
   >
     <h1 className="m-0 text-xl font-medium leading-7 text-typography-900">{c.allClear}</h1>
     <p className="m-0 text-sm text-typography-700">{c.allClearWhat}</p>
+    <TodayShort />
   </section>
 );

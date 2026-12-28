@@ -17,6 +17,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useTranslation } from "react-i18next";
 
+import { Button, Select } from "@ally-ui-mono/design-system";
 import { OrganizationMetricsRange, ORGANIZATION_METRICS_RANGES } from "@types";
 import type {
   StatisticsChartEntry,
@@ -267,7 +268,7 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
               <div
                 className={`col-span-full flex flex-wrap items-end justify-between gap-4 xl:col-span-2 ${
                   runs.slice(0, index).some(r => !r.subject)
-                    ? "mt-2 border-t border-[#cfc9bb] pt-4"
+                    ? "mt-2 border-t border-ds-line pt-4"
                     : ""
                 }`}
               >
@@ -303,16 +304,18 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
                   run.subject && needsSubject ? placeholder(item) : card(item, run.subject);
                 return editing ? (
                   <SortableMetricBlock key={item.id} id={item.id} wide={entry.size === "wide"}>
-                    <div className="rounded border-2 border-dashed border-[#9db5dd]">
-                      <button
-                        type="button"
-                        onClick={() => handleRemove(item.id)}
-                        aria-label={t("statisticsLibrary.removeAria", { title: entry.title })}
-                        className="absolute right-10 top-2 z-10 flex h-6 w-6 items-center justify-center rounded text-typography-500 hover:bg-background-secondary hover:text-typography-900"
-                        data-testid={`statistics-remove-${item.id}`}
-                      >
-                        &times;
-                      </button>
+                    <div className="rounded border-2 border-dashed border-ds-accent">
+                      <div className="absolute right-10 top-2 z-10">
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          iconOnly
+                          onClick={() => handleRemove(item.id)}
+                          aria-label={t("statisticsLibrary.removeAria", { title: entry.title })}
+                          data-testid={`statistics-remove-${item.id}`}
+                          icon={<span aria-hidden>&times;</span>}
+                        />
+                      </div>
                       {body}
                     </div>
                   </SortableMetricBlock>
@@ -344,65 +347,56 @@ export const StatisticsView: FunctionComponent<StatisticsViewProps> = ({
               data-testid="statistics-section-links"
             >
               {jumpSections.map(section => (
-                <button
-                  key={section}
-                  type="button"
-                  onClick={() => jumpTo(section)}
-                  className="min-h-11 flex-none px-2 text-sm text-typography-600 hover:text-typography-900 hover:underline"
-                  data-testid={`statistics-jump-${section}`}
-                >
-                  {t(`statisticsLibrary.sections.${section}`)}
-                </button>
+                <div key={section} className="flex-none">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => jumpTo(section)}
+                    data-testid={`statistics-jump-${section}`}
+                  >
+                    {t(`statisticsLibrary.sections.${section}`)}
+                  </Button>
+                </div>
               ))}
             </nav>
           ) : (
             <div className="flex-1" />
           )}
-          <label className="flex flex-none items-center gap-2 py-1 text-sm text-typography-600 max-md:ml-auto">
-            <span className="sr-only">{t("statisticsLibrary.period")}</span>
-            <select
+          <div className="flex-none py-1 max-md:ml-auto" data-testid="statistics-range-select">
+            <Select
+              aria-label={t("statisticsLibrary.period")}
               value={range}
-              onChange={e => onRangeChange(e.target.value as OrganizationMetricsRange)}
-              className="min-h-9 rounded border border-border-light bg-white px-2 text-sm text-typography-900"
-              data-testid="statistics-range-select"
-            >
-              {rangeOptions.map(option => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={value => onRangeChange(value as OrganizationMetricsRange)}
+              options={rangeOptions}
+            />
+          </div>
           {editing ? (
             <div className="flex flex-none items-center gap-2 py-1">
               {onResetLayout && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={onResetLayout}
-                  className="min-h-9 rounded border border-border-light bg-white px-3 text-sm font-medium text-typography-900"
                   data-testid="statistics-reset-layout"
                 >
                   {t("statisticsLibrary.resetLayout")}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="min-h-9 rounded border border-[#264d8e] bg-[#264d8e] px-3 text-sm font-medium text-white"
-                data-testid="statistics-done"
-              >
+              <Button size="sm" onClick={() => setEditing(false)} data-testid="statistics-done">
                 {t("statisticsLibrary.done")}
-              </button>
+              </Button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="min-h-9 flex-none rounded border border-border-light bg-white px-3 text-sm font-medium text-[#264d8e] hover:border-[#264d8e]"
-              data-testid="statistics-customise"
-            >
-              {t("statisticsLibrary.customise")}
-            </button>
+            <div className="flex-none">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditing(true)}
+                data-testid="statistics-customise"
+              >
+                {t("statisticsLibrary.customise")}
+              </Button>
+            </div>
           )}
         </div>
 

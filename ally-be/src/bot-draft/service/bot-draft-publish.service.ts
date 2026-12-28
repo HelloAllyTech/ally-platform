@@ -20,7 +20,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OPT_IN_SWITCHES, optInSwitchOn } from '../../chatbot/safety/switches';
+import { SWITCHES, switchOn } from '../../chatbot/safety/switches';
+import { builderWritten } from '../templates/ally-own-texts';
 import {
   JUDGED_OWNER_TEXT_FIELDS,
   SAFETY_APPLY_CHECK,
@@ -152,7 +153,7 @@ export class BotDraftPublishService {
     config: BotDraft,
   ): Promise<void> {
     if (!this.safety) return;
-    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.goLiveOwnerTextCheck)) {
+    if (!switchOn(this.config, SWITCHES.goLiveOwnerTextCheck)) {
       return;
     }
     const first =
@@ -161,8 +162,15 @@ export class BotDraftPublishService {
       chatbot.status === ChatbotStatus.DRAFT;
     if (!first) return;
     const values = workingValues(config);
+    // The check reads what the builder wrote. A text that is exactly one of Ally's own template
+    // texts (the instructions, rules and decline line a template installs) is Ally's, reviewed
+    // with the template, and is not sent; one the builder changed or added to is.
+    const names = [config.name, config.assistantName, chatbot.name].filter(
+      (n): n is string => typeof n === 'string' && Boolean(n.trim()),
+    );
     const changes = Object.entries(values)
       .filter(([field]) => JUDGED_OWNER_TEXT_FIELDS.has(field))
+      .map(([field, value]) => [field, builderWritten(value, names)] as const)
       .filter(([, value]) =>
         Array.isArray(value) ? value.length > 0 : Boolean(value),
       )
@@ -228,6 +236,8 @@ export class BotDraftPublishService {
     };
     await assertMayGoLive(goLiveParts, chatbot.id, {
       purpose: purposeOf(config),
+      // FX21 TA-14: as written below; the builder's own words count as a purpose.
+      purposeNote: config.purposeNote?.trim() || null,
       // UX2: every language it will reply in must pass, as ticked in the working copy.
       languages: config.languages ?? null,
       // MD1 (G2): a care-team assistant's page access is part of its gate.

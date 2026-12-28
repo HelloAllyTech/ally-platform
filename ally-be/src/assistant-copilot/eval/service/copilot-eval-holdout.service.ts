@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource, In, IsNull, Repository } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { CopilotEvalHoldoutCase } from '../../entity/copilot-eval-holdout-case.entity';
+import { AF1_CASES } from '../cases/af1.cases';
 import { DEV_CASES, RETIRED_CASE_IDS } from '../cases';
 import { COPILOT_EVAL_MAX_HOLDOUT_CASES } from '../constants/copilot-eval.constants';
 import type {
@@ -122,6 +123,7 @@ export class CopilotEvalHoldoutService {
     }
     const taken = new Set([
       ...DEV_CASES.map((c) => c.id),
+      ...AF1_CASES.map((c) => c.id),
       ...Object.keys(RETIRED_CASE_IDS),
     ]);
     const seen = new Set<string>();

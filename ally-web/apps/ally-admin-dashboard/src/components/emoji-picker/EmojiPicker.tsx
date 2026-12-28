@@ -4,6 +4,7 @@ import { Theme } from "emoji-picker-react";
 import EmojiPicker, { EmojiClickData } from "emoji-picker-react";
 import { createPortal } from "react-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ArrowDownFilled } from "@assets";
 
 interface EmojiPickerProps {
@@ -18,7 +19,6 @@ interface EmojiPickerProps {
     defaultCaption?: string;
   };
   className?: string;
-  buttonClassName?: string;
   buttonText?: string;
   disabled?: boolean;
 }
@@ -28,7 +28,6 @@ export const EmojiPickerComponent: React.FC<EmojiPickerProps> = ({
   width = 300,
   height = 400,
   className = "",
-  buttonClassName = "",
   buttonText = "😀",
   disabled = false,
 }) => {
@@ -127,21 +126,19 @@ export const EmojiPickerComponent: React.FC<EmojiPickerProps> = ({
 
   return (
     <div className={`relative w-full ${className}`}>
-      <button
-        ref={buttonRef}
-        onClick={handleButtonClick}
-        disabled={disabled}
-        className={`
-            flex items-center gap-2 justify-center w-full
-            ${disabled ? "cursor-not-allowed opacity-50" : ""}
-            ${buttonClassName}
-          `}
-      >
-        <span className="text-xl min-w-[20px]">{selectedEmoji}</span>
-        <div className="text-typography-600 w-2 h-2">
-          <ArrowDownFilled />
-        </div>
-      </button>
+      <div className="flex flex-col">
+        <Button
+          ref={buttonRef}
+          variant="secondary"
+          onClick={handleButtonClick}
+          disabled={disabled}
+          icon={<span className="text-xl min-w-[20px]">{selectedEmoji}</span>}
+        >
+          <div className="text-ds-muted w-2 h-2">
+            <ArrowDownFilled />
+          </div>
+        </Button>
+      </div>
 
       {isOpen &&
         !disabled &&

@@ -9,7 +9,7 @@ import {
   makeEngine,
 } from '../../engine/test/engine.fixtures';
 import type { ScreenOutcome } from '../../safety/output-screen';
-import { OPT_IN_SWITCHES } from '../../safety/switches';
+import { SWITCHES } from '../../safety/switches';
 import { SessionService } from '../session.service';
 import { practiceScript } from './session-fixtures';
 
@@ -36,8 +36,8 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
     process.env = {
       ...savedEnv,
       ASSISTANT_SESSIONS_ENABLED: 'true',
-      [OPT_IN_SWITCHES.practiceStep]: 'true',
-      [OPT_IN_SWITCHES.outputScreen]: 'true',
+      [SWITCHES.practiceStep]: 'true',
+      [SWITCHES.outputScreen]: 'true',
     };
   });
   afterEach(() => {
@@ -234,7 +234,7 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
   });
 
   it('with only its own switch on (the output screen off), the character never runs', async () => {
-    delete process.env[OPT_IN_SWITCHES.outputScreen];
+    process.env[SWITCHES.outputScreen] = 'false';
     const t = setup();
     const during = await t.engine.respond(t.turn('I need Friday off.'));
     expect(during.body).not.toContain('[Role-play]');
@@ -246,7 +246,7 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
   });
 
   it('with its switch off, the character never runs: part-way through ends kindly, a new person goes past it', async () => {
-    delete process.env[OPT_IN_SWITCHES.practiceStep];
+    process.env[SWITCHES.practiceStep] = 'false';
     const t = setup();
     // Stored mid-scene: the step is skipped, so the session ends with its safety step.
     const during = await t.engine.respond(t.turn('I need Friday off.'));

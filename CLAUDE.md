@@ -111,8 +111,8 @@ Context Library: nothing in it is a gate, don't add to it and don't renumber it.
 ## Building Roleplay Lab roleplays
 
 A **Lab roleplay** is a code-authored practice phone call (`LAB-001`…), not a Scenario or Simulation. Its code,
-playbooks and quality guide live in the private Lab repository (`HelloAllyTech/ally-private`, still named
-`ally-changelog`; folder `roleplay-lab/`), never here. Before building or changing one, check out that repo
+playbooks and quality guide live in the private Lab repository (`HelloAllyTech/ally-private`,
+folder `roleplay-lab/`), never here. Before building or changing one, check out that repo
 beside this one and read the `AGENTS.md` in its `roleplay-lab` folder, then its `QUALITY.md`; the Ally MCP key needs the Roleplay
 Lab tool set (and **Lab write** to change anything). A cloud session with both repos is linked at start by
 `scripts/cloud/session-start.sh`, which also puts the Lab's skills in this root's `.claude/skills`. Never write Lab content into this public repo.
@@ -342,3 +342,11 @@ Before any Strategy Agent work, **always read `docs/strategy-agent/CONTEXT.md` a
 ## Product Hub
 
 Before any Product Hub work, **always read `docs/product-hub/CONTEXT.md` and the current chunk brief first.**
+
+### Saving a plan for the Product Hub
+
+When someone says "save this plan" (or `/save-plan`), use the `save-plan` skill
+([`.claude/skills/save-plan/SKILL.md`](.claude/skills/save-plan/SKILL.md)): it pushes the plan to the
+`plans` branch of the private repository, and the Product Hub copies its title and summary in as a
+note marked as a plan. Only when asked, and never write a plan's text into this public repository.
+How it works: [`docs/product-hub/notes/PLANS-FROM-CLAUDE-CODE-NOTES.md`](docs/product-hub/notes/PLANS-FROM-CLAUDE-CODE-NOTES.md).

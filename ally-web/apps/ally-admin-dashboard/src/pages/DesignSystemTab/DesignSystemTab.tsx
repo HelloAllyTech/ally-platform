@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+
+import { X } from "lucide-react";
 
 import {
   Accordion,
@@ -13,29 +15,48 @@ import {
   ChatThread,
   Checkbox,
   CodeBlock,
+  ColorField,
   Combobox,
+  MultiCombobox,
   DateField,
   Dialog,
+  FullScreenOverlay,
   EmptyState,
   Field,
+  FileInput,
+  FilePicker,
   FilterBar,
   InlineMessage,
   Input,
   LiveBadge,
   MediaCard,
   Menu,
+  NumberField,
+  Link,
+  Popover,
   PageHeader,
   Pagination,
   Progress,
   Prose,
   RadioGroup,
+  RowButton,
+  Scrim,
   Select,
   Skeleton,
+  Spinner,
+  Slider,
   StatTile,
   Streak,
   Switch,
   Table,
+  TableBody,
+  TableCell,
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
   TabNav,
+  TabStrip,
   Tabs,
   Tag,
   Textarea,
@@ -45,8 +66,16 @@ import {
   Upload,
   colorTokens,
   useToast,
+  type FileInputHandle,
 } from "@ally-ui-mono/design-system";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
+import {
+  AreaChart,
+  ColumnChart,
+  ComboChart,
+  DonutChart,
+  LineChart,
+  ScatterChart,
+} from "@ally-ui-mono/design-system/charts";
 import "@ally-ui-mono/design-system/tokens.css";
 import "@ally-ui-mono/design-system/fonts.css";
 
@@ -67,6 +96,26 @@ const Section = ({ id, title, children }: { id: string; title: string; children:
   </section>
 );
 
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const trend = (series: string, values: number[]) =>
+  values.map((y, i) => ({ x: DAYS[i] as string, y, series }));
+const CHART_SERIES = {
+  Chats: { tone: 1 as const },
+  Escalations: { tone: "danger" as const },
+};
+const LINE_DATA = [...trend("Chats", [8, 12, 5, 14, 11]), ...trend("Escalations", [1, 0, 2, 1, 0])];
+const COLUMN_DATA = [
+  ...trend("Chats", [8, 12, 5, 14, 11]),
+  ...trend("Escalations", [1, 0, 2, 1, 0]),
+];
+const SCATTER_DATA = [
+  { x: 2, y: 61, series: "Counsellors" },
+  { x: 5, y: 72, series: "Counsellors" },
+  { x: 9, y: 84, series: "Counsellors" },
+  { x: 3, y: 58, series: "Supervisors" },
+  { x: 8, y: 77, series: "Supervisors" },
+];
+
 const Row = ({ children }: { children: ReactNode }) => (
   <div className="flex flex-wrap items-center gap-ds-3">{children}</div>
 );
@@ -86,12 +135,22 @@ const people = [
 ];
 
 export const DesignSystemTab = () => {
-  const v2 = useDesignSystemV2();
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [open, setOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [combo, setCombo] = useState<string>();
+  const [kind, setKind] = useState("");
+  const [level, setLevel] = useState(40);
+  const [row, setRow] = useState("a");
+  const [strip, setStrip] = useState("a");
+  const [pill, setPill] = useState("a");
+  const [seats, setSeats] = useState<number | null>(3);
+  const [colour, setColour] = useState("");
+  const [picked, setPicked] = useState("No file yet");
+  const fileInput = useRef<FileInputHandle>(null);
+  const [multi, setMulti] = useState<string[]>(["c1"]);
   const cities = Array.from({ length: 12 }, (_, i) => ({ value: `c${i}`, label: `City ${i + 1}` }));
 
   return (
@@ -104,7 +163,7 @@ export const DesignSystemTab = () => {
         <TooltipProvider>
           <PageHeader
             title="Design System"
-            description={`The one design system for every Ally web screen. This page is read-only: each example is the live component. To change the system, change the library. The new design system toggle is ${v2 ? "ON" : "OFF"} for your account.`}
+            description={`The one design system for every Ally web screen. This page is read-only: each example is the live component. To change the system, change the library.`}
             actions={
               <>
                 <Button
@@ -168,10 +227,37 @@ export const DesignSystemTab = () => {
               <Button loading>Saving</Button>
               <Button disabled>Disabled</Button>
             </Row>
+            <div className="max-w-sm">
+              <Button fullWidth>Full width</Button>
+            </div>
             <Row>
               <Button size="sm">Small</Button>
               <Button size="md">Medium</Button>
               <Button size="lg">Large</Button>
+            </Row>
+            <Row>
+              <Button
+                size="xs"
+                iconOnly
+                aria-label="Close"
+                variant="ghost"
+                icon={<X aria-hidden />}
+              />
+              <Button size="xs" variant="secondary">
+                Extra small
+              </Button>
+            </Row>
+            <Row>
+              <div className="w-56">
+                <Button variant="secondary" align="start" wrap>
+                  Start-aligned label that wraps onto a second line when it is long
+                </Button>
+              </div>
+              <div className="w-56">
+                <Button variant="secondary" align="start">
+                  Start-aligned
+                </Button>
+              </div>
             </Row>
           </Section>
 
@@ -195,6 +281,20 @@ export const DesignSystemTab = () => {
                   ]}
                 />
               </Field>
+              <Field label="Kind (with an empty option)">
+                <Select
+                  options={[
+                    { value: "", label: "Any kind" },
+                    { value: "t", label: "Trainer" },
+                    { value: "s", label: "Supervisor" },
+                  ]}
+                  value={kind}
+                  onValueChange={setKind}
+                />
+              </Field>
+              <Field label="City (disabled)">
+                <Combobox options={cities} disabled onValueChange={() => undefined} />
+              </Field>
               <Field label="City (searchable, 8 or more options)">
                 <Combobox
                   aria-label="City"
@@ -203,10 +303,30 @@ export const DesignSystemTab = () => {
                   onValueChange={setCombo}
                 />
               </Field>
+              <Field label="Cities (pick several)">
+                <MultiCombobox
+                  options={cities}
+                  values={multi}
+                  onValuesChange={setMulti}
+                  removeLabel="Remove city"
+                />
+              </Field>
               <Field label="Start date">
                 <DateField />
               </Field>
               <Checkbox label="Send me a weekly summary" />
+              <Checkbox label="Select all (some chosen)" indeterminate />
+              <Checkbox aria-label="Select this row" />
+              <div
+                role="presentation"
+                className="flex items-center gap-ds-3 rounded-ds-control border border-ds-line p-ds-3"
+                onClick={() => setPicked("Row clicked")}
+              >
+                <Checkbox aria-label="Select without opening the row" stopPropagation />
+                <span className="ds-type-body-compact">
+                  A clickable row: the checkbox does not trigger it
+                </span>
+              </div>
               <Switch label="Notifications" />
               <RadioGroup
                 label="Plan"
@@ -216,6 +336,56 @@ export const DesignSystemTab = () => {
                   { value: "b", label: "Scale", description: "For many teams" },
                 ]}
               />
+              <RadioGroup
+                label="Plan (disabled)"
+                disabled
+                options={[
+                  { value: "a", label: "Starter" },
+                  { value: "b", label: "Scale" },
+                ]}
+              />
+              <Field label="Confidence">
+                <Slider
+                  value={level}
+                  onValueChange={setLevel}
+                  showValue
+                  formatValue={v => `${v}%`}
+                />
+              </Field>
+              <Field label="Seats">
+                <NumberField
+                  value={seats}
+                  onValueChange={setSeats}
+                  min={0}
+                  max={20}
+                  decrementLabel="Fewer seats"
+                  incrementLabel="More seats"
+                />
+              </Field>
+              <Field label="Brand colour">
+                <ColorField value={colour} onValueChange={setColour} />
+              </Field>
+              <Field label="Inline title (bare input)">
+                <Input bare defaultValue="Click and edit me" />
+              </Field>
+              <Field label="Message (bare, grows to 4 rows)">
+                <Textarea bare autoGrow maxRows={4} placeholder="Type a long message" />
+              </Field>
+              <Field label="Notes (grows with its content)">
+                <Textarea autoGrow maxRows={6} />
+              </Field>
+              <FilePicker label="Choose file" onFiles={() => undefined} />
+              <Row>
+                <Button variant="secondary" onClick={() => fileInput.current?.open()}>
+                  Open the chooser from your own button
+                </Button>
+                <FileInput
+                  ref={fileInput}
+                  aria-label="Attach a file"
+                  onFiles={files => setPicked(files.map(f => f.name).join(", "))}
+                />
+                <span className="ds-type-caption text-ds-muted">{picked}</span>
+              </Row>
               <Upload label="Choose a file" onFiles={() => undefined} />
             </div>
           </Section>
@@ -241,6 +411,28 @@ export const DesignSystemTab = () => {
                 { key: "r", header: "Role", render: p => p.role },
               ]}
             />
+            <TableFrame aria-label="People, composable parts" dense>
+              <TableHead>
+                <TableRow header>
+                  <TableHeader sort="asc" onSort={() => undefined}>
+                    Name
+                  </TableHeader>
+                  <TableHeader align="right" width="shrink">
+                    Role
+                  </TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {people.map(p => (
+                  <TableRow key={p.id} selected={p.id === people[0]?.id}>
+                    <TableCell>{p.name}</TableCell>
+                    <TableCell align="right" muted width="shrink">
+                      {p.role}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </TableFrame>
             <Pagination page={page} pageCount={5} onPageChange={setPage} />
             <div className="grid gap-ds-3 md:grid-cols-3">
               <StatTile label="Chats this week" value="1,204" delta="+12%" tone="good" />
@@ -255,6 +447,73 @@ export const DesignSystemTab = () => {
                 { label: "Wed", value: 5 },
               ]}
             />
+          </Section>
+
+          <Section id="charts" title="Charts">
+            <p className="ds-type-body m-0 max-w-prose text-ds-ink-2">
+              Every chart takes the same rows (x, y and an optional series), names itself with a
+              title, and carries a table of its numbers for screen readers. Series use the eight
+              chart colours, or a meaning colour (accent, success, warning, danger, muted).
+            </p>
+            <div className="grid gap-ds-6 md:grid-cols-2">
+              <LineChart
+                title="Line: chats and escalations"
+                data={LINE_DATA}
+                series={CHART_SERIES}
+                height={240}
+              />
+              <AreaChart
+                title="Area, stacked"
+                data={LINE_DATA}
+                series={CHART_SERIES}
+                stacked
+                height={240}
+              />
+              <ColumnChart
+                title="Columns, grouped"
+                data={COLUMN_DATA}
+                series={CHART_SERIES}
+                height={240}
+              />
+              <ColumnChart
+                title="Columns, stacked"
+                data={COLUMN_DATA}
+                series={CHART_SERIES}
+                mode="stacked"
+                height={240}
+              />
+              <ColumnChart
+                title="Bars, horizontal"
+                data={trend("Chats", [8, 12, 5, 14, 11])}
+                horizontal
+                height={240}
+              />
+              <ComboChart
+                title="Combo: chats as bars, escalations as a line"
+                data={COLUMN_DATA}
+                series={{
+                  Chats: { tone: 1, kind: "bar" },
+                  Escalations: { tone: "danger", kind: "line" },
+                }}
+                height={240}
+              />
+              <ScatterChart
+                title="Scatter: sessions against score"
+                data={SCATTER_DATA}
+                xTitle="Sessions completed"
+                yTitle="Average score"
+                height={240}
+              />
+              <DonutChart
+                title="Donut: chats by outcome"
+                data={[
+                  { label: "Resolved", value: 62, tone: "success" },
+                  { label: "Escalated", value: 9, tone: "danger" },
+                  { label: "Abandoned", value: 14, tone: "muted" },
+                ]}
+                centerLabel="chats"
+              />
+            </div>
           </Section>
 
           <Section id="navigation" title="Navigation and layout">
@@ -295,6 +554,65 @@ export const DesignSystemTab = () => {
                 { value: "b", label: "Month", content: "Month view." },
               ]}
             />
+            <TabStrip
+              label="Tabs whose panels live elsewhere"
+              idPrefix="ds-strip"
+              value={strip}
+              onValueChange={setStrip}
+              items={[
+                { value: "a", label: "Overview", "aria-controls": "ds-strip-panel" },
+                {
+                  value: "b",
+                  label: "Activity",
+                  "aria-controls": "ds-strip-panel",
+                  badge: <Tag>3</Tag>,
+                },
+                { value: "c", label: "Archived", disabled: true },
+              ]}
+            />
+            <div id="ds-strip-panel" role="tabpanel" aria-labelledby={`ds-strip-${strip}`}>
+              <p className="ds-type-body-compact text-ds-muted">Panel for the {strip} tab.</p>
+            </div>
+            <TabStrip
+              label="Pill tabs, small"
+              variant="pill"
+              size="sm"
+              value={pill}
+              onValueChange={setPill}
+              items={[
+                { value: "a", label: "All" },
+                { value: "b", label: "Mine" },
+              ]}
+            />
+            <div className="relative h-32 max-w-sm overflow-hidden rounded-ds-card border border-ds-line">
+              <Scrim aria-label="Dismiss the layer behind a sheet" onClick={() => undefined} />
+              <div className="relative m-ds-4 w-40 rounded-ds-card border border-ds-line bg-ds-surface p-ds-3 ds-type-caption">
+                A scrim sits behind this surface and dismisses on click.
+              </div>
+            </div>
+            <div className="h-48 max-w-sm rounded-ds-card border border-ds-line p-ds-3">
+              <Tabs
+                label="Side panel tabs"
+                fill
+                items={[
+                  { value: "a", label: "Notes", content: "The strip fills its panel and scrolls." },
+                  { value: "b", label: "Files", content: "Fill makes the panel scroll by itself." },
+                ]}
+              />
+            </div>
+            <div className="max-w-sm">
+              {[
+                { id: "a", title: "Asha Rao", detail: "Trainer, last seen today" },
+                { id: "b", title: "Ravi Menon", detail: "Supervisor, last seen last week" },
+              ].map(r => (
+                <RowButton key={r.id} selected={row === r.id} onClick={() => setRow(r.id)}>
+                  <span className="flex flex-col">
+                    <span className="ds-type-label">{r.title}</span>
+                    <span className="ds-type-caption text-ds-muted">{r.detail}</span>
+                  </span>
+                </RowButton>
+              ))}
+            </div>
             <Accordion
               items={[
                 {
@@ -325,6 +643,26 @@ export const DesignSystemTab = () => {
               <Tooltip label="A short explanation on hover or focus">
                 <Button variant="ghost">Hover me</Button>
               </Tooltip>
+              <Tooltip
+                label={
+                  <ul className="m-0 list-disc pl-ds-4">
+                    <li>A few points, as markup</li>
+                    <li>Still hover or focus only</li>
+                  </ul>
+                }
+              >
+                <Button variant="ghost">Hover for a list</Button>
+              </Tooltip>
+              <p className="ds-type-body text-ds-ink">
+                Read the <Link href="#">full guide</Link>, or the{" "}
+                <Link href="https://example.com" target="_blank" newTabLabel="opens in a new tab">
+                  reference
+                </Link>
+                .
+              </p>
+              <Popover trigger={<Button variant="secondary">Open a popover</Button>}>
+                <p className="m-0 ds-type-caption">Small forms and pickers open here, on click.</p>
+              </Popover>
               <Menu
                 trigger={<Button variant="secondary">Actions</Button>}
                 items={[
@@ -333,6 +671,21 @@ export const DesignSystemTab = () => {
                 ]}
               />
             </Row>
+            <Row>
+              <Button variant="secondary" onClick={() => setFullOpen(true)}>
+                Open full screen
+              </Button>
+            </Row>
+            <FullScreenOverlay
+              open={fullOpen}
+              onOpenChange={setFullOpen}
+              title="Full-screen example"
+            >
+              <div className="flex h-full flex-col items-center justify-center gap-ds-4">
+                <p className="ds-type-body">Content draws its own controls; Escape also closes.</p>
+                <Button onClick={() => setFullOpen(false)}>Done</Button>
+              </div>
+            </FullScreenOverlay>
             <Dialog
               open={open}
               onOpenChange={setOpen}
@@ -348,6 +701,7 @@ export const DesignSystemTab = () => {
             </Dialog>
             <Progress value={64} label="Import" />
             <Skeleton lines={3} />
+            <Spinner label="Saving" showLabel />
             <EmptyState
               title="No bots yet"
               description="Create your first bot to see it here."

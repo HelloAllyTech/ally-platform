@@ -3,7 +3,7 @@ import { FunctionComponent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { ActionableNotification, Loading } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetLearnerScenarioAttemptsQuery,
   useReopenRoleplayAssessmentMutation,
@@ -88,22 +88,20 @@ export const ScenarioAttemptsDrawer: FunctionComponent<ScenarioAttemptsDrawerPro
     if (isLoading) {
       return (
         <div className="flex justify-center py-12" data-testid="scenario-attempts-loading">
-          <Loading withOverlay={false} />
+          <Spinner label="Loading" />
         </div>
       );
     }
     if (isError) {
       return (
-        <ActionableNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          inline
-          title={t("organizationMetrics.scenarioAttempts.errorTitle")}
-          subtitle={t("organizationMetrics.scenarioAttempts.errorSubtitle")}
-          actionButtonLabel={t("organizationMetrics.states.retry")}
-          onActionButtonClick={() => refetch()}
-        />
+        <InlineMessage tone="danger" title={t("organizationMetrics.scenarioAttempts.errorTitle")}>
+          <div className="flex flex-col items-start gap-2">
+            <span>{t("organizationMetrics.scenarioAttempts.errorSubtitle")}</span>
+            <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
+              {t("organizationMetrics.states.retry")}
+            </DsButton>
+          </div>
+        </InlineMessage>
       );
     }
     if (groups.length === 0) {

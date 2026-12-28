@@ -58,6 +58,8 @@ export const SESSION_COPY = {
   saved: "Saved.",
   savedWaiting: "Saved. It waits for Apply, like any change on a live good bot.",
   discard: "Undo my edits",
+  /** S-163: an edit left unsaved (another section, History) is kept for this tab and brought back. */
+  restored: "Your unsaved edits are back. Save them, or undo them.",
   stale:
     "Someone changed the session while you were editing. Your edits are kept; save to replace theirs.",
   preview: "Preview",

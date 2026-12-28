@@ -255,8 +255,9 @@ describe('History in plain words: the sentence', () => {
     expect(composeSummary({ ...tone, state: ChangeState.LIVE })).toBe(
       'How it sounds: Friendly → Warm. Live now.',
     );
+    // FX21 TA-4: never "Waiting to go live" on a bot that is live already.
     expect(composeSummary({ ...tone, state: ChangeState.WAITING })).toBe(
-      'How it sounds: Friendly → Warm. Waiting to go live.',
+      'How it sounds: Friendly → Warm. Not published yet.',
     );
     expect(composeSummary({ ...tone, state: ChangeState.DISCARDED })).toBe(
       'How it sounds: Friendly → Warm. Never went live.',
@@ -423,6 +424,10 @@ describe('History in plain words: the sentence', () => {
   it('drops the state for a change card, which shows it beside the words', () => {
     expect(
       withoutState('How it sounds: Friendly → Warm. Waiting to go live.'),
+    ).toBe('How it sounds: Friendly → Warm');
+    // FX21 TA-4: the new clause comes off the same way.
+    expect(
+      withoutState('How it sounds: Friendly → Warm. Not published yet.'),
     ).toBe('How it sounds: Friendly → Warm');
     expect(withoutState('Added a passage, waiting to go live')).toBe(
       'Added a passage',

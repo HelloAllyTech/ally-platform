@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 
 interface TagProps {
@@ -18,13 +19,16 @@ export const Tag: React.FC<TagProps> = ({ children, className = "", onRemove }) 
     >
       {children}
       {onRemove && (
-        <button
-          type="button"
-          className="ml-1.5 cursor-pointer hover:text-typography-700 transition-colors"
-          onClick={onRemove}
-        >
-          <Close />
-        </button>
+        <span className="ml-1.5 inline-flex">
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label="Remove"
+            onClick={onRemove}
+            icon={<Close />}
+          />
+        </span>
       )}
     </span>
   );

@@ -642,6 +642,8 @@ def test_verify_formats_only_the_changed_files_then_lints(
 
     def formatter(command):
         seen.append(command)
+        if not command.endswith(" src/x.ts"):
+            return  # reproduce formats its own test first
         x = repo / "ally-be/src/x.ts"
         x.write_text(
             x.read_text().replace("return 3; // bug", "return 3; // bug (formatted)")
@@ -650,7 +652,10 @@ def test_verify_formats_only_the_changed_files_then_lints(
     deps.runner.format_hook = formatter
     _, state = _run(deps)
     assert state.status == "awaiting_human", state.stop_reason
-    assert deps.runner.format_calls == ["npx prettier --write src/x.ts"]
+    # reproduce formatted its test, then verify formatted exactly the fix's file
+    assert len(deps.runner.format_calls) == 2
+    assert deps.runner.format_calls[0].endswith(".spec.ts")
+    assert deps.runner.format_calls[1] == "npx prettier --write src/x.ts"
     # the diff was re-measured after formatting and the formatted patch is the one kept
     assert state.patch.lines_changed == 2 and state.patch.diff_path.endswith(
         "formatted.patch"
@@ -664,6 +669,8 @@ def test_formatting_that_blows_the_line_cap_escalates(config, repo, tmp_path) ->
     deps = _deps(config, repo, tmp_path, [EDIT_FIX, SUBMIT_FIX])
 
     def formatter(command):
+        if not command.endswith(" src/x.ts"):
+            return  # reproduce formats its own test first
         x = repo / "ally-be/src/x.ts"
         x.write_text(
             x.read_text() + "\n".join(f"// line {i}" for i in range(100)) + "\n"

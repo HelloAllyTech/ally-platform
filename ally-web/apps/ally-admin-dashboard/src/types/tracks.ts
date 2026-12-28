@@ -456,6 +456,12 @@ export interface BucketSortContent {
   intro?: string;
   buckets: BucketSortBucket[];
   items: BucketSortItem[];
+  /**
+   * OPP-0915. passScore: first-try percent a round must reach to complete
+   * (0/absent = any finished round completes). maxAttempts: rounds before a
+   * 24-hour cooldown (null/absent = unlimited).
+   */
+  settings?: { passScore?: number; maxAttempts?: number | null };
 }
 
 /**
@@ -519,6 +525,8 @@ export interface CompletionCriteria {
   assessmentMode?: boolean;
   /** Assessment only: learner turns an attempt needs before it counts (int 1-50). */
   minLearnerTurns?: number;
+  /** Practice roleplay: learner turns an attempt needs to count towards the way forward (default 10). */
+  minTurnsToCountAttempt?: number;
   /** Assessment only: false = the learner sees "Submitted" with no score or debrief. */
   showResultsToLearner?: boolean;
   /** Assessment only: pre/post role; needs `assessmentPairKey`. */

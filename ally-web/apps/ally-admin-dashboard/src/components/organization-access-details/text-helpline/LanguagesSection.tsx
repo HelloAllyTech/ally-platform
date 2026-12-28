@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import { en } from "@src/constants";
 
 import { FieldError, Section } from "./formControls";
@@ -28,18 +29,12 @@ export const LanguagesSection: FC<SectionProps> = ({ form, errors, onChange }) =
     <Section title={text.title} tooltip={text.hint}>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         {options.map(code => (
-          <label
+          <Checkbox
             key={code}
-            className="flex items-center gap-2 text-sm text-typography-900 cursor-pointer"
-          >
-            <input
-              type="checkbox"
-              checked={form.languages.includes(code)}
-              onChange={event => toggle(code, event.target.checked)}
-              className="h-4 w-4 cursor-pointer accent-primary-500"
-            />
-            {languageName(code)}
-          </label>
+            label={languageName(code)}
+            checked={form.languages.includes(code)}
+            onCheckedChange={offered => toggle(code, offered)}
+          />
         ))}
       </div>
       <FieldError id="text-helpline-languages-error" message={errors.languages} />

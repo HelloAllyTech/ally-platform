@@ -108,6 +108,17 @@ const tracksApi = baseAPI.injectEndpoints({
       invalidatesTags: [TAG_TYPES.TRACKS_V2],
     }),
 
+    startTrackPreview: builder.mutation<
+      { trackEnrollmentId: string; alreadyEnrolled: boolean },
+      string
+    >({
+      query: id => ({ url: ApiEndpoints.TRACKS.PREVIEW(id), method: HttpMethod.POST }),
+    }),
+
+    resetTrackPreview: builder.mutation<{ success: boolean; cleared: number }, string>({
+      query: id => ({ url: ApiEndpoints.TRACKS.PREVIEW(id), method: HttpMethod.DELETE }),
+    }),
+
     addTracksToTenant: builder.mutation<{ success: boolean }, TrackTenantVisibilityInput>({
       query: ({ tenantId, trackIds }) => ({
         url: ApiEndpoints.TRACKS.TENANT_VISIBILITY(tenantId),
@@ -285,6 +296,8 @@ export const {
   useUpdateLiveAttemptLimitMutation,
   useDeleteTrackByIdMutation,
   useDuplicateTrackMutation,
+  useStartTrackPreviewMutation,
+  useResetTrackPreviewMutation,
   useAddTracksToTenantMutation,
   useRemoveTracksFromTenantMutation,
   useGetTrackMediaUploadUrlMutation,

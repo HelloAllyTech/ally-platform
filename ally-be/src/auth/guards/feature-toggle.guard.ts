@@ -26,6 +26,7 @@ import {
   OrgScopedRouteOptions,
 } from '../decorators/org-scoped-route.decorator';
 import { CALLER_SCOPED_ROUTE_KEY } from '../decorators/caller-scoped-route.decorator';
+import { OWN_ORG_ROUTE_KEY } from '../decorators/own-org-route.decorator';
 import { isAssistantMemberRoute } from '../decorators/assistant-member-route';
 
 /**
@@ -44,6 +45,10 @@ import { isAssistantMemberRoute } from '../decorators/assistant-member-route';
  * `CreatePlatformAdminRole1895000000001` backfilled every legacy role holder
  * an equivalent toggle before this was safe to retire.
  */
+
+// COPY: proposed (TEXTS-FX20 C1)
+const OWN_ORG_OUT_OF_SCOPE_MESSAGE =
+  "Your sign-in isn't linked to an organisation you can build bots for. Ask whoever manages admin access.";
 
 function formatFeatureKey(key: string): string {
   return key
@@ -116,7 +121,7 @@ export class FeatureToggleGuard implements CanActivate {
           options.featureKey,
         )
       ) {
-        await this.assertOrgScopedRoute(context, request, user.id);
+        await this.assertOrgScopedRoute(context, request, user.id, options);
       }
       return true;
     }
@@ -194,7 +199,31 @@ export class FeatureToggleGuard implements CanActivate {
     context: ExecutionContext,
     request: { query?: Record<string, unknown> },
     userId: number,
+    options: FeatureToggleOptions,
   ): Promise<void> {
+    // FX20 C1: a route in the caller's own organisation, on their own rows: the one own-org rule.
+    if (
+      this.reflector.getAllAndOverride<boolean | undefined>(OWN_ORG_ROUTE_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    ) {
+      if (
+        // The route's permissions were checked by PermissionsGuard, which runs first.
+        await this.featureToggleService.mayActInOwnOrg(
+          userId,
+          options.featureKey,
+        )
+      ) {
+        return;
+      }
+      throw new ForbiddenException({
+        message: OWN_ORG_OUT_OF_SCOPE_MESSAGE,
+        error: 'Forbidden',
+        statusCode: HttpStatus.FORBIDDEN,
+        errorCode: ErrorCode.PERMISSION_DENIED,
+      });
+    }
     if (
       this.reflector.getAllAndOverride<boolean | undefined>(
         CALLER_SCOPED_ROUTE_KEY,

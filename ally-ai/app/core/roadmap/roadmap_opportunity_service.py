@@ -86,12 +86,6 @@ class RoadmapOpportunityService:
             "embedded_at": datetime.now(timezone.utc),
         }
 
-        try:
-            await self.vector_db.delete_document(self.collection_name, opportunity_id)
-        except VectorDBDeleteFailedException:
-            # Expected on a first insert — the object does not exist yet.
-            pass
-
         await self.vector_db.create_document(
             collection_name=self.collection_name,
             document_data=properties,

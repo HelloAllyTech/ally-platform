@@ -104,9 +104,9 @@ describe("FilterDropdown", () => {
     fireEvent.click(orgButton);
 
     // org1 is checked initially, toggle org2
-    const checkboxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
-    expect(checkboxes[0].checked).toBe(true);
-    expect(checkboxes[1].checked).toBe(false);
+    const checkboxes = screen.getAllByRole("checkbox");
+    expect(checkboxes[0]).toBeChecked();
+    expect(checkboxes[1]).not.toBeChecked();
     fireEvent.click(checkboxes[1]);
 
     // Apply
@@ -139,8 +139,8 @@ describe("FilterDropdown", () => {
     const clearBtn = screen.getByTestId("trash-icon").closest("button")!;
     fireEvent.click(clearBtn);
 
-    const checkboxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+    const checkboxes = screen.getAllByRole("checkbox");
     // All should be unchecked
-    checkboxes.forEach(cb => expect(cb.checked).toBe(false));
+    checkboxes.forEach(cb => expect(cb).not.toBeChecked());
   });
 });

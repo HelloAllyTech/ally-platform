@@ -9,6 +9,10 @@
  * - the bet decision's plain line, the empty states, and the Markdown export.
  */
 import {
+  AGENT_WRITTEN_LABEL,
+  agentWrittenState,
+} from '../pieces/agent-written.rules';
+import {
   ANSWER_FIRST,
   isResearchChip,
   ONE_TAP,
@@ -25,7 +29,15 @@ import {
   contextLabel,
   isEvidencePlanRef,
 } from '../old-roadmap/old-roadmap.rules';
+import { HUB_AGENT_EDIT_USER_ID } from '../generator/generator.constants';
 import { HUB_TIME_ZONE, hubDayLabel } from '../hub-day';
+import {
+  backsResearch,
+  CLAIMS_RESEARCH,
+  honestEvidence,
+  isTechnical,
+  plainSource,
+} from './prd-evidence.rules';
 import {
   normalisedSentence,
   prdSectionLabel,
@@ -54,7 +66,9 @@ export type DocSourceKind =
   | 'decision'
   | 'plan'
   | 'linked_idea'
-  | 'finding';
+  | 'finding'
+  /** 12-22: a part the interview's agent wrote itself. */
+  | 'agent';
 
 /** One source a section cites: a readable label and, where one exists, a link. */
 export interface DocSource {
@@ -71,6 +85,8 @@ export interface DocSource {
    * "Your words, 9 Dec" for the owner, "<Name>'s words, 9 Dec" for anyone else.
    */
   words?: boolean;
+  /** 12-23: the file or pull request behind a plain label, for whoever builds it. */
+  technical?: string | null;
 }
 
 /** The idea's owner: the author of their own captured words. */
@@ -209,6 +225,11 @@ export interface PrdDocBody {
    * Shown as proposed by the Hub until a person edits them (an edit wins, as everywhere).
    */
   proposed?: PrdDocSectionKey[];
+  /**
+   * 12-24: sections of an accepted Hub agent draft with fewer than 2 people or sources behind
+   * them: written all the same, and marked until a person edits them.
+   */
+  needsEvidence?: PrdDocSectionKey[];
 }
 
 /** A person's text for one section. */
@@ -269,6 +290,7 @@ export interface DocEvidence {
   recordedBy: 'person' | 'code_check' | 'judge';
   recordedByUserId: number | null;
   recordedByName: string | null;
+  recordedByCheck?: string | null;
   counts: boolean;
   withdrawnAt: Date | string | null;
   createdAt: Date | string;
@@ -408,6 +430,16 @@ export function sourceOf(
   const ref = String(e.sourceRef ?? '').trim();
   const lower = ref.toLowerCase();
   const day = dayLabel(e.createdAt);
+  // 12-22: before anything else, so what the agent wrote never reads as the owner's words.
+  if (agentWrittenState(e)) {
+    return {
+      key: `agent:${dayKey(e.createdAt)}`,
+      kind: 'agent',
+      label: `${AGENT_WRITTEN_LABEL}, ${day}`,
+      href: null,
+      at: iso(e.createdAt),
+    };
+  }
   if (e.kind === 'answer' && !isEvidencePlanRef(ref)) {
     // Hub-fixes 12-10: an answer with no recorded person is the owner's own words (the grader
     // reading the idea), unless its label names someone else's answer.
@@ -508,7 +540,7 @@ export function sourceOf(
     return {
       key: `web:${url}`,
       kind: 'web',
-      label: `Web · ${readable(e.sourceLabel, 50) || host || 'a web page'}`,
+      label: `Outside Ally · ${readable(e.sourceLabel, 50) || host || 'a web page'}`,
       href: /^https?:\/\//.test(url) ? url : null,
     };
   }
@@ -532,11 +564,13 @@ export function sourceOf(
   }
   // A link someone gave: the link itself is readable.
   const url = /^https?:\/\/\S+$/.test(ref) ? ref : null;
+  const plain = plainSource(label || url || 'Found by the Hub');
   return {
     key: `finding:${label || ref}`,
     kind: 'finding',
-    label: label || url || 'Found by the Hub',
+    label: plain.label,
     href: url,
+    ...(plain.technical ? { technical: plain.technical } : {}),
   };
 }
 
@@ -564,7 +598,8 @@ export function labelFor(
   if (s.kind === 'answer' && viewerId != null && s.userId === viewerId) {
     return `Your answer, ${dayLabel(s.at)}`;
   }
-  return s.label;
+  // A version written before 12-23 stored the file or pull request as its label.
+  return s.kind === 'finding' ? plainSource(s.label).label : s.label;
 }
 
 /** Who made a bet decision: its source label is "<Name>'s decision: …". */
@@ -781,7 +816,9 @@ export function isDraftPhase(pieces: DocPiece[]): boolean {
  * A locked piece, and the final PRD, use met evidence only.
  */
 const draftMaterial = (e: DocEvidence, pieceOpen: boolean) =>
-  (e.grade === 'met' || (pieceOpen && e.grade === 'partly_met')) &&
+  (e.grade === 'met' ||
+    // A question the agent left open, or a conflict it marked, is no fact.
+    (pieceOpen && e.grade === 'partly_met' && !agentWrittenState(e))) &&
   e.counts &&
   !e.withdrawnAt &&
   !!e.quote?.trim();
@@ -840,6 +877,11 @@ export function writerInput(input: {
   research?: { findings: DocFinding[]; steps: DocStep[] } | null;
   /** 12-15 (HP11): a draft pass, from open pieces' met and partly met evidence too. */
   includeOpen?: boolean;
+  /** 12-24: an accepted Hub agent draft's own answers and what they cite. */
+  accepted?: {
+    facts: Omit<WriterFact, 'id'>[];
+    sources: Record<string, DocSource>;
+  } | null;
 }): WriterInput {
   const locked = lockedNeeded(input.pieces, !!input.includeOpen).sort(
     (a, b) => a.piecePosition - b.piecePosition,
@@ -889,6 +931,10 @@ export function writerInput(input: {
         correction: CORRECTION.test(e.quote!),
       });
     }
+  }
+  if (input.accepted) {
+    Object.assign(sources, input.accepted.sources);
+    candidates.push(...input.accepted.facts);
   }
   const lockedAgents = new Set(locked.map((p) => p.pieceAgent));
   for (const a of input.answers) {
@@ -1141,6 +1187,10 @@ const BUILD_ONLY: readonly PrdDocSectionKey[] = [
   'reach',
 ];
 
+/** 12-24: the line under a section too few people or sources back. */
+export const NEEDS_EVIDENCE_LINE =
+  'Needs evidence: fewer than 2 people or sources back this so far.';
+
 /** 12-15: the line under a section the build planner drafted (Markdown and the page). */
 export const PROPOSED_LINE =
   'Proposed by the Hub from the PRD and what research found. Check it before building.';
@@ -1380,9 +1430,30 @@ export function readWriterOutput(
       where,
     );
     problems.push(...c.problems);
-    return c.text
-      ? { text: c.text, sources: factSources(o.facts, input) }
-      : null;
+    if (!c.text) return null;
+    const sources = factSources(o.facts, input);
+    // 12-23: "data shows" needs data behind it, and a file path is not for a reader.
+    const backed = backsResearch(sources.map((k) => input.sources[k]));
+    const text = sentencesOf(c.text)
+      .filter((s) => {
+        if (isTechnical(s)) {
+          problems.push(
+            `${where}: names a file or a pull request; say in plain words what Ally does`,
+          );
+          return false;
+        }
+        if (!backed && CLAIMS_RESEARCH.test(s)) {
+          // The evidence section puts the person's own words in its place: nothing to retry.
+          if (!where.startsWith('evidence'))
+            problems.push(
+              `${where}: says research or data shows it, but cites none; say who said it`,
+            );
+          return false;
+        }
+        return true;
+      })
+      .join(' ');
+    return text ? { text, sources } : null;
   };
   const list = (v: unknown, where: string): DocItem[] =>
     (Array.isArray(v) ? v : [])
@@ -1454,9 +1525,27 @@ export function readWriterOutput(
     const e = asObj(parsed.evidence);
     const header = checkText(e.header, allowed, 'evidence.header');
     problems.push(...header.problems);
-    const items = list(e.items, 'evidence');
-    content.evidence =
-      items.length || header.text ? { header: header.text, items } : null;
+    // Read one by one: an item code drops must not shift the facts the next one cites. A claim
+    // of research over a person's words comes back as their words, quoted.
+    const read = (Array.isArray(e.items) ? e.items : [])
+      .slice(0, PRD_WRITER_LIMITS.MAX_LIST_ITEMS)
+      .map((v, i) => {
+        const ids = asObj(v).facts;
+        return {
+          item: item(v, `evidence ${i + 1}`) ?? {
+            text: '',
+            sources: factSources(ids, input),
+          },
+          ids: (Array.isArray(ids) ? ids : []).map((x) => String(x).trim()),
+        };
+      });
+    const honest = honestEvidence({
+      header: header.text,
+      items: read.map((r) => r.item),
+      sources: input.sources,
+      factsOf: (n) => input.facts.filter((f) => read[n].ids.includes(f.id)),
+    });
+    content.evidence = input.facts.length ? honest : null;
   }
   if (writes.has('openQuestions')) {
     // Hub-fixes 12-10: a superseded claim is dropped, never listed as an open question.
@@ -1677,6 +1766,46 @@ export function mergeContent(
     out.goal = { ...out.goal, decision: null };
   }
   return out;
+}
+
+/**
+ * 12-22: what the interview's agent left open or marked as going against the strategy, listed
+ * first under Open questions, by code: the writer can't drop or soften it.
+ */
+export function withAgentOpen(
+  content: PrdDocContent,
+  evidence: DocEvidence[],
+  sources: Record<string, DocSource>,
+): PrdDocContent {
+  const rows = evidence.filter((e) => {
+    const state = agentWrittenState(e);
+    return (
+      !e.withdrawnAt && (state === 'open' || state === 'conflict') && !!e.quote
+    );
+  });
+  if (!rows.length) return content;
+  const items = rows.map((e): DocItem => {
+    const src = sourceOf(e);
+    sources[src.key] ??= src;
+    const text = e.quote!.replace(/\s+/g, ' ').trim();
+    return {
+      text:
+        agentWrittenState(e) === 'conflict'
+          ? `Goes against the strategy: ${text}`
+          : text,
+      sources: [src.key],
+    };
+  });
+  const said = new Set(items.map((i) => normalisedSentence(i.text)));
+  return {
+    ...content,
+    openQuestions: [
+      ...items,
+      ...(content.openQuestions ?? []).filter(
+        (i) => !said.has(normalisedSentence(i.text)),
+      ),
+    ],
+  };
 }
 
 /** The keys of every source a section cites. */
@@ -1936,6 +2065,40 @@ function existingLines(e: NonNullable<PrdDocContent['existing']>): string[] {
   ];
 }
 
+/** A section holding the Hub agent's draft text, which no person wrote or edited. */
+export const isAgentText = (e: PrdSectionEdit | null | undefined): boolean =>
+  !!e && e.userId === HUB_AGENT_EDIT_USER_ID;
+
+/** Whether a section's content says anything (a section can be there with only empty parts). */
+const hasText = (v: unknown): boolean => {
+  if (typeof v === 'string') return !!v.trim();
+  if (Array.isArray(v)) return v.some(hasText);
+  if (!v || typeof v !== 'object') return false;
+  return Object.entries(v).some(([k, x]) => k !== 'sources' && hasText(x));
+};
+
+/** The sections shown as needing evidence: a person's edit settles a section, the agent's doesn't. */
+export const needsEvidenceOf = (
+  body: Pick<PrdDocBody, 'needsEvidence' | 'edits'>,
+): PrdDocSectionKey[] =>
+  (body.needsEvidence ?? []).filter(
+    (k) => !body.edits?.[k] || isAgentText(body.edits[k]),
+  );
+
+/** The edits still standing once `written` replaces the Hub agent's own text. */
+export function standingEdits(
+  edits: PrdDocBody['edits'],
+  written: PrdDocContent,
+): PrdDocBody['edits'] {
+  return Object.fromEntries(
+    Object.entries(edits ?? {}).filter(
+      ([k, e]) =>
+        !isAgentText(e) ||
+        !hasText((written as unknown as Record<string, unknown>)[k]),
+    ),
+  );
+}
+
 /**
  * The writer's newly written sections, merged onto the version before, with a person's edits
  * kept (12-10, "a person's edit wins"): a section someone edited keeps their text, and what the
@@ -1957,6 +2120,15 @@ export function guardEdits(
   >;
   for (const k of write) {
     if (!edits[k]) continue;
+    // 12-24: the Hub agent's draft text is the Hub's own, not a person's: the writer replaces
+    // it, and it stays only where the writer had nothing to say.
+    if (isAgentText(edits[k])) {
+      if (hasText((written as unknown as Record<string, unknown>)[k])) {
+        delete edits[k];
+        delete proposals[k];
+      }
+      continue;
+    }
     content[k] = before[k] ?? null;
     proposals[k] = {
       content: (written as unknown as Record<string, unknown>)[k] ?? null,
@@ -2020,6 +2192,18 @@ export function withReview(
   return { ...body, content, edits, proposals };
 }
 
+/** 12-23: the files and pull requests the shown sections were written from, once each. */
+export function technicalSources(body: PrdDocBody): string[] {
+  const out: string[] = [];
+  for (const key of docSectionsOf(body))
+    for (const k of sectionSources(body.content, key)) {
+      const s = body.sources[k];
+      const t = s?.technical ?? (s ? plainSource(s.label).technical : null);
+      if (t && !out.includes(t)) out.push(t);
+    }
+  return out;
+}
+
 export function prdDocumentMarkdown(input: {
   code: string;
   title: string;
@@ -2050,17 +2234,30 @@ export function prdDocumentMarkdown(input: {
     lines.push(`## ${PRD_DOC_HEADINGS[key]}`, '', ...body);
     if (!edit && input.body.proposed?.includes(key))
       lines.push(`_${PROPOSED_LINE}_`, '');
+    if (needsEvidenceOf(input.body).includes(key))
+      lines.push(`_${NEEDS_EVIDENCE_LINE}_`, '');
     if (edit)
       lines.push(
         `_Edited by ${edit.name ?? 'a person'}, ${dayLabel(edit.at)}._`,
         '',
       );
     const s = src(sectionSources(c, key));
-    if (s.length) lines.push(`Sources: ${s.join('; ')}`, '');
+    if (s.length) lines.push(`Sources: ${[...new Set(s)].join('; ')}`, '');
   }
-  lines.push(
-    `Written from ${input.body.checks} checks across ${input.body.pieces} sections.`,
-  );
+  const technical = technicalSources(input.body);
+  if (technical.length)
+    lines.push(
+      '## For whoever builds it',
+      '',
+      'Files and pull requests research read for this:',
+      '',
+      ...technical.map((t) => `- ${t}`),
+      '',
+    );
+  if (input.body.checks)
+    lines.push(
+      `Written from ${input.body.checks} checks across ${input.body.pieces} sections.`,
+    );
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
@@ -2081,7 +2278,10 @@ export function checkViewEvidence(
     const line = betDecisionOf(e, statements);
     return { text: betDecisionText(line), source: null };
   }
-  const isPerson = e.kind === 'answer' && !isEvidencePlanRef(e.sourceRef);
+  const isPerson =
+    e.kind === 'answer' &&
+    !isEvidencePlanRef(e.sourceRef) &&
+    !agentWrittenState(e);
   const s = sourceOf(e);
   return {
     text: e.quote,

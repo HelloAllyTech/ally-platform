@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetRunResultsQuery } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { en } from "@constants";
@@ -188,19 +189,19 @@ export const RunResultsDrawer: React.FC<RunResultsDrawerProps> = ({ run, onClose
       <div className="flex-1 bg-black bg-opacity-50" onClick={onClose} />
       <div className="w-full md:w-[50%] md:min-w-[720px] bg-white shadow-xl border-l-[1px] border-border-light flex flex-col">
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 md:flex-nowrap md:p-6">
-          <button
+          <Button
+            variant="ghost"
+            icon={<DoubleArrowRight width={14} height={14} />}
             onClick={onClose}
-            className="flex flex-row items-center gap-2 text-typography-600 hover:text-neutral-800"
           >
-            <DoubleArrowRight width={14} height={14} />
-            <span className="text-base font-tertiary font-[500]">
-              {en.aiLab.results.drawerTitle}
-            </span>
-          </button>
+            {en.aiLab.results.drawerTitle}
+          </Button>
           <div className="flex flex-wrap items-center gap-3">
             {data && (
               <>
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() =>
                     download(
                       `run-${run.id}-results.csv`,
@@ -208,11 +209,12 @@ export const RunResultsDrawer: React.FC<RunResultsDrawerProps> = ({ run, onClose
                       "text/csv",
                     )
                   }
-                  className="text-xs text-typography-600 hover:text-primary-600 border border-border-light rounded px-2 py-1"
                 >
                   {en.aiLab.results.exportCsv}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() =>
                     download(
                       `run-${run.id}-results.json`,
@@ -220,10 +222,9 @@ export const RunResultsDrawer: React.FC<RunResultsDrawerProps> = ({ run, onClose
                       "application/json",
                     )
                   }
-                  className="text-xs text-typography-600 hover:text-primary-600 border border-border-light rounded px-2 py-1"
                 >
                   {en.aiLab.results.exportJson}
-                </button>
+                </Button>
               </>
             )}
             <span className="text-sm text-typography-600">{run.skillName}</span>

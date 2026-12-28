@@ -4,7 +4,15 @@ import { Launch, ThreeDot } from "@icons";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { OverflowMenu, OverflowMenuItem, SelectItem, SidePanel } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Field,
+  Menu as DsMenu,
+  Select as DsSelect,
+  SidePanel,
+  type MenuItem,
+  Checkbox,
+} from "@ally-ui-mono/design-system";
 import {
   useApproveBugFindingMutation,
   useGetBugFindingDecisionsQuery,
@@ -16,8 +24,6 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { AgentAvatar } from "@components/agent-avatar";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import {
   BUG_FINDING_FIX_SESSION_START_STATUSES,
@@ -454,94 +460,107 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
   const logEntries = finding ? workLogEntries(finding) : [];
   const decisionList = decisions ?? [];
 
-  const header = (
-    <div className="flex items-start gap-2">
-      <div className="min-w-0 flex-1">
-        {/* Two clamped lines, with the full title a hover away: a long bug
-            title at three lines ran into the close button. */}
-        <span
-          title={finding?.title}
-          className="block text-base font-semibold leading-snug text-typography-900 line-clamp-2"
-        >
-          {finding?.title}
-        </span>
-        {finding && (
-          <p data-testid="drawer-meta" className="mt-1 flex flex-wrap items-center gap-x-2">
-            {finding.repo && <span className={DRAWER_META_ITEM}>{finding.repo}</span>}
-            <span className={DRAWER_META_ITEM}>{BUG_FINDING_SOURCE_LABELS[finding.source]}</span>
-            {/* Kept beside the source: severity is an input to the decision
-                below it, not audit detail. */}
-            {finding.severity && (
-              <span className={DRAWER_META_ITEM}>
-                {BUG_FINDING_SEVERITY_LABELS[finding.severity]}
-              </span>
-            )}
-            {age && (
-              <span className={DRAWER_META_ITEM} title={formatDateTime(finding.createdAt)}>
-                {age}
-              </span>
-            )}
-          </p>
+  // Everything occasional — a link, a rewrite, a hand-set stage, somewhere to
+  // watch — waits behind one icon instead of sitting between the reader and
+  // the decision.
+  const menuItems: MenuItem[] = finding
+    ? [
+        {
+          id: "copy-link",
+          label: en.bugHunter.drawerCopyLink,
+          onSelect: () => void copyLink(),
+        },
+        ...(canStartSession && FIX_SESSION_MENU_STATUSES.includes(finding.status)
+          ? [
+              {
+                id: "retry-fix-session",
+                label: en.bugHunter.drawerRetryFixSession,
+                disabled: isStartingSession,
+                onSelect: () => setConfirmAction("fixSession"),
+              },
+            ]
+          : []),
+        ...(finding.prUrl
+          ? [
+              {
+                id: "view-pr",
+                label: en.bugHunter.viewPr,
+                onSelect: () => openInNewTab(finding.prUrl),
+              },
+            ]
+          : []),
+        ...(finding.sessionRunUrl
+          ? [
+              {
+                id: "watch-session",
+                label: en.bugHunter.drawerWatchSession,
+                onSelect: () => openInNewTab(finding.sessionRunUrl),
+              },
+            ]
+          : []),
+        ...(finding.releaseRunUrl
+          ? [
+              {
+                id: "release-run",
+                label: en.bugHunter.drawerViewReleaseRun,
+                onSelect: () => openInNewTab(finding.releaseRunUrl),
+              },
+            ]
+          : []),
+        ...(engineLabel
+          ? [
+              {
+                id: "last-run-on",
+                label: en.bugHunter.drawerLastRunOn.replace("{model}", engineLabel),
+                disabled: true,
+                onSelect: () => undefined,
+              },
+            ]
+          : []),
+      ]
+    : [];
+
+  const header = finding ? (
+    <div className="mb-5 flex items-start gap-2">
+      <p data-testid="drawer-meta" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+        {finding.repo && <span className={DRAWER_META_ITEM}>{finding.repo}</span>}
+        <span className={DRAWER_META_ITEM}>{BUG_FINDING_SOURCE_LABELS[finding.source]}</span>
+        {/* Kept beside the source: severity is an input to the decision
+            below it, not audit detail. */}
+        {finding.severity && (
+          <span className={DRAWER_META_ITEM}>{BUG_FINDING_SEVERITY_LABELS[finding.severity]}</span>
         )}
-      </div>
-      {finding && (
-        // Everything here is occasional — a link, a rewrite, a hand-set stage,
-        // somewhere to watch — so it waits behind one icon instead of sitting
-        // between the reader and the decision.
-        <OverflowMenu
-          size="sm"
-          flipped
-          align="bottom"
-          renderIcon={ThreeDot}
-          iconDescription={en.bugHunter.drawerMoreActions}
-          // Above the panel (which sits at z-index 9001), and wide enough
-          // that "Rewrite the description" and the engine line aren't cut off.
-          menuOptionsClass="!z-[9100] !w-64 [&_.cds--overflow-menu-options\_\_btn]:!max-w-none"
-        >
-          <OverflowMenuItem
-            itemText={en.bugHunter.drawerCopyLink}
-            onClick={() => void copyLink()}
+        {age && (
+          <span className={DRAWER_META_ITEM} title={formatDateTime(finding.createdAt)}>
+            {age}
+          </span>
+        )}
+      </p>
+      <DsMenu
+        trigger={
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={en.bugHunter.drawerMoreActions}
+            icon={<ThreeDot size={16} aria-hidden />}
           />
-          {canStartSession && FIX_SESSION_MENU_STATUSES.includes(finding.status) && (
-            <OverflowMenuItem
-              itemText={en.bugHunter.drawerRetryFixSession}
-              disabled={isStartingSession}
-              onClick={() => setConfirmAction("fixSession")}
-            />
-          )}
-          {finding.prUrl && (
-            <OverflowMenuItem
-              itemText={en.bugHunter.viewPr}
-              onClick={() => openInNewTab(finding.prUrl)}
-            />
-          )}
-          {finding.sessionRunUrl && (
-            <OverflowMenuItem
-              itemText={en.bugHunter.drawerWatchSession}
-              onClick={() => openInNewTab(finding.sessionRunUrl)}
-            />
-          )}
-          {finding.releaseRunUrl && (
-            <OverflowMenuItem
-              itemText={en.bugHunter.drawerViewReleaseRun}
-              onClick={() => openInNewTab(finding.releaseRunUrl)}
-            />
-          )}
-          {engineLabel && (
-            <OverflowMenuItem
-              hasDivider
-              disabled
-              requireTitle
-              itemText={en.bugHunter.drawerLastRunOn.replace("{model}", engineLabel)}
-            />
-          )}
-        </OverflowMenu>
-      )}
+        }
+        items={menuItems}
+      />
     </div>
-  );
+  ) : null;
 
   return (
-    <SidePanel open onClose={onClose} title={header} className="w-[32rem]">
+    <SidePanel
+      open
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      size="md"
+      title={finding?.title ?? ""}
+    >
+      {header}
       {isLoading ? (
         <p className="text-sm text-typography-600">{en.bugHunter.drawerLoading}</p>
       ) : isError || !finding ? (
@@ -650,22 +669,22 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
             <DecisionActions>
               {canActHere && finding.status === BugFindingStatus.PENDING_APPROVAL && (
                 <>
-                  <Button
+                  <DsButton
                     size="sm"
-                    kind="primary"
+                    variant="primary"
                     disabled={isApproving}
                     onClick={() => setConfirmAction("approve")}
                   >
                     {en.bugHunter.drawerApprove}
-                  </Button>
-                  <Button
+                  </DsButton>
+                  <DsButton
                     size="sm"
-                    kind="danger--tertiary"
+                    variant="danger"
                     disabled={isRejecting}
                     onClick={() => setConfirmAction("reject")}
                   >
                     {en.bugHunter.drawerReject}
-                  </Button>
+                  </DsButton>
                 </>
               )}
 
@@ -674,33 +693,33 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                   so this is a shortcut past a trip to GitHub, not past a gate. */}
               {canActHere &&
                 ((finding.status === BugFindingStatus.PR_OPENED && finding.prUrl) || mergeStep) && (
-                  <Button
+                  <DsButton
                     size="sm"
-                    kind="primary"
+                    variant="primary"
                     disabled={isMerging}
                     onClick={() => setConfirmAction("merge")}
                   >
                     {en.bugHunter.drawerMerge}
-                  </Button>
+                  </DsButton>
                 )}
 
               {canActHere && finding.releasable && (
-                <Button
+                <DsButton
                   size="sm"
-                  kind="primary"
+                  variant="primary"
                   disabled={isReleasing}
                   onClick={() => setConfirmAction("release")}
                 >
                   {finding.status === BugFindingStatus.RELEASE_FAILED
                     ? en.bugHunter.drawerReleaseRetry
                     : en.bugHunter.drawerRelease}
-                </Button>
+                </DsButton>
               )}
 
               {canStartSession && FIX_SESSION_PRIMARY_STATUSES.includes(finding.status) && (
-                <Button
+                <DsButton
                   size="sm"
-                  kind="primary"
+                  variant="primary"
                   disabled={isStartingSession}
                   onClick={() => setConfirmAction("fixSession")}
                 >
@@ -710,7 +729,7 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                   finding.status === BugFindingStatus.CANCELLED
                     ? en.bugHunter.drawerRetryFixSession
                     : en.bugHunter.drawerStartFixSession}
-                </Button>
+                </DsButton>
               )}
             </DecisionActions>
           </div>
@@ -849,15 +868,17 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                     ? ` · ${formatDateTime(finding.descriptionEditedAt)}`
                     : ""}
                 </p>
-                <button
-                  type="button"
-                  className="text-xs text-primary-600 underline cursor-pointer mt-1"
-                  onClick={() => setShowOriginalDescription(open => !open)}
-                >
-                  {showOriginalDescription
-                    ? en.bugHunter.drawerDescriptionHideOriginal
-                    : en.bugHunter.drawerDescriptionShowOriginal}
-                </button>
+                <div className="mt-1">
+                  <DsButton
+                    variant="link"
+                    size="sm"
+                    onClick={() => setShowOriginalDescription(open => !open)}
+                  >
+                    {showOriginalDescription
+                      ? en.bugHunter.drawerDescriptionHideOriginal
+                      : en.bugHunter.drawerDescriptionShowOriginal}
+                  </DsButton>
+                </div>
                 {showOriginalDescription && (
                   <div className="mt-1 border-l-2 border-border-light pl-3">
                     <p className="text-xs font-semibold text-typography-600">
@@ -1011,14 +1032,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 )}
               </p>
               <Checkbox
-                id={`drawer-${id}-force-merge`}
-                labelText={en.bugHunter.drawerMergeForceLabel}
-                helperText={en.bugHunter.drawerMergeForceHelp}
+                label={en.bugHunter.drawerMergeForceLabel}
                 checked={forceMerge}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setForceMerge(checked)
-                }
+                onCheckedChange={setForceMerge}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerMergeForceHelp}
+              </p>
             </div>
           )}
         </ActionConfirmationPopup>
@@ -1051,14 +1071,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 {en.bugHunter.drawerLocateFirstNote}
               </p>
               <Checkbox
-                id={`drawer-${id}-locate-force`}
-                labelText={en.bugHunter.drawerLocateFirstForceLabel}
-                helperText={en.bugHunter.drawerLocateFirstForceHelp}
+                label={en.bugHunter.drawerLocateFirstForceLabel}
                 checked={skipLocating}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setSkipLocating(checked)
-                }
+                onCheckedChange={setSkipLocating}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerLocateFirstForceHelp}
+              </p>
             </div>
           )}
           {/* Past the budget, Start is disabled until the admin ticks the
@@ -1073,14 +1092,13 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                 )}
               </p>
               <Checkbox
-                id={`drawer-${id}-force`}
-                labelText={en.bugHunter.drawerFixSessionForceLabel}
-                helperText={en.bugHunter.drawerFixSessionForceHelp}
+                label={en.bugHunter.drawerFixSessionForceLabel}
                 checked={overrideBudget}
-                onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                  setOverrideBudget(checked)
-                }
+                onCheckedChange={setOverrideBudget}
               />
+              <p className="mt-1 pl-7 text-xs text-typography-600">
+                {en.bugHunter.drawerFixSessionForceHelp}
+              </p>
             </div>
           )}
           {/* Only for a bug with no repo. One with a repo already says where
@@ -1088,18 +1106,19 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
               to a question already settled. */}
           {!finding?.repo && (
             <div className="mt-3 text-left" data-testid="repo-picker">
-              <Select
-                id={`drawer-${id}-repo`}
-                labelText={en.bugHunter.drawerFixSessionRepoLabel}
-                helperText={en.bugHunter.drawerFixSessionRepoHelp}
-                value={fixRepo}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFixRepo(e.target.value)}
+              <Field
+                label={en.bugHunter.drawerFixSessionRepoLabel}
+                hint={en.bugHunter.drawerFixSessionRepoHelp}
               >
-                <SelectItem value="" text={en.bugHunter.drawerFixSessionRepoAuto} />
-                {BUG_HUNTER_REPOS.map(name => (
-                  <SelectItem key={name} value={name} text={name} />
-                ))}
-              </Select>
+                <DsSelect
+                  options={[
+                    { value: "", label: en.bugHunter.drawerFixSessionRepoAuto },
+                    ...BUG_HUNTER_REPOS.map(name => ({ value: name, label: name })),
+                  ]}
+                  value={fixRepo}
+                  onValueChange={setFixRepo}
+                />
+              </Field>
             </div>
           )}
         </ActionConfirmationPopup>

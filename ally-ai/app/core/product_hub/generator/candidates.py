@@ -37,11 +37,18 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from app.core.llm import decision as dm
 from app.core.llm_usage.emitter import emit_llm_usage
 from app.core.product_hub.generator.decisions import BUG_HELD
-from app.core.product_hub.generator.runtime import FEATURE, USAGE_TASK, HubRun
+from app.core.product_hub.generator.researcher import read_tools
+from app.core.product_hub.generator.runtime import FEATURE, NOT_GOOD, USAGE_TASK, HubRun
 from app.core.product_hub.generator.signals import (
+    CONTEXT_SOURCES,
     PERSON,
+    SIZING_SOURCES,
+    WAITS,
     bar_counts,
     is_person_note,
+    is_plan,
+    rests_on_a_plan,
+    rests_on_one_note,
     source_of,
 )
 
@@ -64,6 +71,10 @@ CONCURRENCY = 8
 DONE_STATUSES = ("drafted",)
 OUTSIDE_STRATEGY = "Outside current strategy"
 NOBODY_RAISED = "No one on the team has raised this yet"
+#: 12-23: nothing else points the same way yet (a saved plan meets the bar alone).
+ONE_PLAN = "From one saved plan"
+#: 12-28: the same, for a note.
+ONE_PERSON = "From one person"
 
 #: How a source's signals read in the evidence line: (one, many).
 SOURCE_NOUNS: Dict[str, Tuple[str, str]] = {
@@ -79,6 +90,8 @@ SOURCE_NOUNS: Dict[str, Tuple[str, str]] = {
     "hub_questions": ("question asked in the Hub", "questions asked in the Hub"),
     "quality_judges": ("quality finding", "quality findings"),
     "org_usage": ("usage figure", "usage figures"),
+    "analytics": ("Analytics figure", "Analytics figures"),
+    "codebase": ("look at the code or docs", "looks at the code or docs"),
 }
 
 
@@ -260,14 +273,16 @@ def select(
 
 def evidence_line(signals: Dict[str, Dict[str, Any]]) -> str:
     """ "3 notes from 3 people, 12 issue reports", counted in code."""
-    people = {
-        s.get("authorUserId") or s["ref"] for s in signals.values() if is_person_note(s)
-    }
-    notes = sum(1 for s in signals.values() if is_person_note(s))
+    written = [s for s in signals.values() if is_person_note(s) and not is_plan(s)]
+    people = {s.get("authorUserId") or s["ref"] for s in written}
+    notes = len(written)
+    plans = sum(1 for s in signals.values() if is_plan(s))
     by_source = Counter(
         s.get("source") or "" for s in signals.values() if not is_person_note(s)
     )
     parts = []
+    if plans:
+        parts.append(f"{plans} saved plan{'s' if plans != 1 else ''}")
     if notes:
         parts.append(
             f"{notes} note{'s' if notes != 1 else ''} from {len(people)} "
@@ -289,7 +304,7 @@ def allowed_again(
     if status == "rejected":
         before = set(old.get("sources") or [])
         now = {s.get("source") for s in signals.values()}
-        if not (now - before):
+        if not (now - before - SIZING_SOURCES - CONTEXT_SOURCES):
             return "rejected before, and no evidence from a new source"
     return None
 
@@ -311,6 +326,20 @@ CARD_SCHEMA = {
                         "type": "string",
                         "description": "How big it is, a short phrase from the signals",
                     },
+                    "title": {
+                        "type": "string",
+                        "description": (
+                            "Only for a theme with needsTitle: the problem in at most "
+                            "10 plain words, never the signal's own text or tags"
+                        ),
+                    },
+                    "problem": {
+                        "type": "string",
+                        "description": (
+                            "Only for a theme with needsTitle: who has the problem "
+                            "and what it costs them, in one plain sentence"
+                        ),
+                    },
                 },
                 "required": ["themeKey", "why", "size"],
             },
@@ -320,20 +349,54 @@ CARD_SCHEMA = {
 }
 
 
+#: 12-23: asked only when Settings' definitions came with the run.
+FITS_ASK = (
+    "\n\nFor each theme also give fits: by the definitions, could it become a good "
+    "opportunity, neither too big nor too small? Say no only when a definition plainly "
+    "rules it out; missing details are not a no. For a no, whyNot is one plain "
+    "sentence saying what shows it; otherwise leave it empty."
+)
+
+
+def card_schema(fits: bool) -> Dict[str, Any]:
+    if not fits:
+        return CARD_SCHEMA
+    one = CARD_SCHEMA["properties"]["cards"]["items"]
+    item = {
+        **one,
+        "properties": {
+            **one["properties"],
+            "fits": {"type": "string", "enum": ["yes", "no"]},
+            "whyNot": {"type": "string"},
+        },
+        "required": [*one["required"], "fits", "whyNot"],
+    }
+    return {
+        **CARD_SCHEMA,
+        "properties": {"cards": {"type": "array", "items": item}},
+    }
+
+
 async def write_cards(
     run: HubRun, items: List[Dict[str, Any]]
 ) -> Dict[str, Dict[str, str]]:
-    """themeKey -> {why, size}: one call for every chosen theme; {} on failure."""
+    """themeKey -> {why, size, unfit}: one call for all of them; {} on failure."""
     if not items:
         return {}
     started = time.monotonic()
     role = run.roles["carder"].model_copy(
-        update={"answer_schema": CARD_SCHEMA, "schema_name": "submit_cards"}
+        update={
+            "answer_schema": card_schema(bool(run.request.definitions)),
+            "schema_name": "submit_cards",
+        }
     )
     out = await run.guard.structured(
         "carder",
         role,
-        "Write the cards.\n\n" + json.dumps({"themes": items}, ensure_ascii=False),
+        "Write the cards."
+        + (FITS_ASK if run.request.definitions else "")
+        + "\n\n"
+        + json.dumps({"themes": items}, ensure_ascii=False),
     )
     if out.status == "budget":
         run.stopped_for_budget = True
@@ -352,10 +415,67 @@ async def write_cards(
         str(c.get("themeKey")): {
             "why": str(c.get("why") or "").strip()[:300],
             "size": str(c.get("size") or "").strip()[:160],
+            "title": str(c.get("title") or "").strip()[:120],
+            "problem": str(c.get("problem") or "").strip()[:300],
+            "unfit": (
+                str(c.get("whyNot") or "").strip()[:300]
+                if str(c.get("fits")) == "no"
+                else ""
+            ),
         }
         for c in out.value.get("cards") or []
         if isinstance(c, dict) and c.get("themeKey") in keys
     }
+
+
+def not_a_problem(signals: Sequence[Dict[str, Any]]) -> Optional[str]:
+    """Why a theme is no opportunity whatever it is called (12-23, live: 4 of 5 cards
+    were open Strategy questions, and one was a change already shipped). A Strategy
+    question is the team's own decision and has its own page; it may back a theme
+    that rests mostly on something else, never be one."""
+    counted = [s for s in signals if s.get("source") not in CONTEXT_SOURCES]
+    of = Counter(str(s.get("source") or "") for s in counted)
+    if 2 * of["strategy_questions"] >= len(counted) > 0:
+        return "mostly open Strategy questions: they are answered on Strategy"
+    if of["shipped"] == len(counted) > 0:
+        return "already shipped, and nothing says a problem is left"
+    return None
+
+
+def waits(
+    run: HubRun,
+    key: str,
+    signals: Dict[str, Dict[str, Any]],
+    memory_themes: Dict[str, Dict[str, Any]],
+) -> Optional[str]:
+    """12-28: a theme one person raised is proposed once, and only after it was looked
+    into. Without a new note its card is not written again: the first one holds what
+    the research found, and this run would replace it with less."""
+    if not rests_on_one_note(list(signals.values()), run.request.evidence_bar):
+        return None
+    notes = {s["noteId"] for s in signals.values() if s.get("noteId")}
+    proposed = {
+        n
+        for t in memory_themes.values()
+        if t.get("status") == "candidate"
+        for n in t.get("noteIds") or []
+    }
+    if notes <= proposed:
+        return f"{WAITS}: it was proposed already"
+    if (
+        read_tools(run)
+        and key not in run.researched
+        and not notes <= run.researched_notes
+    ):
+        return f"{WAITS}: not looked into yet"
+    return None
+
+
+def raw_title(theme: Dict[str, Any], signals: Dict[str, Dict[str, Any]]) -> bool:
+    """Whether code named the theme from a signal's own words (`grouping.py`), which
+    is no title for a card a product owner reads."""
+    title = str(theme.get("title") or "")
+    return any(_text(s)[:80] == title for s in signals.values())
 
 
 async def propose(
@@ -381,7 +501,10 @@ async def propose(
         elif req.theme_buckets.get(key) == "out":
             why_not = "the product owner moved this theme out of the batch"
         else:
-            why_not = allowed_again(memory_themes.get(key) or {}, signals)
+            why_not = not_a_problem(list(signals.values())) or allowed_again(
+                memory_themes.get(key) or {}, signals
+            )
+            why_not = why_not or waits(run, key, signals, memory_themes)
         if why_not:
             left_out.append({"themeKey": key, "reason": why_not})
             continue
@@ -417,7 +540,7 @@ async def propose(
             rare = any(
                 input_sources.get(src or "", 0) <= RARE_SOURCE_MAX for src in sources
             )
-            if not (new or rare or "strategy_questions" in sources):
+            if not (new or rare):
                 continue
             bucket = "wildcard"
         score = rank_score(signals, req.source_weights)
@@ -425,6 +548,12 @@ async def propose(
         info[key] = {"bucket": bucket, "laneId": c.lane_id, "score": score}
 
     chosen = select(pools, max(0, req.max_candidates), req.bucket_shares.model_dump())
+    taken = {k for _, k in chosen}
+    left_out += [
+        {"themeKey": k, "reason": f"{WAITS}: this run proposed enough"}
+        for k in info
+        if k not in taken and any(is_person_note(s) for s in eligible[k].values())
+    ]
     items = []
     for bucket, key in chosen:
         t, signals = themes[key], eligible[key]
@@ -440,24 +569,37 @@ async def propose(
                     _text(s)[:SIGNAL_CHARS]
                     for s in list(signals.values())[:CARD_SIGNALS]
                 ],
+                **({"needsTitle": True} if raw_title(t, signals) else {}),
             }
         )
     cards = await write_cards(run, items)
     candidates = []
+    unfit: Dict[str, str] = {}
     for (bucket, key), item in zip(chosen, items):
         signals = eligible[key]
         counts = bar_counts(list(signals.values()))
         card = cards.get(key) or {}
+        if card.get("unfit"):
+            # Found by the agent, not good enough yet: not proposed, still watched.
+            unfit[key] = card["unfit"]
+            left_out.append({"themeKey": key, "reason": f"{NOT_GOOD}: {unfit[key]}"})
+            continue
         labels = []
         if bucket != "lane":
             labels.append(OUTSIDE_STRATEGY)
         if counts["personNotes"] == 0:
             labels.append(NOBODY_RAISED)
+        if rests_on_a_plan(list(signals.values()), req.evidence_bar):
+            labels.append(ONE_PLAN)
+        elif rests_on_one_note(list(signals.values()), req.evidence_bar):
+            labels.append(ONE_PERSON)
         candidates.append(
             {
                 "themeKey": key,
-                "title": item["title"],
-                "problem": item["problem"],
+                "title": (item.get("needsTitle") and card.get("title"))
+                or item["title"],
+                "problem": (item.get("needsTitle") and card.get("problem"))
+                or item["problem"],
                 "why": card.get("why") or item["problem"],
                 "size": card.get("size") or item["evidence"],
                 "evidence": item["evidence"],
@@ -479,8 +621,9 @@ async def propose(
     return {
         "candidates": candidates,
         "leftOut": left_out,
+        "unfit": unfit,
         "buckets": {
-            k: {**v, "chosen": any(k == ck for _, ck in chosen)}
+            k: {**v, "chosen": any(k == c["themeKey"] for c in candidates)}
             for k, v in info.items()
         },
         "unchecked": [k for k, c in classified.items() if not c.checked],

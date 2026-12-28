@@ -4,10 +4,8 @@ import { Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, RowButton, Tag, Skeleton } from "@ally-ui-mono/design-system";
 import { rowsOfItemsResponse } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapItemsResponse } from "@types";
 
@@ -223,7 +221,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
   if (isLoading) {
     return (
       <div className="p-6" aria-busy="true">
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       </div>
     );
   }
@@ -231,7 +229,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
     return (
       <div className="flex flex-col items-start gap-3 p-6" role="alert">
         <p className="text-sm text-typography-primary">{copy.loadError}</p>
-        <Button kind="tertiary" size="sm" onClick={onRetry}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           {copy.retry}
         </Button>
       </div>
@@ -248,12 +246,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
       )}
       {touch && (
         <div className="px-4 py-2">
-          <Button
-            kind="primary"
-            size="lg"
-            className="w-full max-w-none"
-            onClick={() => setReviewMode(true)}
-          >
+          <Button variant="primary" fullWidth onClick={() => setReviewMode(true)}>
             {copy.triage.reviewMode}
           </Button>
           <p className="m-0 pt-1 text-xs text-typography-secondary">{copy.triage.reviewModeHelp}</p>
@@ -276,7 +269,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
       </ul>
       {onLoadMore && (
         <div className="flex justify-center py-3">
-          <Button kind="tertiary" size="sm" onClick={onLoadMore}>
+          <Button variant="secondary" size="sm" onClick={onLoadMore}>
             {copy.loadMore}
           </Button>
         </div>
@@ -395,69 +388,66 @@ const TriageRow: React.FC<{
     >
       <div className={`flex items-center gap-2 pr-4 ${touch ? "min-h-[72px]" : "min-h-12"}`}>
         <span className="w-4 shrink-0" aria-hidden />
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={en.roadmapV2.row.open(row.code, row.title)}
-          aria-current={current ? "true" : undefined}
-          className="flex min-w-0 flex-1 items-baseline gap-2 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
-        >
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex items-center gap-2">
-              {typeof row.queueRank === "number" && showsRank(row) && (
-                <span
-                  className="shrink-0 text-xs font-semibold tabular-nums text-primary-700"
-                  title={en.roadmapV2.row.rankHelp(row.queueRank)}
-                >
-                  <span aria-hidden>#{row.queueRank}</span>
-                  <span className="sr-only">{en.roadmapV2.row.rankLabel(row.queueRank)}</span>
+        <div className="min-w-0 flex-1">
+          <RowButton
+            onClick={onOpen}
+            aria-label={en.roadmapV2.row.open(row.code, row.title)}
+            aria-current={current ? "true" : undefined}
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex items-center gap-2">
+                {typeof row.queueRank === "number" && showsRank(row) && (
+                  <span
+                    className="shrink-0 text-xs font-semibold tabular-nums text-primary-700"
+                    title={en.roadmapV2.row.rankHelp(row.queueRank)}
+                  >
+                    <span aria-hidden>#{row.queueRank}</span>
+                    <span className="sr-only">{en.roadmapV2.row.rankLabel(row.queueRank)}</span>
+                  </span>
+                )}
+                <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
+                  {displayCode(row.code)}
+                </span>
+                {/* The stage shows once, in the stage menu on the right. */}
+                {typeof row.score === "number" && (
+                  <span
+                    className="shrink-0 rounded-sm bg-primary-50 px-1.5 text-xs font-semibold tabular-nums text-primary-700"
+                    title={en.roadmapV2.card.scoreHelp}
+                  >
+                    {en.roadmapV2.card.score(row.score)}
+                  </span>
+                )}
+                {/* PM Agent suggestions land here unreviewed: say who filed it, as the Queue row does. */}
+                {(row.source === "pm_agent" || row.source === "debrief") && (
+                  <span className="shrink-0" title={en.roadmapV2.origin.sourceLabel}>
+                    <Tag tone="accent">
+                      {row.source === "pm_agent"
+                        ? en.roadmapV2.origin.pmAgent
+                        : en.roadmapV2.origin.debrief}
+                    </Tag>
+                  </span>
+                )}
+              </span>
+              <span
+                className="mt-1 line-clamp-2 break-words text-base leading-snug text-typography-primary"
+                title={row.title}
+              >
+                {row.title}
+              </span>
+              {(row.goal?.name || row.author?.name) && (
+                <span className="mt-1 truncate text-xs text-typography-secondary">
+                  {[
+                    row.goal?.name,
+                    row.author?.name ? en.roadmapV2.people.wrote(row.author.name) : null,
+                    row.createdAt ? en.roadmapV2.card.created(shortDate(row.createdAt)) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               )}
-              <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
-                {displayCode(row.code)}
-              </span>
-              {/* The stage shows once, in the stage menu on the right. */}
-              {typeof row.score === "number" && (
-                <span
-                  className="shrink-0 rounded-sm bg-primary-50 px-1.5 text-xs font-semibold tabular-nums text-primary-700"
-                  title={en.roadmapV2.card.scoreHelp}
-                >
-                  {en.roadmapV2.card.score(row.score)}
-                </span>
-              )}
-              {/* PM Agent suggestions land here unreviewed: say who filed it, as the Queue row does. */}
-              {(row.source === "pm_agent" || row.source === "debrief") && (
-                <Tag
-                  type="cyan"
-                  size="sm"
-                  className="!m-0 shrink-0"
-                  title={en.roadmapV2.origin.sourceLabel}
-                >
-                  {row.source === "pm_agent"
-                    ? en.roadmapV2.origin.pmAgent
-                    : en.roadmapV2.origin.debrief}
-                </Tag>
-              )}
             </span>
-            <span
-              className="mt-1 line-clamp-2 break-words text-base leading-snug text-typography-primary"
-              title={row.title}
-            >
-              {row.title}
-            </span>
-            {(row.goal?.name || row.author?.name) && (
-              <span className="mt-1 truncate text-xs text-typography-secondary">
-                {[
-                  row.goal?.name,
-                  row.author?.name ? en.roadmapV2.people.wrote(row.author.name) : null,
-                  row.createdAt ? en.roadmapV2.card.created(shortDate(row.createdAt)) : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            )}
-          </span>
-        </button>
+          </RowButton>
+        </div>
         <span
           className={`shrink-0 text-xs tabular-nums ${amber ? "font-semibold text-warning-700" : "text-typography-secondary"}`}
           title={awaitingReview ? copy.waitingLong(days) : undefined}

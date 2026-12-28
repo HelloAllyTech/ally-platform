@@ -87,6 +87,37 @@ describe('Old Roadmap landing rules', () => {
     );
   });
 
+  it('a stage set by hand wins over the row, its review and its plan', () => {
+    for (const [stageOverride, landing] of [
+      ['released', 'opportunity'],
+      ['building', 'opportunity'],
+      ['not_pursuing', 'closed'],
+      ['archived', 'closed'],
+    ])
+      expect(decideLanding(facts({ stageOverride }), NOW).landing).toBe(
+        landing,
+      );
+    expect(
+      decideLanding(
+        facts({ stage: 'archived', stageOverride: 'released' }),
+        NOW,
+      ).landing,
+    ).toBe('opportunity');
+    // Put back to an open stage by hand: open work again, whatever it was before.
+    for (const was of [
+      { stage: 'released' },
+      { stage: 'archived' },
+      { reviewState: 'declined' },
+      { planStage: 'building' },
+    ])
+      expect(
+        decideLanding(facts({ ...was, stageOverride: 'planned' }), NOW).landing,
+      ).toBe('idea');
+    expect(
+      decideLanding(facts({ stageOverride: 'nonsense' }), NOW).landing,
+    ).toBe('idea');
+  });
+
   it('description-only and untouched for 90+ days → a Not started idea; touched recently → idea', () => {
     const old = new Date(NOW.getTime() - 91 * DAY);
     expect(decideLanding(facts({ lastTouchedAt: old }), NOW)).toMatchObject({
@@ -294,7 +325,6 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
           label: 'Names the user group',
           check: '',
           answeredBy: 'idea_owner',
-          expertiseTagName: null,
           evidenceRule: 'answer',
           required: true,
         },
@@ -303,7 +333,6 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
           label: 'Says how we would know',
           check: '',
           answeredBy: 'idea_owner',
-          expertiseTagName: null,
           evidenceRule: 'answer',
           required: true,
         },
@@ -319,7 +348,6 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
           label: 'Two sources',
           check: '',
           answeredBy: 'piece_expertise',
-          expertiseTagName: null,
           evidenceRule: 'two_sources',
           required: true,
         },
@@ -335,7 +363,6 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
           label: 'Five states',
           check: '',
           answeredBy: 'piece_expertise',
-          expertiseTagName: null,
           evidenceRule: 'source',
           required: true,
         },

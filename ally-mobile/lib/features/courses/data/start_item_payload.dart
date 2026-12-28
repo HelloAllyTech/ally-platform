@@ -490,6 +490,12 @@ class BucketSortPlacementResult extends BucketSortFeedback {
     required this.totalCount,
     required this.finished,
     this.firstTryPct,
+    this.passed,
+    this.passScore,
+    this.attemptsUsed = 0,
+    this.maxAttempts,
+    this.exhausted = false,
+    this.nextRoundAt,
     required this.itemCompleted,
     this.completion,
   });
@@ -505,6 +511,12 @@ class BucketSortPlacementResult extends BucketSortFeedback {
         totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
         finished: json['finished'] as bool? ?? false,
         firstTryPct: (json['firstTryPct'] as num?)?.toInt(),
+        passed: json['passed'] as bool?,
+        passScore: (json['passScore'] as num?)?.toInt(),
+        attemptsUsed: (json['attemptsUsed'] as num?)?.toInt() ?? 0,
+        maxAttempts: (json['maxAttempts'] as num?)?.toInt(),
+        exhausted: json['exhausted'] as bool? ?? false,
+        nextRoundAt: json['nextRoundAt'] as String?,
         itemCompleted: json['itemCompleted'] as bool? ?? false,
         completion: json['completion'] != null
             ? TrackItemCompletionResult.fromJson(json['completion'] as Map<String, dynamic>)
@@ -518,6 +530,16 @@ class BucketSortPlacementResult extends BucketSortFeedback {
 
   /// Share of items right on the first try; only once the round is finished.
   final int? firstTryPct;
+
+  /// OPP-0915: whether the finished round reached the pass mark (null mid-round).
+  final bool? passed;
+  final int? passScore;
+  final int attemptsUsed;
+  final int? maxAttempts;
+
+  /// No rounds left until [nextRoundAt] (ISO).
+  final bool exhausted;
+  final String? nextRoundAt;
   final bool itemCompleted;
   final TrackItemCompletionResult? completion;
 }
@@ -568,12 +590,17 @@ class StartItemPayload {
     this.bucketSortAnswered,
     this.bucketSortRounds,
     this.bucketSortBestFirstTryPct,
+    this.bucketSortPassScore,
+    this.bucketSortExhausted,
+    this.bucketSortNextRoundAt,
+    this.bucketSortCompleted,
     this.annotation,
     this.annotationLastResult,
     this.scenarioId,
     this.roleplayAssessmentMode = false,
     this.roleplayGate,
     this.lastRoleplayAttempt,
+    this.wayForward,
     this.assessmentSubmittedAt,
     this.assessment,
     this.caseId,
@@ -699,6 +726,10 @@ class StartItemPayload {
       bucketSortBestFirstTryPct: type == 'BUCKET_SORT'
           ? (json['bestFirstTryPct'] as num?)?.toInt()
           : null,
+      bucketSortPassScore: type == 'BUCKET_SORT' ? (json['passScore'] as num?)?.toInt() : null,
+      bucketSortExhausted: type == 'BUCKET_SORT' ? json['exhausted'] as bool? ?? false : null,
+      bucketSortNextRoundAt: type == 'BUCKET_SORT' ? json['nextRoundAt'] as String? : null,
+      bucketSortCompleted: type == 'BUCKET_SORT' ? json['completed'] as bool? ?? false : null,
       annotation: type == 'ANNOTATED_ARTIFACT'
           ? SanitizedAnnotation.fromJson(json['annotation'] as Map<String, dynamic>? ?? const {})
           : null,
@@ -713,6 +744,7 @@ class StartItemPayload {
       lastRoleplayAttempt: type == 'ROLEPLAY'
           ? LastRoleplayAttempt.tryParse(json['lastRoleplayAttempt'])
           : null,
+      wayForward: type == 'ROLEPLAY' ? RoleplayWayForward.tryParse(json['wayForward']) : null,
       assessmentSubmittedAt: type == 'ROLEPLAY' ? json['assessmentSubmittedAt'] as String? : null,
       assessment: type == 'ROLEPLAY' ? RoleplayAssessment.tryParse(json['assessment']) : null,
       caseId: type == 'CASE' ? json['caseId'] as String? : null,
@@ -733,6 +765,9 @@ class StartItemPayload {
 
   /// Latest attempt that missed a gate; null once completed.
   final LastRoleplayAttempt? lastRoleplayAttempt;
+
+  /// Practice roleplay way forward (OPP-1050); null otherwise.
+  final RoleplayWayForward? wayForward;
 
   /// Assessment roleplay: when the one attempt was submitted; null while open.
   final String? assessmentSubmittedAt;
@@ -824,6 +859,13 @@ class StartItemPayload {
   final Map<String, BucketSortFeedback>? bucketSortAnswered;
   final int? bucketSortRounds;
   final int? bucketSortBestFirstTryPct;
+
+  /// OPP-0915: first-try percent a round must reach; null = no pass mark.
+  /// Attempts reuse the shared [attemptsUsed]/[maxAttempts].
+  final int? bucketSortPassScore;
+  final bool? bucketSortExhausted;
+  final String? bucketSortNextRoundAt;
+  final bool? bucketSortCompleted;
 
   // ANNOTATED_ARTIFACT
   final SanitizedAnnotation? annotation;

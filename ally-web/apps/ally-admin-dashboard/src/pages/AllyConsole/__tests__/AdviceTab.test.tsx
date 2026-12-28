@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -60,14 +61,14 @@ describe("AdviceTab", () => {
     h.moderate.mockReturnValue({ unwrap: () => Promise.resolve({}) });
   });
 
-  it("asks for the waiting advice first, and the others when chosen", () => {
+  it("asks for the waiting advice first, and the others when chosen", async () => {
     render(<AdviceTab />);
     expect(h.advice).toHaveBeenCalledWith({ status: "pending", limit: 50 });
 
-    fireEvent.click(screen.getByRole("button", { name: "Approved" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Approved" }));
     expect(h.advice).toHaveBeenLastCalledWith({ status: "approved", limit: 50 });
 
-    fireEvent.click(screen.getByRole("button", { name: "Rejected" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Rejected" }));
     expect(h.advice).toHaveBeenLastCalledWith({ status: "rejected", limit: 50 });
   });
 
@@ -111,7 +112,7 @@ describe("AdviceTab", () => {
     it("approves with one click and says what happens next", async () => {
       render(<AdviceTab />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Approve this advice:/ }));
 
       await waitFor(() =>
         expect(h.moderate).toHaveBeenCalledWith({
@@ -128,7 +129,7 @@ describe("AdviceTab", () => {
     it("asks for an optional reason before rejecting, and sends it", async () => {
       render(<AdviceTab />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Reject…" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Reject this advice:/ }));
       const dialog = screen.getByRole("dialog", { name: "Reject this advice?" });
       expect(h.moderate).not.toHaveBeenCalled();
       fireEvent.change(within(dialog).getByLabelText("Reason (optional)"), {
@@ -152,7 +153,7 @@ describe("AdviceTab", () => {
       });
       render(<AdviceTab />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Reject…" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Reject this advice:/ }));
       fireEvent.click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Reject advice" }),
       );
@@ -176,10 +177,18 @@ describe("AdviceTab", () => {
       render(<AdviceTab />);
 
       const [approved, rejected] = screen.getAllByTestId("advice-row");
-      expect(within(approved).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-      expect(within(approved).getByRole("button", { name: "Reject…" })).toBeInTheDocument();
-      expect(within(rejected).getByRole("button", { name: "Approve" })).toBeInTheDocument();
-      expect(within(rejected).queryByRole("button", { name: "Reject…" })).not.toBeInTheDocument();
+      expect(
+        within(approved).queryByRole("button", { name: /^Approve this advice:/ }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(approved).getByRole("button", { name: /^Reject this advice:/ }),
+      ).toBeInTheDocument();
+      expect(
+        within(rejected).getByRole("button", { name: /^Approve this advice:/ }),
+      ).toBeInTheDocument();
+      expect(
+        within(rejected).queryByRole("button", { name: /^Reject this advice:/ }),
+      ).not.toBeInTheDocument();
       expect(rejected).toHaveTextContent("Reason: names a person");
       expect(approved).toHaveTextContent("Decided");
     });
@@ -191,8 +200,12 @@ describe("AdviceTab", () => {
       render(<AdviceTab />);
 
       expect(screen.getByTestId("advice-row")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Reject…" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^Approve this advice:/ }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^Reject this advice:/ }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -202,15 +215,15 @@ describe("AdviceTab", () => {
       render(<AdviceTab />);
 
       expect(screen.getByTestId("ally-loading")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Approved" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Approved" })).toBeInTheDocument();
     });
 
-    it("says nothing is waiting, and each other list is empty in its own words", () => {
+    it("says nothing is waiting, and each other list is empty in its own words", async () => {
       h.advice.mockReturnValue(loaded([]));
       render(<AdviceTab />);
       expect(screen.getByText("Nothing is waiting")).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole("button", { name: "Approved" }));
+      await userEvent.click(screen.getByRole("tab", { name: "Approved" }));
       expect(screen.getByText("No approved advice yet")).toBeInTheDocument();
     });
 

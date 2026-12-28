@@ -2,6 +2,7 @@ import { FC, useCallback, useMemo, useState } from "react";
 
 import { useWatch } from "react-hook-form";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { useGetAvailableLanguageVoicesQuery } from "@api";
 import { FORM_FIELD_IDS } from "@constants";
 import { useResolvedPrimaryLanguageId } from "@hooks";
@@ -193,13 +194,13 @@ export const RemindersPanel: FC<RemindersPanelProps> = ({
       >
         {activeLanguageId && (
           <div className="p-4">
-            <textarea
+            <Textarea
               value={valueForActiveTab}
               onChange={e => handleChange(e.target.value)}
               placeholder={readOnly ? "" : "One reminder per line, e.g. Maintain eye contact"}
               readOnly={readOnly}
               rows={6}
-              className="w-full px-3 py-2 text-sm text-typography-800 bg-transparent border border-border-light rounded-md focus:outline-none focus:border-primary-500 resize-y"
+              aria-label="Reminders"
             />
           </div>
         )}

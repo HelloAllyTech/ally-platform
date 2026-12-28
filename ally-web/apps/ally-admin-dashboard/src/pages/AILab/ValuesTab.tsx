@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetLabValuesQuery,
   useGetLabVariablesQuery,
@@ -11,7 +11,6 @@ import {
   useDeleteLabValueMutation,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabValue } from "@types";
@@ -35,6 +34,10 @@ export const ValuesTab: React.FC = () => {
   const { data: variablesData } = useGetLabVariablesQuery({ limit: 500 });
   const variables = variablesData?.items ?? EMPTY_VARIABLES;
   const hasVariables = variables.length > 0;
+  const variableOptions = useMemo(
+    () => variables.map(variable => ({ value: variable.id, label: `{{${variable.name}}}` })),
+    [variables],
+  );
 
   const [createValue] = useCreateLabValueMutation();
   const [updateValue] = useUpdateLabValueMutation();
@@ -115,13 +118,11 @@ export const ValuesTab: React.FC = () => {
       render: row => (
         <span className="font-mono text-sm">{row.variable ? `{{${row.variable.name}}}` : "—"}</span>
       ),
-      className: "w-[24%]",
     },
     {
       key: "label",
       label: en.aiLab.values.columnLabel,
       render: row => <span className="text-typography-700">{row.label || "—"}</span>,
-      className: "w-[22%]",
     },
     {
       key: "value",
@@ -168,7 +169,13 @@ export const ValuesTab: React.FC = () => {
             hideActionButton={!hasVariables}
           />
         ) : (
-          <LabTable columns={columns} rows={values} onEdit={openEdit} onDelete={setDeleteTarget} />
+          <LabTable
+            label="Values"
+            columns={columns}
+            rows={values}
+            onEdit={openEdit}
+            onDelete={setDeleteTarget}
+          />
         )}
       </div>
 
@@ -182,38 +189,44 @@ export const ValuesTab: React.FC = () => {
         onSave={handleSave}
       >
         <LabField label={en.aiLab.values.variableLabel} required>
-          <Select
-            id="ailab-values-variable"
-            labelText={en.aiLab.values.variableLabel}
-            hideLabel
-            value={form.variableId}
-            onChange={e => setForm(f => ({ ...f, variableId: e.target.value }))}
-          >
-            <SelectItem value="" text={en.aiLab.values.variablePlaceholder} disabled />
-            {variables.map(variable => (
-              <SelectItem key={variable.id} value={variable.id} text={`{{${variable.name}}}`} />
-            ))}
-          </Select>
+          <div className="w-full">
+            {variableOptions.length >= 8 ? (
+              <Combobox
+                id="ailab-values-variable"
+                aria-label={en.aiLab.values.variableLabel}
+                options={variableOptions}
+                value={form.variableId}
+                placeholder={en.aiLab.values.variablePlaceholder}
+                onValueChange={variableId => setForm(f => ({ ...f, variableId }))}
+              />
+            ) : (
+              <Select
+                id="ailab-values-variable"
+                aria-label={en.aiLab.values.variableLabel}
+                options={variableOptions}
+                value={form.variableId}
+                placeholder={en.aiLab.values.variablePlaceholder}
+                onValueChange={variableId => setForm(f => ({ ...f, variableId }))}
+              />
+            )}
+          </div>
         </LabField>
         <LabField label={en.aiLab.values.labelLabel}>
-          <input
+          <Input
             type="text"
             value={form.label}
             onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
             placeholder={en.aiLab.values.labelPlaceholder}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
           />
         </LabField>
         <LabField label={en.aiLab.values.valueLabel} required>
-          <TextArea
+          <Textarea
             id="ailab-value-value"
-            labelText={en.aiLab.values.valueLabel}
-            hideLabel
+            aria-label={en.aiLab.values.valueLabel}
             value={form.value}
             onChange={e => setForm(f => ({ ...f, value: e.target.value }))}
             placeholder={en.aiLab.values.valuePlaceholder}
             rows={6}
-            className="w-full"
           />
         </LabField>
       </LabSidePanel>

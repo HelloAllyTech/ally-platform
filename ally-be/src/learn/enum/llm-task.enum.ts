@@ -227,6 +227,10 @@ export enum LlmTask {
   // Capped per run and per person per IST day in code.
   PRODUCT_HUB_INTERVIEW = 'product_hub_interview',
   PRODUCT_HUB_GRADE_PIECE = 'product_hub_grade_piece',
+  /** 12-22: the short interview's writer (what a manual Opportunity's person isn't asked). */
+  PRODUCT_HUB_INTERVIEW_WRITER = 'product_hub_interview_writer',
+  /** 12-23: puts the Hub Roadmap's open Opportunities in order. */
+  PRODUCT_HUB_ROADMAP_ORDER = 'product_hub_roadmap_order',
   // Chunk 09: the Strategy fit and PRD interviews' drafter and researcher (the critic stays
   // product_hub_grade_piece). Same caps.
   PRODUCT_HUB_STRATEGY_FIT = 'product_hub_strategy_fit',
@@ -263,6 +267,10 @@ export enum LlmTask {
   // are deliberately absent from TASK_AREA (non-learner spend).
   HELPLINE_RISK_CLASSIFY = 'helpline_risk_classify',
   HELPLINE_COPILOT_TURN = 'helpline_copilot_turn',
+  // AF1: the builder Copilot's new core (ally-ai copilot_graph), behind MANAGER_ENABLED.
+  COPILOT_GRAPH_CLASSIFY = 'copilot_graph_classify',
+  COPILOT_GRAPH_PLAN = 'copilot_graph_plan',
+  COPILOT_GRAPH_RELANGUAGE = 'copilot_graph_relanguage',
   HELPLINE_QA_JUDGE = 'helpline_qa_judge',
   // Chatbots in Agent mode (Agents v2), made by ally-ai's /agent/run: one call
   // per loop iteration on the bot's answer model. Chatbot spend, not a learner practising, so
@@ -381,6 +389,9 @@ export enum LlmTask {
   // Roadmap v2 dictation (D9): one short clip from the mic on the draft page or
   // an answer/comment box, transcribed to editable text.
   ROADMAP_DICTATION = 'roadmap_dictation',
+  // A course journal answer spoken instead of typed (OPP-0628): one short clip,
+  // transcribed into the prompt's answer box.
+  COURSE_JOURNAL_DICTATION = 'course_journal_dictation',
   // Writes a one-line title for a roadmap idea's text: the suggestion on the new-idea form and
   // the backfill that gave every older idea a title.
   ROADMAP_IDEA_TITLE = 'roadmap_idea_title',
@@ -443,6 +454,7 @@ export enum LlmTask {
   // call site so a build's spend reads by stage; every row also carries
   // metadata.courseCopilotSessionId, which is what the session budget sums.
   COURSE_COPILOT_INTERVIEW = 'course_copilot_interview',
+  COURSE_LAB_COURSE_BUILDER = 'course_lab_course_builder',
   COURSE_COPILOT_BLUEPRINT = 'course_copilot_blueprint',
   COURSE_COPILOT_BLUEPRINT_CRITIC = 'course_copilot_blueprint_critic',
   COURSE_COPILOT_COURSE_ANALYST = 'course_copilot_course_analyst',
@@ -468,6 +480,10 @@ export enum LlmTask {
   COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = 'course_copilot_roleplay_plan_critic',
   /** Scoring v2: one judgement of a whole ended roleplay against its rubric (shadow mode). */
   ROLEPLAY_SCORING_SESSION_JUDGE = 'roleplay_scoring_session_judge',
+  /** Integrity review: did the learner answer for themselves? (first read) */
+  ROLEPLAY_INTEGRITY_SCREEN = 'roleplay_integrity_screen',
+  /** Integrity review: the second read of a session in doubt (AI or a person). */
+  ROLEPLAY_INTEGRITY_VERIFY = 'roleplay_integrity_verify',
   COURSE_COPILOT_IMAGE_PROMPT = 'course_copilot_image_prompt',
   COURSE_COPILOT_IMAGE = 'course_copilot_image',
   // The one Course Copilot call made outside a session: an admin's click on the
@@ -495,9 +511,13 @@ export enum LlmTask {
   SESSION_LIBRARY_SUGGEST = 'session_library_suggest',
   ASSISTANT_COPILOT_CATCH_UP = 'assistant_copilot_catch_up',
   ASSISTANT_COPILOT_INTERVIEW_TURN = 'assistant_copilot_interview_turn',
+  /** Build in minutes: the one quick read of a message typed during setup. */
+  ASSISTANT_COPILOT_SETUP_READ = 'assistant_copilot_setup_read',
   // The copilot evaluation set (Good Bots phase 2): every model call a run makes. The sandboxed
   // copilot's turns and Researcher calls are relabelled to it (metadata.evalOf keeps the original
   // task) so eval spend is never reported as real copilot use; the judge records under it too.
+  // AF2 Part C: the verify loop's simulator, judge and language reviewer (Ally pays).
+  COPILOT_VERIFY = 'copilot_verify',
   COPILOT_EVAL = 'copilot_eval',
 
   // WA-C: "Describe it" drafts a WhatsApp campaign from the owner's words (nothing is sent).

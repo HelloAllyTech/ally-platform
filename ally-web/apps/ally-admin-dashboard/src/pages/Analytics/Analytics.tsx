@@ -3,20 +3,16 @@ import { ReactNode, useCallback, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 
-import "@carbon/charts/styles.css";
 import "./analytics-carbon.scss";
 
 import {
-  CarbonDropdown as Dropdown,
-  Heading,
-  Section,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-  CarbonTabs as Tabs,
-  Theme,
-} from "@ally-ui-mono/ui-shared";
+  Button as DsButton,
+  Checkbox,
+  Combobox,
+  Input,
+  Select,
+  Tabs,
+} from "@ally-ui-mono/design-system";
 import { AnalyticsWindowQuery, useGetScenarioLanguagesQuery, useGetTenantsQuery } from "@api";
 import { en, FeatureToggleKey } from "@constants";
 import { RootState } from "@store";
@@ -414,7 +410,6 @@ export const Analytics = () => {
       },
       { replace: true },
     );
-  const setTabIndex = (index: number) => selectTab(groupTabs[index]?.id);
 
   const { data: scenarioLanguages } = useGetScenarioLanguagesQuery({ active: true });
   const languageItems = useMemo(
@@ -457,15 +452,15 @@ export const Analytics = () => {
 
   return (
     <div className="analytics-page font-primary pr-1">
-      <Theme theme="white">
-        <Section>
+      <div>
+        <div>
           {/* Heading, then filters on their own full-width line. They used to
               sit beside the heading, which fits four controls and breaks at
               six: a tab that adds its own slice dimensions pushed the row into
               two ragged lines split across the middle of the filter set. */}
           <div className="flex flex-col gap-4 mb-6">
             <div>
-              <Heading className="text-2xl">Analytics</Heading>
+              <h1 className="ds-type-h2">Analytics</h1>
               <p className="text-sm text-typography-500 mt-1">
                 {restricted
                   ? `Metrics for ${selectedOrg?.label ?? "your organisation"} only. Charts that span every organisation are not shown to admins restricted to some organisations.`
@@ -477,14 +472,11 @@ export const Analytics = () => {
                   " This tab covers all of the platform's history; each chart carries its own day/week/month/year grouping."}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
-                <label className="flex items-center gap-2 text-sm text-typography-700">
-                  <input
-                    type="checkbox"
-                    checked={urlState.showIds}
-                    onChange={e => patchUrl({ showIds: e.target.checked })}
-                  />
-                  Show chart IDs
-                </label>
+                <Checkbox
+                  label="Show chart IDs"
+                  checked={urlState.showIds}
+                  onCheckedChange={checked => patchUrl({ showIds: checked })}
+                />
                 <details className="text-sm text-typography-700" data-testid="analytics-glossary">
                   <summary className="cursor-pointer select-none">Terms used here</summary>
                   <dl className="mt-2 grid max-w-3xl gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
@@ -509,52 +501,39 @@ export const Analytics = () => {
                   (TabDef.orgScoped): a picker that changed nothing would lie. */}
               {(restricted ? orgItems.length > 1 : activeTab.orgScoped && orgItems.length > 0) && (
                 <div className="w-full sm:w-56">
-                  <Dropdown
+                  <Combobox
                     id="analytics-org"
-                    size="md"
-                    titleText="Organisation"
-                    hideLabel
-                    label="Organisation"
-                    items={restricted ? orgItems : [ALL_ORGS_ITEM, ...orgItems]}
-                    selectedItem={selectedOrg ?? (restricted ? undefined : ALL_ORGS_ITEM)}
-                    itemToString={item => item?.label ?? ""}
-                    onChange={({ selectedItem }) => {
-                      if (selectedItem) setPickedOrgId(selectedItem.id);
-                    }}
+                    aria-label="Organisation"
+                    placeholder="Organisation"
+                    options={(restricted ? orgItems : [ALL_ORGS_ITEM, ...orgItems]).map(o => ({
+                      value: o.id,
+                      label: o.label,
+                    }))}
+                    value={(selectedOrg ?? (restricted ? undefined : ALL_ORGS_ITEM))?.id}
+                    onValueChange={setPickedOrgId}
                   />
                 </div>
               )}
               {activeTab.uses.language && (
                 <div className="w-full sm:w-44">
-                  <Dropdown
+                  <Combobox
                     id="analytics-language"
-                    size="md"
-                    titleText="Language"
-                    hideLabel
-                    label="Language"
-                    items={languageItems}
-                    selectedItem={selectedLanguage}
-                    itemToString={item => item?.label ?? ""}
-                    onChange={({ selectedItem }) => {
-                      if (selectedItem) setLanguage(selectedItem.id);
-                    }}
+                    aria-label="Language"
+                    placeholder="Language"
+                    options={languageItems.map(l => ({ value: l.id, label: l.label }))}
+                    value={selectedLanguage?.id}
+                    onValueChange={setLanguage}
                   />
                 </div>
               )}
               {activeTab.uses.range && (
                 <div className="w-full sm:w-48">
-                  <Dropdown
+                  <Select
                     id="analytics-range"
-                    size="md"
-                    titleText="Time range"
-                    hideLabel
-                    label="Time range"
-                    items={RANGE_ITEMS}
-                    selectedItem={selectedRange}
-                    itemToString={item => item?.label ?? ""}
-                    onChange={({ selectedItem }) => {
-                      if (selectedItem) setRange(selectedItem.id);
-                    }}
+                    aria-label="Time range"
+                    options={RANGE_ITEMS.map(r => ({ value: r.id, label: r.label }))}
+                    value={selectedRange.id}
+                    onValueChange={v => setRange(v as RangeChoice)}
                   />
                 </div>
               )}
@@ -562,22 +541,20 @@ export const Analytics = () => {
                 <div className="flex items-end gap-2">
                   <label className="flex flex-col gap-1 text-xs text-typography-700">
                     From
-                    <input
+                    <Input
                       type="date"
                       value={customFrom ?? ""}
                       max={customTo || undefined}
                       onChange={e => patchUrl({ range: CUSTOM_RANGE, from: e.target.value })}
-                      className="h-10 rounded border border-border-light bg-white px-2 text-sm"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs text-typography-700">
                     To
-                    <input
+                    <Input
                       type="date"
                       value={customTo ?? ""}
                       min={customFrom || undefined}
                       onChange={e => patchUrl({ range: CUSTOM_RANGE, to: e.target.value })}
-                      className="h-10 rounded border border-border-light bg-white px-2 text-sm"
                     />
                   </label>
                   {!isCustom && (
@@ -617,59 +594,42 @@ export const Analytics = () => {
                     {visibleGroups.map(g => {
                       const selected = g.id === activeGroup.id;
                       return (
-                        <button
+                        <DsButton
                           key={g.id}
-                          type="button"
+                          size="sm"
+                          variant={selected ? "primary" : "secondary"}
                           title={g.blurb}
                           aria-pressed={selected}
                           onClick={() => selectTab(tabsInGroup(g, tabs)[0]?.id)}
-                          className={`rounded-full border px-3 py-1 text-sm ${
-                            selected
-                              ? "border-primary-500 bg-primary-50 font-medium text-typography-900"
-                              : "border-border-light bg-white text-typography-700 hover:bg-neutral-50"
-                          }`}
                         >
                           {g.label}
-                        </button>
+                        </DsButton>
                       );
                     })}
                   </div>
                 )}
+                {/* Only the ACTIVE panel's component is mounted, so inactive tabs fire no
+                    queries on first paint. Depth stays available on demand. */}
                 <Tabs
-                  selectedIndex={tabIndex}
-                  onChange={({ selectedIndex }) => setTabIndex(selectedIndex)}
-                >
-                  <TabList aria-label="Analytics sections">
-                    {groupTabs.map(t => (
-                      <Tab key={t.id}>{t.label}</Tab>
-                    ))}
-                  </TabList>
-                  <TabPanels>
-                    {/*
-                Only the ACTIVE panel's component is mounted. Carbon's TabPanel
-                merely sets `hidden`, so rendering every tab's children fired one
-                query per chart across all tabs on first paint — most of them for
-                panels nobody was looking at. Depth stays available on demand; it
-                just is not all fetched up front.
-              */}
-                    {groupTabs.map((t, i) => (
-                      // No side padding on phones: the page wrapper already has its
-                      // gutter, and Carbon's panel padding stacks on top of it.
-                      <TabPanel key={t.id} className="max-sm:!px-0">
-                        {i === tabIndex ? (
-                          <TabControlsSlotProvider value={controlsSlot}>
-                            {t.render(filters)}
-                          </TabControlsSlotProvider>
-                        ) : null}
-                      </TabPanel>
-                    ))}
-                  </TabPanels>
-                </Tabs>
+                  label="Analytics sections"
+                  value={groupTabs[tabIndex]?.id}
+                  onValueChange={id => selectTab(id)}
+                  items={groupTabs.map((t, i) => ({
+                    value: t.id,
+                    label: t.label,
+                    content:
+                      i === tabIndex ? (
+                        <TabControlsSlotProvider value={controlsSlot}>
+                          {t.render(filters)}
+                        </TabControlsSlotProvider>
+                      ) : null,
+                  }))}
+                />
               </ChartIdsVisibleContext.Provider>
             </AnalyticsOrgScopeProvider>
           )}
-        </Section>
-      </Theme>
+        </div>
+      </div>
     </div>
   );
 };

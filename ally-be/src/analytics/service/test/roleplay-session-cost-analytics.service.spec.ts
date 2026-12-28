@@ -347,4 +347,20 @@ describe('RoleplaySessionCostAnalyticsService', () => {
       expect(SESSION_COST_COMPONENT_BY_TASK[t]).toBeUndefined();
     }
   });
+
+  it('classifies every debrief label as delivery, or names it as analysis spend', () => {
+    // A new debrief step left out of the map silently lowers the session's
+    // cost. Adding a label must be a decision: map it, or list it here.
+    const analysisSpend: LlmTask[] = [
+      LlmTask.DEBRIEF_QUALITY_JUDGE,
+      LlmTask.DEBRIEF_LANGUAGE_JUDGE,
+      LlmTask.DEBRIEF_PM_AGENT,
+    ];
+    const notDelivered = Object.values(LlmTask).filter(
+      (t) =>
+        t.startsWith('debrief_') &&
+        SESSION_COST_COMPONENT_BY_TASK[t] !== 'debrief',
+    );
+    expect(notDelivered.sort()).toEqual(analysisSpend.sort());
+  });
 });

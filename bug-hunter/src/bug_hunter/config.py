@@ -311,6 +311,9 @@ class PrConfig(_Strict):
     min_confidence: Literal["high", "medium"] = "high"
     # where PRs open (chunk 11); never the default branch as head
     repo: str = "HelloAllyTech/ally-platform"
+    # user, 2026-12-24: "open PR should not stay in draft". PRs open ready for review;
+    # true brings drafts back. Merging stays a person's click either way.
+    draft: bool = False
 
 
 class SandboxLimits(_Strict):

@@ -4,7 +4,13 @@ import { Check, Info, CircleX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Loading, TextArea, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Spinner,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { SummaryGenenerationVideo } from "@assets";
 import {
   NotesIcon,
@@ -177,23 +183,29 @@ const SummaryLoading: FC<SummaryLoadingProps> = ({
               )}
             </label>
           </div>
-          <Tooltip label={t("summaryLoading.notesTooltip")} align="bottom-end">
-            {/* A button so the note can be opened by tap/focus, not only hover. */}
-            <button type="button" className="inline-flex p-2 -m-2">
-              <Info className="w-[12px] h-[12px] text-[#29261f] cursor-pointer" />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={t("summaryLoading.notesTooltip")}>
+              {/* A button so the note can be opened by tap/focus, not only hover. */}
+              <span className="inline-flex">
+                <DsButton
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  aria-label={t("summaryLoading.notesTooltip")}
+                  icon={<Info className="w-[12px] h-[12px] text-ds-ink cursor-pointer" />}
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </div>
-        <TextArea
+        <Textarea
           id="notes"
-          labelText={t("summaryLoading.addNotes")}
-          hideLabel
+          aria-label={t("summaryLoading.addNotes")}
           rows={4}
           value={notes}
           disabled={!hasEditSummaryPermission}
           onChange={e => onNotesChange(e.target.value)}
           placeholder={t("summaryLoading.notesPlaceholder")}
-          className="w-full font-primary"
           {...formFieldProtectionProps}
         />
       </div>
@@ -213,8 +225,7 @@ const SummaryLoading: FC<SummaryLoadingProps> = ({
       case ChatSummaryStatus.SUCCESS:
         return (
           <Button variant={ButtonVariant.SECONDARY} disabled={true} className="w-72">
-            <Loading small withOverlay={false} className="!h-4 !w-4" />{" "}
-            {t("summaryLoading.settingUp")}
+            <Spinner size="sm" label={t("summaryLoading.settingUp")} showLabel />
           </Button>
         );
       case ChatSummaryStatus.IN_PROGRESS:
@@ -235,7 +246,7 @@ const SummaryLoading: FC<SummaryLoadingProps> = ({
               onClick={onReadyButtonClick}
               className=" w-full sm:w-40 font-primary"
             >
-              {isSummaryRefetching && <Loading small withOverlay={false} className="!h-4 !w-4" />}
+              {isSummaryRefetching && <Spinner size="sm" label="Loading" />}
               {t("summaryLoading.seeIfReady")}
             </Button>
           </>

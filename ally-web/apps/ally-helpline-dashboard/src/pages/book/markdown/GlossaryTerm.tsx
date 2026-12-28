@@ -2,6 +2,8 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { COPY } from "../copy";
 
 /**
@@ -56,15 +58,15 @@ export const GlossaryTerm = ({
       onPointerEnter={hover(true)}
       onPointerLeave={hover(false)}
     >
-      <button
-        type="button"
-        className="book-term__button"
+      <Button
+        variant="link"
+        size="sm"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(o => !o)}
       >
         {children}
-      </button>
+      </Button>
       <span id={id} className="book-term__card" role="note" hidden={!open}>
         <span className="book-term__def">{definition}</span>
         {more && (

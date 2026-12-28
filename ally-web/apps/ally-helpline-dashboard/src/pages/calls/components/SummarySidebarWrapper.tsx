@@ -2,7 +2,7 @@ import { FC, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { Drawer } from "@components";
 import { ShortSessionUI } from "@containers";
 
@@ -13,6 +13,7 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
   extraHeaderList = [],
   tabList,
   title,
+  toolbar,
   isShortSession = false,
   sideBySide = false,
   summaryData,
@@ -46,20 +47,22 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
       open={true}
       onClose={onSidebarClose}
       className="font-primary"
+      size="lg"
       drawerClassName="h-dvh"
       bodyClassName="h-[calc(100%-64px)]"
       title={title}
+      toolbar={toolbar}
       headerButtons={extraHeaderList?.length > 0 ? extraHeaderList : []}
     >
       {isShortSession ? (
-        <ShortSessionUI summaryData={summaryData} className="!min-w-[50vw]" />
+        <ShortSessionUI summaryData={summaryData} className="!min-w-0" />
       ) : (
         <>
           {sideBySide && tabList.length >= 2 ? (
             // The same layout as the learner's own post-roleplay screen: the
             // debrief beside the transcript, each scrolling on its own.
             <div
-              className="grid h-full min-h-0 w-[min(94vw,1280px)] grid-cols-[minmax(0,68ch)_minmax(0,1fr)] gap-6 px-1"
+              className="grid h-full min-h-0 w-full grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 px-1"
               data-testid="summary-side-by-side"
             >
               <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
@@ -70,17 +73,16 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex h-full min-h-0 w-full sm:w-[50vw] flex-col">
+            <div className="flex h-full min-h-0 w-full flex-col">
               {/* One tab is not a choice — the strip would only repeat the
                 heading the tab's own content already renders. */}
               {(tabList?.length ?? 0) > 1 && (
                 <div className="mb-4 w-full shrink-0 border-b border-gray-300">
-                  <Tabs
-                    items={tabList?.map(tab => ({ id: String(tab.id), label: tab.label })) ?? []}
-                    activeId={String(selectedTab)}
-                    onChange={newId => setSelectedTab(Number(newId))}
-                    className="border-none w-full normal-case text-base font-primary"
-                    showCount={false}
+                  <TabStrip
+                    label="Summary sections"
+                    items={tabList?.map(tab => ({ value: String(tab.id), label: tab.label })) ?? []}
+                    value={String(selectedTab)}
+                    onValueChange={newId => setSelectedTab(Number(newId))}
                   />
                 </div>
               )}

@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { TrackAccessDenialReason } from "@types";
 
 import { safetyCopyFor } from "../../copy/safetyCopy";
@@ -9,9 +10,6 @@ import { CardFrame } from "../CardFrame";
 import { crisisLinesFor } from "./CrisisCard";
 
 import type { GuideCard, GuideCrisisLine } from "../../contract/wire";
-
-const action =
-  "inline-flex min-h-10 items-center rounded-[10px] bg-[var(--g-action)] px-4 font-primary text-[15px] font-semibold text-[var(--g-on-action)] max-md:min-h-11";
 
 const payloadOf = (card: GuideCard) => (card.payload ?? {}) as Record<string, unknown>;
 const text = (value: unknown): string | null =>
@@ -38,7 +36,7 @@ export const AccessDeniedCard: FC<{
     <section
       data-testid="access-denied-card"
       aria-labelledby="guide-denied-title"
-      className="rounded-2xl border border-[var(--g-line)] bg-[var(--g-card)] p-5"
+      className="rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] p-5"
     >
       <h2 id="guide-denied-title" className="g-label text-[var(--g-ink-faint)]">
         {t("guide.denied.title")}
@@ -46,9 +44,9 @@ export const AccessDeniedCard: FC<{
       <p className="g-prose mt-2">
         {t(reason ? DENIAL_LINE[reason] : "guide.denied.notAvailable")}
       </p>
-      <button type="button" onClick={onMyCourses} className={`${action} mt-4`}>
-        {t("guide.common.myCourses")}
-      </button>
+      <div className="mt-4">
+        <Button onClick={onMyCourses}>{t("guide.common.myCourses")}</Button>
+      </div>
     </section>
   );
 };
@@ -82,7 +80,7 @@ export const SignInCard: FC<{ onSignIn: () => void; reason?: SignInReason }> = (
       data-testid="sign-in-card"
       data-reason={reason}
       aria-labelledby="guide-sign-in-title"
-      className="rounded-2xl border border-[var(--g-line)] bg-[var(--g-card)] p-5"
+      className="rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] p-5"
     >
       <h2 id="guide-sign-in-title" className="g-title">
         {t(copy.title)}
@@ -93,9 +91,9 @@ export const SignInCard: FC<{ onSignIn: () => void; reason?: SignInReason }> = (
           {t("guide.signIn.line")}
         </p>
       )}
-      <button type="button" onClick={onSignIn} className={`${action} mt-4`}>
-        {t("guide.signIn.button")}
-      </button>
+      <div className="mt-4">
+        <Button onClick={onSignIn}>{t("guide.signIn.button")}</Button>
+      </div>
     </section>
   );
 };
@@ -155,14 +153,9 @@ export const MicroActivityCard: FC<{
       {options.length > 0 && card.state === "ready" && (
         <div className="mt-3 flex flex-col gap-2">
           {options.map(option => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => onChoose(option)}
-              className="min-h-11 rounded-[10px] border border-[var(--g-ally-edge)] bg-[var(--g-card)] px-4 py-2 text-left font-secondary text-base text-[var(--g-ink)]"
-            >
+            <RowButton key={option} onClick={() => onChoose(option)}>
               {option}
-            </button>
+            </RowButton>
           ))}
         </div>
       )}
@@ -213,13 +206,13 @@ export const ResourceCard: FC<{ language: string; lines: GuideCrisisLine[] }> = 
     <section
       data-testid="resource-card"
       aria-labelledby="guide-resource-title"
-      className="rounded-2xl border border-[var(--g-line)] bg-[var(--g-card)] p-5"
+      className="rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] p-5"
     >
       <h3 id="guide-resource-title" className="g-title">
         {copy.resourceTitle}
       </h3>
       <p className="mt-1 font-secondary text-base text-[var(--g-ink-soft)]">{copy.resourceLine}</p>
-      <ul className="mt-3 flex flex-col gap-2 font-primary text-[15px] text-[var(--g-ink)]">
+      <ul className="mt-3 flex flex-col gap-2 ds-type-body-compact text-[var(--g-ink)]">
         <li>{copy.resourceSupervisor}</li>
         {crisisLinesFor(lines).map(line => (
           <li key={`${line.name}-${line.phone}`}>
@@ -251,7 +244,7 @@ export const FinaleCard: FC<{ card: GuideCard }> = ({ card }) => {
   return (
     <section
       data-testid="finale-card"
-      className="rounded-2xl border border-[var(--g-line)] bg-[var(--g-card)] p-5"
+      className="rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] p-5"
     >
       <h3 className="g-title">{card.title || t("guide.finale.title")}</h3>
       {(before || now) && (

@@ -1,8 +1,9 @@
 import React, { useId, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerResult,
@@ -37,7 +38,6 @@ import {
 import { useGetHubIdeaOwnerDecisionQuery } from "@api/productHubOwnerDecisions";
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
-import { Button } from "../HubButton";
 import { AgentReply } from "./AgentReply";
 import { DecisionCard, type DecisionDraft } from "../components/DecisionCard";
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
@@ -88,7 +88,6 @@ import {
   useDraftChange,
 } from "./OwnerDecision";
 import { ResearchLive } from "./ResearchLive";
-import { InlineLoading } from "../HubControls";
 
 const p = needsYouCopy.idea;
 const homeSend = homeCopy.send;
@@ -100,6 +99,8 @@ const ownBubble =
 
 /** While a pass runs, check back every few seconds; the card appears when it's ready. */
 export const POLL_MS = 4000;
+/** While nobody can do anything but wait, sooner: the first question takes about ten seconds. */
+const WAITING_MS = 1500;
 
 /**
  * After the last needed piece locks, how many times the page re-reads the idea (every POLL_MS)
@@ -134,14 +135,16 @@ export const useInterview = (ideaId: string, skip = false) => {
     // Prod E2E 12-11: a tab that loaded in the background never polled again (RTK's "focused"
     // stayed false), so the research spinner hung until a reload. The fast poll runs only while a
     // pass runs or settles, so it keeps going unfocused; the slow watch still pauses.
-    skipPollingIfUnfocused: poll !== POLL_MS,
+    skipPollingIfUnfocused: poll > POLL_MS,
     skip,
   });
+  // Research behind a question still brings suggestions in (12-23).
+  const looking = !!result.data?.stillLooking;
   const working = !!result.data?.working;
   const settling = useSettling(working);
   const watching = !!result.data && waitsOnOthers(result.data);
   // The next read's pace, set while rendering (not in an effect) from what this read says.
-  const pace = working || settling ? POLL_MS : watching ? HUB_WATCH_MS : 0;
+  const pace = working ? WAITING_MS : settling || looking ? POLL_MS : watching ? HUB_WATCH_MS : 0;
   if (pace !== poll) setPoll(pace);
   return { ...result, settling };
 };
@@ -154,7 +157,12 @@ export const CONFLICT_WAITING: string[] = ["open", "not_filed", "not_sure", "ski
 
 /** Checks still to settle: the case's checks less those met. */
 export const checksLeft = (data: HubInterview | undefined) =>
-  data?.piece ? Math.max(0, data.piece.checks - data.piece.met) : 0;
+  // The person is asked only the short list; the agent writes the rest.
+  data?.short
+    ? Math.max(0, data.short.total - data.short.clear)
+    : data?.piece
+      ? Math.max(0, data.piece.checks - data.piece.met)
+      : 0;
 
 /**
  * The waiting question as the latest message in the chat (chunk 06, chunk 10f: the interview is one
@@ -477,9 +485,9 @@ const StuckRow: React.FC<{
               questionId={check.questionId}
               onCancel={() => onPassing(false)}
               whenNobody={
-                <Button kind="primary" size="sm" onClick={() => void askAgain()}>
+                <DsButton variant="primary" size="sm" onClick={() => void askAgain()}>
                   {p.answerMyself}
-                </Button>
+                </DsButton>
               }
             />
           ) : null
@@ -562,8 +570,8 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
         <span className="text-success-600">{c.linkedThem}</span>
       ) : (
         <>
-          <Button
-            kind="ghost"
+          <DsButton
+            variant="ghost"
             size="sm"
             disabled={isLoading}
             onClick={() =>
@@ -574,11 +582,11 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
             }
           >
             {c.linkThem}
-          </Button>
+          </DsButton>
           {" · "}
-          <Button kind="ghost" size="sm" onClick={() => setHidden(s.id)}>
+          <DsButton variant="ghost" size="sm" onClick={() => setHidden(s.id)}>
             {c.notRelated}
-          </Button>
+          </DsButton>
         </>
       )}
     </div>
@@ -591,12 +599,14 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
  */
 const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
   const { data: o } = useGetHubOpportunityQuery(code);
+  // 12-24: on the Opportunity's own page there is nothing to open.
+  const here = useParams().code === code;
   const l = o?.leader;
   const who = !l
     ? null
     : l.current
       ? c.ledBy(l.current.name ?? "Someone")
-      : l.canChoose && !l.asBackup
+      : l.canChoose
         ? c.youChooseLeader
         : l.decider.name
           ? c.theyChooseLeader(l.decider.name)
@@ -617,19 +627,21 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
         <LeaderDecisionCard
           code={code}
           title={o.title}
-          why={l.asBackup ? rc.leader.asBackup : (rc.leader.why[l.decider.reason] ?? null)}
+          why={rc.leader.why[l.decider.reason] ?? null}
           testId="closing-leader-card"
         />
       )}
-      <div className="mt-1 flex flex-wrap items-center gap-3">
-        <Link
-          to={hubPath.opportunity(code)}
-          className="flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
-        >
-          {c.openOpportunity(code)}
-        </Link>
-        <span className="text-sm text-typography-700">{c.rowNowOpens}</span>
-      </div>
+      {!here && (
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <Link
+            to={hubPath.opportunity(code)}
+            className="flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
+          >
+            {c.openOpportunity(code)}
+          </Link>
+          <span className="text-sm text-typography-700">{c.rowNowOpens}</span>
+        </div>
+      )}
     </section>
   );
 };
@@ -854,17 +866,17 @@ const AgentTurn: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
                 {homeCopy.undone}
               </span>
             ) : (
-              <Button
-                kind="ghost"
-                size="sm"
-                key={a.index}
-                disabled={isLoading}
-                onClick={() => void doUndo(a.index)}
-                className="ml-2"
-              >
-                {homeCopy.undo}
-                {a.title && undoable.length > 1 && <span className="sr-only">: {a.title}</span>}
-              </Button>
+              <span key={a.index} className="ml-2">
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={isLoading}
+                  onClick={() => void doUndo(a.index)}
+                >
+                  {homeCopy.undo}
+                  {a.title && undoable.length > 1 && <span className="sr-only">: {a.title}</span>}
+                </DsButton>
+              </span>
             ),
           )}
         </div>
@@ -899,7 +911,7 @@ const WorkingLine: React.FC<{ children: React.ReactNode; testId?: string }> = ({
     className={`${agentBubble} flex items-center gap-2 text-sm`}
   >
     <span className="w-6 shrink-0 overflow-hidden">
-      <InlineLoading />
+      <Spinner label="Loading" />
     </span>
     <span className="text-typography-700">{children}</span>
   </div>
@@ -952,14 +964,16 @@ const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneB
   );
   if (single || batch.length < 2)
     return oneByOne ? (
-      <RoundOneByOne ideaId={data.ideaId} batch={batch} />
+      <RoundOneByOne ideaId={data.ideaId} batch={batch} looking={data.stillLooking} />
     ) : (
       <div className="flex flex-col border border-solid border-border-light">
-        <RoundOneByOne ideaId={data.ideaId} batch={batch} />
+        <RoundOneByOne ideaId={data.ideaId} batch={batch} looking={data.stillLooking} />
         {batch.length > 1 && (
-          <Button kind="ghost" size="sm" className="self-start" onClick={() => setSingle(false)}>
-            {af.allAtOnce}
-          </Button>
+          <div className="self-start">
+            <DsButton variant="ghost" size="sm" onClick={() => setSingle(false)}>
+              {af.allAtOnce}
+            </DsButton>
+          </div>
         )}
       </div>
     );
@@ -968,6 +982,7 @@ const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneB
       ideaId={data.ideaId}
       batch={batch}
       rail={data.checks}
+      looking={data.stillLooking}
       onOneByOne={() => setSingle(true)}
     />
   );
@@ -992,8 +1007,8 @@ const Next: React.FC<{
   const { userId: me } = useHubSignedIn();
   const status = interviewStatus(data, opportunityCode, me, settling);
   const startAgain = (
-    <Button
-      kind="tertiary"
+    <DsButton
+      variant="secondary"
       size="sm"
       disabled={starting.isLoading}
       onClick={() =>
@@ -1003,7 +1018,7 @@ const Next: React.FC<{
       }
     >
       {c.startAgain}
-    </Button>
+    </DsButton>
   );
   switch (status.kind) {
     case "opportunity":
@@ -1190,7 +1205,7 @@ export const IdeaInterview: React.FC<{
     const t = window.setTimeout(() => focusRound(roundRef.current), 0);
     return () => window.clearTimeout(t);
   }, [toRound, hasRound]);
-  if (isLoading) return <InlineLoading />;
+  if (isLoading) return <Spinner label="Loading" />;
   // An older ally-be has no interview route (404): the page shows the idea without it. Any other
   // failure says so, with Retry, instead of a blank chat (audit 12-10 #13).
   if (!data)
@@ -1455,9 +1470,8 @@ export const InterviewComposer: React.FC<{
           {idea.fromOldRoadmap ? c.closedBarOld : c.closedBar(shortDate(idea.updatedAt) ?? "")}
         </span>
         {!idea.fromOldRoadmap && (
-          <button
-            type="button"
-            className="min-h-9 border border-solid border-primary-500 bg-transparent px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
+          <DsButton
+            variant="secondary"
             disabled={reopening.isLoading}
             onClick={() =>
               act({ id: idea.id, action: "reopen" })
@@ -1466,7 +1480,7 @@ export const InterviewComposer: React.FC<{
             }
           >
             {c.reopen}
-          </button>
+          </DsButton>
         )}
       </div>
     );

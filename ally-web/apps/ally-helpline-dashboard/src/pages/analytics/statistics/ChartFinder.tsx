@@ -2,6 +2,7 @@ import { FunctionComponent, useEffect, useId, useMemo, useRef, useState } from "
 
 import { useTranslation } from "react-i18next";
 
+import { Input } from "@ally-ui-mono/design-system";
 import type { StatisticsChartEntry, StatisticsViewConfig } from "@types";
 
 import { viewChartIds } from "./layout";
@@ -84,7 +85,7 @@ export const ChartFinder: FunctionComponent<ChartFinderProps> = ({ charts, views
       className="relative w-64 max-w-full max-md:flex-1"
       data-testid="statistics-chart-finder"
     >
-      <input
+      <Input
         type="search"
         role="combobox"
         aria-expanded={open && matches.length > 0}
@@ -112,7 +113,6 @@ export const ChartFinder: FunctionComponent<ChartFinderProps> = ({ charts, views
             setOpen(false);
           }
         }}
-        className="min-h-9 w-full rounded border border-border-light px-3 text-sm text-typography-900"
         data-testid="statistics-chart-finder-input"
       />
       {open && words.length > 0 && (

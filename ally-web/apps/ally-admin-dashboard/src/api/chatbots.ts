@@ -720,6 +720,8 @@ export interface AssistantChecklist {
   total: number;
   next: ChecklistItemId | null;
   ready: boolean;
+  /** FX20 D4: everything that must be true before people chat is done; Turn on shows. */
+  canTurnOn?: boolean;
 }
 
 /** UX3: ally-be `bot-draft/home/checklist.ts` `ChecklistSummary`. */

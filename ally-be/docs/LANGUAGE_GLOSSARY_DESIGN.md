@@ -642,6 +642,12 @@ proposal, Tier 0 cap breach — lands in `deferred`. Cap pressure is reported, n
 proposal that would breach the cap is deferred with its reason after one re-tier attempt,
 because the cap is authoritative and the answer is re-tiering or trimming, not squeezing.
 
+An unreadable reply is retried before it defers: the batch is halved up to
+`GLOSSARY_ADJUDICATION_MAX_SPLITS` times, so one bad reply no longer holds up to 25 proposals.
+The warning logs output tokens against the limit, because the usual cause is truncation:
+Gemini counts its hidden thinking against `maxOutputTokens`. Every glossary prompt on Gemini
+therefore gets at least `GLOSSARY_GEMINI_MIN_OUTPUT_TOKENS` (`resolvePromptByCode`).
+
 Every path that lands in `deferred` — including an accept that only fails at the cap after
 its re-tier attempt — records the deferral on the entry (`deferrals`, `lastDeferredAt`,
 `lastDeferReason`). Consecutive deferrals for the same reason double the wait (1h, 2h, 4h…

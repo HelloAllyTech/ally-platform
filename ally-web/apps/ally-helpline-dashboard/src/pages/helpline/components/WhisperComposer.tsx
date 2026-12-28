@@ -3,6 +3,7 @@ import { FC, KeyboardEvent, useState } from "react";
 import { MessageSquareLock, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 
@@ -68,16 +69,14 @@ export const WhisperComposer: FC<WhisperComposerProps> = ({ listenerName, onSend
             maxLines={5}
           />
         </div>
-        <button
-          type="button"
+        <Button
+          iconOnly
+          icon={<Send aria-hidden="true" className="h-5 w-5" />}
           onClick={() => void send()}
           disabled={!canSend}
           aria-label={t("helplineWorkspace.whisper.send")}
           title={t("helplineWorkspace.whisper.send")}
-          className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-typography-900 text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:opacity-50"
-        >
-          <Send aria-hidden="true" className="h-5 w-5" />
-        </button>
+        />
       </div>
     </div>
   );

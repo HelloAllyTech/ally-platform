@@ -10,6 +10,8 @@ import { TemplateService } from '../templates/template.service';
 import type { ChecklistMark } from '../dto/assistant-home.dto';
 import { answersView, AnswerView } from './answers';
 import { buildChecklist, Checklist } from './checklist';
+import { listReadiness } from '../../chatbot/lists/list-purpose';
+import { abilityFor, listToolName } from '../../chatbot/agent-tools/list-tools';
 
 /**
  * UX2 (§2): gathers what the checklist reads, from what's already stored: the working copy (name,
@@ -54,6 +56,7 @@ export class ChecklistService {
       [chats],
       gate,
       samples,
+      lists,
     ] = await Promise.all([
       q<{
         status: string;
@@ -111,6 +114,23 @@ export class ChecklistService {
       ),
       this.gate.checklist(chatbotId),
       this.templates.examplesLeft(chatbotId),
+      // FX20 D4: each list with its live fields' write switches, for `listReadiness`.
+      q<{
+        key: string;
+        name: string;
+        agent_read: boolean;
+        agent_write: boolean;
+        fields: { agent_write: boolean }[];
+      }>(
+        `SELECT l.key, l.name, l.agent_read, l.agent_write,
+                coalesce((SELECT jsonb_agg(jsonb_build_object('agent_write', f.agent_write))
+                            FROM collection_fields f
+                           WHERE f.collection_id = l.id AND f.archived_at IS NULL),
+                         '[]'::jsonb) AS fields
+           FROM collections l
+          WHERE l.chatbot_id = $1 AND l.deleted_at IS NULL AND l.kind = 'list'
+          ORDER BY l.name`,
+      ),
     ]);
     let answers: { answered: number; total: number } | null = null;
     if (install) {
@@ -145,6 +165,25 @@ export class ChecklistService {
       facts: Number(draft?.facts ?? 0),
       samplesLeft: samples.total,
       samplesIn: samples.lists.map((l) => l.name),
+      unusableLists: lists
+        .filter(
+          (l) =>
+            listReadiness(l, {
+              find: abilityFor(
+                bot?.settings as never,
+                listToolName('find', l.key),
+              ),
+              create: abilityFor(
+                bot?.settings as never,
+                listToolName('create', l.key),
+              ),
+              update: abilityFor(
+                bot?.settings as never,
+                listToolName('update', l.key),
+              ),
+            }) !== 'ready',
+        )
+        .map((l) => l.name),
       safetySettings: withHelpline(
         {
           done: settings.filter((i) => i.done).length,
@@ -178,6 +217,20 @@ export class ChecklistService {
    * UX3: the owner did the thing an item asks for: copied or shared the link, or said what it
    * learned looks right. Kept from the first time; doing it again changes nothing.
    */
+  /** AF2: the owner's two ticks alone (the Copilot's card reads them back). */
+  async marks(
+    chatbotId: string,
+  ): Promise<{ shared: boolean; learnedChecked: boolean }> {
+    const [bot] = (await this.dataSource.query(
+      `SELECT shared_at, learned_checked_at FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    )) as { shared_at: Date | null; learned_checked_at: Date | null }[];
+    return {
+      shared: Boolean(bot?.shared_at),
+      learnedChecked: Boolean(bot?.learned_checked_at),
+    };
+  }
+
   async mark(chatbotId: string, mark: ChecklistMark): Promise<Checklist> {
     const column = mark === 'shared' ? 'shared_at' : 'learned_checked_at';
     await this.dataSource.query(

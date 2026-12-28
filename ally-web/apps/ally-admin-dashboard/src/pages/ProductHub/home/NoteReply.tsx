@@ -2,9 +2,9 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubNote } from "@api/productHubNotes";
 
-import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { captureCopy as c } from "./captureCopy";
 
@@ -40,7 +40,7 @@ export const NoteReply: React.FC<{
       {c.open}
     </Link>
     {onWasQuestion && (
-      <Button kind="ghost" size="sm" disabled={busy} onClick={onWasQuestion}>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={onWasQuestion}>
         {c.auto.wasQuestion}
       </Button>
     )}

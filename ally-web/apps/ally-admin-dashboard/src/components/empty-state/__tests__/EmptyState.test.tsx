@@ -69,7 +69,7 @@ describe("EmptyState", () => {
     const onAction = vi.fn();
     render(<EmptyState title="No items" actionLabel="Create Item" onAction={onAction} />);
     const button = screen.getByText("Create Item");
-    expect(button.className).toContain("rounded-full");
+    expect(button.closest("button")?.className).toContain("rounded-ds-control");
   });
 
   it("centers content", () => {

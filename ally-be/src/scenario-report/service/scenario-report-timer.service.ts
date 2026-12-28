@@ -31,7 +31,7 @@ export class ScenarioReportTimerService
 
     try {
       await this.subClient.config('SET', 'notify-keyspace-events', 'Ex');
-      console.log('Redis keyspace notifications enabled');
+      this.logger.debug('Redis keyspace notifications enabled');
     } catch (error) {
       this.logger.warn(
         `Could not enable Redis keyspace notifications: ${error instanceof Error ? error.message : String(error)}`,
@@ -39,8 +39,11 @@ export class ScenarioReportTimerService
     }
 
     await this.subClient.subscribe(EXPIRED_CHANNEL);
+    // Every expiring key in the database arrives here, including keys built
+    // from people's email addresses (sign-in codes, counters). Never log the
+    // key text: only scenario-report keys are acted on, and those log their
+    // report id below (FX21 TA-33).
     this.subClient.on('message', (channel, expiredKey) => {
-      console.log('Redis keyspace notification received', channel, expiredKey);
       if (channel === EXPIRED_CHANNEL) {
         this.handleExpiredKey(expiredKey);
       }

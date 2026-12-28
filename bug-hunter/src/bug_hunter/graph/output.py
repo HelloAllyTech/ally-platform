@@ -20,7 +20,7 @@ def pr_body(state: BugState) -> str:
         + [f"- {c}" for c in state.pr_concerns]
         + [
             "",
-            "Bug Hunter opened this draft PR anyway (PR by default); check the "
+            "Bug Hunter opened this PR anyway (PR by default); check the "
             "points above before you merge.",
             "",
         ]

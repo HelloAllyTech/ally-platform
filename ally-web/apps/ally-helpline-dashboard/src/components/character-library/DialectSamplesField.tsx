@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { Delete } from "@assets";
 import { characterLibraryStrings as strings } from "@constants";
 
@@ -38,23 +39,24 @@ export const DialectSamplesField: React.FC<DialectSamplesFieldProps> = ({
     <div className="flex flex-col gap-2 w-full">
       {samples.map((sample, index) => (
         <div key={index} className="flex items-center gap-2">
-          <input
-            type="text"
-            value={sample}
-            onChange={e => handleSampleChange(index, e.target.value)}
-            placeholder={strings.dialectSamplePlaceholder}
-            readOnly={readOnly}
-            className="flex-1 text-base border-b border-border-light focus:outline-none focus:border-primary-500 py-1 bg-transparent"
-          />
+          <div className="flex-1">
+            <Input
+              type="text"
+              value={sample}
+              onChange={e => handleSampleChange(index, e.target.value)}
+              placeholder={strings.dialectSamplePlaceholder}
+              readOnly={readOnly}
+            />
+          </div>
           {!readOnly && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               onClick={() => handleRemoveSample(index)}
-              className="p-1 hover:bg-surface-100 rounded transition-colors"
               aria-label={`Remove dialect sample ${index + 1}`}
-            >
-              <Delete className="w-4 h-4" />
-            </button>
+              icon={<Delete className="w-4 h-4" />}
+            />
           )}
         </div>
       ))}
@@ -64,14 +66,16 @@ export const DialectSamplesField: React.FC<DialectSamplesFieldProps> = ({
           with the cap stated plainly. */}
       {!readOnly && (
         <>
-          <button
-            type="button"
-            onClick={handleAddSample}
-            disabled={samples.length >= maxCount}
-            className="self-start text-sm text-primary hover:text-primary-700 disabled:cursor-not-allowed disabled:text-typography-500 disabled:hover:text-typography-500"
-          >
-            + {strings.addDialectSample}
-          </button>
+          <div className="self-start">
+            <Button
+              variant="link"
+              size="sm"
+              onClick={handleAddSample}
+              disabled={samples.length >= maxCount}
+            >
+              + {strings.addDialectSample}
+            </Button>
+          </div>
           {samples.length >= maxCount && (
             <span className="text-typography-600 text-xs">{strings.dialectSampleLimit}</span>
           )}

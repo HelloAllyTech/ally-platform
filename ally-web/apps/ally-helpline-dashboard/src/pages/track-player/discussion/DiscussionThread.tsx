@@ -3,6 +3,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCreateDiscussionPostMutation,
   useGetCourseDiscussionQuery,
@@ -24,7 +25,7 @@ const HIGHLIGHT_MS = 2500;
 const LockNote: FC<{ children: string }> = ({ children }) => (
   <p
     role="status"
-    className="rounded-[12px] border border-border-light bg-neutral-50 px-4 py-3 text-sm text-typography-600"
+    className="rounded-ds-control border border-border-light bg-neutral-50 px-4 py-3 text-sm text-typography-600"
   >
     {children}
   </p>
@@ -127,13 +128,9 @@ export const DiscussionThread: FC<DiscussionThreadProps> = ({ itemId, highlightP
       return (
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-typography-600">{t("tracks2.discussion.loadFailed")}</p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="rounded-full border border-border-light px-4 py-1.5 text-sm font-medium text-typography-800 hover:bg-neutral-50 max-md:min-h-10"
-          >
+          <Button variant="secondary" size="sm" onClick={() => refetch()}>
             {t("tracks2.discussion.retry")}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -198,16 +195,16 @@ export const DiscussionThread: FC<DiscussionThreadProps> = ({ itemId, highlightP
             {heading}
           </h2>
           {data?.viewer.canModerate && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={handleToggleDiscussionLock}
               disabled={isLockingDiscussion}
-              className="text-xs font-medium text-typography-600 hover:text-primary-600 disabled:opacity-50 max-md:min-h-10"
             >
               {data.isLocked
                 ? t("tracks2.discussion.unlockDiscussion")
                 : t("tracks2.discussion.lockDiscussion")}
-            </button>
+            </Button>
           )}
         </div>
         {renderBody()}

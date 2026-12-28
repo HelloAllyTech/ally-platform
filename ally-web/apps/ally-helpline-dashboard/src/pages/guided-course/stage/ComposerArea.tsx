@@ -2,6 +2,8 @@ import { FC, FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } 
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
+
 import type { JourneyNextStep } from "../contract/bootstrap";
 import type { ReplyVerb } from "../state/atmosphere";
 import type { FailureAction } from "../state/failureStates";
@@ -28,16 +30,17 @@ export const NextStepDock: FC<{
     nextStep.minutes ? t("guide.card.meta.minutes", { count: nextStep.minutes }) : null,
   ].filter(Boolean);
   return (
-    <button
-      type="button"
-      onClick={onContinue}
-      disabled={disabled}
-      data-testid="next-step-dock"
-      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--g-dock)] px-4 font-primary text-[15px] font-semibold text-[var(--g-on-dock)] transition-colors hover:bg-[var(--g-dock-hover)] disabled:opacity-60 md:text-base"
-    >
-      <span className="truncate">{parts.join(" · ")}</span>
-      <span aria-hidden="true">→</span>
-    </button>
+    <div className="w-full [&>button]:w-full">
+      <Button
+        size="lg"
+        onClick={onContinue}
+        disabled={disabled}
+        data-testid="next-step-dock"
+        icon={<span aria-hidden="true">→</span>}
+      >
+        <span className="truncate">{parts.join(" · ")}</span>
+      </Button>
+    </div>
   );
 };
 
@@ -57,15 +60,11 @@ export const ReplyVerbs: FC<{
       data-testid="reply-verbs"
     >
       {verbs.map(verb => (
-        <button
-          key={verb}
-          type="button"
-          disabled={disabled}
-          onClick={() => onVerb(verb)}
-          className="min-h-8 shrink-0 rounded-lg border border-[var(--g-line)] bg-[var(--g-card)] px-3 font-primary text-sm text-[var(--g-ink-soft)] transition-colors hover:border-[var(--g-ink-faint)] hover:text-[var(--g-ink)] disabled:opacity-50 max-md:min-h-11"
-        >
-          {t(`guide.verbs.${verb}`)}
-        </button>
+        <div key={verb} className="shrink-0">
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => onVerb(verb)}>
+            {t(`guide.verbs.${verb}`)}
+          </Button>
+        </div>
       ))}
     </div>
   );
@@ -76,17 +75,13 @@ export const NowPlayingBar: FC<{ label: string; onBack: () => void }> = ({ label
   const { t } = useTranslation();
   return (
     <div
-      className="flex min-h-11 items-center justify-between gap-3 rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-3"
+      className="flex min-h-11 items-center justify-between gap-3 rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] px-3"
       data-testid="now-playing"
     >
-      <span className="truncate font-primary text-sm text-[var(--g-ink)]">{label}</span>
-      <button
-        type="button"
-        onClick={onBack}
-        className="shrink-0 font-primary text-sm font-semibold text-[var(--g-progress)] underline-offset-2 hover:underline"
-      >
+      <span className="truncate ds-type-body-compact text-[var(--g-ink)]">{label}</span>
+      <Button variant="link" size="sm" onClick={onBack}>
         {t("guide.card.backToIt")}
-      </button>
+      </Button>
     </div>
   );
 };
@@ -116,44 +111,42 @@ export const FailureNotice: FC<FailureNoticeProps> = ({
   onDismiss,
 }) => {
   const { t } = useTranslation();
-  const button =
-    "min-h-9 rounded-[10px] bg-[var(--g-action)] px-3 font-primary text-sm font-semibold text-[var(--g-on-action)] max-md:min-h-11";
   return (
     <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-3 py-2"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] px-3 py-2"
       role="status"
       data-testid="failure-notice"
     >
-      <p className="min-w-0 flex-1 font-secondary text-base text-[var(--g-ink)]">{message}</p>
+      <p className="min-w-0 flex-1 ds-type-body text-[var(--g-ink)]">{message}</p>
       {action === "retry" && onRetry && (
-        <button type="button" className={button} onClick={onRetry}>
+        <Button size="sm" onClick={onRetry}>
           {t("guide.common.retry")}
-        </button>
+        </Button>
       )}
       {action === "classic" && onClassic && (
-        <button type="button" className={button} onClick={onClassic}>
+        <Button size="sm" onClick={onClassic}>
           {t("guide.common.openClassic")}
-        </button>
+        </Button>
       )}
       {action === "signIn" && onSignIn && (
-        <button type="button" className={button} onClick={onSignIn}>
+        <Button size="sm" onClick={onSignIn}>
           {t("guide.signIn.button")}
-        </button>
+        </Button>
       )}
       {action === "myCourses" && onMyCourses && (
-        <button type="button" className={button} onClick={onMyCourses}>
+        <Button size="sm" onClick={onMyCourses}>
           {t("guide.common.myCourses")}
-        </button>
+        </Button>
       )}
       {onDismiss && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={onDismiss}
           aria-label={t("guide.common.dismiss")}
-          className="min-h-9 min-w-9 font-primary text-lg text-[var(--g-ink-faint)] max-md:min-h-11 max-md:min-w-11"
-        >
-          ×
-        </button>
+          icon={<span aria-hidden="true">×</span>}
+        />
       )}
     </div>
   );
@@ -220,11 +213,11 @@ export const Composer: FC<{
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-1" data-testid="composer">
-      <div className="flex items-end gap-2 rounded-2xl border border-[var(--g-line)] bg-[var(--g-card)] p-2 focus-within:border-[var(--g-ink-faint)]">
+      <div className="flex items-end gap-2">
         <label htmlFor="guide-composer" className="sr-only">
           {t("guide.composer.label")}
         </label>
-        <textarea
+        <Textarea
           id="guide-composer"
           ref={ref}
           rows={1}
@@ -235,26 +228,26 @@ export const Composer: FC<{
           placeholder={t("guide.composer.placeholder")}
           aria-invalid={tooLong}
           aria-describedby={remaining <= COUNTER_FROM ? "guide-composer-count" : undefined}
-          className="max-h-[168px] min-h-10 flex-1 resize-none bg-transparent px-2 py-2 font-secondary text-[17px] leading-6 text-[var(--g-ink)] outline-none placeholder:text-[var(--g-ink-faint)]"
         />
         {trailing}
-        <button
+        <Button
           type="submit"
+          iconOnly
           disabled={!canSend}
           aria-label={t("guide.composer.send")}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--g-action)] text-[var(--g-on-action)] transition-opacity disabled:opacity-40 max-md:h-11 max-md:w-11"
-        >
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path
-              d="M3 8h9M8.5 4.5L12 8l-3.5 3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+          icon={
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path
+                d="M3 8h9M8.5 4.5L12 8l-3.5 3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          }
+        />
       </div>
       {remaining <= COUNTER_FROM && (
         <p id="guide-composer-count" className="g-caption px-2" aria-live="polite">
@@ -281,13 +274,9 @@ export const AllowanceNote: FC<{ remaining: number; onSignIn: () => void }> = ({
     <p className="g-caption flex flex-wrap items-center gap-x-2 px-2" data-testid="allowance-note">
       <span>{t("guide.visitor.allowance", { count: remaining })}</span>
       <span aria-hidden="true">·</span>
-      <button
-        type="button"
-        onClick={onSignIn}
-        className="min-h-9 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 max-md:min-h-11"
-      >
+      <Button variant="link" size="sm" onClick={onSignIn}>
         {t("guide.visitor.signIn")}
-      </button>
+      </Button>
     </p>
   );
 };

@@ -275,10 +275,10 @@ describe("ActionConfirmationPopup", () => {
     it("close button is positioned absolutely", () => {
       render(<ActionConfirmationPopup {...defaultProps} />);
 
-      const closeButton = screen.getByTestId("close-icon").parentElement!;
-      expect(closeButton).toHaveClass("absolute");
-      expect(closeButton).toHaveClass("top-[5px]");
-      expect(closeButton).toHaveClass("right-[5px]");
+      const closeSlot = screen.getByTestId("close-icon").parentElement!.parentElement!;
+      expect(closeSlot).toHaveClass("absolute");
+      expect(closeSlot).toHaveClass("top-1");
+      expect(closeSlot).toHaveClass("right-1");
     });
   });
 

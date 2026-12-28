@@ -30,14 +30,11 @@ const columns = [
 ];
 
 const getFilterPopoverOption = (label: string) => {
-  // Options render as checkbox rows inside the filter popover; closed Carbon
-  // popovers keep content in the DOM, so match the row that has a checkbox.
+  // Options render as checkbox rows inside the filter popover; match the row that has a checkbox.
   const rows = screen
     .getAllByText(label)
     .map(el => el.parentElement)
-    .filter(
-      (el): el is HTMLElement => el !== null && el.querySelector("input[type=checkbox]") !== null,
-    );
+    .filter((el): el is HTMLElement => el !== null && el.querySelector("[role=checkbox]") !== null);
   return rows[rows.length - 1];
 };
 

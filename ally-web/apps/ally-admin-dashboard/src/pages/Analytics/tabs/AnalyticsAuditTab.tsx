@@ -1,19 +1,24 @@
 import { useState } from "react";
 
-import { Add, Play } from "@carbon/icons-react";
+import { Play, Plus } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import {
   Accordion,
-  AccordionItem,
-  CarbonDropdown as Dropdown,
-  InlineNotification,
-  ProgressBar,
-  SkeletonPlaceholder,
-  Tile,
+  Button as DsButton,
+  Field,
+  InlineMessage,
+  Progress,
+  RowButton,
+  Select,
+  Skeleton,
+  Tag,
   Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  TooltipProvider,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
+import { Card } from "@ally-ui-mono/design-system";
 import {
   useGetAnalyticsAuditQuery,
   useGetAnalyticsAuditsQuery,
@@ -21,8 +26,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { sharedMarkdownComponents } from "@components";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   AnalyticsAuditCountKey,
@@ -61,8 +64,6 @@ const POLL_MS = 4000;
  *  that starts while the tab sits open is noticed (and then polled at POLL_MS). */
 const IDLE_POLL_MS = 60_000;
 
-type TagColor = "green" | "red" | "blue" | "magenta" | "gray" | "cool-gray";
-
 const fill = (template: string, values: Record<string, string | number>): string =>
   Object.entries(values).reduce(
     (text, [key, value]) => text.replace(`{${key}}`, String(value)),
@@ -81,34 +82,34 @@ const VERDICT_ORDER: AnalyticsAuditCountKey[] = [
   "error",
 ];
 
-const verdictMeta = (key: AnalyticsAuditCountKey): { type: TagColor; label: string } => {
+const verdictMeta = (key: AnalyticsAuditCountKey): { type: TagTone; label: string } => {
   const strings = en.analyticsAudit;
   switch (key) {
     case "correct":
-      return { type: "green", label: strings.verdictCorrect };
+      return { type: "success", label: strings.verdictCorrect };
     case "minor_issues":
-      return { type: "blue", label: strings.verdictMinorIssues };
+      return { type: "accent", label: strings.verdictMinorIssues };
     case "incorrect":
-      return { type: "red", label: strings.verdictIncorrect };
+      return { type: "danger", label: strings.verdictIncorrect };
     case "unverifiable":
-      return { type: "gray", label: strings.verdictUnverifiable };
+      return { type: "neutral", label: strings.verdictUnverifiable };
     default:
-      return { type: "magenta", label: strings.verdictError };
+      return { type: "warning", label: strings.verdictError };
   }
 };
 
-const severityMeta = (severity: AnalyticsAuditSeverity): { type: TagColor; label: string } => {
+const severityMeta = (severity: AnalyticsAuditSeverity): { type: TagTone; label: string } => {
   const strings = en.analyticsAudit;
-  if (severity === "high") return { type: "red", label: strings.severityHigh };
-  if (severity === "medium") return { type: "magenta", label: strings.severityMedium };
-  return { type: "gray", label: strings.severityLow };
+  if (severity === "high") return { type: "danger", label: strings.severityHigh };
+  if (severity === "medium") return { type: "warning", label: strings.severityMedium };
+  return { type: "neutral", label: strings.severityLow };
 };
 
-const statusMeta = (status: AnalyticsAuditStatus): { type: TagColor; label: string } => {
+const statusMeta = (status: AnalyticsAuditStatus): { type: TagTone; label: string } => {
   const strings = en.analyticsAudit;
-  if (status === "running") return { type: "blue", label: strings.statusRunning };
-  if (status === "failed") return { type: "red", label: strings.statusFailed };
-  return { type: "cool-gray", label: strings.statusCompleted };
+  if (status === "running") return { type: "accent", label: strings.statusRunning };
+  if (status === "failed") return { type: "danger", label: strings.statusFailed };
+  return { type: "neutral", label: strings.statusCompleted };
 };
 
 const triggerLabel = (trigger: AnalyticsAuditTrigger): string =>
@@ -122,75 +123,88 @@ const AuditEntry = ({ entry }: { entry: AnalyticsAuditedMessage }) => {
   const verdict = verdictMeta(audit ? audit.verdict : "error");
 
   return (
-    <Tile className="min-w-0">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="break-words rounded bg-neutral-100 px-3 py-2 text-sm text-typography-900">
-            {entry.question}
-          </div>
-          <p className="text-xs text-typography-500 mt-1">
-            {fill(strings.askedAt, { date: formatDate(entry.askedAt) })}
-          </p>
-        </div>
-        <Tag type={verdict.type} className="shrink-0">
-          {verdict.label}
-        </Tag>
-      </div>
-
-      {audit ? (
-        <div className="mt-3 min-w-0">
-          <div className="break-words text-sm text-typography-900">
-            <ReactMarkdown components={sharedMarkdownComponents} remarkPlugins={[remarkGfm]}>
-              {audit.summary}
-            </ReactMarkdown>
-          </div>
-
-          {audit.issues.length > 0 ? (
-            <div className="mt-3 border-l-2 border-border-light pl-3">
-              <p className="text-xs font-medium text-typography-700">{strings.issuesTitle}</p>
-              <ul className="mt-1 flex flex-col gap-2">
-                {audit.issues.map((issue, index) => {
-                  const severity = severityMeta(issue.severity);
-                  return (
-                    <li key={index} className="flex items-start gap-2 text-sm text-typography-800">
-                      <Tag size="sm" type={severity.type} className="shrink-0">
-                        {severity.label}
-                      </Tag>
-                      <span className="min-w-0 break-words">{issue.description}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+    <div className="min-w-0">
+      <Card>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="break-words rounded bg-neutral-100 px-3 py-2 text-sm text-typography-900">
+              {entry.question}
             </div>
-          ) : (
-            <p className="mt-2 text-xs text-typography-600">{strings.noIssues}</p>
-          )}
+            <p className="text-xs text-typography-500 mt-1">
+              {fill(strings.askedAt, { date: formatDate(entry.askedAt) })}
+            </p>
+          </div>
+          <span className="shrink-0">
+            <Tag tone={verdict.type}>{verdict.label}</Tag>
+          </span>
         </div>
-      ) : (
-        // The auditor failing is not the answer being wrong, so it is not styled
-        // as a verdict on it: it says what happened and that it will be retried.
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title={strings.entryFailedTitle}
-          subtitle={[entry.error, strings.entryFailedNote].filter(Boolean).join(" ")}
-          className="mt-3 max-w-full"
-        />
-      )}
 
-      {entry.answer && (
-        <Accordion size="sm" className="mt-3">
-          <AccordionItem title={strings.showAnswer}>
+        {audit ? (
+          <div className="mt-3 min-w-0">
             <div className="break-words text-sm text-typography-900">
               <ReactMarkdown components={sharedMarkdownComponents} remarkPlugins={[remarkGfm]}>
-                {entry.answer}
+                {audit.summary}
               </ReactMarkdown>
             </div>
-          </AccordionItem>
-        </Accordion>
-      )}
-    </Tile>
+
+            {audit.issues.length > 0 ? (
+              <div className="mt-3 border-l-2 border-border-light pl-3">
+                <p className="text-xs font-medium text-typography-700">{strings.issuesTitle}</p>
+                <ul className="mt-1 flex flex-col gap-2">
+                  {audit.issues.map((issue, index) => {
+                    const severity = severityMeta(issue.severity);
+                    return (
+                      <li
+                        key={index}
+                        className="flex items-start gap-2 text-sm text-typography-800"
+                      >
+                        <span className="shrink-0">
+                          <Tag tone={severity.type}>{severity.label}</Tag>
+                        </span>
+                        <span className="min-w-0 break-words">{issue.description}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-typography-600">{strings.noIssues}</p>
+            )}
+          </div>
+        ) : (
+          // The auditor failing is not the answer being wrong, so it is not styled
+          // as a verdict on it: it says what happened and that it will be retried.
+          <div className="mt-3 max-w-full">
+            <InlineMessage tone="danger" title={strings.entryFailedTitle}>
+              {[entry.error, strings.entryFailedNote].filter(Boolean).join(" ")}
+            </InlineMessage>
+          </div>
+        )}
+
+        {entry.answer && (
+          <div className="mt-3">
+            <Accordion
+              items={[
+                {
+                  value: "answer",
+                  title: strings.showAnswer,
+                  content: (
+                    <div className="break-words ds-type-body-compact text-ds-ink">
+                      <ReactMarkdown
+                        components={sharedMarkdownComponents}
+                        remarkPlugins={[remarkGfm]}
+                      >
+                        {entry.answer}
+                      </ReactMarkdown>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
+        )}
+      </Card>
+    </div>
   );
 };
 
@@ -209,19 +223,17 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
           <h3 className="text-base font-medium text-typography-900">
             {fill(strings.runTitle, { date: formatDate(run.ranAt) })}
           </h3>
-          <Tag type={status.type}>{status.label}</Tag>
-          <Tag type="outline">{triggerLabel(run.trigger)}</Tag>
+          <Tag tone={status.type}>{status.label}</Tag>
+          <Tag>{triggerLabel(run.trigger)}</Tag>
         </div>
 
         {run.status === "running" && (
-          <ProgressBar
+          <Progress
             label={fill(strings.progress, {
               done: run.messages.length,
               total: run.totalMessages,
             })}
-            value={run.messages.length}
-            max={Math.max(run.totalMessages, 1)}
-            size="small"
+            value={(run.messages.length / Math.max(run.totalMessages, 1)) * 100}
           />
         )}
 
@@ -230,7 +242,7 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
             {tally.map(key => {
               const meta = verdictMeta(key);
               return (
-                <Tag key={key} type={meta.type}>
+                <Tag key={key} tone={meta.type}>
                   {meta.label} · {run.verdictCounts[key]}
                 </Tag>
               );
@@ -240,14 +252,9 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
       </div>
 
       {run.status === "failed" && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title=""
-          subtitle={strings.runFailed}
-          className="max-w-full"
-        />
+        <div className="max-w-full">
+          <InlineMessage tone="warning">{strings.runFailed}</InlineMessage>
+        </div>
       )}
 
       {run.messages.map(entry => (
@@ -256,12 +263,14 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
 
       {/* Still going: say how many are left, rather than a list that looks done. */}
       {run.status === "running" && pending > 0 && (
-        <Tile>
+        <Card>
           <p className="text-sm text-typography-600">
             {fill(strings.morePending, { count: pending })}
           </p>
-          <SkeletonPlaceholder className="mt-2 w-full h-16" />
-        </Tile>
+          <div className="mt-2 w-full h-16">
+            <Skeleton block />
+          </div>
+        </Card>
       )}
 
       {run.status === "completed" && run.messages.length === 0 && (
@@ -294,22 +303,26 @@ const AuditSidebar = ({
       aria-label={strings.historyTitle}
       className="flex flex-col gap-2 md:w-64 md:shrink-0 md:border-r md:border-border-light md:pr-3"
     >
-      <Button
-        kind="tertiary"
+      <DsButton
+        variant="secondary"
         size="sm"
-        className="w-full max-w-full"
-        renderIcon={Add}
+        fullWidth
+        icon={<Plus size={16} aria-hidden />}
         aria-current={activeId === null ? "true" : undefined}
         onClick={onNew}
       >
         {strings.newAudit}
-      </Button>
+      </DsButton>
 
       <p className="text-xs font-medium text-typography-700 mt-2">{strings.historyTitle}</p>
 
       {/* Bounded on a phone so the open audit is still on screen under the list. */}
       <div className="max-md:max-h-40 overflow-y-auto">
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
+        {isLoading && (
+          <div className="w-full h-16">
+            <Skeleton block />
+          </div>
+        )}
         {isError && <p className="text-sm text-typography-600">{strings.historyLoadFailed}</p>}
         {runs && runs.length === 0 && (
           <p className="text-sm text-typography-600">{strings.historyEmpty}</p>
@@ -322,29 +335,32 @@ const AuditSidebar = ({
               const incorrect = run.verdictCounts.incorrect ?? 0;
               return (
                 <li key={run.id}>
-                  <button
-                    type="button"
-                    aria-current={active ? "true" : undefined}
-                    onClick={() => onSelect(run)}
-                    className={`w-full cursor-pointer rounded px-2 py-2 text-left text-sm text-typography-900 hover:bg-neutral-100 ${
-                      active ? "bg-neutral-100 font-medium" : ""
-                    }`}
+                  <div
+                    className={`ds-type-body-compact rounded-ds-control ${active ? "bg-ds-sunken font-medium" : ""}`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate">{formatDate(run.ranAt)}</span>
-                      <Tag size="sm" type={status.type} className="shrink-0">
-                        {status.label}
-                      </Tag>
-                    </span>
-                    <span className="mt-0.5 block text-xs font-normal text-typography-600">
-                      {triggerLabel(run.trigger)} ·{" "}
-                      {fill(strings.runProgress, {
-                        done: run.completedMessages,
-                        total: run.totalMessages,
-                      })}
-                      {incorrect > 0 && ` · ${incorrect} ${strings.verdictIncorrect.toLowerCase()}`}
-                    </span>
-                  </button>
+                    <RowButton
+                      aria-current={active ? "true" : undefined}
+                      onClick={() => onSelect(run)}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate">{formatDate(run.ranAt)}</span>
+                          <span className="shrink-0">
+                            <Tag tone={status.type}>{status.label}</Tag>
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block text-xs font-normal text-typography-600">
+                          {triggerLabel(run.trigger)} ·{" "}
+                          {fill(strings.runProgress, {
+                            done: run.completedMessages,
+                            total: run.totalMessages,
+                          })}
+                          {incorrect > 0 &&
+                            ` · ${incorrect} ${strings.verdictIncorrect.toLowerCase()}`}
+                        </span>
+                      </span>
+                    </RowButton>
+                  </div>
                 </li>
               );
             })}
@@ -394,8 +410,7 @@ export const AnalyticsAuditTab = () => {
   const shouldPoll = anyRunning || openRunning;
   if (polling !== shouldPoll) setPolling(shouldPoll);
 
-  const items = COUNT_OPTIONS.map(n => ({ id: n, label: String(n) }));
-  const selectedItem = items.find(item => item.id === count) ?? items[0];
+  const countOptions = COUNT_OPTIONS.map(n => ({ value: String(n), label: String(n) }));
 
   const onStart = async () => {
     setNotice(null);
@@ -443,76 +458,70 @@ export const AnalyticsAuditTab = () => {
 
             <div className="mb-4 flex flex-wrap items-end gap-2">
               <div className="w-48">
-                <Dropdown
-                  id="analytics-audit-count"
-                  size="md"
-                  titleText={strings.countLabel}
-                  label={strings.countLabel}
-                  items={items}
-                  selectedItem={selectedItem}
-                  itemToString={item => item?.label ?? ""}
-                  onChange={({ selectedItem: picked }) => {
-                    if (picked) setCount(picked.id);
-                  }}
-                />
+                <Field label={strings.countLabel}>
+                  <Select
+                    value={String(count)}
+                    options={countOptions}
+                    onValueChange={picked => setCount(Number(picked))}
+                  />
+                </Field>
               </div>
-              <Tooltip label={strings.countHelp} align="top">
-                <button
-                  type="button"
-                  aria-label={strings.countHelp}
-                  className="mb-3 inline-flex cursor-pointer items-center"
-                >
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
-              <Button
-                kind="primary"
+              <div className="mb-3">
+                <TooltipProvider>
+                  <Tooltip label={strings.countHelp}>
+                    <span className="inline-flex">
+                      <DsButton
+                        variant="ghost"
+                        size="xs"
+                        iconOnly
+                        aria-label={strings.countHelp}
+                        icon={<TooltipIcon />}
+                      />
+                    </span>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+              <DsButton
+                variant="primary"
                 size="md"
-                className="shrink-0"
-                renderIcon={Play}
+                icon={<Play size={16} aria-hidden />}
                 disabled={starting || anyRunning}
                 onClick={() => void onStart()}
               >
                 {starting ? strings.starting : strings.start}
-              </Button>
+              </DsButton>
             </div>
 
             {anyRunning && !notice && (
-              <InlineNotification
-                kind="info"
-                lowContrast
-                hideCloseButton
-                title=""
-                subtitle={strings.runningNotice}
-                className="mb-4 max-w-full"
-              />
+              <div className="mb-4 max-w-full">
+                <InlineMessage tone="info">{strings.runningNotice}</InlineMessage>
+              </div>
             )}
             {notice && (
-              <InlineNotification
-                kind={notice.kind}
-                lowContrast
-                title=""
-                subtitle={notice.text}
-                onCloseButtonClick={() => setNotice(null)}
-                className="mb-4 max-w-full"
-              />
+              <div className="mb-4 max-w-full">
+                <InlineMessage tone={notice.kind === "error" ? "danger" : notice.kind}>
+                  <div className="flex items-start justify-between gap-2">
+                    <span>{notice.text}</span>
+                    <DsButton variant="ghost" size="sm" onClick={() => setNotice(null)}>
+                      Dismiss
+                    </DsButton>
+                  </div>
+                </InlineMessage>
+              </div>
             )}
           </>
         ) : detail ? (
           <AuditRun run={detail} />
         ) : detailQuery.isError ? (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title=""
-            subtitle={strings.auditLoadFailed}
-            className="max-w-full"
-          />
+          <div className="max-w-full">
+            <InlineMessage tone="danger">{strings.auditLoadFailed}</InlineMessage>
+          </div>
         ) : (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-typography-600">{strings.auditLoading}</p>
-            <SkeletonPlaceholder className="w-full h-24" />
+            <div className="w-full h-24">
+              <Skeleton block />
+            </div>
           </div>
         )}
       </div>

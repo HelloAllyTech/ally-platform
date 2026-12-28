@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 
 /**
@@ -41,17 +42,17 @@ export const InfoDetails: React.FC<{
       onMouseLeave={() => setHover(false)}
       data-testid={testId}
     >
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
         aria-label={label}
         aria-expanded={open}
         aria-controls={id}
         title={label}
         onClick={() => setPinned(v => !v)}
-        className="inline-flex cursor-pointer items-center border-0 bg-transparent p-0.5 text-typography-500 hover:text-typography-900"
-      >
-        <TooltipIcon />
-      </button>
+        icon={<TooltipIcon />}
+      />
       {open && (
         <span
           id={id}

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import { Button, Field, Select } from "@ally-ui-mono/design-system";
 import { useGetDebriefGuidanceMetricsQuery } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
@@ -11,14 +11,15 @@ import { GuidanceMetrics, GuidanceMetricsMode } from "@types";
 
 import { NumbersTable } from "./metricsCharts";
 import { ChartCard, KpiTile, lineOpts } from "../../Analytics/chartKit";
+import { PALETTE } from "../../Analytics/chartScales";
 
 const DAY_CHOICES = [7, 30, 90];
 const MODES: GuidanceMetricsMode[] = ["all", "live", "shadow"];
 
 /** Categorical slots 1 and 2 of the dataviz reference palette, validated per mode. */
 const SERIES = {
-  light: { blue: "#2a78d6", orange: "#eb6834" },
-  dark: { blue: "#3987e5", orange: "#d95926" },
+  light: { blue: PALETTE.blue, orange: PALETTE.orange },
+  dark: { blue: PALETTE.lightBlue, orange: PALETTE.orange },
 };
 
 const num = (n: number | null | undefined, digits = 0) =>
@@ -46,33 +47,23 @@ export const GuidanceSection: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <div className="w-48">
-            <Dropdown
-              id="guidance-days"
-              titleText={s.window}
-              label={s.days(days)}
-              size="sm"
-              items={DAY_CHOICES}
-              itemToString={(x: number | null) => (x ? s.days(x) : "")}
-              selectedItem={days}
-              onChange={({ selectedItem }: { selectedItem: number | null }) =>
-                setDays(selectedItem ?? 30)
-              }
-            />
+            <Field id="guidance-days" label={s.window}>
+              <Select
+                options={DAY_CHOICES.map(x => ({ value: String(x), label: s.days(x) }))}
+                value={String(days)}
+                onValueChange={v => setDays(Number(v))}
+              />
+            </Field>
           </div>
           <div className="flex items-end gap-1">
             <div className="w-40">
-              <Dropdown
-                id="guidance-mode"
-                titleText={s.mode}
-                label={s.modes[mode]}
-                size="sm"
-                items={MODES}
-                itemToString={(x: GuidanceMetricsMode | null) => (x ? s.modes[x] : "")}
-                selectedItem={mode}
-                onChange={({ selectedItem }: { selectedItem: GuidanceMetricsMode | null }) =>
-                  setMode(selectedItem ?? "all")
-                }
-              />
+              <Field id="guidance-mode" label={s.mode}>
+                <Select
+                  options={MODES.map(x => ({ value: x, label: s.modes[x] }))}
+                  value={mode}
+                  onValueChange={v => setMode(v as GuidanceMetricsMode)}
+                />
+              </Field>
             </div>
             <InfoTip label={s.modeHelp} ariaLabel={s.mode} />
           </div>
@@ -82,13 +73,9 @@ export const GuidanceSection: React.FC = () => {
       {q.isError && !d ? (
         <p className="text-sm text-typography-700" data-testid="guidance-error">
           {s.loadFailed}{" "}
-          <button
-            type="button"
-            className="text-blue-700 underline"
-            onClick={() => void q.refetch()}
-          >
+          <Button variant="link" size="sm" onClick={() => void q.refetch()}>
             {s.retry}
-          </button>
+          </Button>
         </p>
       ) : q.isLoading || !d ? (
         <p className="text-sm text-typography-500" data-testid="guidance-loading">

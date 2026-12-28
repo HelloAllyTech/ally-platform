@@ -680,7 +680,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
         bottomTitle: "Users",
         colorScale: {
           ...roles.bars.reduce(
-            (acc, b, i) => ({ ...acc, [b.group]: i === 0 ? "#264D8E" : CONTEXT.line }),
+            (acc, b, i) => ({ ...acc, [b.group]: i === 0 ? PALETTE.blue : CONTEXT.line }),
             {},
           ),
         },
@@ -713,7 +713,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
       hBarOpts({
         bottomTitle: "Completed simulations",
         colorScale: topOrgs.reduce(
-          (acc, b, i) => ({ ...acc, [b.group]: i === 0 ? "#264D8E" : CONTEXT.line }),
+          (acc, b, i) => ({ ...acc, [b.group]: i === 0 ? PALETTE.blue : CONTEXT.line }),
           {},
         ),
       }),

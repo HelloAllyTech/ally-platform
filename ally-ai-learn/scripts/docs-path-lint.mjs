@@ -60,7 +60,7 @@ const SIBLING_REPOS = [
   "ally-mobile",
   "helloallytech.github.io",
   "infra",
-  "ally-changelog",
+  "ally-private",
   "calibrate",
   "calibrate-backend",
   "calibrate-frontend",

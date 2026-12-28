@@ -1,3 +1,5 @@
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import {
   Body,
   Controller,
@@ -71,6 +73,12 @@ import { TrackEnrollmentService } from '../service/track-enrollment.service';
 import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { TrackGuideNotesService } from '../service/track-guide-notes.service';
 import { UpdateTrackGuideNotesDto } from '../dto/track-guide-notes.dto';
+import { TrackCourseFileService } from '../service/track-course-file.service';
+import {
+  CourseCheckReport,
+  CourseFile,
+  CourseLabListEntry,
+} from '../type/course-file.type';
 
 @ApiTags('Learn Tracks (Admin)')
 @ApiBearerAuth()
@@ -88,6 +96,7 @@ export class TrackAdminController {
     private readonly trackGuideNotesService: TrackGuideNotesService,
     private readonly trackProgressService: TrackProgressService,
     private readonly trackEnrollmentService: TrackEnrollmentService,
+    private readonly trackCourseFileService: TrackCourseFileService,
   ) {}
 
   @ApiOperation({ summary: 'List tracks' })
@@ -195,6 +204,27 @@ export class TrackAdminController {
   @Get('tracks/:id')
   async getTrackById(@Param('id', ParseUUIDPipe) id: string) {
     return this.trackService.getTrackById(id);
+  }
+
+  @ApiOperation({
+    summary:
+      'Preview the course as a learner before it is published (OPP-0818): enrols the caller with a preview enrolment that does not lock the structure and is cleared when the structure changes or the course is published.',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  @Post('tracks/:id/preview')
+  async startPreview(@Param('id', ParseUUIDPipe) id: string) {
+    await this.trackService.assertCallerMayEdit(id);
+    return this.trackEnrollmentService.enrollForPreview(id);
+  }
+
+  @ApiOperation({
+    summary: "Start the caller's preview of this course over (OPP-0818)",
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  @Delete('tracks/:id/preview')
+  async resetPreview(@Param('id', ParseUUIDPipe) id: string) {
+    await this.trackService.assertCallerMayEdit(id);
+    return this.trackEnrollmentService.resetOwnPreview(id);
   }
 
   @ApiOperation({ summary: 'Create track (draft)' })
@@ -451,6 +481,76 @@ export class TrackAdminController {
   ): Promise<SuccessResponse> {
     await this.trackService.assertCallerMayEdit(id);
     return this.trackService.deleteTrack(id);
+  }
+
+  @ApiOperation({
+    summary: 'A course as one file (Course Lab)',
+    description:
+      'Everything an author writes, nothing the database assigns: sections and ' +
+      'items carry keys, roleplays are named by Roleplay Lab code or title, ' +
+      'competencies by name. English source only.',
+  })
+  // Course Lab, like Roleplay Lab: only people the `roleplay_lab` toggle is on for.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.EDIT_ADMIN_TRACK],
+  })
+  @Get('tracks/:id/course-file')
+  async exportCourseFile(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CourseFile> {
+    await this.trackService.assertCallerMayEdit(id);
+    return this.trackCourseFileService.exportCourse(id);
+  }
+
+  @ApiOperation({
+    summary: 'Course Lab: courses loaded from a course file, with their checks',
+    description:
+      'Every course loaded from a course file that the caller may see, newest ' +
+      'first, each with its check report run on the course as it is now.',
+  })
+  // Course Lab, like Roleplay Lab: only people the `roleplay_lab` toggle is on for.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.EDIT_ADMIN_TRACK],
+  })
+  @Get('course-lab')
+  async listCourseLab(): Promise<CourseLabListEntry[]> {
+    return this.trackCourseFileService.listCourseLab();
+  }
+
+  @ApiOperation({
+    summary: 'A new draft course from a course file (Course Lab)',
+    description:
+      'Always a new DRAFT. Cleaned and checked exactly like a save in the ' +
+      'course builder; every reference this environment lacks is listed in one 400.',
+  })
+  @ApiResponse({ status: 201, type: TrackSummaryResponseDto })
+  // Course Lab, like Roleplay Lab: only people the `roleplay_lab` toggle is on for.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.EDIT_ADMIN_TRACK],
+  })
+  @Post('tracks/course-file')
+  async importCourseFile(
+    @Body() file: CourseFile,
+  ): Promise<TrackSummaryResponseDto> {
+    await this.trackService.assertCallerMayMakeGlobal(file?.isGlobal);
+    return this.trackCourseFileService.importCourse(file);
+  }
+
+  @ApiOperation({
+    summary: "A course file's check report, without loading it (Course Lab)",
+    description:
+      "Runs the import's own checks and Course Lab's code checks (skill " +
+      'coverage, length, pass marks, safety) and writes nothing. `ready` is ' +
+      'false while any blocking check fails.',
+  })
+  // Course Lab, like Roleplay Lab: only people the `roleplay_lab` toggle is on for.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.EDIT_ADMIN_TRACK],
+  })
+  @Post('tracks/course-file/check')
+  @HttpCode(200)
+  async checkCourseFile(@Body() file: CourseFile): Promise<CourseCheckReport> {
+    return this.trackCourseFileService.checkCourse(file);
   }
 
   @ApiOperation({ summary: 'Duplicate track (deep copy → draft)' })

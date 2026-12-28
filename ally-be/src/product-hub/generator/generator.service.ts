@@ -9,7 +9,7 @@ import {
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import type { EntityManager } from 'typeorm';
 import { AgentGatewayTokenService } from 'src/agent-gateway/agent-gateway-token.service';
 import {
@@ -22,13 +22,22 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
+import { AnalyticsAgentService } from 'src/analytics-agent/service/analytics-agent.service';
+import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import { StrategyToolsService } from 'src/strategy-agent/tools/strategy-tools.service';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import { HUB_AGENT_GATEWAY } from '../front-door/front-door.constants';
 import {
   STRATEGY_LINK,
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
-import { NotesService } from '../notes/notes.service';
+import { HubResearchSources } from '../interview/research-sources.service';
+import { waitedLongEnough } from '../needs-you/needs-you.rules';
+import { type BatchNote, NotesService } from '../notes/notes.service';
+import { CASE_PIECE_KEY } from '../opportunities/opportunities.constants';
+import { HubBugQuestionsService } from '../bug-questions/bug-questions.service';
+import { HubOutcomesService } from '../outcomes/outcomes.service';
+import { PlanImportService } from '../plans/plan-import.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 import {
   HUB_SIGNAL_CONNECTORS,
@@ -41,43 +50,65 @@ import {
   OWNER_DECISION_STORE,
   type OwnerDecisionStorePort,
 } from '../owner-decisions/owner-decisions.store';
+import { nextToAsk } from '../roles/hub-roles.rules';
 import { ProductHubAccessService } from '../service/product-hub-access.service';
 import {
   GENERATOR_AI,
   type GenerationRunRequest,
   type GeneratorAiPort,
 } from './generator-ai.client';
+import {
+  CODEBASE_PLACES,
+  lookUpCodebase,
+  type CodebasePlace,
+} from './codebase-lookup';
 import type { HubGeneratorGatewayPort } from './generator-gateway.port';
 import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
 import {
   GENERATOR_LIMITS as L,
   GENERATOR_CASE_DRAFTS,
+  GENERATOR_FIGURES,
   GENERATOR_PRD_SECTIONS,
   GENERATOR_TICK,
   GENERATOR_TOOLS,
   GENERATOR_MODEL_ROLES,
   GENERATOR_TOOL_DEFS,
-  SOURCE_TOOL,
+  SOURCE_REF_PREFIX,
+  toolsOfSource,
   CANDIDATE_DECLINE_REASONS,
   CANDIDATE_REACTIONS,
-  LANE_SECTIONS,
-  NON_GOAL_SECTION,
   type CandidateReaction,
   type GenerationTrigger,
   type HubAgentSettings,
   type HubAgentSource,
 } from './generator.constants';
 import {
+  asksLater,
+  checksNotMet,
   enabledSources,
+  dailyMinimumDue,
+  dailyNotesDue,
+  istDayStartOf,
+  askedToday,
+  leftOutToday,
+  neverJudged,
+  NOT_WRITTEN,
+  dailyRunCapUsd,
+  fitWaitingCards,
   gateCandidates,
   gateDrafts,
+  goalSpecOf,
   hubAgentSettings,
+  bugGroupsOf,
+  noteTopicsOf,
   istMonthStart,
   pmFilingNote,
   runBudget,
   scheduledRunDue,
   type GateContext,
   type GateDraft,
+  type GateQuestion,
+  withOldIdeasInTurn,
 } from './generator.rules';
 import {
   GENERATOR_STORE,
@@ -88,6 +119,25 @@ import {
   type GeneratorStorePort,
   type SourceItem,
 } from './generator.store';
+import { ASK_LIMITS } from './ask.constants';
+import { HubRankingService } from '../ranking/ranking.service';
+import {
+  answerRef,
+  noteAuthorsOf,
+  parseHeld,
+  parseLessons,
+  parseStopped,
+  pickExamples,
+  stillMissing,
+  stopReason,
+  type HeldIdea,
+} from './ask.rules';
+import {
+  lessonIdsOf,
+  lessonsToRead,
+  parseLessonCare,
+} from './agent-lessons.rules';
+import { HUB_LESSONS, type LessonsPort } from './lessons.port';
 import { HubModelsService, pickHubModel } from '../hub-models';
 import { modelPrices } from 'src/debrief/util/debrief-budget.util';
 
@@ -96,45 +146,59 @@ const NOT_FOUND = 'That draft does not exist.';
 const day = 24 * 60 * 60_000;
 const CANDIDATE_GONE = 'That candidate is no longer waiting for you.';
 
-type RunMode = 'drafts' | 'candidates' | 'draft_candidates';
-
 /**
- * Piece 8: the goal spec from the Strategy model. Lanes: the decided aspiration, bets and
- * measures, plus hypothesis bets while Settings counts them (as Strategy fit does until Sandeep
- * decides). Non-goals: the decided "What we won't do" statements.
+ * 12-24: a question can be answered until the draft is decided, not only before it is sent.
+ * 12-25: and while an idea waits for the answer.
  */
-export function goalSpecOf(
-  statements: {
-    id: string;
-    section: string;
-    sectionKey?: string;
-    status: string;
-    statement: string;
-  }[],
-  s: Pick<HubAgentSettings, 'laneHypotheses'>,
-) {
-  const key = (x: { section: string; sectionKey?: string }) =>
-    x.sectionKey ?? x.section;
-  const lanes = statements
-    .filter(
-      (x) =>
-        (LANE_SECTIONS as readonly string[]).includes(key(x)) &&
-        (x.status === 'decided' ||
-          (s.laneHypotheses && x.status === 'hypothesis' && key(x) === 'bets')),
-    )
-    .slice(0, L.LANES_MAX)
-    .map((x) => ({
-      id: x.id,
-      statement: x.statement,
-      kind: key(x),
-      status: x.status,
-    }));
-  const nonGoals = statements
-    .filter((x) => key(x) === NON_GOAL_SECTION && x.status === 'decided')
-    .slice(0, L.NON_GOALS_MAX)
-    .map((x) => ({ id: x.id, statement: x.statement }));
-  return { lanes, nonGoals };
-}
+const takesAnswers = (state: string) =>
+  state === 'asking' || state === 'with_owner' || state === 'waiting';
+
+const TEST_MARK = '[test]';
+
+/** Everyone who has had a question, so nobody is asked it twice. */
+const hadQuestion = (q: DraftQuestion): Set<number> =>
+  new Set([
+    ...q.holders,
+    ...q.passes.flatMap((p) => [p.fromUserId, p.toUserId]),
+    ...[...(q.given ?? []), ...(q.unsure ?? [])].map((x) => x.userId),
+  ]);
+
+const newQuestion = (q: GateQuestion): Omit<DraftQuestion, 'holders'> => ({
+  id: randomUUID(),
+  text: q.text,
+  proposedAnswers: q.proposedAnswers,
+  recipients: q.recipients,
+  ...(q.criterionKey ? { criterionKey: q.criterionKey } : {}),
+  status: 'asked',
+  answer: null,
+  passes: [],
+  askedAt: new Date().toISOString(),
+});
+
+const expired = (q: DraftQuestion): DraftQuestion =>
+  q.status === 'asked' ? { ...q, status: 'expired' } : q;
+
+/** Who had it before and didn't know, or didn't answer in time, oldest first. */
+const askedBefore = (q: DraftQuestion): { userId: number; at: string }[] =>
+  [
+    ...(q.unsure ?? []),
+    ...(q.movedAt ? q.holders.slice(0, -1) : [])
+      .filter((id) => id !== q.answer?.userId)
+      .map((userId) => ({
+        userId,
+        at: q.given?.find((g) => g.userId === userId)?.at ?? q.askedAt,
+      })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+
+/** Where a waiting idea goes once nobody has an open question on it: null while someone does. */
+const afterAsking = (questions: DraftQuestion[]) =>
+  questions.some((q) => q.status === 'asked')
+    ? null
+    : questions.some((q) => q.status === 'answered')
+      ? ('candidate' as const)
+      : ('lapsed' as const);
+
+type RunMode = 'drafts' | 'candidates' | 'draft_candidates';
 
 /** Piece 9: a 👎 in the words the next run reads. */
 export function declineFeedback(d: {
@@ -232,6 +296,10 @@ export class HubGeneratorService
   private readonly logger = LoggerService.getInstance(HubGeneratorService.name);
   /** Grounded searches made per run, in this process. */
   private readonly webSearches = new Map<string, number>();
+  /** GitHub searches made per run, in this process. */
+  private readonly codeSearches = new Map<string, number>();
+  /** Questions each run has asked the Analytics Agent. */
+  private readonly analyticsQuestions = new Map<string, number>();
 
   constructor(
     @Inject(GENERATOR_STORE) private readonly store: GeneratorStorePort,
@@ -254,6 +322,24 @@ export class HubGeneratorService
     @Inject(HUB_SIGNAL_CONNECTORS)
     private readonly connectors: SignalConnector[] = [],
     @Optional() private readonly prdDocument?: PrdDocumentService,
+    /** The Analytics figures (absent in older specs: the tool refuses). */
+    @Optional() private readonly research?: HubResearchSources,
+    /** What Ally already has (absent in older specs: the tool refuses). */
+    @Optional() private readonly code?: CodeToolsService,
+    /** Totals-only questions to the Analytics Agent (absent in older specs: the tool refuses). */
+    @Optional() private readonly analyticsAgent?: AnalyticsAgentService,
+    /** 12-23: what the Hub's words mean and what makes an opportunity good. */
+    @Optional() private readonly definitions?: HubDefinitionsService,
+    /** 12-23: plans saved from Claude Code, copied in as notes (absent in older specs). */
+    @Optional() private readonly plans?: PlanImportService,
+    /** 12-25: asks whether a problem held as a bug should be reported (absent in older specs). */
+    @Optional() private readonly bugQuestions?: HubBugQuestionsService,
+    /** 12-25: what the agent learned about writing (absent in older specs: none). */
+    @Optional() @Inject(HUB_LESSONS) private readonly lessons?: LessonsPort,
+    /** 12-25: what became of accepted proposals (absent in older specs). */
+    @Optional() private readonly outcomes?: HubOutcomesService,
+    /** 12-28: keeps the strongest first (absent in older specs: the card's own score). */
+    @Optional() private readonly ranking?: HubRankingService,
   ) {}
 
   onModuleInit(): void {
@@ -299,9 +385,9 @@ export class HubGeneratorService
 
   private async assertEditor(userId: number) {
     await this.assertHub(userId);
-    if (!(await this.access.canEdit(userId)))
+    if (!(await this.access.looksAfterSettings(userId)))
       throw new ForbiddenException(
-        'Only people who edit Hub Settings can see and run the Hub agent.',
+        'Only people who look after Settings can see and run the agent.',
       );
   }
 
@@ -321,16 +407,44 @@ export class HubGeneratorService
           `[PRODUCT_HUB_GENERATOR] PM Agent copy failed: ${(e as Error)?.message}`,
         ),
       );
+    await this.copySavedPlans();
+    await this.askNext(now).catch((e) =>
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] questions not moved on: ${(e as Error)?.message}`,
+      ),
+    );
+    await this.bugQuestions
+      ?.advance(now)
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] bug questions not moved on: ${(e as Error)?.message}`,
+        ),
+      );
+    await this.outcomes
+      ?.advance(now)
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] outcomes not moved on: ${(e as Error)?.message}`,
+        ),
+      );
     await this.advanceDrafts(now, s).catch((e) =>
       this.logger.warn(
         `[PRODUCT_HUB_GENERATOR] drafts not moved on: ${(e as Error)?.message}`,
       ),
     );
+    await this.ranking?.refresh();
     const due = scheduledRunDue(now, s);
-    if (due) {
+    if (due && !(await this.store.scheduledRunTaken('schedule', due))) {
       const run = await this.start('schedule', due, null, s, now);
       return { started: run?.id ?? null };
     }
+    const daily = await this.newNotesRun(now, s).catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] new notes not checked: ${(e as Error)?.message}`,
+      );
+      return null;
+    });
+    if (daily) return { started: daily.id };
     // Piece 9: 👍 candidates a run hasn't taken yet (one waited behind a running run).
     const liked = await this.draftLiked(s, now).catch((e) => {
       this.logger.warn(
@@ -338,7 +452,50 @@ export class HubGeneratorService
       );
       return null;
     });
-    return { started: liked?.id ?? null };
+    if (liked) return { started: liked.id };
+    const more = await this.dailyMinimumRun(now, s).catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] daily minimum not checked: ${(e as Error)?.message}`,
+      );
+      return null;
+    });
+    return { started: more?.id ?? null };
+  }
+
+  /**
+   * 12-23 (owner): the daily check. A run only when a person has written a note since the last
+   * finished run, at most one a day; behind a running run it waits for the next tick.
+   */
+  private async newNotesRun(
+    now: Date,
+    s: HubAgentSettings,
+  ): Promise<GenerationRunRow | null> {
+    const date = dailyNotesDue(now, s);
+    if (!date || (await this.store.scheduledRunTaken('new_notes', date)))
+      return null;
+    const since = new Date(now.getTime() - L.NOTES_LOOKBACK_DAYS * day);
+    if (!(await this.store.hasNewNotes(since))) return null;
+    return this.start('new_notes', date, null, s, now);
+  }
+
+  /**
+   * 12-25 (owner): the day is short of its minimum and nothing it found is left to draft, so the
+   * agent looks once more, further back and at everything again. One such look a day: the bar
+   * stays where it is, so a day with too little evidence ends with fewer (`today` says why).
+   */
+  private async dailyMinimumRun(
+    now: Date,
+    s: HubAgentSettings,
+  ): Promise<GenerationRunRow | null> {
+    if (await this.store.runningRun()) return null;
+    const date = dailyMinimumDue(
+      now,
+      s,
+      await this.store.sentSince(istDayStartOf(now)),
+    );
+    if (!date || (await this.store.openDraftCount()) >= s.queueMax) return null;
+    if (await this.store.scheduledRunTaken('daily_min', date)) return null;
+    return this.start('daily_min', date, null, s, now);
   }
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
@@ -352,7 +509,24 @@ export class HubGeneratorService
         report: { error: 'The Hub agent did not finish this run in time.' },
       });
       this.webSearches.delete(run.id);
+      this.codeSearches.delete(run.id);
+      this.analyticsQuestions.delete(run.id);
     }
+  }
+
+  /**
+   * 12-23: plans saved from Claude Code, copied in as their author's notes, once each, before the
+   * run checks decide whether there is anything new to read. A failure (GitHub unreachable) costs
+   * this tick's copy only: the next tick reads the branch again.
+   */
+  private async copySavedPlans(): Promise<void> {
+    await this.plans
+      ?.importNew()
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] saved plans not copied in: ${(e as Error)?.message}`,
+        ),
+      );
   }
 
   /** PM Agent filings (filed recommendations) copied in as notes, once each. */
@@ -376,10 +550,12 @@ export class HubGeneratorService
     const s = await this.live();
     if (!s)
       throw new ConflictException(
-        'The Hub agent is off. Switch it on in Settings › Hub agent first.',
+        'The Hub agent is off. Switch it on in Settings › Agent first.',
       );
     if (await this.store.runningRun())
       throw new ConflictException('A run is going. Wait for it to finish.');
+    // A plan saved a minute ago is read by this run, not the next one.
+    await this.copySavedPlans();
     const run = await this.start('manual', null, userId, s, new Date());
     return run ? this.runView(run, []) : null;
   }
@@ -396,7 +572,7 @@ export class HubGeneratorService
     const mode: RunMode =
       trigger === 'candidate'
         ? 'draft_candidates'
-        : s.candidateCards
+        : s.autoDraft || s.candidateCards
           ? 'candidates'
           : 'drafts';
     const base = {
@@ -420,6 +596,9 @@ export class HubGeneratorService
       return trigger === 'schedule' ? skip('run_going') : null;
     }
     const open = await this.store.openDraftCount();
+    const leftToday =
+      s.maxPerDay - (await this.store.sentSince(istDayStartOf(now)));
+    if (mode === 'drafts' && leftToday <= 0) return skip('day_full');
     // A candidates run writes no drafts, so the queue doesn't hold it up; a 👍 run drafts only
     // what the queue has room for (`draftLiked` picked that many).
     const maxDrafts =
@@ -427,16 +606,27 @@ export class HubGeneratorService
         ? s.maxDrafts
         : mode === 'draft_candidates'
           ? liked.length
-          : Math.min(s.maxDrafts, s.queueMax - open);
+          : Math.min(s.maxDrafts, s.queueMax - open, leftToday);
     if (maxDrafts <= 0) return skip('queue_full');
     const budget = runBudget(
       s,
       await this.store.spentSince(istMonthStart(now)),
+      trigger === 'new_notes' || trigger === 'daily_min'
+        ? dailyRunCapUsd(s)
+        : undefined,
     );
     if ('skip' in budget) return skip(budget.skip);
 
-    const packed = await this.pack(s);
-    if (mode === 'draft_candidates') await this.packLiked(packed, liked);
+    const wider = trigger === 'daily_min';
+    const packed = await this.pack(
+      s,
+      wider ? L.WIDER_LOOKBACK : 1,
+      mode !== 'draft_candidates',
+    );
+    if (mode === 'draft_candidates') {
+      liked = await this.withEarlierAnswers(liked);
+      await this.packLiked(packed, liked);
+    }
     // Piece 12: drafts answer the Opportunity case as a manual idea does, and pick a type.
     const kase = this.caseDrafts
       ? ((await this.store.caseShape?.()) ?? null)
@@ -455,7 +645,7 @@ export class HubGeneratorService
     if (types.length)
       packed.refs.typeIds = Object.fromEntries(types.map((t) => [t.key, t.id]));
     const sources = enabledSources(s);
-    const toolSources = sources.filter((k) => SOURCE_TOOL[k]);
+    const toolSources = sources.filter((k) => toolsOfSource(k).length);
     if (
       mode !== 'draft_candidates' &&
       !packed.notes.length &&
@@ -464,8 +654,8 @@ export class HubGeneratorService
     )
       return skip('nothing_to_read');
     packed.refs.mode = mode;
-    // Last week's candidates nobody reacted to make way for this week's.
-    if (mode === 'candidates') await this.store.lapseCandidates();
+    const definitions = await this.definitions?.current('all');
+    if (definitions?.version) packed.refs.rulesVersion = definitions.version;
 
     const run = await this.store.insertRun({
       ...base,
@@ -492,7 +682,13 @@ export class HubGeneratorService
       },
       inputRefs: packed.refs,
     });
-    if (!run) return null; // this week's scheduled run already exists
+    if (!run) return null; // this week's or today's scheduled run already exists
+    // 12-22: the run's input included these notes, so their authors can no longer withdraw them.
+    await this.notes.markReadByAgent(
+      packed.notes
+        .filter((n) => n.source === 'person' || n.source === 'pm_agent')
+        .map((n) => n.id),
+    );
     let chosen = liked;
     if (mode === 'draft_candidates') {
       const taken = new Set(
@@ -512,7 +708,7 @@ export class HubGeneratorService
       }
     }
     const tools = [
-      ...toolSources.map((k) => SOURCE_TOOL[k]!),
+      ...toolSources.flatMap(toolsOfSource),
       GENERATOR_TOOLS.RENEW_TOKEN,
       GENERATOR_TOOLS.SUBMIT,
     ];
@@ -534,7 +730,7 @@ export class HubGeneratorService
         },
         sources,
         tools: toolSources
-          .map((k) => SOURCE_TOOL[k]!)
+          .flatMap(toolsOfSource)
           .filter((name) => GENERATOR_TOOL_DEFS[name])
           .map((name) => ({ name, ...GENERATOR_TOOL_DEFS[name] })),
         notes: packed.notes,
@@ -544,6 +740,12 @@ export class HubGeneratorService
         people: packed.people,
         strategy: { goals: packed.goals },
         prdSections: [...GENERATOR_PRD_SECTIONS],
+        ...(definitions
+          ? {
+              definitions: definitions.text,
+              definitionWords: definitions.words,
+            }
+          : {}),
         ...(kase
           ? {
               caseCriteria: kase.criteria.map((c) => ({
@@ -557,8 +759,9 @@ export class HubGeneratorService
         ...(types.length
           ? { types: types.map((t) => ({ key: t.key, name: t.name })) }
           : {}),
-        // Someone pressed Run now: look again even when nothing new came in.
-        freshLook: trigger === 'manual',
+        // Someone pressed Run now, or the day is short: look again even when nothing new came in.
+        freshLook: trigger === 'manual' || wider,
+        questionLimits: { min: s.questionsMin, max: s.questionsMax },
         mode,
         goalSpec: packed.goalSpec,
         ...(mode === 'candidates'
@@ -574,8 +777,19 @@ export class HubGeneratorService
             }
           : {}),
         ...(mode === 'draft_candidates'
-          ? { candidates: await this.candidatesIn(chosen) }
+          ? {
+              candidates: await this.candidatesIn(chosen),
+              // 12-24: the agent's own pick is dropped when it doesn't fit; a person's is kept
+              // with a remark saying why.
+              ownerChosen: chosen.some((c) => c.reactedBy !== null),
+            }
           : {}),
+        askLimits: {
+          perIdea: Math.min(ASK_LIMITS.PER_IDEA, s.questionsMax),
+          perRun: ASK_LIMITS.PER_RUN,
+        },
+        ...(await this.learned(mode)),
+        useLessons: s.useLessons,
         ...(await this.roleModels()),
       });
     } catch (e) {
@@ -608,9 +822,20 @@ export class HubGeneratorService
     const room = Math.min(
       live.maxDrafts,
       live.queueMax - (await this.store.openDraftCount()),
+      live.maxPerDay - (await this.store.sentSince(istDayStartOf(now))),
     );
     if (room <= 0) return null;
-    const liked = await this.store.likedToDraft(room);
+    await this.store.putBackStranded(L.WRITE_UP_TRIES, NOT_WRITTEN);
+    let liked = await this.store.likedToDraft(room);
+    if (live.autoDraft && liked.length < room) {
+      // Nothing is picked that this month can't pay for: it would wait marked, and every tick
+      // would log a skipped run.
+      const spent = await this.store.spentSince(istMonthStart(now));
+      if ('skip' in runBudget(live, spent)) return null;
+      await this.ranking?.refresh();
+      if (await this.store.pickStrongest(room - liked.length))
+        liked = await this.store.likedToDraft(room);
+    }
     if (!liked.length) return null;
     return this.start(
       'candidate',
@@ -638,6 +863,7 @@ export class HubGeneratorService
             id: x.noteId,
             person: x.source === 'notes',
             authorUserId: x.authorUserId ?? x.noteAuthorUserId ?? null,
+            ...(x.notePlan ? { plan: true } : {}),
           });
         if (x.source === 'roadmap_ideas') {
           const id = x.sourceRef.split(':').slice(1).join(':');
@@ -654,14 +880,128 @@ export class HubGeneratorService
         if (author) people.add(author);
       }
     refs.notes = [...notes.values()];
+    refs.answers = Object.fromEntries(
+      (await this.answersOf(liked)).flatMap(({ draftId, answers }) =>
+        answers.map((a) => [
+          answerRef(draftId, a.questionId),
+          a.ownNote ? null : a.userId,
+        ]),
+      ),
+    );
     refs.signals = [...signals];
     refs.people = [...people];
     refs.candidates = Object.fromEntries(liked.map((c) => [c.id, c.themeKey]));
+    refs.agentPicked = liked
+      .filter((c) => c.reactedBy == null)
+      .map((c) => c.id);
+  }
+
+  /** 12-25: what people answered about each of these ideas while it waited. */
+  private async answersOf(liked: GeneratedDraftRow[]) {
+    const out = [];
+    for (const c of liked) {
+      const answered = (c.questions ?? []).filter((q) => q.kind && q.answer);
+      if (!answered.length) continue;
+      const authors = noteAuthorsOf(await this.store.signals(c.id));
+      out.push({
+        draftId: c.id,
+        answers: answered.map((q) => ({
+          questionId: q.id,
+          kind: q.kind!,
+          question: q.text,
+          answer: q.answer!.text,
+          userId: q.answer!.userId,
+          name: q.answer!.name,
+          at: q.answer!.at,
+          ownNote: authors.has(q.answer!.userId),
+        })),
+      });
+    }
+    return out;
+  }
+
+  /**
+   * 12-25: an idea that comes back after it was set aside keeps what people were asked and said about
+   * it then, so nobody is asked again and the product owner sees the earlier answer.
+   */
+  private async withEarlierAnswers(
+    liked: GeneratedDraftRow[],
+  ): Promise<GeneratedDraftRow[]> {
+    const out: GeneratedDraftRow[] = [];
+    for (const c of liked) {
+      const earlier = c.questions?.length
+        ? []
+        : ((await this.store.earlierQuestions?.(c.id, c.themeKey)) ?? []);
+      if (earlier.length)
+        await this.store.withQuestions(c.id, async () => ({
+          questions: earlier,
+          out: null,
+        }));
+      out.push(earlier.length ? { ...c, questions: earlier } : c);
+    }
+    return out;
+  }
+
+  /** 12-25: the lessons a run reads and must not learn again, and what good proposals look like. */
+  private async learned(
+    mode: RunMode,
+  ): Promise<
+    Pick<GenerationRunRequest, 'lessons' | 'removedLessons' | 'examples'>
+  > {
+    try {
+      const [active, removedLessons, accepted] = await Promise.all([
+        this.lessons?.active() ?? [],
+        this.lessons?.removedTexts() ?? [],
+        mode === 'candidates'
+          ? []
+          : (this.store.acceptedExamples?.(L.EXAMPLES_READ) ?? []),
+      ]);
+      const examples = pickExamples(accepted);
+      const decided =
+        (await this.store.lessonOutcomes?.(
+          active.filter((l) => !l.pinned).map((l) => l.id),
+          L.LESSON_OUTCOMES_READ,
+        )) ?? [];
+      return {
+        lessons: lessonsToRead(active, decided),
+        removedLessons,
+        ...(examples.length ? { examples } : {}),
+      };
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] lessons left out: ${(e as Error)?.message}`,
+      );
+      return {};
+    }
+  }
+
+  /** What the run changed in the list first, then what it learned. */
+  private async saveLessons(
+    input: Record<string, unknown>,
+    ctx: GateContext,
+    readAt: Date,
+  ): Promise<void> {
+    const notSaved = (e: unknown) =>
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] run=${ctx.runId} lessons not saved: ${(e as Error)?.message}`,
+      );
+    await this.lessons
+      ?.care(
+        parseLessonCare(input.lessonChanges),
+        lessonIdsOf(input.lessonsLookedAt),
+        readAt,
+      )
+      .catch(notSaved);
+    const found = parseLessons(input.lessons, ctx.candidates);
+    if (found.length) await this.lessons?.learn(found).catch(notSaved);
   }
 
   /** Piece 9: the 👍 candidates as ally-ai drafts them: their card and the signals behind it. */
   private async candidatesIn(liked: GeneratedDraftRow[]) {
     const out = [];
+    const answers = new Map(
+      (await this.answersOf(liked)).map((x) => [x.draftId, x.answers]),
+    );
     for (const c of liked)
       out.push({
         draftId: c.id,
@@ -670,6 +1010,12 @@ export class HubGeneratorService
         problem: c.card?.problem ?? c.summary,
         bucket: c.bucket ?? 'lane',
         laneId: c.laneId ?? null,
+        picked: c.reactedBy != null,
+        ...(answers.has(c.id) ? { answers: answers.get(c.id) } : {}),
+        // 12-25: written before it asked: it goes on from there.
+        ...(c.waiting && Object.keys(c.prd ?? {}).length
+          ? { draft: { summary: c.summary, prd: c.prd, claims: c.claims } }
+          : {}),
         signals: (await this.store.signals(c.id)).map((x) => ({
           ref: x.ref,
           source: x.source,
@@ -678,41 +1024,62 @@ export class HubGeneratorService
           seenAt: new Date(x.seenAt ?? c.createdAt).toISOString(),
           quote: x.quote,
           authorUserId: x.authorUserId ?? x.noteAuthorUserId ?? null,
+          ...(x.notePlan ? { plan: true as const } : {}),
         })),
       });
     return out;
   }
 
-  /** The run's inputs, and the refs its gate checks against. */
-  async pack(s: HubAgentSettings) {
+  /** The run's inputs, and the refs its gate checks against. `further`: times the usual lookback. */
+  async pack(s: HubAgentSettings, further = 1, oldIdeas = false) {
     const now = Date.now();
-    const notes: {
-      id: string;
-      source: string;
-      authorUserId: number | null;
-      authorName: string | null;
-      body: string;
-      createdAt: string;
-    }[] = [];
+    const read: BatchNote[] = [];
     let cursor: { at: Date; id?: string } | null = {
-      at: new Date(now - L.NOTES_LOOKBACK_DAYS * day),
+      at: new Date(now - L.NOTES_LOOKBACK_DAYS * further * day),
     };
-    while (cursor && notes.length < L.NOTES_MAX) {
+    while (cursor && read.length < L.NOTES_MAX) {
       const page = await this.notes.batch(cursor);
-      for (const n of page.notes) {
-        const on =
-          n.source === 'pm_agent' ? s.sources.pm_agent : s.sources.notes;
-        if (!on) continue;
-        notes.push({
-          id: n.id,
-          source: n.source,
-          authorUserId: n.authorUserId,
-          authorName: n.authorName,
-          body: n.body.slice(0, L.NOTE_BODY_MAX),
-          createdAt: new Date(n.createdAt).toISOString(),
-        });
-      }
+      read.push(
+        ...page.notes.filter((n) =>
+          n.source === 'pm_agent' ? s.sources.pm_agent : s.sources.notes,
+        ),
+      );
       cursor = page.next;
+    }
+    const notes: GenerationRunRequest['notes'] = withOldIdeasInTurn(
+      read,
+      s.candidatesPerRun,
+      oldIdeas,
+    ).map((n) => ({
+      id: n.id,
+      source: n.source,
+      authorUserId: n.authorUserId,
+      authorName: n.authorName,
+      body: n.body.slice(0, L.NOTE_BODY_MAX),
+      createdAt: new Date(n.createdAt).toISOString(),
+      // 12-23: a saved plan, which meets the evidence bar by itself.
+      ...(n.plan ? { plan: true as const } : {}),
+    }));
+    const said = await this.bugQuestions
+      ?.answers(notes.map((n) => n.id))
+      .catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] bug answers left out: ${(e as Error)?.message}`,
+        );
+        return null;
+      });
+    const taken = await this.bugQuestions
+      ?.takenUp(notes.map((n) => n.id))
+      .catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] notes already taken up left out: ${(e as Error)?.message}`,
+        );
+        return null;
+      });
+    for (const n of notes) {
+      const answer = said?.get(n.id);
+      if (answer) n.bugAnswer = answer;
+      if (taken?.has(n.id)) n.takenUp = true;
     }
     // Roadmap ideas nobody has started, read in place as their owner's notes (off by default).
     const ideaIds = new Set<string>();
@@ -731,19 +1098,30 @@ export class HubGeneratorService
           createdAt: new Date(i.createdAt).toISOString(),
         });
       }
-    const { signals, signalCounts } = await this.packSignals(s, now);
-    const feedback = (
-      await this.decisions.rejectionFeedbackSince(
-        new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
-        L.FEEDBACK_MAX,
-      )
-    ).map((f) => ({
+    const { signals, signalCounts } = await this.packSignals(s, now, further);
+    const rejections = await this.decisions.rejectionFeedbackSince(
+      new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
+      L.FEEDBACK_MAX,
+    );
+    // Beside each reason, the PRD that was on the page: a run still learns from the reasons alone.
+    const rejectedPrds =
+      (await this.store
+        .rejectedPrds?.(rejections.map((f) => f.decisionId))
+        .catch((e) => {
+          this.logger.warn(
+            `[PRODUCT_HUB_GENERATOR] rejected PRDs left out: ${(e as Error)?.message}`,
+          );
+          return null;
+        })) ?? new Map<string, { title: string; prd: string | null }>();
+    const feedback: GenerationRunRequest['feedback'] = rejections.map((f) => ({
       decisionId: f.decisionId,
       origin: f.origin,
       ideaId: f.ideaId,
       generatedDraftId: f.generatedDraftId,
       feedback: f.feedback,
       decidedAt: new Date(f.decidedAt).toISOString(),
+      title: rejectedPrds.get(f.decisionId)?.title ?? null,
+      prd: rejectedPrds.get(f.decisionId)?.prd ?? null,
     }));
     const opportunities = await this.store.opportunities(L.OPPORTUNITIES_MAX);
     const experts = await this.store.people(L.PEOPLE_MAX);
@@ -784,6 +1162,7 @@ export class HubGeneratorService
         generatedDraftId: d.id,
         feedback: declineFeedback(d),
         decidedAt: new Date(d.reactedAt).toISOString(),
+        title: d.title,
       });
     // Signals per source of each rejected draft, for the "new source" rule.
     const rejected = opportunities.filter((o) => o.stage === 'rejected');
@@ -792,20 +1171,37 @@ export class HubGeneratorService
       rejectedSources.set(r.id, [
         ...new Set((await this.store.signals(r.id)).map((x) => x.source)),
       ]);
+    const tests = await this.store
+      .testFeedback?.(feedback.map((f) => f.decisionId))
+      .catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] test decisions told by their words only: ${(e as Error)?.message}`,
+        );
+        return null;
+      });
+    const real = feedback.filter(
+      (f) =>
+        !tests?.has(f.decisionId) &&
+        !`${f.title ?? ''} ${f.feedback}`.toLowerCase().includes(TEST_MARK),
+    );
     const refs: GenerationInputRefs = {
       notes: notes.map((n) => ({
         id: n.id,
         person: n.source === 'person' || ideaIds.has(n.id),
         authorUserId: n.authorUserId,
         ...(ideaIds.has(n.id) ? { idea: true } : {}),
+        ...(n.plan ? { plan: true } : {}),
       })),
-      decisionIds: feedback.map((f) => f.decisionId),
+      decisionIds: real.map((f) => f.decisionId),
       opportunityCodes: opportunities
         .map((o) => o.code)
         .filter((c): c is string => !!c),
       people: people.map((p) => p.userId),
+      // 12-25: released work is finished, and work put aside isn't being done.
       open: opportunities
-        .filter((o) => o.stage !== 'rejected')
+        .filter(
+          (o) => !['rejected', 'released', 'not_pursuing'].includes(o.stage),
+        )
         .map((o) => ({ title: o.title })),
       rejected: rejected.map((r) => ({
         title: r.title,
@@ -819,7 +1215,8 @@ export class HubGeneratorService
       notes,
       signals,
       signalCounts,
-      feedback,
+      // 12-25: a decision made while testing the Hub says nothing about proposals.
+      feedback: real,
       opportunities,
       people,
       goals,
@@ -831,8 +1228,8 @@ export class HubGeneratorService
    * Piece 7: each switched-on source's connector, newest first and capped per source. A source
    * that fails is left out of this run and logged; the others still go.
    */
-  private async packSignals(s: HubAgentSettings, now: number) {
-    const since = new Date(now - L.SIGNALS_LOOKBACK_DAYS * day);
+  private async packSignals(s: HubAgentSettings, now: number, further = 1) {
+    const since = new Date(now - L.SIGNALS_LOOKBACK_DAYS * further * day);
     const signals: PackedSignal[] = [];
     const signalCounts: Record<string, number> = {};
     const seen = new Set<string>();
@@ -918,6 +1315,13 @@ export class HubGeneratorService
         this.store.pmFindings(text(i.query, 200), L.TOOL_ITEMS_MAX),
       ),
       read(GENERATOR_TOOLS.WEB_SEARCH, 'web', (i, c) => this.webSearch(i, c)),
+      read(GENERATOR_TOOLS.ANALYTICS, 'analytics', (i, c) =>
+        this.analytics(i, c),
+      ),
+      read(GENERATOR_TOOLS.ASK_ANALYTICS, 'analytics', (i, c) =>
+        this.askAnalytics(i, c),
+      ),
+      read(GENERATOR_TOOLS.CODEBASE, 'codebase', (i, c) => this.codebase(i, c)),
       {
         name: GENERATOR_TOOLS.RENEW_TOKEN,
         kind: 'read',
@@ -930,9 +1334,7 @@ export class HubGeneratorService
             throw new AgentGatewayRefusal('run_too_long');
           const s = hubAgentSettings(r.settings);
           const tools = [
-            ...enabledSources(s)
-              .map((k) => SOURCE_TOOL[k])
-              .filter((t): t is string => !!t),
+            ...enabledSources(s).flatMap(toolsOfSource),
             GENERATOR_TOOLS.RENEW_TOKEN,
             GENERATOR_TOOLS.SUBMIT,
           ];
@@ -1018,6 +1420,142 @@ export class HubGeneratorService
     return [...findings, ...suggestions];
   }
 
+  /**
+   * The Hub's own fixed Analytics reads (`HubResearchSources`), as the interview uses them: totals
+   * with test organisations left out, no model call and no query a model wrote.
+   */
+  private async analytics(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const figures = String(i.figures ?? '');
+    if (!Object.keys(GENERATOR_FIGURES).includes(figures))
+      throw new AgentGatewayRefusal('figures_required', {
+        allowed: Object.keys(GENERATOR_FIGURES),
+      });
+    if (!this.research) throw new AgentGatewayRefusal('analytics_unavailable');
+    const tool = GENERATOR_FIGURES[figures as keyof typeof GENERATOR_FIGURES];
+    let out: Record<string, unknown>;
+    try {
+      out = await this.research.run(tool, i, c.runId);
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] run=${c.runId} ${tool} failed: ${e instanceof Error ? e.message : String(e)}`,
+      );
+      throw new AgentGatewayRefusal('analytics_failed');
+    }
+    if (!out.ok) throw new AgentGatewayRefusal('analytics_failed');
+    const now = new Date().toISOString();
+    return ((out.items ?? []) as Record<string, unknown>[]).map((x) => ({
+      sourceRef: String(x.sourceRef),
+      title: text(x.title, 200),
+      text: text(x.text, 800),
+      seenAt: now,
+    }));
+  }
+
+  /**
+   * One question to the Analytics Agent, answered with totals only: it checks its query and rows in
+   * code (`askTotals`), so nothing about one person reaches the model. The answer is cited with its
+   * question, so a reader sees what was asked.
+   */
+  private async askAnalytics(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const question = text(
+      fenceScrub(text(i.question, L.ANALYTICS_QUESTION_MAX)),
+      L.ANALYTICS_QUESTION_MAX,
+    );
+    if (!question) throw new AgentGatewayRefusal('question_required');
+    if (!this.analyticsAgent)
+      throw new AgentGatewayRefusal('analytics_unavailable');
+    const used = this.analyticsQuestions.get(c.runId) ?? 0;
+    if (used >= L.ANALYTICS_QUESTIONS_PER_RUN)
+      throw new AgentGatewayRefusal('analytics_question_limit');
+    const run = await this.store.run(c.runId);
+    if (run && run.capUsd - run.toolSpendUsd < L.MIN_RUN_USD)
+      throw new AgentGatewayRefusal('budget_spent');
+    this.analyticsQuestions.set(c.runId, used + 1);
+    await this.store.addToolSpend(c.runId, L.ANALYTICS_QUESTION_USD);
+    let timer: NodeJS.Timeout | undefined;
+    const out = await Promise.race([
+      this.analyticsAgent.askTotals(question),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('no answer in time')),
+          L.ANALYTICS_QUESTION_TIMEOUT_MS,
+        );
+      }),
+    ])
+      .catch((e): { ok: false; reason: string } => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] run=${c.runId} analytics question failed: ${(e as Error)?.message}`,
+        );
+        return { ok: false, reason: 'the Analytics Agent did not answer' };
+      })
+      .finally(() => clearTimeout(timer));
+    if (!out.ok)
+      throw new AgentGatewayRefusal('analytics_cannot_answer', {
+        reason: text(out.reason, 200),
+      });
+    // No rows can mean the question missed the data, so it is never read as "nobody does this".
+    if (!out.lines.length) throw new AgentGatewayRefusal('analytics_no_rows');
+    const now = new Date().toISOString();
+    return [
+      {
+        sourceRef: `${SOURCE_REF_PREFIX.analytics}:ask:${createHash('sha256')
+          .update(`${c.runId}:${question}`)
+          .digest('hex')
+          .slice(0, 16)}`,
+        title: question,
+        text: text(
+          `${question} Answer on ${now.slice(0, 10)}: ${out.lines.join('; ')}.`,
+          1200,
+        ),
+        seenAt: now,
+      },
+    ];
+  }
+
+  /**
+   * What Ally already has, through the interview's read-only code tools. The words go to GitHub's
+   * search, so they are fenced first. A search that failed is a refusal, never an empty answer:
+   * "could not look" must not read as "it isn't there".
+   */
+  private async codebase(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const place = String(i.where ?? '') as CodebasePlace;
+    if (!CODEBASE_PLACES.includes(place))
+      throw new AgentGatewayRefusal('where_required', {
+        allowed: [...CODEBASE_PLACES],
+      });
+    const query = text(fenceScrub(text(i.query, 200)), 200);
+    if (!query) throw new AgentGatewayRefusal('query_required');
+    if (!this.code) throw new AgentGatewayRefusal('codebase_unavailable');
+    if (place !== 'product') {
+      const used = this.codeSearches.get(c.runId) ?? 0;
+      if (used >= L.CODEBASE_SEARCHES_PER_RUN)
+        throw new AgentGatewayRefusal('codebase_search_limit');
+      this.codeSearches.set(c.runId, used + 1);
+    }
+    let out: Awaited<ReturnType<typeof lookUpCodebase>>;
+    try {
+      out = await lookUpCodebase(this.code, place, query);
+    } catch (e) {
+      out = { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+    if (!out.ok) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] run=${c.runId} codebase ${place} failed: ${out.error}`,
+      );
+      throw new AgentGatewayRefusal('codebase_failed');
+    }
+    return out.items;
+  }
+
   private async webSearch(
     i: Record<string, unknown>,
     c: AgentGatewayCallContext,
@@ -1060,7 +1598,12 @@ export class HubGeneratorService
       notes: new Map(
         (refs.notes ?? []).map((n) => [
           n.id,
-          { person: n.person, authorUserId: n.authorUserId, idea: n.idea },
+          {
+            person: n.person,
+            authorUserId: n.authorUserId,
+            idea: n.idea,
+            plan: n.plan,
+          },
         ]),
       ),
       decisionIds: new Set(refs.decisionIds ?? []),
@@ -1068,6 +1611,7 @@ export class HubGeneratorService
       people: new Set(refs.people ?? []),
       seenRefs: new Set(run.seenRefs ?? []),
       packedRefs: new Set(refs.signals ?? []),
+      answers: new Map(Object.entries(refs.answers ?? {})),
       case: refs.case ?? null,
       typeIds: new Map(Object.entries(refs.typeIds ?? {})),
       open: refs.open ?? [],
@@ -1081,7 +1625,7 @@ export class HubGeneratorService
             candidates: new Map(
               Object.entries(refs.candidates ?? {}).map(([id, themeKey]) => [
                 id,
-                { themeKey },
+                { themeKey, byAgent: !!refs.agentPicked?.includes(id) },
               ]),
             ),
           }
@@ -1099,10 +1643,12 @@ export class HubGeneratorService
         questions: await this.questionsOf(d, owners),
       });
 
+    const aside = await this.setAside(input, ctx);
+
     const agentReport = (input.report ?? {}) as Record<string, unknown>;
     const agentDropped = Array.isArray(agentReport.dropped)
       ? (agentReport.dropped as Record<string, unknown>[])
-          .slice(0, 50)
+          .slice(0, L.DROPPED_MAX)
           .map((x) => ({
             themeKey: text(x?.themeKey, L.THEME_KEY_MAX),
             reason: text(x?.reason, L.REPORT_TEXT_MAX),
@@ -1115,9 +1661,14 @@ export class HubGeneratorService
     const chosen = refs.mode === 'draft_candidates' ? ctx.candidates : null;
     const written = await this.store.transaction(async (m) => {
       const out = chosen
-        ? await this.writeLikedDrafts(m, chosen, withQuestions, gate.dropped, [
-            ...agentDropped,
-          ])
+        ? await this.writeLikedDrafts(
+            m,
+            chosen,
+            withQuestions,
+            gate.dropped,
+            agentDropped,
+            aside,
+          )
         : await this.store.insertDrafts(
             m,
             run.id,
@@ -1141,6 +1692,23 @@ export class HubGeneratorService
           title:
             gate.accepted.find((d) => d.themeKey === w.themeKey)?.title ?? null,
         })),
+        ...(aside.held.length || aside.stopped.length
+          ? {
+              held: aside.held.map((h) => ({
+                themeKey: chosen?.get(h.idea.draftId)?.themeKey,
+                draftId: h.idea.draftId,
+                title: h.idea.title,
+                kind: h.idea.waiting.kind,
+              })),
+              stopped: aside.stopped.map((x) => ({
+                themeKey: chosen?.get(x.draftId)?.themeKey,
+                draftId: x.draftId,
+                title: x.title,
+                kind: x.kind,
+                code: x.opportunityCode,
+              })),
+            }
+          : {}),
         dropped: [
           ...agentDropped,
           ...gate.dropped.map((d) => ({ ...d, by: 'gate' })),
@@ -1158,16 +1726,31 @@ export class HubGeneratorService
         m,
       );
       if (!done) throw new AgentGatewayRefusal('run_not_running');
+      await this.store.insertNoteTopics(
+        m,
+        run.id,
+        noteTopicsOf(
+          input.noteTopics,
+          ctx.notes,
+          new Set(out.map((w) => w.themeKey)),
+        ),
+      );
       return out;
     });
+    await this.askAboutBugs(input.noteTopics, ctx, written);
+    await this.saveLessons(input, ctx, new Date(run.startedAt));
     this.webSearches.delete(run.id);
+    this.codeSearches.delete(run.id);
+    this.analyticsQuestions.delete(run.id);
     this.logger.info(
-      `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted written=${written.length} dropped=${gate.dropped.length}`,
+      `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted written=${written.length} dropped=${gate.dropped.length} held=${aside.held.length} stopped=${aside.stopped.length}`,
     );
-    // A draft with no question to ask goes to the product owners at once.
+    // A draft with no question to ask goes to the product owners at once; 12-24 (one decision):
+    // so does one with open questions. The page shows them, and people can still answer.
     for (const w of written) {
       const d = withQuestions.find((x) => x.draft.themeKey === w.themeKey);
-      if (d && !d.questions.length) await this.store.sendToOwners(w.draftId);
+      if (d && (s.autoDraft || !d.questions.length))
+        await this.store.sendToOwners(w.draftId);
     }
     return {
       ok: true,
@@ -1177,6 +1760,27 @@ export class HubGeneratorService
         reason: d.reason,
       })),
     };
+  }
+
+  /** After the run is saved: a question that couldn't be asked never fails the run's result. */
+  private async askAboutBugs(
+    raw: unknown,
+    ctx: GateContext,
+    written: { themeKey: string }[],
+  ): Promise<void> {
+    const keys = new Set(written.map((w) => w.themeKey));
+    await this.bugQuestions
+      ?.afterRun(
+        bugGroupsOf(raw, ctx.notes, keys),
+        noteTopicsOf(raw, ctx.notes, keys)
+          .filter((t) => t.outcome === 'proposed')
+          .flatMap((t) => t.noteIds),
+      )
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] run=${ctx.runId} bug questions not asked: ${(e as Error)?.message}`,
+        ),
+      );
   }
 
   /**
@@ -1198,15 +1802,33 @@ export class HubGeneratorService
       (run.inputRefs?.notes ?? []).map((n) => [n.id, n.authorUserId]),
     );
     const agentReport = (input.report ?? {}) as Record<string, unknown>;
+    // 12-28: every card waits its turn; only a fresher one on the same theme replaces it.
+    const waiting = (
+      await this.store.openCandidates(L.CANDIDATES_LIST_MAX)
+    ).map((d) => ({
+      id: d.id,
+      themeKey: d.themeKey,
+      score: Number((d.card as { score?: unknown } | null)?.score) || 0,
+    }));
+    const fit = fitWaitingCards(waiting, gate.accepted, L.CANDIDATES_LIST_MAX);
     const written = await this.store.transaction(async (m) => {
+      await this.store.lapseCandidates(
+        m,
+        fit.retire.map((w) => w.id),
+      );
       const out = await this.store.insertCandidates(
         m,
         run.id,
-        gate.accepted,
+        fit.write,
         authors,
       );
+      await this.store.keepNotes(
+        m,
+        out.map((w) => w.draftId),
+        fit.replaced.map((w) => w.id),
+      );
       const byBucket: Record<string, number> = {};
-      for (const c of gate.accepted)
+      for (const c of fit.write)
         byBucket[c.bucket] = (byBucket[c.bucket] ?? 0) + 1;
       const done = await this.store.finishRun(
         run.id,
@@ -1223,15 +1845,20 @@ export class HubGeneratorService
             candidates: out.map((w) => ({
               ...w,
               title:
-                gate.accepted.find((c) => c.themeKey === w.themeKey)?.title ??
-                null,
+                fit.write.find((c) => c.themeKey === w.themeKey)?.title ?? null,
             })),
             buckets: byBucket,
+            waiting: {
+              before: waiting.length,
+              replaced: fit.replaced.length,
+              retired: fit.retire.length - fit.replaced.length,
+              notWritten: gate.accepted.length - fit.write.length,
+            },
             written: [],
             dropped: [
               ...(Array.isArray(agentReport.dropped)
                 ? (agentReport.dropped as Record<string, unknown>[])
-                    .slice(0, 50)
+                    .slice(0, L.DROPPED_MAX)
                     .map((x) => ({
                       themeKey: text(x?.themeKey, L.THEME_KEY_MAX),
                       reason: text(x?.reason, L.REPORT_TEXT_MAX),
@@ -1245,9 +1872,22 @@ export class HubGeneratorService
         m,
       );
       if (!done) throw new AgentGatewayRefusal('run_not_running');
+      await this.store.insertNoteTopics(
+        m,
+        run.id,
+        noteTopicsOf(
+          input.noteTopics,
+          ctx.notes,
+          new Set(out.map((w) => w.themeKey)),
+        ),
+      );
       return out;
     });
+    await this.askAboutBugs(input.noteTopics, ctx, written);
+    await this.saveLessons(input, ctx, new Date(run.startedAt));
     this.webSearches.delete(run.id);
+    this.codeSearches.delete(run.id);
+    this.analyticsQuestions.delete(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted candidates=${written.length} dropped=${gate.dropped.length}`,
     );
@@ -1271,6 +1911,7 @@ export class HubGeneratorService
     drafts: { draft: GateDraft; questions: DraftQuestion[] }[],
     gateDropped: { themeKey: string; reason: string }[],
     agentDropped: { themeKey: string; reason: string }[],
+    aside: Awaited<ReturnType<HubGeneratorService['setAside']>>,
   ) {
     const out: { themeKey: string; draftId: string }[] = [];
     for (const { draft, questions } of drafts)
@@ -1280,19 +1921,170 @@ export class HubGeneratorService
           m,
           draft.candidateDraftId,
           draft,
-          questions,
+          // 12-25: what was asked while it waited stays on the page, answered.
+          [
+            ...((await this.store.draft(draft.candidateDraftId))?.questions ??
+              []),
+            ...questions,
+          ],
         ))
       )
         out.push({ themeKey: draft.themeKey, draftId: draft.candidateDraftId });
+    for (const h of aside.held)
+      await this.store.holdCandidate?.(
+        m,
+        h.idea,
+        h.questions,
+        aside.criteriaSetId,
+      );
+    for (const x of aside.stopped)
+      await this.store.stopCandidate?.(m, x.draftId, stopReason(x));
+    for (const id of aside.later) await this.store.putBack?.(m, id);
+    const settled = new Set([
+      ...out.map((w) => w.draftId),
+      ...aside.held.map((h) => h.idea.draftId),
+      ...aside.stopped.map((x) => x.draftId),
+      ...aside.later,
+    ]);
     for (const [id, c] of chosen) {
-      if (out.some((w) => w.draftId === id)) continue;
+      if (settled.has(id)) continue;
       const why =
+        aside.refused.get(id) ??
         gateDropped.find((d) => d.themeKey === c.themeKey)?.reason ??
         agentDropped.find((d) => d.themeKey === c.themeKey)?.reason ??
-        'The Hub agent did not write a draft for it.';
+        NOT_WRITTEN;
+      // Nothing judged it (a failed call, or the money ran out): it goes back in line.
+      if (neverJudged(why)) continue;
+      // 12-25: it waits its turn to ask a person.
+      if (asksLater(why)) {
+        await this.store.putBack?.(m, id);
+        continue;
+      }
       await this.store.failCandidateDraft(m, id, why);
     }
     return out;
+  }
+
+  /**
+   * 12-25: the picked ideas a run neither wrote up nor dropped: held to ask a person, stopped by a
+   * person's answer, or back in line. Read before the run is saved; nothing is written here.
+   */
+  private async setAside(input: Record<string, unknown>, ctx: GateContext) {
+    const held: { idea: HeldIdea; questions: DraftQuestion[] }[] = [];
+    const stopped: (ReturnType<typeof parseStopped>[number] & {
+      title: string | null;
+    })[] = [];
+    /** Back in line for a later run. */
+    const later: string[] = [];
+    /** Asked enough already, and still short of the same thing. */
+    const refused = new Map<string, string>();
+    const criteriaSetId = ctx.case?.criteriaSetId ?? null;
+    const out = { held, stopped, later, refused, criteriaSetId };
+    if (!ctx.candidates) return out;
+    const given = (await this.givenToday()) ?? new Map<number, number>();
+    for (const idea of parseHeld(input.held, ctx)) {
+      if (held.length >= ASK_LIMITS.PER_RUN) {
+        later.push(idea.draftId);
+        continue;
+      }
+      const row = await this.store.draft(idea.draftId);
+      const before = row?.questions ?? [];
+      // Nobody said more last time, so asking the same again won't help.
+      const asked = before.filter((q) => q.kind);
+      const fresh = idea.questions
+        .filter((q) => !asked.some((a) => a.text === q.text))
+        .slice(0, Math.max(0, ASK_LIMITS.PER_IDEA - asked.length));
+      const unanswered = asked.some(
+        (q) => q.kind === idea.waiting.kind && !q.answer,
+      );
+      if (!fresh.length || unanswered) {
+        refused.set(idea.draftId, stillMissing(idea.waiting.kind));
+        continue;
+      }
+      const questions = [...before];
+      for (const q of fresh)
+        questions.push(
+          await this.handOn(
+            {
+              ...newQuestion(q),
+              kind: idea.waiting.kind,
+              holders: [],
+            },
+            { id: idea.draftId, criteriaSetId },
+            given,
+            new Date(),
+          ).then((x) => x.question),
+        );
+      held.push({ idea, questions });
+    }
+    const roadmap = await this.store.opportunities(L.OPPORTUNITIES_MAX);
+    for (const x of parseStopped(input.stopped, ctx)) {
+      const item = roadmap.find(
+        (o) => !!o.code && o.code === x.opportunityCode?.toUpperCase(),
+      );
+      // Not there, or finished since: what people wrote is new evidence, so it goes on.
+      if (
+        x.kind === 'same_as' &&
+        (!item || ['released', 'not_pursuing'].includes(item.stage))
+      )
+        later.push(x.draftId);
+      else
+        stopped.push({
+          ...x,
+          opportunityCode: item?.code ?? null,
+          title: (await this.store.draft(x.draftId))?.title ?? null,
+        });
+    }
+    return out;
+  }
+
+  /** How many of these questions each person was given today. */
+  private async givenToday(now = new Date()) {
+    return this.store.givenSince?.(istDayStartOf(now));
+  }
+
+  /**
+   * 12-25: gives a question about a waiting idea to the next person: who wrote the note, then
+   * whoever Settings lists for it, then the product owners. One with enough for today is passed
+   * over; when only they are left, it waits with no holder until tomorrow. `to` null: nobody is left.
+   */
+  private async handOn(
+    q: DraftQuestion,
+    about: { id: string; criteriaSetId?: string | null },
+    given: Map<number, number>,
+    now: Date,
+  ): Promise<{ question: DraftQuestion; to: number | null }> {
+    const had = hadQuestion(q);
+    const { order, can } = await this.whoToAsk(q, about.criteriaSetId);
+    const writer = q.recipients.find((r) => can.has(r.userId))?.userId;
+    // Asked who else has seen it: never the people who wrote it.
+    if (q.kind === 'evidence' && !q.recipients.length)
+      for (const id of noteAuthorsOf(await this.store.signals(about.id)))
+        had.add(id);
+    const named = new Set(q.recipients.map((r) => r.userId));
+    const line = [
+      ...new Set([
+        ...(writer ? [writer] : []),
+        // One writer is enough: the others aren't asked the same.
+        ...order.filter((id) => can.has(id) && !named.has(id)),
+        ...(await this.ownersWithHub()),
+      ]),
+    ].filter((id) => !had.has(id));
+    const to =
+      line.find((id) => (given.get(id) ?? 0) < ASK_LIMITS.PER_PERSON_PER_DAY) ??
+      null;
+    if (to == null) return { question: q, to: line[0] ?? null };
+    given.set(to, (given.get(to) ?? 0) + 1);
+    const at = now.toISOString();
+    return {
+      to,
+      question: {
+        ...q,
+        holders: [...q.holders, to],
+        given: [...(q.given ?? []), { userId: to, at }],
+        ...(had.size && q.given?.length ? { movedAt: at } : {}),
+      },
+    };
   }
 
   /**
@@ -1304,26 +2096,109 @@ export class HubGeneratorService
     owners: number[],
   ): Promise<DraftQuestion[]> {
     const out: DraftQuestion[] = [];
-    const at = new Date().toISOString();
     for (const q of d.questions) {
-      const holders: number[] = [];
-      for (const r of q.recipients)
-        if (!holders.includes(r.userId) && (await this.hasHub(r.userId)))
-          holders.push(r.userId);
+      // 12-25: one person at a time, in order; `askNext` goes on to the next.
+      const first = await this.nextFor(q, new Set());
       out.push({
-        id: randomUUID(),
-        text: q.text,
-        proposedAnswers: q.proposedAnswers,
-        recipients: q.recipients,
-        ...(q.criterionKey ? { criterionKey: q.criterionKey } : {}),
-        holders: holders.length ? holders : [...owners],
-        status: 'asked',
-        answer: null,
-        passes: [],
-        askedAt: at,
+        ...newQuestion(q),
+        holders: first == null ? [...owners] : [first],
       });
     }
     return out;
+  }
+
+  /**
+   * Who a draft's question goes to next: whoever its check names, the people the draft names, then
+   * whoever Settings lists for what it is about, then for the opportunity case. Only people who can open the Hub, each once.
+   */
+  private async nextFor(
+    q: { recipients: { userId: number }[]; criterionKey?: string | null },
+    asked: ReadonlySet<number>,
+    criteriaSetId?: string | null,
+  ): Promise<number | null> {
+    const { order, can } = await this.whoToAsk(q, criteriaSetId);
+    return nextToAsk(order, asked, can);
+  }
+
+  private async whoToAsk(
+    q: { recipients: { userId: number }[]; criterionKey?: string | null },
+    criteriaSetId?: string | null,
+  ): Promise<{ order: number[]; can: Set<number> }> {
+    const check = q.criterionKey
+      ? await this.store.checkAsk?.(q.criterionKey, criteriaSetId)
+      : null;
+    const jobs = await this.store.jobs();
+    const order = [
+      ...(check?.named ?? []),
+      ...q.recipients.map((r) => r.userId),
+      ...(check ? jobs.answerers(check.pieceKey) : []),
+      ...jobs.answerers(CASE_PIECE_KEY),
+    ];
+    const can = new Set<number>();
+    for (const id of new Set(order)) if (await this.hasHub(id)) can.add(id);
+    return { order, can };
+  }
+
+  /** 12-25: a question nobody answered in Settings' working days also goes to the next person. */
+  async askNext(now: Date): Promise<number> {
+    const workingDays = await this.store.reminderWorkingDays();
+    const late = (q: DraftQuestion) =>
+      q.status === 'asked' &&
+      waitedLongEnough({
+        since: new Date(q.movedAt ?? q.askedAt),
+        now,
+        workingDays,
+      });
+    let n = 0;
+    let given: Map<number, number> | undefined;
+    for (const d of await this.store.draftsWithOpenQuestions()) {
+      // A question on a waiting idea may have found everyone busy that day: nobody holds it yet.
+      const due = (q: DraftQuestion) =>
+        late(q) || (!!q.kind && q.status === 'asked' && !q.holders.length);
+      if (!d.questions.some(due)) continue;
+      given ??= (await this.givenToday(now)) ?? new Map();
+      await this.store.withQuestions(d.id, async (row) => {
+        const questions: DraftQuestion[] = [];
+        for (const q of row.questions) {
+          if (!due(q)) {
+            questions.push(q);
+            continue;
+          }
+          if (row.state === 'waiting') {
+            const { question, to } = await this.handOn(
+              q,
+              { id: row.id, criteriaSetId: row.caseCriteriaSetId },
+              given!,
+              now,
+            );
+            if (question !== q) n += 1;
+            questions.push(to == null ? expired(q) : question);
+            continue;
+          }
+          const next = await this.nextFor(
+            q,
+            hadQuestion(q),
+            row.caseCriteriaSetId,
+          );
+          if (next != null) n += 1;
+          questions.push(
+            next == null
+              ? q
+              : {
+                  ...q,
+                  holders: [...q.holders, next],
+                  movedAt: now.toISOString(),
+                },
+          );
+        }
+        return {
+          questions,
+          move: row.state === 'waiting' ? afterAsking(questions) : null,
+          out: null,
+        };
+      });
+    }
+    return n;
   }
 
   // ── Candidates (piece 9) ──────────────────────────────────────────────────
@@ -1332,6 +2207,7 @@ export class HubGeneratorService
   async candidatesFor(userId: number) {
     if (!(await this.hasHub(userId))) return [];
     if (!(await this.ownersWithHub()).includes(userId)) return [];
+    if ((await this.settings()).autoDraft) return [];
     const out = [];
     for (const c of await this.store.openCandidates(L.CANDIDATES_LIST_MAX)) {
       const signals = await this.store.signals(c.id);
@@ -1359,6 +2235,7 @@ export class HubGeneratorService
   async candidateCount(userId: number): Promise<number> {
     if (!(await this.hasHub(userId))) return 0;
     if (!(await this.ownersWithHub()).includes(userId)) return 0;
+    if ((await this.settings()).autoDraft) return 0;
     return (await this.store.openCandidates(L.CANDIDATES_LIST_MAX)).length;
   }
 
@@ -1416,7 +2293,19 @@ export class HubGeneratorService
         );
         return null;
       }));
-    return { id, reaction, state: row.state, drafting };
+    return {
+      id,
+      reaction,
+      state: row.state,
+      drafting,
+      queueFull: reaction === 'up' && !drafting && (await this.queueFull()),
+    };
+  }
+
+  /** The drafts waiting on a person fill Settings' limit: a 👍 waits for one to be decided. */
+  private async queueFull(): Promise<boolean> {
+    const live = await this.live();
+    return !!live && (await this.store.openDraftCount()) >= live.queueMax;
   }
 
   // ── Questions and moving drafts on ─────────────────────────────────────────
@@ -1427,6 +2316,11 @@ export class HubGeneratorService
     const before = now.getTime() - settings.questionDays * day;
     let moved = 0;
     for (const d of await this.store.askingDrafts()) {
+      // 12-24 (one decision): it goes now, its open questions still open.
+      if (settings.autoDraft) {
+        if (await this.store.sendToOwners(d.id)) moved += 1;
+        continue;
+      }
       const open = d.questions.filter((q) => q.status === 'asked');
       if (open.length && new Date(d.createdAt).getTime() > before) continue;
       if (open.length)
@@ -1454,8 +2348,10 @@ export class HubGeneratorService
       why: string | null;
       since: string;
     }[] = [];
-    for (const d of await this.store.askingDrafts())
-      for (const q of d.questions)
+    // A product owner reads an open question on the draft they decide, not as a second card.
+    const owner = (await this.ownersWithHub()).includes(userId);
+    for (const d of await this.store.draftsWithOpenQuestions())
+      for (const q of owner && d.state === 'with_owner' ? [] : d.questions)
         if (q.status === 'asked' && q.holders.includes(userId))
           out.push({
             draftId: d.id,
@@ -1489,7 +2385,7 @@ export class HubGeneratorService
     const name = (await this.store.names([userId])).get(userId) ?? null;
     const result = await this.store.withQuestions(draftId, async (d) => {
       const q = d.questions.find((x) => x.id === questionId);
-      if (!q || d.state !== 'asking' || !q.holders.includes(userId))
+      if (!q || !takesAnswers(d.state) || !q.holders.includes(userId))
         throw new NotFoundException('That question is not waiting on you.');
       if (q.status !== 'asked')
         throw new ConflictException('That question was already answered.');
@@ -1498,7 +2394,7 @@ export class HubGeneratorService
         if (!Number.isInteger(chosen) || !q.proposedAnswers[chosen])
           throw new BadRequestException('Pick one of the answers.');
         answerText = own
-          ? `${q.proposedAnswers[chosen]}. ${own}`
+          ? `${q.proposedAnswers[chosen].replace(/[.!?\s]+$/, '')}. ${own}`
           : q.proposedAnswers[chosen];
       }
       if (!answerText)
@@ -1518,26 +2414,105 @@ export class HubGeneratorService
             }
           : x,
       );
+      // 12-25: an idea that waited goes back in line, and the next run goes on with it.
+      const waiting = d.state === 'waiting';
       return {
         questions,
-        out: { allAnswered: questions.every((x) => x.status !== 'asked') },
+        move: waiting ? afterAsking(questions) : null,
+        out: {
+          toOwners: !waiting && questions.every((x) => x.status !== 'asked'),
+        },
       };
     });
     if (!result) throw new NotFoundException(NOT_FOUND);
-    if (result.allAnswered) await this.store.sendToOwners(draftId);
-    return { status: 'answered' as const, sentToOwners: result.allAnswered };
+    if (result.toOwners) await this.store.sendToOwners(draftId);
+    return { status: 'answered' as const, sentToOwners: result.toOwners };
+  }
+
+  /**
+   * 12-25: "I don't know": the next person is asked at once. With nobody left it ends as when nobody
+   * answers: a waiting idea is set aside (or goes on with what others said), a proposal goes on
+   * without the answer.
+   */
+  async unsure(
+    userId: number,
+    draftId: string,
+    questionId: string,
+  ): Promise<{ passedTo: { userId: number; name: string | null } | null }> {
+    await this.assertHub(userId);
+    const now = new Date();
+    const given = (await this.givenToday(now)) ?? new Map<number, number>();
+    const result = await this.store.withQuestions(draftId, async (d) => {
+      const q = d.questions.find((x) => x.id === questionId);
+      if (
+        !q ||
+        !takesAnswers(d.state) ||
+        !q.holders.includes(userId) ||
+        q.status !== 'asked'
+      )
+        throw new NotFoundException('That question is not waiting on you.');
+      const waiting = d.state === 'waiting';
+      const left: DraftQuestion = {
+        ...q,
+        holders: q.holders.filter((h) => h !== userId),
+        unsure: [...(q.unsure ?? []), { userId, at: now.toISOString() }],
+      };
+      let next = left;
+      let to: number | null = null;
+      if (waiting && q.holders[q.holders.length - 1] !== userId) {
+        // It had gone on to someone else already: it stays with them.
+        to = left.holders[left.holders.length - 1];
+      } else if (waiting) {
+        const handed = await this.handOn(
+          left,
+          { id: d.id, criteriaSetId: d.caseCriteriaSetId },
+          given,
+          now,
+        );
+        next = handed.question;
+        to = handed.to;
+      } else {
+        to = await this.nextFor(left, hadQuestion(left), d.caseCriteriaSetId);
+        if (to != null)
+          next = {
+            ...left,
+            holders: [...left.holders, to],
+            movedAt: now.toISOString(),
+          };
+        // Asked of several product owners at once: it stays with the others.
+        else to = left.holders[0] ?? null;
+      }
+      if (to == null) next = expired(left);
+      const questions = d.questions.map((x) =>
+        x.id === questionId ? next : x,
+      );
+      return {
+        questions,
+        move: waiting ? afterAsking(questions) : null,
+        out: {
+          to,
+          toOwners: !waiting && questions.every((x) => x.status !== 'asked'),
+        },
+      };
+    });
+    if (!result) throw new NotFoundException(NOT_FOUND);
+    if (result.toOwners) await this.store.sendToOwners(draftId);
+    if (result.to == null) return { passedTo: null };
+    const names = await this.store.names([result.to]);
+    return {
+      passedTo: { userId: result.to, name: names.get(result.to) ?? null },
+    };
   }
 
   async passOptions(userId: number) {
     await this.assertHub(userId);
-    const ids = await this.toggles
-      .listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
-      .catch(() => [] as number[]);
-    const holders: number[] = [];
-    for (const id of ids)
-      if (id !== userId && (await this.hasHub(id))) holders.push(id);
-    const names = await this.store.names(holders);
-    return holders.map((id) => ({ userId: id, name: names.get(id) ?? null }));
+    return (await this.access.people())
+      .filter((p) => p.id !== userId)
+      .map((p) => ({ userId: p.id, name: p.name?.trim() || null }))
+      .sort(
+        (a, b) =>
+          (a.name ?? '').localeCompare(b.name ?? '') || a.userId - b.userId,
+      );
   }
 
   async pass(
@@ -1550,16 +2525,16 @@ export class HubGeneratorService
     const to = Number(body.toUserId);
     if (!Number.isInteger(to) || to <= 0 || to === userId)
       throw new BadRequestException('Choose someone to pass it to.');
-    if (!(await this.hasHub(to)))
+    if (!(await this.access.isEligiblePerson(to)))
       throw new BadRequestException(
-        'That person does not have the Product Hub, so they could not see it.',
+        "That person can't be given questions. Pick someone from the list.",
       );
     const note = text(body.note, L.PASS_NOTE_MAX) || null;
     const out = await this.store.withQuestions(draftId, async (d) => {
       const q = d.questions.find((x) => x.id === questionId);
       if (
         !q ||
-        d.state !== 'asking' ||
+        !takesAnswers(d.state) ||
         !q.holders.includes(userId) ||
         q.status !== 'asked'
       )
@@ -1594,7 +2569,7 @@ export class HubGeneratorService
 
   // ── Reads for the screens ──────────────────────────────────────────────────
 
-  /** Settings › Hub agent's run report list (people who edit Hub Settings). */
+  /** Settings › Agent's run report list, for whoever looks after Settings. */
   async runs(userId: number) {
     await this.assertEditor(userId);
     const s = await this.settings();
@@ -1609,6 +2584,51 @@ export class HubGeneratorService
       openDrafts: await this.store.openDraftCount(),
       queueMax: s.queueMax,
       running: runs.some((r) => r.status === 'running'),
+    };
+  }
+
+  /**
+   * 12-25: how today stands against the daily minimum and maximum, for the product owners and
+   * whoever looks after Settings, and why it is short once the agent has done looking. Null for anyone else.
+   */
+  async today(userId: number, now = new Date()) {
+    await this.assertHub(userId);
+    const [owners, editor] = await Promise.all([
+      this.decisions.ownerIds(),
+      this.access.looksAfterSettings(userId),
+    ]);
+    if (!editor && !owners.includes(userId)) return null;
+    const s = await this.settings();
+    const from = istDayStartOf(now);
+    const sent = await this.store.sentSince(from);
+    const base = { sent, min: s.minPerDay, max: s.maxPerDay };
+    const none = { ...base, short: null, leftOut: [] };
+    const date = s.enabled ? dailyMinimumDue(now, s, sent) : null;
+    if (!date) return none;
+    if ((await this.store.openDraftCount()) >= s.queueMax)
+      return { ...none, short: 'waiting_full' as const };
+    const looks = (await this.store.runs(L.RUNS_LIST_MAX)).filter(
+      (r) => new Date(r.startedAt) >= from,
+    );
+    const spent = await this.store.spentSince(istMonthStart(now));
+    if ('skip' in runBudget(s, spent, dailyRunCapUsd(s)))
+      return { ...none, short: 'budget_spent' as const };
+    const last = looks.find((r) => r.trigger === 'daily_min');
+    // Still looking, or drafting what it found: nothing to explain yet.
+    if (
+      !last ||
+      looks.some((r) => r.status === 'running') ||
+      (await this.store.openCandidates(1)).length
+    )
+      return none;
+    if (last.status === 'failed') return { ...none, short: 'failed' as const };
+    const reports = looks.map((r) => r.report);
+    const asked = askedToday(reports);
+    return {
+      ...base,
+      short: 'evidence' as const,
+      leftOut: leftOutToday(reports),
+      ...(asked.asking || asked.stopped ? asked : {}),
     };
   }
 
@@ -1662,7 +2682,7 @@ export class HubGeneratorService
 
   /**
    * One generated draft: its PRD draft, the signals it cites, its questions and answers. For the
-   * product owners, Settings editors, and anyone a question of it reached.
+   * product owners, whoever looks after Settings, and anyone a question of it reached.
    */
   async draft(userId: number, id: string) {
     await this.assertHub(userId);
@@ -1672,15 +2692,17 @@ export class HubGeneratorService
     const asked = d.questions.some(
       (q) =>
         q.holders.includes(userId) ||
-        q.recipients.some((r) => r.userId === userId),
+        q.recipients.some((r) => r.userId === userId) ||
+        !!q.unsure?.some((u) => u.userId === userId),
     );
-    if (!owner && !asked && !(await this.access.canEdit(userId)))
+    if (!owner && !asked && !(await this.access.looksAfterSettings(userId)))
       throw new NotFoundException(NOT_FOUND);
     const signals = await this.store.signals(id);
     const names = await this.store.names(
       d.questions.flatMap((q) => [
         ...q.holders,
         ...q.recipients.map((r) => r.userId),
+        ...(q.unsure ?? []).map((u) => u.userId),
       ]),
     );
     const decisionRow = (await this.decisions.waiting(100)).find(
@@ -1700,8 +2722,16 @@ export class HubGeneratorService
       state: d.state,
       exploration: d.exploration,
       prd: d.prd,
+      miniPrd: d.miniPrd ?? null,
       claims: d.claims,
       reviewer: d.reviewer,
+      // Kept once answered, until it is written up: the page still says what was understood.
+      waiting:
+        d.state === 'waiting' || d.state === 'candidate'
+          ? (d.waiting ?? null)
+          : null,
+      doubts: d.doubts ?? [],
+      notMet: checksNotMet(d),
       signalMix: d.signalMix,
       code: d.code ?? null,
       opportunityId: d.opportunityId,
@@ -1736,8 +2766,15 @@ export class HubGeneratorService
           name: names.get(r.userId) ?? null,
           why: r.why,
         })),
-        mine: q.status === 'asked' && q.holders.includes(userId),
+        mine:
+          takesAnswers(d.state) &&
+          q.status === 'asked' &&
+          q.holders.includes(userId),
         criterionKey: q.criterionKey ?? null,
+        askedBefore: askedBefore(q).map((x) => ({
+          ...x,
+          name: names.get(x.userId) ?? null,
+        })),
       })),
     };
   }
@@ -1786,9 +2823,14 @@ export class HubGeneratorService
     };
   }
 
-  /** Piece 12: once the accept commits, the PRD writer reads the case piece it may have locked. */
-  afterAccept(out: { ideaId?: string; pinned?: boolean }): void {
-    if (out.pinned && out.ideaId) this.prdDocument?.afterPieceWrite(out.ideaId);
+  /** 12-24: once the accept commits, the PRD writer writes the full PRD, locked case or not. */
+  afterAccept(out: {
+    ideaId?: string;
+    pinned?: boolean;
+    opportunityId?: string;
+  }): void {
+    if (out.ideaId) this.prdDocument?.afterPieceWrite(out.ideaId);
+    if (out.opportunityId) void this.outcomes?.captureBefore(out.opportunityId);
   }
 
   async reject(

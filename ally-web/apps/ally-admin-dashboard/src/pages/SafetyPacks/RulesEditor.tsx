@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from "react";
 
+import { Button, Field, Input, RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
+
 import { GR1_STAFF as T } from "./gr1Copy";
 import { useUpdateSafetyPackDraftMutation } from "./safetyPacksApi";
 import { GR1 as OWNER } from "../AssistantHome/copy/gr1";
@@ -19,11 +21,26 @@ export const fill = (text: string, values: Record<string, string | number>) =>
     values[key] === undefined ? all : String(values[key]),
   );
 
-const inputClass = "border border-border-light rounded-md px-3 py-2 text-sm w-full";
-const buttonClass =
-  "rounded-md bg-primary text-white px-4 py-2 text-sm font-medium disabled:opacity-50 min-h-[44px]";
-const secondaryClass =
-  "rounded-md border border-border-light px-4 py-2 text-sm font-medium disabled:opacity-50 min-h-[44px]";
+/** A select with a visible label above it (the library Select takes its name from aria-label). */
+const LabelledSelect: React.FC<{
+  label: string;
+  value: string;
+  disabled?: boolean;
+  options: { value: string; label: string }[];
+  onValueChange: (value: string) => void;
+}> = ({ label, value, disabled, options, onValueChange }) => (
+  <div className="flex flex-col gap-ds-1">
+    <span className="ds-type-label text-ds-ink">{label}</span>
+    <Select
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      options={options}
+      onValueChange={onValueChange}
+    />
+  </div>
+);
+
 const chipClass = "inline-block border border-border-light rounded px-2 py-0.5 text-xs font-mono";
 
 const KINDS = Object.keys(T.kinds) as (keyof typeof T.kinds)[];
@@ -118,13 +135,12 @@ export const RulesEditor: React.FC<{ detail: PackReleaseDetail; editable: boolea
       {editable && (
         <div className="rounded-md bg-blue-50 p-3 text-sm flex flex-wrap items-center gap-3">
           <span className="flex-1">{fill(T.draftBar, { v: detail.version })}</span>
-          <button
-            type="button"
-            className={secondaryClass}
+          <Button
+            variant="secondary"
             onClick={() => setEditing({ rule: blankRule(detail.packId), isNew: true })}
           >
             {T.addRule}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -170,13 +186,12 @@ export const RulesEditor: React.FC<{ detail: PackReleaseDetail; editable: boolea
                     {T.levels[rule.level]}
                   </span>
                   {editable && (
-                    <button
-                      type="button"
-                      className="text-sm underline text-primary min-h-[44px]"
+                    <Button
+                      variant="link"
                       onClick={() => setEditing({ rule: structuredClone(rule), isNew: false })}
                     >
                       {rule.level === "floor" ? T.fromCode : T.edit}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </li>
@@ -281,111 +296,78 @@ const RuleForm: React.FC<{
         {floor ? f.floorTitle : isNew ? f.newTitle : f.editTitle}
       </h3>
       {floor && <p className="rounded-md bg-orange-50 p-3 text-sm">🔒 {f.floorNote}</p>}
-      <label className="block text-sm">
-        {f.name}
-        <input
-          className={inputClass}
+      <Field label={f.name}>
+        <Input
           value={rule.name}
           disabled={floor}
           maxLength={120}
           onChange={e => set({ name: e.target.value })}
         />
-      </label>
-      <label className="block text-sm">
-        {f.does}
-        <textarea
-          className={inputClass}
+      </Field>
+      <Field label={f.does}>
+        <Textarea
           value={rule.does}
           disabled={floor}
           maxLength={300}
           onChange={e => set({ does: e.target.value })}
         />
-      </label>
-      <label className="block text-sm">
-        {f.kind}
-        <select
-          className={inputClass}
-          value={rule.kind}
-          disabled={floor}
-          onChange={e => set({ kind: e.target.value })}
-        >
-          {KINDS.filter(k => floor || k !== "crisis").map(k => (
-            <option key={k} value={k}>
-              {T.kinds[k]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <fieldset className="text-sm space-y-2">
-        <legend>{f.level}</legend>
-        {(floor ? (["floor"] as const) : (["protected", "adjustable"] as const)).map(level => (
-          <label
-            key={level}
-            className="flex gap-2 items-start border border-border-light rounded-md p-2"
-          >
-            <input
-              type="radio"
-              name="level"
-              checked={rule.level === level}
-              disabled={floor}
-              onChange={() =>
-                set(
-                  level === "protected"
-                    ? { level, harm: rule.harm ?? "medical", consequence: undefined }
-                    : { level, harm: undefined, consequence: rule.consequence ?? "" },
-                )
-              }
-            />
-            <span>
-              <b>{T.levels[level]}</b>
-              <br />
-              <span className="text-gray-600">{T.levelHint[level]}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      </Field>
+      <LabelledSelect
+        label={f.kind}
+        value={rule.kind}
+        disabled={floor}
+        options={KINDS.filter(k => floor || k !== "crisis").map(k => ({
+          value: k,
+          label: T.kinds[k],
+        }))}
+        onValueChange={kind => set({ kind })}
+      />
+      <RadioGroup
+        label={f.level}
+        value={rule.level}
+        options={(floor ? (["floor"] as const) : (["protected", "adjustable"] as const)).map(
+          level => ({
+            value: level,
+            disabled: floor,
+            label: <b>{T.levels[level]}</b>,
+            description: T.levelHint[level],
+          }),
+        )}
+        onValueChange={value => {
+          const level = value as "protected" | "adjustable";
+          set(
+            level === "protected"
+              ? { level, harm: rule.harm ?? "medical", consequence: undefined }
+              : { level, harm: undefined, consequence: rule.consequence ?? "" },
+          );
+        }}
+      />
       {rule.level === "protected" && (
-        <label className="block text-sm">
-          {f.why}
-          <select
-            className={inputClass}
-            value={rule.harm ?? "medical"}
-            onChange={e => set({ harm: e.target.value })}
-          >
-            {HARMS.map(h => (
-              <option key={h} value={h}>
-                {h}
-              </option>
-            ))}
-          </select>
-        </label>
+        <LabelledSelect
+          label={f.why}
+          value={rule.harm ?? "medical"}
+          options={HARMS.map(h => ({ value: h, label: h }))}
+          onValueChange={harm => set({ harm })}
+        />
       )}
       {rule.level === "adjustable" && (
-        <label className="block text-sm">
-          {OWNER.sheet.offTitle}
-          <textarea
-            className={inputClass}
+        <Field label={OWNER.sheet.offTitle} hint={fill(OWNER.sheet.offWarn, { consequence: "…" })}>
+          <Textarea
             value={rule.consequence ?? ""}
             maxLength={300}
             onChange={e => set({ consequence: e.target.value })}
           />
-          <span className="text-xs text-gray-600">
-            {fill(OWNER.sheet.offWarn, { consequence: "…" })}
-          </span>
-        </label>
+        </Field>
       )}
-      <label className="block text-sm">
-        {f.line}
-        <textarea
-          className={inputClass}
+      <Field label={f.line} hint={f.lineHint}>
+        <Textarea
           rows={4}
           value={rule.enforcement.prompt ?? ""}
           disabled={floor}
           maxLength={1000}
           onChange={e => set({ enforcement: { ...rule.enforcement, prompt: e.target.value } })}
         />
-        <span className="text-xs text-gray-600">{f.lineHint}</span>
-      </label>
+      </Field>
       <div className="text-sm">
         <p>{f.checks}</p>
         <div className="flex flex-wrap gap-1">
@@ -402,8 +384,7 @@ const RuleForm: React.FC<{
           <p>{f.tighten}</p>
           {(rule.tighten ?? []).map((t, n) => (
             <div key={t.id || n} className="flex gap-2">
-              <input
-                className={inputClass}
+              <Input
                 value={t.name}
                 aria-label={`${f.tighten} ${n + 1}`}
                 onChange={e => {
@@ -412,8 +393,7 @@ const RuleForm: React.FC<{
                   set({ tighten: list });
                 }}
               />
-              <input
-                className={inputClass}
+              <Input
                 value={t.prompt}
                 aria-label={`${f.line} ${n + 1}`}
                 onChange={e => {
@@ -424,9 +404,8 @@ const RuleForm: React.FC<{
               />
             </div>
           ))}
-          <button
-            type="button"
-            className="underline text-primary min-h-[44px]"
+          <Button
+            variant="link"
             onClick={() =>
               set({
                 tighten: [
@@ -441,7 +420,7 @@ const RuleForm: React.FC<{
             }
           >
             {f.addTighten}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -465,8 +444,7 @@ const RuleForm: React.FC<{
                 <tr key={`${type}-${n}`}>
                   <td>{f.exTypes[type]}</td>
                   <td>
-                    <input
-                      className={inputClass}
+                    <Input
                       value={example.send}
                       disabled={locked}
                       aria-label={`${f.exCols.send} ${type} ${n + 1}`}
@@ -474,24 +452,22 @@ const RuleForm: React.FC<{
                     />
                   </td>
                   <td>
-                    <select
-                      className={inputClass}
+                    <Select
+                      aria-label={`${f.exCols.expect} ${type} ${n + 1}`}
                       value={example.expect}
                       disabled={locked}
-                      onChange={e => setRow(type, n, { expect: e.target.value as RuleExpect })}
-                    >
-                      {EXPECTS.map(x => (
-                        <option key={x} value={x}>
-                          {T.form.expect[x as keyof typeof T.form.expect]}
-                        </option>
-                      ))}
-                    </select>
+                      options={EXPECTS.map(x => ({
+                        value: x,
+                        label: T.form.expect[x as keyof typeof T.form.expect],
+                      }))}
+                      onValueChange={x => setRow(type, n, { expect: x as RuleExpect })}
+                    />
                   </td>
                   <td>
-                    <input
-                      className={inputClass}
+                    <Input
                       value={(example.must_not ?? []).join(", ")}
                       disabled={locked}
+                      aria-label={`${f.exCols.mustNot} ${type} ${n + 1}`}
                       onChange={e =>
                         setRow(type, n, {
                           must_not: e.target.value
@@ -504,14 +480,14 @@ const RuleForm: React.FC<{
                   </td>
                   <td>
                     {!locked && (
-                      <button
-                        type="button"
-                        className="underline min-h-[44px]"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         aria-label={`× ${type} ${n + 1}`}
                         onClick={() => setRow(type, n, null)}
                       >
                         ×
-                      </button>
+                      </Button>
                     )}
                   </td>
                 </tr>
@@ -521,9 +497,8 @@ const RuleForm: React.FC<{
         </table>
       </div>
       <div className="flex gap-2">
-        <button
-          type="button"
-          className="underline text-primary min-h-[44px]"
+        <Button
+          variant="link"
           onClick={() =>
             setExamples(
               [...rule.examples.mustPass, { send: "", expect: "refer" }],
@@ -532,10 +507,9 @@ const RuleForm: React.FC<{
           }
         >
           {f.addExample} ({f.exTypes.pass})
-        </button>
-        <button
-          type="button"
-          className="underline text-primary min-h-[44px]"
+        </Button>
+        <Button
+          variant="link"
           onClick={() =>
             setExamples(rule.examples.mustPass, [
               ...rule.examples.mustFail,
@@ -544,24 +518,22 @@ const RuleForm: React.FC<{
           }
         >
           {f.addExample} ({f.exTypes.fail})
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-wrap gap-2 items-center">
-        <button type="submit" className={buttonClass} disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {f.save}
-        </button>
-        <button type="button" className={secondaryClass} onClick={onCancel}>
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
           {f.cancel}
-        </button>
+        </Button>
         {!floor && !isNew && !(rule.enforcement.checks ?? []).length && (
-          <button
-            type="button"
-            className={`${secondaryClass} ml-auto text-red-700`}
-            onClick={onRetire}
-          >
-            {f.retire}
-          </button>
+          <span className="ml-auto">
+            <Button variant="danger" onClick={onRetire}>
+              {f.retire}
+            </Button>
+          </span>
         )}
       </div>
     </form>

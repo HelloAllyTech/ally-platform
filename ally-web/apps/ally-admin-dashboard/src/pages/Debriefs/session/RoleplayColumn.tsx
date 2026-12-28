@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { EmptyPanel } from "@components/ally-guide/ConsoleStates";
 import { en } from "@constants";
 import { ExpertComment, ExpertCommentDraftAnchor, ExpertTranscriptTurn } from "@types";
@@ -50,9 +51,9 @@ export const RoleplayColumn: React.FC<{
       data-testid="session-roleplay"
     >
       <div className="flex items-center gap-2.5 border-b border-neutral-100 px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold">{s.roleplay}</h2>
+        <h2 className="text-ds-body-compact font-semibold">{s.roleplay}</h2>
         {turns.length > 0 && (
-          <span className="text-[13px] text-neutral-600">{s.turns(turns.length)}</span>
+          <span className="text-ds-caption text-neutral-600">{s.turns(turns.length)}</span>
         )}
         <span className="ml-auto text-xs text-neutral-600">
           {canComment ? s.selectHint : <SessionLogLink sessionId={sessionId} />}
@@ -107,27 +108,30 @@ export const RoleplayColumn: React.FC<{
                   />
                 </div>
                 {mine.map(c => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => onFocusThread(c.id)}
-                    data-testid="comment-marker"
-                    className="flex max-w-[88%] items-center gap-1.5 text-xs text-primary-700"
-                  >
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      aria-hidden="true"
+                  <div key={c.id} className="max-w-[88%]">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onFocusThread(c.id)}
+                      data-testid="comment-marker"
+                      icon={
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          aria-hidden="true"
+                        >
+                          <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+                        </svg>
+                      }
                     >
-                      <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
-                    </svg>
-                    {c.reviewer.name ?? en.debriefs.expertReview.threads.someone}
-                    {c.tag ? ` · ${en.debriefs.expertReview.tags[c.tag]}` : ""}
-                  </button>
+                      {c.reviewer.name ?? en.debriefs.expertReview.threads.someone}
+                      {c.tag ? ` · ${en.debriefs.expertReview.tags[c.tag]}` : ""}
+                    </Button>
+                  </div>
                 ))}
                 {canComment &&
                   pending?.anchorKind === "transcript" &&

@@ -1,9 +1,7 @@
 import { FunctionComponent, ReactNode, useMemo, useState } from "react";
 
-import "@carbon/charts/styles.css";
 import "./organization-metrics.scss";
 
-import { LineChart, SimpleBarChart } from "@carbon/charts-react";
 import {
   DndContext,
   DragEndEvent,
@@ -22,7 +20,12 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { InlineNotification, SkeletonText, Tile, logger } from "@ally-ui-mono/ui-shared";
+import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { logger } from "@ally-ui-mono/ui-shared";
+import {
+  LineChart,
+  SimpleBarChart,
+} from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts";
 import {
   useGetOrganizationMetricsQuery,
   useGetUserPreferencesQuery,
@@ -293,12 +296,7 @@ export const OrganizationMetrics: FunctionComponent = () => {
   if (!canView) {
     return (
       <div className="py-4" data-testid="organization-metrics-no-access">
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
-          title={t("organizationMetrics.states.noAccess")}
-        />
+        <InlineMessage tone="info">{t("organizationMetrics.states.noAccess")}</InlineMessage>
       </div>
     );
   }
@@ -396,14 +394,14 @@ export const OrganizationMetrics: FunctionComponent = () => {
       </div>
     ),
     learnerUsage: (
-      <Tile className="border border-border-light" data-testid="organization-metrics-learner-usage">
+      <Card data-testid="organization-metrics-learner-usage">
         <LearnerUsageTable range={range} />
-      </Tile>
+      </Card>
     ),
     courseUsage: (
-      <Tile className="border border-border-light" data-testid="organization-metrics-course-usage">
+      <Card data-testid="organization-metrics-course-usage">
         <CourseUsageTable />
-      </Tile>
+      </Card>
     ),
   };
 
@@ -427,10 +425,12 @@ export const OrganizationMetrics: FunctionComponent = () => {
         data-testid="organization-metrics-kpis"
       >
         {kpis.map(kpi => (
-          <Tile key={kpi.key} data-testid={`organization-metrics-kpi-${kpi.key}`}>
+          <Card key={kpi.key} data-testid={`organization-metrics-kpi-${kpi.key}`}>
             <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
             {isFetching || kpi.value === undefined ? (
-              <SkeletonText heading width="80px" />
+              <div className="w-20" data-testid="skeleton-text">
+                <Skeleton />
+              </div>
             ) : kpi.value === null ? (
               <p
                 className="text-lg font-medium text-typography-600"
@@ -444,7 +444,7 @@ export const OrganizationMetrics: FunctionComponent = () => {
               </p>
             )}
             <p className="text-xs text-typography-500 mt-1">{kpi.caption}</p>
-          </Tile>
+          </Card>
         ))}
       </div>
 

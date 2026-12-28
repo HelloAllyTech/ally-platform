@@ -108,6 +108,36 @@ export class AssistantCopilotKnowledgeService {
   }
 
   /**
+   * AF2: one passage's own words, unmasked, with whether it still answers: for the gateway's edit
+   * to work on the real text and its read-back. Never sent to a model; held sources are refused.
+   */
+  async passageText(
+    chatbotId: string,
+    chunkId: string,
+  ): Promise<{
+    id: string;
+    text: string;
+    live: boolean;
+    sourceTitle: string;
+    held: boolean;
+  } | null> {
+    const [row] = await this.dataSource.query(
+      `SELECT c.id, c.text, c.state, d.title, d.pii_review
+         FROM kb_document_chunks c JOIN kb_documents d ON d.id = c.document_id
+        WHERE c.id = $2 AND ${AssistantCopilotKnowledgeService.SCOPE}`,
+      [chatbotId, chunkId],
+    );
+    if (!row) return null;
+    return {
+      id: row.id,
+      text: String(row.text ?? ''),
+      live: row.state === 'live',
+      sourceTitle: maskPersonalText(String(row.title ?? '')),
+      held: row.pii_review === 'needs_review',
+    };
+  }
+
+  /**
    * Passages matching a question: Postgres full-text ("simple", any language, D6), falling back
    * to a phrase match. Masked; held sources are left out.
    */

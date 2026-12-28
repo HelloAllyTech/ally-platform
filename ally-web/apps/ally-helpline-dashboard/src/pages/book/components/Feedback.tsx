@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 
 import { Flag, ThumbsDown, ThumbsUp } from "lucide-react";
 
+import { Button, Field, Textarea } from "@ally-ui-mono/design-system";
 import { useSendBookFeedbackMutation } from "@api/handbookPublic";
 
 import { OptionGroup } from "./OptionGroup";
@@ -41,7 +42,6 @@ export const Feedback = ({
   const [problem, setProblem] = useState<ProblemKind | null>(null);
   const [text, setText] = useState("");
   const [lastBody, setLastBody] = useState<{ kind: FeedbackKind; text?: string } | null>(null);
-  const textId = useId();
   const hintId = useId();
 
   const submit = async (body: { kind: FeedbackKind; text?: string }) => {
@@ -74,28 +74,32 @@ export const Feedback = ({
             {F.question}
           </span>
           <div className="book-feedback__actions" role="group" aria-labelledby={`${hintId}-q`}>
-            <button
-              type="button"
-              className="book-chip"
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<ThumbsUp aria-hidden="true" size={16} />}
               disabled={isLoading}
               onClick={() => submit({ kind: "helpful" })}
             >
-              <ThumbsUp aria-hidden="true" size={16} />
               {F.clear}
-            </button>
-            <button
-              type="button"
-              className="book-chip"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<ThumbsDown aria-hidden="true" size={16} />}
               disabled={isLoading}
               onClick={() => submit({ kind: "unclear" })}
             >
-              <ThumbsDown aria-hidden="true" size={16} />
               {F.unclear}
-            </button>
-            <button type="button" className="book-chip" onClick={() => setPhase("form")}>
-              <Flag aria-hidden="true" size={16} />
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Flag aria-hidden="true" size={16} />}
+              onClick={() => setPhase("form")}
+            >
               {F.report}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -121,28 +125,24 @@ export const Feedback = ({
               label: F.kinds[k],
             }))}
           />
-          <label className="book-field" htmlFor={textId}>
-            <span className="book-field__label">{F.textLabel}</span>
-            <textarea
-              id={textId}
-              className="book-field__textarea"
+          <Field
+            label={F.textLabel}
+            hint={`${F.textHint} · ${F.remaining(FEEDBACK_MAX - text.length)}`}
+          >
+            <Textarea
               rows={3}
               maxLength={FEEDBACK_MAX}
-              aria-describedby={hintId}
               value={text}
               onChange={e => setText(e.target.value.slice(0, FEEDBACK_MAX))}
             />
-            <span id={hintId} className="book-field__hint">
-              {F.textHint} · {F.remaining(FEEDBACK_MAX - text.length)}
-            </span>
-          </label>
+          </Field>
           <div className="book-feedback__formactions">
-            <button type="submit" className="book-button" disabled={!problem || isLoading}>
+            <Button type="submit" disabled={!problem || isLoading}>
               {F.send}
-            </button>
-            <button type="button" className="book-textbtn" onClick={() => setPhase("idle")}>
+            </Button>
+            <Button variant="link" size="sm" onClick={() => setPhase("idle")}>
               {F.cancel}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -151,9 +151,9 @@ export const Feedback = ({
         <p className="book-feedback__error" role="alert">
           {phase === "limited" ? F.tooMany : F.failed}{" "}
           {phase === "error" && lastBody && (
-            <button type="button" className="book-textbtn" onClick={() => submit(lastBody)}>
+            <Button variant="link" size="sm" onClick={() => submit(lastBody)}>
               {F.retry}
-            </button>
+            </Button>
           )}
         </p>
       )}

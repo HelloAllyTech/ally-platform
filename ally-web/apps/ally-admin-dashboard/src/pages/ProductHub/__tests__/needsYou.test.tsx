@@ -75,7 +75,6 @@ vi.mock("@api/productHubRoadmap", () => ({
               chosenBy: null,
               chosenAt: null,
               canChoose: true,
-              asBackup: false,
               decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
             },
             documents: [
@@ -181,7 +180,8 @@ describe("NeedsYouPage", () => {
     renderPage();
     // One card at a time (owner, 2026-12-19): the first, with where you are in the queue.
     const head = screen.getByTestId("needs-head");
-    expect(head.textContent).toContain("Card 1 of 2 · Question for you");
+    expect(head.textContent).toContain("Card 1 of 2");
+    expect(head.textContent).toContain("Question");
     expect(head.textContent).toMatch(/Asha Rao passed you a question/);
     expect(head.textContent).not.toContain("Second one?");
     expect(screen.queryByTestId("hub-decision-row")).toBeNull();
@@ -490,10 +490,8 @@ describe("NeedsYouPage", () => {
     const shubham = within(card).getByRole("radio", { name: /Shubham/ });
     expect(shubham.getAttribute("aria-checked")).toBe("true");
     expect(within(shubham).getByText("Recommended")).toBeTruthy();
-    // Context opens the Opportunity's summary in the card, by its own code.
-    fireEvent.click(within(card).getByRole("button", { name: "Context ›" }));
-    expect(roadmap.opened).toContain("OPP-0150");
-    expect(card.textContent).toMatch(/Programme managers rebuild quiz results by hand/);
+    // 12-24: the PRD opens on its own page, beside this question.
+    expect(within(card).getByRole("button", { name: "Open PRD" })).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Make Shubham the leader" }));
     expect(screen.getByTestId("decision-answered").textContent).toMatch(/Shubham/);
     unmount();

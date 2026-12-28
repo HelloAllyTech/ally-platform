@@ -22,7 +22,7 @@ export const PinnedRulesSection: React.FC = () => {
           <div className="grid grid-cols-[minmax(200px,1.4fr)_90px_minmax(200px,1.6fr)_160px] items-center gap-3 text-sm">
             <span className="font-medium">{r.label}</span>
             <span>{r.version == null ? "—" : `v${r.version}`}</span>
-            <span className="text-[13px] text-neutral-700">
+            <span className="text-ds-caption text-neutral-700">
               {r.updatedBy || r.updatedAt
                 ? s.updated(
                     r.updatedBy?.name ?? s.someone,

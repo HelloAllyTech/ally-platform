@@ -3,6 +3,8 @@ import { Fragment, useEffect, useRef } from "react";
 import { Maximize2, NotebookPen, PanelLeft, RefreshCw, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { MarksLegend } from "./Marks";
 import { ReadingSettings } from "./ReadingSettings";
 import { SaveButton } from "./SaveButton";
@@ -62,9 +64,9 @@ export const AaControl = ({
 
   return (
     <div className="book-aa" ref={wrap}>
-      <button
-        type="button"
-        className="book-topbtn book-topbtn--aa"
+      <Button
+        variant="ghost"
+        size="sm"
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={COPY.readingSettings}
@@ -74,7 +76,7 @@ export const AaControl = ({
         <span aria-hidden="true" className="book-aa__glyph">
           {COPY.aa}
         </span>
-      </button>
+      </Button>
       {ui.isPhone ? (
         <Sheet
           open={open}
@@ -96,14 +98,14 @@ export const AaControl = ({
           >
             <div className="book-popover__head">
               <h2 className="book-popover__title">{COPY.readingSettings}</h2>
-              <button
-                type="button"
-                className="book-iconbtn"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<X aria-hidden="true" size={18} />}
                 onClick={close}
                 aria-label={COPY.settings.close}
-              >
-                <X aria-hidden="true" size={18} />
-              </button>
+              />
             </div>
             {body}
           </div>
@@ -142,12 +144,16 @@ export const UpdateChip = () => {
   const ui = useBookUi();
   if (!ui.updateAvailable) return null;
   return (
-    <button type="button" className="book-update-chip" onClick={ui.refresh}>
-      <RefreshCw aria-hidden="true" size={14} />
+    <Button
+      variant="secondary"
+      size="sm"
+      icon={<RefreshCw aria-hidden="true" size={14} />}
+      onClick={ui.refresh}
+    >
       <span>
         {COPY.states.handbookUpdated} · <strong>{COPY.states.refresh}</strong>
       </span>
-    </button>
+    </Button>
   );
 };
 
@@ -171,9 +177,10 @@ export const TopBar = ({
   return (
     <header className="book-topbar">
       <div className="book-topbar__start">
-        <button
-          type="button"
-          className="book-topbtn"
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<PanelLeft aria-hidden="true" size={18} />}
           aria-expanded={paneOpen}
           aria-controls={ui.isWide ? "book-contents" : undefined}
           onClick={() =>
@@ -182,43 +189,42 @@ export const TopBar = ({
               : ui.setContentsOpen(true)
           }
         >
-          <PanelLeft aria-hidden="true" size={18} />
           <span>{COPY.contents}</span>
-        </button>
+        </Button>
         {!ui.isPhone && <Breadcrumb trail={trail} className="book-topbar__crumbs" />}
       </div>
       <div className="book-topbar__end">
         <UpdateChip />
         <AaControl chapterMinutes={chapterMinutes} />
         {showFocus && (
-          <button
-            type="button"
-            className="book-topbtn"
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Maximize2 aria-hidden="true" size={18} />}
             aria-pressed={ui.focusMode}
             aria-keyshortcuts="f"
             title={`${COPY.focus} (f)`}
             onClick={() => ui.setFocusMode(!ui.focusMode)}
           >
-            <Maximize2 aria-hidden="true" size={18} />
             <span className="book-topbtn__label">{COPY.focus}</span>
-          </button>
+          </Button>
         )}
         {showFocus && chapterId && (
           <>
-            <button
-              type="button"
-              className="book-topbtn"
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<NotebookPen aria-hidden="true" size={18} />}
               aria-haspopup="dialog"
               aria-expanded={ui.notesOpen}
               aria-label={noteCount > 0 ? COPY.notes.buttonCount(noteCount) : COPY.notes.button}
               title={COPY.notes.panelTitle}
               onClick={() => ui.setNotesOpen(true)}
             >
-              <NotebookPen aria-hidden="true" size={18} />
               <span className="book-topbtn__label">
                 {noteCount > 0 ? COPY.notes.buttonCount(noteCount) : COPY.notes.button}
               </span>
-            </button>
+            </Button>
             <SaveButton chapterId={chapterId} />
           </>
         )}
@@ -240,14 +246,14 @@ export const Notice = ({
   <div className="book-notice" data-tone={tone} role="status">
     <div className="book-notice__text">{children}</div>
     {onDismiss && (
-      <button
-        type="button"
-        className="book-iconbtn book-iconbtn--small"
+      <Button
+        variant="ghost"
+        size="xs"
+        iconOnly
+        icon={<X aria-hidden="true" size={16} />}
         onClick={onDismiss}
         aria-label={COPY.dismiss}
-      >
-        <X aria-hidden="true" size={16} />
-      </button>
+      />
     )}
   </div>
 );

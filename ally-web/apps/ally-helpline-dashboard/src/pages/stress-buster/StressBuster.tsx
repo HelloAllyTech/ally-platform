@@ -92,7 +92,7 @@ export const StressBuster = () => {
     return (
       // relative + overflow-hidden: the background art is wider than a phone
       // and, positioned against the page, scrolled it sideways by ~530px.
-      <div className="relative w-screen h-dvh overflow-hidden bg-[#29261f] flex justify-center items-center max-md:px-4 max-md:text-center">
+      <div className="relative w-screen h-dvh overflow-hidden bg-ds-immersive-bg flex justify-center items-center max-md:px-4 max-md:text-center">
         <motion.div
           key={getKeyFromIndex(messageIndex, "message")}
           initial={{ opacity: 0 }}

@@ -1,21 +1,20 @@
 import React, { useState } from "react";
 
 import {
-  ContentSwitcher,
-  InlineNotification,
-  Switch,
-  Table,
+  Button,
+  InlineMessage,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+  TabStrip,
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReviewsQuery } from "@api";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { formatDateTime } from "@utils";
@@ -44,25 +43,19 @@ export const ReviewsPanel: React.FC = () => {
         <h3 className="text-xl font-normal text-typography-900">{strings.heading}</h3>
         <InfoTip label={strings.help} ariaLabel="About the review queue" />
       </div>
-      <ContentSwitcher
-        size="md"
-        selectedIndex={STATUSES.indexOf(status)}
-        onChange={(event: { name?: string | number }) => setStatus(event.name as StatusFilter)}
-        className="max-w-md"
-        aria-label={strings.statusLabel}
-      >
-        {STATUSES.map(name => (
-          <Switch key={name} name={name} text={strings.statuses[name]} />
-        ))}
-      </ContentSwitcher>
-      {!canReadTranscripts && (
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
-          title={strings.needsTranscripts}
-          data-testid="reviews-locked"
+      <div className="max-w-md">
+        <TabStrip
+          variant="pill"
+          label={strings.statusLabel}
+          value={status}
+          onValueChange={value => setStatus(value as StatusFilter)}
+          items={STATUSES.map(name => ({ value: name, label: strings.statuses[name] }))}
         />
+      </div>
+      {!canReadTranscripts && (
+        <div data-testid="reviews-locked">
+          <InlineMessage tone="info">{strings.needsTranscripts}</InlineMessage>
+        </div>
       )}
     </>
   );
@@ -93,82 +86,66 @@ export const ReviewsPanel: React.FC = () => {
       {currentData.items.length === 0 ? (
         <EmptyPanel title={strings.emptyTitle} message={strings.emptyMessage} />
       ) : (
-        <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="reviews-table">
-            <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.reason}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.status}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{strings.columns.night}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.checks}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.queued}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  <span className="sr-only">Actions</span>
-                </TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {currentData.items.map(item => {
-                const reason = strings.reasons[item.reason] ?? item.reason;
-                return (
-                  <TableRow
-                    key={item.id}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="review-row"
-                  >
-                    <TableCell className="py-3 pr-4">
-                      <span className="inline-flex items-center gap-1">
-                        <Pill tone={item.reason === "safety_flag" ? "danger" : "neutral"}>
-                          {reason}
-                        </Pill>
-                        {strings.reasonHelp[item.reason] && (
-                          <InfoTip
-                            label={strings.reasonHelp[item.reason]}
-                            ariaLabel={`About ${reason}`}
-                          />
-                        )}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      {strings.statusNames[item.status] ?? item.status}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap py-3 pr-4">
-                      {item.night ?? "—"}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4 font-mono text-xs">
-                      {item.failedChecks && item.failedChecks.length > 0
-                        ? item.failedChecks.join(", ")
-                        : strings.noChecks}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap py-3 pr-4">
-                      {formatDateTime(item.createdAt)}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      {canReadTranscripts && (
-                        <Button
-                          kind="tertiary"
-                          size="sm"
-                          aria-label={strings.reviewLabel(reason)}
-                          onClick={() => setOpenId(item.id)}
-                        >
-                          {strings.review}
-                        </Button>
+        <TableFrame aria-label={strings.heading} data-testid="reviews-table">
+          <TableHead>
+            <TableRow header>
+              <TableHeader>{strings.columns.reason}</TableHeader>
+              <TableHeader>{strings.columns.status}</TableHeader>
+              <TableHeader>{strings.columns.night}</TableHeader>
+              <TableHeader>{strings.columns.checks}</TableHeader>
+              <TableHeader>{strings.columns.queued}</TableHeader>
+              <TableHeader>
+                <span className="sr-only">Actions</span>
+              </TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {currentData.items.map(item => {
+              const reason = strings.reasons[item.reason] ?? item.reason;
+              return (
+                <TableRow key={item.id} data-testid="review-row">
+                  <TableCell top>
+                    <span className="inline-flex items-center gap-1">
+                      <Pill tone={item.reason === "safety_flag" ? "danger" : "neutral"}>
+                        {reason}
+                      </Pill>
+                      {strings.reasonHelp[item.reason] && (
+                        <InfoTip
+                          label={strings.reasonHelp[item.reason]}
+                          ariaLabel={`About ${reason}`}
+                        />
                       )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                    </span>
+                  </TableCell>
+                  <TableCell top>{strings.statusNames[item.status] ?? item.status}</TableCell>
+                  <TableCell top width="shrink">
+                    {item.night ?? "—"}
+                  </TableCell>
+                  <TableCell top>
+                    {item.failedChecks && item.failedChecks.length > 0
+                      ? item.failedChecks.join(", ")
+                      : strings.noChecks}
+                  </TableCell>
+                  <TableCell top width="shrink">
+                    {formatDateTime(item.createdAt)}
+                  </TableCell>
+                  <TableCell top>
+                    {canReadTranscripts && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        aria-label={strings.reviewLabel(reason)}
+                        onClick={() => setOpenId(item.id)}
+                      >
+                        {strings.review}
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </TableFrame>
       )}
 
       <ReviewPanel reviewId={openId} onClose={() => setOpenId(null)} />

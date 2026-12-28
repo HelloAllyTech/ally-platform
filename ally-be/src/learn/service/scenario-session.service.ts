@@ -1,4 +1,9 @@
 import { ScenarioEngine } from '../enum/scenario-engine.enum';
+import { SessionEventDetectionType } from 'src/session-event/enum/session-event-detection.enum';
+import {
+  combinationLeafIds,
+  terminationOutcome,
+} from '../util/termination-outcome.util';
 import { CohortVisibilityService } from 'src/cohort/service/cohort-visibility.service';
 import { CohortContentType } from 'src/cohort/constants/cohort.constants';
 import {
@@ -324,6 +329,9 @@ export class ScenarioSessionService {
           (scenarioSession as any).scenario.translations[languageCode]
             .description || (scenarioSession as any).scenario.description;
       }
+      // Its report is on the Lab results screen, not the session summary.
+      (scenarioSession as any).isLabRoleplay =
+        isLabRoleplaySession(scenarioSession);
       delete (scenarioSession as any).scenario.prompt;
       delete (scenarioSession as any).scenario.metadata;
       delete (scenarioSession as any).scenario.translations;
@@ -421,6 +429,9 @@ export class ScenarioSessionService {
           (scenarioSession as any).scenario.translations[languageCode]
             .description || (scenarioSession as any).scenario.description;
       }
+      // Its report is on the Lab results screen, not the session summary.
+      (scenarioSession as any).isLabRoleplay =
+        isLabRoleplaySession(scenarioSession);
       delete (scenarioSession as any).scenario.prompt;
       delete (scenarioSession as any).scenario.metadata;
       delete (scenarioSession as any).scenario.translations;
@@ -612,6 +623,9 @@ export class ScenarioSessionService {
 
     return {
       ...scenarioSession,
+      // A Lab call's report is on the Lab results screen
+      // (GET learn/lab-roleplays/sessions/:id): this session has no summary.
+      isLabRoleplay: isLabRoleplaySession(scenarioSession),
       hasFeedback,
       sessionFeedback,
       reviewId: review?.id,
@@ -1323,14 +1337,22 @@ export class ScenarioSessionService {
       );
     const lifespanSecondsPerCredit =
       this.configService.simulationCredits.lifespanSecondsPerCredit ?? 60;
-    if (
-      credits.consumedCredits +
-        DEFAULT_SCENARIO_SESSION_TTL_SECONDS / lifespanSecondsPerCredit >
-      credits.creditLimit
-    ) {
-      throw new BadRequestException(
-        'You have insufficient credits to start a new scenario session',
-      );
+    const creditsNeeded =
+      DEFAULT_SCENARIO_SESSION_TTL_SECONDS / lifespanSecondsPerCredit;
+    if (credits.consumedCredits + creditsNeeded > credits.creditLimit) {
+      // A course roleplay is topped up rather than refused (OPP-1052).
+      const toppedUp =
+        !!startScenarioSessionDto.trackItemProgressId &&
+        (await this.simulationCreditsService.topUpForCourseRoleplay(
+          counselorId,
+          tenantId,
+          creditsNeeded,
+        ));
+      if (!toppedUp) {
+        throw new BadRequestException(
+          'You have insufficient credits to start a new scenario session',
+        );
+      }
     }
   }
 
@@ -1429,6 +1451,11 @@ export class ScenarioSessionService {
     activeMs: number;
     joined: boolean;
     technical: boolean;
+    /**
+     * The learner's turns, from the Lab run's transcript: a Lab call writes no
+     * `scenario_session_messages`, so the assessment gate and XP read this.
+     */
+    learnerTurns: number;
     labResult: Record<string, unknown>;
   }): Promise<boolean> {
     const session = await this.scenarioSessionRepository.findOne({
@@ -1470,6 +1497,7 @@ export class ScenarioSessionService {
       startedAt,
       endedAt: input.endedAt,
       ...(input.score === null ? {} : { score: input.score }),
+      learnerTurns: Math.max(0, Math.round(input.learnerTurns)),
       endReason: input.technical
         ? ScenarioSessionEndReason.TECHNICAL_INTERRUPTION
         : null,
@@ -1509,6 +1537,7 @@ export class ScenarioSessionService {
       session,
       input.score ?? undefined,
       activeMs,
+      Math.max(0, Math.round(input.learnerTurns)),
     );
     this.emitLeaderboardPracticeMinutes(session, activeMs, input.endedAt);
     return true;
@@ -1675,7 +1704,9 @@ export class ScenarioSessionService {
       endedAt,
       score,
       eventStatus: ScenarioSessionEventStatus.COMPLETED,
-      endReason,
+      // Only ever set, never cleared: an auto-termination recorded earlier
+      // (AUTO_TERMINATED) must survive the clean end-of-session that follows.
+      ...(endReason ? { endReason } : {}),
     };
     let finalised = await this.scenarioSessionRepository.update(
       {
@@ -1861,6 +1892,8 @@ export class ScenarioSessionService {
     session: ScenarioSessions,
     score: number | undefined,
     callDuration: number,
+    /** A Lab call's turns, counted from its run transcript (it stores no messages). */
+    knownLearnerTurns?: number,
   ): Promise<void> {
     if (session.scenarioPathSessionItemId) {
       await this.scenarioPathSessionService.handleEndScenarioPathSession({
@@ -1878,7 +1911,8 @@ export class ScenarioSessionService {
       // Track 2.0: roleplay played inside a track. The turn count and the
       // assessment verdict are stamped on the session, so the start gate and
       // the reports judge it by the rule in force now, not a later edit.
-      const learnerTurns = await this.countLearnerTurns(session.id);
+      const learnerTurns =
+        knownLearnerTurns ?? (await this.countLearnerTurns(session.id));
       const result = await this.trackProgressService.handleRoleplayEnd({
         trackItemProgressId: session.trackItemProgressId,
         scenarioSessionId: session.id,
@@ -2612,9 +2646,47 @@ export class ScenarioSessionService {
     });
 
     if (event.event_data.autoTerminationStatus) {
+      await this.recordAutoTermination(scenarioSession, event.event_data.id);
       await this.endScenarioSession(
         scenarioSession.id,
         scenarioSession.counselorId,
+      );
+    }
+  }
+
+  /**
+   * Records that an auto-termination event ended the call, and why in a
+   * learner's terms, so the feedback screen can say so instead of the call
+   * just stopping (OPP-1051). Never blocks the call from ending.
+   */
+  private async recordAutoTermination(
+    scenarioSession: ScenarioSessions,
+    eventId: string,
+  ): Promise<void> {
+    try {
+      const [event] = await this.sessionEventSharedService.findByIds([eventId]);
+      const children =
+        event?.detectionType === SessionEventDetectionType.COMBINATION
+          ? await this.sessionEventSharedService.findByIds(
+              combinationLeafIds(event.detectionData),
+            )
+          : [];
+      const outcome = terminationOutcome(event, children);
+      await this.scenarioSessionRepository.update(
+        { id: scenarioSession.id },
+        {
+          endReason: ScenarioSessionEndReason.AUTO_TERMINATED,
+          metadata: {
+            ...(scenarioSession.metadata ?? {}),
+            terminationOutcome: String(outcome),
+          } as Record<string, any>,
+        },
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to record auto-termination for ${scenarioSession.id}: ${
+          (error as Error)?.message
+        }`,
       );
     }
   }
@@ -4068,4 +4140,15 @@ export class ScenarioSessionService {
       throw error;
     }
   }
+}
+
+/** A Roleplay Lab call: its session carries the Lab run, or its roleplay is a Lab one. */
+export function isLabRoleplaySession(session: {
+  metadata?: Record<string, any> | null;
+  scenario?: { engine?: string | null } | null;
+}): boolean {
+  return (
+    !!session.metadata?.labRoleplay ||
+    session.scenario?.engine === ScenarioEngine.ROLEPLAY_LAB
+  );
 }

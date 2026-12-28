@@ -1,8 +1,6 @@
 import type {
   ProductHubAnswerer,
-  ProductHubDecisionRole,
   ProductHubEvidenceRule,
-  ProductHubHolderKind,
   ProductHubRequirement,
 } from '../constants/product-hub.constants';
 import {
@@ -35,6 +33,7 @@ const hubRuleMet = (
           e.sourceClass ?? sourceClassOf({ sourceId: e.sourceId }),
         ),
     ));
+import { agentWrittenState, type AgentPartState } from './agent-written.rules';
 import type {
   CriterionVerdict,
   EvidenceGrade,
@@ -106,73 +105,22 @@ export interface CriterionRule {
 }
 
 /**
- * Whether a person's answer counts for a criterion: the idea owner for `idea_owner`; a holder
- * of the criterion's tag for `expertise`; a holder of one of the piece's default tags for
- * `piece_expertise`. Anyone may still record an answer; it just doesn't meet an `answer` rule.
+ * Whether a person's answer counts for a criterion: anyone Settings lists for the piece (12-25,
+ * "Answers questions about"), and the idea's owner where the check asks them. Anyone may still
+ * record an answer; it just doesn't meet an `answer` rule.
  */
 export function answererAllowed(
-  criterion: Pick<CriterionRule, 'answeredBy' | 'expertiseTagId'>,
+  criterion: Pick<CriterionRule, 'answeredBy'>,
   who: {
     userId: number;
     ideaOwnerId: number;
-    userTagIds: ReadonlySet<string>;
-    pieceTagIds: readonly string[];
+    answererIds: readonly number[];
   },
 ): boolean {
-  switch (criterion.answeredBy) {
-    case 'idea_owner':
-      return who.userId === who.ideaOwnerId;
-    case 'expertise':
-      return (
-        !!criterion.expertiseTagId &&
-        who.userTagIds.has(criterion.expertiseTagId)
-      );
-    case 'piece_expertise':
-      return who.pieceTagIds.some((t) => who.userTagIds.has(t));
-    default:
-      return false;
-  }
-}
-
-export interface ReopenHolder {
-  holderKind: ProductHubHolderKind;
-  holderRole: ProductHubDecisionRole | null;
-  holderUserId: number | null;
-}
-
-/**
- * Whether this person holds the `reopen_piece` decision for this piece (Settings, PRD §7.3).
- * No row reads as the seeded default: the idea owner or the piece's expertise.
- */
-export function holdsReopen(
-  holder: ReopenHolder | null,
-  who: {
-    userId: number;
-    ideaOwnerId: number;
-    productOwnerUserId: number | null;
-    userTagIds: ReadonlySet<string>;
-    pieceTagIds: readonly string[];
-  },
-): boolean {
-  const h: ReopenHolder = holder ?? {
-    holderKind: 'role',
-    holderRole: 'idea_owner_or_piece_expertise',
-    holderUserId: null,
-  };
-  if (h.holderKind === 'person') return h.holderUserId === who.userId;
-  switch (h.holderRole) {
-    case 'product_owner':
-      return who.productOwnerUserId === who.userId;
-    case 'idea_owner':
-      return who.ideaOwnerId === who.userId;
-    case 'idea_owner_or_piece_expertise':
-      return (
-        who.ideaOwnerId === who.userId ||
-        who.pieceTagIds.some((t) => who.userTagIds.has(t))
-      );
-    default:
-      return false;
-  }
+  return (
+    who.answererIds.includes(who.userId) ||
+    (criterion.answeredBy === 'idea_owner' && who.userId === who.ideaOwnerId)
+  );
 }
 
 // ── Verdicts and the lock rule (HP3) ───────────────────────────────────────────
@@ -209,6 +157,11 @@ export interface CriterionOutcome {
   shortfall: string | null;
   /** `two_sources` only, when met: which way it was settled. */
   settledBy?: EvidenceSettlement | null;
+  /**
+   * 12-22, the short interview: the check rests on what the interview's agent wrote (an answer, a
+   * question it left open, or a conflict it marked), not on a person's answer.
+   */
+  written?: AgentPartState | null;
 }
 
 const SHORTFALL: Record<ProductHubEvidenceRule, string> = {
@@ -237,6 +190,35 @@ export function sourceIdOf(e: EvidenceFact): string {
  * - missing: none. "Missing" means not shown yet, never shown false [FP-0485].
  */
 export function criterionVerdict(
+  criterion: CriterionRule,
+  evidence: EvidenceFact[],
+): CriterionOutcome {
+  const states = evidence
+    .filter((e) => e.criterionKey === criterion.key && !e.withdrawnAt)
+    .map(agentWrittenState)
+    .filter((s): s is AgentPartState => !!s);
+  if (!states.length) return evidenceVerdict(criterion, evidence);
+  if (states.includes('conflict')) {
+    return {
+      key: criterion.key,
+      verdict: 'partly_met',
+      shortfall: 'Goes against the strategy. The product owner decides.',
+      written: 'conflict',
+    };
+  }
+  const own = evidenceVerdict(
+    criterion,
+    evidence.filter((e) => !agentWrittenState(e)),
+  );
+  // What a person or a source settled without the agent is theirs.
+  if (own.verdict === 'met') return own;
+  return {
+    ...evidenceVerdict(criterion, evidence),
+    written: states.includes('answer') ? 'answer' : 'open',
+  };
+}
+
+function evidenceVerdict(
   criterion: CriterionRule,
   evidence: EvidenceFact[],
 ): CriterionOutcome {
@@ -330,15 +312,23 @@ export function pieceOutcomes(
   return criteria.map((c) => criterionVerdict(c, evidence));
 }
 
-/** The lock rule: every required criterion is met. A criteria set always has one required. */
+/**
+ * The lock rule: every required criterion is met, or written by the interview's agent (12-22): a
+ * question it left open or a conflict it marked goes to the product owner instead of holding the
+ * piece. A criteria set always has one required.
+ */
 export function meetsLock(
   criteria: CriterionRule[],
   outcomes: CriterionOutcome[],
 ): boolean {
-  const byKey = new Map(outcomes.map((o) => [o.key, o.verdict]));
+  const byKey = new Map(outcomes.map((o) => [o.key, o]));
   const required = criteria.filter((c) => c.required);
   return (
-    required.length > 0 && required.every((c) => byKey.get(c.key) === 'met')
+    required.length > 0 &&
+    required.every((c) => {
+      const o = byKey.get(c.key);
+      return o?.verdict === 'met' || !!o?.written;
+    })
   );
 }
 

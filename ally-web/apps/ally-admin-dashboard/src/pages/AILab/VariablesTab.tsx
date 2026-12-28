@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetLabVariablesQuery,
   useCreateLabVariableMutation,
@@ -9,7 +10,6 @@ import {
   useDeleteLabVariableMutation,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabVariable } from "@types";
@@ -97,7 +97,6 @@ export const VariablesTab: React.FC = () => {
       key: "name",
       label: en.aiLab.variables.nameLabel,
       render: row => <span className="font-mono text-sm">{`{{${row.name}}}`}</span>,
-      className: "w-[30%]",
     },
     {
       key: "description",
@@ -134,6 +133,7 @@ export const VariablesTab: React.FC = () => {
           />
         ) : (
           <LabTable
+            label="Variables"
             columns={columns}
             rows={variables}
             onEdit={openEdit}
@@ -152,24 +152,21 @@ export const VariablesTab: React.FC = () => {
         onSave={handleSave}
       >
         <LabField label={en.aiLab.variables.nameLabel} required help={en.aiLab.variables.nameHelp}>
-          <input
+          <Input
             type="text"
             value={form.name}
             onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             placeholder={en.aiLab.variables.namePlaceholder}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base font-mono"
           />
         </LabField>
         <LabField label={en.aiLab.variables.descriptionLabel}>
-          <TextArea
+          <Textarea
             id="ailab-variable-description"
-            labelText={en.aiLab.variables.descriptionLabel}
-            hideLabel
+            aria-label={en.aiLab.variables.descriptionLabel}
             value={form.description}
             onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
             placeholder={en.aiLab.variables.descriptionPlaceholder}
             rows={3}
-            className="w-full"
           />
         </LabField>
       </LabSidePanel>

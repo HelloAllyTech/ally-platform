@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { ThreeDot } from "@icons";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCreateBuilderRuleMutation,
   useDismissBuilderRuleProposalMutation,
@@ -78,17 +79,13 @@ export const RulesTab: React.FC<RulesTabProps> = ({
     <div className="flex max-w-[880px] flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-normal leading-9">{strings.title}</h1>
+          <h1 className="ds-type-h2">{strings.title}</h1>
           <p className="mt-1 max-w-[62ch] text-sm text-typography-600">{strings.subtitle}</p>
         </div>
         {!readOnly && (
-          <button
-            type="button"
-            className="min-h-[40px] border border-typography-900 px-4 text-sm"
-            onClick={onNewRule}
-          >
+          <Button variant="secondary" onClick={onNewRule}>
             {strings.newRule}
-          </button>
+          </Button>
         )}
       </header>
 
@@ -106,9 +103,8 @@ export const RulesTab: React.FC<RulesTabProps> = ({
                 {strings.proposals.ask(proposal.optionLabel, proposal.streak)}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="min-h-[40px] border border-typography-900 px-4 text-sm"
+                <Button
+                  variant="secondary"
                   onClick={async () => {
                     try {
                       await createRule({
@@ -130,14 +126,10 @@ export const RulesTab: React.FC<RulesTabProps> = ({
                   }}
                 >
                   {strings.proposals.yesEverywhere}
-                </button>
-                <button
-                  type="button"
-                  className="min-h-[40px] px-4 text-sm underline underline-offset-2"
-                  onClick={() => dismiss(proposal.key)}
-                >
+                </Button>
+                <Button variant="link" size="sm" onClick={() => dismiss(proposal.key)}>
                   {strings.proposals.notYet}
-                </button>
+                </Button>
               </div>
             </div>
           ))}
@@ -147,21 +139,19 @@ export const RulesTab: React.FC<RulesTabProps> = ({
       {isError ? (
         <div className="text-sm">
           <p>{strings.loadFailed}</p>
-          <button type="button" className="mt-2 underline" onClick={() => refetch()}>
+          <Button variant="link" size="sm" onClick={() => refetch()}>
             {en.builder.room.card.retry}
-          </button>
+          </Button>
         </div>
       ) : isLoading ? null : !areas.length ? (
         <div className="max-w-[60ch] text-sm text-typography-700">
           <p>{strings.emptyBody}</p>
           {lastHistoryId && !readOnly && (
-            <button
-              type="button"
-              className="mt-4 min-h-[40px] border border-typography-900 px-4"
-              onClick={onRuleFromLast}
-            >
-              {strings.fromLast}
-            </button>
+            <div className="mt-4">
+              <Button variant="secondary" onClick={onRuleFromLast}>
+                {strings.fromLast}
+              </Button>
+            </div>
           )}
         </div>
       ) : (
@@ -188,27 +178,22 @@ export const RulesTab: React.FC<RulesTabProps> = ({
                   </span>
                   <span className="relative col-span-full flex items-center gap-2 whitespace-nowrap text-xs text-typography-500 sm:col-span-1">
                     {rule.appliedCount ? (
-                      <button
-                        type="button"
-                        className="underline underline-offset-2"
-                        onClick={() => onHistory(rule)}
-                      >
+                      <Button variant="link" size="sm" onClick={() => onHistory(rule)}>
                         {strings.applied(rule.appliedCount)}
-                      </button>
+                      </Button>
                     ) : (
                       strings.applied(0)
                     )}
                     {rule.lastAppliedAt && <span>· {relative(rule.lastAppliedAt)}</span>}
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      iconOnly
+                      icon={<ThreeDot className="h-4 w-4" aria-hidden />}
                       aria-label={strings.actions}
                       aria-haspopup="menu"
                       aria-expanded={menu === rule.id}
-                      className="inline-flex h-10 w-10 items-center justify-center hover:bg-neutral-100"
                       onClick={() => setMenu(menu === rule.id ? null : rule.id)}
-                    >
-                      <ThreeDot className="h-4 w-4" aria-hidden />
-                    </button>
+                    />
                     {menu === rule.id && (
                       <span
                         role="menu"
@@ -216,38 +201,38 @@ export const RulesTab: React.FC<RulesTabProps> = ({
                       >
                         {!readOnly && (
                           <>
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="sm"
                               role="menuitem"
-                              type="button"
-                              className="px-4 py-2.5 text-left hover:bg-neutral-100"
                               onClick={() => {
                                 setMenu(null);
                                 onEdit(rule);
                               }}
                             >
                               {strings.edit}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
                               role="menuitem"
-                              type="button"
-                              className="px-4 py-2.5 text-left hover:bg-neutral-100"
                               onClick={() => toggle(rule)}
                             >
                               {rule.active ? strings.turnOff : strings.turnOn}
-                            </button>
+                            </Button>
                           </>
                         )}
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           role="menuitem"
-                          type="button"
-                          className="px-4 py-2.5 text-left hover:bg-neutral-100"
                           onClick={() => {
                             setMenu(null);
                             onHistory(rule);
                           }}
                         >
                           {strings.history}
-                        </button>
+                        </Button>
                       </span>
                     )}
                   </span>

@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { brief, result, joinProps } = vi.hoisted(() => ({
+const { brief, result, joinProps, continueTrack } = vi.hoisted(() => ({
+  continueTrack: vi.fn(),
   brief: { current: undefined as unknown },
   result: { current: undefined as unknown },
   joinProps: { current: null as Record<string, unknown> | null },
@@ -27,7 +28,10 @@ vi.mock("@components/debrief-tab", () => ({
   ),
 }));
 
-vi.mock("@hooks", () => ({ useUser: () => ({ user: { name: "Asha Rao" } }) }));
+vi.mock("@hooks", () => ({
+  useUser: () => ({ user: { name: "Asha Rao" } }),
+  useContinueTrack: () => continueTrack,
+}));
 
 vi.mock("@constants", () => ({
   LIVEKIT_CONFIG: {},
@@ -178,6 +182,39 @@ describe("LabRoleplayResults", () => {
     result.current = { status: "pending" };
     at("/lab-roleplay-results/ss-1", "/lab-roleplay-results/:sessionId", <LabRoleplayResults />);
     expect(screen.getByRole("status").textContent).toContain("Working out");
+  });
+
+  describe("in a course", () => {
+    beforeEach(() => {
+      continueTrack.mockClear();
+      sessionStorage.setItem(
+        "activeTrackContext",
+        JSON.stringify({ trackId: "tr-1", itemId: "it-1" }),
+      );
+    });
+    afterEach(() => sessionStorage.clear());
+
+    it("leads on with Continue, and Play again replays as the same course item", () => {
+      result.current = ready({ trackItemProgressId: "tip-1" });
+      at("/lab-roleplay-results/ss-1", "/lab-roleplay-results/:sessionId", <LabRoleplayResults />);
+      fireEvent.click(screen.getAllByText("Continue")[0]);
+      expect(continueTrack).toHaveBeenCalled();
+      expect(screen.getByText("Play again")).toBeTruthy();
+    });
+
+    it("shows only that the assessment was submitted when the course hides results", () => {
+      result.current = ready({
+        trackItemProgressId: "tip-1",
+        resultsHidden: true,
+        score: null,
+        skills: [],
+        coachNotes: [],
+      });
+      at("/lab-roleplay-results/ss-1", "/lab-roleplay-results/:sessionId", <LabRoleplayResults />);
+      expect(screen.getByTestId("lab-results-submitted")).toBeTruthy();
+      expect(screen.queryByText("75")).toBeNull();
+      expect(screen.queryByText("Reflecting feelings")).toBeNull();
+    });
   });
 
   it("says there are no results when nobody joined", () => {

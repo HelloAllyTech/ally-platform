@@ -19,6 +19,7 @@ import { RoleplayLabHandover } from 'src/roleplay-lab/type/roleplay-lab.types';
 import { RoleplayLabReleaseEvent } from '../entity/roleplay-lab-release-event.entity';
 import { RoleplayLabRelease } from '../entity/roleplay-lab-release.entity';
 import { RoleplayLabAvailabilityService } from './roleplay-lab-availability.service';
+import { RoleplayLabCoverService } from './roleplay-lab-cover.service';
 import {
   competencyNamesFor,
   pickLanguageVoices,
@@ -81,6 +82,7 @@ export class RoleplayLabConvertService {
     private readonly lab: RoleplayLabService,
     private readonly scenarioService: ScenarioService,
     private readonly availability: RoleplayLabAvailabilityService,
+    private readonly covers: RoleplayLabCoverService,
   ) {}
 
   /** The Lab roleplay behind a released scenario, as the view and edit pages show it. */
@@ -256,6 +258,11 @@ export class RoleplayLabConvertService {
       throw error;
     }
     await this.availability.forget().catch(() => undefined);
+    // One sent before covers came from the Lab has none: its portrait becomes the cover.
+    // A cover it already has (the Lab's, or one picked in Studio) is kept.
+    if (!scenario.coverImageUrl) {
+      await this.covers.sync(scenarioId, release.roleplayId, handover.version);
+    }
     this.logger.info(
       `[LAB_CONVERT] scenario ${scenarioId} (${release.roleplayId}) is now a normal roleplay, by user ${actorId}`,
     );

@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TrackSkillCategoryFeedback } from "@types";
 
 interface PracticeNudgeProps {
@@ -31,12 +32,9 @@ export const PracticeNudge: FC<PracticeNudgeProps> = ({ skillCategories, onConti
       <p className="text-sm text-typography-900">
         {t("tracks2.progressDashboard.practiceNudge", { category: weakest.category })}
       </p>
-      <button
-        onClick={onContinuePress}
-        className="whitespace-nowrap rounded-full bg-primary-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-      >
+      <Button size="sm" onClick={onContinuePress}>
         {t("common.continue")}
-      </button>
+      </Button>
     </div>
   );
 };

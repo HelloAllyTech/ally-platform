@@ -134,6 +134,11 @@ class _CourseItemPlayerScreenState
   /// endings carry their own Continue / Try again).
   bool _storyImmersive = false;
 
+  /// A quiz is on its questions: its own Back / Next carry the learner, so
+  /// the course nav steps aside rather than stacking a second, greyed-out
+  /// Previous / Next under them (OPP-1048).
+  bool _quizAnswering = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -162,6 +167,7 @@ class _CourseItemPlayerScreenState
       _loadError = false;
       _payload = null;
       _storyImmersive = false;
+      _quizAnswering = false;
     });
     try {
       final payload = await ref.read(coursesRepositoryProvider).startTrackItem(itemId);
@@ -195,6 +201,11 @@ class _CourseItemPlayerScreenState
 
   bool _isItemCompleted(TrackDetailItem item) =>
       item.status == TrackItemStatus.completed || _justCompleted.contains(item.id);
+
+  /// Next is open on a completed item, and on a practice roleplay the learner
+  /// marked incomplete (OPP-1050) — which still never counts as completed.
+  bool _canAdvancePast(TrackDetailItem item) =>
+      _isItemCompleted(item) || item.wayForward?.movedOnAt != null;
 
   void _goToItem(String itemId) {
     setState(() => _currentItemId = itemId);
@@ -235,7 +246,7 @@ class _CourseItemPlayerScreenState
     final current = currentIndex == -1 ? null : flat[currentIndex];
     final hasPrev = currentIndex > 0;
     final hasNext = currentIndex != -1 && currentIndex < flat.length - 1;
-    final canAdvance = current != null && _isItemCompleted(current.item);
+    final canAdvance = current != null && _canAdvancePast(current.item);
     final sectionItems = current == null
         ? const <_FlatTrackItem>[]
         : flat.where((f) => f.sectionId == current.sectionId).toList();
@@ -265,7 +276,8 @@ class _CourseItemPlayerScreenState
         : null;
     final immersive = storyImmersive || articleLayout == ArticleLayout.magazineImmersive;
     final showTopBar = !immersive && articleLayout != ArticleLayout.cards;
-    final showBottomNav = !storyImmersive && articleLayout != ArticleLayout.cards;
+    final quizAnswering = _quizAnswering && !isTrackError && !_loadError && !_isLoadingItem && _payload?.type == 'QUIZ';
+    final showBottomNav = !storyImmersive && !quizAnswering && articleLayout != ArticleLayout.cards;
     final topBar = _PlayerTopBar(
       sectionTitle: current?.sectionTitle ?? '',
       itemTitle: current?.item.title ?? '',
@@ -421,6 +433,7 @@ class _CourseItemPlayerScreenState
           onExit: _exitToOverview,
           onRequestNext: _goNextOrOverview,
           isLastItem: isLastItem,
+          hasDiscussion: item.hasDiscussion,
         );
       case 'VIDEO':
         return VideoItemPlayer(
@@ -449,6 +462,9 @@ class _CourseItemPlayerScreenState
           onCompleted: _handleCompletion,
           onRequestNext: _goNextOrOverview,
           languageCode: languageCode,
+          onAnsweringChanged: (answering) {
+            if (mounted && answering != _quizAnswering) setState(() => _quizAnswering = answering);
+          },
         );
       case 'GAME':
         if (payload.gameKey == 'BREATHING_EXERCISE' && payload.breathingExercise != null) {
@@ -506,6 +522,7 @@ class _CourseItemPlayerScreenState
           alreadyCompleted: alreadyCompleted,
           onLaunched: () => _refetchTrackOnReturn = true,
           trackId: widget.trackId,
+          onMovedOn: _goNextOrOverview,
         );
       default:
         return _UnsupportedItemCard(onBackToCourse: _exitToOverview);

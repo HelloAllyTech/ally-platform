@@ -2,9 +2,17 @@ import { FC, useMemo, useState } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { ArtifactLabelPalette, ArtifactMarker, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Input,
+  RadioGroup,
+  Tooltip,
+  TooltipProvider,
+  Field,
+  Textarea,
+} from "@ally-ui-mono/design-system";
+import { ArtifactLabelPalette, ArtifactMarker } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import {
   ANNOTATION_KIND_OPTIONS,
   ANNOTATION_REVEAL_OPTIONS,
@@ -38,8 +46,6 @@ interface AnnotationItemEditorProps {
 const sectionClass = "border-t border-border-light pt-4 flex flex-col gap-3";
 const headingClass = "text-sm font-semibold text-typography-900";
 const subClass = "text-xs text-typography-500";
-const inputClass =
-  "border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400 disabled:opacity-60";
 
 const EMPTY: AnnotationFormValue = {
   kind: "TRANSCRIPT",
@@ -172,48 +178,42 @@ export const AnnotationItemEditor: FC<AnnotationItemEditorProps> = ({
 
         <div className="flex flex-wrap gap-2">
           {ANNOTATION_KIND_OPTIONS.map(option => (
-            <button
+            <Button
               key={option.value}
-              type="button"
+              variant={annotation.kind === option.value ? "primary" : "secondary"}
+              size="sm"
               aria-pressed={annotation.kind === option.value}
               onClick={() => applySource(annotation.sourceText, option.value)}
-              className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-                annotation.kind === option.value
-                  ? "border-primary-500 bg-primary-50 text-primary-700"
-                  : "border-border-light text-typography-700 hover:bg-secondary-50"
-              }`}
             >
               {option.label}
-            </button>
+            </Button>
           ))}
         </div>
         <p className={subClass}>
           {ANNOTATION_KIND_OPTIONS.find(o => o.value === annotation.kind)?.hint}
         </p>
 
-        <TextArea
-          id={`${base}.intro`}
-          labelText="What the learner is looking for"
-          value={annotation.intro ?? ""}
-          onChange={event => patch({ intro: event.target.value })}
-          rows={2}
-          placeholder="e.g. Where does the caller minimise what they're feeling?"
-          className="w-full"
-        />
+        <Field id={`${base}.intro`} label="What the learner is looking for">
+          <Textarea
+            value={annotation.intro ?? ""}
+            onChange={event => patch({ intro: event.target.value })}
+            rows={2}
+            placeholder="e.g. Where does the caller minimise what they're feeling?"
+          />
+        </Field>
 
-        <TextArea
-          id={`${base}.sourceText`}
-          labelText="Paste the transcript or note"
-          value={annotation.sourceText}
-          onChange={event => applySource(event.target.value, annotation.kind)}
-          rows={8}
-          placeholder={
-            annotation.kind === "TRANSCRIPT"
-              ? "Caller: I don't really know why I called.\nVolunteer: Take your time."
-              : "One paragraph per block.\n\nSeparate them with a blank line."
-          }
-          className="w-full font-mono"
-        />
+        <Field id={`${base}.sourceText`} label="Paste the transcript or note">
+          <Textarea
+            value={annotation.sourceText}
+            onChange={event => applySource(event.target.value, annotation.kind)}
+            rows={8}
+            placeholder={
+              annotation.kind === "TRANSCRIPT"
+                ? "Caller: I don't really know why I called.\nVolunteer: Take your time."
+                : "One paragraph per block.\n\nSeparate them with a blank line."
+            }
+          />
+        </Field>
 
         <div className="flex items-center gap-3">
           <span className={overCap ? "text-xs font-medium text-destructive-500" : subClass}>
@@ -265,14 +265,13 @@ export const AnnotationItemEditor: FC<AnnotationItemEditorProps> = ({
               renderUnitFooter={unitId => (
                 <div className="flex flex-col gap-1.5">
                   {(targetsByUnit.get(unitId) ?? []).map(target => (
-                    <input
+                    <Input
                       key={target.labelId}
                       value={target.note ?? ""}
                       onChange={event => setNote(unitId, target.labelId, event.target.value)}
                       placeholder={`Why is this "${
                         labelById.get(target.labelId)?.text ?? "marked"
                       }"?`}
-                      className={`${inputClass} w-full bg-white`}
                     />
                   ))}
                 </div>
@@ -301,32 +300,38 @@ export const AnnotationItemEditor: FC<AnnotationItemEditorProps> = ({
         <div className="flex flex-wrap items-end gap-5">
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-typography-700">Pass score (%)</span>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              value={annotation.settings.passScore}
-              onChange={event => setSettings({ passScore: Number(event.target.value) })}
-              onWheel={event => event.currentTarget.blur()}
-              className={`${inputClass} w-24`}
-            />
+            <div className="w-24">
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={annotation.settings.passScore}
+                onChange={event => setSettings({ passScore: Number(event.target.value) })}
+                onWheel={event => event.currentTarget.blur()}
+              />
+            </div>
           </label>
 
           <div className="flex flex-col gap-1">
             <span className="inline-flex items-center gap-1 text-xs font-medium text-typography-700">
               Max attempts
-              <Tooltip
-                label={
-                  isLive
-                    ? "On a live course the limit can only go up, and applies to every enrolled learner."
-                    : "Checking Unlimited lets learners retry this artifact as many times as they want."
-                }
-                align="top"
-              >
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip
+                  label={
+                    isLive
+                      ? "On a live course the limit can only go up, and applies to every enrolled learner."
+                      : "Checking Unlimited lets learners retry this artifact as many times as they want."
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About max attempts"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
             <AttemptLimitField
               value={annotation.settings.maxAttempts}
@@ -340,44 +345,45 @@ export const AnnotationItemEditor: FC<AnnotationItemEditorProps> = ({
           <label className="flex flex-col gap-1">
             <span className="inline-flex items-center gap-1 text-xs font-medium text-typography-700">
               Cost of a wrong mark
-              <Tooltip
-                label="Points deducted for each line marked that isn't in the answer key. Without a cost, marking every line with every label scores 100%. Set to 0 for a low-stakes practice run."
-                align="top"
-              >
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Points deducted for each line marked that isn't in the answer key. Without a cost, marking every line with every label scores 100%. Set to 0 for a low-stakes practice run.">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About the cost of a wrong mark"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
-            <input
-              type="number"
-              min={0}
-              step={0.5}
-              value={annotation.settings.falsePositivePenalty}
-              onChange={event => setSettings({ falsePositivePenalty: Number(event.target.value) })}
-              onWheel={event => event.currentTarget.blur()}
-              className={`${inputClass} w-24`}
-            />
+            <div className="w-24">
+              <Input
+                type="number"
+                min={0}
+                step={0.5}
+                value={annotation.settings.falsePositivePenalty}
+                onChange={event =>
+                  setSettings({ falsePositivePenalty: Number(event.target.value) })
+                }
+                onWheel={event => event.currentTarget.blur()}
+              />
+            </div>
           </label>
         </div>
 
         <div className="flex flex-col gap-2 pt-1">
           <span className="text-xs font-medium text-typography-700">Show the answer key</span>
-          {ANNOTATION_REVEAL_OPTIONS.map(option => (
-            <label key={option.value} className="flex items-start gap-2">
-              <input
-                type="radio"
-                name={`${base}.revealKey`}
-                checked={annotation.settings.revealKey === option.value}
-                onChange={() => setSettings({ revealKey: option.value as AnnotationRevealKey })}
-                className="mt-1 accent-primary-500"
-              />
-              <span>
-                <span className="block text-sm text-typography-800">{option.label}</span>
-                <span className={subClass}>{option.hint}</span>
-              </span>
-            </label>
-          ))}
+          <RadioGroup
+            label="Show the answer key"
+            value={annotation.settings.revealKey}
+            onValueChange={value => setSettings({ revealKey: value as AnnotationRevealKey })}
+            options={ANNOTATION_REVEAL_OPTIONS.map(option => ({
+              value: option.value,
+              label: option.label,
+              description: option.hint,
+            }))}
+          />
         </div>
 
         <p className={`${subClass} pt-1`}>

@@ -190,3 +190,11 @@ def usage_attribution() -> Optional[Dict[str, Any]]:
     out = scope.attribution()
     out["seq"] = scope.counter.next()
     return out
+
+
+def scope_ids() -> Optional[Dict[str, Any]]:
+    """The current scope's ids, without taking a seq (FX20 B): for a row that
+    isn't a usage row, such as the call log, which has no seq. Taking one there
+    left a gap in every routed run's usage rows (1, 3, 5)."""
+    scope = current_scope()
+    return None if scope is None else scope.attribution()

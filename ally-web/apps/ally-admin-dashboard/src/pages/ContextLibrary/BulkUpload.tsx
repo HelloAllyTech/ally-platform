@@ -1,8 +1,9 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 
 import { Download, FileUp } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button, FilePicker, Select } from "@ally-ui-mono/design-system";
 import { useBulkContextChunksMutation, useLazyGetContextTemplateQuery } from "@api";
 import { en } from "@constants";
 import { ContextAudience, ContextBulkResult, ContextCollection } from "@types";
@@ -11,6 +12,8 @@ import { AudiencePicker, GLOBAL_AUDIENCE, audienceBody, audienceValid } from "./
 import { bulkSummary, errorReason, takesEntries } from "./contextLibraryFormat";
 import { useContextLibraryScope } from "./contextLibraryScope";
 import { Sheet } from "../Builder/room/Sheet";
+
+const BULK_ACCEPT = ".csv,.json,text/csv,application/json";
 
 const isBulkFile = (name: string) => /\.(csv|json)$/i.test(name);
 
@@ -33,7 +36,6 @@ export const BulkUpload: React.FC<{
   const [result, setResult] = useState<ContextBulkResult | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
   const { tenantId, orgNames } = useContextLibraryScope();
   // A platform admin chooses who new rows reach; an organisation's rows are always its own.
   const choosesAudience = !tenantId;
@@ -104,24 +106,19 @@ export const BulkUpload: React.FC<{
   return (
     <Sheet title={strings.title} placement="side" onClose={onClose}>
       <div className="space-y-6" data-testid="cl-bulk">
-        <label className="block text-sm">
-          <span className="mb-1 block text-xs text-typography-700">{strings.collection}</span>
-          <select
+        <div className="flex flex-col gap-ds-1">
+          <span className="ds-type-label text-ds-ink">{strings.collection}</span>
+          <Select
+            aria-label={strings.collection}
             value={collectionId}
-            onChange={event => {
-              setCollectionId(event.target.value);
+            options={targets.map(c => ({ value: c.id, label: c.name }))}
+            onValueChange={value => {
+              setCollectionId(value);
               setResult(null);
               setFile(null);
             }}
-            className="h-10 w-full rounded border border-border-light bg-white px-2 text-sm"
-          >
-            {targets.map(c => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+        </div>
 
         {choosesAudience && (
           <AudiencePicker
@@ -140,14 +137,16 @@ export const BulkUpload: React.FC<{
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">1. {strings.step1}</h3>
           <p className="text-xs text-typography-600">{strings.step1Help}</p>
-          <button
-            type="button"
-            onClick={() => void download()}
-            disabled={!collection || templateState.isFetching}
-            className="inline-flex items-center gap-2 rounded border border-border-light px-3 py-2 text-sm hover:bg-neutral-100 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
-            <Download size={14} aria-hidden /> {strings.download}
-          </button>
+          <div>
+            <Button
+              variant="secondary"
+              icon={<Download size={14} aria-hidden />}
+              onClick={() => void download()}
+              disabled={!collection || templateState.isFetching}
+            >
+              {strings.download}
+            </Button>
+          </div>
         </section>
 
         <section className="space-y-2">
@@ -170,27 +169,16 @@ export const BulkUpload: React.FC<{
               dragging ? "border-primary-500 bg-primary-50" : "border-border-light"
             }`}
           >
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-            >
-              <FileUp size={14} aria-hidden /> {strings.choose}
-            </button>
+            <FilePicker
+              label={strings.choose}
+              variant="primary"
+              icon={<FileUp size={14} aria-hidden />}
+              accept={BULK_ACCEPT}
+              data-testid="cl-bulk-input"
+              onFiles={([chosen]) => void dryRun(chosen)}
+            />
             <span className="text-xs text-typography-600">{strings.dropHint}</span>
             {file && <span className="text-xs text-typography-700">{file.name}</span>}
-            <input
-              ref={inputRef}
-              type="file"
-              accept=".csv,.json,text/csv,application/json"
-              className="hidden"
-              data-testid="cl-bulk-input"
-              onChange={event => {
-                const chosen = event.target.files?.[0];
-                event.target.value = "";
-                if (chosen) void dryRun(chosen);
-              }}
-            />
           </div>
         </section>
 
@@ -232,29 +220,26 @@ export const BulkUpload: React.FC<{
               </div>
             )}
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="rounded px-3 py-2 text-sm hover:bg-neutral-100"
-              >
-                {strings.chooseAnother}
-              </button>
-              <button
-                type="button"
+              <FilePicker
+                label={strings.chooseAnother}
+                variant="ghost"
+                accept={BULK_ACCEPT}
+                onFiles={([chosen]) => void dryRun(chosen)}
+              />
+              <Button
                 onClick={() => void apply()}
                 disabled={
                   !summary.canApply ||
                   bulkState.isLoading ||
                   (choosesAudience && !audienceValid(audience))
                 }
-                className="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
               >
                 {bulkState.isLoading
                   ? strings.applying
                   : summary.canApply
                     ? strings.apply
                     : strings.nothingToApply}
-              </button>
+              </Button>
             </div>
           </section>
         )}

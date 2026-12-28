@@ -43,7 +43,10 @@ describe('Staff conversation-access check', () => {
       { findOne: jest.fn() } as never,
       views as never,
       dataSource as never,
-      { getUserPermissions: async () => [] } as never,
+      {
+        getUserPermissions: async () => [],
+        isAllyStaff: async () => false,
+      } as never,
       { get: () => opts.switchValue } as never,
     );
     return { service, rows, dataSource };

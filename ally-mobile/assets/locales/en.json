@@ -187,6 +187,7 @@
         "resend": "Resend",
         "resendWithCountdown": "Resend ({{seconds}})",
         "verify": "Verify",
+        "noCode": "Didn't get the code? Check your spam or junk folder, or sign in with Google instead.",
         "signingIn": "Signing in...",
         "emptyCodeError": "Enter the code.",
         "useDifferentEmail": "Use a different email"
@@ -715,11 +716,20 @@
       "modal": {
         "headerTitle": "Role play",
         "headerSubtitle": "Details"
-      }
+      },
+      "language": "Language"
     },
     "evaluationChecklist": "Evaluation Checklist"
   },
   "courses": {
+    "due": {
+      "on": "Due {{date}}",
+      "today": "Due today",
+      "tomorrow": "Due tomorrow",
+      "inDays_one": "Due in {{count}} day",
+      "inDays_other": "Due in {{count}} days",
+      "overdue": "Overdue · {{date}}"
+    },
     "progress": "{{completed}} of {{total}}",
     "courseCompleted": "Course completed",
     "lockedTooltip": "Complete the previous items to unlock this",
@@ -766,7 +776,8 @@
     },
     "status": {
       "completed": "Completed",
-      "inProgress": "In progress"
+      "inProgress": "In progress",
+      "markedIncomplete": "Marked incomplete"
     },
     "meta": {
       "quiz": "Quiz",
@@ -889,7 +900,16 @@
       "required": "Required",
       "saving": "Saving…",
       "saved": "Saved",
-      "saveFailed": "Save failed"
+      "saveFailed": "Save failed",
+      "voice": {
+        "speak": "Speak your answer",
+        "stop": "Stop ({{time}})",
+        "transcribing": "Writing down your words...",
+        "micBlocked": "Allow the microphone in your browser to speak your answer.",
+        "micUnavailable": "Your microphone isn't available here. You can type your answer instead.",
+        "nothingHeard": "We didn't catch any words. Try again a little closer to the microphone.",
+        "failed": "Couldn't turn that into text. Try again, or type your answer."
+      }
     },
     "assessment": {
       "tag": "Assessment",
@@ -916,7 +936,20 @@
       "assessmentIntroTurns": "This is an assessment. You get one attempt, and it counts once you've taken at least {{n}} turns.",
       "shortAttempt": "That attempt was too short to count ({{taken}} of {{n}} turns). Start again when you're ready.",
       "postLocked": "Complete the pre-assessment, {{title}}, first.",
-      "assessmentSubmittedHidden": "Submitted. Your trainer will review your results."
+      "assessmentSubmittedHidden": "Submitted. Your trainer will review your results.",
+      "wayForward": {
+        "beforeRetry": "Before you try again, work on this",
+        "trySaying": "Try saying: \"{{text}}\"",
+        "fullDebrief": "Read the full debrief of your last attempt",
+        "attempts": "Attempts that counted: {{count}} of {{needed}}",
+        "attemptRule": "An attempt counts once you take at least {{turns}} turns. After {{needed}} counted attempts you can mark this roleplay incomplete and go on.",
+        "moveOn": "Mark incomplete and continue",
+        "confirm": "The next item will open. This roleplay stays incomplete, and your trainer will see that. You can come back and pass it any time.",
+        "confirmYes": "Yes, continue",
+        "cancel": "Cancel",
+        "failed": "Couldn't do that. Please try again.",
+        "movedOn": "You marked this roleplay incomplete. Come back and pass it any time; your trainer will see it once you do."
+      }
     },
     "quiz": {
       "intro": {
@@ -1138,7 +1171,17 @@
       "allRight": "Every item went in the right bucket first time.",
       "practiceAgain": "Sort again",
       "continue": "Continue",
-      "placeFailed": "Something went wrong. Please try again."
+      "placeFailed": "Something went wrong. Please try again.",
+      "gateIntro": "Get {{pct}}% right on your first try to pass.",
+      "gateAttempts_one": "You have {{count}} attempt.",
+      "gateAttempts_other": "You have {{count}} attempts.",
+      "passed": "Passed · pass mark {{pct}}%",
+      "notYet": "Not yet · pass mark {{pct}}%",
+      "notYetHint": "Sort again to pass and continue.",
+      "tryAgain": "Try again",
+      "attemptsLeft_one": "{{count}} attempt left",
+      "attemptsLeft_other": "{{count}} attempts left",
+      "outOfAttempts": "You've used all your attempts. You can try again from {{date}}."
     },
     "annotation": {
       "instructions": "Tap a label, then tap each line it applies to.",
@@ -1203,6 +1246,13 @@
     "somethingWentWrongRetry": "Something went wrong. Please try again."
   },
   "postSim": {
+    "autoTerminated": {
+      "title": "Why the call ended",
+      "GOAL": "The call ended because you reached this roleplay's goal. Nice work.",
+      "TIME": "The call ended because this roleplay's time limit was reached.",
+      "CLIENT": "The client ended the call because the conversation wasn't helping them. Your feedback below shows what to try differently.",
+      "RULE": "The call ended because the conversation met one of this roleplay's ending rules. Your feedback below shows what happened."
+    },
     "titlePrefix": "Role play",
     "assessment": {
       "submittedTitle": "Your assessment is submitted",

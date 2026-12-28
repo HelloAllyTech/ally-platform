@@ -3,13 +3,13 @@ import { FC, useEffect, useRef, useState } from "react";
 import { Notification } from "@icons";
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetNotificationsQuery,
   useGetUnreadNotificationCountQuery,
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { AppNotification } from "@types";
 import { formatDateTime } from "@utils";
@@ -76,23 +76,27 @@ export const NotificationBell: FC<{ placement?: "above" | "below" }> = ({
 
   return (
     <div ref={containerRef} className="relative" data-testid="notification-bell">
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
+        iconOnly
         aria-label={unread ? strings.titleUnread(unread) : strings.title}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(o => !o)}
-        className="relative flex cursor-pointer items-center justify-center rounded p-1.5 text-typography-700 hover:bg-neutral-100"
-      >
-        <Notification className="h-5 w-5" />
-        {unread > 0 && (
-          <span
-            data-testid="notification-unread"
-            className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-xs font-semibold text-white"
-          >
-            {unread > 99 ? "99+" : unread}
-          </span>
-        )}
-      </button>
+        icon={
+          <>
+            <Notification className="h-5 w-5" />
+            {unread > 0 && (
+              <span
+                data-testid="notification-unread"
+                className="absolute right-0 top-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ds-accent px-1 text-xs font-semibold text-ds-on-accent"
+              >
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </>
+        }
+      />
       {isOpen && (
         <div
           role="dialog"
@@ -106,14 +110,14 @@ export const NotificationBell: FC<{ placement?: "above" | "below" }> = ({
           <div className="flex items-center justify-between gap-2 border-b border-border-light px-4 py-3">
             <span className="text-sm font-semibold text-typography-900">{strings.title}</span>
             {unread > 0 && (
-              <Button
+              <DsButton
                 size="sm"
-                kind="ghost"
+                variant="ghost"
                 disabled={isClearing}
                 onClick={() => void markAllRead()}
               >
                 {strings.markAllRead}
-              </Button>
+              </DsButton>
             )}
           </div>
           <ul className="custom-scrollbar max-h-80 overflow-y-auto">
@@ -126,20 +130,21 @@ export const NotificationBell: FC<{ placement?: "above" | "below" }> = ({
             ) : (
               items.map(n => (
                 <li key={n.id}>
-                  <button
-                    type="button"
-                    data-testid="notification-item"
-                    onClick={() => open(n)}
-                    className={`w-full cursor-pointer border-b border-b-border-light px-4 py-3 text-left hover:bg-neutral-50 ${n.readAt ? "opacity-60" : ""}`}
-                  >
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-sm font-semibold text-typography-900">{n.title}</span>
-                      <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-typography-500">
-                        {formatDateTime(n.createdAt)}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 break-words text-sm text-typography-700">{n.body}</p>
-                  </button>
+                  <div className={`border-b border-b-ds-line ${n.readAt ? "opacity-60" : ""}`}>
+                    <RowButton data-testid="notification-item" onClick={() => open(n)}>
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-sm font-semibold text-typography-900">
+                            {n.title}
+                          </span>
+                          <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-typography-500">
+                            {formatDateTime(n.createdAt)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 break-words text-sm text-typography-700">{n.body}</p>
+                      </div>
+                    </RowButton>
+                  </div>
                 </li>
               ))
             )}

@@ -1,3 +1,4 @@
+import { testJobs } from './piece-world';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { AgentGatewayCallContext } from 'src/agent-gateway/agent-gateway.types';
@@ -27,6 +28,8 @@ import type {
  * gate, questions held by Hub holders only, moving drafts to the owners, and the owner's decision.
  */
 
+const ANALYTICS_REF =
+  'analytics:usage /analytics?tab=highlights&sub=platform&range=90d 2026-09-23..2026-12-22';
 const OWNER = 1;
 const EXPERT = 2; // no Hub
 const AUTHOR = 3;
@@ -56,13 +59,17 @@ class FakeStore {
   settingsRaw = jest.fn(async () => this.raw);
   spentSince = jest.fn(async () => this.spent);
   openDraftCount = jest.fn(async () => this.open);
+  sent = 0;
+  sentSince = jest.fn(async () => this.sent);
   runningRun = jest.fn(
     async () => this.runs.find((r) => r.status === 'running') ?? null,
   );
   insertRun = jest.fn(async (row: Record<string, any>) => {
     if (
-      row.trigger === 'schedule' &&
-      this.runs.some((r) => r.scheduledFor === row.scheduledFor)
+      ['schedule', 'new_notes', 'daily_min'].includes(row.trigger) &&
+      this.runs.some(
+        (r) => r.trigger === row.trigger && r.scheduledFor === row.scheduledFor,
+      )
     )
       return null;
     const run = {
@@ -80,6 +87,11 @@ class FakeStore {
     this.runs.push(run);
     return run;
   });
+  newNotes = false;
+  hasNewNotes = jest.fn(async () => this.newNotes);
+  scheduledRunTaken = jest.fn(async (trigger: string, date: string) =>
+    this.runs.some((r) => r.trigger === trigger && r.scheduledFor === date),
+  );
   finishRun = jest.fn(async (id: string, patch: Record<string, any>) => {
     const r = this.runs.find((x) => x.id === id);
     if (!r || r.status !== 'running') return false;
@@ -96,6 +108,7 @@ class FakeStore {
   });
   addToolSpend = jest.fn(async () => undefined);
   transaction = jest.fn(async (fn: (m: unknown) => unknown) => fn({}));
+  insertNoteTopics = jest.fn(async () => undefined);
   insertDrafts = jest.fn(
     async (
       _m: unknown,
@@ -127,12 +140,20 @@ class FakeStore {
   askingDrafts = jest.fn(async () =>
     this.drafts.filter((d) => d.state === 'asking'),
   );
+  draftsWithOpenQuestions = jest.fn(async () =>
+    this.drafts.filter(
+      (d) =>
+        ['asking', 'with_owner', 'waiting'].includes(d.state) &&
+        d.questions.some((q) => q.status === 'asked'),
+    ),
+  );
   withQuestions = jest.fn(
     async (id: string, fn: (d: GeneratedDraftRow) => Promise<any>) => {
       const d = this.drafts.find((x) => x.id === id);
       if (!d) return null;
-      const { questions, out } = await fn(d);
+      const { questions, move, out } = await fn(d);
       if (questions) d.questions = questions;
+      if (move) Object.assign(d, { state: move, draftRunId: null });
       return out;
     },
   );
@@ -143,6 +164,9 @@ class FakeStore {
     this.sentToOwners.push(id);
     return true;
   });
+  roles = testJobs();
+  jobs = jest.fn(async () => this.roles);
+  reminderWorkingDays = jest.fn(async () => 2);
   people = jest.fn(async () => [
     { userId: EXPERT, name: 'Expert', expertise: ['Onboarding'] },
   ]);
@@ -222,10 +246,11 @@ class FakeStore {
         return { themeKey: c.themeKey, draftId: row.id };
       }),
   );
-  lapseCandidates = jest.fn(async () => {
+  keepNotes = jest.fn(async () => undefined);
+  lapseCandidates = jest.fn(async (_m: unknown, ids: string[]) => {
     let n = 0;
     for (const d of this.drafts)
-      if (d.state === 'candidate' && !d.reaction) {
+      if (ids.includes(d.id) && d.state === 'candidate' && !d.reaction) {
         d.state = 'lapsed';
         n += 1;
       }
@@ -256,6 +281,16 @@ class FakeStore {
       )
       .slice(0, n),
   );
+  pickStrongest = jest.fn(async (n: number) => {
+    const best = this.drafts
+      .filter((d) => d.state === 'candidate' && !d.reaction)
+      .sort(
+        (a, b) => ((b.card as any)?.score ?? 0) - ((a.card as any)?.score ?? 0),
+      )
+      .slice(0, n);
+    for (const d of best) Object.assign(d, { reaction: 'up', reactedBy: null });
+    return best.length;
+  });
   takeForRun = jest.fn(async (ids: string[], runId: string) =>
     this.drafts
       .filter((d) => ids.includes(d.id) && !d.draftRunId)
@@ -264,6 +299,7 @@ class FakeStore {
         return d.id;
       }),
   );
+  putBackStranded = jest.fn(async () => 0);
   writeCandidateDraft = jest.fn(
     async (_m: unknown, id: string, draft: any, questions: DraftQuestion[]) => {
       const d = this.drafts.find((x) => x.id === id);
@@ -278,6 +314,35 @@ class FakeStore {
       return true;
     },
   );
+  // 12-25: asking before dropping.
+  holdCandidate = jest.fn(async (_m: unknown, h: any, questions: any[]) => {
+    const d = this.drafts.find((x) => x.id === h.draftId)!;
+    Object.assign(d, {
+      state: 'waiting',
+      waiting: { ...h.waiting, since: new Date().toISOString() },
+      summary: h.summary || d.summary,
+      prd: h.prd,
+      claims: h.claims,
+      questions,
+      draftRunId: null,
+    });
+    return true;
+  });
+  stopCandidate = jest.fn(async (_m: unknown, id: string, reason: string) => {
+    const d = this.drafts.find((x) => x.id === id)!;
+    Object.assign(d, { state: 'lapsed', dropReason: reason });
+  });
+  putBack = jest.fn(async (_m: unknown, id: string) => {
+    this.drafts.find((x) => x.id === id)!.draftRunId = null;
+  });
+  given = new Map<number, number>();
+  givenSince = jest.fn(async () => new Map(this.given));
+  earlier: DraftQuestion[] = [];
+  earlierQuestions = jest.fn(async () => this.earlier);
+  tests = new Set<string>();
+  testFeedback = jest.fn(async () => this.tests);
+  accepted: any[] = [];
+  acceptedExamples = jest.fn(async () => this.accepted);
   failCandidateDraft = jest.fn(
     async (_m: unknown, id: string, reason: string) => {
       const d = this.drafts.find((x) => x.id === id)!;
@@ -300,6 +365,12 @@ function world(
     models?: HubModelsService;
     connectors?: SignalConnector[];
     candidates?: boolean;
+    /** 12-23: the saved-plans import (absent: none, as before). */
+    plans?: { importNew: jest.Mock };
+    /** 12-25: "Looks like a bug" (absent: nobody is asked, as before). */
+    bugQuestions?: Record<string, jest.Mock>;
+    autoDraft?: boolean;
+    lessons?: Record<string, jest.Mock>;
   } = {},
 ) {
   const store = new FakeStore();
@@ -308,7 +379,11 @@ function world(
   store.raw =
     opts.on === false
       ? {}
-      : { enabled: true, candidateCards: opts.candidates === true };
+      : {
+          enabled: true,
+          autoDraft: opts.autoDraft === true,
+          candidateCards: opts.candidates === true,
+        };
   const hub = new Set(opts.hub ?? [OWNER, AUTHOR]);
   const posted: GenerationRunRequest[] = [];
   const ai = {
@@ -317,6 +392,7 @@ function world(
   const personNote = randomUUID();
   const pmNote = randomUUID();
   const notes = {
+    markReadByAgent: jest.fn(async () => undefined),
     batch: jest.fn(async () => ({
       notes: [
         {
@@ -355,9 +431,10 @@ function world(
     listEnabledHolderIds: jest.fn(async () => [...hub]),
   };
   const access = {
-    canEdit: jest.fn(async (id: number) =>
+    looksAfterSettings: jest.fn(async (id: number) =>
       (opts.editors ?? [OWNER]).includes(id),
     ),
+    isEligiblePerson: jest.fn(async () => true),
   };
   const strategy = {
     statements: jest.fn(async () => ({
@@ -407,6 +484,51 @@ function world(
       costUsd: 0.04,
     })),
   };
+  const research = {
+    run: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        items: [
+          {
+            title: 'Analytics: Hindi roleplays, last 90 days',
+            text: '120 completed roleplays in Hindi.',
+            sourceRef: ANALYTICS_REF,
+          },
+        ],
+      }),
+    ),
+  };
+  const code = {
+    knowledge: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        catalog: [
+          {
+            kind: 'capability',
+            repo: 'ally-be',
+            name: 'Weekly report',
+            detail: 'Supervisors get a weekly report by email.',
+          },
+        ],
+        repoMaps: [],
+      }),
+    ),
+    searchCode: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({ ok: true, results: [] }),
+    ),
+    searchMergedPulls: jest.fn(),
+    wikiSearch: jest.fn(),
+    wikiRead: jest.fn(),
+  };
+  const analyticsAgent = {
+    askTotals: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        lines: ['language: Hindi, people: 40'],
+        sql: 'SELECT 1',
+      }),
+    ),
+  };
   const service = new HubGeneratorService(
     store as unknown as GeneratorStorePort,
     ai,
@@ -420,6 +542,14 @@ function world(
     web,
     opts.models,
     opts.connectors,
+    undefined,
+    research as never,
+    code as never,
+    analyticsAgent as never,
+    undefined,
+    opts.plans as never,
+    opts.bugQuestions as never,
+    opts.lessons as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -440,6 +570,10 @@ function world(
     tool,
     ctxOf,
     strategyTools,
+    research,
+    code,
+    analyticsAgent,
+    decisions,
   };
 }
 
@@ -506,10 +640,150 @@ describe('Hub agent generator (chunk 13g)', () => {
     });
   });
 
+  describe('12-23: plans saved from Claude Code', () => {
+    const plans = () => ({
+      importNew: jest.fn(async () => ({ copied: 0, skipped: [] })),
+    });
+
+    it('are not read with the Hub agent off, or with PRODUCT_HUB off for every product owner', async () => {
+      for (const off of [{ on: false }, { hub: [] }]) {
+        const p = plans();
+        const w = world({ ...off, plans: p });
+        await w.service.tick(new Date('2026-12-21T04:00:00Z'));
+        await w.service.runNow(OWNER).catch(() => undefined);
+        expect(p.importNew).not.toHaveBeenCalled();
+      }
+    });
+
+    it('are copied in on every tick and before Run now; a failure never stops either', async () => {
+      const p = plans();
+      const w = world({ plans: p });
+      await w.service.tick(new Date('2026-12-22T12:00:00Z'));
+      expect(p.importNew).toHaveBeenCalledTimes(1);
+      p.importNew.mockRejectedValue(new Error('GitHub is down'));
+      await expect(
+        w.service.tick(new Date('2026-12-22T12:15:00Z')),
+      ).resolves.toBeDefined();
+      await expect(w.service.runNow(OWNER)).resolves.toMatchObject({
+        status: 'running',
+      });
+      expect(p.importNew).toHaveBeenCalledTimes(3);
+    });
+
+    describe('a note that looks like a bug (12-25)', () => {
+      const bugs = () => ({
+        advance: jest.fn(async () => undefined),
+        answers: jest.fn(async () => new Map<string, string>()),
+        takenUp: jest.fn(async () => new Set<string>()),
+        afterRun: jest.fn(async () => undefined),
+      });
+
+      it('does nothing with the Hub agent or the Hub off', async () => {
+        for (const off of [{ on: false }, { hub: [] }]) {
+          const b = bugs();
+          const w = world({ ...off, bugQuestions: b });
+          await w.service.tick(new Date('2026-12-21T04:00:00Z'));
+          await w.service.runNow(OWNER).catch(() => undefined);
+          for (const f of Object.values(b)) expect(f).not.toHaveBeenCalled();
+        }
+      });
+
+      it('sends what people said with the notes, and asks once the run is saved', async () => {
+        const b = bugs();
+        const w = world({ bugQuestions: b });
+        const id = randomUUID();
+        b.answers.mockResolvedValue(new Map([[id, 'not_bug']]));
+        b.takenUp.mockResolvedValue(new Set([id]));
+        w.notes.batch.mockResolvedValueOnce({
+          notes: [
+            {
+              id,
+              source: 'person',
+              authorUserId: AUTHOR,
+              authorName: 'Author',
+              body: 'The export shows an error',
+              createdAt: new Date(),
+            },
+          ],
+          next: null,
+        });
+        const run = (await w.service.runNow(OWNER))!;
+        expect(w.ai.start.mock.calls[0][0].notes[0]).toMatchObject({
+          id,
+          bugAnswer: 'not_bug',
+          takenUp: true,
+        });
+
+        b.afterRun.mockRejectedValueOnce(new Error('db'));
+        const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+          {
+            runId: run.id,
+            drafts: [],
+            noteTopics: [
+              { themeKey: 'x', title: 'Export', outcome: 'bug', noteIds: [id] },
+            ],
+          },
+          w.ctxOf(run.id, 'x'),
+        );
+        // The question failing never costs the run its result.
+        expect(out).toMatchObject({ ok: true });
+        expect(b.afterRun).toHaveBeenCalledWith(
+          [{ title: 'Export', noteIds: [id] }],
+          [],
+        );
+      });
+    });
+
+    it('a packed plan says it is one, to the agent and to the gate; a note does not', async () => {
+      const w = world({ plans: plans() });
+      const plan = randomUUID();
+      w.notes.batch.mockResolvedValueOnce({
+        notes: [
+          {
+            id: plan,
+            source: 'person',
+            authorUserId: AUTHOR,
+            authorName: 'Author',
+            body: 'Trainers see who is stuck',
+            createdAt: new Date(),
+            plan: true,
+          },
+          {
+            id: w.personNote,
+            source: 'person',
+            authorUserId: AUTHOR,
+            authorName: 'Author',
+            body: 'setup took forever',
+            createdAt: new Date(),
+          },
+        ],
+        next: null,
+      } as never);
+      await w.service.runNow(OWNER);
+      const sent = w.posted[0].notes;
+      expect(sent.find((n) => n.id === plan)).toMatchObject({
+        source: 'person',
+        plan: true,
+      });
+      expect(sent.find((n) => n.id === w.personNote)).not.toHaveProperty(
+        'plan',
+      );
+      const refs: { id: string }[] =
+        w.store.insertRun.mock.calls[0][0].inputRefs.notes;
+      expect(refs.find((n) => n.id === plan)).toMatchObject({
+        person: true,
+        plan: true,
+      });
+      expect(refs.find((n) => n.id === w.personNote)).not.toHaveProperty(
+        'plan',
+      );
+    });
+  });
+
   describe('starting a run', () => {
     it('Run now reserves the cap, packs the inputs and signs read tools + submit_drafts only', async () => {
       const w = world();
-      w.store.open = 1;
+      w.store.open = 16;
       const run = await w.service.runNow(OWNER);
       expect(run).toMatchObject({
         status: 'running',
@@ -537,6 +811,8 @@ describe('Hub agent generator (chunk 13g)', () => {
           'hub_questions',
           'quality_judges',
           'org_usage',
+          'analytics',
+          'codebase',
         ],
         strategy: { goals: [{ id: 'g1', statement: 'Grow India' }] },
         gatewayUrl: 'http://be/api/v1/internal/agent-gateway',
@@ -553,6 +829,9 @@ describe('Hub agent generator (chunk 13g)', () => {
           GENERATOR_TOOLS.UX_SIGNALS,
           GENERATOR_TOOLS.ISSUE_REPORTS,
           GENERATOR_TOOLS.WEB_SEARCH,
+          GENERATOR_TOOLS.ANALYTICS,
+          GENERATOR_TOOLS.ASK_ANALYTICS,
+          GENERATOR_TOOLS.CODEBASE,
           GENERATOR_TOOLS.RENEW_TOKEN,
           GENERATOR_TOOLS.SUBMIT,
         ].join(',')}`,
@@ -564,6 +843,7 @@ describe('Hub agent generator (chunk 13g)', () => {
       const w = world();
       w.store.raw = {
         enabled: true,
+        autoDraft: false,
         candidateCards: false,
         sources: { pm_agent: false, web: false },
       };
@@ -615,6 +895,7 @@ describe('Hub agent generator (chunk 13g)', () => {
 
       w.store.raw = {
         enabled: true,
+        autoDraft: false,
         candidateCards: false,
         sources: { roadmap_ideas: true },
       };
@@ -689,7 +970,7 @@ describe('Hub agent generator (chunk 13g)', () => {
 
     it('a full queue or a spent budget skips the run without calling ally-ai', async () => {
       const w = world();
-      w.store.open = 5;
+      w.store.open = 20;
       expect(await w.service.runNow(OWNER)).toMatchObject({
         status: 'skipped',
         stopReason: 'queue_full',
@@ -726,6 +1007,134 @@ describe('Hub agent generator (chunk 13g)', () => {
         (await w.service.tick(new Date('2026-12-21T05:00:00Z'))).started,
       ).toBeNull();
       expect(w.ai.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('12-23: on another day, runs once when there is a new note, on a smaller cap, and never without one', async () => {
+      const w = world();
+      const tuesday = new Date('2026-12-22T04:00:00Z');
+      expect((await w.service.tick(tuesday)).started).toBeNull();
+      expect(w.store.runs).toHaveLength(0);
+      w.store.newNotes = true;
+      // Behind a running run it waits: today isn't used up.
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      expect((await w.service.tick(tuesday)).started).toBeNull();
+      w.store.runs.pop();
+      expect((await w.service.tick(tuesday)).started).toBeTruthy();
+      expect(w.store.runs[0]).toMatchObject({
+        trigger: 'new_notes',
+        scheduledFor: '2026-12-22',
+        capUsd: 1.5,
+      });
+      expect(w.posted[0].freshLook).toBe(false);
+      w.store.runs[0].status = 'finished';
+      await w.service.tick(new Date('2026-12-22T08:00:00Z'));
+      expect(w.store.runs).toHaveLength(1);
+      await w.service.tick(new Date('2026-12-23T04:00:00Z'));
+      expect(w.store.runs).toHaveLength(2);
+    });
+  });
+
+  describe('12-25: a least and a most a day', () => {
+    // Wednesday, 11:30 IST.
+    const NOW = new Date('2026-12-23T06:00:00Z');
+    const short = () => world({ candidates: true, autoDraft: true });
+
+    it('below the least, looks once more that day: everything again, further back, on the small cap', async () => {
+      const w = short();
+      expect((await w.service.tick(NOW)).started).toBeTruthy();
+      expect(w.store.runs[0]).toMatchObject({
+        trigger: 'daily_min',
+        scheduledFor: '2026-12-23',
+        capUsd: 1.5,
+      });
+      expect(w.posted[0]).toMatchObject({
+        mode: 'candidates',
+        freshLook: true,
+        questionLimits: { min: 0, max: 5 },
+      });
+      const from = (w.notes.batch.mock.calls as any)[0][0].at as Date;
+      expect(Math.round((Date.now() - from.getTime()) / 86_400_000)).toBe(240);
+      w.store.runs[0].status = 'finished';
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      expect(w.store.runs).toHaveLength(1);
+    });
+
+    it('does not look again once the least is reached, when it is 0, before the hour, or with no room to propose', async () => {
+      const w = short();
+      w.store.sent = 5;
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      w.store.sent = 0;
+      w.store.open = 20;
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      w.store.open = 0;
+      const early = new Date('2026-12-23T03:00:00Z');
+      expect((await w.service.tick(early)).started).toBeNull();
+      w.store.raw = { ...w.store.raw, minPerDay: 0 };
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      expect(w.store.runs).toHaveLength(0);
+    });
+
+    it('drafts only what the day has left, and nothing at the most', async () => {
+      const w = short();
+      for (let n = 0; n < 4; n++)
+        w.store.drafts.push({
+          id: randomUUID(),
+          themeKey: `t${n}`,
+          title: `Theme ${n}`,
+          summary: 's',
+          state: 'candidate',
+          card: { score: n },
+          createdAt: new Date(),
+        } as any);
+      w.store.sent = 20;
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      w.store.sent = 18;
+      await w.service.tick(NOW);
+      expect(w.posted[0].mode).toBe('draft_candidates');
+      expect(w.posted[0].candidates).toHaveLength(2);
+    });
+
+    it('says why the day is short only when the agent has done looking', async () => {
+      const w = short();
+      (w.store as any).openCandidates = jest.fn(async () => []);
+      (w.store as any).runs = w.store.runs;
+      const listed = w.store.runs;
+      const service = w.service as any;
+      const today = () => service.today(OWNER, NOW);
+      service.store.runs = Object.assign(async () => listed, {
+        some: listed.some.bind(listed),
+        find: listed.find.bind(listed),
+        push: listed.push.bind(listed),
+      });
+      expect(await today()).toMatchObject({ sent: 0, min: 5, short: null });
+      listed.push({
+        id: 'look',
+        trigger: 'daily_min',
+        status: 'finished',
+        startedAt: NOW,
+        report: {
+          dropped: [
+            { themeKey: 'a', reason: 'already shipped, and nothing says more' },
+            { themeKey: 'b', reason: 'already shipped, and nothing says more' },
+            { themeKey: 'c', reason: 'mostly open Strategy questions: x' },
+          ],
+        },
+      } as any);
+      expect(await today()).toEqual({
+        sent: 0,
+        min: 5,
+        max: 20,
+        short: 'evidence',
+        leftOut: [
+          { kind: 'shipped', count: 2 },
+          { kind: 'strategy_question', count: 1 },
+        ],
+      });
+      w.store.open = 20;
+      expect((await today()).short).toBe('waiting_full');
+      w.store.sent = 5;
+      expect((await today()).short).toBeNull();
+      expect(await service.today(AUTHOR, NOW)).toBeNull();
     });
   });
 
@@ -926,6 +1335,154 @@ describe('Hub agent generator (chunk 13g)', () => {
       expect(w.store.addToolSpend).toHaveBeenCalledWith(w.runId, 0.04);
     });
 
+    it('reads Analytics through the fixed totals only, and remembers the refs', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.ANALYTICS);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const out = await tool.run(
+        { figures: 'language_quality', range: '30d', languages: ['Hindi'] },
+        ctx,
+      );
+      expect(w.research.run).toHaveBeenCalledWith(
+        'analytics_language_quality',
+        expect.objectContaining({ range: '30d', languages: ['Hindi'] }),
+        w.runId,
+      );
+      expect(out).toMatchObject({
+        ok: true,
+        source: 'analytics',
+        items: [{ sourceRef: ANALYTICS_REF }],
+      });
+      expect(w.store.runs[0].seenRefs).toContain(ANALYTICS_REF);
+      // No other research tool, and nothing from the prototype, can be named.
+      for (const figures of ['bug_reports', 'toString', undefined])
+        await expect(tool.run({ figures }, ctx)).rejects.toMatchObject({
+          reason: 'figures_required',
+        });
+      w.research.run.mockRejectedValueOnce(new Error('db down'));
+      await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'analytics_failed',
+      });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        analytics: false,
+      };
+      await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
+    it('asks the Analytics Agent for totals: a cited answer, a limit, and no answer is a refusal', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.ASK_ANALYTICS);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const ask = (question?: string) => tool.run({ question }, ctx);
+      const out = (await ask('How many learners practise in Hindi?')) as {
+        source: string;
+        items: { sourceRef: string; text: string }[];
+      };
+      expect(out.source).toBe('analytics');
+      expect(out.items[0].sourceRef).toMatch(/^analytics:ask:[0-9a-f]{16}$/);
+      expect(out.items[0].text).toMatch(
+        /^How many learners practise in Hindi\? Answer on .*: language: Hindi, people: 40\.$/,
+      );
+      expect(w.store.runs[0].seenRefs).toContain(out.items[0].sourceRef);
+      await expect(ask()).rejects.toMatchObject({
+        reason: 'question_required',
+      });
+      w.analyticsAgent.askTotals.mockResolvedValueOnce({
+        ok: false,
+        reason: 'it lists people',
+      });
+      await expect(ask('Who?')).rejects.toMatchObject({
+        reason: 'analytics_cannot_answer',
+      });
+      w.analyticsAgent.askTotals.mockRejectedValueOnce(new Error('down'));
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_cannot_answer',
+      });
+      w.analyticsAgent.askTotals.mockResolvedValueOnce({ ok: true, lines: [] });
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_no_rows',
+      });
+      for (let n = 4; n < GENERATOR_LIMITS.ANALYTICS_QUESTIONS_PER_RUN; n++)
+        await ask('How many?');
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_question_limit',
+      });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        analytics: false,
+      };
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
+    it('looks up what Ally already has, and never reads a failed search as "not there"', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.CODEBASE);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const ref = 'codebase:product/capability/ally-be/Weekly report';
+      expect(
+        await tool.run(
+          { where: 'product', query: 'weekly report a@b.com' },
+          ctx,
+        ),
+      ).toMatchObject({
+        ok: true,
+        source: 'codebase',
+        items: [
+          {
+            sourceRef: ref,
+            text: 'Supervisors get a weekly report by email.',
+          },
+        ],
+      });
+      expect(w.store.runs[0].seenRefs).toContain(ref);
+      expect(String(w.code.knowledge.mock.calls[0])).not.toContain('a@b.com');
+
+      const code = (q: string) => tool.run({ where: 'code', query: q }, ctx);
+      expect(await code('weekly report')).toMatchObject({
+        ok: true,
+        items: [],
+      });
+      w.code.searchCode.mockResolvedValueOnce({
+        ok: false,
+        error: 'rate_limited',
+      });
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_failed',
+      });
+      w.code.searchCode.mockRejectedValueOnce(new Error('down'));
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_failed',
+      });
+      for (const where of ['repo', 'toString', undefined])
+        await expect(
+          tool.run({ where, query: 'x' }, ctx),
+        ).rejects.toMatchObject({ reason: 'where_required' });
+      await expect(code('')).rejects.toMatchObject({
+        reason: 'query_required',
+      });
+      // GitHub's search budget is shared with the interviews.
+      for (let n = 3; n < GENERATOR_LIMITS.CODEBASE_SEARCHES_PER_RUN; n++)
+        await code('weekly');
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_search_limit',
+      });
+      expect(
+        await tool.run({ where: 'product', query: 'weekly' }, ctx),
+      ).toMatchObject({ ok: true });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        codebase: false,
+      };
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
     it('a read tool refuses a source switched off in the run', async () => {
       const w = await started();
       (w.store.runs[0].settings as any).sources = {
@@ -988,9 +1545,9 @@ describe('Hub agent generator (chunk 13g)', () => {
       const single = {
         ...good,
         themeKey: 'one-note',
-        title: 'A thing from one note only',
-        signals: [good.signals[0]],
-        claims: [{ section: 'problem', text: 'x', signalRefs: ['s1'] }],
+        title: 'A thing from one bug finding only',
+        signals: [good.signals[1]],
+        claims: [{ section: 'problem', text: 'x', signalRefs: ['s2'] }],
       };
       const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
         {
@@ -1125,6 +1682,42 @@ describe('Hub agent generator (chunk 13g)', () => {
       ).toBe('expired');
     });
 
+    it('asks one person at a time: the next on the list after the working days, then nobody new', async () => {
+      const w = world();
+      w.store.roles = testJobs({
+        answers_opportunity_case: [
+          { kind: 'person', userId: EXPERT },
+          { kind: 'person', userId: OWNER },
+        ],
+      });
+      const q = {
+        id: 'q1',
+        text: 'Q?',
+        proposedAnswers: ['a', 'b'],
+        askedAt: '2026-12-04T05:00:00Z',
+        status: 'asked',
+        holders: [AUTHOR],
+        recipients: [{ userId: AUTHOR, why: 'author' }],
+        passes: [],
+        answer: null,
+      };
+      w.store.drafts.push({
+        id: 'd1',
+        state: 'asking',
+        questions: [q],
+      } as never);
+      const holders = () =>
+        w.store.drafts.find((d) => d.id === 'd1')!.questions[0].holders;
+      // Friday morning: Tuesday morning is two working days on.
+      expect(await w.service.askNext(new Date('2026-12-08T04:00:00Z'))).toBe(0);
+      // The expert can't open the Hub, so the product owner is next.
+      expect(await w.service.askNext(new Date('2026-12-08T06:00:00Z'))).toBe(1);
+      expect(holders()).toEqual([AUTHOR, OWNER]);
+      expect(await w.service.askNext(new Date('2026-12-09T06:00:00Z'))).toBe(0);
+      expect(await w.service.askNext(new Date('2026-12-20T06:00:00Z'))).toBe(0);
+      expect(holders()).toEqual([AUTHOR, OWNER]);
+    });
+
     it('rejects: the draft is closed for good', async () => {
       const w = world();
       w.store.drafts.push({
@@ -1188,8 +1781,8 @@ describe('Hub agent run report size (12-17)', () => {
       ...over,
     });
 
-    function laneWorld() {
-      const w = world({ candidates: true });
+    function laneWorld(opts: Parameters<typeof world>[0] = {}) {
+      const w = world({ candidates: true, ...opts });
       (w.service as any).strategy.statements = jest.fn(async () => ({
         version: 1,
         statements: [
@@ -1260,7 +1853,7 @@ describe('Hub agent run report size (12-17)', () => {
       expect(w.posted[0].goalSpec!.lanes.map((l) => l.id)).toEqual(['b1']);
     });
 
-    it('a full draft queue does not hold up a candidates run, and last week’s unreacted cards lapse', async () => {
+    it('a full draft queue does not hold up a candidates run, and waiting cards stay when it starts', async () => {
       const w = laneWorld();
       w.store.open = 5;
       w.store.drafts.push({
@@ -1270,7 +1863,72 @@ describe('Hub agent run report size (12-17)', () => {
       } as any);
       const run = await w.service.runNow(OWNER);
       expect(run!.status).toBe('running');
-      expect(w.store.drafts[0].state).toBe('lapsed');
+      expect(w.store.drafts[0].state).toBe('candidate');
+    });
+
+    it('cards wait until answered: a new card on the same theme replaces the old, and at most 15 wait (12-22)', async () => {
+      const w = laneWorld();
+      const waitingCard = (id: string, themeKey: string, score: number) =>
+        ({
+          id,
+          themeKey,
+          state: 'candidate',
+          reaction: null,
+          card: { score },
+        }) as any;
+      // 14 weak cards on other themes, plus one on 'setup' that the run proposes again.
+      for (let i = 0; i < 14; i += 1)
+        w.store.drafts.push(waitingCard(`weak-${i}`, `t${i}`, 0.5));
+      w.store.drafts.push(waitingCard('old-setup', 'setup', 9));
+      const run = (await w.service.runNow(OWNER))!;
+      const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.1,
+          drafts: [],
+          candidates: [card(w, { score: 2.5 })],
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      expect(out.ok).toBe(true);
+      const state = (id: string) =>
+        w.store.drafts.find((d) => d.id === id)!.state;
+      // Same theme: the fresh card replaces the old one, whatever the scores.
+      expect(state('old-setup')).toBe('lapsed');
+      const open = w.store.drafts.filter(
+        (d) => d.state === 'candidate' && !d.reaction,
+      );
+      expect(open).toHaveLength(15);
+      expect(open.some((d) => d.themeKey === 'setup')).toBe(true);
+      const r = w.store.runs.find((x) => x.id === run.id)!;
+      expect((r.report as any).waiting).toEqual({
+        before: 15,
+        replaced: 1,
+        retired: 0,
+        notWritten: 0,
+      });
+    });
+
+    it('a tick asking again for this week’s run keeps the cards a run just wrote (prod 12-21)', async () => {
+      const w = laneWorld();
+      // This week's scheduled run already happened (03:30 IST slot)…
+      await w.service.tick(new Date('2026-12-21T04:00:00Z'));
+      expect(w.store.runs).toHaveLength(1);
+      w.store.runs[0].status = 'finished';
+      // …then a Run now wrote cards…
+      w.store.drafts.push({
+        id: 'fresh',
+        state: 'candidate',
+        reaction: null,
+      } as any);
+      // …and the next ticks find the week's run already there: nothing lapses.
+      await w.service.tick(new Date('2026-12-21T10:15:00Z'));
+      await w.service.tick(new Date('2026-12-22T10:15:00Z'));
+      expect(w.store.runs).toHaveLength(1);
+      expect(w.store.drafts.find((d) => d.id === 'fresh')!.state).toBe(
+        'candidate',
+      );
+      expect(w.store.lapseCandidates).not.toHaveBeenCalled();
     });
 
     it('writes the candidates that pass the gate and refuses lanes and signals not in the run', async () => {
@@ -1322,8 +1980,8 @@ describe('Hub agent run report size (12-17)', () => {
       expect((await w.store.signals(id))[0].authorUserId).toBe(AUTHOR);
     });
 
-    async function withCandidate() {
-      const w = laneWorld();
+    async function withCandidate(opts: Parameters<typeof world>[0] = {}) {
+      const w = laneWorld(opts);
       const run = (await w.service.runNow(OWNER))!;
       const out = await w
         .tool(GENERATOR_TOOLS.SUBMIT)
@@ -1434,6 +2092,16 @@ describe('Hub agent run report size (12-17)', () => {
       expect(w.store.sentToOwners).toEqual([w.id]);
     });
 
+    it('a 👍 card from a saved plan is sent as one, so it still meets the bar when drafted', async () => {
+      const w = await withCandidate();
+      const own = await w.store.signals(w.id);
+      w.store.signals.mockResolvedValue(
+        own.map((x: object) => ({ ...x, notePlan: true })),
+      );
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      expect(w.posted[1].candidates![0].signals[0].plan).toBe(true);
+    });
+
     it('a 👍 candidate the run did not draft says why', async () => {
       const w = await withCandidate();
       await w.service.react(OWNER, w.id, { reaction: 'up' });
@@ -1454,6 +2122,32 @@ describe('Hub agent run report size (12-17)', () => {
       expect(d.dropReason).toBe('nothing to say');
     });
 
+    it('12-25: a 👍 candidate nothing judged is not refused, and goes back in line', async () => {
+      const w = await withCandidate();
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      const run = w.store.runs[1];
+      await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.2,
+          drafts: [],
+          report: {
+            dropped: [
+              {
+                themeKey: 'setup',
+                reason: 'not reviewed (the run was stopped)',
+              },
+            ],
+          },
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      expect(w.store.drafts.find((x) => x.id === w.id)!.state).toBe(
+        'candidate',
+      );
+      expect(w.store.putBackStranded).toHaveBeenCalled();
+    });
+
     it('a 👍 while a run is going waits for the next tick', async () => {
       const w = await withCandidate();
       w.store.runs.push({ id: 'busy', status: 'running' } as any);
@@ -1463,6 +2157,504 @@ describe('Hub agent run report size (12-17)', () => {
       const t = await w.service.tick(new Date('2026-12-16T06:00:00Z'));
       expect(t.started).toBeTruthy();
       expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
+    });
+
+    it('12-23: a 👍 is still drafted on Monday after the weekly run', async () => {
+      const w = await withCandidate();
+      w.store.runs.push({
+        id: 'weekly',
+        status: 'finished',
+        trigger: 'schedule',
+        scheduledFor: '2026-12-21',
+      } as any);
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      w.store.runs.pop();
+      await w.service.tick(new Date('2026-12-21T06:00:00Z'));
+      expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
+    });
+
+    describe('12-24: one decision (the agent picks and drafts by itself)', () => {
+      const auto = async () => {
+        const w = await withCandidate();
+        w.store.raw = { ...w.store.raw, autoDraft: true };
+        return w;
+      };
+      const TICK = new Date('2026-12-16T06:00:00Z');
+
+      it('shows nobody a card, and drafts its own pick on the next tick', async () => {
+        const w = await auto();
+        expect(await w.service.candidatesFor(OWNER)).toEqual([]);
+        expect(await w.service.candidateCount(OWNER)).toBe(0);
+        await w.service.tick(TICK);
+        const body = w.posted[w.posted.length - 1];
+        expect(body.mode).toBe('draft_candidates');
+        expect(body.ownerChosen).toBe(false);
+        expect(body.candidates!.map((c) => c.draftId)).toEqual([w.id]);
+        // Nobody's 👍: it must never read as a person's.
+        expect(w.store.drafts.find((d) => d.id === w.id)!.reactedBy).toBeNull();
+      });
+
+      it('picks the best score first, only as many as there is room for', async () => {
+        const w = await auto();
+        const first = w.store.drafts.find((d) => d.id === w.id)!;
+        const better = {
+          ...first,
+          id: randomUUID(),
+          themeKey: 'better',
+          card: { ...(first.card as any), score: 99 },
+        };
+        w.store.drafts.push(better as any);
+        w.store.raw = { ...w.store.raw, maxPerDay: 20, queueMax: 1 };
+        await w.service.tick(TICK);
+        expect(
+          w.posted[w.posted.length - 1].candidates!.map((c) => c.draftId),
+        ).toEqual([better.id]);
+        expect(first.reaction ?? null).toBeNull();
+      });
+
+      it('sends a draft to the product owner with its question still open, and the person can still answer', async () => {
+        const w = await auto();
+        const d = w.store.drafts.find((x) => x.id === w.id)!;
+        Object.assign(d, {
+          state: 'asking',
+          reaction: 'up',
+          questions: [
+            {
+              id: 'q1',
+              text: 'Which step is slow?',
+              proposedAnswers: [],
+              status: 'asked',
+              answer: null,
+              askedAt: new Date().toISOString(),
+              holders: [AUTHOR],
+              recipients: [{ userId: AUTHOR, why: 'note' }],
+            },
+          ],
+        });
+        await w.service.advanceDrafts(TICK);
+        expect(d.state).toBe('with_owner');
+        expect(await w.service.questionsFor(AUTHOR)).toHaveLength(1);
+        // The owner reads it on the draft they decide, not as a second card.
+        d.questions[0].holders = [AUTHOR, OWNER];
+        expect(await w.service.questionsFor(OWNER)).toHaveLength(0);
+        await w.service.answer(AUTHOR, d.id, 'q1', { text: 'The mic step' });
+        expect(d.questions[0].status).toBe('answered');
+        expect(d.state).toBe('with_owner');
+      });
+    });
+
+    describe('12-25: asks a person before an idea is dropped', () => {
+      const HELPER = 7;
+      const lessons = () => ({
+        active: jest.fn(async (): Promise<any[]> => []),
+        removedTexts: jest.fn(async (): Promise<string[]> => []),
+        learn: jest.fn(async (x: any[]) => x.length),
+        care: jest.fn(async () => 0),
+      });
+
+      /** One picked idea, and a way to hand in what the run made of it. */
+      async function picked(opts: Parameters<typeof world>[0] = {}) {
+        const w = await withCandidate({
+          hub: [OWNER, AUTHOR, HELPER],
+          ...opts,
+        });
+        await w.service.react(OWNER, w.id, { reaction: 'up' });
+        const idea = w.store.drafts.find((x) => x.id === w.id)!;
+        const submit = async (input: Record<string, unknown>) => {
+          const run = w.store.runs[w.store.runs.length - 1];
+          await w
+            .tool(GENERATOR_TOOLS.SUBMIT)
+            .run(
+              { runId: run.id, spendUsd: 0.1, drafts: [], ...input },
+              w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+            );
+          return run;
+        };
+        const held = (over: Record<string, unknown> = {}, q = {}) => ({
+          candidateDraftId: w.id,
+          title: 'Shorter first-run setup',
+          summary: '',
+          prd: {},
+          claims: [],
+          signals: [],
+          questions: [
+            {
+              text: 'Who else has seen this?',
+              proposedAnswers: ['Others too', 'Only me'],
+              recipients: [{ userId: AUTHOR, why: 'author' }],
+              ...q,
+            },
+          ],
+          waiting: {
+            kind: 'evidence',
+            understood: 'Setup is slow.',
+            missing: 'Only one person has said so.',
+            unsure: [],
+          },
+          ...over,
+        });
+        const again = async () => {
+          await w.service.tick(new Date('2026-12-23T06:00:00Z'));
+          return w.posted[w.posted.length - 1];
+        };
+        return { ...w, idea, submit, held, again };
+      }
+
+      it('waits with its writer, is no proposal meanwhile, and goes on with the answer', async () => {
+        const w = await picked();
+        expect(w.posted[1].askLimits).toEqual({ perIdea: 2, perRun: 3 });
+        const run = await w.submit({ held: [w.held()] });
+        expect(w.idea.state).toBe('waiting');
+        expect(w.idea.questions[0]).toMatchObject({
+          kind: 'evidence',
+          holders: [AUTHOR],
+        });
+        expect(run.report).toMatchObject({
+          written: [],
+          held: [{ draftId: w.id, kind: 'evidence' }],
+        });
+        expect(w.store.sentToOwners).toEqual([]);
+
+        const seen = await w.service.draft(AUTHOR, w.id);
+        expect(seen.waiting).toMatchObject({
+          missing: 'Only one person has said so.',
+        });
+        expect(seen.questions[0]).toMatchObject({
+          mine: true,
+          askedBefore: [],
+        });
+        await expect(w.service.draft(HELPER, w.id)).rejects.toThrow();
+
+        const q = w.idea.questions[0].id;
+        await w.service.answer(AUTHOR, w.id, q, { chosen: 0 });
+        expect(w.idea.state).toBe('candidate');
+        expect((await w.service.draft(AUTHOR, w.id)).waiting).toMatchObject({
+          understood: 'Setup is slow.',
+        });
+        const next = await w.again();
+        expect(next.candidates![0].answers).toEqual([
+          expect.objectContaining({
+            questionId: q,
+            kind: 'evidence',
+            answer: 'Others too',
+            userId: AUTHOR,
+            ownNote: true,
+          }),
+        ]);
+      });
+
+      it('"I don\'t know" asks the next person at once; with nobody left the idea is set aside', async () => {
+        const w = await picked();
+        await w.submit({ held: [w.held()] });
+        const q = w.idea.questions[0].id;
+        await expect(w.service.unsure(HELPER, w.id, q)).rejects.toThrow();
+        expect(await w.service.unsure(AUTHOR, w.id, q)).toEqual({
+          passedTo: { userId: OWNER, name: `P${OWNER}` },
+        });
+        const seen = await w.service.draft(AUTHOR, w.id);
+        expect(seen.questions[0].askedBefore).toEqual([
+          { userId: AUTHOR, name: `P${AUTHOR}`, at: expect.any(String) },
+        ]);
+        expect(seen.questions[0].mine).toBe(false);
+        expect(await w.service.unsure(OWNER, w.id, q)).toEqual({
+          passedTo: null,
+        });
+        expect(w.idea.state).toBe('lapsed');
+        expect(w.idea.questions[0].status).toBe('expired');
+      });
+
+      it('nobody answering in time ends the same way', async () => {
+        const w = await picked({ hub: [OWNER, AUTHOR] });
+        await w.submit({ held: [w.held()] });
+        const later = (days: number) =>
+          new Date(Date.now() + days * 24 * 3600 * 1000);
+        await w.service.askNext(later(10));
+        expect(w.idea.questions[0].holders).toEqual([AUTHOR, OWNER]);
+        expect(w.idea.state).toBe('waiting');
+        await w.service.askNext(later(20));
+        expect(w.idea.state).toBe('lapsed');
+      });
+
+      it('passes over someone with two questions today, and waits when only they are left', async () => {
+        const w = await picked();
+        w.store.given = new Map([[AUTHOR, 2]]);
+        await w.submit({ held: [w.held()] });
+        expect(w.idea.questions[0].holders).toEqual([OWNER]);
+
+        const busy = await picked();
+        busy.store.given = new Map([
+          [AUTHOR, 2],
+          [OWNER, 2],
+        ]);
+        await busy.submit({ held: [busy.held()] });
+        expect(busy.idea.state).toBe('waiting');
+        expect(busy.idea.questions[0].holders).toEqual([]);
+        busy.store.given = new Map();
+        await busy.service.askNext(new Date());
+        expect(busy.idea.questions[0].holders).toEqual([AUTHOR]);
+        expect(busy.idea.state).toBe('waiting');
+      });
+
+      it('never asks who else has seen it of the person who wrote it', async () => {
+        const w = await picked();
+        await w.submit({ held: [w.held({}, { recipients: [] })] });
+        expect(w.idea.questions[0].holders).toEqual([OWNER]);
+      });
+
+      it('asks two questions at most, and not the same one again', async () => {
+        const w = await picked();
+        await w.submit({ held: [w.held()] });
+        const answer = async () => {
+          const open = w.idea.questions.find((x) => x.status === 'asked')!;
+          await w.service.answer(AUTHOR, w.id, open.id, { text: 'Some' });
+          await w.again();
+        };
+        await answer();
+        await w.submit({ held: [w.held()] });
+        expect(w.idea.state).toBe('dropped');
+
+        const x = await picked();
+        const other = (text: string) =>
+          x.held({ waiting: { kind: 'goal', missing: 'The goal.' } }, { text });
+        await x.submit({ held: [x.held()] });
+        for (const text of ['What for?', 'And why?']) {
+          const open = x.idea.questions.find((y) => y.status === 'asked')!;
+          await x.service.answer(AUTHOR, x.id, open.id, { text: 'Some' });
+          await x.again();
+          await x.submit({ held: [other(text)] });
+        }
+        expect(x.idea.questions).toHaveLength(2);
+        expect(x.idea.state).toBe('dropped');
+      });
+
+      it("an idea past the run's questions goes back in line", async () => {
+        const w = await picked();
+        await w.submit({
+          report: {
+            dropped: [
+              {
+                themeKey: 'setup',
+                reason: 'waits to ask: enough questions in one run',
+              },
+            ],
+          },
+        });
+        expect(w.idea.state).toBe('candidate');
+        expect(w.idea.draftRunId).toBeNull();
+      });
+
+      async function answered(text: string) {
+        const w = await picked();
+        await w.submit({ held: [w.held()] });
+        const q = w.idea.questions[0].id;
+        await w.service.answer(AUTHOR, w.id, q, { text });
+        await w.again();
+        const stop = (over = {}) => ({
+          candidateDraftId: w.id,
+          kind: 'not_a_problem',
+          questionId: q,
+          ...over,
+        });
+        return { ...w, q, stop };
+      }
+
+      it('stops on a clear answer: set aside, and nobody rejected it', async () => {
+        const w = await answered('That was a one-off');
+        const run = await w.submit({ stopped: [w.stop()] });
+        expect(w.idea.state).toBe('lapsed');
+        expect(w.idea.dropReason).toBe(`stopped:not_a_problem:${w.q}:`);
+        expect(run.report).toMatchObject({ written: [], dropped: [] });
+      });
+
+      it('checks the item it is the same as: one released since is new evidence', async () => {
+        const w = await answered('Same as the voice notes one');
+        const code = 'OPP-0001';
+        (w.store.oppRows[0] as any).stage = 'released';
+        await w.submit({
+          stopped: [w.stop({ kind: 'same_as', opportunityCode: code })],
+        });
+        expect(w.idea.state).toBe('candidate');
+        (w.store.oppRows[0] as any).stage = 'active';
+        await w.again();
+        await w.submit({
+          stopped: [w.stop({ kind: 'same_as', opportunityCode: code })],
+        });
+        expect(w.idea.dropReason).toBe(`stopped:same_as:${w.q}:${code}`);
+      });
+
+      it('an idea that comes back brings what people said before', async () => {
+        const w = await withCandidate();
+        w.store.earlier = [
+          {
+            id: 'old-q',
+            kind: 'evidence',
+            text: 'Who else?',
+            proposedAnswers: [],
+            recipients: [],
+            holders: [AUTHOR],
+            status: 'answered',
+            answer: {
+              text: 'It was a one-off',
+              chosen: null,
+              userId: AUTHOR,
+              name: 'P3',
+              at: '2026-12-01T00:00:00Z',
+            },
+            passes: [],
+            askedAt: '2026-12-01T00:00:00Z',
+          },
+        ];
+        await w.service.react(OWNER, w.id, { reaction: 'up' });
+        expect(w.posted[1].candidates![0].answers).toHaveLength(1);
+        // The gate knows the answer, so the write-up may cite it.
+        const refs = w.store.runs[1].inputRefs as any;
+        expect(refs.answers).toEqual({
+          [`draft_answer:${w.id}:old-q`]: null,
+        });
+      });
+
+      it('sends the lessons without where they came from, and saves the new ones', async () => {
+        const port = lessons();
+        port.active.mockResolvedValue([
+          { id: 'l1', text: 'Be brief.', from: 'rejected', about: 'A title' },
+        ]);
+        port.removedTexts.mockResolvedValue(['Never this.']);
+        const w = await picked({ lessons: port });
+        expect(w.posted[1]).toMatchObject({
+          lessons: [{ id: 'l1', text: 'Be brief.', from: 'rejected' }],
+          removedLessons: ['Never this.'],
+          useLessons: true,
+        });
+        expect(JSON.stringify(w.posted[1])).not.toContain('A title');
+        await w.submit({
+          lessons: [
+            {
+              text: 'Say who has it.',
+              from: 'answered',
+              candidateDraftId: w.id,
+            },
+            { text: 'x'.repeat(300), from: 'answered' },
+          ],
+        });
+        expect(port.learn).toHaveBeenCalledWith([
+          {
+            text: 'Say who has it.',
+            from: 'answered',
+            draftId: w.id,
+            replaces: [],
+          },
+        ]);
+      });
+
+      it('sends how a lesson did once enough was decided, and saves what the run made of it', async () => {
+        const [A, B] = ['a', 'b'].map(
+          (c) => `${c.repeat(8)}-0000-4000-8000-000000000000`,
+        );
+        const port = lessons();
+        const old = { from: 'rejected', createdAt: '2020-01-01T00:00:00Z' };
+        port.active.mockResolvedValue([
+          {
+            id: A,
+            text: 'Be brief.',
+            ...old,
+            lookedAt: '2020-01-02T00:00:00Z',
+          },
+          { id: B, text: 'Be long.', ...old, lookedAt: null, pinned: true },
+        ]);
+        const w = await picked({ lessons: port });
+        expect(w.posted[1].lessons).toEqual([
+          { id: A, text: 'Be brief.', from: 'rejected' },
+          {
+            id: B,
+            text: 'Be long.',
+            from: 'rejected',
+            pinned: true,
+            unchecked: true,
+          },
+        ]);
+        port.care.mockRejectedValue(new Error('down'));
+        const change = {
+          ids: [A],
+          kind: 'against',
+          text: 'Say more.',
+          count: 2,
+          of: 3,
+        };
+        await w.submit({
+          lessonChanges: [change, { ids: ['x'], kind: 'same' }],
+          lessonsLookedAt: [A, 'x'],
+          lessons: [{ text: 'Say who.', from: 'answered' }],
+        });
+        expect(port.care).toHaveBeenCalledWith([change], [A], expect.any(Date));
+        // Saving the changes failed: what it learned is still saved.
+        expect(port.learn).toHaveBeenCalledTimes(1);
+      });
+
+      it("lessons that can't be read never stop a run", async () => {
+        const port = lessons();
+        port.active.mockRejectedValue(new Error('down'));
+        const w = await picked({ lessons: port });
+        expect(w.posted[1].lessons).toBeUndefined();
+        expect(w.posted[1].candidates).toHaveLength(1);
+      });
+
+      it('leaves decisions made while testing out of the feedback', async () => {
+        const w = laneWorld();
+        const f = (decisionId: string, title: string, feedback: string) => ({
+          decisionId,
+          origin: 'agent',
+          title,
+          feedback,
+          decidedAt: new Date(),
+        });
+        w.store.tests = new Set(['d3']);
+        w.decisions.rejectionFeedbackSince.mockResolvedValue([
+          f('d1', 'Real', 'Too vague'),
+          f('d2', 'Old', '[TEST] too vague'),
+          f('d3', 'On a test note', 'Too vague'),
+        ] as never);
+        await w.service.runNow(OWNER);
+        expect(w.posted[0].feedback.map((x) => x.decisionId)).toEqual(['d1']);
+      });
+
+      it('sends examples only when there are at least two', async () => {
+        const w = await withCandidate();
+        const one = { title: 'A', summary: 's', prd: {}, edited: [] };
+        w.store.accepted = [one];
+        await w.service.react(OWNER, w.id, { reaction: 'up' });
+        expect(w.posted[1].examples).toBeUndefined();
+        const x = await withCandidate();
+        x.store.accepted = [one, { ...one, title: 'Something else' }];
+        await x.service.react(OWNER, x.id, { reaction: 'up' });
+        expect(x.posted[1].examples).toHaveLength(2);
+      });
+
+      it('"I don\'t know" on a proposal with nobody left lets it go on without the answer', async () => {
+        const w = await withCandidate({ hub: [OWNER, AUTHOR] });
+        const d = w.store.drafts.find((x) => x.id === w.id)!;
+        Object.assign(d, {
+          state: 'asking',
+          reaction: 'up',
+          questions: [
+            {
+              id: 'q1',
+              text: 'Which step is slow?',
+              proposedAnswers: ['One', 'Two'],
+              status: 'asked',
+              answer: null,
+              askedAt: new Date().toISOString(),
+              holders: [AUTHOR],
+              passes: [],
+              recipients: [{ userId: AUTHOR, why: 'author' }],
+            },
+          ],
+        });
+        expect(await w.service.unsure(AUTHOR, d.id, 'q1')).toEqual({
+          passedTo: null,
+        });
+        expect(d.state).toBe('with_owner');
+      });
     });
 
     it('later keeps the card out of the list without a reason', async () => {

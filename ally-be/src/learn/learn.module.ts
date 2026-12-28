@@ -20,6 +20,8 @@ import { SessionEventModule } from 'src/session-event/session-event.module';
 import { AiModule } from 'src/ai/ai.module';
 import { ScenarioSessionMessages } from './entity/scenario-session-messages.entity';
 import { RoleplayScoreJudgment } from './entity/roleplay-score-judgment.entity';
+import { IntegrityReviewController } from './controller/integrity-review.controller';
+import { IntegrityReviewService } from './service/integrity-review.service';
 import { RoleplayScoreJudgeService } from './service/roleplay-score-judge.service';
 import { LearnMessageAndEventConsumer } from './consumer/learn-message-and-event.consumer';
 import { LearnMessageProcessor } from './processor/learn-message.processor';
@@ -236,6 +238,7 @@ import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
     NotificationModule,
   ],
   controllers: [
+    IntegrityReviewController,
     LearnController,
     SimulationCreditsController,
     BehaviorController,
@@ -332,6 +335,7 @@ import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
     AutofillService,
     AgentBuilderReviewService,
     RoleplayScoreJudgeService,
+    IntegrityReviewService,
     AgentBuilderChainService,
     ScenarioSessionRecordingRepository,
     ScenarioSessionRecordingService,

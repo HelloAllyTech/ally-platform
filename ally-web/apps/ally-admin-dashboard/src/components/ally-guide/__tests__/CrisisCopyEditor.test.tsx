@@ -1,5 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -94,14 +95,14 @@ describe("CrisisCopyEditor", () => {
       }
     });
 
-    it("shows one language at a time behind a switcher when asked (an organisation's tab)", () => {
+    it("shows one language at a time behind a switcher when asked (an organisation's tab)", async () => {
       renderEditor({ switcher: true });
 
       expect(card("en").parentElement).not.toHaveAttribute("hidden");
       expect(card("mr").parentElement).toHaveAttribute("hidden");
 
-      fireEvent.click(
-        within(screen.getByTestId("crisis-language-switcher")).getByRole("button", {
+      await userEvent.click(
+        within(screen.getByTestId("crisis-language-switcher")).getByRole("tab", {
           name: "Marathi",
         }),
       );

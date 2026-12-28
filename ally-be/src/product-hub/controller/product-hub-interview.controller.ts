@@ -23,6 +23,7 @@ import {
   ProductHubNotQuiteDto,
   ProductHubNotSureDto,
   ProductHubTakeBackDto,
+  ProductHubWrittenDto,
 } from '../dto/product-hub-interview.dto';
 import { InterviewService } from '../interview/interview.service';
 
@@ -101,6 +102,26 @@ export class ProductHubInterviewController {
     @Req() req: AuthedRequest,
   ) {
     return this.interviews.answerMany(req.user.id, id, dto.answers);
+  }
+
+  @Post('written')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Put a part the agent wrote in your own words, before it is decided',
+  })
+  correctWritten(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubWrittenDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.interviews.correctWritten(
+      req.user.id,
+      id,
+      dto.ideaPieceId,
+      dto.criterionKey,
+      dto.words,
+    );
   }
 
   @Post('checks/not-quite')

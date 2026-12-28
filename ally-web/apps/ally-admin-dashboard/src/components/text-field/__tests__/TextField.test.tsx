@@ -3,43 +3,6 @@ import { vi, describe, it, expect } from "vitest";
 
 import { TextField } from "../TextField";
 
-// Mock the Carbon-based UI primitives the component now renders. TextField
-// wraps TextInput (single line) / TextArea (multiline) from ui-shared.
-vi.mock("@ally-ui-mono/ui-shared", () => {
-  const Field = ({
-    disabled,
-    invalid,
-    invalidText,
-    value,
-    onChange,
-    id,
-    labelText,
-    hideLabel,
-    style,
-    size,
-    rows,
-    ref,
-    ...props
-  }: any) => (
-    <div data-testid="carbon-textfield">
-      <input
-        data-testid="textfield-input"
-        disabled={disabled}
-        value={value}
-        onChange={onChange}
-        aria-invalid={invalid}
-        style={style}
-        {...props}
-      />
-      {invalidText && <span>{invalidText}</span>}
-    </div>
-  );
-  return {
-    TextInput: (props: any) => <Field {...props} />,
-    TextArea: (props: any) => <Field {...props} />,
-  };
-});
-
 describe("TextField", () => {
   const mockRegister = vi.fn(name => ({
     name,
@@ -68,20 +31,20 @@ describe("TextField", () => {
 
   it("renders as disabled", () => {
     render(<TextField name="username" register={mockRegister} disabled={true} />);
-    const input = screen.getByTestId("textfield-input");
+    const input = screen.getByRole("textbox");
     expect(input).toBeDisabled();
   });
 
   it("shows error state when errors prop has error for field", () => {
     const errors = { username: { message: "Required field" } };
     render(<TextField name="username" register={mockRegister} errors={errors} />);
-    const input = screen.getByTestId("textfield-input");
+    const input = screen.getByRole("textbox");
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
   it("shows error state when errorMessage prop is provided", () => {
     render(<TextField name="username" register={mockRegister} errorMessage="Invalid input" />);
-    const input = screen.getByTestId("textfield-input");
+    const input = screen.getByRole("textbox");
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -111,47 +74,47 @@ describe("TextField", () => {
 
   it("renders with default fieldSize as small", () => {
     render(<TextField name="username" register={mockRegister} />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders with medium fieldSize", () => {
     render(<TextField name="username" register={mockRegister} fieldSize="medium" />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders with large fieldSize", () => {
     render(<TextField name="username" register={mockRegister} fieldSize="large" />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders with fullWidth by default", () => {
     render(<TextField name="username" register={mockRegister} />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders without fullWidth when set to false", () => {
     render(<TextField name="username" register={mockRegister} fullWidth={false} />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders as multiline", () => {
     render(<TextField name="description" register={mockRegister} multiline={true} />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders with custom rows for multiline", () => {
     render(<TextField name="description" register={mockRegister} multiline={true} rows={5} />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders with showBorder by default", () => {
     render(<TextField name="username" register={mockRegister} />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders without border when showBorder is false", () => {
     render(<TextField name="username" register={mockRegister} showBorder={false} />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("calls register with field name", () => {
@@ -161,19 +124,19 @@ describe("TextField", () => {
 
   it("renders with value prop", () => {
     render(<TextField name="username" register={mockRegister} value="test value" />);
-    const input = screen.getByTestId("textfield-input");
+    const input = screen.getByRole("textbox");
     expect(input).toHaveValue("test value");
   });
 
   it("calls onChange when provided", () => {
     const onChange = vi.fn();
     render(<TextField name="username" register={mockRegister} onChange={onChange} />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("renders without register when not provided", () => {
     render(<TextField name="username" />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 
   it("has correct wrapper flex classes", () => {
@@ -209,6 +172,6 @@ describe("TextField", () => {
 
   it("passes additional props to the underlying input", () => {
     render(<TextField name="username" register={mockRegister} placeholder="Enter username" />);
-    expect(screen.getByTestId("carbon-textfield")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 });

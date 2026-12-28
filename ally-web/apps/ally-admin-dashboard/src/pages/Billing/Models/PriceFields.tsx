@@ -1,12 +1,15 @@
 import React from "react";
 
+import { Input, Select } from "@ally-ui-mono/design-system";
 import type { BillingModelPrice, PriceInput, PriceUnit } from "@api";
 
 import { BILLING } from "../copy";
 import { microsToUsd, parseUsdField, todayIso } from "../money";
-import { Field, inputClass } from "../SidePanel";
+import { Field } from "../SidePanel";
 
 const P = BILLING.models.price;
+/** Radix items cannot have an empty value, so "no unit" travels as this stand-in. */
+const NO_UNIT = "__none__";
 
 export interface PriceFormState {
   input: string;
@@ -92,9 +95,8 @@ export const PriceFields: React.FC<{
     help?: string,
   ) => (
     <Field id={`${idPrefix}-${key}`} label={label} help={help}>
-      <input
+      <Input
         id={`${idPrefix}-${key}`}
-        className={inputClass}
         inputMode="decimal"
         value={value[key]}
         onChange={set(key)}
@@ -112,26 +114,23 @@ export const PriceFields: React.FC<{
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {money("unitPrice", P.unitPrice, P.unitPriceHelp)}
         <Field id={`${idPrefix}-unit`} label={P.unit}>
-          <select
+          <Select
             id={`${idPrefix}-unit`}
-            className={inputClass}
-            value={value.unit}
-            onChange={set("unit")}
-          >
-            <option value="">{P.noUnit}</option>
-            {UNITS.map(unit => (
-              <option key={unit} value={unit}>
-                {BILLING.models.units[unit]}
-              </option>
-            ))}
-          </select>
+            value={value.unit === "" ? NO_UNIT : value.unit}
+            options={[
+              { value: NO_UNIT, label: P.noUnit },
+              ...UNITS.map(unit => ({ value: unit, label: BILLING.models.units[unit] })),
+            ]}
+            onValueChange={unit =>
+              onChange({ ...value, unit: unit === NO_UNIT ? "" : (unit as PriceUnit) })
+            }
+          />
         </Field>
       </div>
       <Field id={`${idPrefix}-effective`} label={P.effectiveFrom} help={P.effectiveHelp}>
-        <input
+        <Input
           id={`${idPrefix}-effective`}
           type="date"
-          className={inputClass}
           value={value.effectiveFrom}
           onChange={set("effectiveFrom")}
         />

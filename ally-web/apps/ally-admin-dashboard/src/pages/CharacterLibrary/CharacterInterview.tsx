@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useAbandonCharacterInterviewSessionMutation,
   useCreateCharacterInterviewSessionMutation,
@@ -65,6 +65,7 @@ export const CharacterInterview: React.FC = () => {
   // directly in the same tick as setSessionId still closes over the old
   // (null) sessionId, since state updates aren't visible until the next render.
   const [needsKickoff, setNeedsKickoff] = useState(false);
+  const kickoffSentRef = useRef(false);
 
   const bootedRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -138,7 +139,10 @@ export const CharacterInterview: React.FC = () => {
 
       const freshId = await startFreshSession();
       setIsBooting(false);
-      if (freshId) setNeedsKickoff(true);
+      if (freshId) {
+        kickoffSentRef.current = false;
+        setNeedsKickoff(true);
+      }
     })();
     // Runs once on mount only — bootedRef guards StrictMode's double-invoke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,8 +152,8 @@ export const CharacterInterview: React.FC = () => {
   // state (this render's sendMessage closure — not the one from the render
   // that called setSessionId — is the one that will see it).
   useEffect(() => {
-    if (!needsKickoff || !sessionId || isBooting) return;
-    setNeedsKickoff(false);
+    if (!needsKickoff || !sessionId || isBooting || kickoffSentRef.current) return;
+    kickoffSentRef.current = true;
     void sendMessage("Let's begin.", undefined, true);
   }, [needsKickoff, sessionId, isBooting, sendMessage]);
 
@@ -194,7 +198,10 @@ export const CharacterInterview: React.FC = () => {
     (async () => {
       const freshId = await startFreshSession();
       setIsBooting(false);
-      if (freshId) setNeedsKickoff(true);
+      if (freshId) {
+        kickoffSentRef.current = false;
+        setNeedsKickoff(true);
+      }
     })();
   };
 
@@ -235,9 +242,15 @@ export const CharacterInterview: React.FC = () => {
         >
           {isBooting ? (
             <div className="flex flex-col gap-3 pt-2">
-              <SkeletonPlaceholder className="!h-12 !w-2/3 rounded-2xl" />
-              <SkeletonPlaceholder className="!h-12 !w-1/2 self-end rounded-2xl" />
-              <SkeletonPlaceholder className="!h-12 !w-3/4 rounded-2xl" />
+              <div className="w-2/3">
+                <Skeleton lines={2} />
+              </div>
+              <div className="w-1/2 self-end">
+                <Skeleton lines={2} />
+              </div>
+              <div className="w-3/4">
+                <Skeleton lines={2} />
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-3 pb-2">
@@ -251,13 +264,9 @@ export const CharacterInterview: React.FC = () => {
               ))}
               {draftCharacter && !isReviewOpen && (
                 <div className="flex justify-start">
-                  <button
-                    type="button"
-                    onClick={() => setIsReviewOpen(true)}
-                    className="text-sm font-medium text-primary-600 hover:text-primary-700 underline"
-                  >
+                  <DsButton variant="link" size="sm" onClick={() => setIsReviewOpen(true)}>
                     {strings.reviewCharacter}
-                  </button>
+                  </DsButton>
                 </div>
               )}
             </div>
@@ -305,13 +314,9 @@ export const CharacterInterview: React.FC = () => {
 
       {draftCharacter && !isReviewOpen && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2">
-          <button
-            type="button"
-            onClick={handleStartOver}
-            className="text-xs text-typography-500 hover:text-typography-700 underline"
-          >
+          <DsButton variant="link" size="sm" onClick={handleStartOver}>
             {strings.startOver}
-          </button>
+          </DsButton>
         </div>
       )}
     </div>

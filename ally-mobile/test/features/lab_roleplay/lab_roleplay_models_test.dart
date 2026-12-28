@@ -94,4 +94,37 @@ void main() {
     expect(LabResult.fromJson({'status': 'pending'}).status, LabResultStatus.pending);
     expect(LabResult.fromJson(const {}).status, LabResultStatus.pending);
   });
+  test('a container keeps only the ids it has, and compares by value', () {
+    final container = LabContainer.fromMap({'caseSessionItemId': 'csi-1', 'trackItemProgressId': '', 'other': 'x'});
+    expect(container.toQuery(), {'caseSessionItemId': 'csi-1'});
+    expect(container, const LabContainer(caseSessionItemId: 'csi-1'));
+    expect(container.hashCode, const LabContainer(caseSessionItemId: 'csi-1').hashCode);
+    expect(const LabContainer().isEmpty, isTrue);
+  });
+
+  test('the Lab call route carries the item, and none without one', () {
+    expect(labRoleplayLocation(7), '/lab-roleplay/7');
+    expect(
+      labRoleplayLocation(7, const LabContainer(trackItemProgressId: 'tip-1')),
+      '/lab-roleplay/7?trackItemProgressId=tip-1',
+    );
+  });
+
+  test('a withheld assessment result says so and keeps the item it was played as', () {
+    final result = LabResult.fromJson({
+      'scenarioSessionId': 'ss-1',
+      'scenarioId': 7,
+      'title': 'Exam stress',
+      'status': 'ready',
+      'resultsHidden': true,
+      'score': null,
+      'skills': [],
+      'coachNotes': [],
+      'caseSessionItemId': 'csi-1',
+    });
+    expect(result.resultsHidden, isTrue);
+    expect(result.scenarioId, 7);
+    expect(result.container, const LabContainer(caseSessionItemId: 'csi-1'));
+    expect(LabResult.fromJson({'scenarioSessionId': 'ss-1', 'status': 'ready'}).resultsHidden, isFalse);
+  });
 }

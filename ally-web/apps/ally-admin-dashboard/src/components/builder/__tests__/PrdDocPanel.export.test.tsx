@@ -85,11 +85,15 @@ const renderPanel = (editable = true) =>
     />,
   );
 
+const openExportMenu = () =>
+  fireEvent.keyDown(screen.getByRole("button", { name: "Download this PRD" }), { key: "Enter" });
+
 describe("PrdDocPanel export", () => {
   it("downloads a PDF, carrying the repos, version, author and transcript into the file", () => {
     downloadPrdPdf.mockClear();
     renderPanel();
 
+    openExportMenu();
     fireEvent.click(screen.getByText("Download as PDF"));
 
     expect(downloadPrdPdf).toHaveBeenCalledWith(prd, {
@@ -105,6 +109,7 @@ describe("PrdDocPanel export", () => {
     downloadPrdMarkdown.mockClear();
     renderPanel();
 
+    openExportMenu();
     fireEvent.click(screen.getByText("Download as Markdown (.md)"));
 
     expect(downloadPrdMarkdown).toHaveBeenCalledWith(prd, {
@@ -123,6 +128,7 @@ describe("PrdDocPanel export", () => {
     downloadPrdPdf.mockClear();
     renderPanel(false);
 
+    openExportMenu();
     fireEvent.click(screen.getByText("Download as PDF"));
 
     expect(downloadPrdPdf).toHaveBeenCalledTimes(1);
@@ -133,6 +139,7 @@ describe("PrdDocPanel export", () => {
       throw new Error("bad shape");
     });
     renderPanel();
+    openExportMenu();
 
     expect(() => fireEvent.click(screen.getByText("Download as PDF"))).not.toThrow();
     expect(toast.error).toHaveBeenCalledWith("Couldn't build that file.");

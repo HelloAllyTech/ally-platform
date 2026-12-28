@@ -205,6 +205,10 @@ export default defineConfig(() => ({
         projectRoot,
         "../../libs/design-system/src/generated/tokens.css",
       ),
+      "@ally-ui-mono/design-system/components.css": path.resolve(
+        projectRoot,
+        "../../libs/design-system/src/generated/components.css",
+      ),
       "@ally-ui-mono/design-system/fonts.css": path.resolve(
         projectRoot,
         "../../libs/design-system/src/fonts.css",

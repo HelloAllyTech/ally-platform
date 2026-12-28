@@ -187,9 +187,7 @@ describe("Opportunity chat, reopened (revamp R9)", () => {
         <OpportunityChatComposer code="OPP-1012" />
       </MemoryRouter>,
     );
-    const box = screen.getByPlaceholderText(
-      "Ask about this Opportunity, or tell the Hub what changed",
-    ) as HTMLTextAreaElement;
+    const box = screen.getByPlaceholderText("Ask, or say what changed") as HTMLTextAreaElement;
     fireEvent.change(box, { target: { value: "What did research find about Thursdays?" } });
     fireEvent.keyDown(box, { key: "Enter" });
     await waitFor(() =>

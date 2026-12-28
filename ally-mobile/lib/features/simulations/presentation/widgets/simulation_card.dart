@@ -26,6 +26,7 @@ class SimulationCard extends ConsumerWidget {
     this.titleMaxLines = 2,
     this.descriptionMaxLines = 3,
     this.triggerWarnings = const [],
+    this.footer,
   });
 
   final String title;
@@ -36,6 +37,9 @@ class SimulationCard extends ConsumerWidget {
   final int titleMaxLines;
   final int descriptionMaxLines;
   final List<String> triggerWarnings;
+
+  /// A line under the description, e.g. a course's due date. Null: none.
+  final Widget? footer;
 
   static const _titleStyle = TextStyle(
     fontFamily: AppFonts.ibmPlexSerifMedium,
@@ -118,6 +122,11 @@ class SimulationCard extends ConsumerWidget {
                                 maxLines: descriptionMaxLines,
                                 overflow: TextOverflow.ellipsis,
                                 style: _descStyle,
+                              ),
+                            if (footer != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Align(alignment: Alignment.centerLeft, child: footer),
                               ),
                             if (triggerWarnings.isNotEmpty) ...[
                               // styles.separator

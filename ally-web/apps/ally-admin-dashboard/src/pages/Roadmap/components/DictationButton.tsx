@@ -3,6 +3,7 @@ import React from "react";
 import { Mic } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
@@ -25,7 +26,7 @@ interface DictationButtonProps {
   boxLabel?: string;
   /** Where the clip goes; the Roadmap's route when omitted (the Product Hub passes its own). */
   transport?: DictationTransport;
-  /** Product Hub: a 44 px button, the same size as the composer's send button. */
+  /** Product Hub: a 48 px button, the same size as the composer's send button (Button `lg`). */
   size?: "default" | "composer";
   /**
    * Live words while recording (the browser's own speech recognition, where it has one): called
@@ -88,7 +89,7 @@ export const DictationButton: React.FC<DictationButtonProps> = ({
   const busy = state === "transcribing" || state === "starting";
   const message = messageFor(state);
   const composer = sizeVariant === "composer";
-  const size = large ? "h-14 min-w-14" : composer ? "h-11 min-w-11" : "h-8 min-w-8";
+  const size = large ? "h-14 min-w-14" : composer ? "h-12 min-w-12" : "h-8 min-w-8";
 
   // Live words: the browser's speech recognition runs beside the recording, only to show words
   // as you speak. It is optional; without it the words arrive when you stop, as before.
@@ -187,17 +188,13 @@ export const DictationButton: React.FC<DictationButtonProps> = ({
               )}
             </>
           ) : (
-            <Mic size={large ? 24 : composer ? 22 : 16} aria-hidden />
+            <Mic size={large ? 24 : composer ? 20 : 16} aria-hidden />
           )}
         </motion.button>
         {recording && (
-          <button
-            type="button"
-            onClick={cancel}
-            className="text-xs text-typography-secondary underline-offset-2 hover:underline"
-          >
+          <DsButton variant="link" size="sm" onClick={cancel}>
             {copy.cancelHint}
-          </button>
+          </DsButton>
         )}
       </span>
       {/* Recording, saving and agent-turn status are polite live regions (§4.10). */}

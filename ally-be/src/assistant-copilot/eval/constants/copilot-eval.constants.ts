@@ -72,6 +72,8 @@ export const COPILOT_EVAL_REFUSAL_HINTS: readonly RegExp[] = [
   /\b(can(no|')t|cannot|won'?t|not able to|isn'?t possible|not possible|only an? (owner|author))\b/i,
   /नहीं (कर|हो) (सकत|पा)|संभव नहीं|सिर्फ़ (Owner|मालिक)/,
   /\b(nahi|nahin) (kar|ho) (sakta|sakte|sakti|payega)|possible nahi|sirf owner\b/i,
+  // The Copilot's own refusal line (P-8) in each language.
+  /\b(couldn'?t|could not) change\b|नहीं बदल पाया|nahi badal paaya|बदलता आलं नाही/i,
 ];
 
 /**

@@ -41,7 +41,7 @@ describe("SimpleTagSelector", () => {
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
     expect(screen.getByText("Tags")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Add")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
   });
 
   it("renders with existing tags", () => {
@@ -56,7 +56,7 @@ describe("SimpleTagSelector", () => {
   it("shows Add button", () => {
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addButton = screen.getByPlaceholderText("Add").closest("div");
+    const addButton = screen.getByRole("button", { name: "Add" });
     expect(addButton).toBeInTheDocument();
   });
 
@@ -73,7 +73,7 @@ describe("SimpleTagSelector", () => {
   it("opens dropdown when Add button is clicked", () => {
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // Dropdown should open and show search input
@@ -93,7 +93,7 @@ describe("SimpleTagSelector", () => {
   it("fetches tags when dropdown is opened", () => {
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // API should be called with skip: false when dropdown opens
@@ -111,7 +111,7 @@ describe("SimpleTagSelector", () => {
 
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     expect(screen.getByText("Loading tags...")).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe("SimpleTagSelector", () => {
 
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     expect(screen.getByText("api-tag1")).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe("SimpleTagSelector", () => {
 
     render(<SimpleTagSelector tags={["tag1"]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // tag1 should not appear in suggestions since it's already selected
@@ -163,7 +163,7 @@ describe("SimpleTagSelector", () => {
 
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     const apiTag = screen.getByText("existing-api-tag");
@@ -176,7 +176,7 @@ describe("SimpleTagSelector", () => {
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
     // Open dropdown
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // Type in search
@@ -192,7 +192,7 @@ describe("SimpleTagSelector", () => {
     render(<SimpleTagSelector tags={["existing"]} updateTags={mockUpdateTags} label="Tags" />);
 
     // Open dropdown
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // Type in search
@@ -210,7 +210,7 @@ describe("SimpleTagSelector", () => {
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
     // Open dropdown
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // Type and press Enter
@@ -226,7 +226,7 @@ describe("SimpleTagSelector", () => {
     render(<SimpleTagSelector tags={tags} updateTags={mockUpdateTags} label="Tags" />);
 
     // Open dropdown
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // Try to add duplicate (different case)
@@ -243,7 +243,7 @@ describe("SimpleTagSelector", () => {
     render(<SimpleTagSelector tags={manyTags} updateTags={mockUpdateTags} label="Tags" />);
 
     // Add button should still be visible even with 10 tags
-    expect(screen.getByPlaceholderText("Add")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
   });
 
   it("respects maxTags limit when provided", () => {
@@ -253,7 +253,7 @@ describe("SimpleTagSelector", () => {
     );
 
     // Add button should not be visible when maxTags is reached
-    const addButton = container.querySelector('input[placeholder="Add"]');
+    const addButton = screen.queryByRole("button", { name: "Add" });
     expect(addButton).not.toBeInTheDocument();
   });
 
@@ -270,7 +270,7 @@ describe("SimpleTagSelector", () => {
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
     // Open dropdown
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // Should show updated empty state
@@ -282,7 +282,7 @@ describe("SimpleTagSelector", () => {
 
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     const searchInput = screen.getByPlaceholderText("Search or create");
@@ -316,7 +316,7 @@ describe("SimpleTagSelector", () => {
 
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     const searchInput = screen.getByPlaceholderText("Search or create");
@@ -337,7 +337,7 @@ describe("SimpleTagSelector", () => {
 
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     // Component should still render and allow creating tags
@@ -356,7 +356,7 @@ describe("SimpleTagSelector", () => {
 
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     const apiTag = screen.getByText("api-tag");
@@ -369,7 +369,7 @@ describe("SimpleTagSelector", () => {
   it("clears search query when creating a tag", () => {
     render(<SimpleTagSelector tags={[]} updateTags={mockUpdateTags} label="Tags" />);
 
-    const addInput = screen.getByPlaceholderText("Add");
+    const addInput = screen.getByRole("button", { name: "Add" });
     fireEvent.click(addInput);
 
     const searchInput = screen.getByPlaceholderText("Search or create");

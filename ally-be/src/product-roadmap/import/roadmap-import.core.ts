@@ -417,7 +417,7 @@ async function load(
   }
   /**
    * Release notes are NOT imported: the feature was deprecated in favour of the automated
-   * changelog (ally-changelog → ally-be's public feed) and `roadmap_release_notes` is dropped by
+   * changelog (ally-private → ally-be's public feed) and `roadmap_release_notes` is dropped by
    * migration 1940500000000, so there is no table to write to.
    *
    * The bundle key is still READ rather than rejected, because existing export snapshots carry

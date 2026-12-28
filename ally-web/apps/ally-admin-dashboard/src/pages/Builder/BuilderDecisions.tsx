@@ -3,10 +3,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { SkeletonText, Tile } from "@ally-ui-mono/ui-shared";
+import { Button, Card, RowButton, Skeleton, Tag } from "@ally-ui-mono/design-system";
 import { useAnswerBuilderDecisionMutation, useGetBuilderDecisionsQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { BuilderDecision } from "@types";
 import { formatRelativeTime, getErrorMessage } from "@utils";
@@ -210,30 +208,33 @@ export const BuilderDecisions: React.FC = () => {
           const isSkipped = skippedIds.includes(decision.id);
           return (
             <li key={decision.id}>
-              <button
-                type="button"
-                onClick={() => setActiveId(decision.id)}
-                aria-current={isActive ? "true" : undefined}
+              <div
                 className={[
-                  "w-full rounded border px-3 py-2 text-left text-xs transition-colors",
-                  "hover:border-primary-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
-                  isActive ? "border-primary-600 bg-primary-50" : "border-border-light",
+                  "rounded-ds-control border",
+                  isActive ? "border-ds-accent bg-ds-accent-soft" : "border-ds-line",
                   isSkipped ? "opacity-60" : "",
                 ].join(" ")}
               >
-                <span className="flex items-center gap-2 text-typography-500">
-                  <span className="tabular-nums">{index + 1}.</span>
-                  <span>{strings.kinds[decision.kind] ?? decision.kind}</span>
-                  {isSkipped && <span>· {strings.queue.skipped}</span>}
-                  <span className="ml-auto whitespace-nowrap tabular-nums">
-                    {formatRelativeTime(decision.waitingSince)}
+                <RowButton
+                  onClick={() => setActiveId(decision.id)}
+                  aria-current={isActive ? "true" : undefined}
+                >
+                  <span className="block min-w-0 flex-1 text-xs">
+                    <span className="flex items-center gap-2 text-ds-muted">
+                      <span className="tabular-nums">{index + 1}.</span>
+                      <span>{strings.kinds[decision.kind] ?? decision.kind}</span>
+                      {isSkipped && <span>· {strings.queue.skipped}</span>}
+                      <span className="ml-auto whitespace-nowrap tabular-nums">
+                        {formatRelativeTime(decision.waitingSince)}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block truncate font-medium text-ds-ink">
+                      {decision.prompt}
+                    </span>
+                    <span className="block truncate text-ds-muted">{decision.sessionTitle}</span>
                   </span>
-                </span>
-                <span className="mt-0.5 block truncate font-medium text-typography-900">
-                  {decision.prompt}
-                </span>
-                <span className="block truncate text-typography-600">{decision.sessionTitle}</span>
-              </button>
+                </RowButton>
+              </div>
             </li>
           );
         })}
@@ -242,29 +243,33 @@ export const BuilderDecisions: React.FC = () => {
   );
 
   const renderEmpty = () => (
-    <Tile className="flex flex-col items-start gap-2">
-      <p className="text-sm font-semibold text-typography-900">
-        {allDecisions.length ? strings.emptyFiltered : strings.emptyTitle}
-      </p>
-      {!allDecisions.length && <p className="text-sm text-typography-600">{strings.emptyBody}</p>}
-      {!allDecisions.length && (
-        <Button kind="tertiary" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
-          {en.builder.tabLabel}
-        </Button>
-      )}
-    </Tile>
+    <Card>
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm font-semibold text-typography-900">
+          {allDecisions.length ? strings.emptyFiltered : strings.emptyTitle}
+        </p>
+        {!allDecisions.length && <p className="text-sm text-typography-600">{strings.emptyBody}</p>}
+        {!allDecisions.length && (
+          <Button variant="secondary" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+            {en.builder.tabLabel}
+          </Button>
+        )}
+      </div>
+    </Card>
   );
 
   // A failed read is not an empty queue. Saying "Nothing needs you" over a failure
   // would tell a person with a merge waiting that they are done.
   const renderLoadFailed = () => (
-    <Tile className="flex flex-col items-start gap-2" data-testid="decisions-load-failed">
-      <p className="text-sm font-semibold text-typography-900">{strings.loadFailed}</p>
-      <p className="text-sm text-typography-600">{strings.loadFailedBody}</p>
-      <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
-        {strings.retry}
-      </Button>
-    </Tile>
+    <Card data-testid="decisions-load-failed">
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm font-semibold text-typography-900">{strings.loadFailed}</p>
+        <p className="text-sm text-typography-600">{strings.loadFailedBody}</p>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+          {strings.retry}
+        </Button>
+      </div>
+    </Card>
   );
 
   return (
@@ -279,14 +284,12 @@ export const BuilderDecisions: React.FC = () => {
             {/* The sitting's score. Only once there are two answers to measure between. */}
             {stats.decided > 0 && <span>{strings.stats.decided(stats.decided)}</span>}
             {stats.perHour !== null && (
-              <Tag type="green" size="sm">
-                {strings.stats.perHour(stats.perHour)}
-              </Tag>
+              <Tag tone="success">{strings.stats.perHour(stats.perHour)}</Tag>
             )}
             {stats.averageSeconds !== null && (
               <span>{strings.stats.average(formatDuration(stats.averageSeconds))}</span>
             )}
-            <Button kind="ghost" size="sm" onClick={() => setShowShortcuts(value => !value)}>
+            <Button variant="ghost" size="sm" onClick={() => setShowShortcuts(value => !value)}>
               {strings.shortcuts.toggle} <kbd className="ml-1 font-mono text-xs">?</kbd>
             </Button>
           </div>
@@ -294,20 +297,15 @@ export const BuilderDecisions: React.FC = () => {
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {DECISION_CATEGORY_FILTERS.map(filter => (
-            <button
+            <Button
               key={filter}
-              type="button"
+              variant={category === filter ? "primary" : "secondary"}
+              size="sm"
               aria-pressed={category === filter}
               onClick={() => setCategory(filter)}
-              className={[
-                "rounded-full border px-3 py-1 text-xs transition-colors",
-                category === filter
-                  ? "border-primary-600 bg-primary-600 text-white"
-                  : "border-neutral-300 text-typography-700 hover:border-primary-400",
-              ].join(" ")}
             >
               {strings.categories[filter]} <span className="tabular-nums">{counts[filter]}</span>
-            </button>
+            </Button>
           ))}
           <span className="ml-auto text-xs text-typography-500">
             {!loadFailed && strings.waiting(allDecisions.length)}
@@ -316,23 +314,27 @@ export const BuilderDecisions: React.FC = () => {
         </div>
 
         {showShortcuts && (
-          <Tile className="mt-3 text-xs text-typography-700">
-            <p className="mb-1 font-semibold">{strings.shortcuts.title}</p>
-            <ul className="grid gap-1 sm:grid-cols-2">
-              <li>{strings.shortcuts.pick}</li>
-              <li>{strings.shortcuts.enter}</li>
-              <li>{strings.shortcuts.custom}</li>
-              <li>{strings.shortcuts.skip}</li>
-              <li>{strings.shortcuts.move}</li>
-              <li>{strings.shortcuts.open}</li>
-              <li>{strings.shortcuts.help}</li>
-            </ul>
-          </Tile>
+          <div className="mt-3">
+            <Card>
+              <div className="text-xs text-typography-700">
+                <p className="mb-1 font-semibold">{strings.shortcuts.title}</p>
+                <ul className="grid gap-1 sm:grid-cols-2">
+                  <li>{strings.shortcuts.pick}</li>
+                  <li>{strings.shortcuts.enter}</li>
+                  <li>{strings.shortcuts.custom}</li>
+                  <li>{strings.shortcuts.skip}</li>
+                  <li>{strings.shortcuts.move}</li>
+                  <li>{strings.shortcuts.open}</li>
+                  <li>{strings.shortcuts.help}</li>
+                </ul>
+              </div>
+            </Card>
+          </div>
         )}
       </header>
 
       {isLoading ? (
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       ) : loadFailed ? (
         renderLoadFailed()
       ) : !active ? (

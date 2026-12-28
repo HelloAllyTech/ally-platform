@@ -59,8 +59,13 @@ export function learningProposals(
   const out: LearningProposal[] = [];
   const overall = rate(items);
 
-  // The bar: things sitting right at it are liked far less often than the rest.
-  const atBar = items.filter((x) => x.signalCount <= s.evidenceMinSignals);
+  // The bar: things sitting right at it are liked far less often than the rest. A person's note
+  // never needs it (12-28), so those say nothing about where it should be.
+  const atBar = items.filter(
+    (x) =>
+      x.signalCount <= s.evidenceMinSignals &&
+      !x.sources.some((k) => k === 'notes' || k === 'roadmap_ideas'),
+  );
   const [, barMax] = HUB_AGENT_BOUNDS.evidenceMinSignals;
   if (
     atBar.length >= LEARNING.MIN_PER_GROUP &&

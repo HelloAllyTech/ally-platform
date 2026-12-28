@@ -1,14 +1,9 @@
 import { FC } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@src/constants";
 
-import {
-  FieldError,
-  HelpTip,
-  linkButtonClass,
-  secondaryButtonClass,
-  textareaClass,
-} from "./formControls";
+import { FieldError, HelpTip } from "./formControls";
 import { ValidationErrors } from "./helpers";
 
 interface ChecklistEditorProps {
@@ -49,41 +44,40 @@ export const ChecklistEditor: FC<ChecklistEditorProps> = ({ steps, onChange, err
             <li key={index} className="flex flex-col gap-1">
               <div className="flex items-start gap-3">
                 <span className="w-5 pt-2 text-sm text-typography-700">{position}.</span>
-                <textarea
+                <Textarea
                   rows={2}
                   value={step}
                   aria-label={text.checklistStep(position)}
                   aria-invalid={Boolean(error)}
                   onChange={event => setStep(index, event.target.value)}
-                  className={`${textareaClass} ${error ? "!border-destructive-500" : ""}`}
                 />
                 <div className="flex flex-col items-start gap-1 pt-1">
-                  <button
-                    type="button"
-                    className={linkButtonClass}
+                  <Button
+                    variant="link"
+                    size="sm"
                     disabled={index === 0}
                     aria-label={text.stepAction(text.moveUp, position)}
                     onClick={() => move(index, -1)}
                   >
                     {text.moveUp}
-                  </button>
-                  <button
-                    type="button"
-                    className={linkButtonClass}
+                  </Button>
+                  <Button
+                    variant="link"
+                    size="sm"
                     disabled={index === steps.length - 1}
                     aria-label={text.stepAction(text.moveDown, position)}
                     onClick={() => move(index, 1)}
                   >
                     {text.moveDown}
-                  </button>
-                  <button
-                    type="button"
-                    className={linkButtonClass}
+                  </Button>
+                  <Button
+                    variant="link"
+                    size="sm"
                     aria-label={text.stepAction(text.remove, position)}
                     onClick={() => removeStep(index)}
                   >
                     {text.remove}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <FieldError id={`text-helpline-checklist-${index}-error`} message={error} />
@@ -93,13 +87,9 @@ export const ChecklistEditor: FC<ChecklistEditorProps> = ({ steps, onChange, err
       </ol>
 
       <div>
-        <button
-          type="button"
-          className={secondaryButtonClass}
-          onClick={() => onChange([...steps, ""])}
-        >
+        <Button variant="secondary" onClick={() => onChange([...steps, ""])}>
           {text.addStep}
-        </button>
+        </Button>
       </div>
     </div>
   );

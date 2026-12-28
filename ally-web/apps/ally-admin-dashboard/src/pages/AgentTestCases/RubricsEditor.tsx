@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { AddItemButton, FormLabel } from "@components";
 import { AgentTestCaseRubric } from "@types";
@@ -35,23 +36,18 @@ export const RubricsEditor: FC<RubricsEditorProps> = ({ rubrics, onChange }) => 
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-typography-700">Rubric {index + 1}</span>
-              <button
-                type="button"
-                onClick={() => removeRow(index)}
-                className="text-destructive-500 hover:underline text-sm"
-              >
+              <Button variant="danger" size="sm" onClick={() => removeRow(index)}>
                 Remove
-              </button>
+              </Button>
             </div>
 
             <div className="flex flex-col gap-1">
               <label className="text-xs text-typography-600">Criteria</label>
-              <input
+              <Input
                 type="text"
                 value={row.criteria}
                 onChange={e => updateRow(index, { criteria: e.target.value })}
                 placeholder="What is being evaluated?"
-                className="w-full rounded border border-border-light px-3 py-2 bg-white text-base focus-within:ring-1 focus-within:ring-primary"
               />
             </div>
 

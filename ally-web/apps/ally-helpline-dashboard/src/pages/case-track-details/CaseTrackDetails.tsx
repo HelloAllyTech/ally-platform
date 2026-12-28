@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { SimulationDetailsModal, CustomImage, DropdownField } from "@ally-ui-mono/ui-shared";
 import {
   useGetScenarioPathwayDetailsQuery,
@@ -265,12 +266,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
     return (
       <div className="flex flex-col items-center justify-center min-h-full bg-white px-4 text-center">
         <div className="text-typography-700 text-lg mb-4">{currentLabels.notFound}</div>
-        <button
-          onClick={() => navigate(ROUTES.LEARN)}
-          className="px-4 py-2 max-md:min-h-11 bg-primary-500 text-white rounded-md hover:bg-primary-600 transition-colors"
-        >
-          {t("common.backToLearn")}
-        </button>
+        <Button onClick={() => navigate(ROUTES.LEARN)}>{t("common.backToLearn")}</Button>
       </div>
     );
   }
@@ -280,12 +276,9 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
       {/* Full row below sm: beside the credits meter the item title kept
           about 80px and showed as "Foun…". */}
       <div className="flex items-center gap-2 text-sm text-typography-700 min-w-0 max-sm:w-full">
-        <button
-          onClick={() => navigate(-1)}
-          className="hover:text-primary-500 transition-colors whitespace-nowrap max-md:min-h-11"
-        >
+        <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
           {currentLabels.breadcrumb}
-        </button>
+        </Button>
         <ArrowRight />
         <span className="text-primary-500 font-medium truncate">{data.title}</span>
       </div>
@@ -296,7 +289,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
   );
 
   const renderCoverImage = () => (
-    <div className="relative h-[160px] sm:h-[240px] w-full rounded-[8px] overflow-hidden">
+    <div className="relative h-[160px] sm:h-[240px] w-full rounded-ds-card overflow-hidden">
       <CustomImage
         src={data.coverImageUrl}
         alt={data.title}
@@ -312,7 +305,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
       <div className="flex items-center gap-3">
         <div className="w-40 h-2 bg-gray-200 rounded-full overflow-hidden">
           <div
-            className={`h-full ${isComplete ? "bg-[#4e6b54]" : "bg-primary-500"} rounded-full transition-all duration-300`}
+            className={`h-full ${isComplete ? "bg-ds-success" : "bg-primary-500"} rounded-full transition-all duration-300`}
             style={{ width: `${progressPercentage}%` }}
           />
         </div>
@@ -336,12 +329,11 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
         <p className="text-base text-typography-800 mb-6 leading-relaxed">{data.description}</p>
       )}
       {!isComplete && (
-        <button
-          onClick={handleStartOrContinueSimulation}
-          className="w-full sm:w-auto px-6 py-2 max-md:min-h-11 bg-primary-500 text-white rounded-full font-tertiary text-base font-medium hover:bg-primary-600 transition-colors"
-        >
-          {hasProgress ? t("common.continue") : t("common.start")}
-        </button>
+        <div className="w-full sm:w-auto">
+          <Button onClick={handleStartOrContinueSimulation}>
+            {hasProgress ? t("common.continue") : t("common.start")}
+          </Button>
+        </div>
       )}
     </div>
   );

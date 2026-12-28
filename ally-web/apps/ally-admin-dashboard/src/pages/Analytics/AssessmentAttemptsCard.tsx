@@ -1,7 +1,5 @@
 import { useMemo } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
 import { useGetAssessmentAttemptsQuery } from "@api";
 import { ComboChart } from "@components/charts";
 
@@ -51,7 +49,7 @@ export const AssessmentAttemptsCard = () => {
           axes: {
             left: {
               mapsTo: "value",
-              scaleType: ScaleTypes.LINEAR,
+              scaleType: "linear",
               title: "Units",
               includeZero: true,
               main: true,
@@ -59,14 +57,14 @@ export const AssessmentAttemptsCard = () => {
             },
             right: {
               mapsTo: "value",
-              scaleType: ScaleTypes.LINEAR,
+              scaleType: "linear",
               title: "Single valid attempt (%)",
               domain: [0, 100],
               correspondingDatasets: [SHARE_GROUP],
             },
             bottom: {
               mapsTo: "key",
-              scaleType: ScaleTypes.LABELS,
+              scaleType: "labels",
               title: "Week of first valid attempt",
             },
           },

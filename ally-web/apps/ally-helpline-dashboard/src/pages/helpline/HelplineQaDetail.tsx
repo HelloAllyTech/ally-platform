@@ -4,6 +4,7 @@ import { ChevronLeft, Quote } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetHelplineMeQuery, useGetHelplineQaDetailQuery } from "@api/helpline";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { Permissions } from "@constants/permissions";
@@ -245,13 +246,11 @@ export const HelplineQaDetail: FC = () => {
             : t("helplineWorkspace.qa.loadFailed")}
         </p>
         {status !== 404 && status !== 403 && (
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="min-h-[40px] self-start rounded-full border border-border-medium px-4 py-2 text-sm text-typography-900 hover:bg-background-secondary md:min-h-0"
-          >
-            {t("helplineWorkspace.gate.retry")}
-          </button>
+          <div className="self-start">
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+              {t("helplineWorkspace.gate.retry")}
+            </Button>
+          </div>
         )}
       </div>
     );
@@ -333,13 +332,15 @@ export const HelplineQaDetail: FC = () => {
                 )}
               />
               {hiddenCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllImprovements(true)}
-                  className="min-h-[40px] self-start rounded-full border border-border-medium px-3 py-1 font-primary text-sm text-typography-900 hover:bg-background-secondary md:min-h-0"
-                >
-                  {t("helplineWorkspace.qa.showMore", { count: hiddenCount })}
-                </button>
+                <div className="self-start">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowAllImprovements(true)}
+                  >
+                    {t("helplineWorkspace.qa.showMore", { count: hiddenCount })}
+                  </Button>
+                </div>
               )}
             </>
           ) : (

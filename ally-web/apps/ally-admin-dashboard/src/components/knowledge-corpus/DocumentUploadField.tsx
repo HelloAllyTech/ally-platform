@@ -1,11 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 
 import axios from "axios";
 import { toast } from "sonner";
 
+import { FilePicker } from "@ally-ui-mono/design-system";
 import { useCreateKbUploadUrlMutation } from "@api";
-import { Button } from "@components";
-import { ButtonVariant } from "@components/types";
 import { ACCEPT_ATTRIBUTES, DOCUMENT_UPLOAD_FORMATS, FILE_SIZE_LIMITS, en } from "@constants";
 import { KbDocumentSourceType } from "@types";
 
@@ -54,7 +53,6 @@ export const DocumentUploadField: React.FC<DocumentUploadFieldProps> = ({
   scopeTenantId,
   disabled,
 }) => {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [createUploadUrl] = useCreateKbUploadUrlMutation();
 
@@ -102,37 +100,24 @@ export const DocumentUploadField: React.FC<DocumentUploadFieldProps> = ({
       toast.error(en.whatsappBot.corpus.uploadFailed);
     } finally {
       setIsUploading(false);
-      // Reset the input so re-picking the same file fires a change event again.
-      if (inputRef.current) inputRef.current.value = "";
     }
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <input
-        ref={inputRef}
-        type="file"
-        className="hidden"
-        accept={ACCEPT_BY_SOURCE[sourceType]}
-        disabled={disabled || isUploading}
-        onChange={event => {
-          const file = event.target.files?.[0];
-          if (file) void handleFile(file);
-        }}
-      />
-
       <div className="flex items-center gap-3">
-        <Button
-          variant={ButtonVariant.SECONDARY}
-          onClick={() => inputRef.current?.click()}
+        <FilePicker
+          label={
+            isUploading
+              ? en.whatsappBot.corpus.uploading
+              : value
+                ? en.whatsappBot.corpus.uploadReplace
+                : en.whatsappBot.corpus.uploadChoose
+          }
+          accept={ACCEPT_BY_SOURCE[sourceType]}
           disabled={disabled || isUploading}
-        >
-          {isUploading
-            ? en.whatsappBot.corpus.uploading
-            : value
-              ? en.whatsappBot.corpus.uploadReplace
-              : en.whatsappBot.corpus.uploadChoose}
-        </Button>
+          onFiles={([file]) => void handleFile(file)}
+        />
         {value && (
           <span className="text-sm text-typography-700 truncate max-w-[320px]">
             {value.fileName}

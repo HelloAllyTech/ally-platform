@@ -100,6 +100,12 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
     outputPer1MUsd: 4.5,
     cachedInputPer1MUsd: 0.075,
   },
+  // AF2 Stop 2: the Copilot's orchestrator. List price, 23 Dec 2026.
+  'gpt-6.1-terra': {
+    inputPer1MUsd: 1,
+    outputPer1MUsd: 5,
+    cachedInputPer1MUsd: 0.1,
+  },
   'gpt-5': {
     inputPer1MUsd: 1.25,
     outputPer1MUsd: 10,
@@ -190,6 +196,12 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // match on 'gemini-2.0-flash' below — so those sessions HAD a cost. Without
   // this entry the migration would have silently dropped them to $0, reading as
   // "free" rather than "unknown".
+  // AF2 Stop 2: the verify loop's judge. List price, 23 Dec 2026.
+  'gemini-3.7-flash': {
+    inputPer1MUsd: 0.75,
+    outputPer1MUsd: 3.75,
+    cachedInputPer1MUsd: 0.075,
+  },
   'gemini-2.5-flash': {
     inputPer1MUsd: 0.3,
     outputPer1MUsd: 2.5,

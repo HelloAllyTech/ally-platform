@@ -229,6 +229,19 @@ export interface LearnerEnrollment {
    * enrolment is the only reason it is in their list.
    */
   accessDenial: LearnerEnrollmentAccessDenial | null;
+  /**
+   * Practice roleplays the learner marked incomplete and moved on from
+   * (absent from older servers). `passedAt` is set once they passed it later.
+   */
+  movedOnItems?: LearnerMovedOnItem[];
+}
+
+export interface LearnerMovedOnItem {
+  trackItemId: string;
+  title: string;
+  movedOnAt: string;
+  countedFailedAttempts: number;
+  passedAt: string | null;
 }
 
 export interface RemoveLearnerEnrollmentRequest {
@@ -372,4 +385,25 @@ export interface AssessmentPair {
 export interface GetCourseAssessmentPairsResponse {
   trackId: string;
   pairs: AssessmentPair[];
+}
+
+/** An organisation's reminder setting for one course (OPP-1055). No entry means off. */
+export interface CourseReminderSetting {
+  trackId: string;
+  enabled: boolean;
+  /** ISO, or null for no due date. */
+  dueAt: string | null;
+}
+
+export interface UpdateCourseReminderRequest {
+  trackId: string;
+  enabled: boolean;
+  dueAt: string | null;
+}
+
+/** What the learner sees on the course page. */
+export interface MyCourseReminder {
+  enabled: boolean;
+  dueAt: string | null;
+  optedOut: boolean;
 }

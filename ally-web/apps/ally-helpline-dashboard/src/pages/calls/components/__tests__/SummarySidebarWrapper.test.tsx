@@ -78,7 +78,7 @@ describe("SummarySidebarWrapper", () => {
     render(<SummarySidebarWrapper title="Test Sidebar" tabList={mockTabList} />);
 
     expect(screen.getByText("Content One")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Tab Two/i }));
+    await userEvent.click(screen.getByRole("tab", { name: /Tab Two/i }));
     expect(screen.getByText("Content Two")).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe("SummarySidebarWrapper", () => {
     );
 
     expect(screen.getByText("Content One")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Tab One/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Tab One/i })).not.toBeInTheDocument();
   });
 
   it("resyncs the selected tab when tabList shrinks after data loads, instead of showing a blank panel", () => {

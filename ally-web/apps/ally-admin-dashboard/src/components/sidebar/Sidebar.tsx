@@ -39,6 +39,7 @@ import {
   BookOpenText,
   Compass,
   ContactRound,
+  BookOpenCheck,
   Drama,
   GraduationCap,
   LayoutTemplate,
@@ -52,6 +53,7 @@ import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useAnalytics, ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@ally-ui-mono/ui-shared";
 import { useGetInboxCountsQuery } from "@api";
@@ -92,11 +94,11 @@ import { BuilderNavBadge } from "./BuilderNavBadge";
 // Direct path: a constant, without the page's own imports.
 import { isNavSearchSlashClaimed, isTextEntry } from "./navSearchShortcut";
 import { PmAgentNavBadge } from "./PmAgentNavBadge";
-import { ReportBugButton } from "./ReportBugButton";
 import { RoadmapNavBadge } from "./RoadmapNavBadge";
 import { SortableNavItem } from "./SortableNavItem";
 import { FeatureToggleKey } from "../../constants/featureToggles";
 import { ALLY_MCP_PERMISSIONS } from "../../pages/ConnectClaudeCode/connectSnippets";
+import { ReportBugButton } from "../../pages/ProductHub/home/ReportBugButton";
 
 const EXPANDED_WIDTH = 1200;
 // Below Tailwind's `md` the sidebar is an off-canvas drawer opened from the
@@ -398,6 +400,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // Theatre masks: you play a character here. Not AI Lab's flask, which sits beside it.
       case SIDEBAR_ITEMS.ROLEPLAY_LAB:
         return <Drama size={20} strokeWidth={1.5} aria-hidden />;
+      // A book with a tick: courses, checked. Sits under Roleplay Lab's masks.
+      case SIDEBAR_ITEMS.COURSE_LAB:
+        return <BookOpenCheck size={20} strokeWidth={1.5} aria-hidden />;
       case SIDEBAR_ITEMS.BUILDER:
         return <Tools size={20} />;
       case SIDEBAR_ITEMS.PM_AGENT:
@@ -457,6 +462,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   };
 
   /**
+   * Every nav icon is drawn at one size and one line weight. Some entries above pass neither (they
+   * fall back to the icon set's 16px / heavier default) while others ask for 20px at 1.5, which put
+   * two visibly different icon styles side by side in the same list.
+   *
+   * Bug Hunter's avatar is left alone: it is a face, not a glyph, its `size` is a name rather than a
+   * number (a number crashes it), and `xs` is already 20px.
+   */
+  const renderUniformIcon = (id: string): React.ReactNode | undefined => {
+    const icon = renderIcon(id);
+    if (id === SIDEBAR_ITEMS.BUG_HUNTER_V2) return icon;
+    return React.isValidElement<{ size?: number; strokeWidth?: number }>(icon)
+      ? React.cloneElement(icon, { size: 20, strokeWidth: 1.5 })
+      : icon;
+  };
+
+  /**
    * Trailing status for a tab, for the rare one that has something waiting on
    * you elsewhere in the console. Only Builder has one today;
    * keeping it a switch rather than a prop on NavigationItem keeps the
@@ -494,11 +515,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     <div className="flex-1 min-h-0 flex flex-col pt-4">
       {/* Kept outside the scrollable nav below so it stays visible ("sticky") at any scroll position. */}
       {showExpanded && (
-        <div className="relative flex items-center px-2 mb-3 flex-shrink-0">
-          <span className="absolute left-5 flex items-center text-typography-600 pointer-events-none">
+        <div className="flex items-center gap-1 px-2 mb-3 flex-shrink-0">
+          <span className="flex items-center text-ds-muted pointer-events-none">
             <Search size={16} />
           </span>
-          <input
+          <Input
             ref={navSearchRef}
             type="text"
             value={navSearch}
@@ -518,18 +539,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
             placeholder={en.common.searchMenuPlaceholder}
             aria-label={en.common.searchMenu}
             aria-keyshortcuts="/"
-            className="w-full rounded-none border-0 border-b border-border-dark bg-secondary-50 pl-9 pr-8 py-2 text-sm text-typography-900 placeholder-typography-placeholder outline-none focus:border-b-2 focus:border-primary-500"
           />
           {navSearch.length > 0 && (
-            <button
-              type="button"
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
               onClick={() => setNavSearch("")}
               aria-label={en.common.clearSearch}
-              className="absolute right-4 flex items-center text-typography-600 hover:text-typography-900"
-            >
-              <Close size={16} />
-            </button>
+              icon={<Close size={16} />}
+            />
           )}
+        </div>
+      )}
+      {/* S-165: collapsed, the search row's height is held empty, so the tabs don't drop a row
+          under the pointer when the sidebar opens on hover (the first click hit the tab above).
+          Same padding, text size and border as the search box, so the heights match. */}
+      {!showExpanded && (
+        <div aria-hidden="true" data-testid="nav-search-space" className="px-2 mb-3 flex-shrink-0">
+          <div className="py-2 text-sm border-b border-transparent">&nbsp;</div>
         </div>
       )}
       <nav aria-label={en.nav.mainNavLabel} className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
@@ -543,7 +571,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                 <SortableNavItem
                   key={item.id}
                   item={item}
-                  icon={renderIcon(item.id)}
+                  icon={renderUniformIcon(item.id)}
                   isActive={isActive(item)}
                   isExpanded={showExpanded}
                   canReorder={canReorder && !isSearching}
@@ -571,9 +599,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   );
 
   /*
-    The app-wide quick actions — notifications, the light/dark switch and Report a bug — live in the primary
+    The app-wide quick actions — notifications and the light/dark switch — live in the primary
     nav rather than a bar of their own, so the shell has one navigation, not two. A row when the
     sidebar is expanded, a column under the nav icons when it is collapsed to a rail.
+    Report a bug is here only for people without the Product Hub: its holders have it on Hub Home.
   */
   const quickActions = (
     <div
@@ -584,52 +613,52 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     >
       <NotificationBell placement="above" />
       <ColorModeToggle />
-      <ReportBugButton />
+      {features && !features.includes(FeatureToggleKey.PRODUCT_HUB) && <ReportBugButton icon />}
     </div>
   );
 
   const profileSection = (
     <>
       <div ref={containerRef} className="flex-shrink-0 border-t border-border-light py-4">
-        <button
-          type="button"
+        <RowButton
           onClick={handleUserMenuToggle}
           aria-haspopup="menu"
           aria-expanded={isUserMenuOpen}
           aria-label={user?.name ? `${user.name}, account menu` : "Account menu"}
           data-testid="sidebar-profile-trigger"
-          className="flex w-full flex-row justify-between items-center py-0 cursor-pointer rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
         >
-          <div className="flex gap-2 items-center w-full justify-center object-cover">
-            <div className="w-[40px] h-[40px] rounded-full overflow-hidden flex items-center justify-center">
-              {user?.profileImageUrl ? (
-                <CustomImage
-                  src={user?.profileImageUrl}
-                  alt="profile"
-                  containerClassName="w-full h-full"
-                  fallbackClassName="flex items-center justify-center text-typography-600 bg-neutral-100 rounded-full object-cover w-full h-full"
-                  fallbackText="NA"
-                />
-              ) : (
-                <User />
+          <div className="flex w-full flex-row items-center justify-between">
+            <div className="flex gap-2 items-center w-full justify-center object-cover">
+              <div className="w-[40px] h-[40px] rounded-full overflow-hidden flex items-center justify-center">
+                {user?.profileImageUrl ? (
+                  <CustomImage
+                    src={user?.profileImageUrl}
+                    alt="profile"
+                    containerClassName="w-full h-full"
+                    fallbackClassName="flex items-center justify-center text-typography-600 bg-neutral-100 rounded-full object-cover w-full h-full"
+                    fallbackText="NA"
+                  />
+                ) : (
+                  <User />
+                )}
+              </div>
+
+              {showExpanded && (
+                <div className="flex-1 min-w-0 text-left">
+                  <div className="text-lg text-typography-900 truncate">{user?.name}</div>
+                  <div className="text-xs mb-1 text-typography-800 truncate">{user?.email}</div>
+                </div>
               )}
             </div>
-
             {showExpanded && (
-              <div className="flex-1 min-w-0 text-left">
-                <div className="text-lg text-typography-900 truncate">{user?.name}</div>
-                <div className="text-xs mb-1 text-typography-800 truncate">{user?.email}</div>
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${isUserMenuOpen ? "rotate-[-90deg]" : ""}`}
+              >
+                <ArrowDown />
               </div>
             )}
           </div>
-          {showExpanded && (
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${isUserMenuOpen ? "rotate-[-90deg]" : ""}`}
-            >
-              <ArrowDown />
-            </div>
-          )}
-        </button>
+        </RowButton>
 
         {/* User Menu Dropdown */}
         {isUserMenuOpen && (
@@ -649,43 +678,50 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
             className={`absolute bottom-[10px] ${showExpanded ? "left-[230px]" : "left-[100px]"} min-w-[250px] max-md:left-3 max-md:right-3 max-md:bottom-24 max-md:min-w-0 z-[999] mb-2 bg-white border border-border-light rounded-lg shadow-lg`}
           >
             <div className="py-1">
-              <button
+              <DsButton
+                variant="ghost"
+                size="sm"
                 role="menuitem"
                 onClick={handleProfileSettingClick}
-                className="flex flex-row items-center w-full px-4 py-2 gap-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
               >
-                <ManageAccounts />
-                <span>{en.auth.profileSettings}</span>
-              </button>
+                <span className="flex w-full items-center gap-ds-2 text-left">
+                  <ManageAccounts />
+                  <span>{en.auth.profileSettings}</span>
+                </span>
+              </DsButton>
               {canConnectClaudeCode && (
-                <button
+                <DsButton
+                  variant="ghost"
+                  size="sm"
                   role="menuitem"
                   onClick={handleDesignSystemClick}
-                  className="flex flex-row items-center w-full px-4 py-2 gap-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
                 >
-                  <Template size={20} />
-                  <span>{en.designSystem.menuItem}</span>
-                </button>
+                  <span className="flex w-full items-center gap-ds-2 text-left">
+                    <Template size={20} />
+                    <span>{en.designSystem.menuItem}</span>
+                  </span>
+                </DsButton>
               )}
               {canConnectClaudeCode && (
-                <button
+                <DsButton
+                  variant="ghost"
+                  size="sm"
                   role="menuitem"
                   onClick={handleConnectClaudeCodeClick}
-                  className="flex flex-row items-center w-full px-4 py-2 gap-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
                 >
-                  <Plug size={20} />
-                  <span>{en.allyMcp.menuItem}</span>
-                </button>
+                  <span className="flex w-full items-center gap-ds-2 text-left">
+                    <Plug size={20} />
+                    <span>{en.allyMcp.menuItem}</span>
+                  </span>
+                </DsButton>
               )}
               <ReduceMotionMenuItem />
-              <button
-                role="menuitem"
-                onClick={handleLogout}
-                className="flex flex-row items-center w-full px-4 py-2 gap-2 text-left text-sm text-typography-900 hover:bg-background-secondary transition-colors"
-              >
-                <Logout />
-                <span>{en.auth.logout}</span>
-              </button>
+              <DsButton variant="ghost" size="sm" role="menuitem" onClick={handleLogout}>
+                <span className="flex w-full items-center gap-ds-2 text-left">
+                  <Logout />
+                  <span>{en.auth.logout}</span>
+                </span>
+              </DsButton>
             </div>
           </div>
         )}
@@ -715,6 +751,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     </>
   );
 
+  const sidebarToggleTitle = isHoverExpandEnabled
+    ? isPinned
+      ? "Unpin sidebar"
+      : "Pin sidebar"
+    : showExpanded
+      ? "Collapse sidebar"
+      : "Expand sidebar";
+
   const isOverlay =
     isHoverExpandEnabled &&
     isHovered &&
@@ -730,6 +774,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         id="admin-nav-sidebar"
         ref={sidebarRef}
         data-testid="admin-sidebar"
+        data-focus-hide
         onMouseEnter={() => isHoverExpandEnabled && setIsHovered(true)}
         onMouseLeave={() => isHoverExpandEnabled && setIsHovered(false)}
         className={`flex flex-col h-dvh md:h-screen bg-white border-r border-border-light transition-all duration-200 fixed inset-y-0 left-0 z-[70] max-w-[85vw] ${
@@ -742,34 +787,32 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
           <div className={`px-2 pr-5 py-4  flex items-center justify-between`}>
             <Ally />
           </div>
-          <button
-            onClick={handleToggleSidebar}
+          <div
             className={`hidden md:block ${
               showExpanded
-                ? "px-5 mx-2"
-                : "absolute z-10 top-0 bg-white mx-2 px-[20px] py-[15px] opacity-0 hover:opacity-100"
-            } my-2 ${isHoverExpandEnabled && isPinned ? "text-primary-600" : ""}`}
-            title={
-              isHoverExpandEnabled
-                ? isPinned
-                  ? "Unpin sidebar"
-                  : "Pin sidebar"
-                : showExpanded
-                  ? "Collapse sidebar"
-                  : "Expand sidebar"
-            }
+                ? "mx-2"
+                : "absolute z-10 top-0 bg-white mx-2 opacity-0 hover:opacity-100 focus-within:opacity-100"
+            } my-2`}
           >
-            {isHoverExpandEnabled ? isPinned ? <PinFilled /> : <Pin /> : <DockToRight />}
-          </button>
-          <button
-            type="button"
-            onClick={onMobileClose}
-            aria-label={en.common.closeMenu}
-            data-testid="admin-sidebar-close"
-            className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
-            <Close size={20} aria-hidden="true" />
-          </button>
+            <DsButton
+              variant={isHoverExpandEnabled && isPinned ? "secondary" : "ghost"}
+              iconOnly
+              onClick={handleToggleSidebar}
+              aria-label={sidebarToggleTitle}
+              title={sidebarToggleTitle}
+              icon={isHoverExpandEnabled ? isPinned ? <PinFilled /> : <Pin /> : <DockToRight />}
+            />
+          </div>
+          <div className="md:hidden">
+            <DsButton
+              variant="ghost"
+              iconOnly
+              onClick={onMobileClose}
+              aria-label={en.common.closeMenu}
+              data-testid="admin-sidebar-close"
+              icon={<Close size={20} aria-hidden="true" />}
+            />
+          </div>
         </div>
 
         {sidebarItems}

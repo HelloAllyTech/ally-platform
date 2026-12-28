@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { usePatchRoadmapItemMutation } from "@api";
 import { BuildView, PrdDocPanel, TechnicalDesignPanel } from "@components/builder";
 import { ErrorBoundary } from "@components/error-boundary";
@@ -47,12 +48,6 @@ const ProblemEditor: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
   const [value, setValue] = useState(saved);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => setValue(saved), [saved]);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
   const commit = async () => {
     const next = value.trim();
     if (next === saved.trim()) return;
@@ -64,8 +59,10 @@ const ProblemEditor: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
     }
   };
   return (
-    <textarea
+    <Textarea
       ref={ref}
+      bare
+      autoGrow
       rows={2}
       value={value}
       maxLength={1000}
@@ -80,7 +77,6 @@ const ProblemEditor: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
           ref.current?.blur();
         }
       }}
-      className="w-full resize-none overflow-hidden rounded border border-transparent bg-transparent px-1 py-0.5 text-sm text-typography-primary outline-none hover:border-border-light focus:border-primary-600"
     />
   );
 };

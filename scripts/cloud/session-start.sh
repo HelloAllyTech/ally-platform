@@ -11,8 +11,8 @@ for app in ally-be ally-web ally-ai ally-ai-learn ally-mobile; do
   setsid nohup bash "$root/scripts/cloud/prepare.sh" "$app" >/dev/null 2>&1 </dev/null &
 done
 
-# The Roleplay Lab lives in a private repository (HelloAllyTech/ally-private, named ally-changelog
-# until its rename; folder roleplay-lab/). When the session has it checked out beside this repo,
+# The Roleplay Lab lives in a private repository (HelloAllyTech/ally-private, folder
+# roleplay-lab/; ../ally-changelog is its old name, for older clones). When the session has it checked out beside this repo,
 # link it into the voice worker so its tests, tools and skills work; without it everything else
 # works and Lab rooms and routes say "Roleplay Lab not installed".
 for dir in "${ALLY_LAB_DIR:-}" "$root/../ally-private" "$root/../ally-changelog"; do

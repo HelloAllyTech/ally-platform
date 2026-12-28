@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
+import { Button } from "@ally-ui-mono/design-system";
 import {
   ErrorNote,
   FocusSkillReport,
@@ -11,12 +12,16 @@ import {
 } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
 import { useGetLabRoleplayResultQuery } from "@api";
 import { ROUTES } from "@constants";
+import { useContinueTrack } from "@hooks";
+import { ActiveTrackContext } from "@types";
+import { readTrackContext } from "@utils";
 
 import {
   conversationWithNotes,
   LAB_RESULT_POLL_MS,
   LAB_RESULT_WAIT_MS,
   LAB_ROLEPLAY_TEXT,
+  labContainerOf,
   labRoleplayRoute,
 } from "./labRoleplay";
 import { LabRoleplayDebrief } from "./LabRoleplayDebrief";
@@ -46,8 +51,17 @@ export const LabRoleplayResults: React.FC = () => {
     return () => clearTimeout(timer);
   }, [pending]);
 
-  const back = () => navigate(ROUTES.LEARN);
   const t = LAB_ROLEPLAY_TEXT;
+  const { t: translate } = useTranslation();
+  // Played as a course item: the way on is the course (its next item, or Ally's journey), as
+  // after a Simulation. The context is the one the course player stashed before launching it.
+  const [trackContext] = useState<ActiveTrackContext | null>(() => readTrackContext());
+  const inCourse = !!trackContext && !!data?.trackItemProgressId;
+  const continueTrack = useContinueTrack(inCourse ? trackContext : null);
+  const back = () => (inCourse ? void continueTrack() : navigate(ROUTES.LEARN));
+  const backLabel = inCourse ? t.continueCourse : t.back;
+  // Again, as the same course, case or pathway item, so the new call counts for it too.
+  const playAgain = () => data && navigate(labRoleplayRoute(data.scenarioId, labContainerOf(data)));
 
   if (isError || (pending && waitedOut)) {
     return (
@@ -55,7 +69,7 @@ export const LabRoleplayResults: React.FC = () => {
         <p className="text-typography-700">{t.stillPreparing}</p>
         <div className="flex gap-2">
           <Button
-            kind="primary"
+            variant="primary"
             size="md"
             onClick={() => {
               setWaitedOut(false);
@@ -64,8 +78,8 @@ export const LabRoleplayResults: React.FC = () => {
           >
             {t.refresh}
           </Button>
-          <Button kind="tertiary" size="md" onClick={back}>
-            {t.back}
+          <Button variant="secondary" size="md" onClick={back}>
+            {backLabel}
           </Button>
         </div>
       </main>
@@ -85,17 +99,34 @@ export const LabRoleplayResults: React.FC = () => {
       <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
         <p className="text-typography-700">{t.notJoined}</p>
         <div className="flex gap-2">
-          <Button
-            kind="primary"
-            size="md"
-            onClick={() => navigate(labRoleplayRoute(data.scenarioId))}
-          >
+          <Button variant="primary" size="md" onClick={playAgain}>
             {t.playAgain}
           </Button>
-          <Button kind="tertiary" size="md" onClick={back}>
-            {t.back}
+          <Button variant="secondary" size="md" onClick={back}>
+            {backLabel}
           </Button>
         </div>
+      </main>
+    );
+  }
+
+  // A course assessment whose trainer withheld results: confirm the submission and move on,
+  // exactly as the summary does after a Simulation. No score, levels or debrief.
+  if (data.resultsHidden) {
+    return (
+      <main
+        className="mx-auto flex min-h-[60vh] max-w-3xl flex-col items-center justify-center gap-4 p-6 text-center font-primary"
+        data-testid="lab-results-submitted"
+      >
+        <h1 className="font-secondary text-2xl text-typography-900 sm:text-4xl">
+          {translate("postSim.assessmentSubmitted.title")}
+        </h1>
+        <p className="max-w-md text-sm text-typography-700">
+          {translate("postSim.assessmentSubmitted.body")}
+        </p>
+        <Button variant="primary" size="md" onClick={back}>
+          {translate("common.continue")}
+        </Button>
       </main>
     );
   }
@@ -184,15 +215,12 @@ export const LabRoleplayResults: React.FC = () => {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button
-          kind="primary"
-          size="md"
-          onClick={() => navigate(labRoleplayRoute(data.scenarioId))}
-        >
+        {/* In a course, going on is the main way forward; on its own, playing again is. */}
+        <Button variant={inCourse ? "secondary" : "primary"} size="md" onClick={playAgain}>
           {t.playAgain}
         </Button>
-        <Button kind="tertiary" size="md" onClick={back}>
-          {t.back}
+        <Button variant={inCourse ? "primary" : "secondary"} size="md" onClick={back}>
+          {backLabel}
         </Button>
       </div>
     </main>

@@ -85,7 +85,7 @@ export const BlogArticle: FC<{ post: BlogPost }> = ({ post }) => (
       <RichTextRenderer
         content={post.body}
         allowImages
-        className="mt-8 max-w-none break-words text-[17px] leading-[1.75] [&_img]:h-auto [&_img]:max-w-full [&_pre]:overflow-x-auto text-blog-body [&_h1]:text-3xl [&_h1]:text-gray-900 [&_h1]:mt-10 [&_h1]:mb-4 [&_h2]:text-2xl [&_h2]:text-gray-900 [&_h2]:mt-10 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:text-gray-900 [&_h3]:mt-8 [&_h3]:mb-2 [&_p]:my-4 [&_a]:underline [&_a]:underline-offset-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-4 [&_li]:my-1 [&_blockquote]:border-l-2 [&_blockquote]:border-blog-accent [&_blockquote]:pl-5 [&_blockquote]:my-6 [&_blockquote]:text-lg [&_blockquote]:text-gray-700 [&_img]:rounded-xl"
+        className="mt-8 max-w-none break-words ds-type-body [&_img]:h-auto [&_img]:max-w-full [&_pre]:overflow-x-auto text-blog-body [&_h1]:text-3xl [&_h1]:text-gray-900 [&_h1]:mt-10 [&_h1]:mb-4 [&_h2]:text-2xl [&_h2]:text-gray-900 [&_h2]:mt-10 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:text-gray-900 [&_h3]:mt-8 [&_h3]:mb-2 [&_p]:my-4 [&_a]:underline [&_a]:underline-offset-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-4 [&_li]:my-1 [&_blockquote]:border-l-2 [&_blockquote]:border-blog-accent [&_blockquote]:pl-5 [&_blockquote]:my-6 [&_blockquote]:text-lg [&_blockquote]:text-gray-700 [&_img]:rounded-xl"
       />
     </div>
 

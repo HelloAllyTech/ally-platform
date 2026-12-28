@@ -4,17 +4,18 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
-  Search,
-  SelectItem,
-  Table,
+  Button as DsButton,
+  Dialog,
+  Input,
+  Select,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, Select, Tag } from "@components/design-system-v2/adapters/Controls";
+  Tag,
+} from "@ally-ui-mono/design-system";
 
 import { errorMessage } from "./landingPageErrors";
 import { LandingPageFormDialog } from "./LandingPageFormDialog";
@@ -69,24 +70,23 @@ export const LandingPages: FC = () => {
             /organization-code/address.
           </p>
         </div>
-        <Button
-          kind="primary"
+        <DsButton
           onClick={() => {
             setCreateError(null);
             setCreating(true);
           }}
         >
           New landing page
-        </Button>
+        </DsButton>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[240px] flex-1">
-          <Search
+          <Input
             id="landing-pages-search"
-            labelText="Search landing pages"
+            type="search"
+            aria-label="Search landing pages"
             placeholder="Search by name or address"
-            size="md"
             value={search}
             onChange={event => {
               setSearch(event.target.value);
@@ -94,21 +94,22 @@ export const LandingPages: FC = () => {
             }}
           />
         </div>
-        <Select
-          id="landing-pages-status"
-          labelText="Status"
-          hideLabel
-          size="md"
-          value={status}
-          onChange={event => {
-            setStatus(event.target.value as StatusFilter);
-            setLimit(PAGE_SIZE);
-          }}
-        >
-          <SelectItem value="ALL" text="All" />
-          <SelectItem value="PUBLISHED" text="Live" />
-          <SelectItem value="DRAFT" text="Drafts" />
-        </Select>
+        <div className="w-40">
+          <Select
+            id="landing-pages-status"
+            aria-label="Status"
+            options={[
+              { value: "ALL", label: "All" },
+              { value: "PUBLISHED", label: "Live" },
+              { value: "DRAFT", label: "Drafts" },
+            ]}
+            value={status}
+            onValueChange={v => {
+              setStatus(v as StatusFilter);
+              setLimit(PAGE_SIZE);
+            }}
+          />
+        </div>
       </div>
 
       {isLoading ? (
@@ -116,9 +117,9 @@ export const LandingPages: FC = () => {
       ) : isError ? (
         <p role="alert">
           Couldn&apos;t load the landing pages.{" "}
-          <button type="button" className="underline" onClick={() => refetch()}>
+          <DsButton variant="link" onClick={() => refetch()}>
             Try again
-          </button>
+          </DsButton>
         </p>
       ) : pages.length === 0 ? (
         <div className="py-12 text-center">
@@ -133,7 +134,7 @@ export const LandingPages: FC = () => {
         </div>
       ) : (
         <>
-          <Table aria-label="Landing pages">
+          <TableFrame aria-label="Landing pages">
             <TableHead>
               <TableRow>
                 <TableHeader>Page</TableHeader>
@@ -150,13 +151,9 @@ export const LandingPages: FC = () => {
               {pages.map(page => (
                 <TableRow key={page.id}>
                   <TableCell>
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() => navigate(`/landing-pages/${page.id}`)}
-                    >
+                    <DsButton variant="link" onClick={() => navigate(`/landing-pages/${page.id}`)}>
                       {page.name}
-                    </button>
+                    </DsButton>
                   </TableCell>
                   <TableCell>{page.tenantName}</TableCell>
                   <TableCell>
@@ -164,50 +161,48 @@ export const LandingPages: FC = () => {
                   </TableCell>
                   <TableCell>
                     {page.status === "PUBLISHED" ? (
-                      <Tag size="sm" type={page.hasUnpublishedChanges ? "warm-gray" : "green"}>
+                      <Tag tone={page.hasUnpublishedChanges ? "warning" : "success"}>
                         {page.hasUnpublishedChanges ? "Live, unpublished changes" : "Live"}
                       </Tag>
                     ) : (
-                      <Tag size="sm" type="gray">
-                        Draft
-                      </Tag>
+                      <Tag>Draft</Tag>
                     )}
                   </TableCell>
                   <TableCell>{formatDate(page.updatedAt)}</TableCell>
                   <TableCell>
                     <span className="flex gap-2">
-                      <Button
-                        kind="ghost"
+                      <DsButton
+                        variant="ghost"
                         size="sm"
                         onClick={() => navigate(`/landing-pages/${page.id}`)}
                       >
                         Edit
-                      </Button>
+                      </DsButton>
                       {page.status === "PUBLISHED" && (
-                        <Button
-                          kind="ghost"
+                        <DsButton
+                          variant="ghost"
                           size="sm"
                           onClick={() =>
                             window.open(buildPublicLink(page.path), "_blank", "noopener,noreferrer")
                           }
                         >
                           Open
-                        </Button>
+                        </DsButton>
                       )}
-                      <Button kind="danger--ghost" size="sm" onClick={() => setPendingDelete(page)}>
+                      <DsButton variant="ghost" size="sm" onClick={() => setPendingDelete(page)}>
                         Delete
-                      </Button>
+                      </DsButton>
                     </span>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
           {pages.length < total && (
             <div className="text-center">
-              <Button kind="tertiary" size="sm" onClick={() => setLimit(limit + PAGE_SIZE)}>
+              <DsButton variant="secondary" size="sm" onClick={() => setLimit(limit + PAGE_SIZE)}>
                 Load more ({total - pages.length} more)
-              </Button>
+              </DsButton>
             </div>
           )}
         </>
@@ -237,26 +232,36 @@ export const LandingPages: FC = () => {
         }}
       />
 
-      <Modal
+      <Dialog
         open={pendingDelete !== null}
-        danger
-        modalHeading="Delete this landing page?"
-        primaryButtonText="Delete page"
-        secondaryButtonText="Cancel"
-        primaryButtonDisabled={isDeleting}
-        onRequestClose={() => setPendingDelete(null)}
-        onSecondarySubmit={() => setPendingDelete(null)}
-        onRequestSubmit={async () => {
-          if (!pendingDelete) return;
-          try {
-            await deletePage(pendingDelete.id).unwrap();
-            toast.success("Deleted");
-          } catch (error) {
-            toast.error(errorMessage(error, "Couldn't delete the page"));
-          }
-          setPendingDelete(null);
+        onOpenChange={open => {
+          if (!open) setPendingDelete(null);
         }}
-        size="xs"
+        title="Delete this landing page?"
+        size="sm"
+        footer={
+          <>
+            <DsButton variant="secondary" onClick={() => setPendingDelete(null)}>
+              Cancel
+            </DsButton>
+            <DsButton
+              variant="danger"
+              disabled={isDeleting}
+              onClick={async () => {
+                if (!pendingDelete) return;
+                try {
+                  await deletePage(pendingDelete.id).unwrap();
+                  toast.success("Deleted");
+                } catch (error) {
+                  toast.error(errorMessage(error, "Couldn't delete the page"));
+                }
+                setPendingDelete(null);
+              }}
+            >
+              Delete page
+            </DsButton>
+          </>
+        }
       >
         <p>
           <strong>{pendingDelete?.name}</strong> will stop working at{" "}
@@ -266,7 +271,7 @@ export const LandingPages: FC = () => {
             : ""}
           . This can&apos;t be undone from here.
         </p>
-      </Modal>
+      </Dialog>
     </div>
   );
 };

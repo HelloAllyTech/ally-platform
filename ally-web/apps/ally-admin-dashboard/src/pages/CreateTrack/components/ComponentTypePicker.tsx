@@ -1,5 +1,6 @@
 import { FC, useEffect, useRef, useState } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { ArrowSolid } from "@assets";
 import {
   CHOOSE_FROM_LIBRARY_LABEL,
@@ -96,48 +97,38 @@ export const ComponentTypePicker: FC<ComponentTypePickerProps> = ({
         {TYPE_ORDER.map(type =>
           subChoiceType === type ? (
             <div key={type} className="flex flex-col rounded-md px-2 py-1.5 gap-1 bg-secondary-50">
-              <button
-                type="button"
-                onClick={() => setSubChoiceType(null)}
-                className="inline-flex items-center gap-1 text-xs text-typography-500 hover:text-typography-700 w-fit mb-1"
-              >
-                <ArrowSolid className="w-3 h-3 rotate-90" />
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelect(type)}
-                className="text-left rounded-md px-2 py-2 text-sm font-medium text-typography-900 hover:bg-white"
-              >
+              <div className="w-fit">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<ArrowSolid className="w-3 h-3 rotate-90" />}
+                  onClick={() => setSubChoiceType(null)}
+                >
+                  Back
+                </Button>
+              </div>
+              <Button variant="ghost" onClick={() => onSelect(type)}>
                 {START_BLANK_LABEL}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTemplateModalType(type)}
-                className="text-left rounded-md px-2 py-2 text-sm font-medium text-typography-900 hover:bg-white"
-              >
+              </Button>
+              <Button variant="ghost" onClick={() => setTemplateModalType(type)}>
                 {CHOOSE_FROM_LIBRARY_LABEL}
-              </button>
+              </Button>
             </div>
           ) : (
-            <button
-              key={type}
-              type="button"
-              onClick={() => handleTileClick(type)}
-              className="text-left rounded-md px-2 py-2 hover:bg-secondary-50"
-            >
-              <span className="block text-sm font-medium text-typography-900">
-                {TRACK_ITEM_TYPE_LABELS[type]}
+            <RowButton key={type} onClick={() => handleTileClick(type)}>
+              <span className="block min-w-0 flex-1">
+                <span className="block text-sm font-medium text-ds-ink">
+                  {TRACK_ITEM_TYPE_LABELS[type]}
+                </span>
+                <span className="block text-xs text-ds-muted">
+                  {TRACK_ITEM_TYPE_DESCRIPTIONS[type]}
+                </span>
               </span>
-              <span className="block text-xs text-typography-500">
-                {TRACK_ITEM_TYPE_DESCRIPTIONS[type]}
-              </span>
-            </button>
+            </RowButton>
           ),
         )}
 
-        <button
-          type="button"
+        <RowButton
           onClick={() => {
             onSelectTemplate?.(
               TrackItemType.GAME,
@@ -151,13 +142,14 @@ export const ComponentTypePicker: FC<ComponentTypePickerProps> = ({
             );
             onClose();
           }}
-          className="text-left rounded-md px-2 py-2 hover:bg-secondary-50"
         >
-          <span className="block text-sm font-medium text-typography-900">Breathing Exercise</span>
-          <span className="block text-xs text-typography-500">
-            A guided box-breathing break for learners
+          <span className="block min-w-0 flex-1">
+            <span className="block text-sm font-medium text-ds-ink">Breathing Exercise</span>
+            <span className="block text-xs text-ds-muted">
+              A guided box-breathing break for learners
+            </span>
           </span>
-        </button>
+        </RowButton>
       </div>
 
       {templateModalType && (

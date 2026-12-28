@@ -2,13 +2,11 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
 
 import { DIR } from "./copy";
-
-const linkClass =
-  "inline-flex h-11 items-center rounded-md px-3 text-sm font-medium text-typography-800 hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
 
 /** The frame around the directory, which has no side navigation: the product name and who is signed in. */
 export const DirectoryHeader: React.FC = () => {
@@ -23,19 +21,16 @@ export const DirectoryHeader: React.FC = () => {
         className="flex items-center gap-2 font-secondary text-lg font-semibold tracking-[-0.03em]"
       >
         <span>{DIR.wordmarkName}</span>
-        <span className="bg-[#0F766E] px-2 pb-0.5 leading-tight text-[#FFFFFF]">{DIR.product}</span>
+        <span className="bg-ds-accent px-2 pb-0.5 leading-tight text-ds-on-accent">
+          {DIR.product}
+        </span>
       </Link>
       <span className="ml-auto ally-small text-typography-600 max-md:hidden">
         {user?.email ?? ""}
       </span>
-      <button
-        type="button"
-        onClick={() => logout()}
-        data-testid="directory-logout"
-        className={linkClass}
-      >
+      <Button variant="ghost" onClick={() => logout()} data-testid="directory-logout">
         {DIR.logOut}
-      </button>
+      </Button>
     </header>
   );
 };

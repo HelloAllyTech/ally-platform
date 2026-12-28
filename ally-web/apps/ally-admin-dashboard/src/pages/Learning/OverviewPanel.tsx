@@ -2,9 +2,8 @@ import React, { useMemo } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { ClickableTile, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Card, Skeleton, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { useGetCourseCopilotSessionsQuery } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SIDEBAR_ITEMS } from "@constants";
 import { useUser } from "@hooks";
 
@@ -13,7 +12,7 @@ import { learningPath, sectionsFor, type SectionId } from "./sections";
 
 const O = COPY.overview;
 
-type Tone = "red" | "green" | "warm-gray";
+type Tone = TagTone;
 
 interface Attention {
   id: string;
@@ -50,7 +49,7 @@ export const OverviewPanel: React.FC = () => {
     return [
       {
         id: "blueprints",
-        tone: waiting ? "warm-gray" : "green",
+        tone: waiting ? "warning" : "success",
         status: waiting ? "Waiting" : O.allClear,
         headline: waiting ? O.blueprints.some(waiting) : O.blueprints.none,
         hint: O.blueprints.hint,
@@ -58,7 +57,7 @@ export const OverviewPanel: React.FC = () => {
       },
       {
         id: "failed",
-        tone: failed ? "red" : "green",
+        tone: failed ? "danger" : "success",
         status: failed ? "Act now" : O.allClear,
         headline: failed ? O.failed.some(failed) : O.failed.none,
         hint: O.failed.hint,
@@ -66,7 +65,7 @@ export const OverviewPanel: React.FC = () => {
       },
       {
         id: "drafts",
-        tone: unpublished ? "warm-gray" : "green",
+        tone: unpublished ? "warning" : "success",
         status: unpublished ? "Review" : O.allClear,
         headline: unpublished ? O.drafts.some(unpublished) : O.drafts.none,
         hint: O.drafts.hint,
@@ -91,39 +90,31 @@ export const OverviewPanel: React.FC = () => {
           <h2 id="learning-ov-attn" className="m-0 text-xl font-normal">
             {O.attentionTitle}
           </h2>
-          <p className="mb-4 mt-1 text-[13px] text-[color:var(--cds-text-secondary,#525252)]">
+          <p className="mb-4 mt-1 ds-type-body-compact text-[color:var(--cds-text-secondary,#525252)]">
             {O.attentionHint}
           </p>
           {sessions.isLoading ? (
-            <SkeletonText paragraph lineCount={3} />
+            <Skeleton lines={3} />
           ) : (
             <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
               {cards.map(card => (
-                <ClickableTile
+                <Card
                   key={card.id}
-                  href={card.to}
-                  className="!flex min-h-[168px] flex-col items-start gap-2"
+                  interactive
                   data-testid={`learning-card-${card.id}`}
-                  onClick={(e: React.SyntheticEvent) => {
-                    // The tile renders an anchor; keep a plain click inside the app, but leave
-                    // new-tab clicks (cmd, ctrl, shift, middle) to the browser.
-                    const m = e as React.MouseEvent;
-                    if (m.metaKey || m.ctrlKey || m.shiftKey || m.button > 0) return;
-                    e.preventDefault();
-                    navigate(card.to);
-                  }}
+                  onClick={() => navigate(card.to)}
                 >
-                  <Tag type={card.tone} size="sm">
-                    {card.status}
-                  </Tag>
-                  <p className="m-0 mt-1 text-base">{card.headline}</p>
-                  <p className="m-0 text-xs text-[color:var(--cds-text-secondary,#525252)]">
-                    {card.hint}
-                  </p>
-                  <span className="mt-auto text-[13px] text-[color:var(--cds-link-primary,#0f62fe)]">
-                    {O.open} →
-                  </span>
-                </ClickableTile>
+                  <div className="flex min-h-40 flex-col items-start gap-2">
+                    <Tag tone={card.tone}>{card.status}</Tag>
+                    <p className="m-0 mt-1 text-base">{card.headline}</p>
+                    <p className="m-0 text-xs text-[color:var(--cds-text-secondary,#525252)]">
+                      {card.hint}
+                    </p>
+                    <span className="mt-auto ds-type-body-compact text-[color:var(--cds-link-primary,#0f62fe)]">
+                      {O.open} →
+                    </span>
+                  </div>
+                </Card>
               ))}
             </div>
           )}
@@ -135,7 +126,7 @@ export const OverviewPanel: React.FC = () => {
           <h2 id="learning-ov-tasks" className="m-0 text-xl font-normal">
             {O.tasksTitle}
           </h2>
-          <p className="mb-4 mt-1 text-[13px] text-[color:var(--cds-text-secondary,#525252)]">
+          <p className="mb-4 mt-1 ds-type-body-compact text-[color:var(--cds-text-secondary,#525252)]">
             {O.tasksHint}
           </p>
           <ul className="m-0 grid list-none gap-px border border-[color:var(--cds-border-subtle,#e0e0e0)] bg-[var(--cds-border-subtle,#e0e0e0)] p-0 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">

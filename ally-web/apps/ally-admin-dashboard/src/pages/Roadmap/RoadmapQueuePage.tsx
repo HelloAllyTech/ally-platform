@@ -4,6 +4,7 @@ import { Refresh } from "@icons";
 import { MotionConfig, motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   rowsOfItemsResponse,
   useGetRoadmapItemsQuery,
@@ -11,7 +12,6 @@ import {
   useRoadmapV2Prefetch,
 } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette/CommandPaletteContext";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapQueueSort, RoadmapSavedView } from "@types";
@@ -382,13 +382,9 @@ export const RoadmapQueuePage: React.FC = () => {
       )}
       {touch && (
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setFilterSheetOpen(true)}
-            className="inline-flex min-h-11 items-center gap-1 rounded border border-border-light px-3 text-sm"
-          >
+          <DsButton variant="secondary" size="lg" onClick={() => setFilterSheetOpen(true)}>
             {copy.mobile.filterSort}
-          </button>
+          </DsButton>
           <RoadmapIconButton label={copy.refresh} onClick={() => void refresh()} large>
             <Refresh size={18} aria-hidden />
           </RoadmapIconButton>
@@ -592,18 +588,18 @@ export const RoadmapQueuePage: React.FC = () => {
           {actionSheetFor && (
             <div className="flex flex-col gap-2">
               {[{ label: copy.row.openRow, run: () => openIdea(actionSheetFor) }].map(action => (
-                <Button
+                <DsButton
+                  fullWidth
                   key={action.label}
-                  kind="secondary"
-                  size="lg"
-                  className="w-full max-w-none"
+                  variant="secondary"
+                  size="md"
                   onClick={() => {
                     setActionSheetFor(null);
                     action.run();
                   }}
                 >
                   {action.label}
-                </Button>
+                </DsButton>
               ))}
             </div>
           )}

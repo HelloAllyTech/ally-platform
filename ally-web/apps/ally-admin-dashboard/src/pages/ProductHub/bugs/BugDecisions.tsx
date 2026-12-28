@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useApproveBugFindingMutation,
   useMergeBugFindingMutation,
@@ -17,7 +18,6 @@ import {
   BugFindingStatus,
 } from "@types";
 
-import { Button } from "../HubButton";
 import { bugsCopy as c } from "./copy";
 import { DeclineReasonPicker, canSubmitDecline } from "../../BugHunter/DeclineReasonPicker";
 import { canApprove, canReject, isOldHistory } from "../../BugHunter/triage";
@@ -131,7 +131,7 @@ export const BugDecisions: React.FC<{ finding: BugFindingDetail }> = ({ finding 
         .map(d => (
           <Button
             key={d}
-            kind={d === "reject" ? "tertiary" : "primary"}
+            variant={d === "reject" ? "secondary" : "primary"}
             size="sm"
             disabled={busy}
             onClick={() => setConfirm(d)}

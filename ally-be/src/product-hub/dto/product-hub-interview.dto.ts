@@ -67,6 +67,13 @@ export class ProductHubNotQuiteDto {
   criterionKey!: string;
 }
 
+export class ProductHubWrittenDto extends ProductHubNotQuiteDto {
+  @ApiProperty({ description: 'What it should say, in your own words' })
+  @IsString()
+  @MaxLength(INTERVIEW_LIMITS.ANSWER_MAX)
+  words!: string;
+}
+
 export class ProductHubNotSureDto {
   @ApiPropertyOptional({ description: 'Anything you do know (optional)' })
   @IsOptional()

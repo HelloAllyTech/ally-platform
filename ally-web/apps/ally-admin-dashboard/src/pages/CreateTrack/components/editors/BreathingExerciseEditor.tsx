@@ -2,9 +2,15 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { NumberInput, Stack, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Field,
+  NumberField,
+  Tooltip,
+  TooltipProvider,
+  Input,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues, TrackItemType } from "@types";
 
 import { ItemEditorFrame } from "./ItemEditorFrame";
@@ -34,18 +40,21 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
       type={TrackItemType.GAME}
       onDelete={onDelete}
     >
-      <Stack gap={6}>
+      <div className="flex flex-col gap-ds-6">
         <div className="flex flex-col gap-4">
           <span className="inline-flex items-center gap-1">
             <h3 className="text-sm font-semibold text-typography-900">Timing & Cycles</h3>
-            <Tooltip
-              label="Configure how long each part of the breath lasts, and how many times to repeat the whole box."
-              align="top"
-            >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="Configure how long each part of the breath lasts, and how many times to repeat the whole box.">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </Tooltip>
+            </TooltipProvider>
           </span>
 
           <div className="grid grid-cols-2 gap-4">
@@ -53,80 +62,96 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
               control={control}
               name={`${base}.inhale`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.inhale`}
+                <Field
                   label="Inhale (seconds)"
-                  min={1}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                  id={`${base}.inhale`}
+                  error={fieldState.error?.message}
+                >
+                  <NumberField
+                    min={1}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease inhale"
+                    incrementLabel="Increase inhale"
+                  />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.holdIn`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.holdIn`}
+                <Field
                   label="Hold after inhale (seconds)"
-                  min={0}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                  id={`${base}.holdIn`}
+                  error={fieldState.error?.message}
+                >
+                  <NumberField
+                    min={0}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease hold after inhale"
+                    incrementLabel="Increase hold after inhale"
+                  />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.exhale`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.exhale`}
+                <Field
                   label="Exhale (seconds)"
-                  min={1}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                  id={`${base}.exhale`}
+                  error={fieldState.error?.message}
+                >
+                  <NumberField
+                    min={1}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease exhale"
+                    incrementLabel="Increase exhale"
+                  />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.holdOut`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.holdOut`}
+                <Field
                   label="Hold after exhale (seconds)"
-                  min={0}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                  id={`${base}.holdOut`}
+                  error={fieldState.error?.message}
+                >
+                  <NumberField
+                    min={0}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease hold after exhale"
+                    incrementLabel="Increase hold after exhale"
+                  />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.cycles`}
               render={({ field, fieldState }) => (
-                <NumberInput
-                  id={`${base}.cycles`}
-                  label="Total cycles"
-                  min={1}
-                  step={1}
-                  value={field.value}
-                  onChange={(_, { value }) => field.onChange(value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                <Field label="Total cycles" id={`${base}.cycles`} error={fieldState.error?.message}>
+                  <NumberField
+                    min={1}
+                    step={1}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                    decrementLabel="Decrease total cycles"
+                    incrementLabel="Increase total cycles"
+                  />
+                </Field>
               )}
             />
           </div>
@@ -135,14 +160,17 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
         <div className="flex flex-col gap-4 border-t border-border-light pt-6">
           <span className="inline-flex items-center gap-1">
             <h3 className="text-sm font-semibold text-typography-900">Instructional Text</h3>
-            <Tooltip
-              label="These prompts are shown to the learner during each phase of the exercise."
-              align="top"
-            >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="These prompts are shown to the learner during each phase of the exercise.">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </Tooltip>
+            </TooltipProvider>
           </span>
 
           <div className="grid grid-cols-1 gap-4">
@@ -150,56 +178,52 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
               control={control}
               name={`${base}.inhaleText`}
               render={({ field, fieldState }) => (
-                <TextInput
+                <Field
+                  label="Inhale prompt"
+                  error={fieldState.error?.message}
                   id={`${base}.inhaleText`}
-                  labelText="Inhale prompt"
-                  value={field.value}
-                  onChange={field.onChange}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                >
+                  <Input value={field.value} onChange={field.onChange} />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.holdInText`}
               render={({ field, fieldState }) => (
-                <TextInput
+                <Field
+                  label="Hold (in) prompt"
+                  error={fieldState.error?.message}
                   id={`${base}.holdInText`}
-                  labelText="Hold (in) prompt"
-                  value={field.value}
-                  onChange={field.onChange}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                >
+                  <Input value={field.value} onChange={field.onChange} />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.exhaleText`}
               render={({ field, fieldState }) => (
-                <TextInput
+                <Field
+                  label="Exhale prompt"
+                  error={fieldState.error?.message}
                   id={`${base}.exhaleText`}
-                  labelText="Exhale prompt"
-                  value={field.value}
-                  onChange={field.onChange}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                >
+                  <Input value={field.value} onChange={field.onChange} />
+                </Field>
               )}
             />
             <Controller
               control={control}
               name={`${base}.holdOutText`}
               render={({ field, fieldState }) => (
-                <TextInput
+                <Field
+                  label="Hold (out) prompt"
+                  error={fieldState.error?.message}
                   id={`${base}.holdOutText`}
-                  labelText="Hold (out) prompt"
-                  value={field.value}
-                  onChange={field.onChange}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
+                >
+                  <Input value={field.value} onChange={field.onChange} />
+                </Field>
               )}
             />
           </div>
@@ -209,7 +233,7 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
           The breathing exercise helps learners regulate their emotional state. It completes as soon
           as it is opened, so they can practice at their own pace or exit at any time.
         </p>
-      </Stack>
+      </div>
     </ItemEditorFrame>
   );
 };

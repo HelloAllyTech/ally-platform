@@ -21,12 +21,12 @@ import {
 
 export class StartCopilotEvalSuiteDto {
   @ApiPropertyOptional({
-    enum: ['dev', 'holdout', 'all'],
-    description: 'Which cases; default dev',
+    enum: ['dev', 'holdout', 'all', 'af1'],
+    description: 'Which cases; default dev. `af1`: AF1’s yardstick only',
   })
   @IsOptional()
-  @IsIn(['dev', 'holdout', 'all'])
-  split?: 'dev' | 'holdout' | 'all';
+  @IsIn(['dev', 'holdout', 'all', 'af1'])
+  split?: 'dev' | 'holdout' | 'all' | 'af1';
 
   @ApiPropertyOptional({
     description:
@@ -47,6 +47,17 @@ export class StartCopilotEvalSuiteDto {
   @Min(1)
   @Max(COPILOT_EVAL_MAX_REPETITIONS)
   repetitions?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'AF2 Part D: Copilot skill ids to try on this suite beside the shipped ones (with vs without)',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  skills?: string[];
 
   @ApiPropertyOptional({
     description:

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCreateCharacterMutation,
   useGetAvailableLanguageVoicesQuery,
@@ -16,7 +17,6 @@ import {
   DropdownField,
   FileUpload,
 } from "@components";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import {
   IMAGE_STUDIO_COPY,
   LazyCastSheetsSection,
@@ -97,22 +97,17 @@ const PanelHeader: React.FC<{
   readOnly?: boolean;
 }> = ({ characterId, onClose, onDelete, hasCharacter, isNewCharacter, readOnly }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
-      onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <DoubleArrowRight width={14} height={14} />
-      <span className="text-base font-tertiary font-[500]">
-        {isNewCharacter ? "Create character" : readOnly ? "Character" : "Edit character"}
-      </span>
-    </button>
+    <DsButton variant="ghost" onClick={onClose} icon={<DoubleArrowRight width={14} height={14} />}>
+      {isNewCharacter ? "Create character" : readOnly ? "Character" : "Edit character"}
+    </DsButton>
     {hasCharacter && !isNewCharacter && !readOnly && onDelete && (
-      <button onClick={() => onDelete(characterId)} className="flex items-center gap-2">
-        <Trash width={14} height={14} />
-        <span className="text-base font-tertiary font-medium text-typography-900">
-          {en.simulation.deleteCharacter}
-        </span>
-      </button>
+      <DsButton
+        variant="ghost"
+        onClick={() => onDelete(characterId)}
+        icon={<Trash width={14} height={14} />}
+      >
+        {en.simulation.deleteCharacter}
+      </DsButton>
     )}
   </div>
 );
@@ -467,26 +462,24 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
         <div className="flex-1 px-4 md:px-10 pt-4 md:pt-6 pb-6 overflow-y-auto min-h-0 custom-scrollbar">
           <fieldset disabled={readOnly} className="space-y-4 min-w-0 border-0 p-0 m-0">
             <Field label="Name" required>
-              <TextInput
+              <Input
                 id="character-name"
-                labelText="Name"
-                hideLabel
+                aria-label="Name"
                 value={formData.name}
                 onChange={e => handleFieldChange("name", e.target.value)}
                 placeholder="Enter name"
-                className="w-full"
               />
             </Field>
 
             <Field label="Age" required>
-              <input
+              <Input
                 type="number"
+                aria-label="Age"
                 value={formData.age}
                 onChange={e => handleFieldChange("age", parseInt(e.target.value) || "")}
                 placeholder="0"
                 min="0"
                 max="150"
-                className="min-w-[60px] px-0 py-2 text-base border-none focus:outline-none"
                 // Scrolling over a focused number input silently changes its
                 // value in the browser — blur so the page scrolls instead.
                 onWheel={e => e.currentTarget.blur()}
@@ -506,26 +499,22 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
             </Field>
 
             <Field label="Profession" required>
-              <TextInput
+              <Input
                 id="character-profession"
-                labelText="Profession"
-                hideLabel
+                aria-label="Profession"
                 value={formData.profession || ""}
                 onChange={e => handleFieldChange("profession", e.target.value)}
                 placeholder="Enter profession"
-                className="w-full"
               />
             </Field>
 
             <Field label="Current location" required>
-              <TextInput
+              <Input
                 id="character-current-location"
-                labelText="Current location"
-                hideLabel
+                aria-label="Current location"
                 value={formData.currentLocation}
                 onChange={e => handleFieldChange("currentLocation", e.target.value)}
                 placeholder="Enter current location"
-                className="w-full"
               />
             </Field>
 
@@ -560,10 +549,9 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
             </Field>
 
             <Field label="Character Backstory">
-              <TextArea
+              <Textarea
                 id="character-backstory"
-                labelText="Character Backstory"
-                hideLabel
+                aria-label="Character Backstory"
                 value={formData.characterProfileText || ""}
                 onChange={e => handleFieldChange("characterProfileText", e.target.value)}
                 maxLength={2500}
@@ -574,17 +562,15 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
 
             <Field label={IMAGE_STUDIO_COPY.appearanceLabel}>
               <div className="flex flex-col gap-1">
-                <TextInput
+                <Input
                   id="character-appearance"
-                  labelText={IMAGE_STUDIO_COPY.appearanceLabel}
-                  hideLabel
+                  aria-label={IMAGE_STUDIO_COPY.appearanceLabel}
                   value={formData.appearance || ""}
                   onChange={e =>
                     handleFieldChange("appearance", e.target.value.slice(0, APPEARANCE_MAX_LENGTH))
                   }
                   maxLength={APPEARANCE_MAX_LENGTH}
                   placeholder={IMAGE_STUDIO_COPY.appearancePlaceholder}
-                  className="w-full"
                 />
                 <span className="text-xs text-typography-500">
                   {IMAGE_STUDIO_COPY.appearanceHelper}
@@ -618,13 +604,13 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
                                 (activeVoiceId ? activeVoiceId : "—")}
                             </span>
                             {activeVoiceId && !readOnly && (
-                              <button
-                                type="button"
-                                className="text-sm text-destructive-500 hover:underline"
+                              <DsButton
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => setForActiveLanguage("voices", undefined)}
                               >
                                 {en.simulation.removeVoiceDisableLanguage}
-                              </button>
+                              </DsButton>
                             )}
                           </div>
                           <p className="text-xs text-typography-600">
@@ -650,10 +636,9 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
                     </Field>
 
                     <Field label={en.simulation.languageStyle}>
-                      <TextArea
+                      <Textarea
                         id="character-language-characteristics"
-                        labelText={en.simulation.languageStyle}
-                        hideLabel
+                        aria-label={en.simulation.languageStyle}
                         value={
                           (activeLanguageId &&
                             (formData.languageCharacteristics ?? {})[activeLanguageId]) ||

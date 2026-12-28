@@ -1,7 +1,16 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+import { Button as DsButton, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 
 import { decisionCardCopy as dc } from "../copy";
-import { Button } from "../HubButton";
 
 /**
  * One shared decision card (board A, "One card for everything that waits on you"): questions,
@@ -61,11 +70,6 @@ const KIND_TONE: Record<DecisionCardKind, string> = {
   pass: "bg-background-tertiary text-gray-700",
 };
 
-export const moveLink =
-  "cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
-export const moveQuiet =
-  "cursor-pointer border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
-
 export const SourceChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className="inline-flex items-center whitespace-nowrap border border-solid border-border-light bg-background-secondary px-1.5 text-xs leading-[18px] text-gray-700">
     {children}
@@ -87,63 +91,64 @@ export const OptionRow: React.FC<{
   multi: boolean;
   checked: boolean;
   disabled?: boolean;
-  compact?: boolean;
   onToggle: () => void;
-}> = ({ option: o, multi, checked, disabled, compact, onToggle }) => (
-  <button
-    type="button"
-    role={multi ? "checkbox" : "radio"}
-    aria-checked={checked}
-    disabled={disabled}
-    onClick={onToggle}
-    className={`flex w-full cursor-pointer items-start gap-2.5 border border-solid text-left text-typography-900 disabled:cursor-default ${
-      compact ? "px-2.5 py-2" : "px-3 py-2.5"
-    } ${checked ? "border-primary-500 bg-primary-50" : "border-border-medium bg-white hover:bg-background-secondary"}`}
+}> = ({ option: o, multi, checked, disabled, onToggle }) => (
+  <div
+    className={`border border-solid ${
+      checked ? "border-ds-accent bg-ds-accent-soft" : "border-ds-line-strong bg-ds-surface"
+    }`}
   >
-    {multi ? (
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center ${
-          checked ? "bg-primary-500" : "border border-solid border-border-dark bg-white"
-        }`}
-      >
-        {checked && (
-          <svg width="12" height="12" viewBox="0 0 12 12">
-            <path
-              d="M2.5 6.2l2.3 2.3 4.7-5"
-              fill="none"
-              stroke="currentColor"
-              className="text-white"
-              strokeWidth="1.8"
-            />
-          </svg>
-        )}
-      </span>
-    ) : (
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-solid ${
-          checked ? "border-primary-500" : "border-border-dark"
-        } bg-white`}
-      >
-        {checked && <span className="h-2 w-2 rounded-full bg-primary-500" />}
-      </span>
-    )}
-    <span className="min-w-0 flex-1 break-words">
-      <span className="block text-sm">{o.label}</span>
-      {o.description && (
-        <span className="block text-xs leading-[1.4] text-typography-700">{o.description}</span>
-      )}
-      {o.recommended && (
-        <span className="mt-1.5 block text-xs leading-[1.45] text-gray-700">
-          <span className="whitespace-nowrap bg-primary-500 px-1.5 text-xs leading-[18px] text-white">
-            {dc.recommended}
-          </span>
-          {o.reason ? <span> {o.reason}</span> : null} <Chips chips={o.sources} />
+    <RowButton
+      role={multi ? "checkbox" : "radio"}
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onToggle}
+    >
+      {multi ? (
+        <span
+          aria-hidden="true"
+          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center ${
+            checked ? "bg-primary-500" : "border border-solid border-border-dark bg-white"
+          }`}
+        >
+          {checked && (
+            <svg width="12" height="12" viewBox="0 0 12 12">
+              <path
+                d="M2.5 6.2l2.3 2.3 4.7-5"
+                fill="none"
+                stroke="currentColor"
+                className="text-white"
+                strokeWidth="1.8"
+              />
+            </svg>
+          )}
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-solid ${
+            checked ? "border-primary-500" : "border-border-dark"
+          } bg-white`}
+        >
+          {checked && <span className="h-2 w-2 rounded-full bg-primary-500" />}
         </span>
       )}
-    </span>
-  </button>
+      <span className="min-w-0 flex-1 break-words">
+        <span className="block text-sm">{o.label}</span>
+        {o.description && (
+          <span className="block text-xs leading-[1.4] text-typography-700">{o.description}</span>
+        )}
+        {o.recommended && (
+          <span className="mt-1.5 block text-xs leading-[1.45] text-gray-700">
+            <span className="whitespace-nowrap bg-primary-500 px-1.5 text-xs leading-[18px] text-white">
+              {dc.recommended}
+            </span>
+            {o.reason ? <span> {o.reason}</span> : null} <Chips chips={o.sources} />
+          </span>
+        )}
+      </span>
+    </RowButton>
+  </div>
 );
 
 /** The card once answered: "✓ Answered: … · Undo", in place. */
@@ -165,15 +170,23 @@ export const AnsweredLine: React.FC<{
     <span className="text-typography-700">{label}</span>
     <span className="min-w-0 flex-1 break-words text-typography-900">{text}</span>
     {onUndo && (
-      <Button kind="ghost" size="sm" onClick={onUndo}>
+      <DsButton variant="ghost" size="sm" onClick={onUndo}>
         {dc.undo}
-      </Button>
+      </DsButton>
     )}
   </div>
 );
 
+/**
+ * 12-24: Decisions labels each card itself: what it passes here stands in place of the card's own
+ * "Decision" chip (`true`: the page says what it is, so the card shows no chip).
+ */
+export const CardLabelled = createContext<React.ReactNode>(false);
+
 export interface DecisionCardProps {
   kind: DecisionCardKind;
+  /** What the item is, in place of the kind's own word. */
+  kindLabel?: string;
   /** The context line after the kind: what it belongs to, who passed it, what it settles. */
   context?: React.ReactNode;
   /** How long it has waited ("2 h"). */
@@ -221,6 +234,7 @@ const kindOf = (k: DecisionCardKind) => dc.kind[k];
 
 export const DecisionCard: React.FC<DecisionCardProps> = ({
   kind,
+  kindLabel,
   context,
   age,
   question,
@@ -246,6 +260,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   className = "",
 }) => {
   const uid = useId();
+  const labelled = useContext(CardLabelled);
   const [own, setOwn] = useState<DecisionDraft>(() => firstDraft(options, multi));
   const draft = controlled ?? own;
   const setDraft = (d: DecisionDraft) => (onDraft ? onDraft(d) : setOwn(d));
@@ -289,12 +304,14 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       } ${highlight ? "border-l-[3px] border-l-primary-500" : ""} ${className}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span
-          className={`whitespace-nowrap px-1.5 py-px text-xs font-semibold ${KIND_TONE[kind]}`}
-          data-testid="decision-kind"
-        >
-          {kindOf(kind)}
-        </span>
+        {labelled || (
+          <span
+            className={`whitespace-nowrap px-1.5 py-px text-xs font-semibold ${KIND_TONE[kind]}`}
+            data-testid="decision-kind"
+          >
+            {kindLabel ?? kindOf(kind)}
+          </span>
+        )}
         {context && (
           <span className="min-w-0 flex-1 break-words text-sm text-typography-700">{context}</span>
         )}
@@ -330,7 +347,6 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
               key={o.key}
               option={o}
               multi={multi}
-              compact={compact}
               checked={draft.picked.includes(o.key)}
               disabled={busy}
               onToggle={() => toggle(o.key)}
@@ -344,7 +360,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             <label htmlFor={`${uid}-box`} className="sr-only">
               {box}
             </label>
-            <textarea
+            <Textarea
               id={`${uid}-box`}
               rows={3}
               maxLength={4000}
@@ -352,7 +368,6 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
               disabled={busy}
               placeholder={box}
               onChange={e => setDraft({ ...draft, own: e.target.value })}
-              className="w-full border border-dashed border-border-dark bg-white p-2 font-[inherit] text-sm leading-normal"
             />
           </>
         ) : (
@@ -360,46 +375,47 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             <label htmlFor={`${uid}-box`} className="sr-only">
               {box}
             </label>
-            <input
-              id={`${uid}-box`}
-              value={draft.own}
-              maxLength={4000}
-              disabled={busy}
-              placeholder={box}
-              onChange={e => setDraft({ ...draft, own: e.target.value })}
-              onKeyDown={e => {
-                if (e.key === "Enter" && primary && ready(draft) && !busy) {
-                  e.preventDefault();
-                  primary.onConfirm(draft);
-                }
-              }}
-              className="min-w-0 flex-1 border-0 bg-transparent py-[7px] font-[inherit] text-sm text-typography-900 outline-none"
-            />
+            <span className="min-w-0 flex-1">
+              <Input
+                id={`${uid}-box`}
+                value={draft.own}
+                maxLength={4000}
+                disabled={busy}
+                placeholder={box}
+                onChange={e => setDraft({ ...draft, own: e.target.value })}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && primary && ready(draft) && !busy) {
+                    e.preventDefault();
+                    primary.onConfirm(draft);
+                  }
+                }}
+              />
+            </span>
           </div>
         ))}
       {after}
       {(primary || shownMoves.length > 0 || trailing) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {primary && (
-            <Button
-              kind="primary"
+            <DsButton
+              variant="primary"
               size="sm"
               disabled={busy || !ready(draft)}
               onClick={() => primary.onConfirm(draft)}
             >
               {typeof primary.label === "function" ? primary.label(draft) : primary.label}
-            </Button>
+            </DsButton>
           )}
           {shownMoves.map(m => (
-            <button
+            <DsButton
               key={m.label}
-              type="button"
-              className={m.tone === "link" ? moveLink : moveQuiet}
+              variant={m.tone === "link" ? "link" : "ghost"}
+              size="sm"
               disabled={busy || m.disabled}
               onClick={m.onSelect}
             >
               {m.label}
-            </button>
+            </DsButton>
           ))}
           {trailing && (
             <>

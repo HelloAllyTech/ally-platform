@@ -173,7 +173,8 @@ export class BotPagePublicController {
   @Post(':slug/conversation/new')
   @HttpCode(200)
   @ApiOperation({
-    summary: 'Close the open conversation; the next message starts a new one',
+    summary:
+      'Close the open conversation (a chat waiting for a person stays open for the team); the next message starts a new one',
   })
   newConversation(@Param('slug') slug: string, @Req() req: Request) {
     return this.service.newConversation(slug, req);

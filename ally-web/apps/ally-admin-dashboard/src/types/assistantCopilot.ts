@@ -62,7 +62,8 @@ export interface AssistantCopilotConfirmation {
   after: unknown;
   reason: string | null;
   live: boolean;
-  answer?: "confirmed" | "declined";
+  /** AF3: "not_made", confirmed but the write was refused (the card is gone on the server). */
+  answer?: "confirmed" | "declined" | "not_made";
   /** OX1 §2: the self-test after Approve, kept on the card so a reload shows it. */
   beforeAfter?: AssistantCopilotBeforeAfter | null;
   /** The transcript row this card is on (for polling the before/after). */
@@ -115,6 +116,22 @@ export interface AssistantCopilotNotice {
   reason?: string;
   /** An opened screen's name. */
   name?: string;
+}
+
+/**
+ * AF3: a chart or table from an answer, worked out by Ally's code from the bot's records. Rows as
+ * the code gave them; a chart's SVG already cleaned by the server; an Open link per bot it shows.
+ */
+export interface AssistantCopilotAnalysis {
+  kind: "chart" | "table";
+  name: string;
+  title: string;
+  columns: string[];
+  rows: unknown[][];
+  svg?: string | null;
+  total_rows?: number;
+  /** Paths in this dashboard (`/assistants/<id>?section=…`), one per bot. */
+  opens?: { bot: string; open: string }[];
 }
 
 export interface AssistantCopilotOpenStep {
@@ -279,6 +296,10 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   headsUps?: AssistantCopilotHeadsUp[];
   /** MESH4: model, cost and test cards. */
   aiCards?: AiCostCard[];
+  /** AF3: an answer's charts and tables. */
+  analyses?: AssistantCopilotAnalysis[];
+  /** AF3-R: posted by a report or a watch (SC-6's pill). */
+  scheduled?: boolean;
   /** Check mode: excerpts the copilot read, by label; `text` null once its chat was deleted. */
   quotes?: AssistantCopilotQuote[];
   receipt?: unknown;
@@ -321,6 +342,9 @@ export interface AssistantCopilotServerMessage {
   openScreens?: AssistantCopilotNotice[];
   headsUps?: AssistantCopilotHeadsUp[];
   aiCards?: AiCostCard[];
+  analyses?: AssistantCopilotAnalysis[];
+  /** AF3-R: posted by a report or a watch (SC-6's pill). */
+  scheduled?: boolean;
   quotes?: AssistantCopilotQuote[];
   changes: AssistantCopilotChange[];
   receipt: unknown;
@@ -354,6 +378,33 @@ export interface AssistantCopilotCatchUp {
 }
 
 /** A row of the unified History (C7). */
+/** AF3-M: one entry of the Copilot's action log, across the bots this person works on. */
+export type AssistantCopilotActionLogEntry =
+  | {
+      kind: "change";
+      bot: string;
+      at: string;
+      by: string;
+      summary: string;
+      state: string;
+      undone: boolean;
+      can_undo: boolean;
+      open: string;
+    }
+  | {
+      kind: "analysis";
+      bot: string;
+      at: string;
+      by: string;
+      read_bots: string[];
+      datasets: { name: string; rows: number }[];
+      gave: { numbers: string[]; tables: string[]; charts: string[] };
+      ok: boolean;
+      run: string;
+      code_sha256: string;
+      open: string;
+    };
+
 export interface AssistantChangeHistoryRow {
   id: string;
   at: string;
@@ -463,6 +514,7 @@ export type AssistantCopilotStreamEvent =
   | { type: "open_step"; data: AssistantCopilotOpenStep }
   | { type: "refusal"; data: AssistantCopilotNotice }
   | { type: "open_screen"; data: AssistantCopilotNotice }
+  | { type: "analysis"; data: AssistantCopilotAnalysis }
   | { type: "heads_up"; data: AssistantCopilotHeadsUp }
   | { type: "ai_cost"; data: AiCostCard }
   | { type: "quotes"; data: { quotes: AssistantCopilotQuote[] } }

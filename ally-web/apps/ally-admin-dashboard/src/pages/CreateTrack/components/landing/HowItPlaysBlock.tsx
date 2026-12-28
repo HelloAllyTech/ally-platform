@@ -2,12 +2,16 @@ import { FC } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { LandingSittingLength, TrackFormValues, TrackItemType } from "@types";
 
 import { countItemsByType } from "./landingBlocks";
-import { HelpTooltip, LandingBlockPanel, hintClass, inputClass, labelClass } from "./LandingFields";
+import { HelpTooltip, LandingBlockPanel, hintClass, labelClass } from "./LandingFields";
 import { LandingBlockProps, LandingSectionsProps } from "./landingTypes";
+
+/** The library Select cannot hold an empty-string item, so "none" travels as this stand-in. */
+const NONE = "__none__";
 
 const SITTING_ORDER: LandingSittingLength[] = [
   LandingSittingLength.SHORT,
@@ -65,24 +69,25 @@ export const HowItPlaysBlock: FC<LandingBlockProps & LandingSectionsProps> = ({
           </label>
           <HelpTooltip label={copy.sittingLength.tooltip} name={copy.sittingLength.label} />
         </span>
-        <select
-          id="landing-sitting-length"
-          className={`${inputClass} md:w-64`}
-          value={page.howItPlays.sittingLength ?? ""}
-          onChange={event =>
-            update(draft => {
-              draft.howItPlays.sittingLength =
-                event.target.value === "" ? null : (event.target.value as LandingSittingLength);
-            })
-          }
-        >
-          <option value="">{copy.sittingLength.none}</option>
-          {SITTING_ORDER.map(length => (
-            <option key={length} value={length}>
-              {copy.sittingLength.options[length]}
-            </option>
-          ))}
-        </select>
+        <div className="md:w-64">
+          <Select
+            id="landing-sitting-length"
+            value={page.howItPlays.sittingLength ?? NONE}
+            onValueChange={value =>
+              update(draft => {
+                draft.howItPlays.sittingLength =
+                  value === NONE ? null : (value as LandingSittingLength);
+              })
+            }
+            options={[
+              { value: NONE, label: copy.sittingLength.none },
+              ...SITTING_ORDER.map(length => ({
+                value: length,
+                label: copy.sittingLength.options[length],
+              })),
+            ]}
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-1.5">

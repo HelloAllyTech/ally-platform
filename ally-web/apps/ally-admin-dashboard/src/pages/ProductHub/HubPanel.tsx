@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from "react";
 
+import { Button, Scrim } from "@ally-ui-mono/design-system";
+
 import { hubCopy } from "./copy";
 import { HubSections } from "./HubTabs";
-import { HubUpdatesBell } from "./HubUpdatesBell";
 import { RecentChats } from "./RecentChats";
 
 const p = hubCopy.panel;
@@ -26,40 +27,35 @@ export const HubDrawer: React.FC<{ onClose: () => void; needsYouCount?: number }
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-40 md:hidden" data-testid="hub-drawer">
-      <button
-        type="button"
-        aria-label={p.closeMenu}
-        onClick={onClose}
-        className="absolute inset-0 border-0 bg-black/50"
-      />
+      <Scrim aria-label={p.closeMenu} onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={p.label}
-        className="absolute inset-y-0 left-0 flex w-[320px] max-w-[85vw] flex-col bg-white shadow-[2px_0_12px_rgba(0,0,0,0.25)]"
+        className="absolute inset-y-0 left-0 flex w-[320px] max-w-[85vw] flex-col bg-white shadow-ds-float"
       >
         <div className="flex h-14 shrink-0 items-center gap-2 border-0 border-b border-solid border-border-light pl-[18px] pr-2">
           <span className="flex-1 text-base font-semibold text-typography-900">{p.label}</span>
-          <HubUpdatesBell place="panel" onNavigate={onClose} />
-          <button
+          <Button
             ref={closeRef}
-            type="button"
+            variant="ghost"
+            iconOnly
             aria-label={p.closeMenu}
             onClick={onClose}
-            className="flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent text-typography-900"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+            icon={
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            }
+          />
         </div>
         <HubSections needsYouCount={needsYouCount} onNavigate={onClose} />
         <div className="flex min-h-0 flex-1 flex-col">

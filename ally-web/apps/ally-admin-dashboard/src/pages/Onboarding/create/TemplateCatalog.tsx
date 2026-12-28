@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { ArrowLeft } from "@carbon/icons-react";
+import { ArrowLeft } from "lucide-react";
 
 import { useGetBotTemplatesQuery } from "@api";
 import type { BotTemplateCard, BotTemplateField } from "@api";

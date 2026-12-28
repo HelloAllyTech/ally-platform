@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetScenariosQuery,
   useGetScenarioPathwaysQuery,
@@ -201,13 +201,14 @@ export const Learn: FC = () => {
             bar. */}
         {hasPathPermissions && (
           <div className="flex flex-col items-stretch gap-1 border-b border-typography-300 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-            <Tabs
-              items={tabs.map(tab => ({ id: tab.id, label: tab.label }))}
-              activeId={activeTab}
-              onChange={id => handleTabChange(id as LearnTabId)}
-              className="min-w-0 flex-1 border-none font-primary"
-              showCount={false}
-            />
+            <div className="min-w-0 flex-1">
+              <TabStrip
+                label="Learn sections"
+                items={tabs.map(tab => ({ value: tab.id, label: tab.label }))}
+                value={activeTab}
+                onValueChange={id => handleTabChange(id as LearnTabId)}
+              />
+            </div>
 
             <CreditsDisplay />
           </div>
@@ -229,12 +230,7 @@ export const Learn: FC = () => {
     return (
       <div className="flex flex-col items-center justify-center w-full py-8 min-h-[30vh]">
         <div className="text-typography-700 text-lg mb-4">{t(`learn.empty.${type}` as any)}</div>
-        <button
-          onClick={() => refetchFunction()}
-          className="px-4 py-2 max-md:min-h-11 bg-primary-500 text-white rounded-md hover:bg-primary-600 transition-colors"
-        >
-          {t("learn.empty.refresh")}
-        </button>
+        <Button onClick={() => refetchFunction()}>{t("learn.empty.refresh")}</Button>
       </div>
     );
   };
@@ -337,6 +333,8 @@ export const Learn: FC = () => {
                 totalScenarios={track.totalItems}
                 completedScenarios={track.completedItems}
                 simulationCount={track.simulationsCount}
+                dueAt={track.dueAt}
+                isComplete={Boolean(track.completedAt)}
               />
             </motion.div>
           ))}

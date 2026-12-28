@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle } from "@ally-ui-mono/ui-shared";
+import { Switch } from "@ally-ui-mono/design-system";
 import { useSetRoadmapRoleForMutation } from "@api";
 import { FeatureToggleKey, en } from "@constants";
 import type { RoadmapRoleEntry } from "@types";
@@ -52,16 +52,16 @@ export const RoadmapRoleRadio: React.FC<RoadmapRoleRadioProps> = ({ entry, isSel
     <section className="flex flex-col gap-1" data-testid="admin-roadmap-role">
       <h3 className="mb-2 font-secondary text-base text-typography-900">{copy.title}</h3>
       <p className="m-0 mb-2 text-sm text-typography-600">{copy.help}</p>
-      <CarbonToggle
-        id={`roadmap-access-${entry.userId}`}
-        size="sm"
-        labelText={copy.switchLabel}
-        hideLabel
-        labelA={copy.off}
-        labelB={copy.on}
-        toggled={on}
+      <Switch
+        label={
+          <>
+            <span className="sr-only">{copy.switchLabel}</span>
+            <span aria-hidden>{on ? copy.on : copy.off}</span>
+          </>
+        }
+        checked={on}
         disabled={isSelf || isLoading}
-        onToggle={(next: boolean) => void change(next)}
+        onCheckedChange={(next: boolean) => void change(next)}
       />
       {entry.restricted && (
         <p className="m-0 mt-1 text-sm text-typography-800">{copy.restricted}</p>

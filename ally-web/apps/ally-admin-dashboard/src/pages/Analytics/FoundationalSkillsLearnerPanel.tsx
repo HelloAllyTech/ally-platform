@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { InlineNotification, SidePanel, SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, SidePanel, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useGetFoundationalSkillsBehavioursQuery,
   useGetFoundationalSkillsLearnerQuery,
@@ -122,20 +122,20 @@ export const FoundationalSkillsLearnerPanel = ({
   return (
     <SidePanel
       open={learnerId !== null}
-      onClose={onClose}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       title={learner ? learnerName(learner) : "Learner"}
-      className="w-[52vw] min-w-[600px]"
+      size="lg"
     >
       {isFetching ? (
-        <SkeletonPlaceholder className="analytics-chart-skeleton" />
+        <div className="analytics-chart-skeleton">
+          <Skeleton block />
+        </div>
       ) : isError || !learner ? (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title="Couldn't load this learner"
-          subtitle="There was a problem fetching their scored practice."
-        />
+        <InlineMessage tone="danger" title="Couldn't load this learner">
+          There was a problem fetching their scored practice.
+        </InlineMessage>
       ) : (
         <div className="flex flex-col gap-6">
           <header className="flex flex-col gap-1">
@@ -187,7 +187,9 @@ export const FoundationalSkillsLearnerPanel = ({
               exact test — rare with a handful of slices. Most person-specific habits first.
             </p>
             {habitsQ.isFetching ? (
-              <SkeletonPlaceholder className="analytics-chart-skeleton" />
+              <div className="analytics-chart-skeleton">
+                <Skeleton block />
+              </div>
             ) : habitsQ.isError ? (
               <p className="text-xs text-typography-500">Habits could not be loaded.</p>
             ) : myHabits.rows.length === 0 ? (

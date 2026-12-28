@@ -2,14 +2,13 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonDropdown, InlineNotification } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, Combobox, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateWaPhoneMappingMutation,
   useGetTenantsQuery,
   useUpdateWaPhoneMappingMutation,
 } from "@api";
 import { EntityField, EntitySidePanel } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { WaPhoneMapping } from "@types";
 
@@ -114,10 +113,9 @@ export const PhoneMappingPanel: React.FC<PhoneMappingPanelProps> = ({
         required
         help={en.whatsappBot.phoneMappings.phoneHelp}
       >
-        <TextInput
+        <Input
           id="wa-mapping-phone"
-          labelText=""
-          hideLabel
+          aria-label={en.whatsappBot.phoneMappings.phoneLabel}
           value={phone}
           placeholder={en.whatsappBot.phoneMappings.phonePlaceholder}
           disabled={isEdit}
@@ -131,17 +129,12 @@ export const PhoneMappingPanel: React.FC<PhoneMappingPanelProps> = ({
           required
           help={en.whatsappBot.phoneMappings.organisationHelp}
         >
-          <CarbonDropdown
+          <Combobox
             id="wa-mapping-tenant"
-            titleText=""
-            hideLabel
-            label={en.whatsappBot.phoneMappings.organisationLabel}
-            items={tenantOptions}
-            itemToString={(item: TenantOption | null) => item?.label ?? ""}
-            selectedItem={tenantOptions.find(option => option.id === tenantId) ?? null}
-            onChange={({ selectedItem }: { selectedItem?: TenantOption | null }) =>
-              setTenantId(selectedItem?.id ?? "")
-            }
+            aria-label={en.whatsappBot.phoneMappings.organisationLabel}
+            options={tenantOptions.map(option => ({ value: option.id, label: option.label }))}
+            value={tenantId}
+            onValueChange={setTenantId}
           />
         </EntityField>
       )}
@@ -150,22 +143,18 @@ export const PhoneMappingPanel: React.FC<PhoneMappingPanelProps> = ({
           about to save one that disagrees with a profile should know before, not find out from
           a support ticket. */}
       {mapping?.conflictingTenantName && (
-        <InlineNotification
-          kind="info"
-          title={en.whatsappBot.phoneMappings.conflictWarning(mapping.conflictingTenantName)}
-          lowContrast
-          hideCloseButton
-        />
+        <InlineMessage tone="info">
+          {en.whatsappBot.phoneMappings.conflictWarning(mapping.conflictingTenantName)}
+        </InlineMessage>
       )}
 
       <EntityField
         label={en.whatsappBot.phoneMappings.whoLabel}
         help={en.whatsappBot.phoneMappings.whoHelp}
       >
-        <TextInput
+        <Input
           id="wa-mapping-label"
-          labelText=""
-          hideLabel
+          aria-label={en.whatsappBot.phoneMappings.whoLabel}
           value={label}
           placeholder={en.whatsappBot.phoneMappings.whoPlaceholder}
           onChange={event => setLabel(event.target.value)}

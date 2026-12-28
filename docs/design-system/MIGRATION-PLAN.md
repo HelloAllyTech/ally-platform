@@ -4,6 +4,14 @@ Status: design signed off 2026-12-19 (`DECISIONS.md`, `COMPONENT-MAP.md`, and th
 page). This plan covers every **web** surface: admin, Good Bots, the public bot page and visitor
 pages, helpline, staff and learner screens. Mobile is out of scope.
 
+## Status (2026-12-24)
+
+Live for everyone: admin (PR #786) and helpline (PR #787), released as `frontend-v1.226.0`; the public bot
+page and visitor pages were live earlier. The `design_system_v2` toggle and the helpline build switch are
+removed. Remaining (Phase 5): convert the raw buttons, inputs, selects and textareas and the side panels
+that still draw their own markup; close the library gaps adapters still fall back on; delete the old
+Carbon `libs/ui-shared` components, `components/v2` and old fonts as their last user moves.
+
 ## Goal and rules
 
 Every web screen takes colour, type, corners, shadow, spacing, motion and every control from one

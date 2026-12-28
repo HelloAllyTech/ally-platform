@@ -2,10 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, Dialog, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStrategyTargetsSummaryQuery, useRemoveStrategyTargetsMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { getErrorMessage } from "@utils";
 
 import { TargetsFocus } from "./TargetsFocus";
@@ -45,7 +43,7 @@ export const TargetsView: React.FC = () => {
   if (isLoading || (!summary && !isError)) {
     return (
       <div aria-busy="true" aria-label={t.loading}>
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       </div>
     );
   }
@@ -53,7 +51,7 @@ export const TargetsView: React.FC = () => {
     return (
       <div className="flex flex-col items-start gap-3" role="alert">
         <p className="m-0 text-sm text-typography-900">{t.summaryFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -110,24 +108,31 @@ export const TargetsView: React.FC = () => {
       <TargetsTable showContacts={summary.canSeeContacts} hasFocus={Boolean(summary.focus)} />
       <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border-light pt-4">
         <TargetsUpload />
-        <Button kind="danger--tertiary" size="sm" onClick={() => setConfirming(true)}>
+        <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
           {t.remove}
         </Button>
       </div>
       {confirming && (
-        <Modal
+        <Dialog
           open
-          danger
           size="sm"
-          modalHeading={t.removeTitle}
-          primaryButtonText={t.remove}
-          secondaryButtonText={t.cancel}
-          primaryButtonDisabled={removing}
-          onRequestClose={() => setConfirming(false)}
-          onRequestSubmit={() => void removeList()}
+          title={t.removeTitle}
+          onOpenChange={open => {
+            if (!open) setConfirming(false);
+          }}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setConfirming(false)}>
+                {t.cancel}
+              </Button>
+              <Button variant="danger" disabled={removing} onClick={() => void removeList()}>
+                {t.remove}
+              </Button>
+            </>
+          }
         >
           <p className="text-sm text-typography-800">{t.removeBody(summary.total)}</p>
-        </Modal>
+        </Dialog>
       )}
     </div>
   );

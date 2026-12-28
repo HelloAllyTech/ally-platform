@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useGetRoleplaySessionLogsQuery } from "@api";
-import { RoleplaySessionLogsParams, RoleplaySessionStatus } from "@types";
+import { IntegrityFlag, RoleplaySessionLogsParams, RoleplaySessionStatus } from "@types";
 
 export const ROLEPLAY_LOGS_PAGE_SIZE = 25;
 
@@ -36,6 +36,7 @@ export function useRoleplaySessionLogs() {
   const [status, setStatus] = useState<RoleplaySessionStatus | "">("");
   const [sessionType, setSessionType] = useState<SessionTypeFilter>("all");
   const [language, setLanguage] = useState("");
+  const [integrityFlag, setIntegrityFlag] = useState<IntegrityFlag | "">("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [offset, setOffset] = useState(0);
@@ -60,11 +61,12 @@ export function useRoleplaySessionLogs() {
     if (sessionType === "test") next.isV2VTest = true;
     if (sessionType === "real") next.isV2VTest = false;
     if (language) next.language = language;
+    if (integrityFlag) next.integrityFlag = integrityFlag;
     if (dateFrom) next.dateFrom = dateFrom;
     // Treat the picked end date as inclusive (end of that day, UTC).
     if (dateTo) next.dateTo = `${dateTo}T23:59:59.999Z`;
     return next;
-  }, [scenarioId, search, status, sessionType, language, dateFrom, dateTo, offset]);
+  }, [scenarioId, search, status, sessionType, language, integrityFlag, dateFrom, dateTo, offset]);
 
   const { data, isLoading, isFetching, isError, refetch } = useGetRoleplaySessionLogsQuery(params);
 
@@ -83,6 +85,10 @@ export function useRoleplaySessionLogs() {
     setLanguage(value);
     setOffset(0);
   };
+  const onIntegrityFlagChange = (value: IntegrityFlag | "") => {
+    setIntegrityFlag(value);
+    setOffset(0);
+  };
   const onDateFromChange = (value: string) => {
     setDateFrom(value);
     setOffset(0);
@@ -93,7 +99,14 @@ export function useRoleplaySessionLogs() {
   };
 
   const hasActiveFilters = Boolean(
-    scenarioId || search || status || sessionType !== "all" || language || dateFrom || dateTo,
+    scenarioId ||
+    search ||
+    status ||
+    sessionType !== "all" ||
+    language ||
+    integrityFlag ||
+    dateFrom ||
+    dateTo,
   );
   const clearFilters = () => {
     clearScenario();
@@ -102,6 +115,7 @@ export function useRoleplaySessionLogs() {
     setStatus("");
     setSessionType("all");
     setLanguage("");
+    setIntegrityFlag("");
     setDateFrom("");
     setDateTo("");
     setOffset(0);
@@ -134,6 +148,8 @@ export function useRoleplaySessionLogs() {
     onSessionTypeChange,
     language,
     onLanguageChange,
+    integrityFlag,
+    onIntegrityFlagChange,
     dateFrom,
     onDateFromChange,
     dateTo,

@@ -45,6 +45,7 @@ const configStub = {
   aiChat: { model: 'gpt-4o-mini' },
   imageStudio: { judgeModel: 'gpt-4o-mini' },
   roadmapCopilot: { model: 'claude-sonnet-5-5', fallbackModel: 'gpt-5' },
+  courseLabBuilder: { model: 'gpt-5.4', fallbackModel: 'gemini-2.5-pro' },
   builder: {
     interviewModel: 'claude-sonnet-5',
     plannerModel: 'claude-opus-5',

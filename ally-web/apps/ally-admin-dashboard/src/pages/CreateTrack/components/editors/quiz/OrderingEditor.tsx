@@ -2,7 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { TrackFormValues } from "@types";
 
@@ -34,14 +34,19 @@ export const OrderingEditor: FC<OrderingEditorProps> = ({ questionPath }) => {
         <label className="text-sm font-medium text-typography-800">
           Items (drag order = correct order)
         </label>
-        <Tooltip
-          label="The order you arrange these in becomes the answer key — there's no separate step to mark the correct order. Use the Up/Down buttons to reorder."
-          align="top"
-        >
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label="The order you arrange these in becomes the answer key — there's no separate step to mark the correct order. Use the Up/Down buttons to reorder.">
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </span>
       {fields.map((field, itemIndex) => (
         <div key={field.fieldId} className="flex items-center gap-2">
@@ -52,49 +57,46 @@ export const OrderingEditor: FC<OrderingEditorProps> = ({ questionPath }) => {
               `${questionPath}.items.${itemIndex}.text` as `sections.0.items.0.quiz.questions.0.items.0.text`
             }
             render={({ field: textField }) => (
-              <input
-                {...textField}
-                placeholder={`Item ${itemIndex + 1}`}
-                className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
-              />
+              <Input {...textField} placeholder={`Item ${itemIndex + 1}`} />
             )}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => move(itemIndex, itemIndex - 1)}
             disabled={itemIndex === 0}
-            className="text-xs text-typography-600 disabled:opacity-30"
           >
             Up
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => move(itemIndex, itemIndex + 1)}
             disabled={itemIndex === fields.length - 1}
-            className="text-xs text-typography-600 disabled:opacity-30"
           >
             Down
-          </button>
+          </Button>
           {fields.length > 2 && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<Trash className="w-4 h-4" />}
               onClick={() => remove(itemIndex)}
-              className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
               aria-label="Remove"
-            >
-              <Trash className="w-4 h-4" />
-            </button>
+            />
           )}
         </div>
       ))}
-      <button
-        type="button"
-        onClick={() => append({ id: newItemId(), text: "" })}
-        className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 w-fit"
-      >
-        <Plus className="w-4 h-4" />
-        Add item
-      </button>
+      <div>
+        <Button
+          variant="link"
+          onClick={() => append({ id: newItemId(), text: "" })}
+          icon={<Plus className="w-4 h-4" />}
+        >
+          Add item
+        </Button>
+      </div>
     </div>
   );
 };

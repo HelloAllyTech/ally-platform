@@ -145,6 +145,24 @@ export const GLOSSARY_ADJUDICATION_PROMPT_CODE = 'glossary_adjudication';
 export const GLOSSARY_ADJUDICATION_BATCH = 25;
 
 /**
+ * How many times a batch may be halved after an unreadable reply. Two levels
+ * bound one batch at 1 + 2 + 4 = 7 model calls; whatever is still unreadable
+ * then defers as before.
+ */
+export const GLOSSARY_ADJUDICATION_MAX_SPLITS = 2;
+
+/**
+ * Output-token floor for glossary prompts running on Gemini.
+ *
+ * Gemini counts hidden thinking against `maxOutputTokens`. Under the shared
+ * 8192 default, 18 Kannada proposals spent ~7860 tokens thinking and stopped at
+ * MAX_TOKENS part-way through a ~650-token answer, 12 runs out of 12
+ * (2026-12-22), so the truncated JSON deferred the whole batch every time. It
+ * is a ceiling, not a spend: a call is billed for the tokens it produces.
+ */
+export const GLOSSARY_GEMINI_MIN_OUTPUT_TOKENS = 32768;
+
+/**
  * Consecutive passes that must agree before an unattended REJECT is applied.
  *
  * Rejecting consumes a proposal's annotations, so nothing re-derives the rule:

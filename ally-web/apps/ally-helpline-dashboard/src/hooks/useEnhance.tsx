@@ -3,7 +3,8 @@ import { FC, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { SkeletonText, logger } from "@ally-ui-mono/ui-shared";
+import { Skeleton } from "@ally-ui-mono/design-system";
+import { logger } from "@ally-ui-mono/ui-shared";
 import { useEnhanceContentMutation } from "@api";
 import { WandStars } from "@assets";
 import { EnhanceButtonProps } from "@types";
@@ -123,11 +124,11 @@ export const useEnhance = () => {
       }
       onClick={() => triggerEnhance(fieldName, inputText, updateValue)}
     >
-      <div className="border-[0.5px] border-[#3d3a34] active:border-primary-500 hover:border-primary-500 rounded-full p-2 cursor-pointer bg-white group">
+      <div className="border-[0.5px] border-ds-line-strong active:border-ds-accent hover:border-ds-accent rounded-full p-2 cursor-pointer bg-ds-surface group">
         <WandStars
           height={24}
           width={24}
-          className="[&_path]:fill-[#3d3a34] group-hover:[&_path]:fill-[#264d8e]"
+          className="[&_path]:fill-ds-ink-2 group-hover:[&_path]:fill-ds-accent"
         />
       </div>
     </div>
@@ -140,7 +141,7 @@ export const useEnhance = () => {
    */
   const EnhancementLoadingSkeleton = (
     <div className="w-full">
-      <SkeletonText paragraph lineCount={3} />
+      <Skeleton lines={3} />
     </div>
   );
 

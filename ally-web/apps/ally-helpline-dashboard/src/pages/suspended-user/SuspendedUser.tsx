@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { SuspendedUserIcon } from "@assets";
 
 export const SuspendedUser = () => {
@@ -21,13 +22,11 @@ export const SuspendedUser = () => {
           <div>{t("suspended.description.line2")}</div>
         </div>
 
-        <button
-          type="button"
-          className="border border-secondary-700 rounded-full px-5 py-3 sm:py-2 font-tertiary mt-8"
-          onClick={GoToLogin}
-        >
-          {t("suspended.goToLogin")}
-        </button>
+        <div className="mt-8">
+          <Button variant="secondary" onClick={GoToLogin}>
+            {t("suspended.goToLogin")}
+          </Button>
+        </div>
       </div>
     </div>
   );

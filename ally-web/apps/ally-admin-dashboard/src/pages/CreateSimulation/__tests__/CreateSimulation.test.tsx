@@ -149,15 +149,6 @@ vi.mock("../../../components/memories/memoriesMappingStatus", () => ({
 // Mock components
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   InlineLoading: () => <span data-testid="inline-loading" />,
-  Tabs: ({ items, activeId, onChange }: any) => (
-    <div data-testid="tabs">
-      {items.map((item: any) => (
-        <button key={item.id} onClick={() => onChange(item.id)} data-active={activeId === item.id}>
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
 }));
 
 vi.mock("@assets", () => ({
@@ -459,7 +450,7 @@ describe("CreateSimulation", () => {
       fireEvent.click(eventConfigTab);
 
       await waitFor(() => {
-        expect(eventConfigTab).toHaveAttribute("data-active", "true");
+        expect(eventConfigTab).toHaveAttribute("aria-selected", "true");
       });
     });
 

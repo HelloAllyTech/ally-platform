@@ -134,8 +134,17 @@ export class ModelCall {
   @Column({ name: 'audio_ms', type: 'int', nullable: true })
   audioMs?: number | null;
 
-  /** USD × 1,000,000. */
-  @Column({ name: 'cost_micros', type: 'bigint', nullable: true })
+  /**
+   * USD × 1,000,000, to a thousandth of a micro (FX21 TA-29: a short embedding costs a fraction of
+   * a micro, which a whole number rounded to 0), as `usage_events.costMicros`.
+   */
+  @Column({
+    name: 'cost_micros',
+    type: 'numeric',
+    precision: 20,
+    scale: 3,
+    nullable: true,
+  })
   costMicros?: string | null;
 
   /** openrouter (its own `usage.cost`) | price_table (our list) */

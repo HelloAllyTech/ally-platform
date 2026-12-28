@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { Button, Field, Textarea } from "@ally-ui-mono/design-system";
+
 import { COPY } from "../../copy";
 import { NOTE_BODY_MAX } from "../../state/bookLocalState";
 import { Sheet } from "../Sheet";
@@ -39,18 +41,15 @@ export const NoteEditor = ({
       >
         <p className="book-noteform__quote-label">{N.editorQuote}</p>
         <blockquote className="book-noteform__quote">{quote}</blockquote>
-        <label className="book-noteform__label" htmlFor="book-note-text">
-          {N.editorLabel}
-        </label>
-        <textarea
-          id="book-note-text"
-          className="book-noteform__text"
-          data-autofocus
-          rows={5}
-          value={text}
-          placeholder={N.editorPlaceholder}
-          onChange={e => setText(e.target.value)}
-        />
+        <Field label={N.editorLabel}>
+          <Textarea
+            data-autofocus
+            rows={5}
+            value={text}
+            placeholder={N.editorPlaceholder}
+            onChange={e => setText(e.target.value)}
+          />
+        </Field>
         <p
           className="book-noteform__count"
           data-over={left < 0 ? "true" : "false"}
@@ -59,12 +58,12 @@ export const NoteEditor = ({
           {left < 0 ? `${-left} too many characters` : N.editorRemaining(left)}
         </p>
         <div className="book-noteform__actions">
-          <button type="button" className="book-textbtn" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             {N.cancel}
-          </button>
-          <button type="submit" className="book-button" disabled={!trimmed || left < 0}>
+          </Button>
+          <Button type="submit" disabled={!trimmed || left < 0}>
             {N.save}
-          </button>
+          </Button>
         </div>
       </form>
     </Sheet>

@@ -1,8 +1,8 @@
 import React, { useCallback, useRef } from "react";
 
-import { Upload } from "@carbon/icons-react";
+import { Upload } from "lucide-react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { DEFAULT_MAX_FILE_BYTES } from "./handbookStatus";
@@ -14,26 +14,18 @@ import { DEFAULT_MAX_FILE_BYTES } from "./handbookStatus";
  * extension itself, because a dropped file skips the dialog altogether.
  */
 export const useFilePicker = (onFiles: (files: File[]) => void) => {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<FileInputHandle>(null);
 
-  const open = useCallback(() => inputRef.current?.click(), []);
+  const open = useCallback(() => inputRef.current?.open(), []);
 
   const input = (
-    <input
+    <FileInput
       ref={inputRef}
-      type="file"
       multiple
       accept=".pdf,.epub,application/pdf,application/epub+zip"
-      className="hidden"
       data-testid="handbook-file-input"
       aria-label={en.handbook.drop.zoneLabel}
-      tabIndex={-1}
-      onChange={event => {
-        const picked = Array.from(event.target.files ?? []);
-        // Cleared so choosing the same file again still fires a change.
-        event.target.value = "";
-        onFiles(picked);
-      }}
+      onFiles={onFiles}
     />
   );
 
@@ -60,7 +52,7 @@ export const DropZone: React.FC<DropZoneProps> = ({ onChoose }) => {
       <Upload size={32} aria-hidden className="text-typography-600" />
       <p className="text-lg text-typography-900">{copy.title}</p>
       <p className="text-sm text-typography-600">{copy.or}</p>
-      <Button kind="primary" onClick={onChoose}>
+      <Button variant="primary" onClick={onChoose}>
         {copy.choose}
       </Button>
       <p className="text-xs text-typography-600">

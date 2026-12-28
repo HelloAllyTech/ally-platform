@@ -78,18 +78,11 @@ describe("EmojiPickerComponent", () => {
       expect(wrapper).toBeInTheDocument();
     });
 
-    it("applies custom buttonClassName", () => {
-      render(<EmojiPickerComponent buttonClassName="custom-button-class" />);
-
-      const button = screen.getByRole("button");
-      expect(button).toHaveClass("custom-button-class");
-    });
-
     it("button has flex layout", () => {
       render(<EmojiPickerComponent />);
 
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("flex");
+      expect(button).toHaveClass("inline-flex");
       expect(button).toHaveClass("items-center");
       expect(button).toHaveClass("justify-center");
     });
@@ -232,8 +225,7 @@ describe("EmojiPickerComponent", () => {
       render(<EmojiPickerComponent disabled={true} />);
 
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("cursor-not-allowed");
-      expect(button).toHaveClass("opacity-50");
+      expect(button).toBeDisabled();
     });
 
     it("does not open picker when disabled", () => {
@@ -400,14 +392,15 @@ describe("EmojiPickerComponent", () => {
       render(<EmojiPickerComponent />);
 
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("w-full");
+      // Stretches to the width of its flex-col wrapper.
+      expect(button.parentElement).toHaveClass("flex-col");
     });
 
     it("button has gap between emoji and arrow", () => {
       render(<EmojiPickerComponent />);
 
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("gap-2");
+      expect(button).toHaveClass("gap-ds-2");
     });
   });
 

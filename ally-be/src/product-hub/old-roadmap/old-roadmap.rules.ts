@@ -1,3 +1,4 @@
+import { isManualIdeaStage } from 'src/product-planning/util/plan-stage.util';
 import type {
   ProductHubAnswerer,
   ProductHubEvidenceRule,
@@ -29,6 +30,8 @@ import {
 export interface LandingFacts {
   stage: string;
   planStage: string | null;
+  /** The stage a person set by hand on the old Roadmap: its board shows this over every other. */
+  stageOverride?: string | null;
   reviewState: string | null;
   hasBrief: boolean;
   /** `prd` on the row, or a Builder PRD document for its session. */
@@ -64,9 +67,29 @@ export function isThinAndStale(facts: LandingFacts, now: Date): boolean {
 const quietGroup = (l: OldRoadmapLanding) =>
   l === 'closed' || l === 'not_started' ? 'quiet' : l;
 
-/** The brief's four rules, in order; the first match wins. */
+/** Where a hand-set stage lands. One not named here (say, Planning) is still open work. */
+const HAND_SET_LANDING: Readonly<
+  Record<string, [OldRoadmapLanding, OldRoadmapLandingReason]>
+> = {
+  released: ['opportunity', 'released'],
+  building: ['opportunity', 'building_or_later'],
+  not_pursuing: ['closed', 'declined'],
+  archived: ['closed', 'archived'],
+};
+
+/**
+ * The brief's four rules, in order; the first match wins. A stage a person set by hand comes
+ * before them, as on the old Roadmap itself: the row's own stage, review and plan say nothing then.
+ */
 export function decideLanding(facts: LandingFacts, now: Date): LandingDecision {
   const matches: Array<[OldRoadmapLanding, OldRoadmapLandingReason]> = [];
+  const handSet = isManualIdeaStage(facts.stageOverride)
+    ? facts.stageOverride
+    : null;
+  if (handSet) {
+    if (HAND_SET_LANDING[handSet]) matches.push(HAND_SET_LANDING[handSet]);
+    else facts = { ...facts, stage: '', planStage: null, reviewState: null };
+  }
   if (facts.stage === 'archived') matches.push(['closed', 'archived']);
   if (facts.reviewState === 'declined') matches.push(['closed', 'declined']);
   if (facts.stage === 'released') matches.push(['opportunity', 'released']);
@@ -178,11 +201,20 @@ export interface OldItemMaterial {
   interviewNotes: { title: string; summary: string }[];
   prd: string | null;
   planPrd: {
+    summary?: string;
     problem?: string;
     usersAndContext?: string;
+    existingBehaviour?: string;
     goals?: string;
     nonGoals?: string;
-    requirements?: { title: string; acceptanceCriteria?: string[] }[];
+    requirements?: {
+      title: string;
+      description?: string;
+      details?: string;
+      acceptanceCriteria?: string[];
+    }[];
+    assumptions?: { text?: string }[];
+    openQuestions?: { text?: string }[];
   } | null;
   successMeasure: unknown;
   planChecks: { kind: string; status: string; findings: number }[];
@@ -714,7 +746,6 @@ export interface CriterionDef {
   label: string;
   check: string;
   answeredBy: ProductHubAnswerer;
-  expertiseTagName: string | null;
   evidenceRule: ProductHubEvidenceRule;
   required: boolean;
 }
@@ -722,7 +753,7 @@ export interface CriterionDef {
 export interface PieceDef {
   key: string;
   name: string;
-  /** The piece's default expertise tags, by name. */
+  /** The roles that answer for the piece, by name. */
   expertiseNames: string[];
   criteria: CriterionDef[];
 }
@@ -828,10 +859,7 @@ export function pendingQuestions(
             ? { kind: 'person', ...owner }
             : {
                 kind: 'expertise',
-                tags:
-                  c.answeredBy === 'expertise' && c.expertiseTagName
-                    ? [c.expertiseTagName]
-                    : piece.expertiseNames,
+                tags: piece.expertiseNames,
               },
       });
     }

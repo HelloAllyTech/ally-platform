@@ -3,12 +3,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, TabStrip } from "@ally-ui-mono/design-system";
 import {
   Add,
   Close,
   Filter,
-  Search,
   Simulation as SimulationIcon,
   Pathway,
   Case,
@@ -207,6 +206,12 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
     handleDeleteTrack,
     onDeleteTrack,
     handleUnpublishTrack,
+    handleArchiveTrack,
+    handleUnarchiveTrack,
+    isArchiveTrackPopupOpen,
+    setIsArchiveTrackPopupOpen,
+    isUnarchiveTrackPopupOpen,
+    setIsUnarchiveTrackPopupOpen,
     handleChangeTrackStatus,
     handleDuplicateTrack,
     onDuplicateTrack,
@@ -375,13 +380,9 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
     if (!hasMoreItems) return null;
     return (
       <div className="flex justify-start mt-2">
-        <button
-          onClick={() => loadMore(true)}
-          disabled={isFetching}
-          className="inline-flex font-primary items-center disabled:opacity-50 text-sm text-typography-700 font-normal py-3 md:py-1 hover:text-typography-900"
-        >
+        <DsButton variant="ghost" size="sm" onClick={() => loadMore(true)} disabled={isFetching}>
           + {isFetching ? en.common.loading : en.common.loadMore}
-        </button>
+        </DsButton>
       </div>
     );
   };
@@ -411,14 +412,14 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
     return (
       <div className="flex flex-row flex-wrap md:flex-nowrap gap-y-2 items-center justify-between border-b border-border-light pt-[2px] pb-[10px] pl-2 md:pl-5 relative">
         <div className="flex flex-row items-center">
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
             onClick={handleFilterClick}
             aria-label={en.common.filter}
-            className="max-md:inline-flex max-md:h-10 max-md:w-10 max-md:items-center max-md:justify-center"
-          >
-            <Filter />
-          </button>
+            icon={<Filter />}
+          />
           <div className="flex flex-row flex-wrap md:flex-nowrap items-center gap-2 ml-1 md:ml-3 md:h-[18px]">
             {selectedFilters?.map(filter => (
               <div
@@ -427,40 +428,37 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
               >
                 <span className="text-xs text-typography-800 font-regular">{filter.label}</span>
 
-                <button
-                  type="button"
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   onClick={() => handleFilterItemClose(filter)}
                   aria-label={`${en.common.removeFilter}: ${filter.label}`}
-                >
-                  <Close />
-                </button>
+                  icon={<Close />}
+                />
               </div>
             ))}
           </div>
         </div>
         {activeTab === TAB_KEYS.SIMULATIONS && (
-          <div className="flex relative items-center w-full max-w-xs ml-4 max-md:flex-1 max-md:min-w-[10rem]">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-typography-600">
-              <Search />
-            </span>
-            <input
+          <div className="flex items-center gap-1 w-full max-w-xs ml-4 max-md:flex-1 max-md:min-w-[10rem]">
+            <Input
               inputMode="search"
               enterKeyHint="search"
               value={searchValue}
               onChange={e => setSearchValue(e.target.value)}
               placeholder={en.common.search}
               aria-label={en.common.search}
-              className="block w-full rounded-md border border-border bg-transparent pl-10 pr-8 py-2 placeholder-text-tertiary outline-none font-primary text-sm"
             />
             {searchValue.length > 0 && (
-              <button
-                type="button"
-                className="absolute right-2 max-md:right-0 max-md:inline-flex max-md:h-10 max-md:w-10 max-md:items-center max-md:justify-center"
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={() => setSearchValue("")}
                 aria-label={en.common.clearSearch}
-              >
-                <Close />
-              </button>
+                icon={<Close />}
+              />
             )}
           </div>
         )}
@@ -536,6 +534,8 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
             onDelete={handleDeleteTrack}
             onDuplicate={handleDuplicateTrack}
             onUnpublishPathway={handleUnpublishTrack}
+            onArchive={handleArchiveTrack}
+            onUnarchive={handleUnarchiveTrack}
             onCreatePathway={canAuthorCourses ? handleNewTrack : undefined}
             footer={renderFooter()}
             readOnly={
@@ -587,13 +587,15 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
     <div className="min-h-full font-secondary">
       {renderHeader()}
       {!tab && (
-        <Tabs
-          items={TABS_CONFIG}
-          className="mb-2 mt-6 border-b border-border-light font-primary"
-          activeId={activeTab}
-          showCount={false}
-          onChange={handleTabChange}
-        />
+        <div className="mb-ds-2 mt-ds-6 overflow-x-auto">
+          <TabStrip
+            items={TABS_CONFIG.map(t => ({ value: t.id, label: t.label }))}
+            value={activeTab}
+            onValueChange={value => handleTabChange(value)}
+            label="Simulation studio sections"
+            idPrefix="studio-tab"
+          />
+        </div>
       )}
       {renderFilterSection()}
       {renderContent()}
@@ -856,6 +858,42 @@ export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = f
         secondaryButton={{
           label: en.simulation.cancel,
           onClick: () => setIsUnpublishTrackPopupOpen(false),
+          variant: ButtonVariant.SECONDARY,
+        }}
+      />
+
+      <ActionConfirmationPopup
+        isOpen={isArchiveTrackPopupOpen}
+        onClose={() => setIsArchiveTrackPopupOpen(false)}
+        title={en.simulation.archive}
+        titleItalic="Course?"
+        description={en.simulation.archiveCourseDescription}
+        primaryButton={{
+          label: en.simulation.archive,
+          onClick: () => handleChangeTrackStatus(SimulationStatus.ARCHIVED),
+          variant: ButtonVariant.PRIMARY,
+        }}
+        secondaryButton={{
+          label: en.simulation.cancel,
+          onClick: () => setIsArchiveTrackPopupOpen(false),
+          variant: ButtonVariant.SECONDARY,
+        }}
+      />
+
+      <ActionConfirmationPopup
+        isOpen={isUnarchiveTrackPopupOpen}
+        onClose={() => setIsUnarchiveTrackPopupOpen(false)}
+        title={en.simulation.unarchive}
+        titleItalic="Course?"
+        description={en.simulation.unarchiveCourseDescription}
+        primaryButton={{
+          label: en.simulation.unarchive,
+          onClick: () => handleChangeTrackStatus(SimulationStatus.DRAFT),
+          variant: ButtonVariant.PRIMARY,
+        }}
+        secondaryButton={{
+          label: en.simulation.cancel,
+          onClick: () => setIsUnarchiveTrackPopupOpen(false),
           variant: ButtonVariant.SECONDARY,
         }}
       />

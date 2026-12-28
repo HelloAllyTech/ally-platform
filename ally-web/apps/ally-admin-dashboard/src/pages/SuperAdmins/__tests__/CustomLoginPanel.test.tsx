@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -66,16 +67,16 @@ vi.mock("@components/button", () => ({
 }));
 
 // eslint-disable-next-line import/first
+import { pickOption } from "@src/test-utils/dsPick";
+// eslint-disable-next-line import/first
 import { CustomLoginPanel } from "../CustomLoginPanel";
 
-const fillIn = () => {
+const fillIn = async () => {
   fireEvent.change(screen.getByTestId("custom-login-name"), { target: { value: "Asha Rao" } });
   fireEvent.change(screen.getByTestId("custom-login-email"), {
     target: { value: "Asha@Clinic.example" },
   });
-  fireEvent.change(screen.getByTestId("custom-login-organisation"), {
-    target: { value: "t-1" },
-  });
+  await pickOption(screen.getByRole("combobox"), "Sunrise");
 };
 
 describe("Create a custom login (A1)", () => {
@@ -87,27 +88,29 @@ describe("Create a custom login (A1)", () => {
 
   it("offers Good Bots first, ticked, and every other feature unticked", () => {
     render(<CustomLoginPanel onClose={vi.fn()} />);
-    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
-    expect(boxes[0].getAttribute("data-testid")).toBe("custom-login-feature-whatsapp_bot");
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes[0]).toHaveAccessibleName(/Good Bots/);
     expect(screen.getByText("Good Bots")).toBeTruthy();
-    expect(boxes.map(b => b.checked)).toEqual([true, false, false]);
+    expect(boxes.map(b => b.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
   });
 
   it("No organisation (6b) puts the login in Ally's own organisation", async () => {
     const onClose = vi.fn();
     render(<CustomLoginPanel onClose={onClose} />);
-    const select = screen.getByTestId("custom-login-organisation") as HTMLSelectElement;
-    expect(Array.from(select.options).map(o => o.textContent)).toEqual([
+    const select = screen.getByRole("combobox");
+    await userEvent.click(select);
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
       "Choose an organisation",
       "No organisation",
       "Sunrise",
       "Ally",
     ]);
+    await userEvent.keyboard("{Escape}");
     fireEvent.change(screen.getByTestId("custom-login-name"), { target: { value: "Asha Rao" } });
     fireEvent.change(screen.getByTestId("custom-login-email"), {
       target: { value: "asha@clinic.example" },
     });
-    fireEvent.change(select, { target: { value: "t-ally" } });
+    await pickOption(select, "No organisation");
     fireEvent.click(screen.getByTestId("custom-login-save"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(h.calls[0].arg).toMatchObject({ tenantId: "t-ally" });
@@ -116,7 +119,7 @@ describe("Create a custom login (A1)", () => {
   it("creates the custom login in one call (not a platform admin), then sets EVERY toggle to what was ticked", async () => {
     const onClose = vi.fn();
     render(<CustomLoginPanel onClose={onClose} />);
-    fillIn();
+    await fillIn();
     fireEvent.click(screen.getByTestId("custom-login-save"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(h.calls.map(c => c.step)).toEqual(["createCustomLogin", "setToggles"]);
@@ -139,7 +142,7 @@ describe("Create a custom login (A1)", () => {
   it("says the creation failed, and stops there", async () => {
     h.fail = "createCustomLogin";
     render(<CustomLoginPanel onClose={vi.fn()} />);
-    fillIn();
+    await fillIn();
     fireEvent.click(screen.getByTestId("custom-login-save"));
     await waitFor(() => expect(screen.getByTestId("custom-login-problem")).toBeTruthy());
     expect(screen.getByTestId("custom-login-problem").textContent).toContain(
@@ -150,8 +153,8 @@ describe("Create a custom login (A1)", () => {
 
   it("won't create a login that can use nothing", async () => {
     render(<CustomLoginPanel onClose={vi.fn()} />);
-    fillIn();
-    fireEvent.click(screen.getByTestId("custom-login-feature-whatsapp_bot"));
+    await fillIn();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Good Bots/ }));
     fireEvent.click(screen.getByTestId("custom-login-save"));
     await waitFor(() => expect(screen.getByTestId("custom-login-problem")).toBeTruthy());
     expect(h.calls).toEqual([]);
@@ -171,8 +174,8 @@ describe("Create a custom login (A1)", () => {
       />,
     );
     expect(screen.queryByTestId("custom-login-email")).toBeNull();
-    const analytics = screen.getByTestId("custom-login-feature-analytics") as HTMLInputElement;
-    expect(analytics.checked).toBe(true);
+    const analytics = screen.getByRole("checkbox", { name: /Analytics/ });
+    expect(analytics).toBeChecked();
     fireEvent.click(analytics);
     fireEvent.click(screen.getByTestId("custom-login-save"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());

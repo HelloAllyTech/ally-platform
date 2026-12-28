@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -123,7 +124,8 @@ const loaded = (data: unknown) => ({
   refetch: vi.fn(),
 });
 
-const openFirstReview = () => fireEvent.click(screen.getAllByRole("button", { name: "Review" })[0]);
+const openFirstReview = () =>
+  fireEvent.click(screen.getAllByRole("button", { name: /^Review: / })[0]);
 
 const label = (criterion: string, verdict: "Pass" | "Fail" | "Not applicable") =>
   fireEvent.click(screen.getByLabelText(`${criterion}: ${verdict}`));
@@ -140,11 +142,11 @@ describe("ReviewsPanel", () => {
   });
 
   describe("the queue", () => {
-    it("asks for the open reviews first, and the others when chosen", () => {
+    it("asks for the open reviews first, and the others when chosen", async () => {
       render(<ReviewsPanel />);
       expect(h.reviews).toHaveBeenCalledWith({ status: "open" });
 
-      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      await userEvent.click(screen.getByRole("tab", { name: "Done" }));
       expect(h.reviews).toHaveBeenLastCalledWith({ status: "done" });
     });
 
@@ -199,8 +201,8 @@ describe("ReviewsPanel", () => {
       render(<ReviewsPanel />);
 
       expect(screen.getAllByTestId("review-row")).toHaveLength(2);
-      expect(screen.queryByRole("button", { name: "Review" })).not.toBeInTheDocument();
-      expect(screen.getByTestId("reviews-locked")).toHaveTextContent("transcripts permission");
+      expect(screen.queryByRole("button", { name: /^Review: / })).not.toBeInTheDocument();
+      expect(screen.getByText(/transcripts permission/)).toBeInTheDocument();
     });
   });
 

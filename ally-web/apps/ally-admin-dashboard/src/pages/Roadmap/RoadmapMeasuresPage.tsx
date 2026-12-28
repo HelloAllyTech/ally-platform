@@ -2,9 +2,8 @@ import React, { useMemo } from "react";
 
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetRoadmapMetricsQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type { RoadmapMetrics } from "@types";
 
@@ -351,10 +350,14 @@ export const TargetsTable: React.FC = () => {
 
 const MeasuresSkeleton: React.FC = () => (
   <div className="flex flex-col gap-6" aria-busy="true">
-    <SkeletonText heading width="30%" />
-    <SkeletonText paragraph lineCount={5} />
-    <SkeletonText heading width="30%" />
-    <SkeletonText paragraph lineCount={4} />
+    <div className="w-1/3">
+      <Skeleton />
+    </div>
+    <Skeleton lines={5} />
+    <div className="w-1/3">
+      <Skeleton />
+    </div>
+    <Skeleton lines={4} />
   </div>
 );
 
@@ -404,7 +407,7 @@ export const RoadmapMeasuresPage: React.FC = () => {
     body = (
       <div className="flex flex-col items-start gap-3" role="alert">
         <p className="m-0 text-sm text-typography-900">{copy.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {copy.retry}
         </Button>
       </div>

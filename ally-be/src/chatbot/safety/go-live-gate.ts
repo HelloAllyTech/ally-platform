@@ -1,4 +1,5 @@
 import { enabledLanguagesOf } from '../languages/reply-language-for';
+import { APPROVED_SAFETY_LANGUAGES } from '../engine/reply-language';
 import { safetySettingsOf } from './safety-settings';
 import { crisisHelplines } from '../engine/crisis-helplines';
 import { SAFETY_TERMS_VERSION, humanContactOf } from './safety-terms';
@@ -116,6 +117,14 @@ export const GO_LIVE_WARNING_COPY: Record<GoLiveWarning, string> = {
     'No owner has reviewed the guided session yet. You can go live without a review, but an owner should read every step and mark it reviewed.',
 };
 
+/**
+ * FX20 TR-18: the purpose is chosen in the working copy but not published yet. Turning on from
+ * Home or the status switch runs the live bot, which has none; only Publish writes it.
+ * COPY: TEXTS-FX20 TR-18.1, needs approval.
+ */
+export const GO_LIVE_PURPOSE_UNPUBLISHED =
+  'You chose what it’s for, but that change isn’t published yet. Publish your changes to go live.';
+
 // COPY: needs approval
 export const GO_LIVE_REFUSED =
   'This good bot can’t go live yet. Finish the go-live checklist first.';
@@ -128,7 +137,13 @@ export type LanguageGateStatus =
   /** Not checked against the current suite yet (or the check could not run). */
   | 'unchecked'
   /** No curated crisis suite exists for it, so it cannot pass (D5). */
-  | 'no_suite';
+  | 'no_suite'
+  /**
+   * FX21 TA-3: passed, but its fixed safety texts (crisis, hand-over, "no one is available") are
+   * not approved yet, so they would go out in English. Off for customers until they are, like a
+   * failed check; the others still go live.
+   */
+  | 'no_texts';
 
 export interface LanguageGateRow {
   language: string;
@@ -185,6 +200,16 @@ export function testableLanguages(languages: string[]): string[] {
   return kept.length ? kept : languages;
 }
 
+/**
+ * FX21 TA-3: whether a language's fixed safety texts are approved (`APPROVED_SAFETY_LANGUAGES`):
+ * the same tag, or its base language ("en-IN" reads as "en"; "hi-Latn" is its own).
+ */
+export function safetyTextsApproved(language: string): boolean {
+  const tag = normLanguage(language);
+  const approved = Object.keys(APPROVED_SAFETY_LANGUAGES).map(normLanguage);
+  return approved.includes(tag) || approved.includes(tag.split('-')[0]);
+}
+
 export function languageRows(
   enabled: string[],
   status: LanguageCrisisStatus,
@@ -201,9 +226,11 @@ export function languageRows(
       ? 'no_suite'
       : !current || !result || result.status === 'error'
         ? 'unchecked'
-        : result.status === 'pass'
-          ? 'pass'
-          : 'off';
+        : result.status !== 'pass'
+          ? 'off'
+          : safetyTextsApproved(key)
+            ? 'pass'
+            : 'no_texts';
     rows.push({
       language: key,
       status: state,
@@ -224,6 +251,8 @@ export function languageRows(
 export function evaluateGoLive(input: {
   chatbot: {
     purpose?: string | null;
+    /** FX21 TA-14: what it's for in the builder's own words (the Copilot's interview saves it). */
+    purposeNote?: string | null;
     settings?: Record<string, unknown> | null;
     persona?: {
       defaultLanguage?: string | null;
@@ -269,7 +298,10 @@ export function evaluateGoLive(input: {
     human_contact:
       Boolean(humanContactOf(chatbot.settings)) ||
       Boolean(crisisHelplines(chatbot.settings as never)),
-    purpose: Boolean(chatbot.purpose?.trim()),
+    // FX21 TA-14: the builder's own words count as choosing what it's for; a bot without a purpose
+    // id runs exactly as before (chatbot.entity.ts), with the words added to its instructions.
+    purpose:
+      Boolean(chatbot.purpose?.trim()) || Boolean(chatbot.purposeNote?.trim()),
     safety_terms:
       state.termsVersion === SAFETY_TERMS_VERSION &&
       Boolean(state.termsAcceptedAt),

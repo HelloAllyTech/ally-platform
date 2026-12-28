@@ -1,17 +1,17 @@
 import React, { useState } from "react";
 
 import {
-  ContentSwitcher,
-  SkeletonPlaceholder,
-  Switch,
-  Table,
+  Button,
+  Card,
+  Skeleton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+  TabStrip,
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideAlertCountsQuery, useGetAllyGuideOverviewQuery } from "@api";
 import {
   formatCount,
@@ -22,14 +22,11 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, EmptyPanel } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { AllyGuideOverview } from "@types";
 import { formatDate } from "@utils";
 
 import { CanaryMonitor } from "./CanaryMonitor";
-
-const WINDOWS = [7, 30] as const;
 
 const TILE_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6";
 
@@ -43,15 +40,17 @@ interface StatTileProps {
 }
 
 const StatTile: React.FC<StatTileProps> = ({ label, help, value, detail, testId, children }) => (
-  <Tile className="flex flex-col gap-1" data-testid={testId}>
-    <div className="flex items-center gap-1 text-xs tracking-wide text-typography-700">
-      <span>{label}</span>
-      <InfoTip label={help} ariaLabel={`About ${label}`} />
+  <Card data-testid={testId}>
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-1 text-xs tracking-wide text-typography-700">
+        <span>{label}</span>
+        <InfoTip label={help} ariaLabel={`About ${label}`} />
+      </div>
+      <div className="text-3xl font-normal text-typography-900">{value}</div>
+      {detail && <div className="text-sm text-typography-700">{detail}</div>}
+      {children}
     </div>
-    <div className="text-3xl font-normal text-typography-900">{value}</div>
-    {detail && <div className="text-sm text-typography-700">{detail}</div>}
-    {children}
-  </Tile>
+  </Card>
 );
 
 /**
@@ -78,9 +77,11 @@ const AlertsTile: React.FC<{ onOpenAlerts: () => void }> = ({ onOpenAlerts }) =>
               : strings.ofTotal(data.total)
       }
     >
-      <Button kind="ghost" size="sm" className="mt-1 self-start !px-0" onClick={onOpenAlerts}>
-        {strings.review}
-      </Button>
+      <div className="mt-1 self-start">
+        <Button variant="ghost" size="sm" onClick={onOpenAlerts}>
+          {strings.review}
+        </Button>
+      </div>
     </StatTile>
   );
 };
@@ -90,7 +91,9 @@ const OverviewSkeleton: React.FC = () => (
     <span className="sr-only">{en.allyConsole.states.loading}</span>
     <div className={TILE_GRID}>
       {[0, 1, 2, 3, 4, 5].map(index => (
-        <SkeletonPlaceholder key={index} style={{ width: "100%", height: "120px" }} />
+        <div key={index} className="w-full">
+          <Skeleton block />
+        </div>
       ))}
     </div>
   </div>
@@ -161,9 +164,11 @@ const OverviewBody: React.FC<{
               {strings.tiles.canaryDetail(releaseVersionLabel(canary.version), canary.percent)}
             </div>
           )}
-          <Button kind="ghost" size="sm" className="mt-1 self-start !px-0" onClick={onOpenReleases}>
-            {strings.tiles.openReleases}
-          </Button>
+          <div className="mt-1 self-start">
+            <Button variant="ghost" size="sm" onClick={onOpenReleases}>
+              {strings.tiles.openReleases}
+            </Button>
+          </div>
         </StatTile>
         <AlertsTile onOpenAlerts={onOpenAlerts} />
       </div>
@@ -186,40 +191,32 @@ const OverviewBody: React.FC<{
                 {strings.ttft.empty}
               </p>
             ) : (
-              <Table className="w-full border-collapse text-left" data-testid="ally-ttft-table">
+              <TableFrame aria-label={strings.ttft.title} bare data-testid="ally-ttft-table">
                 <TableHead>
-                  <TableRow className="border-b border-border-light text-sm text-typography-700">
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.ttft.channel}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.ttft.turns}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.ttft.median}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">{strings.ttft.p95}</TableHeader>
+                  <TableRow header>
+                    <TableHeader>{strings.ttft.channel}</TableHeader>
+                    <TableHeader align="right">{strings.ttft.turns}</TableHeader>
+                    <TableHeader align="right">{strings.ttft.median}</TableHeader>
+                    <TableHeader align="right">{strings.ttft.p95}</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {data.timeToFirstTokenMs.map(row => (
-                    <TableRow
-                      key={row.channel}
-                      className="border-b border-border-light text-sm text-typography-900"
-                      data-testid={`ttft-row-${row.channel}`}
-                    >
-                      <TableCell className="py-3 pr-4">
-                        {en.allyConsole.channels[row.channel] ?? row.channel}
+                    <TableRow key={row.channel} data-testid={`ttft-row-${row.channel}`}>
+                      <TableCell>{en.allyConsole.channels[row.channel] ?? row.channel}</TableCell>
+                      <TableCell align="right">
+                        <span className="tabular-nums">{formatCount(row.turns)}</span>
                       </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
-                        {formatCount(row.turns)}
+                      <TableCell align="right">
+                        <span className="tabular-nums">{formatMs(row.p50)}</span>
                       </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">{formatMs(row.p50)}</TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">{formatMs(row.p95)}</TableCell>
+                      <TableCell align="right">
+                        <span className="tabular-nums">{formatMs(row.p95)}</span>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             )}
           </section>
 
@@ -294,16 +291,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ onOpenReleases, onOpen
     <div className="flex flex-col gap-4" data-testid="ally-overview">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-typography-700">{strings.windowSummary(days)}</p>
-        <ContentSwitcher
-          size="md"
-          selectedIndex={WINDOWS.indexOf(days as (typeof WINDOWS)[number])}
-          onChange={(event: { name?: string | number }) => setDays(Number(event.name))}
-          className="max-w-xs"
-          aria-label={strings.windowLabel}
-        >
-          <Switch name={7} text={strings.last7} />
-          <Switch name={30} text={strings.last30} />
-        </ContentSwitcher>
+        <TabStrip
+          variant="pill"
+          label={strings.windowLabel}
+          value={String(days)}
+          onValueChange={v => setDays(Number(v))}
+          items={[
+            { value: "7", label: strings.last7 },
+            { value: "30", label: strings.last30 },
+          ]}
+        />
       </div>
 
       {data ? (

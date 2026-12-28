@@ -3,6 +3,8 @@ import {
   isRunMode,
   saferMode,
 } from '../../chatbot/run-mode/run-mode';
+import { helpersEnabled } from 'src/shelf/shelf-switch';
+import { capRefusal } from '../../billing/service/wallet.service';
 import { replyStyleProblem } from '../../chatbot/reply-style/reply-style';
 import {
   normaliseRiskLadder,
@@ -57,6 +59,7 @@ import {
   BotWalletFieldsService,
   MONEY_FIELD_KEYS,
   WalletFieldKey,
+  usdOrNull,
 } from '../../billing/service/bot-wallet-fields.service';
 import { walletEnabled } from '../../billing/service/spend-caps';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -77,9 +80,9 @@ import {
   SafetyApplyChange,
 } from 'src/bot-draft/working-copy/safety-apply-check';
 import {
-  OPT_IN_SWITCHES,
-  optInSwitchOn,
   practiceStepEnabled,
+  SWITCHES,
+  switchOn,
 } from 'src/chatbot/safety/switches';
 import {
   ChatbotAccessMode,
@@ -88,6 +91,8 @@ import {
   ChatbotStatus,
 } from 'src/chatbot/enum/chatbot.enum';
 import { can } from 'src/chatbot/access/chatbot-roles';
+import type { ChatbotAccess } from 'src/chatbot/service/chatbot-access.service';
+import { AI_COSTS_CREATOR_ONLY } from '../../billing/constants/wallet.copy';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { ChatbotService } from 'src/chatbot/service/chatbot.service';
 import {
@@ -334,6 +339,20 @@ function recipeForCreator(
     throw new ForbiddenException({
       errorCode: 'only_creator',
       message: 'Only the person who made this bot can change this.',
+    });
+  }
+  // AF2 step 4: helpers are added or taken away only while the helpers switch is on, as the AI
+  // and cost block's own route refuses.
+  if (
+    patchOnto &&
+    value &&
+    typeof value === 'object' &&
+    (value as { helpers?: unknown }).helpers !== undefined &&
+    !helpersEnabled()
+  ) {
+    throw new BadRequestException({
+      errorCode: 'helpers_off',
+      message: 'Helpers aren’t available yet.',
     });
   }
   try {
@@ -670,6 +689,14 @@ export class ConfigRegistryService {
     return out;
   }
 
+  /**
+   * Whether the bot has gone live: its changes then wait in the working copy for Publish. The
+   * Copilot's "save at once" applies only while this is false (25 Dec, build in minutes).
+   */
+  async isLive(chatbotId: string): Promise<boolean> {
+    return (await this.workingCopy.forChatbot(chatbotId)).live;
+  }
+
   /** One field's current value and version. */
   async read(
     chatbotId: string,
@@ -815,7 +842,7 @@ export class ConfigRegistryService {
    * `check_unavailable`, and either way nothing is written and the card stays open. The person's
    * own form edits are not checked here (Apply and go-live check them). Undo and Restore put back
    * text that was already there, so they are not checked either. Behind
-   * `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`, off by default.
+   * `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`, on by default since FX21.
    */
   private async assertCopilotTextSafe(
     ctx: WorkingCopyContext,
@@ -825,7 +852,7 @@ export class ConfigRegistryService {
     if (options.origin !== ChangeOrigin.COPILOT || options.history) return;
     if (options.textChecked) return;
     if (!this.ownerTextCheck) return;
-    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.copilotOwnerTextCheck)) {
+    if (!switchOn(this.config, SWITCHES.copilotOwnerTextCheck)) {
       return;
     }
     const texts: SafetyApplyChange[] = changes
@@ -935,13 +962,21 @@ export class ConfigRegistryService {
       : { field, value };
   }
 
-  private async writeChecked(
+  /**
+   * AF1: may this person write this field at all? The checks a write makes before it reads or
+   * changes anything: a read-only field, the BUILD capability, an Author-only field, a cost
+   * setting an Author locked, and the creator rule of the AI and costs (`wallet`) fields. A write
+   * runs exactly this (`writeChecked`); the Copilot's core runs it before it shows a card, so it
+   * never offers a card that Confirm would refuse (the J45 dead-end card). Refusals are 403s with
+   * the write's own error codes.
+   */
+  async assertMayWrite(
     chatbotId: string,
     name: string,
-    value: unknown,
-    options: RegistryWriteOptions,
-  ): Promise<ConfigWriteResult> {
-    const field = this.require(name, Boolean(options.history));
+    userId: number,
+    history = false,
+  ): Promise<{ field: ConfigFieldDef; roles: ChatbotAccess['roles'] }> {
+    const field = this.require(name, history);
     if (field.readOnly) {
       throw new ForbiddenException({
         errorCode: 'read_only_field',
@@ -952,7 +987,7 @@ export class ConfigRegistryService {
     const { roles } = await this.access.assertCan(
       chatbotId,
       ChatbotCapability.BUILD,
-      options.userId,
+      userId,
     );
     const isAuthor = can(roles, ChatbotCapability.MANAGE_PEOPLE);
     if (field.role === 'author' && !isAuthor) {
@@ -972,6 +1007,32 @@ export class ConfigRegistryService {
         });
       }
     }
+    if (field.source === 'wallet') {
+      const wallet = this.walletFields();
+      if (wallet && !(await wallet.isCreator(chatbotId, userId))) {
+        throw new ForbiddenException({
+          errorCode: 'only_creator',
+          message: AI_COSTS_CREATOR_ONLY,
+          details: { field: name },
+        });
+      }
+    }
+    return { field, roles };
+  }
+
+  private async writeChecked(
+    chatbotId: string,
+    name: string,
+    value: unknown,
+    options: RegistryWriteOptions,
+  ): Promise<ConfigWriteResult> {
+    const { field, roles } = await this.assertMayWrite(
+      chatbotId,
+      name,
+      options.userId,
+      Boolean(options.history),
+    );
+    const isAuthor = can(roles, ChatbotCapability.MANAGE_PEOPLE);
 
     const ctx = await this.workingCopy.forChatbot(chatbotId);
     const liveValue = await this.readOne(field, ctx);
@@ -2012,6 +2073,8 @@ export class ConfigRegistryService {
     eventId: string,
     userId: number,
     to: 'after' | 'before' = 'after',
+    /** AF2: a restore the Copilot proposed and the person approved says so in the History. */
+    origin: ChangeOrigin.FORM | ChangeOrigin.COPILOT = ChangeOrigin.FORM,
   ): Promise<ConfigWriteResult> {
     const event = await this.changes.get(chatbotId, eventId);
     if (event.area !== ChangeArea.SETTING || !event.field) {
@@ -2034,7 +2097,7 @@ export class ConfigRegistryService {
           })),
         {
           actor: ChangeActor.PERSON,
-          origin: ChangeOrigin.FORM,
+          origin,
           userId,
           confirmedBy: 'restore',
           prefix: 'restore',
@@ -2049,7 +2112,7 @@ export class ConfigRegistryService {
       to === 'after' ? event.after : event.before,
       {
         actor: ChangeActor.PERSON,
-        origin: ChangeOrigin.FORM,
+        origin,
         userId,
         confirmedBy: 'restore',
         prefix: 'restore',
@@ -2396,6 +2459,23 @@ export class ConfigRegistryService {
     waitingForCredits: boolean;
     waiting: boolean;
   }> {
+    const { operationId, waitingForCredits, waiting } =
+      await this.addPassageMade(chatbotId, userId, input, options);
+    return { operationId, waitingForCredits, waiting };
+  }
+
+  /** `addPassage`, with the passages it made (AF2: the Copilot core reads them back). */
+  async addPassageMade(
+    chatbotId: string,
+    userId: number,
+    input: { text: string; chapterId?: string | null },
+    options: BookChangeOptions = {},
+  ): Promise<{
+    operationId: string;
+    waitingForCredits: boolean;
+    waiting: boolean;
+    chunkIds: string[];
+  }> {
     if (!this.book) {
       throw new BadRequestException({
         errorCode: 'book_off',
@@ -2414,6 +2494,7 @@ export class ConfigRegistryService {
       operationId: result.operationId,
       waitingForCredits: result.waitingForCredits,
       waiting: ctx.live,
+      chunkIds: (result as { chunkIds?: string[] }).chunkIds ?? [],
     };
   }
 
@@ -3013,6 +3094,13 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
             ? (v as { temperature: number }).temperature
             : null,
       };
+    }
+    case 'botMonthlyCap':
+    case 'conversationCap': {
+      // FX20 TR-11: the card refuses what Confirm would, with the same words.
+      const refused = capRefusal(usdOrNull(value));
+      if (refused) throw refuse(refused);
+      return value;
     }
     default:
       return value;

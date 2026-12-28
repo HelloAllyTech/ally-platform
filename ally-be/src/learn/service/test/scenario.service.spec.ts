@@ -62,6 +62,7 @@ import { CompetencyService } from '../competency.service';
 import { AutofillService } from '../autofill.service';
 import { BehaviorService } from '../behavior.service';
 import { EnhanceableField } from 'src/learn/enum/enhanceable-field.enum';
+import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
 import {
   AgentBuilderField,
   MAX_SPOKEN_LANGUAGES,
@@ -645,6 +646,19 @@ describe('ScenarioService', () => {
   });
 
   describe('deleteAdminScenario', () => {
+    it('refuses a Lab roleplay: it is withdrawn in the Lab instead', async () => {
+      scenarioSharedService.getAdminScenario.mockResolvedValue({
+        id: 1,
+        engine: ScenarioEngine.ROLEPLAY_LAB,
+      } as any);
+      await expect(service.deleteAdminScenario(1)).rejects.toThrow(
+        'Withdraw it in Roleplay Lab',
+      );
+      expect(
+        scenarioPathSharedService.getScenarioPathItemByScenarioId,
+      ).not.toHaveBeenCalled();
+    });
+
     it('should throw BadRequestException when scenario is part of a path', async () => {
       const scenarioId = 1;
       const mockScenarioData = { scenario_id: 1 };
@@ -4978,6 +4992,17 @@ describe('ScenarioService', () => {
         (ExecutionManager.getUserId as jest.Mock).mockReturnValue(mockUserId);
       });
 
+      it("refuses a Lab roleplay: its code can't be copied", async () => {
+        scenarioSharedService.getAdminScenario.mockResolvedValue({
+          ...mockScenario,
+          engine: ScenarioEngine.ROLEPLAY_LAB,
+        } as any);
+        await expect(service.duplicateScenario(scenarioId)).rejects.toThrow(
+          "can't be copied",
+        );
+        expect(scenarioEventsRepository.find).not.toHaveBeenCalled();
+      });
+
       it('copies translations, minus the translated title, to the copy', async () => {
         scenarioSharedService.getAdminScenario.mockResolvedValue({
           ...mockScenario,
@@ -7766,6 +7791,29 @@ describe('ScenarioService', () => {
         complete: true,
         problems: [],
         repaired: false,
+      });
+    });
+
+    it("only picks events when the rubric is the competencies' own behaviours", async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(
+        answer as any,
+      );
+      competencies.getCompetency.mockResolvedValue({ isCustom: true });
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ASSESSMENT,
+        actorDescription: 'Meera',
+        competencyId,
+        approvedPlan: plan,
+        scoreFromCompetencies: true,
+      });
+
+      expect(competencies.ensureBehavioursByName).not.toHaveBeenCalled();
+      expect(competencies.addBehavioursToCompetency).not.toHaveBeenCalled();
+      expect(result.value).toEqual({
+        behaviours: [],
+        events: [{ id: 'e1', name: 'Risk disclosure', reason: 'disclosure' }],
+        linkedToCompetency: false,
       });
     });
 

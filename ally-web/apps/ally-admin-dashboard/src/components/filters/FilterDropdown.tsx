@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { Button, Checkbox } from "@ally-ui-mono/design-system";
 import { Trash } from "@assets";
 import { GenericFilterDropdownProps, RequestFilterOption } from "@components/types";
 import { KeyboardKeys, en } from "@constants";
@@ -131,28 +132,25 @@ export function FilterDropdown<T extends Record<string, any>>({
       <>
         <div className="flex items-center justify-between mb-3">
           <div className="text-typography-600 text-base">{section.label}</div>
-          <button
-            type="button"
-            className="inline-flex h-10 w-10 -mr-2 items-center justify-center md:h-auto md:w-auto md:mr-0 text-typography-600 hover:text-typography-800"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label="Clear"
             title="Clear"
             onClick={() => clearFilterSection(sectionId)}
-          >
-            <Trash />
-          </button>
+            icon={<Trash />}
+          />
         </div>
         <div className="max-h-64 overflow-auto pr-2">
           {section.options.map((option: RequestFilterOption) => (
-            <label key={option.value} className="flex items-center gap-3 px-1 py-2">
-              <input
-                type="checkbox"
-                className="h-4 w-4 border-border-dark"
+            <div key={option.value} className="px-1 py-2">
+              <Checkbox
+                label={section.renderOption ? section.renderOption(option) : option.label}
                 checked={!!selected[option.value]}
-                onChange={e => updateSelectedFilters(sectionId, option.value, e.target.checked)}
+                onCheckedChange={checked => updateSelectedFilters(sectionId, option.value, checked)}
               />
-              <span className={"text-typography-900 text-base"}>
-                {section.renderOption ? section.renderOption(option) : option.label}
-              </span>
-            </label>
+            </div>
           ))}
           {section.options.length === 0 && (
             <div className="p-4 text-center text-sm text-gray-500 italic">
@@ -180,12 +178,7 @@ export function FilterDropdown<T extends Record<string, any>>({
       >
         {children}
         <div className="border-t mt-3 pt-3 flex justify-end">
-          <button
-            className="bg-primary-500 font-tertiary text-base hover:bg-primary-600 text-white font-medium px-8 py-2 rounded-full"
-            onClick={handleApplyFilters}
-          >
-            {en.common.apply}
-          </button>
+          <Button onClick={handleApplyFilters}>{en.common.apply}</Button>
         </div>
       </div>
     );
@@ -203,22 +196,22 @@ export function FilterDropdown<T extends Record<string, any>>({
           const isActive = viewSubList === section.id;
           const count = selectedCounts[section.id as string] ?? 0;
           return (
-            <button
+            <div
               key={section.id as string}
-              className={`block font-normal text-base text-typography-900 text-left px-4 py-2 m-2 rounded-md transition-colors ${
-                isActive
-                  ? "bg-neutral-100 text-typography-900"
-                  : "hover:bg-background-secondary text-neutral-800"
-              }`}
-              onClick={() => setViewSubList(section.id)}
+              className="m-2 flex flex-col"
               style={{ width: listWidth - 20 }}
-              aria-pressed={isActive}
             >
-              <div className="flex items-center justify-between">
-                <span>{section.label}</span>
-                {count > 0 && <span className="text-primary">{count}</span>}
-              </div>
-            </button>
+              <Button
+                variant={isActive ? "secondary" : "ghost"}
+                onClick={() => setViewSubList(section.id)}
+                aria-pressed={isActive}
+              >
+                <span className="flex w-full items-center justify-between gap-ds-2">
+                  <span>{section.label}</span>
+                  {count > 0 && <span className="text-ds-accent">{count}</span>}
+                </span>
+              </Button>
+            </div>
           );
         })}
       </div>

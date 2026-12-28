@@ -57,6 +57,12 @@ global.WebSocket = class WebSocket {
 // Mock scrollIntoView for DOM elements
 Element.prototype.scrollIntoView = vi.fn();
 
+// jsdom has no pointer capture; the library's Radix controls (Select, Tabs, Slider) call it.
+Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture ?? (() => false);
+Element.prototype.setPointerCapture = Element.prototype.setPointerCapture ?? (() => undefined);
+Element.prototype.releasePointerCapture =
+  Element.prototype.releasePointerCapture ?? (() => undefined);
+
 // Mock localStorage
 const localStorageMock = (() => {
   let store: Record<string, string> = {};

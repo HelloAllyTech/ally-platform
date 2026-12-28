@@ -1,5 +1,6 @@
 import React, { useId, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import type { RoadmapDraftQuality } from "../../../types/roadmapV2Flow";
@@ -84,15 +85,17 @@ export const QualityPanel: React.FC<QualityPanelProps> = ({ quality, showEmpty =
 
       {dimensions.length > 0 && (
         <>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={bodyId}
-            onClick={() => setOpen(value => !value)}
-            className="self-start text-xs text-primary-700"
-          >
-            {open ? copy.hide : copy.show}
-          </button>
+          <span className="self-start">
+            <Button
+              variant="link"
+              size="sm"
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => setOpen(value => !value)}
+            >
+              {open ? copy.hide : copy.show}
+            </Button>
+          </span>
           {open && (
             <ul id={bodyId} className="m-0 flex list-none flex-col gap-2 p-0">
               {dimensions.map(d => (

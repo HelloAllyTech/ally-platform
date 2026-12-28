@@ -3,6 +3,7 @@ import { FunctionComponent, ReactNode, useEffect, useState } from "react";
 import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
+import { Button, Checkbox, Combobox, Field, Input, Select } from "@ally-ui-mono/design-system";
 import {
   useGetStatisticsChartQuery,
   useGetStatisticsScopeOptionsQuery,
@@ -105,16 +106,16 @@ const Chip = ({
   onRemove: () => void;
   removeLabel: string;
 }) => (
-  <span className="flex min-h-9 items-center gap-1 rounded-full border border-primary-500 bg-primary-50 pl-3 text-sm text-primary-700">
+  <span className="ds-type-body-compact flex min-h-9 items-center gap-1 rounded-full border border-ds-accent bg-ds-accent-soft pl-3 text-ds-accent">
     {children}
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
       onClick={onRemove}
       aria-label={removeLabel}
-      className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-primary-100"
-    >
-      &times;
-    </button>
+      icon={<span aria-hidden="true">&times;</span>}
+    />
   </span>
 );
 
@@ -132,7 +133,6 @@ const AddCondition: FunctionComponent<{
   const [max, setMax] = useState("");
   const { data: courses } = useGetStatisticsScopeOptionsQuery({ kind: "course" });
 
-  const field = "min-h-11 rounded border border-border-light bg-white px-3 text-sm";
   const toNumber = (v: string) => (v.trim() === "" ? undefined : Math.max(0, Number(v)));
   const ready =
     kind === "course" ? !!courseId : kind === "sessions" ? min !== "" || max !== "" : true;
@@ -148,121 +148,100 @@ const AddCondition: FunctionComponent<{
       className="flex flex-col gap-3 rounded border border-border-light bg-background-secondary p-3"
       data-testid="statistics-learner-add-filter-form"
     >
-      <label className="flex flex-col gap-1 text-xs text-typography-600">
-        {t("statisticsLibrary.learnerFilters.which")}
-        <select
-          value={kind}
-          onChange={e => setKind(e.target.value as Condition["kind"])}
-          className={field}
-          data-testid="statistics-learner-filter-kind"
-        >
-          <option value="course">{t("statisticsLibrary.learnerFilters.kind.course")}</option>
-          <option value="inactive">{t("statisticsLibrary.learnerFilters.kind.inactive")}</option>
-          <option value="sessions">{t("statisticsLibrary.learnerFilters.kind.sessions")}</option>
-        </select>
-      </label>
+      <div data-testid="statistics-learner-filter-kind">
+        <Field label={t("statisticsLibrary.learnerFilters.which")}>
+          <Select
+            value={kind}
+            onValueChange={v => setKind(v as Condition["kind"])}
+            options={[
+              { value: "course", label: t("statisticsLibrary.learnerFilters.kind.course") },
+              { value: "inactive", label: t("statisticsLibrary.learnerFilters.kind.inactive") },
+              { value: "sessions", label: t("statisticsLibrary.learnerFilters.kind.sessions") },
+            ]}
+          />
+        </Field>
+      </div>
 
       {kind === "course" && (
         <div className="flex flex-col gap-2">
-          <label className="flex flex-col gap-1 text-xs text-typography-600">
-            {t("statisticsLibrary.learnerFilters.course")}
-            <select
-              value={courseId}
-              onChange={e => setCourseId(e.target.value)}
-              className={field}
-              data-testid="statistics-learner-filter-course"
-            >
-              <option value="">{t("statisticsLibrary.learnerFilters.pickCourse")}</option>
-              {(courses ?? []).map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div data-testid="statistics-learner-filter-course">
+            <Field label={t("statisticsLibrary.learnerFilters.course")}>
+              <Combobox
+                value={courseId}
+                onValueChange={setCourseId}
+                placeholder={t("statisticsLibrary.learnerFilters.pickCourse")}
+                options={(courses ?? []).map(c => ({ value: c.id, label: c.label }))}
+              />
+            </Field>
+          </div>
           <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            <legend className="mb-1 text-xs text-typography-600">
+            <legend className="ds-type-caption mb-1 text-ds-muted">
               {t("statisticsLibrary.learnerFilters.whereOnIt")}
             </legend>
             {COURSE_STATES.map(s => (
-              <label key={s} className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
+              <div key={s} data-testid={`statistics-learner-filter-state-${s}`}>
+                <Checkbox
+                  label={t(`statisticsLibrary.learnerFilters.state.${s}`)}
                   checked={states.includes(s)}
-                  onChange={e =>
-                    setStates(prev => (e.target.checked ? [...prev, s] : prev.filter(x => x !== s)))
+                  onCheckedChange={checked =>
+                    setStates(prev => (checked ? [...prev, s] : prev.filter(x => x !== s)))
                   }
-                  data-testid={`statistics-learner-filter-state-${s}`}
                 />
-                {t(`statisticsLibrary.learnerFilters.state.${s}`)}
-              </label>
+              </div>
             ))}
           </fieldset>
         </div>
       )}
 
       {kind === "inactive" && (
-        <label className="flex flex-col gap-1 text-xs text-typography-600">
-          {t("statisticsLibrary.learnerFilters.inactiveFor")}
-          <select
-            value={days}
-            onChange={e => setDays(Number(e.target.value))}
-            className={field}
-            data-testid="statistics-learner-filter-days"
-          >
-            {INACTIVE_DAY_CHOICES.map(d => (
-              <option key={d} value={d}>
-                {t("statisticsLibrary.learnerFilters.days", { count: d })}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div data-testid="statistics-learner-filter-days">
+          <Field label={t("statisticsLibrary.learnerFilters.inactiveFor")}>
+            <Select
+              value={String(days)}
+              onValueChange={v => setDays(Number(v))}
+              options={INACTIVE_DAY_CHOICES.map(d => ({
+                value: String(d),
+                label: t("statisticsLibrary.learnerFilters.days", { count: d }),
+              }))}
+            />
+          </Field>
+        </div>
       )}
 
       {kind === "sessions" && (
         <div className="flex flex-wrap gap-3">
-          <label className="flex flex-col gap-1 text-xs text-typography-600">
-            {t("statisticsLibrary.learnerFilters.atLeast")}
-            <input
-              type="number"
-              min={0}
-              value={min}
-              onChange={e => setMin(e.target.value)}
-              className={`${field} w-28`}
-              data-testid="statistics-learner-filter-min"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-typography-600">
-            {t("statisticsLibrary.learnerFilters.atMost")}
-            <input
-              type="number"
-              min={0}
-              value={max}
-              onChange={e => setMax(e.target.value)}
-              className={`${field} w-28`}
-              data-testid="statistics-learner-filter-max"
-            />
-          </label>
+          <div className="w-28">
+            <Field label={t("statisticsLibrary.learnerFilters.atLeast")}>
+              <Input
+                type="number"
+                min={0}
+                value={min}
+                onChange={e => setMin(e.target.value)}
+                data-testid="statistics-learner-filter-min"
+              />
+            </Field>
+          </div>
+          <div className="w-28">
+            <Field label={t("statisticsLibrary.learnerFilters.atMost")}>
+              <Input
+                type="number"
+                min={0}
+                value={max}
+                onChange={e => setMax(e.target.value)}
+                data-testid="statistics-learner-filter-max"
+              />
+            </Field>
+          </div>
         </div>
       )}
 
       <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={add}
-          className="min-h-11 rounded border border-[#264d8e] bg-[#264d8e] px-4 text-sm font-medium text-white disabled:opacity-50"
-          data-testid="statistics-learner-filter-apply"
-        >
+        <Button disabled={!ready} onClick={add} data-testid="statistics-learner-filter-apply">
           {t("statisticsLibrary.learnerFilters.apply")}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium"
-        >
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
           {t("statisticsLibrary.learnerFilters.cancel")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -454,16 +433,12 @@ export const LearnerTable: FunctionComponent<{
             aria-label={t("statisticsLibrary.learnerFilters.status")}
           >
             {LEARNER_USAGE_STATUSES.map(s => (
-              <button
+              <Button
                 key={s}
-                type="button"
+                variant={statuses.includes(s) ? "primary" : "secondary"}
+                size="sm"
                 aria-pressed={statuses.includes(s)}
                 onClick={() => toggleStatus(s)}
-                className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm ${
-                  statuses.includes(s)
-                    ? "border-primary-500 bg-primary-50 font-medium text-primary-700"
-                    : "border-border-light bg-white text-typography-700"
-                }`}
                 data-testid={`statistics-learner-status-${s}`}
               >
                 <span
@@ -472,7 +447,7 @@ export const LearnerTable: FunctionComponent<{
                   aria-hidden="true"
                 />
                 {t(STATUS_STYLE[s].labelKey)}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -489,18 +464,19 @@ export const LearnerTable: FunctionComponent<{
               </Chip>
             ))}
             {!adding && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setAdding(true)}
-                className="min-h-11 rounded-full border border-dashed border-border-dark bg-white px-3 text-sm text-typography-700"
                 data-testid="statistics-learner-add-filter"
               >
                 + {t("statisticsLibrary.learnerFilters.add")}
-              </button>
+              </Button>
             )}
             {narrowedAtAll && (
-              <button
-                type="button"
+              <Button
+                variant="link"
+                size="sm"
                 onClick={() =>
                   narrowed(() => {
                     setStatuses([]);
@@ -508,49 +484,46 @@ export const LearnerTable: FunctionComponent<{
                     setSearch("");
                   })
                 }
-                className="min-h-11 px-2 text-sm text-[#2a5db0] underline"
                 data-testid="statistics-learner-clear-filters"
               >
                 {t("statisticsLibrary.learnerFilters.clear")}
-              </button>
+              </Button>
             )}
           </div>
           {adding && <AddCondition onAdd={addCondition} onCancel={() => setAdding(false)} />}
 
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <label className="flex max-w-xs flex-1 flex-col gap-1 text-xs text-typography-600">
-              {t("statisticsLibrary.table.search")}
-              <input
-                type="search"
-                value={search}
-                onChange={e => narrowed(() => setSearch(e.target.value))}
-                placeholder={t("statisticsLibrary.table.searchPlaceholder")}
-                className="min-h-11 rounded border border-[#cfc9bb] px-3 text-sm text-typography-900"
-              />
-            </label>
+            <div className="max-w-xs flex-1">
+              <Field label={t("statisticsLibrary.table.search")}>
+                <Input
+                  type="search"
+                  value={search}
+                  onChange={e => narrowed(() => setSearch(e.target.value))}
+                  placeholder={t("statisticsLibrary.table.searchPlaceholder")}
+                />
+              </Field>
+            </div>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={onCopy}
                 disabled={total === 0 || busy !== null}
-                className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900 disabled:opacity-50"
                 data-testid="statistics-learner-copy"
               >
                 {copied
                   ? t("statisticsLibrary.courseLearners.copied")
                   : t("statisticsLibrary.courseLearners.copyEmails", { count: total })}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
                 onClick={onDownload}
                 disabled={total === 0 || busy !== null}
-                className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900 disabled:opacity-50"
                 data-testid="statistics-learner-download"
               >
                 {busy === "csv"
                   ? t("statisticsLibrary.learnerFilters.preparing")
                   : t("statisticsLibrary.courseLearners.download")}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -576,17 +549,17 @@ export const LearnerTable: FunctionComponent<{
                               active ? (sort.order === "ASC" ? "ascending" : "descending") : "none"
                             }
                           >
-                            <button
-                              type="button"
+                            <Button
+                              variant="ghost"
+                              size="sm"
                               onClick={() => sortBy(col.field, col.firstOrder)}
-                              className={`min-h-11 text-left ${active ? "text-typography-900" : ""}`}
                               data-testid={`statistics-learner-sort-${col.field}`}
                             >
                               {t(col.labelKey)}
                               <span aria-hidden="true" className="ml-1">
                                 {active ? (sort.order === "ASC" ? "↑" : "↓") : "↕"}
                               </span>
-                            </button>
+                            </Button>
                           </th>
                         );
                       })}
@@ -594,7 +567,7 @@ export const LearnerTable: FunctionComponent<{
                   </thead>
                   <tbody>
                     {table.data.map(row => (
-                      <tr key={row.id} className="border-t border-[#efebe0]">
+                      <tr key={row.id} className="border-t border-ds-line">
                         <td className="py-3 pr-2">
                           <span className="block text-typography-900">{row.name || row.email}</span>
                           {row.name && (
@@ -635,22 +608,22 @@ export const LearnerTable: FunctionComponent<{
                 })}
               </span>
               <span className="flex gap-2">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={offset === 0}
                   onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-                  className="min-h-11 rounded border border-[#cfc9bb] bg-white px-3 text-sm font-medium disabled:opacity-50"
                 >
                   {t("statisticsLibrary.table.previous")}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={offset + table.data.length >= total}
                   onClick={() => setOffset(offset + PAGE_SIZE)}
-                  className="min-h-11 rounded border border-[#cfc9bb] bg-white px-3 text-sm font-medium disabled:opacity-50"
                 >
                   {t("statisticsLibrary.table.next")}
-                </button>
+                </Button>
               </span>
             </div>
           )}

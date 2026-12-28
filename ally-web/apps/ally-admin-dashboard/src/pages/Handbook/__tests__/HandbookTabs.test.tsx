@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { flag, run, sampleOutline, versionRow, type FakeEngine } from "./fakeEngine";
@@ -152,7 +153,8 @@ describe("Handbook tab: outline and chapter", () => {
     open("/book/ai?tab=handbook&chapter=ch-1");
     const preview = await screen.findByTestId("handbook-chapter-preview");
     expect(preview).toHaveAttribute("data-theme", "light");
-    fireEvent.click(screen.getByRole("tab", { name: "Dark" }));
+    // A segmented tab switches on press (mouse down), as a person's click does.
+    await userEvent.click(screen.getByRole("tab", { name: "Dark" }));
     await waitFor(() =>
       expect(screen.getByTestId("handbook-chapter-preview")).toHaveAttribute("data-theme", "dark"),
     );
@@ -253,11 +255,11 @@ describe("Reader flags inbox", () => {
   it("filters by seen and resolved, with a calm empty line", async () => {
     open("/book/ai?tab=handbook&view=flags");
     await screen.findAllByTestId("handbook-flag");
-    fireEvent.click(screen.getByRole("tab", { name: "Seen" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Seen" }));
     expect(await screen.findByTestId("handbook-flags-empty")).toHaveTextContent(
       "Nothing marked seen.",
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Resolved" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Resolved" }));
     await waitFor(() => expect(screen.getAllByTestId("handbook-flag")).toHaveLength(1));
     expect(screen.getByTestId("handbook-flag")).toHaveTextContent("Helpful");
   });
@@ -345,7 +347,8 @@ describe("Versions tab", () => {
     open("/book/ai?tab=versions");
     const rows = await screen.findAllByTestId("handbook-version");
     fireEvent.click(within(rows[1]).getByRole("button", { name: "Restore this version" }));
-    const dialog = await screen.findByTestId("handbook-restore-dialog");
+    await screen.findByTestId("handbook-restore-dialog");
+    const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
       "Readers will see the content from version 6 again. Documents you removed since then stay removed. This creates version 8; nothing is deleted.",
     );
@@ -354,7 +357,9 @@ describe("Versions tab", () => {
 
     fireEvent.click(within(rows[1]).getByRole("button", { name: "Restore this version" }));
     fireEvent.click(
-      within(await screen.findByTestId("handbook-restore-dialog")).getByRole("button", {
+      within(
+        (await screen.findByTestId("handbook-restore-dialog"), screen.getByRole("dialog")),
+      ).getByRole("button", {
         name: "Restore",
       }),
     );
@@ -386,7 +391,8 @@ describe("Versions tab", () => {
     });
     const rows = await screen.findAllByTestId("handbook-version");
     fireEvent.click(within(rows[1]).getByRole("button", { name: "Restore this version" }));
-    const dialog = await screen.findByTestId("handbook-restore-dialog");
+    await screen.findByTestId("handbook-restore-dialog");
+    const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Nothing changed.");
   });
@@ -396,7 +402,8 @@ describe("Versions tab", () => {
     await screen.findAllByTestId("handbook-version");
     const toggle = within(screen.getByTestId("handbook-visibility-switch")).getByRole("switch");
     fireEvent.click(toggle);
-    const dialog = await screen.findByTestId("handbook-visibility-dialog");
+    await screen.findByTestId("handbook-visibility-dialog");
+    const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("Readers will see “being prepared” instead");
     fireEvent.click(within(dialog).getByRole("button", { name: "Hide" }));
     await waitFor(() => expect(engine.visibility).toBe("hidden"));
@@ -430,8 +437,7 @@ describe("Settings tab", () => {
     fireEvent.click(screen.getByTestId("handbook-settings-save"));
     await waitFor(() => expect(calls("PATCH", "/settings")).toHaveLength(1));
     expect(JSON.parse(calls("PATCH", "/settings")[0].body)).toEqual({ tagline: "A new line." });
-    // Carbon keeps a closed modal in the DOM; it must not be the visible one.
-    expect(screen.getByTestId("handbook-voice-dialog").closest(".is-visible")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Settings saved."));
   });
 
@@ -441,7 +447,8 @@ describe("Settings tab", () => {
     fireEvent.click(screen.getByRole("combobox", { name: /Audience and voice/ }));
     fireEvent.click(await screen.findByRole("option", { name: "Intermediate" }));
     fireEvent.click(screen.getByTestId("handbook-settings-save"));
-    const dialog = await screen.findByTestId("handbook-voice-dialog");
+    await screen.findByTestId("handbook-voice-dialog");
+    const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
       "All 3 chapters will be rewritten in the new voice on the next update.",
     );
@@ -457,6 +464,7 @@ describe("Settings tab", () => {
     await screen.findByTestId("handbook-voice-sample");
     const days = screen.getByRole("spinbutton", { name: /Days a new chapter/ });
     fireEvent.change(days, { target: { value: "0" } });
+    fireEvent.blur(days);
     expect(await screen.findByText("Enter a whole number from 1 to 365.")).toBeInTheDocument();
     expect(screen.getByTestId("handbook-settings-save")).toBeDisabled();
   });

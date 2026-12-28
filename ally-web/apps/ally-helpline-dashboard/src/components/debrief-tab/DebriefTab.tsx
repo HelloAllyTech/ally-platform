@@ -3,6 +3,7 @@ import { FC, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetChatHistoryQuery, useGetSupervisorDebriefQuery } from "@api";
 import { Refresh } from "@assets";
 import { useSendMessage } from "@hooks";
@@ -172,13 +173,13 @@ export const DebriefTab: FC<DebriefTabProps> = ({
           outline as "Check again". */}
       {error && (
         <div className="flex w-full justify-start">
-          <button
+          <Button
+            variant="secondary"
             onClick={retryLastMessage}
-            className="flex min-h-[44px] items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-4 py-2.5 font-primary text-sm text-primary-600 transition-colors hover:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
+            icon={<Refresh className="h-4 w-4" />}
           >
-            <Refresh className="h-4 w-4" />
             {t("common.somethingWentWrong")} {t("common.retry")}
-          </button>
+          </Button>
         </div>
       )}
       <div ref={threadEndRef} />

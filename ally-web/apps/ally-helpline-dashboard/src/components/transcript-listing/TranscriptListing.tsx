@@ -2,6 +2,7 @@ import { FC, RefObject, useCallback, useEffect, useMemo, useRef, useState } from
 
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
 import { AudioTranscriptPlayer, type AudioTranscriptSeekRequest } from "@components";
 import { ScribeSessionMode } from "@constants";
@@ -123,12 +124,12 @@ const TranscriptItem = ({
     : counsellorName || youLabel;
 
   const borderWidthClass = isActive ? "border-[3px]" : "border";
-  const hoverBgClass = onRowClick ? (isAIClient ? "hover:bg-ai-50" : "hover:bg-[#eae7de]") : "";
+  const hoverBgClass = onRowClick ? (isAIClient ? "hover:bg-ai-50" : "hover:bg-ds-sunken") : "";
   // A jumped-to moment is marked with a ring rather than a border change, so it
   // reads on top of whatever the audio playback highlight is doing to the row.
   const focusRingClass = isFocused ? "ring-2 ring-offset-1 ring-primary-500" : "";
-  const rowClassName = ` flex gap-2 p-4 rounded-md w-full min-w-0 box-border text-left transition-all ${borderWidthClass} ${
-    isAIClient ? "border-ai-500 bg-ai-50" : "border-[#bcb4a4] bg-[#f5f4ee]"
+  const rowClassName = ` rounded-md w-full min-w-0 box-border text-left transition-all ${borderWidthClass} ${
+    isAIClient ? "border-ai-500 bg-ai-50" : "border-ds-line-strong bg-ds-paper"
   } ${hoverBgClass} ${focusRingClass}`;
 
   const body = (
@@ -138,7 +139,7 @@ const TranscriptItem = ({
       </div>
 
       <div className="flex-1 ph-mask max-md:min-w-0 max-md:break-words">
-        <div className={`font-semibold text-base ${isAIClient ? "text-ai-700" : "text-[#565045]"}`}>
+        <div className={`font-semibold text-base ${isAIClient ? "text-ai-700" : "text-ds-ink-2"}`}>
           {speakerName}
         </div>
         <div className="text-typography-900 text-base leading-relaxed">{transcript.content}</div>
@@ -146,22 +147,13 @@ const TranscriptItem = ({
     </>
   );
 
-  if (onRowClick) {
-    return (
-      <button
-        type="button"
-        ref={itemRef as RefObject<HTMLButtonElement>}
-        onClick={onRowClick}
-        className={rowClassName}
-      >
-        {body}
-      </button>
-    );
-  }
-
   return (
     <div ref={itemRef as RefObject<HTMLDivElement>} className={rowClassName}>
-      {body}
+      {onRowClick ? (
+        <RowButton onClick={onRowClick}>{body}</RowButton>
+      ) : (
+        <div className="flex gap-2 p-4">{body}</div>
+      )}
     </div>
   );
 };
@@ -449,7 +441,7 @@ const TranscriptListing: FC<TranscriptListingProps> = ({
               ? transcriptList.map((item, index) => (
                   <div
                     key={`dictation-${index}`}
-                    className="text-base font-primary leading-relaxed text-typography-900 ph-mask p-4 border border-[#d6cdbe] rounded-md bg-white"
+                    className="text-base font-primary leading-relaxed text-typography-900 ph-mask p-4 border border-ds-line rounded-md bg-white"
                   >
                     {item.content}
                   </div>

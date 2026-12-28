@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Input, Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues } from "@types";
 
 import { QuestionPath } from "../../../trackFormUtils";
@@ -50,15 +49,13 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
             `${questionPath}.rubric.guidance` as `sections.0.items.0.quiz.questions.0.rubric.guidance`
           }
           render={({ field }) => (
-            <TextArea
+            <Textarea
               id="open-ended-grading-guidance"
-              labelText="Grading guidance"
-              hideLabel
+              aria-label="Grading guidance"
               {...field}
               value={field.value ?? ""}
               rows={3}
               placeholder="How should this answer be graded?"
-              className="w-full"
             />
           )}
         />
@@ -67,14 +64,19 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
       <div className="flex items-center gap-3">
         <span className="inline-flex items-center gap-1">
           <label className="text-sm font-medium text-typography-800">Max score</label>
-          <Tooltip
-            label="The highest score a grader (or AI grading) can award for this question."
-            align="top"
-          >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="The highest score a grader (or AI grading) can award for this question.">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         <Controller
           control={control}
@@ -82,16 +84,18 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
             `${questionPath}.rubric.maxScore` as `sections.0.items.0.quiz.questions.0.rubric.maxScore`
           }
           render={({ field }) => (
-            <input
-              type="number"
-              min={1}
-              className="w-24 border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400"
-              value={field.value ?? ""}
-              onChange={event =>
-                field.onChange(event.target.value === "" ? undefined : Number(event.target.value))
-              }
-              onWheel={event => event.currentTarget.blur()}
-            />
+            <div className="w-24">
+              <Input
+                type="number"
+                min={1}
+                aria-label="Max score"
+                value={field.value ?? ""}
+                onChange={event =>
+                  field.onChange(event.target.value === "" ? undefined : Number(event.target.value))
+                }
+                onWheel={event => event.currentTarget.blur()}
+              />
+            </div>
           )}
         />
       </div>
@@ -101,14 +105,19 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
           <label className="text-sm font-medium text-typography-800">
             Rubric criteria (optional)
           </label>
-          <Tooltip
-            label="Each criterion's weight indicates its relative importance when scoring against the max score above."
-            align="top"
-          >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label="Each criterion's weight indicates its relative importance when scoring against the max score above.">
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </span>
         {fields.map((field, index) => (
           <div key={field.fieldId} className="flex items-center gap-2">
@@ -118,12 +127,7 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
                 `${questionPath}.rubric.criteria.${index}.name` as `sections.0.items.0.quiz.questions.0.rubric.criteria.0.name`
               }
               render={({ field: nameField }) => (
-                <input
-                  {...nameField}
-                  value={nameField.value ?? ""}
-                  placeholder="Criterion name"
-                  className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
-                />
+                <Input {...nameField} value={nameField.value ?? ""} placeholder="Criterion name" />
               )}
             />
             <Controller
@@ -132,39 +136,41 @@ export const OpenEndedEditor: FC<OpenEndedEditorProps> = ({ questionPath, graded
                 `${questionPath}.rubric.criteria.${index}.weight` as `sections.0.items.0.quiz.questions.0.rubric.criteria.0.weight`
               }
               render={({ field: weightField }) => (
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="Weight"
-                  className="w-24 border border-border-light rounded-md px-2 py-1.5 text-sm outline-none focus:border-primary-400"
-                  value={weightField.value ?? ""}
-                  onChange={event =>
-                    weightField.onChange(
-                      event.target.value === "" ? undefined : Number(event.target.value),
-                    )
-                  }
-                  onWheel={event => event.currentTarget.blur()}
-                />
+                <div className="w-24 shrink-0">
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="Weight"
+                    value={weightField.value ?? ""}
+                    onChange={event =>
+                      weightField.onChange(
+                        event.target.value === "" ? undefined : Number(event.target.value),
+                      )
+                    }
+                    onWheel={event => event.currentTarget.blur()}
+                  />
+                </div>
               )}
             />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<Trash className="w-4 h-4" />}
               onClick={() => remove(index)}
-              className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
               aria-label="Remove"
-            >
-              <Trash className="w-4 h-4" />
-            </button>
+            />
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => append({ name: "", weight: undefined })}
-          className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          Add criterion
-        </button>
+        <div>
+          <Button
+            variant="link"
+            onClick={() => append({ name: "", weight: undefined })}
+            icon={<Plus className="w-4 h-4" />}
+          >
+            Add criterion
+          </Button>
+        </div>
       </div>
     </div>
   );

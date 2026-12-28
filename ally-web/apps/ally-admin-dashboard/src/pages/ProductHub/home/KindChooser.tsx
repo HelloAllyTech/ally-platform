@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubKindChoice } from "@api/productHubFrontDoor";
 
 import { captureCopy } from "./captureCopy";
@@ -25,19 +26,14 @@ export const KindChooser: React.FC<{
     <p className="m-0 text-sm text-typography-700">{c.unsure}</p>
     <div className="flex flex-wrap gap-2">
       {choices.map((kind, i) => (
-        <button
+        <Button
           key={kind}
-          type="button"
+          variant={i === 0 ? "primary" : "secondary"}
           disabled={busy}
           onClick={() => onPick(kind)}
-          className={
-            i === 0
-              ? "min-h-9 border border-primary-500 bg-primary-500 px-3 text-sm text-white hover:bg-primary-600 disabled:opacity-50"
-              : "min-h-9 border border-primary-500 bg-white px-3 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
-          }
         >
           {c.choices[kind]}
-        </button>
+        </Button>
       ))}
     </div>
   </div>

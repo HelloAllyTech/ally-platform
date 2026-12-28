@@ -11,9 +11,9 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
 
+import { Button as DsButton, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useGetScenarioCasesQuery, useGetSimulationsQuery } from "@api";
-import { Search } from "@assets";
 import { en } from "@constants";
 import { GetScenarioType, SimulationStatus } from "@types";
 import { isNonEmptyArray } from "@utils";
@@ -252,19 +252,13 @@ export const SimulationSelectionModal: FC<SimulationProps> = ({
         <p className="text-base text-typography-900 font-medium">{en.simulation.message}</p>
         {!isDisabled && (
           <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-200 flex cursor-pointer gap-2">
-            <button
-              className="text-xs text-primary-500 max-md:min-h-10 max-md:px-2"
-              onClick={() => handleMessageClick(index)}
-            >
+            <DsButton variant="link" size="sm" onClick={() => handleMessageClick(index)}>
               {en.common.edit}
-            </button>
+            </DsButton>
 
-            <button
-              className="text-xs max-md:min-h-10 max-md:px-2"
-              onClick={() => handleDeleteMessage(index)}
-            >
+            <DsButton variant="ghost" size="sm" onClick={() => handleDeleteMessage(index)}>
               {en.common.delete}
-            </button>
+            </DsButton>
           </div>
         )}
       </div>
@@ -341,11 +335,9 @@ export const SimulationSelectionModal: FC<SimulationProps> = ({
           </h1>
 
           <div className="relative w-full mt-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-typography-800" />
-            <input
+            <Input
               type="text"
               placeholder={isCasePicker ? "Search case" : "Search simulation"}
-              className="w-full !outline-none border rounded-md py-1 px-8 text-base"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />
@@ -373,15 +365,31 @@ export const SimulationSelectionModal: FC<SimulationProps> = ({
                         handleCheckBoxClick(mapToGetScenarioType(simulation, nextOrder))
                       }
                     >
-                      <input
-                        type={isSingleSelect ? "radio" : "checkbox"}
-                        checked={isSelected}
-                        onChange={() =>
-                          handleCheckBoxClick(mapToGetScenarioType(simulation, nextOrder))
-                        }
-                        onClick={event => event.stopPropagation()}
-                        className="cursor-pointer"
-                      />
+                      <div onClick={event => event.stopPropagation()}>
+                        {isSingleSelect ? (
+                          <RadioGroup
+                            label={simulation.title}
+                            value={isSelected ? "selected" : ""}
+                            onValueChange={() =>
+                              handleCheckBoxClick(mapToGetScenarioType(simulation, nextOrder))
+                            }
+                            options={[
+                              {
+                                value: "selected",
+                                label: <span className="sr-only">{simulation.title}</span>,
+                              },
+                            ]}
+                          />
+                        ) : (
+                          <Checkbox
+                            label={<span className="sr-only">{simulation.title}</span>}
+                            checked={isSelected}
+                            onCheckedChange={() =>
+                              handleCheckBoxClick(mapToGetScenarioType(simulation, nextOrder))
+                            }
+                          />
+                        )}
+                      </div>
                       <div className="w-20 h-10 rounded-md overflow-hidden flex-shrink-0">
                         <CustomImage
                           src={simulation.coverImageUrl}

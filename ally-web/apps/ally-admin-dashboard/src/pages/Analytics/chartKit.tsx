@@ -1,17 +1,17 @@
 import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
 import {
-  CarbonDropdown as Dropdown,
-  InlineNotification,
-  SkeletonPlaceholder,
-  Tile,
+  Button,
+  Card,
+  InlineMessage,
+  Select,
+  Skeleton,
   Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { AnalyticsGrain } from "@types";
 
 import { GROUPING_LABEL } from "./analyticsGrouping";
@@ -129,7 +129,7 @@ const valueAxis = (
   valueTicks?: number[],
 ) => ({
   mapsTo: "value",
-  scaleType: ScaleTypes.LINEAR,
+  scaleType: "linear",
   title,
   ...(stacked ? { stacked: true } : {}),
   ...(domain ? { domain } : { includeZero: true }),
@@ -138,7 +138,7 @@ const valueAxis = (
 
 const labelAxis = (title: string, mapsTo: string) => ({
   mapsTo,
-  scaleType: ScaleTypes.LABELS,
+  scaleType: "labels",
   title,
 });
 
@@ -437,13 +437,13 @@ export const scatterOpts = ({
   axes: {
     left: {
       mapsTo: "y",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       title: leftTitle,
       ...(domain ? { domain } : { includeZero: true }),
     },
     bottom: {
       mapsTo: "x",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       title: bottomTitle,
       ...(xDomain ? { domain: xDomain } : { includeZero: true }),
     },
@@ -966,69 +966,69 @@ export const KpiTile = ({
     : formatDelta(delta, { higherIsBetter, suffix: deltaSuffix, decimals: deltaDecimals });
 
   return (
-    <Tile className="analytics-kpi">
-      <div className="mb-2 flex items-start justify-between gap-2">
-        <p className="text-sm text-typography-600">{label}</p>
-        <ChartIdBadge id={chartId} />
-      </div>
-
-      {loading ? (
-        <SkeletonPlaceholder className="analytics-kpi-skeleton" />
-      ) : error ? (
-        <div className="flex flex-col items-start gap-2">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title="Couldn't load"
-            subtitle="There was a problem fetching this number."
-          />
-          {onRetry && (
-            <Button kind="tertiary" size="sm" onClick={onRetry}>
-              Retry
-            </Button>
-          )}
+    <div className="analytics-kpi">
+      <Card>
+        <div className="mb-2 flex items-start justify-between gap-2">
+          <p className="text-sm text-typography-600">{label}</p>
+          <ChartIdBadge id={chartId} />
         </div>
-      ) : thin ? (
-        <>
-          <p className="text-lg font-medium text-typography-500">Not enough data</p>
-          <p className="text-xs text-typography-500 mt-1">
-            {formatN(n, nUnit)} · need {minN}
-          </p>
-        </>
-      ) : (
-        <>
-          {/* Wraps rather than overflows: two-up on a phone, a tile is too
-              narrow for a long count beside its sparkline. */}
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <p className="min-w-0 break-words text-2xl font-medium text-typography-900 sm:text-3xl">
-              {value}
-            </p>
-            {spark && spark.length > 1 && <Sparkline values={spark} label={`${label} trend`} />}
-          </div>
-          <div className="mt-1 min-h-4">
-            {d && (
-              <span className="text-xs font-medium" style={{ color: d.color }}>
-                {d.arrow} {d.label}
-                {comparisonLabel && (
-                  <span className="text-typography-500 font-normal"> {comparisonLabel}</span>
-                )}
-              </span>
-            )}
-            {!d && n !== null && n !== undefined && (
-              <span className="text-xs text-typography-500">{formatN(n, nUnit)}</span>
-            )}
-          </div>
-        </>
-      )}
 
-      {/* Rendered in every state, including loading — it describes the metric,
+        {loading ? (
+          <div className="analytics-kpi-skeleton">
+            <Skeleton block />
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-start gap-2">
+            <InlineMessage tone="danger" title="Couldn't load">
+              There was a problem fetching this number.
+            </InlineMessage>
+            {onRetry && (
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                Retry
+              </Button>
+            )}
+          </div>
+        ) : thin ? (
+          <>
+            <p className="text-lg font-medium text-typography-500">Not enough data</p>
+            <p className="text-xs text-typography-500 mt-1">
+              {formatN(n, nUnit)} · need {minN}
+            </p>
+          </>
+        ) : (
+          <>
+            {/* Wraps rather than overflows: two-up on a phone, a tile is too
+              narrow for a long count beside its sparkline. */}
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <p className="min-w-0 break-words text-2xl font-medium text-typography-900 sm:text-3xl">
+                {value}
+              </p>
+              {spark && spark.length > 1 && <Sparkline values={spark} label={`${label} trend`} />}
+            </div>
+            <div className="mt-1 min-h-4">
+              {d && (
+                <span className="text-xs font-medium" style={{ color: d.color }}>
+                  {d.arrow} {d.label}
+                  {comparisonLabel && (
+                    <span className="text-typography-500 font-normal"> {comparisonLabel}</span>
+                  )}
+                </span>
+              )}
+              {!d && n !== null && n !== undefined && (
+                <span className="text-xs text-typography-500">{formatN(n, nUnit)}</span>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* Rendered in every state, including loading — it describes the metric,
           not the value, so hiding it until data arrives would only shift the
           layout under the reader. */}
-      {description && (
-        <p className="mt-2 text-xs leading-snug text-typography-500">{description}</p>
-      )}
-    </Tile>
+        {description && (
+          <p className="mt-2 text-xs leading-snug text-typography-500">{description}</p>
+        )}
+      </Card>
+    </div>
   );
 };
 
@@ -1066,25 +1066,19 @@ export const GroupingPicker = ({
   /** Restrict the offered grains where a coarser or finer one is meaningless. */
   options?: AnalyticsGrain[];
 }) => {
-  const items = options.map(g => ({ id: g, label: GROUPING_LABEL[g] }));
-  const selected = items.find(i => i.id === value) ?? items[0];
+  const items = options.map(g => ({ value: g, label: GROUPING_LABEL[g] }));
+  const selected = items.find(i => i.value === value) ?? items[0];
 
   return (
     <div className="w-32 shrink-0">
-      <Dropdown
+      {/* The chosen grain is the axis title too, so the control repeats it rather than being
+          the only place it appears. */}
+      <Select
         id={id}
-        size="sm"
-        titleText="Group by"
-        hideLabel
-        label="Group by"
-        // The chosen grain is the axis title too, so the control repeats it
-        // rather than being the only place it appears.
-        items={items}
-        selectedItem={selected}
-        itemToString={item => item?.label ?? ""}
-        onChange={({ selectedItem }) => {
-          if (selectedItem) onChange(selectedItem.id);
-        }}
+        aria-label="Group by"
+        options={items}
+        value={selected.value}
+        onValueChange={next => onChange(next as AnalyticsGrain)}
       />
     </div>
   );
@@ -1218,18 +1212,16 @@ export const ChartCard = ({
   const thin = minN !== undefined && isThinSample(n, minN);
 
   const visualField = loading ? (
-    <SkeletonPlaceholder className="analytics-chart-skeleton" />
+    <div className="analytics-chart-skeleton">
+      <Skeleton block />
+    </div>
   ) : error ? (
     <div className="flex flex-col items-start gap-4">
-      <InlineNotification
-        kind="error"
-        lowContrast
-        hideCloseButton
-        title={errorTitle}
-        subtitle={errorSubtitle}
-      />
+      <InlineMessage tone="danger" title={errorTitle}>
+        {errorSubtitle}
+      </InlineMessage>
       {onRetry && (
-        <Button kind="tertiary" size="sm" onClick={onRetry}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           Retry
         </Button>
       )}
@@ -1264,24 +1256,27 @@ export const ChartCard = ({
   const resolvedTitleHelp =
     titleHelp ??
     (folded ? (
-      <Tooltip
-        label={
-          <div style={{ maxWidth: "22rem" }} className="text-xs leading-relaxed">
-            {caption && <p>{caption}</p>}
-            {metaExtra && <div className={caption ? "mt-2" : undefined}>{metaExtra}</div>}
-            {source && <p className="mt-2 text-typography-400">{source}</p>}
-          </div>
-        }
-        align="bottom"
-      >
-        <button
-          type="button"
-          className="cursor-pointer inline-flex items-center"
-          aria-label={typeof title === "string" ? `About ${title}` : "About this chart"}
+      <TooltipProvider>
+        <Tooltip
+          label={
+            <div className="ds-type-caption leading-relaxed">
+              {caption && <p>{caption}</p>}
+              {metaExtra && <div className={caption ? "mt-2" : undefined}>{metaExtra}</div>}
+              {source && <p className="mt-2 text-ds-muted">{source}</p>}
+            </div>
+          }
         >
-          <TooltipIcon />
-        </button>
-      </Tooltip>
+          <span className="inline-flex">
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label={typeof title === "string" ? `About ${title}` : "About this chart"}
+              icon={<TooltipIcon />}
+            />
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     ) : null);
 
   const body = (
@@ -1313,14 +1308,12 @@ export const ChartCard = ({
             {controls}
             {onExpand && (
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
-                hasIconOnly
-                iconDescription={title ? `Expand ${title}` : "Expand chart"}
-                tooltipPosition="left"
-                renderIcon={Maximize}
+                aria-label={title ? `Expand ${title}` : "Expand chart"}
+                icon={<Maximize aria-hidden />}
                 onClick={onExpand}
-                className="max-sm:!h-10 max-sm:!w-10"
+                iconOnly
               />
             )}
           </div>
@@ -1336,5 +1329,9 @@ export const ChartCard = ({
   );
 
   if (bare) return <div>{body}</div>;
-  return <Tile className={wide ? "xl:col-span-2" : undefined}>{body}</Tile>;
+  return (
+    <div className={wide ? "xl:col-span-2" : undefined}>
+      <Card>{body}</Card>
+    </div>
+  );
 };

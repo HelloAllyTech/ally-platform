@@ -2,7 +2,7 @@ import { FC, useEffect, useMemo, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useAcceptImageMutation,
   useEstimateImagesMutation,
@@ -56,11 +56,19 @@ const formatUsd = (value: number) =>
   `$${value.toFixed(value > 0 && value < 0.1 ? 3 : 2).replace(/\.?0+$/, "") || "0"}`;
 
 const HelpTip: FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center">
-      <TooltipIcon />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <span className="inline-flex items-center">
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={<TooltipIcon />}
+          aria-label="More information"
+        />
+      </span>
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /* ---- Cast ----------------------------------------------------------------- */
@@ -82,16 +90,16 @@ const CastControl: FC<{
             className="inline-flex items-center gap-1 rounded-full border border-border-light bg-white py-0.5 pl-3 pr-1 text-sm text-typography-800"
           >
             {member.name}
-            <button
-              type="button"
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<span aria-hidden="true">✕</span>}
               aria-label={`Remove ${member.name} from the cast`}
               onClick={() =>
                 onChange(cast.filter(other => other.characterId !== member.characterId))
               }
-              className="flex h-6 w-6 items-center justify-center rounded-full text-typography-500 hover:bg-secondary-50 hover:text-destructive-500"
-            >
-              ✕
-            </button>
+            />
           </li>
         ))}
       </ul>
@@ -148,9 +156,9 @@ const SceneResultRow: FC<{
             className="h-full w-full object-cover"
           />
         ) : image?.status === "failed" ? (
-          <span className="px-1 text-center text-[11px] text-destructive-500">Failed</span>
+          <span className="px-1 text-center ds-type-caption text-destructive-500">Failed</span>
         ) : state === "added" ? (
-          <span className="text-[11px] text-typography-500">Added</span>
+          <span className="ds-type-caption text-typography-500">Added</span>
         ) : (
           <span
             aria-hidden="true"
@@ -302,14 +310,14 @@ const FillEmptyScenesDialog: FC<
           <h3 id="fill-empty-scenes-title" className="text-sm font-semibold text-typography-900">
             Fill empty scenes
           </h3>
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<Close className="h-4 w-4" />}
             onClick={onClose}
             aria-label="Close"
-            className="text-typography-500 hover:text-typography-700"
-          >
-            <Close className="h-4 w-4" />
-          </button>
+          />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-5">
           {!started ? (

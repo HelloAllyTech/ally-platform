@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Textarea, Field } from "@ally-ui-mono/design-system";
 
 import { copy } from "./copy";
 import { InfoTip } from "../../components/ally-guide/InfoTip";
@@ -56,50 +55,44 @@ export const FeedbackPanel: React.FC<FeedbackPanelProps> = ({
         {copy.feedbackChips.map(chip => {
           const on = draft.chips.includes(chip);
           return (
-            <button
+            <DsButton
               key={chip}
-              type="button"
+              size="sm"
+              variant={on ? "primary" : "secondary"}
               aria-pressed={on}
               onClick={() => toggleChip(chip)}
-              className={`min-h-11 cursor-pointer rounded-full border px-3 text-sm md:min-h-8 ${
-                on
-                  ? "border-primary-600 bg-primary-50 text-primary-700"
-                  : "border-neutral-500 bg-white text-typography-800"
-              }`}
             >
               <span aria-hidden="true">{on ? "✓ " : ""}</span>
               {chip}
-            </button>
+            </DsButton>
           );
         })}
       </div>
-      <TextArea
-        id="pm-feedback-text"
-        labelText={copy.feedbackLabel}
-        placeholder={copy.feedbackPlaceholder}
-        rows={3}
-        value={draft.text}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-          onChange({ ...draft, text: e.target.value });
-          if (error) setError(null);
-        }}
-        invalid={Boolean(error)}
-        invalidText={error ?? ""}
-        autoFocus
-      />
+      <Field label={copy.feedbackLabel} error={error || undefined} id="pm-feedback-text">
+        <Textarea
+          placeholder={copy.feedbackPlaceholder}
+          rows={3}
+          value={draft.text}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+            onChange({ ...draft, text: e.target.value });
+            if (error) setError(null);
+          }}
+          autoFocus
+        />
+      </Field>
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="md" disabled={disabled} onClick={() => send(false)}>
+        <DsButton disabled={disabled} onClick={() => send(false)}>
           {copy.feedbackSend}
-        </Button>
+        </DsButton>
         <span className="inline-flex items-center gap-1">
-          <Button kind="secondary" size="md" disabled={disabled} onClick={() => send(true)}>
+          <DsButton variant="secondary" disabled={disabled} onClick={() => send(true)}>
             {copy.feedbackSendNow}
-          </Button>
+          </DsButton>
           <InfoTip label={copy.feedbackSendNowTip} ariaLabel="About revising now" />
         </span>
-        <Button kind="ghost" size="md" onClick={onCancel}>
+        <DsButton variant="ghost" onClick={onCancel}>
           {copy.feedbackCancel}
-        </Button>
+        </DsButton>
       </div>
     </section>
   );

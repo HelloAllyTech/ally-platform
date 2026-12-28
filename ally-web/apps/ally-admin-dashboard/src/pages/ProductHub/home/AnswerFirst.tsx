@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubAnswerVia,
@@ -25,7 +26,6 @@ import {
   firstDraft as firstPicks,
 } from "../components/DecisionCard";
 import { answerFirstCopy as a, decisionCardCopy as dc } from "../copy";
-import { Button } from "../HubButton";
 import { ResearchLines, sourcesLookedAt } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
 
@@ -95,7 +95,7 @@ export const ResearchStrip: React.FC<{
         </span>
         <span data-testid="research-count">{dc.research.lookedAt(count)}</span>
         <span aria-hidden="true">·</span>
-        <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+        <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
           {open ? dc.research.hide : dc.research.see}
         </Button>
       </div>
@@ -217,15 +217,11 @@ export const WorkedRow: React.FC<{ ideaId: string; row: HubCheckRow }> = ({ idea
           {row.quote ? ` ${row.quote}` : ""} <Chips chips={row.chips} />
         </span>
         {row.canReopen && (
-          <Button
-            kind="ghost"
-            size="sm"
-            className="shrink-0 whitespace-nowrap"
-            aria-expanded={open}
-            onClick={() => setOpen(v => !v)}
-          >
-            {a.notQuite}
-          </Button>
+          <div className="shrink-0">
+            <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+              {a.notQuite}
+            </Button>
+          </div>
         )}
       </div>
       {open && <NotQuiteCard ideaId={ideaId} row={row} onClose={() => setOpen(false)} />}
@@ -249,7 +245,7 @@ export const WorkedOut: React.FC<{ ideaId: string; rail: HubChecksRail }> = ({ i
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-base font-semibold text-typography-900">{a.workedOut}</span>
         <CountLine rail={rail} />
-        <Button kind="ghost" size="sm" aria-expanded={seeAll} onClick={() => setSeeAll(v => !v)}>
+        <Button variant="ghost" size="sm" aria-expanded={seeAll} onClick={() => setSeeAll(v => !v)}>
           {seeAll ? a.seeLess : a.seeChecks}
         </Button>
         <span className="flex-1" />
@@ -379,9 +375,22 @@ export const cardOptions = (card: HubQuestionCard): DecisionOption[] => {
   ];
 };
 
-/** The best guess, already picked [chunk 10q: one recommended option per card]. */
+/** A source that is the person's own words, not something the Hub found or worked out. */
+const OWN_WORDS = (chip: string) => chip === "Your idea" || chip.startsWith("Your words");
+
+/**
+ * What a card starts with. 12-23 (owner): an answer is picked for the person only when it rests on
+ * their own words alone. Anything the Hub found or guessed is still Recommended, but they pick it,
+ * so one tap on Confirm never settles something nobody said.
+ */
 export const firstDraft = (card: HubQuestionCard): CardDraft =>
-  firstPicks(cardOptions(card), !!card.multi && !isConfirm(card));
+  firstPicks(
+    cardOptions(card).map(o => ({
+      ...o,
+      recommended: !!o.recommended && !!o.sources?.length && o.sources.every(OWN_WORDS),
+    })),
+    !!card.multi && !isConfirm(card),
+  );
 
 /**
  * What one card sends, and how it was given: a confirm as proposed, the picked options (one tap),
@@ -417,7 +426,9 @@ const cardHint = (card: HubQuestionCard): React.ReactNode => {
         {dc.freeText} · {card.noOptionsReason}
       </span>
     ) : null;
-  return card.multi ? a.pickAll : a.pickOne;
+  const picked = firstDraft(card).picked.length > 0;
+  if (card.multi) return picked ? a.pickAll : a.pickAllNone;
+  return picked ? a.pickOne : a.pickOneNone;
 };
 
 /** The primary button's words: Confirm on a confirm, Send for own words, else the count. */
@@ -451,6 +462,40 @@ const useCardMoves = (ideaId: string, card: HubQuestionCard, onPass: () => void)
   ];
 };
 
+/**
+ * What research found after the card was asked (12-23): offered beside the answer, never put in it.
+ * Adding it goes after whatever the person has written.
+ */
+export const FoundSince: React.FC<{
+  found: NonNullable<HubQuestionCard["found"]>;
+  own: string;
+  onOwn: (own: string) => void;
+}> = ({ found, own, onOwn }) => {
+  const added = own.includes(found.text);
+  return (
+    <div
+      role="status"
+      data-testid="found-since"
+      className="flex flex-col items-start gap-1 border border-solid border-border-light bg-background-secondary px-3 py-2 text-sm text-typography-900"
+    >
+      <span className="text-xs text-typography-700">{a.foundSince}</span>
+      <span className="max-w-full break-words">{found.text}</span>
+      <span className="max-w-full break-words text-xs text-typography-700">
+        {found.sourceLabel}
+      </span>
+      {!added && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onOwn([own.trim(), found.text].filter(Boolean).join(" "))}
+        >
+          {a.useFound}
+        </Button>
+      )}
+    </div>
+  );
+};
+
 /** One card of a round as the shared card (board A). */
 const RoundCard: React.FC<{
   ideaId: string;
@@ -482,7 +527,18 @@ const RoundCard: React.FC<{
       box={options.length ? (confirm ? dc.correctIt : dc.somethingElse) : dc.freePlaceholder}
       boxMultiline={!options.length}
       busy={busy}
-      after={passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
+      after={
+        <>
+          {card.found && (
+            <FoundSince
+              found={card.found}
+              own={draft.own}
+              onOwn={own => onDraft({ ...draft, own })}
+            />
+          )}
+          {passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
+        </>
+      }
       primary={
         onSend
           ? {
@@ -510,15 +566,23 @@ const useRoundSize = (batch: HubQuestionCard[]) => {
   return { total: seen.current.length, left: ids.length };
 };
 
+/** Research carries on behind the question (12-23): said quietly, so nobody waits for it. */
+export const StillLooking: React.FC = () => (
+  <p role="status" data-testid="still-looking" className="m-0 text-sm text-typography-700">
+    {a.stillLooking}
+  </p>
+);
+
 /**
  * The round, one card at a time (Home, and "Answer one at a time"): "Question 1 of 3 · settles …",
  * the card, "Confirm N answers", Pass to… · Not sure · Skip, and what's left of the round. Each
  * answer is kept at once; the next pass starts when the whole round is answered.
  */
-export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] }> = ({
-  ideaId,
-  batch,
-}) => {
+export const RoundOneByOne: React.FC<{
+  ideaId: string;
+  batch: HubQuestionCard[];
+  looking?: boolean;
+}> = ({ ideaId, batch, looking = false }) => {
   const card = batch[0];
   const { total, left } = useRoundSize(batch);
   const [draft, setDraft] = useState<CardDraft>(() => firstDraft(card));
@@ -563,6 +627,7 @@ export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] 
         onSend={send}
         trailing={more > 0 || confirms > 0 ? a.thenMore(more, confirms) : null}
       />
+      {looking && <StillLooking />}
     </div>
   );
 };
@@ -576,8 +641,9 @@ export const RoundAllAtOnce: React.FC<{
   ideaId: string;
   batch: HubQuestionCard[];
   rail?: HubChecksRail;
+  looking?: boolean;
   onOneByOne: () => void;
-}> = ({ ideaId, batch, rail, onOneByOne }) => {
+}> = ({ ideaId, batch, rail, looking = false, onOneByOne }) => {
   const [drafts, setDrafts] = useState<Record<string, CardDraft>>({});
   const shownAt = useRef(Date.now());
   const [sendRound, sending] = useAnswerHubRoundMutation();
@@ -611,6 +677,7 @@ export const RoundAllAtOnce: React.FC<{
         </h2>
         {rail && <CountLine rail={rail} />}
         <p className="m-0 text-sm text-typography-700">{a.roundHint(batch.length)}</p>
+        {looking && <StillLooking />}
       </div>
       {batch.map((card, i) => (
         // Board J: "Continue the interview" focuses the first card not ready, else Send.
@@ -637,13 +704,11 @@ export const RoundAllAtOnce: React.FC<{
           {allRecommended && <span className="text-typography-700"> · {a.allRecommended}</span>}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-3">
-          <Button kind="tertiary" size="sm" onClick={onOneByOne}>
+          <Button variant="secondary" size="sm" onClick={onOneByOne}>
             {a.oneAtATime}
           </Button>
           <Button
-            kind="primary"
             size="sm"
-            className="whitespace-nowrap"
             data-round-send=""
             disabled={!ready.length || sending.isLoading}
             onClick={send}

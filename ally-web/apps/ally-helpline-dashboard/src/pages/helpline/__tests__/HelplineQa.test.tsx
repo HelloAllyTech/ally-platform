@@ -294,14 +294,15 @@ describe("helping-skills feedback (QA)", () => {
     expect(requests("GET", "/v1/helpline/qa/mine")).toHaveLength(0);
 
     const filter = screen.getByRole("combobox", { name: "Listener" });
+    fireEvent.focus(filter);
     await waitFor(() =>
       expect(
-        within(filter)
+        within(screen.getByRole("listbox"))
           .getAllByRole("option")
           .map(option => option.textContent),
       ).toEqual(["All listeners", "Asha", "Meera"]),
     );
-    fireEvent.change(filter, { target: { value: "7" } });
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Meera" }));
     await waitFor(() =>
       expect(within(screen.getByTestId("qa-table")).getAllByRole("row")).toHaveLength(2),
     );

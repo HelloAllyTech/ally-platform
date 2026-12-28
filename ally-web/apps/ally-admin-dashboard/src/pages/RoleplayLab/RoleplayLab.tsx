@@ -3,9 +3,9 @@ import React, { useState } from "react";
 import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { useSearchParams } from "react-router-dom";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRoleplay } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { BuildView } from "./BuildView";
@@ -13,6 +13,7 @@ import { CallScreen } from "./CallScreen";
 import { IngredientsView } from "./IngredientsView";
 import { JoinScreen } from "./JoinScreen";
 import { ErrorNote } from "./LabPanels";
+import { roleplayMatches } from "./labSearch";
 import { ReleasesView } from "./ReleasesView";
 import { ResultsScreen } from "./ResultsScreen";
 import { ReviewView } from "./ReviewView";
@@ -107,7 +108,7 @@ export const RoleplayLab: React.FC = () => {
                 key={item}
                 role="tab"
                 aria-selected={view === item}
-                kind={view === item ? "primary" : "tertiary"}
+                variant={view === item ? "primary" : "secondary"}
                 size="sm"
                 onClick={() => go(item === "roleplays" ? {} : { view: item })}
               >
@@ -205,13 +206,16 @@ const Catalog: React.FC<{
   const t = en.roleplayLab;
   const { data, isLoading, isError, refetch } = useGetRoleplayLabRoleplaysQuery();
   const roleplays = data?.roleplays ?? [];
+  const [search, setSearch] = useState("");
+  const shown = roleplays.filter(roleplay => roleplayMatches(roleplay, search));
+  const searching = search.trim() !== "";
 
   if (isLoading) return <p className="text-sm text-typography-500">{t.loading}</p>;
   if (isError) {
     return (
       <div className="flex flex-col items-start gap-3">
         <ErrorNote>{t.loadFailed}</ErrorNote>
-        <Button kind="tertiary" size="md" onClick={() => refetch()}>
+        <Button variant="secondary" size="md" onClick={() => refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -220,10 +224,32 @@ const Catalog: React.FC<{
   return (
     <div className="flex flex-col gap-4">
       {lab.error && <ErrorNote>{t.errors[lab.error]}</ErrorNote>}
+      {roleplays.length > 0 && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full max-w-md">
+            <Input
+              id="roleplay-lab-search"
+              aria-label={t.search}
+              placeholder={t.searchPlaceholder}
+              value={search}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setSearch(event.target.value)
+              }
+            />
+          </div>
+          {searching && (
+            <p role="status" className="text-xs text-typography-500 pb-2">
+              {t.matchCount(shown.length, roleplays.length)}
+            </p>
+          )}
+        </div>
+      )}
       {roleplays.length === 0 ? (
         <p className="text-sm text-typography-500">{t.empty}</p>
+      ) : shown.length === 0 ? (
+        <p className="text-sm text-typography-500">{t.noMatch(search.trim())}</p>
       ) : (
-        roleplays.map(roleplay => (
+        shown.map(roleplay => (
           <RoleplayCard
             key={roleplay.id}
             roleplay={roleplay}

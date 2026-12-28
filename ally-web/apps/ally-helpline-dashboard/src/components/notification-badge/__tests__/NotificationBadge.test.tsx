@@ -44,7 +44,7 @@ describe("NotificationBadge", () => {
   it("should have red background", () => {
     render(<NotificationBadge count={1} />);
     const badge = screen.getByTestId("notification-badge");
-    expect(badge).toHaveClass("bg-red-500");
+    expect(badge).toHaveClass("bg-ds-danger");
   });
 
   it("should render count of 1", () => {

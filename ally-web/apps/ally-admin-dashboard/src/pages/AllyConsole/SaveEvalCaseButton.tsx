@@ -2,10 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Field, Input, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { useSaveAllyGuideTurnAsEvalCaseMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { getErrorMessage } from "@utils";
 
@@ -47,7 +46,7 @@ export const SaveEvalCaseButton: React.FC<{ turnId: string }> = ({ turnId }) => 
 
   return (
     <>
-      <Button kind="tertiary" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         {strings.button}
       </Button>
       <ConfirmDialog
@@ -60,42 +59,33 @@ export const SaveEvalCaseButton: React.FC<{ turnId: string }> = ({ turnId }) => 
         onClose={close}
       >
         <p>{strings.body}</p>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-xs tracking-wide text-typography-700">
-            {strings.kindLabel}
-          </legend>
-          {KINDS.map(option => (
-            <label key={option} className="flex items-start gap-2 text-sm text-typography-900">
-              <input
-                type="radio"
-                name={`eval-case-kind-${turnId}`}
-                value={option}
-                checked={kind === option}
-                onChange={() => setKind(option)}
-                className="mt-1"
-              />
-              <span>{strings[option]}</span>
-            </label>
-          ))}
-        </fieldset>
-        <TextInput
-          id={`eval-case-title-${turnId}`}
-          labelText={strings.titleLabel}
-          placeholder={strings.titlePlaceholder}
-          value={title}
-          maxLength={200}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setTitle(event.target.value)}
-        />
-        <TextArea
-          id={`eval-case-notes-${turnId}`}
-          labelText={strings.notesLabel}
-          helperText={strings.notesHint}
-          rows={3}
-          maxCount={2000}
-          enableCounter
-          value={notes}
-          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setNotes(event.target.value)}
-        />
+        <div className="flex flex-col gap-2">
+          <p className="mb-1 text-xs tracking-wide text-typography-700">{strings.kindLabel}</p>
+          <RadioGroup
+            label={strings.kindLabel}
+            value={kind}
+            onValueChange={next => setKind(next as (typeof KINDS)[number])}
+            options={KINDS.map(option => ({ value: option, label: strings[option] }))}
+          />
+        </div>
+        <Field id={`eval-case-title-${turnId}`} label={strings.titleLabel}>
+          <Input
+            placeholder={strings.titlePlaceholder}
+            value={title}
+            maxLength={200}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => setTitle(event.target.value)}
+          />
+        </Field>
+        <Field id={`eval-case-notes-${turnId}`} label={strings.notesLabel} hint={strings.notesHint}>
+          <Textarea
+            rows={3}
+            maxLength={2000}
+            value={notes}
+            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+              setNotes(event.target.value)
+            }
+          />
+        </Field>
       </ConfirmDialog>
     </>
   );

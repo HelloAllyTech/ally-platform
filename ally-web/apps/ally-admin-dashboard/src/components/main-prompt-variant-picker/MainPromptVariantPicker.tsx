@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 
 import { UseFormReturn } from "react-hook-form";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetLanguagesQuery,
   useGetPromptsByTypeQuery,
@@ -74,19 +75,15 @@ export const MainPromptVariantPicker: React.FC<Props> = ({
   const optionButton = (languageId: number, variant: Variant, text: string, disabled: boolean) => {
     const active = (value[String(languageId)] ?? "MULTILINGUAL") === variant;
     return (
-      <button
-        type="button"
+      <Button
+        variant={active ? "primary" : "secondary"}
+        size="sm"
         disabled={disabled}
         onClick={() => setVariant(languageId, variant)}
-        className={`px-3 py-1 text-sm border transition-colors ${
-          active
-            ? "bg-primary-500 text-white border-primary-500"
-            : "bg-white text-typography-800 border-border-light hover:bg-neutral-100"
-        } ${disabled ? "opacity-40 cursor-not-allowed" : ""} first:rounded-l last:rounded-r`}
         title={disabled ? "Translation not ready for this language yet" : undefined}
       >
         {text}
-      </button>
+      </Button>
     );
   };
 

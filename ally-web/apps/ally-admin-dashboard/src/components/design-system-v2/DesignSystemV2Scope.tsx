@@ -7,7 +7,7 @@ const Styles = lazy(() => import("./v2Styles"));
 /**
  * Wraps a migrated screen's new version. It brings in the design-system tokens and fonts and sets
  * the compact density the admin uses, without adding a box of its own (`contents`), so it never
- * changes a layout. Render it only when `useDesignSystemV2()` is true.
+ * changes a layout.
  */
 export const DesignSystemV2Scope: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="contents ds-v2-scope" data-density="compact">

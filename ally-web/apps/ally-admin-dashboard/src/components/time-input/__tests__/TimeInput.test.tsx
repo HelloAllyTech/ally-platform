@@ -159,8 +159,7 @@ describe("TimeInput", () => {
       <TimeInput value="" onChange={mockOnChange} className="custom-class" />,
     );
 
-    const input = container.querySelector("input");
-    expect(input?.className).toContain("custom-class");
+    expect(container.firstElementChild?.className).toContain("custom-class");
   });
 
   it("works without onChange handler", () => {
@@ -320,7 +319,7 @@ describe("TimeInput", () => {
       const input = screen.getByRole("textbox") as HTMLInputElement;
       fireEvent.blur(input);
 
-      const errorElements = container.querySelectorAll(".text-destructive-500");
+      const errorElements = container.querySelectorAll(".text-ds-danger");
       expect(errorElements.length).toBe(0);
 
       unmount();
@@ -342,7 +341,7 @@ describe("TimeInput", () => {
       const input = screen.getByRole("textbox") as HTMLInputElement;
       fireEvent.blur(input);
 
-      expect(input.className).toContain("border-destructive-500");
+      expect(input).toHaveAttribute("aria-invalid", "true");
     });
 
     it("should not show error when showError is false", () => {

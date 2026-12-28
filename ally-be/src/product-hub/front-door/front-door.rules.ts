@@ -192,6 +192,7 @@ export const refOf = (kind: Citation['kind'], id: string) => `${kind}:${id}`;
 /** Admin paths (the admin's `hubPath`). */
 export const hubPaths = {
   idea: (id: string) => `/product-hub/ideas/${id}`,
+  note: (id: string) => `/product-hub/notes/${id}`,
   opportunity: (code: string) => `/product-hub/roadmap/${code}`,
   document: (code: string, pieceKey: string) =>
     `/product-hub/roadmap/${code}/documents/${pieceKey}`,

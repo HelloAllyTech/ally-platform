@@ -3,6 +3,7 @@ import { FunctionComponent, ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button, Field, Input } from "@ally-ui-mono/design-system";
 import { useRecordCustomerOutreachMutation } from "@api";
 import type { CustomerMover, CustomerOrgRow, CustomerOverview, CustomerReason } from "@types";
 
@@ -14,7 +15,7 @@ const Spark: FunctionComponent<{ series: number[] }> = ({ series }) => {
   const points = series.map((v, i) => `${i * step},${22 - (v / max) * 20}`).join(" ");
   return (
     <svg viewBox="0 0 80 24" width="80" height="24" aria-hidden="true">
-      <polyline points={points} fill="none" stroke="#2A5DB0" strokeWidth="1.5" />
+      <polyline points={points} fill="none" stroke="var(--ds-accent)" strokeWidth="1.5" />
     </svg>
   );
 };
@@ -29,7 +30,7 @@ const ReasonChip: FunctionComponent<{ reason: CustomerOrgRow["reasons"][number] 
   return (
     <li
       className={`rounded-full px-3 py-1 text-xs ${
-        worry ? "bg-[#f6e0d2] text-[#7a3205]" : "bg-[#dceee2] text-[#1e6b3a]"
+        worry ? "bg-ds-warning-bg text-ds-warning" : "bg-ds-success-bg text-ds-success"
       }`}
       data-testid={`customers-reason-${reason.id}`}
     >
@@ -65,7 +66,7 @@ const ReachRow: FunctionComponent<{ org: CustomerOrgRow }> = ({ org }) => {
 
   return (
     <li
-      className="flex flex-col gap-2 border-t border-[#efebe0] py-4 first:border-t-0"
+      className="flex flex-col gap-2 border-t border-ds-line py-4 first:border-t-0"
       data-testid={`customers-reach-${org.tenantId}`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -94,10 +95,9 @@ const ReachRow: FunctionComponent<{ org: CustomerOrgRow }> = ({ org }) => {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={() => setPanel(panel === "draft" ? null : "draft")}
-          className="min-h-11 rounded border border-[#264d8e] bg-white px-4 text-sm font-medium text-[#264d8e]"
           data-testid={`customers-draft-${org.tenantId}`}
         >
           {t(
@@ -105,64 +105,50 @@ const ReachRow: FunctionComponent<{ org: CustomerOrgRow }> = ({ org }) => {
               ? "statisticsLibrary.customers.hideDraft"
               : "statisticsLibrary.customers.draft",
           )}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
           onClick={() => setPanel(panel === "contacted" ? null : "contacted")}
-          className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900"
           data-testid={`customers-contacted-open-${org.tenantId}`}
         >
           {t("statisticsLibrary.customers.markContacted")}
-        </button>
+        </Button>
       </div>
       {panel === "draft" && (
-        <div className="flex flex-col gap-2 rounded border border-[#e3ded2] bg-[#faf8f3] p-4">
+        <div className="flex flex-col gap-2 rounded border border-ds-line bg-ds-paper p-4">
           <pre
             className="whitespace-pre-wrap font-sans text-sm text-typography-900"
             data-testid="customers-draft-text"
           >
             {draftMessage(org)}
           </pre>
-          <button
-            type="button"
-            onClick={copy}
-            className="min-h-11 self-start rounded border border-[#264d8e] bg-[#264d8e] px-4 text-sm font-medium text-white"
-            data-testid="customers-copy"
-          >
-            {t(copied ? "statisticsLibrary.customers.copied" : "statisticsLibrary.customers.copy")}
-          </button>
+          <div className="self-start">
+            <Button onClick={copy} data-testid="customers-copy">
+              {t(
+                copied ? "statisticsLibrary.customers.copied" : "statisticsLibrary.customers.copy",
+              )}
+            </Button>
+          </div>
         </div>
       )}
       {panel === "contacted" && (
-        <div className="flex flex-col gap-2 rounded border border-[#e3ded2] bg-[#faf8f3] p-4">
-          <label className="flex flex-col gap-1 text-sm text-typography-900">
-            {t("statisticsLibrary.customers.noteLabel")}
-            <input
+        <div className="flex flex-col gap-2 rounded border border-ds-line bg-ds-paper p-4">
+          <Field label={t("statisticsLibrary.customers.noteLabel")}>
+            <Input
               type="text"
               maxLength={500}
               value={note}
               onChange={e => setNote(e.target.value)}
-              className="min-h-11 rounded border border-border-light bg-white px-3"
               data-testid="customers-note"
             />
-          </label>
+          </Field>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={save}
-              disabled={isLoading}
-              className="min-h-11 rounded border border-[#264d8e] bg-[#264d8e] px-4 text-sm font-medium text-white disabled:opacity-60"
-              data-testid="customers-save-contact"
-            >
+            <Button onClick={save} disabled={isLoading} data-testid="customers-save-contact">
               {t("statisticsLibrary.customers.save")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPanel(null)}
-              className="min-h-11 px-3 text-sm font-medium text-typography-600"
-            >
+            </Button>
+            <Button variant="ghost" onClick={() => setPanel(null)}>
               {t("statisticsLibrary.customers.cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -193,7 +179,7 @@ const Strip: FunctionComponent<{ summary: CustomerOverview["summary"] }> = ({ su
   return (
     <div className="grid grid-cols-2 gap-4 xl:grid-cols-4" data-testid="customers-strip">
       {tiles.map(([key, value]) => (
-        <div key={key} className="rounded-xl border border-[#e3ded2] bg-white p-5">
+        <div key={key} className="rounded-xl border border-ds-line bg-ds-surface p-5">
           <p className="text-sm text-typography-600">
             {t(`statisticsLibrary.customers.strip.${key}`)}
           </p>
@@ -237,7 +223,7 @@ const Card: FunctionComponent<{ title: string; testId: string; children: ReactNo
   children,
 }) => (
   <section
-    className="flex flex-col gap-2 rounded-xl border border-[#e3ded2] bg-white px-6 py-5"
+    className="flex flex-col gap-2 rounded-xl border border-ds-line bg-ds-surface px-6 py-5"
     aria-label={title}
     data-testid={testId}
   >
@@ -352,7 +338,7 @@ export const CustomerCard: FunctionComponent<{
               {overview.orgs.map(org => (
                 <tr
                   key={org.tenantId}
-                  className="border-t border-[#efebe0]"
+                  className="border-t border-ds-line"
                   data-testid={`customers-row-${org.tenantId}`}
                 >
                   <td className="px-4 py-3 font-medium text-typography-900">{org.name}</td>

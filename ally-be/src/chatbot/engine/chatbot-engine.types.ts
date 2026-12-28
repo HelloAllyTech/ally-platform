@@ -1,3 +1,4 @@
+import type { CrisisCheckResponse } from '../../ai/dto/knowledge.dto';
 import type { RiskTurn } from '../safety/risk/risk-turn';
 import type { ExactAnswer } from '../exact-answers/exact-answer';
 import type { CardHeadline } from '../agent-tools/entry-words';
@@ -85,6 +86,13 @@ export interface LiveReply {
 }
 
 /** One message to answer. */
+/** FX21 H1: what `crisisAtGate` found, carried to the engine so it answers on the same verdict. */
+export interface GateVerdict {
+  verdict: CrisisCheckResponse;
+  /** Which layer found it: a keyword rule, or the classifier. */
+  path: 'keyword' | 'classifier';
+}
+
 export interface ChatTurn {
   /**
    * RX1: the risk policy's view of this turn (state, then decision), shared by every copy of the
@@ -102,6 +110,13 @@ export interface ChatTurn {
    * refuses anyone not allowed: the crisis check first, then the invitation line.
    */
   notOnList?: boolean;
+  /**
+   * FX21 H1 (TA-1): a channel limit of its own (the chat page's hourly or daily limit, its daily cap,
+   * the IP limit, the pre-chat questions, WhatsApp's rate limit) tripped, and `crisisAtGate` found a
+   * crisis by the keyword rules or the classifier. The engine answers with the crisis reply on that
+   * verdict; it does not ask the classifier again, so the gate and the reply can't disagree.
+   */
+  gateVerdict?: GateVerdict;
   chatbot: Chatbot;
   /** The bot's effective settings (defaults with its changes on top). */
   settings: WhatsAppBotSettings;

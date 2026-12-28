@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { CrisisInfo } from "./Access";
 import { Textarea } from "../../components/v2/core/Input";
 import { LazyMediaView } from "../components/LazyMedia";
@@ -51,6 +53,8 @@ export interface ChatItem {
   citations: PublicCitation[];
   /** "Was this helpful?" shows under it (chunk Q2a). */
   rateable?: boolean;
+  /** S-168: the rating they gave it before a reload, shown pressed. */
+  rating?: "up" | "down";
   /** CP1: a crisis reply, in the fixed crisis style: no picture, no look. */
   crisis?: boolean;
   /** What the assistant did for it (chunk 6b): the collapsed "what I did" line. */
@@ -185,9 +189,9 @@ export function Chat({
   return (
     <div className="bp-chat">
       <PageHeader branding={branding} subtitle={status}>
-        <button
-          type="button"
-          className="bp-pill"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => {
             // TF1 round 2: a new chat starts with an empty box, and works while a reply is pending.
             setDraft("");
@@ -196,12 +200,16 @@ export function Chat({
           disabled={(busy && !pending) || (!messages.length && !pending)}
         >
           {copy.chat.newChat}
-        </button>
+        </Button>
         {onClose && (
-          <button type="button" className="bp-close" onClick={onClose}>
-            <span aria-hidden="true">×</span>
-            <span className="ally-sr-only">{copy.embed.close}</span>
-          </button>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<span aria-hidden="true">×</span>}
+            aria-label={copy.embed.close}
+            onClick={onClose}
+          />
         )}
       </PageHeader>
       {signedInAs && (
@@ -210,9 +218,7 @@ export function Chat({
           {onSignOut && (
             <>
               {" · "}
-              <TextButton className="bp-link" onClick={onSignOut}>
-                {copy.chat.signOut}
-              </TextButton>
+              <TextButton onClick={onSignOut}>{copy.chat.signOut}</TextButton>
             </>
           )}
         </p>
@@ -308,15 +314,14 @@ export function Chat({
                     {m.id === lastAssistantId && m.consent.yes && m.consent.no && (
                       <div className="bp-consent__actions">
                         {[m.consent.yes, m.consent.no].map(answer => (
-                          <button
+                          <Button
                             key={answer}
-                            type="button"
-                            className="bp-pill"
+                            variant="secondary"
                             disabled={busy}
                             onClick={() => onSend(answer)}
                           >
                             {answer}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     )}
@@ -367,7 +372,11 @@ export function Chat({
                   <StepsDone lines={doneLines(m.steps, copy, business)} copy={copy} />
                 )}
                 {m.rateable && onRate && (
-                  <Feedback copy={copy} onRate={feedback => onRate(m.id, feedback)} />
+                  <Feedback
+                    copy={copy}
+                    rated={m.rating}
+                    onRate={feedback => onRate(m.id, feedback)}
+                  />
                 )}
               </li>
             ),
@@ -401,16 +410,16 @@ export function Chat({
         <div className="bp-suggested" data-testid="language-choice">
           <div className="ally-chips">
             {page.languageChoice!.map(c => (
-              <button
+              <Button
                 key={c.label}
-                type="button"
-                className="ally-chip ally-press"
+                variant="secondary"
+                size="sm"
                 lang={c.label === "हिंदी" ? "hi" : "en"}
                 onClick={() => send(c.text)}
                 disabled={busy}
               >
                 {c.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -533,10 +542,12 @@ export function ShareLine({ share, copy }: { share: PublicShare; copy: BotPageCo
     );
   }
   const left = Math.min(100, Math.max(0, Number(share.pctLeft) || 0));
+  // S-157 (Shehbaz, 25 Dec): a line that reads "97% of your share left" tells a visitor nothing,
+  // so the share shows only once it runs low (under 20%), in the same approved words.
+  if (left >= SHARE_LOW_PCT) return null;
   const text = left > 0 && left < 1 ? t.underOne : fill(t.left, { pct: Math.floor(left) });
-  const low = left < SHARE_LOW_PCT;
   return (
-    <p className="bp-signed-in bp-share" data-testid="bp-share" data-state={low ? "low" : "ok"}>
+    <p className="bp-signed-in bp-share" data-testid="bp-share" data-state="low">
       <span
         className="bp-share__bar"
         role="meter"
@@ -547,10 +558,7 @@ export function ShareLine({ share, copy }: { share: PublicShare; copy: BotPageCo
         aria-label={text}
         data-testid="bp-share-bar"
       >
-        <span
-          className={`bp-share__fill${low ? " bp-share__fill--low" : ""}`}
-          style={{ width: `${left}%` }}
-        />
+        <span className="bp-share__fill bp-share__fill--low" style={{ width: `${left}%` }} />
       </span>
       <span data-testid="bp-share-text">{text}</span>
     </p>

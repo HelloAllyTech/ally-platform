@@ -3,11 +3,11 @@ import React, { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeedsYou";
 
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
-import { Button } from "../HubButton";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
@@ -25,6 +25,7 @@ import {
   updateHref,
 } from "./needsModel";
 import { useProposalCards } from "./ProposalCards";
+import { TodayShort } from "./TodayShort";
 import { type WaitingCard, useWaitingCards } from "./useWaitingCards";
 
 const q = c.line;
@@ -140,7 +141,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
   ) : (
     <div
       data-testid="needs-overview"
-      className="flex max-w-[1000px] flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5"
+      className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5"
     >
       {stale}
       {answeredLines}
@@ -177,6 +178,7 @@ const NeedsQueue: React.FC<{
         inline={[...inline, ...ideas.cards, ...learned.cards]}
         markSeen={base.markSeen}
       />
+      <TodayShort />
     </>
   );
 };
@@ -308,7 +310,7 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
         </h2>
         {shownUpdates.length > 0 && (
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             disabled={readingAll.isLoading}
             onClick={() => {

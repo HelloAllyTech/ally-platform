@@ -4,7 +4,7 @@ import type {
   ChatTurn,
 } from '../../engine/chatbot-engine.types';
 import type { ScreenOutcome } from '../../safety/output-screen';
-import { OPT_IN_SWITCHES } from '../../safety/switches';
+import { SWITCHES } from '../../safety/switches';
 import { PracticeModelService } from '../practice-model.service';
 import {
   newPracticeBriefs,
@@ -32,8 +32,8 @@ beforeEach(() => {
   savedEnv = process.env;
   process.env = {
     ...savedEnv,
-    [OPT_IN_SWITCHES.practiceStep]: 'true',
-    [OPT_IN_SWITCHES.outputScreen]: 'true',
+    [SWITCHES.practiceStep]: 'true',
+    [SWITCHES.outputScreen]: 'true',
   };
 });
 afterEach(() => {
@@ -186,7 +186,7 @@ describe('the practice step: what a script may say (Good Bots phase 5)', () => {
   });
 
   it('with its switch off, a practice step is refused on every save, in plain words', () => {
-    delete process.env[OPT_IN_SWITCHES.practiceStep];
+    process.env[SWITCHES.practiceStep] = 'false';
     const script = practiceScript();
     // The registry, the form's check, the copilot's check_session and the templates read these.
     expect(messages(script)).toEqual([
@@ -222,7 +222,7 @@ describe('the practice step: what a script may say (Good Bots phase 5)', () => {
   });
 
   it('with the output screen off, a practice step is refused even with its own switch on', () => {
-    delete process.env[OPT_IN_SWITCHES.outputScreen];
+    process.env[SWITCHES.outputScreen] = 'false';
     expect(messages(practiceScript())).toEqual([
       `steps[1].kind: ${PRACTICE_UNAVAILABLE}`,
     ]);
@@ -233,7 +233,7 @@ describe('the practice step: what a script may say (Good Bots phase 5)', () => {
   });
 
   it('with its switch off, a stored practice step is skipped in every session a bot runs', () => {
-    delete process.env[OPT_IN_SWITCHES.practiceStep];
+    process.env[SWITCHES.practiceStep] = 'false';
     const second = {
       ...practiceScript(),
       key: 'practice-two',

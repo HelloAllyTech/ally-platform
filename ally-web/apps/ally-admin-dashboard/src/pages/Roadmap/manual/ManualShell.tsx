@@ -1,11 +1,11 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { Chat, Close, Launch, Menu, Search, Settings } from "@carbon/icons-react";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { ExternalLink, Menu, MessageSquare, Search, Settings, X } from "lucide-react";
 import { ReactReduxContext } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button, RowButton, SidePanel } from "@ally-ui-mono/design-system";
 import {
   productManualAPI,
   useGetManualPageQuery,
@@ -256,45 +256,48 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
           className="flex h-11 shrink-0 items-center gap-1 border-b border-border-light px-3"
         >
           {compact && (
-            <button
-              type="button"
-              className={toolbarButton}
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly={phone}
               onClick={() => setDrawerOpen(true)}
               aria-label={copy.openContents}
+              icon={<Menu size={16} aria-hidden />}
             >
-              <Menu size={16} aria-hidden />
-              {!phone && copy.openContents}
-            </button>
+              {copy.openContents}
+            </Button>
           )}
-          <button
-            type="button"
-            className={`${toolbarButton} min-w-0 flex-1 justify-start text-typography-500 sm:max-w-xs`}
-            onClick={() => setPaletteOpen(true)}
-            aria-label={copy.searchShortcut}
-            aria-haspopup="dialog"
-          >
-            <Search size={16} aria-hidden />
-            <span className="truncate">{copy.palette.placeholder}</span>
-            <kbd className="ml-auto hidden font-sans text-xs text-typography-500 sm:inline">⌘K</kbd>
-          </button>
+          <div className="min-w-0 flex-1 sm:max-w-xs">
+            <RowButton
+              onClick={() => setPaletteOpen(true)}
+              aria-label={copy.searchShortcut}
+              aria-haspopup="dialog"
+            >
+              <span className="flex w-full min-w-0 items-center gap-ds-2 text-ds-muted">
+                <Search size={16} aria-hidden />
+                <span className="ds-type-body-compact truncate">{copy.palette.placeholder}</span>
+                <kbd className="ds-type-caption ml-auto hidden text-ds-muted sm:inline">⌘K</kbd>
+              </span>
+            </RowButton>
+          </div>
           <span className="flex-1" />
           <div role="group" aria-label={copy.modeLabel} className="flex">
-            <button
-              type="button"
-              className={toolbarButton}
+            <Button
+              variant={view === "reader" ? "secondary" : "ghost"}
+              size="sm"
               aria-pressed={view === "reader"}
               onClick={() => setView("reader")}
             >
               {copy.reader}
-            </button>
-            <button
-              type="button"
-              className={toolbarButton}
+            </Button>
+            <Button
+              variant={view === "map" ? "secondary" : "ghost"}
+              size="sm"
               aria-pressed={view === "map"}
               onClick={() => setView("map")}
             >
               {copy.map}
-            </button>
+            </Button>
           </div>
           {/* Core concepts is the Developer Wiki's page, so it opens in a new tab. */}
           <a
@@ -305,30 +308,30 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
             aria-label={en.roadmapV2Tools.concepts.button}
             title={en.roadmapV2Tools.concepts.tooltip}
           >
-            <Launch size={16} aria-hidden />
+            <ExternalLink size={16} aria-hidden />
             {!compact && en.roadmapV2Tools.concepts.button}
           </a>
-          <button
-            type="button"
-            className={toolbarButton}
+          <Button
+            variant={split ? "secondary" : "ghost"}
+            size="sm"
             aria-pressed={split}
             aria-label={copy.askAria}
             title={copy.askAria}
             onClick={() => (split ? closeSplit() : openSplit())}
+            icon={split ? <X size={16} aria-hidden /> : <MessageSquare size={16} aria-hidden />}
           >
-            {split ? <Close size={16} aria-hidden /> : <Chat size={16} aria-hidden />}
             {copy.ask}
-          </button>
+          </Button>
           {manualState?.canAdminister && (
-            <button
-              type="button"
-              className={toolbarButton}
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               aria-label={copy.settings}
               title={copy.settings}
               onClick={() => setAdminOpen(true)}
-            >
-              <Settings size={16} aria-hidden />
-            </button>
+              icon={<Settings size={16} aria-hidden />}
+            />
           )}
         </div>
 
@@ -393,9 +396,9 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
       {compact && (
         <SidePanel
           open={drawerOpen}
-          onClose={() => setDrawerOpen(false)}
+          onOpenChange={open => setDrawerOpen(open)}
           side="left"
-          width="20rem"
+          size="sm"
           title={copy.tree.label}
           closeLabel={copy.chat.cancel}
         >

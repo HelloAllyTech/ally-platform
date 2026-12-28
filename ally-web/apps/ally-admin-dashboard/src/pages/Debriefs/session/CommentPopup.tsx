@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useAddDebriefCommentMutation } from "@api";
 import { en } from "@constants";
 import { ExpertCommentDraftAnchor, ExpertCommentTag } from "@types";
@@ -49,13 +50,13 @@ export const CommentPopup: React.FC<{
       role="dialog"
       aria-label={s.label}
       data-testid="comment-popup"
-      className="flex w-full max-w-[420px] flex-col gap-2.5 self-start rounded-xl border border-neutral-100 bg-white px-3.5 py-3 shadow-[0_8px_24px_rgba(0,0,0,.12)]"
+      className="flex w-full max-w-[420px] flex-col gap-2.5 self-start rounded-xl border border-neutral-100 bg-white px-3.5 py-3 shadow-ds-float"
       onKeyDown={e => {
         if (e.key === "Escape") onDone();
       }}
     >
       {anchor.quotedText && (
-        <div className="border-l-2 border-neutral-200 pl-2.5 text-[13px] text-neutral-600">
+        <div className="border-l-2 border-neutral-200 pl-2.5 text-ds-caption text-neutral-600">
           “{anchor.quotedText}”
           {anchor.turnIndex !== undefined ? ` · ${en.debriefs.session.turn(anchor.turnIndex)}` : ""}
         </div>
@@ -64,54 +65,50 @@ export const CommentPopup: React.FC<{
         {COMMENT_TAGS.map(t => {
           const on = tag === t;
           return (
-            <button
+            <Button
               key={t}
-              type="button"
+              variant={on ? "primary" : "secondary"}
+              size="sm"
               aria-pressed={on}
               onClick={() => setTag(on ? null : t)}
-              className={[
-                "h-7 rounded-full border px-2.5 text-xs",
-                on
-                  ? "border-primary-500 bg-primary-500 text-white"
-                  : "border-neutral-200 bg-white text-neutral-700",
-              ].join(" ")}
             >
               {en.debriefs.expertReview.tags[t]}
-            </button>
+            </Button>
           );
         })}
       </div>
       <div className="flex items-center gap-2">
-        <input
-          aria-label={s.input}
-          placeholder={s.placeholder}
-          value={body}
-          autoFocus
-          onChange={e => setBody(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === "Enter" && body.trim()) void post();
-          }}
-          className="h-9 flex-1 border-0 text-[15px] text-typography-900 outline-none"
-        />
-        <button
-          type="button"
+        <div className="min-w-0 flex-1">
+          <Input
+            aria-label={s.input}
+            placeholder={s.placeholder}
+            value={body}
+            autoFocus
+            onChange={e => setBody(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Enter" && body.trim()) void post();
+            }}
+          />
+        </div>
+        <Button
+          iconOnly
           aria-label={s.post}
           disabled={!body.trim() || isLoading}
           onClick={() => void post()}
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-primary-500 text-white disabled:opacity-50"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden="true"
-          >
-            <path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" />
-          </svg>
-        </button>
+          icon={
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" />
+            </svg>
+          }
+        />
       </div>
     </div>
   );

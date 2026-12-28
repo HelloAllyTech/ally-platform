@@ -9,13 +9,19 @@ const logoutMock = vi.fn();
 const trackMock = vi.fn();
 
 // Lets a test sign in someone who can open no page at all.
-const navState: { empty: boolean; permissions: string[]; pathname: string; search: string } =
-  vi.hoisted(() => ({
-    empty: false,
-    permissions: ["system:access"],
-    pathname: "/simulation-studio",
-    search: "",
-  }));
+const navState: {
+  empty: boolean;
+  bugHunter: boolean;
+  permissions: string[];
+  pathname: string;
+  search: string;
+} = vi.hoisted(() => ({
+  empty: false,
+  bugHunter: false,
+  permissions: ["system:access"],
+  pathname: "/simulation-studio",
+  search: "",
+}));
 
 let mockUser = {
   name: "Alice",
@@ -131,6 +137,16 @@ vi.mock("@hooks", () => ({
             section: "ai-languages",
           },
           { id: "SETTINGS", label: "Settings", path: "/settings", section: "settings-logs" },
+          ...(navState.bugHunter
+            ? [
+                {
+                  id: "BUG_HUNTER_V2",
+                  label: "Bug Hunter",
+                  path: "/bug-hunter-v2",
+                  section: "product",
+                },
+              ]
+            : []),
         ],
   }),
 }));
@@ -147,8 +163,8 @@ vi.mock("@components/notification-bell/NotificationBell", () => ({
 vi.mock("@components/color-mode-toggle/ColorModeToggle", () => ({
   ColorModeToggle: () => <button data-testid="color-mode-toggle" />,
 }));
-// Report a bug has its own suite (ReportBugButton.test.tsx); here it only has to be in the quick actions.
-vi.mock("../ReportBugButton", () => ({
+// Report a bug has its own suite (reportBugButton.test.tsx).
+vi.mock("../../../pages/ProductHub/home/ReportBugButton", () => ({
   ReportBugButton: () => <button data-testid="report-bug-button" />,
 }));
 
@@ -170,6 +186,7 @@ vi.mock("@constants", () => ({
     TRANSLATIONS: "TRANSLATIONS",
     ANALYTICS: "ANALYTICS",
     CONVERSATION_DRIFT: "CONVERSATION_DRIFT",
+    BUG_HUNTER_V2: "BUG_HUNTER_V2",
   },
   ROUTES: {
     ANALYTICS: "/analytics",
@@ -189,6 +206,7 @@ vi.mock("@constants", () => ({
   en: {
     allyMcp: { menuItem: "Connect Claude Code" },
     designSystem: { menuItem: "Design System" },
+    bugHunter: { agentName: "Bug Hunter agent" },
     nav: {
       mainNavLabel: "Main navigation",
       expandSection: (label: string) => `Expand ${label}`,
@@ -209,6 +227,7 @@ vi.mock("@constants", () => ({
       noMenuResults: "No matching tabs",
       noMenuAccess: "Your account can't open any page here yet.",
       clearSearch: "Clear search",
+      closeMenu: "Close menu",
     },
     roadmapV2: {
       reduceMotion: { label: "Reduce motion", help: "Replaces movement with quick fades." },
@@ -295,6 +314,16 @@ describe("Sidebar", () => {
     expect(simItem).toHaveAttribute("aria-label", "Simulation Studio");
   });
 
+  it("draws Bug Hunter's avatar at 20px, though its size is a name and not a number", () => {
+    navState.bugHunter = true;
+    try {
+      renderWithProvider(<Sidebar />);
+      expect(screen.getByRole("img", { name: "Bug Hunter agent" })).toHaveAttribute("width", "20");
+    } finally {
+      navState.bugHunter = false;
+    }
+  });
+
   it("toggles expand/collapse via the toggle button", () => {
     renderWithProvider(<Sidebar />);
 
@@ -317,13 +346,30 @@ describe("Sidebar", () => {
     expect(sidebar).toContainElement(actions);
     expect(actions).toContainElement(screen.getByTestId("notification-bell"));
     expect(actions).toContainElement(screen.getByTestId("color-mode-toggle"));
-    expect(actions).toContainElement(screen.getByTestId("report-bug-button"));
     expect(actions).toHaveClass("flex-row");
 
     fireEvent.click(screen.getByTitle("Collapse sidebar"));
     expect(screen.getByTestId("sidebar-quick-actions")).toHaveClass("flex-col");
     expect(screen.getByTestId("color-mode-toggle")).toBeInTheDocument();
+  });
+
+  it("keeps Report a bug in the quick actions for people without the Product Hub", () => {
+    renderWithProvider(<Sidebar />);
+    expect(screen.getByTestId("sidebar-quick-actions")).toContainElement(
+      screen.getByTestId("report-bug-button"),
+    );
+    fireEvent.click(screen.getByTitle("Collapse sidebar"));
     expect(screen.getByTestId("report-bug-button")).toBeInTheDocument();
+  });
+
+  it("leaves Report a bug to Hub Home for Product Hub holders", () => {
+    mockUser = { ...mockUser, features: ["product_hub"] };
+    try {
+      renderWithProvider(<Sidebar />);
+      expect(screen.queryByTestId("report-bug-button")).toBeNull();
+    } finally {
+      mockUser = { ...mockUser, features: [] };
+    }
   });
 
   it("opens user menu and logs out when expanded", () => {
@@ -609,6 +655,30 @@ describe("Sidebar", () => {
       fireEvent.mouseLeave(sidebar);
       expect(screen.queryByText("Simulation Studio")).not.toBeInTheDocument();
       expect(sidebar).not.toHaveClass("md:absolute");
+    });
+
+    it("S-165: keeps the search row's room while collapsed, so opening on hover moves no tab", () => {
+      renderWithProvider(<Sidebar />);
+      const sidebar = screen.getByTestId("admin-sidebar");
+      const space = screen.getByTestId("nav-search-space");
+      // The room sits where the search will appear: right before the navigation.
+      expect(space.nextElementSibling).toBe(screen.getByRole("navigation"));
+      expect(space).toHaveAttribute("aria-hidden", "true");
+
+      fireEvent.mouseEnter(sidebar);
+      expect(screen.queryByTestId("nav-search-space")).not.toBeInTheDocument();
+      const row = screen.getByLabelText("Search menu...").parentElement as HTMLElement;
+      // Same margin, padding and text size as the room it takes over.
+      expect(row).toHaveClass("mb-3", "px-2");
+      expect(row.nextElementSibling).toBe(screen.getByRole("navigation"));
+    });
+
+    it("S-165: gives each tab's icon the label's height, so rows keep their height on hover", () => {
+      renderWithProvider(<Sidebar />);
+      // Collapsed, a row was as tall as its icon (16-20px); open, as tall as its 24px label.
+      for (const icon of screen.getAllByTestId("nav-icon")) expect(icon).toHaveClass("h-6");
+      fireEvent.mouseEnter(screen.getByTestId("admin-sidebar"));
+      for (const icon of screen.getAllByTestId("nav-icon")) expect(icon).toHaveClass("h-6");
     });
 
     it("R4: should have 200ms animation duration", () => {

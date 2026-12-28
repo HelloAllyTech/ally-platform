@@ -2,6 +2,8 @@ import { FC, ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 /** A count with its label — no chart: one number is the whole message. */
 export const StatTile: FC<{
   label: string;
@@ -81,13 +83,9 @@ export const LoadFailed: FC<{ message: string; onRetry: () => void }> = ({ messa
       className="flex flex-wrap items-center gap-3 font-primary text-sm text-typography-800"
     >
       {message}
-      <button
-        type="button"
-        onClick={onRetry}
-        className="min-h-[40px] rounded-full border border-border-medium px-3 py-1 hover:bg-background-secondary md:min-h-0"
-      >
+      <Button variant="secondary" size="sm" onClick={onRetry}>
         {t("helplineWorkspace.gate.retry")}
-      </button>
+      </Button>
     </div>
   );
 };

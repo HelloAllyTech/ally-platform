@@ -194,6 +194,8 @@ export const PRD_SECTIONS_BY_AGENT: Readonly<
     'existing',
     'goal',
     'scope',
+    // 12-23: who can do what, whatever the type: the product owner reads it before deciding.
+    'userStory',
     'assumptions',
     'success',
     'evidence',
@@ -227,7 +229,8 @@ export const PRD_SECTION_OF_CHECK: Readonly<Record<string, PrdDocSectionKey>> =
     who_it_affects: 'users',
     pain_or_gain: 'problem',
     clear_why: 'problem',
-    outcome: 'problem',
+    // 12-23: what changes for them is the goal, now that no check asks for the goal by itself.
+    outcome: 'goal',
     goal_before_solution: 'goal',
     strategic_fit: 'goal',
     names_bet: 'goal',

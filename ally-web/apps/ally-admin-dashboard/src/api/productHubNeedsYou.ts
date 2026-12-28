@@ -67,7 +67,9 @@ export interface HubUpdate {
     | "opportunity"
     | "leading"
     | "choose_leader"
-    | "mentioned";
+    | "mentioned"
+    // 12-25: a plan you saved from Claude Code wasn't added, and why.
+    | "plan_left_out";
   ideaId: string | null;
   questionId: string | null;
   actorName: string | null;

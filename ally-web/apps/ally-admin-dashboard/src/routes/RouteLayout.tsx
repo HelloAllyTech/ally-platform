@@ -43,6 +43,7 @@ import {
   RoadmapNewIdeaPage,
   RoadmapIdeaPage,
   RoadmapLegacyRedirect,
+  RoadmapHomeRoute,
   RoadmapSuggestedRoute,
   RoadmapPickPage,
   RoadmapQueuePage,
@@ -191,6 +192,9 @@ const ConnectClaudeCode = lazy(() =>
   })),
 );
 // Lazy-loaded: the Roleplay Lab (`roleplay_lab` toggle) brings in a LiveKit room for a few people.
+const CourseLab = lazy(() =>
+  import("../pages/CourseLab/CourseLab").then(module => ({ default: module.CourseLab })),
+);
 const RoleplayLab = lazy(() =>
   import("../pages/RoleplayLab/RoleplayLab").then(module => ({ default: module.RoleplayLab })),
 );
@@ -776,7 +780,9 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapQueuePage />
+                    <RoadmapHomeRoute>
+                      <RoadmapQueuePage />
+                    </RoadmapHomeRoute>
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>
@@ -810,7 +816,9 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapVotingPage />
+                    <RoadmapHomeRoute>
+                      <RoadmapVotingPage />
+                    </RoadmapHomeRoute>
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>
@@ -1246,6 +1254,19 @@ export const RouteLayout: React.FC = () => {
           />
           {/* Platform admins only (the endpoint is @PlatformAdminOnly); the page shows the error
             notice to anyone else who types the URL. */}
+          {/* Course Lab: for the people who build with the Lab, so behind its toggle, and
+            the course edit permission its endpoint needs. */}
+          <Route
+            path={ROUTES.COURSE_LAB}
+            element={
+              <PrivateLayout
+                requiredFeature={FeatureToggleKey.ROLEPLAY_LAB}
+                requiredPermissions={[Permissions.EDIT_ADMIN_TRACK]}
+              >
+                <CourseLab />
+              </PrivateLayout>
+            }
+          />
           <Route
             path={ROUTES.COURSE_COPILOT_METRICS}
             element={

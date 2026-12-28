@@ -3,15 +3,16 @@ import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  CarbonToggle,
-  InlineNotification,
-  NumberInput,
-  SkeletonText,
-} from "@ally-ui-mono/ui-shared";
+  NumberField,
+  InlineMessage,
+  Skeleton,
+  Switch,
+  Input,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { useGetWaSettingsQuery, useUpdateWaSettingsMutation } from "@api";
 import { Button } from "@components";
 import { TooltipHint } from "@components/app-tooltip";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, TooltipLocation } from "@constants";
 import { WaBotSettings } from "@types";
@@ -71,7 +72,7 @@ export const BotSettingsTab: React.FC = () => {
   };
 
   if (isError) return <LoadError title={t.loadFailed} onRetry={() => void refetch()} />;
-  if (isLoading || !draft) return <SkeletonText paragraph lineCount={10} />;
+  if (isLoading || !draft) return <Skeleton lines={10} />;
 
   return (
     <div className="flex flex-col gap-6 max-w-3xl pb-24">
@@ -93,21 +94,15 @@ export const BotSettingsTab: React.FC = () => {
           onChange={value => set("crisisClassifierEnabled", value)}
         />
         {!draft.crisisClassifierEnabled && (
-          <InlineNotification
-            kind="warning"
-            title={t.crisisClassifierOffWarning}
-            lowContrast
-            hideCloseButton
-          />
+          <InlineMessage tone="warning">{t.crisisClassifierOffWarning}</InlineMessage>
         )}
       </Card>
 
       <Card title={t.safetyTitle} subtitle={t.safetyIntro}>
         <Field label={t.helplineLabel} help={t.helplineHelp}>
-          <TextInput
+          <Input
             id="wa-helpline"
-            labelText=""
-            hideLabel
+            aria-label={t.helplineLabel}
             value={draft.helplineNumbers}
             onChange={event => set("helplineNumbers", event.target.value)}
           />
@@ -186,12 +181,7 @@ export const BotSettingsTab: React.FC = () => {
         {/* Indefinite retention of people's questions against their phone numbers is a decision,
             and it should look like one on the screen where it is made. */}
         {draft.retentionDays === 0 && (
-          <InlineNotification
-            kind="warning"
-            title={t.retentionOffWarning}
-            lowContrast
-            hideCloseButton
-          />
+          <InlineMessage tone="warning">{t.retentionOffWarning}</InlineMessage>
         )}
       </Card>
 
@@ -232,12 +222,7 @@ export const BotSettingsTab: React.FC = () => {
           </div>
           {/* Warned about rather than clamped: clamping would hide a misconfiguration. */}
           {draft.retrieval.minSimilarity > draft.retrieval.declineSimilarity && (
-            <InlineNotification
-              kind="warning"
-              title={t.thresholdWarning}
-              lowContrast
-              hideCloseButton
-            />
+            <InlineMessage tone="warning">{t.thresholdWarning}</InlineMessage>
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Num
@@ -349,10 +334,9 @@ const Message: React.FC<{
   onChange: (value: string) => void;
 }> = ({ label, help, value, onChange }) => (
   <Field label={label} help={help}>
-    <TextArea
+    <Textarea
       id={`wa-${label.replace(/\W+/g, "-").toLowerCase()}`}
-      labelText=""
-      hideLabel
+      aria-label={label}
       rows={rowsFor(value)}
       value={value}
       onChange={event => onChange(event.target.value)}
@@ -367,7 +351,7 @@ const Toggle: React.FC<{
   value: boolean;
   onChange: (value: boolean) => void;
   tooltipLocation?: string;
-}> = ({ id, label, help, value, onChange, tooltipLocation }) => (
+}> = ({ label, help, value, onChange, tooltipLocation }) => (
   <div className="flex items-start justify-between gap-6">
     <div className="flex flex-col gap-1">
       <span className="text-sm text-typography-900">{label}</span>
@@ -376,15 +360,10 @@ const Toggle: React.FC<{
         <TooltipHint location={tooltipLocation} />
       </span>
     </div>
-    <CarbonToggle
-      id={id}
-      labelText=""
-      aria-label={label}
-      labelA={t.off}
-      labelB={t.on}
-      size="sm"
-      toggled={value}
-      onToggle={(checked: boolean) => onChange(checked)}
+    <Switch
+      label={<span className="sr-only">{label}</span>}
+      checked={value}
+      onCheckedChange={(checked: boolean) => onChange(checked)}
     />
   </div>
 );
@@ -401,18 +380,17 @@ const Num: React.FC<{
   tooltipLocation?: string;
 }> = ({ label, help, value, min, max, step, onChange, tooltipLocation }) => (
   <Field label={label} help={help} tooltipLocation={tooltipLocation}>
-    <NumberInput
+    <NumberField
       id={`wa-${label.replace(/\W+/g, "-").toLowerCase()}`}
-      label=""
-      hideLabel
+      aria-label={label}
       value={value}
       min={min}
       max={max}
       step={step}
-      hideSteppers
-      onChange={(_event: unknown, state: { value: number | string } | undefined) => {
-        const next = Number(state?.value);
-        if (!Number.isNaN(next)) onChange(next);
+      decrementLabel={`Decrease ${label}`}
+      incrementLabel={`Increase ${label}`}
+      onValueChange={next => {
+        if (next !== null) onChange(next);
       }}
     />
   </Field>

@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
 import { SqlPieceTx, type PieceTx } from '../pieces/pieces.store';
+import { newerNotesOf } from '../ranking/ranking.store';
+import type { Rank } from '../ranking/ranking.rules';
 import type {
   OwnerDecisionAssignee,
   OwnerDecisionOrigin,
@@ -35,12 +37,22 @@ export interface OwnerDecisionRow {
  */
 export interface OwnerDecisionListRow extends OwnerDecisionRow {
   title: string | null;
+  /** 12-24: a manual row's idea in its creator's words, for the same reason. */
+  ideaWords?: string | null;
+  /** 12-22: an agent row's draft summary, so its Decisions card reads without opening it. */
+  draftSummary?: string | null;
   ideaState: string | null;
   ownerUserId: number | null;
   ownerName: string | null;
   decidedByName: string | null;
   assigneeName: string | null;
   code: string | null;
+  /** 12-28: what its place in Decisions was worked out from; null until it is judged. */
+  rank?: Rank | null;
+  notNowAt?: Date | null;
+  /** The newest note about the same thing since an agent's draft was written, and how many. */
+  supportedAt?: Date | null;
+  newNotes?: number;
 }
 
 /** A rejection's feedback, for the weekly generator's packer (both origins). */
@@ -77,7 +89,12 @@ export type DecisionClaim =
       assignee: OwnerDecisionAssignee;
       assigneeUserId: number | null;
     }
-  | { status: 'rejected'; decidedBy: number; feedback: string };
+  | {
+      status: 'rejected';
+      decidedBy: number;
+      feedback: string;
+      reason?: string | null;
+    };
 
 export interface OwnerDecisionStorePort {
   /** Every row of an idea, newest first. */
@@ -85,8 +102,10 @@ export interface OwnerDecisionStorePort {
   one(id: string): Promise<OwnerDecisionListRow | null>;
   /** Rows still waiting, oldest first. */
   waiting(limit: number): Promise<OwnerDecisionListRow[]>;
-  /** Accepted rows assigned to this person that they have not opened yet. */
+  /** Accepted rows someone else assigned to this person that they have not opened yet. */
   assignedTo(userId: number, limit: number): Promise<OwnerDecisionListRow[]>;
+  /** What this person accepted or rejected, newest first. */
+  decidedBy(userId: number, limit: number): Promise<OwnerDecisionListRow[]>;
   /**
    * Sends an idea: a new waiting row (round = one past the last). Null when one already waits
    * (the one-waiting index) or, with `firstOnly`, when the idea was ever sent.
@@ -130,6 +149,8 @@ export interface OwnerDecisionStorePort {
   /** The creator closed the idea while it waited. */
   withdrawWaiting(ideaId: string): Promise<number>;
   markSeen(id: string, userId: number): Promise<boolean>;
+  /** 12-28: put off (or brought back), only while it waits. False: it was decided. */
+  setNotNow(id: string, userId: number, on: boolean): Promise<boolean>;
   names(ids: number[]): Promise<Map<number, string>>;
   /** Settings' product owners: the list, or the product owner alone when it is empty. */
   ownerIds(): Promise<number[]>;
@@ -163,9 +184,11 @@ const LIST_SQL = `
   SELECT d."id", d."origin", d."ideaId", d."generatedDraftId", d."round", d."submittedBy", d."submittedAt", d."status",
          d."decidedBy", d."decidedAt", d."assignee", d."assigneeUserId", d."assigneeSeenAt",
          d."feedback", d."opportunityId",
-         COALESCE(i."title", g."title") AS "title", i."state" AS "ideaState", i."ownerUserId",
+         COALESCE(i."title", g."title") AS "title", g."summary" AS "draftSummary", left(i."words", 400) AS "ideaWords",
+         i."state" AS "ideaState", i."ownerUserId",
          ou."name" AS "ownerName", du."name" AS "decidedByName", au."name" AS "assigneeName",
-         o."code"
+         o."code", COALESCE(g."rank", d."rank") AS "rank", d."notNowAt",
+         nw."supportedAt", COALESCE(nw."newNotes", 0) AS "newNotes"
     FROM "product_hub_owner_decisions" d
     LEFT JOIN "product_hub_ideas" i ON i."id" = d."ideaId" AND i."archivedAt" IS NULL
     -- Chunk 13g: an agent row takes its title from its generated draft.
@@ -174,6 +197,9 @@ const LIST_SQL = `
     LEFT JOIN "users" du ON du."id" = d."decidedBy"
     LEFT JOIN "users" au ON au."id" = d."assigneeUserId"
     LEFT JOIN "product_hub_opportunities" o ON o."id" = d."opportunityId"
+    LEFT JOIN LATERAL (SELECT max(nt."createdAt") AS "supportedAt",
+                              count(DISTINCT nt."noteId")::int AS "newNotes" ${newerNotesOf('g')}) nw
+           ON d."status" = 'waiting'
    WHERE (d."ideaId" IS NULL OR i."id" IS NOT NULL)`;
 
 const ROW_COLUMNS = `"id", "origin", "ideaId", "generatedDraftId", "round", "submittedBy", "submittedAt", "status", "decidedBy",
@@ -212,6 +238,19 @@ export class OwnerDecisionStore implements OwnerDecisionStorePort {
       `${LIST_SQL}
           AND d."status" = 'accepted' AND d."assignee" = 'person'
           AND d."assigneeUserId" = $1 AND d."assigneeSeenAt" IS NULL
+          AND d."decidedBy" IS DISTINCT FROM $1
+        ORDER BY d."decidedAt" DESC LIMIT $2`,
+      [userId, limit],
+    );
+  }
+
+  async decidedBy(
+    userId: number,
+    limit: number,
+  ): Promise<OwnerDecisionListRow[]> {
+    return this.dataSource.query(
+      `${LIST_SQL}
+          AND d."status" IN ('accepted', 'rejected') AND d."decidedBy" = $1
         ORDER BY d."decidedAt" DESC LIMIT $2`,
       [userId, limit],
     );
@@ -283,7 +322,8 @@ export class OwnerDecisionStore implements OwnerDecisionStorePort {
     const rows: OwnerDecisionRow[] = await m.query(
       `UPDATE "product_hub_owner_decisions"
           SET "status" = $3, "decidedBy" = $4, "decidedAt" = now(),
-              "assignee" = $5, "assigneeUserId" = $6, "feedback" = $7, "updatedAt" = now()
+              "assignee" = $5, "assigneeUserId" = $6, "feedback" = $7, "reason" = $8,
+              "updatedAt" = now()
         WHERE "id" = $1 AND "${column}" = $2 AND "status" = 'waiting'
         RETURNING ${ROW_COLUMNS}`,
       [
@@ -294,6 +334,7 @@ export class OwnerDecisionStore implements OwnerDecisionStorePort {
         claim.status === 'accepted' ? claim.assignee : null,
         claim.status === 'accepted' ? claim.assigneeUserId : null,
         claim.status === 'rejected' ? claim.feedback : null,
+        claim.status === 'rejected' ? (claim.reason ?? null) : null,
       ],
     );
     // TypeORM returns [rows, count] for UPDATE … RETURNING on Postgres.
@@ -340,6 +381,17 @@ export class OwnerDecisionStore implements OwnerDecisionStorePort {
           SET "assigneeSeenAt" = now(), "updatedAt" = now()
         WHERE "id" = $1 AND "assigneeUserId" = $2 AND "assigneeSeenAt" IS NULL`,
       [id, userId],
+    );
+    return Array.isArray(out) ? Number(out[1] ?? 0) > 0 : false;
+  }
+
+  async setNotNow(id: string, userId: number, on: boolean) {
+    const out = await this.dataSource.query(
+      `UPDATE "product_hub_owner_decisions"
+          SET "notNowAt" = CASE WHEN $3 THEN now() END, "notNowBy" = CASE WHEN $3 THEN $2::int END,
+              "updatedAt" = now()
+        WHERE "id" = $1 AND "status" = 'waiting'`,
+      [id, userId, on],
     );
     return Array.isArray(out) ? Number(out[1] ?? 0) > 0 : false;
   }

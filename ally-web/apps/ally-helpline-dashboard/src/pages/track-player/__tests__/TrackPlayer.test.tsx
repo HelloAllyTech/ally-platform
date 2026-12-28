@@ -601,3 +601,113 @@ describe("TrackPlayer", () => {
     });
   });
 });
+
+describe("TrackPlayer on an item the course has not opened yet", () => {
+  const base = mockTrackDetail.sections[0].items[0];
+  const twoItemTrack = (lockedExtra: Record<string, unknown> = {}): TrackDetail => ({
+    ...mockTrackDetail,
+    totalItems: 2,
+    sections: [
+      {
+        ...mockTrackDetail.sections[0],
+        items: [
+          { ...base, id: "item1", order: 1, title: "What to do when you're worried" },
+          {
+            ...base,
+            id: "item2",
+            order: 2,
+            type: TrackItemType.QUIZ,
+            title: "The five steps",
+            status: TrackItemStatus.LOCKED,
+            ...lockedExtra,
+          },
+        ],
+      },
+    ],
+  });
+
+  const startRejecting = (error: unknown) =>
+    (api.useStartTrackItemMutation as vi.Mock).mockReturnValue([
+      vi.fn().mockReturnValue({ unwrap: vi.fn().mockRejectedValue(error) }),
+    ]);
+
+  const lockedError = {
+    status: 400,
+    data: { message: "This component is locked. Complete the previous one to unlock it." },
+  };
+
+  const renderAt = (itemId: string) =>
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={[`/track/track1/${itemId}`]}>
+          <Routes>
+            <Route path="/track/:trackId/:itemId" element={<TrackPlayer />} />
+          </Routes>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+  it("says what to finish first and links to it, instead of a load error", async () => {
+    const refetch = vi.fn();
+    (api.useGetLearnTrackDetailQuery as vi.Mock).mockReturnValue({
+      data: twoItemTrack(),
+      isError: false,
+      refetch,
+    });
+    startRejecting(lockedError);
+
+    renderAt("item2");
+
+    await waitFor(() => expect(screen.getByTestId("locked-item-notice")).toBeInTheDocument());
+    expect(screen.getByText("This part isn't open yet")).toBeInTheDocument();
+    expect(
+      screen.getByText("Finish “What to do when you're worried” to unlock this"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Go to “What to do when you're worried”" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Could not load this item. Please try again.")).toBeNull();
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it("uses the server's reason when it sent one", async () => {
+    (api.useGetLearnTrackDetailQuery as vi.Mock).mockReturnValue({
+      data: twoItemTrack({
+        blockedBy: {
+          itemId: "item1",
+          title: "What to do when you're worried",
+          type: "ARTICLE",
+          reasons: [{ code: "KEEP_READING" }],
+          action: "OPEN",
+        },
+      }),
+      isError: false,
+      refetch: vi.fn(),
+    });
+    startRejecting(lockedError);
+
+    renderAt("item2");
+
+    await waitFor(() =>
+      expect(
+        screen.getByText("“What to do when you're worried”: keep reading to finish it"),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("keeps the load error and Retry for any other failure", async () => {
+    (api.useGetLearnTrackDetailQuery as vi.Mock).mockReturnValue({
+      data: twoItemTrack(),
+      isError: false,
+      refetch: vi.fn(),
+    });
+    startRejecting({ status: 500, data: { message: "boom" } });
+
+    renderAt("item2");
+
+    await waitFor(() =>
+      expect(screen.getByText("Could not load this item. Please try again.")).toBeInTheDocument(),
+    );
+    expect(screen.queryByTestId("locked-item-notice")).toBeNull();
+  });
+});

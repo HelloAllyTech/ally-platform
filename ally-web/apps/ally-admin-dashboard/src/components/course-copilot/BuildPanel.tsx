@@ -2,9 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { FailIcon, Launch, Minus, PauseIcon, Refresh, Tick, Timer } from "@icons";
 
-import { ActionableNotification } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, InlineMessage } from "@ally-ui-mono/design-system";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type {
   CourseBlueprint,
@@ -49,9 +48,12 @@ const useNow = (active: boolean): number => {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return undefined;
-    setNow(Date.now());
+    const refresh = window.setTimeout(() => setNow(Date.now()), 0);
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(refresh);
+      window.clearInterval(interval);
+    };
   }, [active]);
   return now;
 };
@@ -294,24 +296,24 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             {retryable > 0 && (
-              <Button
-                kind="tertiary"
+              <DsButton
+                variant="secondary"
                 size="sm"
                 disabled={retryingAll}
                 onClick={() => void retryAll()}
               >
                 {counts.failed > 0 ? strings.retryAll : strings.retrySkipped}
-              </Button>
+              </DsButton>
             )}
             {isBuilding && (
-              <Button
-                kind="danger--tertiary"
+              <DsButton
+                variant="danger"
                 size="sm"
                 disabled={isCancelling}
                 onClick={() => setShowCancel(true)}
               >
                 {strings.cancel}
-              </Button>
+              </DsButton>
             )}
           </div>
         </div>
@@ -376,37 +378,27 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
         </div>
       </header>
 
-      {/* ActionableNotification, not InlineNotification with a Button inside: Carbon throws on
-          an interactive child of InlineNotification (Builder's budget banner hit exactly that).
-          The text is the product's decided copy, verbatim. */}
+      {/* The text is the product's decided copy, verbatim. */}
       {status === "BUILD_FAILED" && (
-        <ActionableNotification
-          inline
-          kind="error"
-          lowContrast
-          hideCloseButton
-          // Carbon focuses an actionable notification on mount by default; a banner that
-          // appears while the trainer is typing in the chat must not take their cursor.
-          hasFocus={false}
-          role="status"
-          subtitle={strings.failedBanner.body}
-          actionButtonLabel={strings.failedBanner.retry}
-          onActionButtonClick={() => void retryAll()}
-        />
+        <InlineMessage tone="danger">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{strings.failedBanner.body}</span>
+            <DsButton variant="secondary" size="sm" onClick={() => void retryAll()}>
+              {strings.failedBanner.retry}
+            </DsButton>
+          </div>
+        </InlineMessage>
       )}
 
       {budget.held && status !== "BUILD_FAILED" && (
-        <ActionableNotification
-          inline
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          hasFocus={false}
-          role="status"
-          subtitle={strings.heldBanner.body(formatUsd(budget.spentUsd), formatUsd(ceiling))}
-          actionButtonLabel={strings.heldBanner.raise}
-          onActionButtonClick={() => setShowRaise(true)}
-        />
+        <InlineMessage tone="warning">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{strings.heldBanner.body(formatUsd(budget.spentUsd), formatUsd(ceiling))}</span>
+            <DsButton variant="secondary" size="sm" onClick={() => setShowRaise(true)}>
+              {strings.heldBanner.raise}
+            </DsButton>
+          </div>
+        </InlineMessage>
       )}
 
       {total === 0 ? (
@@ -524,14 +516,14 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                           </a>
                         )}
                         {canRetry && (
-                          <Button
-                            kind="tertiary"
+                          <DsButton
+                            variant="secondary"
                             size="sm"
                             disabled={retrying.has(job.id) || retryingAll}
                             onClick={() => void retryJob(job.id)}
                           >
                             {strings.retry}
-                          </Button>
+                          </DsButton>
                         )}
                       </div>
                     </li>

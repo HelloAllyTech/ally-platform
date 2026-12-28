@@ -1,3 +1,5 @@
+import type { DraftPart } from '../pieces/agent-written.rules';
+import { readDraftParts } from '../pieces/piece-state.service';
 import {
   BadRequestException,
   ConflictException,
@@ -9,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { ProductHubAccessService } from '../service/product-hub-access.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { CAPTURE_STORE, type CaptureStorePort } from '../capture/capture.store';
 import {
@@ -24,7 +27,12 @@ import {
 } from '../opportunity-chat/opportunity-chat.writer';
 import { OPPORTUNITY_CHAT_LIMITS } from '../opportunity-chat/opportunity-chat.rules';
 import { PASS_LIMITS } from '../needs-you/needs-you.constants';
-import { OWNER_DECISION_LIMITS } from './owner-decisions.constants';
+import { byStrength, putOff } from '../ranking/ranking.rules';
+import { HubRankingService } from '../ranking/ranking.service';
+import {
+  OWNER_DECISION_LIMITS,
+  OWNER_REJECT_REASONS,
+} from './owner-decisions.constants';
 import {
   GENERATED_DRAFT_DECISIONS,
   type GeneratedDraftDecisionPort,
@@ -39,6 +47,13 @@ import {
 
 const NOT_FOUND = "We couldn't find that.";
 const OFF = 'The Product Hub is not on for you.';
+
+const placed = (r: OwnerDecisionListRow) => ({
+  rank: r.rank ?? null,
+  notNowAt: r.notNowAt ?? null,
+  supportedAt: r.supportedAt ?? null,
+  submittedAt: r.submittedAt,
+});
 
 /**
  * 12-15 (plan.md HP11): a manual Opportunity ends in the product owner's decision.
@@ -72,12 +87,15 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     @Inject(CAPTURE_STORE) private readonly captures: CaptureStorePort,
     private readonly prd: PrdDocumentService,
     private readonly toggles: FeatureToggleService,
+    private readonly access: ProductHubAccessService,
     @Optional()
     @Inject(CHAT_SUGGESTER)
     private readonly suggester?: ChatSuggesterPort,
     @Optional()
     @Inject(GENERATED_DRAFT_DECISIONS)
     private readonly generated?: GeneratedDraftDecisionPort,
+    /** 12-28: judges what still waits again after each decision (absent in older specs). */
+    @Optional() private readonly ranking?: HubRankingService,
   ) {}
 
   // ── Sending ─────────────────────────────────────────────────────────────────
@@ -105,6 +123,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     if (!idea || idea.state !== 'in_interview') return null;
     if (!(await this.hasHub(idea.ownerUserId))) return null;
     if (!(await this.settled(ideaId))) return null;
+    // 12-22: the agent wrote part of it, so its creator reads it and sends it themselves.
+    if ((await this.parts(ideaId)).length) return null;
     const row = await this.store.submit(ideaId, idea.ownerUserId, {
       firstOnly: true,
     });
@@ -115,7 +135,10 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     return row;
   }
 
-  /** "Send it again": the creator, after a rejection, once the reopened interview is settled. */
+  /**
+   * The creator sends it: the first time when the agent wrote part of it (12-22), and again after a
+   * rejection, once the reopened interview is settled.
+   */
   async sendAgain(userId: number, ideaId: string) {
     await this.assertHub(userId);
     const idea = await this.captures.find(ideaId);
@@ -188,6 +211,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     )
       rows = await this.store.forIdea(ideaId);
     const latest = rows[0] ?? null;
+    const parts = await this.parts(ideaId);
     const names = await this.store.names(owners);
     return {
       ideaId,
@@ -199,6 +223,15 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
         idea.state === 'in_interview' &&
         settled &&
         latest?.status === 'rejected',
+      /** 12-22: the agent wrote part of it and it was never sent: its creator reads and sends it. */
+      canSend:
+        idea.ownerUserId === userId &&
+        idea.state === 'in_interview' &&
+        settled &&
+        parts.length > 0 &&
+        (!latest || latest.status === 'withdrawn'),
+      /** Every part with who wrote it, conflicts and open questions first (empty: none). */
+      parts,
       owners: owners.map((id) => ({ userId: id, name: names.get(id) ?? null })),
     };
   }
@@ -230,12 +263,18 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
             (r.origin === 'manual' && r.ideaState === 'in_interview') ||
             (r.origin === 'agent' && !!r.generatedDraftId),
         )
-        .map((r) => ({
+        // 12-28 (owner): the strongest first, what was put off last.
+        .map((r) => ({ r, p: placed(r) }))
+        .sort((a, b) => byStrength(a.p, b.p))
+        .map(({ r, p }) => ({
           id: r.id,
           origin: r.origin,
           ideaId: r.ideaId,
           generatedDraftId: r.generatedDraftId,
           title: r.title,
+          // 12-22: what the draft is about, for its Decisions card.
+          summary:
+            (r.origin === 'agent' ? r.draftSummary : r.ideaWords) ?? null,
           round: r.round,
           since: r.submittedAt,
           from:
@@ -243,6 +282,16 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
               ? null
               : { userId: r.ownerUserId, name: r.ownerName },
           earlierFeedback: earlier.get(r.id)?.feedback ?? null,
+          notNow: putOff(p),
+          why: r.rank
+            ? {
+                people: r.rank.people,
+                sources: r.rank.sources,
+                lane: r.rank.lane,
+                like: r.rank.like,
+                newNotes: Number(r.newNotes ?? 0),
+              }
+            : null,
         })),
       assigned: assigned.map((r) => ({
         id: r.id,
@@ -254,6 +303,16 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
         by: { userId: r.decidedBy, name: r.decidedByName },
       })),
     };
+  }
+
+  /** 12-24: what I accepted or rejected, newest first, for Decisions' "Decided" list. */
+  async decidedFor(userId: number) {
+    await this.assertHub(userId);
+    const rows = await this.store.decidedBy(
+      userId,
+      OWNER_DECISION_LIMITS.LIST_MAX,
+    );
+    return rows.map((r) => ({ ...this.view(r, userId), title: r.title }));
   }
 
   async countFor(userId: number) {
@@ -291,6 +350,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       from: { userId: row.ownerUserId, name: row.ownerName },
       canDecide: isOwner && row.status === 'waiting',
       earlier: idea.rounds.filter((r) => r.round < row.round),
+      parts: idea.parts,
     };
   }
 
@@ -327,9 +387,9 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       assigneeUserId = Number(body.assigneeUserId);
       if (!Number.isInteger(assigneeUserId) || assigneeUserId <= 0)
         throw new BadRequestException('Choose the person who builds it.');
-      if (!(await this.hasHub(assigneeUserId)))
+      if (!(await this.access.isEligiblePerson(assigneeUserId)))
         throw new BadRequestException(
-          'That person does not have the Product Hub, so they could not see it.',
+          "That person can't lead it. Choose someone from the list.",
         );
     }
     const leaderUserId = assigneeUserId ?? userId;
@@ -362,7 +422,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
             questionId: null,
             actorUserId: userId,
             opportunityId: outcome.opportunityId,
-            text: `${outcome.code} "${row.title}" is yours to build. It is Accepted for building.`.slice(
+            text: `${outcome.code} "${row.title}" is yours to build. It is in To Build.`.slice(
               0,
               PASS_LIMITS.TEXT_MAX,
             ),
@@ -372,6 +432,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(id);
+    this.ranking?.soon();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${id} idea=${ideaId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
     );
@@ -382,29 +443,51 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     };
   }
 
-  async reject(userId: number, id: string, body: { feedback?: unknown }) {
+  async reject(
+    userId: number,
+    id: string,
+    body: { reason?: unknown; feedback?: unknown },
+  ) {
     await this.assertHub(userId);
     await this.assertOwner(userId);
-    const feedback =
-      typeof body.feedback === 'string' ? body.feedback.trim() : '';
-    if (feedback.length < OWNER_DECISION_LIMITS.FEEDBACK_MIN)
+    const said = typeof body.feedback === 'string' ? body.feedback.trim() : '';
+    // Without a reason it is words alone, as before 12-28.
+    const reason =
+      body.reason === undefined || body.reason === null
+        ? null
+        : OWNER_REJECT_REASONS.find((r) => r.key === body.reason);
+    if (reason === undefined) throw new BadRequestException('Choose a reason.');
+    if (
+      (!reason || reason.key === 'other') &&
+      said.length < OWNER_DECISION_LIMITS.FEEDBACK_MIN
+    )
       throw new BadRequestException(
-        'Say why, so they know what to change. It is also kept for the weekly agent.',
+        'Say why, so they know what to change. The Hub agent learns from it too.',
       );
-    if (feedback.length > OWNER_DECISION_LIMITS.FEEDBACK_MAX)
+    if (said.length > OWNER_DECISION_LIMITS.FEEDBACK_MAX)
       throw new BadRequestException(
         `Keep it under ${OWNER_DECISION_LIMITS.FEEDBACK_MAX} characters.`,
       );
+    // Kept as words, so everything that reads feedback (its writer, the agent) reads the reason.
+    const feedback =
+      !reason || reason.key === 'other'
+        ? said
+        : [`${reason.label}.`, said].filter(Boolean).join(' ');
     const row = await this.store.one(id);
     if (!row) throw new NotFoundException(NOT_FOUND);
     if (row.origin === 'agent')
-      return this.rejectGenerated(row, userId, feedback);
+      return this.rejectGenerated(row, userId, feedback, reason?.key ?? null);
     const ideaId = row.ideaId!;
     const creator = row.ownerUserId;
     const decided = await this.store.decide(
       id,
       ideaId,
-      { status: 'rejected', decidedBy: userId, feedback },
+      {
+        status: 'rejected',
+        decidedBy: userId,
+        feedback,
+        reason: reason?.key ?? null,
+      },
       async (tx) => {
         const otx = tx.opportunity();
         await otx.setIdeaState('closed');
@@ -429,10 +512,23 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(id);
+    this.ranking?.soon();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] rejected decision=${id} idea=${ideaId} by=${userId}`,
     );
     return { status: 'rejected' as const };
+  }
+
+  /** 12-28 (owner): "Not now" moves it to the back; it comes up again when something new backs it. */
+  async notNow(userId: number, id: string, on: boolean) {
+    await this.assertHub(userId);
+    await this.assertOwner(userId);
+    if (!(await this.store.setNotNow(id, userId, on)))
+      throw await this.alreadyDecided(id);
+    this.logger.info(
+      `[PRODUCT_HUB_OWNER_DECISION] ${on ? 'put off' : 'brought back'} decision=${id} by=${userId}`,
+    );
+    return { notNow: on };
   }
 
   /** Accept on an `agent` row: the generator writes the Opportunity; there is no creator. */
@@ -460,6 +556,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(row.id);
+    this.ranking?.soon();
     port.afterAccept?.(decided.out);
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${row.id} draft=${draftId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
@@ -476,13 +573,14 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     row: OwnerDecisionListRow,
     userId: number,
     feedback: string,
+    reason: string | null,
   ) {
     const port = this.needGenerated();
     const draftId = row.generatedDraftId!;
     const decided = await this.store.decideGenerated(
       row.id,
       draftId,
-      { status: 'rejected', decidedBy: userId, feedback },
+      { status: 'rejected', decidedBy: userId, feedback, reason },
       (m) =>
         port.reject(m, {
           decisionId: row.id,
@@ -492,6 +590,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
         }),
     );
     if (!decided) throw await this.alreadyDecided(row.id);
+    this.ranking?.soon();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] rejected decision=${row.id} draft=${draftId} by=${userId}`,
     );
@@ -673,6 +772,11 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       .catch(() => false);
   }
 
+  private async parts(ideaId: string): Promise<DraftPart[]> {
+    // A failed read fails the call: a draft never sends itself because its parts couldn't be read.
+    return this.pieces.read(ideaId, readDraftParts);
+  }
+
   private view(r: OwnerDecisionListRow, viewerId: number) {
     return {
       id: r.id,
@@ -715,9 +819,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
 
   private async assertOwner(userId: number) {
     if (!(await this.owners()).includes(userId))
-      throw new ForbiddenException(
-        'Only a product owner (Settings › People) can decide this.',
-      );
+      throw new ForbiddenException('Only a product owner can decide this.');
   }
 
   private hasHub(userId: number): Promise<boolean> {

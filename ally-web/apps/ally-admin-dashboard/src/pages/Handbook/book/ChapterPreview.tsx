@@ -27,7 +27,7 @@ export const ChapterPreview: React.FC<{ chapter: HandbookChapter; theme: "light"
   return (
     <Theme theme={theme === "dark" ? "g100" : "white"}>
       <article
-        className="handbook-preview"
+        className="handbook-preview ds-type-body"
         data-theme={theme}
         data-testid="handbook-chapter-preview"
         aria-label={copy.previewHeading}

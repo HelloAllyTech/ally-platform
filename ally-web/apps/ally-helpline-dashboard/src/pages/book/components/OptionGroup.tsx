@@ -1,5 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 export type Option<T extends string | number> = {
   value: T;
   label: ReactNode;
@@ -69,24 +71,27 @@ export const OptionGroup = <T extends string | number>({
         {options.map((o, i) => {
           const checked = o.value === value;
           return (
-            <button
+            <Button
               key={String(o.value)}
               ref={el => {
                 refs.current[i] = el;
               }}
-              type="button"
+              variant={checked ? "primary" : "secondary"}
+              size="sm"
               role="radio"
               aria-checked={checked}
               tabIndex={i === selectedIndex ? 0 : -1}
-              className="book-option"
               onClick={() => onChange(o.value)}
               onKeyDown={e => onKeyDown(e, i)}
-              style={o.style}
               {...o.attrs}
             >
-              <span className="book-option__label">{o.label}</span>
-              {o.hint && <span className="book-option__hint">{o.hint}</span>}
-            </button>
+              <span className="flex flex-col items-center">
+                <span className="book-option__label" style={o.style}>
+                  {o.label}
+                </span>
+                {o.hint && <span className="book-option__hint">{o.hint}</span>}
+              </span>
+            </Button>
           );
         })}
       </div>

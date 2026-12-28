@@ -2,6 +2,7 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetSkillExperimentsQuery } from "@api";
 import { en } from "@constants";
 import { ConnectedSkillRow } from "@types";
@@ -77,13 +78,9 @@ export const SkillExperimentsTab: React.FC = () => {
                 <tr key={row.promptCode} className="border-b border-border-light">
                   <td className="py-3 pr-4">
                     {row.promptId ? (
-                      <button
-                        type="button"
-                        className="text-left font-medium text-typography-900 hover:underline"
-                        onClick={() => setOpen(row.promptId)}
-                      >
+                      <DsButton variant="link" onClick={() => setOpen(row.promptId)}>
                         {row.name}
-                      </button>
+                      </DsButton>
                     ) : (
                       <span className="text-typography-500">{row.name}</span>
                     )}

@@ -2,6 +2,7 @@ import { FC, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Ally, Arrow, Bolt, DataPolicy, Logout, ManageAccount } from "@assets";
 import { AppTooltip, PermissionGuard } from "@components";
@@ -25,7 +26,7 @@ const UserInfo: FC<{
   const { credits, limitReached, CreditPercentage } = useSimulationCredits();
 
   const hasPercentage = typeof CreditPercentage === "number" && CreditPercentage >= 0;
-  const ringColor = limitReached ? "#FE6F64" : "#264d8e";
+  const ringColor = limitReached ? "var(--ds-danger)" : "var(--ds-accent)";
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -53,7 +54,7 @@ const UserInfo: FC<{
                 style={
                   hasPercentage
                     ? {
-                        background: `conic-gradient(${ringColor} ${CreditPercentage * 3.6}deg, #e3dbce ${CreditPercentage * 3.6}deg)`,
+                        background: `conic-gradient(${ringColor} ${CreditPercentage * 3.6}deg, var(--ds-line) ${CreditPercentage * 3.6}deg)`,
                       }
                     : undefined
                 }
@@ -147,7 +148,7 @@ const UserInfo: FC<{
               <div
                 data-testid="user-info-credits-bar"
                 className={`h-2 rounded-full transition-all duration-300 ${
-                  limitReached ? "bg-red-500" : "bg-[#264d8e]"
+                  limitReached ? "bg-red-500" : "bg-ds-accent"
                 }`}
                 style={{ width: `${CreditPercentage}%` }}
               />
@@ -155,35 +156,29 @@ const UserInfo: FC<{
             <div className="border-b" data-testid="user-info-divider" />
           </PermissionGuard>
           <div className="flex flex-col items-center justify-center text-base">
-            <button
+            <RowButton
               onClick={() => {
                 track(ANALYTICS_EVENTS.PROFILE_SETTINGS_OPENED);
                 onProfileSettings();
               }}
-              className="flex items-center gap-2 text-typography-700 hover:bg-gray-100 py-2.5 md:py-1 px-2 rounded justify-start w-full border-gray-200"
             >
               <ManageAccount />
               {t("profile.settings.title")}
-            </button>
-            <button
+            </RowButton>
+            <RowButton
               onClick={() => {
                 track(ANALYTICS_EVENTS.DATA_POLICY_VIEWED);
                 openLinkInNewTab(ALLY_DATA_POLICY_URL);
               }}
-              className="flex items-center gap-3 text-typography-700 hover:bg-gray-100 p-1 max-md:py-2.5  rounded justify-start w-full border-gray-200"
             >
               <DataPolicy />
               {t("user.dataPolicy")}
-            </button>
+            </RowButton>
             <AppTooltip location={TooltipLocation.LOGOUT_BUTTON}>
-              <button
-                data-testid="user-info-logout-button"
-                onClick={onLogout}
-                className="flex items-center gap-2 text-typography-700 hover:bg-gray-100 py-2.5 md:py-1 px-2 rounded justify-start w-full border-gray-200"
-              >
+              <RowButton data-testid="user-info-logout-button" onClick={onLogout}>
                 <Logout className="w-4 h-4" data-testid="user-info-logout-icon" />
                 {t("user.logout")}
-              </button>
+              </RowButton>
             </AppTooltip>
           </div>
         </div>

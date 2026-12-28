@@ -20,3 +20,15 @@ export const SCENARIO_FIELDS = {
   TITLE: 'title',
   DESCRIPTION: 'description',
 };
+
+/** A Lab roleplay plays from the Lab's code, which a copy can't take along. */
+export const LAB_ROLEPLAY_DUPLICATE_MESSAGE =
+  "This roleplay is built in the Roleplay Lab and can't be copied. Turn it into a normal roleplay first, or build a new one in the Lab.";
+
+/** A Lab roleplay is taken away from learners by withdrawing it in the Lab. */
+export const LAB_ROLEPLAY_DELETE_MESSAGE =
+  'This roleplay is built in the Roleplay Lab. Withdraw it in Roleplay Lab → Releases instead of deleting it here.';
+
+/** A Lab roleplay has no Studio versions: it changes in the Lab. */
+export const LAB_ROLEPLAY_VERSION_MESSAGE =
+  'This roleplay is built in the Roleplay Lab and changes there. Turn it into a normal roleplay before making versions of it.';

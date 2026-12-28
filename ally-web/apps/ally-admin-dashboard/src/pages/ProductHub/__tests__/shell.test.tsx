@@ -16,6 +16,9 @@ const api = vi.hoisted(() => ({
 
 // Chunk 10c: the top-bar search and the activity log read the front door.
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+// The badge's shared count reads what waits; here the server's count stands for it.
+vi.mock("../settings/access", () => ({ useSeesSettings: () => true }));
+vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -58,8 +61,8 @@ vi.mock("@constants", async importOriginal => ({
   },
 }));
 // The panel's middles and the pages have their own suites; here they only say who they are.
-// The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
-vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+// The update toast (board F §2) has its own suite (shellDeclutter.test.tsx).
+vi.mock("../HubUpdateToast", () => ({ HubUpdateToast: () => null }));
 vi.mock("../home/SinceAway", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/SinceAway")>()),
   useMissedUpdates: () => ({ missed: [] }),
@@ -67,6 +70,7 @@ vi.mock("../home/SinceAway", async importOriginal => ({
 // Bugs in the panel (chunk 10l) has its own suite (bugs.test.tsx).
 vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: false }),
+  useBugsView: () => ({ allowed: false, rows: [], findings: [] }),
   useBugsWaitingCount: () => 0,
 }));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
@@ -192,10 +196,11 @@ describe("Product Hub shell", () => {
     expect(long.endsWith("…")).toBe(true);
   });
 
-  it("has a white middle, like other admin pages (board K)", () => {
+  it("has the design system's paper middle for everyone, not the old grey (board K)", () => {
     renderAt("/product-hub");
     const hub = screen.getByTestId("product-hub");
-    expect(hub.className).toMatch(/(^| )bg-white( |$)/);
+    expect(hub.className).toMatch(/(^| )bg-ds-paper( |$)/);
+    expect(hub.className).not.toMatch(/(^| )bg-white( |$)/);
     expect(hub.className).not.toMatch(/f4f4f4/);
   });
 
@@ -234,13 +239,13 @@ describe("Product Hub shell", () => {
   });
 
   describe("the tab bar and Recent chats (12-15)", () => {
-    it("is Home, Roadmap, Needs you, then Settings at the right end; no left panel", () => {
+    it("is Home, Decisions, Roadmap, then Settings at the right end; no left panel", () => {
       renderAt("/product-hub");
       expect(
         within(tabs())
           .getAllByRole("link")
           .map(a => a.textContent),
-      ).toEqual(["Home", "Roadmap", "Decisions", "Settings"]);
+      ).toEqual(["Home", "Decisions", "Roadmap", "Settings"]);
       expect(tabs().querySelector("nav")?.className).toMatch(/(^| )overflow-x-auto( |$)/);
       expect(screen.queryByTestId("hub-panel")).toBeNull();
       expect(screen.queryByTestId("hub-rail")).toBeNull();
@@ -284,7 +289,7 @@ describe("Product Hub shell", () => {
     expect(menu.getAttribute("aria-label")).toContain("Something is waiting on you");
     // A small "Menu" button beside the trail, not a second bar's ☰ (phone only).
     expect(menu.textContent).toBe("Menu");
-    expect(menu.parentElement?.className).toMatch(/(^| )md:hidden( |$)/);
+    expect(menu.parentElement?.parentElement?.className).toMatch(/(^| )md:hidden( |$)/);
     expect(screen.getByTestId("product-hub-header").contains(menu)).toBe(true);
     expect(screen.queryByTestId("hub-drawer")).toBeNull();
 

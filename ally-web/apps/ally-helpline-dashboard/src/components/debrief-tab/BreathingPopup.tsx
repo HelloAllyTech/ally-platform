@@ -3,6 +3,8 @@ import { type FC, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { BreathingPacer } from "./BreathingPacer";
 
 /**
@@ -28,14 +30,9 @@ export const BreathingPopup: FC = () => {
 
   return (
     <div className="flex w-full justify-end">
-      <button
-        type="button"
-        data-testid="debrief-breathe-start"
-        onClick={() => setOpen(true)}
-        className="flex min-h-[44px] items-center px-1 font-primary text-sm text-typography-700 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
-      >
+      <Button variant="link" data-testid="debrief-breathe-start" onClick={() => setOpen(true)}>
         {t("postSim.debriefCards.working.breatheStart")}
-      </button>
+      </Button>
       {open &&
         createPortal(
           <div
@@ -52,15 +49,14 @@ export const BreathingPopup: FC = () => {
               className="flex w-[min(340px,92vw)] flex-col items-center gap-2 rounded-2xl bg-typography-900 px-6 pb-3 pt-6"
             >
               <BreathingPacer bare />
-              <button
+              <Button
                 ref={stopRef}
-                type="button"
+                variant="secondary"
                 data-testid="debrief-breathe-stop"
                 onClick={() => setOpen(false)}
-                className="flex min-h-[44px] items-center px-4 font-primary text-sm text-white/80 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               >
                 {t("postSim.debriefCards.working.breatheStop")}
-              </button>
+              </Button>
             </div>
           </div>,
           document.body,

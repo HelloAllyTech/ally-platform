@@ -2,7 +2,7 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
+import { InlineMessage } from "@ally-ui-mono/design-system";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
@@ -96,7 +96,7 @@ export const Card: React.FC<{
 /** A load failure with a way out: what went wrong, and one button to try again. */
 export const LoadError: React.FC<{ title: string; onRetry: () => void }> = ({ title, onRetry }) => (
   <div className="flex flex-col items-start gap-3">
-    <InlineNotification kind="error" title={title} lowContrast hideCloseButton />
+    <InlineMessage tone="danger">{title}</InlineMessage>
     <Button variant={ButtonVariant.SECONDARY} onClick={onRetry}>
       {en.whatsappBot.connection.retry}
     </Button>

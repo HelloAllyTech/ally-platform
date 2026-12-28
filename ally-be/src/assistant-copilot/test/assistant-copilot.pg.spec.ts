@@ -6,6 +6,7 @@ import {
 } from '../../whatsapp/shared-store/test/shared-store.pg';
 import { CreateAssistantCopilot1990400000000 } from '../../database/migrations/1990400000000-CreateAssistantCopilot';
 import { CopilotThreadPerPerson1994960000000 } from '../../database/migrations/1994960000000-CopilotThreadPerPerson';
+import { CreateCopilotSchedules1996575000000 } from '../../database/migrations/1996575000000-CreateCopilotSchedules';
 import { AssistantCopilotSession } from '../entity/assistant-copilot-session.entity';
 import { AssistantCopilotMessage } from '../entity/assistant-copilot-message.entity';
 import { AssistantCopilotDecisionNote } from '../entity/assistant-copilot-decision-note.entity';
@@ -36,6 +37,8 @@ describePg('Assistant copilot tables (Postgres)', () => {
 
   const migration = new CreateAssistantCopilot1990400000000();
   const perPerson = new CopilotThreadPerPerson1994960000000();
+  // AF3: copilot_schedules references the sessions table, so it goes down first and back up after.
+  const schedules = new CreateCopilotSchedules1996575000000();
 
   beforeAll(async () => {
     dataSource = await openTestDataSource([
@@ -48,6 +51,8 @@ describePg('Assistant copilot tables (Postgres)', () => {
     ]);
     const runner = dataSource.createQueryRunner();
     // Down then up: the migration must be reversible and re-runnable.
+    const hasSchedules = await runner.hasTable('copilot_schedules');
+    if (hasSchedules) await schedules.down(runner);
     await migration.down(runner);
     await migration.up(runner);
     await migration.down(runner);
@@ -55,6 +60,7 @@ describePg('Assistant copilot tables (Postgres)', () => {
     await perPerson.down(runner);
     await perPerson.up(runner);
     await perPerson.up(runner);
+    if (hasSchedules) await schedules.up(runner);
     await runner.release();
   });
   afterAll(async () => closeTestDataSource(dataSource));

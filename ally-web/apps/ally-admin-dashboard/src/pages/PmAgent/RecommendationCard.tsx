@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { useGetPmAgentCardQuery } from "@api";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import type { PmCard, PmRecommendationPayload } from "@types";
 
 import { copy } from "./copy";
@@ -38,16 +38,16 @@ const Disclosure: React.FC<{
   onToggle: () => void;
   controls: string;
 }> = ({ label, open, onToggle, controls }) => (
-  <button
-    type="button"
+  <Button
+    variant="link"
+    size="sm"
     aria-expanded={open}
     aria-controls={controls}
     onClick={onToggle}
-    className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-primary-700 hover:underline md:min-h-0"
+    icon={<span aria-hidden="true">{open ? "▾" : "▸"}</span>}
   >
-    <span aria-hidden="true">{open ? "▾" : "▸"}</span>
     {label}
-  </button>
+  </Button>
 );
 
 const EvidenceList: React.FC<{ cardId: string; count: number }> = ({ cardId }) => {
@@ -114,17 +114,13 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({ card, fo
   return (
     <article aria-label={card.title} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Tag type="blue" size="sm">
+        <Tag tone="accent">
           <span aria-hidden="true">◆ </span>
           {copy.kind.recommendation}
         </Tag>
-        <Tag type="gray" size="sm">
-          {copy.category[card.category]}
-        </Tag>
-        <Tag type="gray" size="sm">
-          {copy.size[p.size] ?? p.size}
-        </Tag>
-        <Tag type={p.risk === "low" ? "gray" : p.risk === "medium" ? "warm-gray" : "red"} size="sm">
+        <Tag tone="neutral">{copy.category[card.category]}</Tag>
+        <Tag tone="neutral">{copy.size[p.size] ?? p.size}</Tag>
+        <Tag tone={p.risk === "low" ? "neutral" : p.risk === "medium" ? "warning" : "danger"}>
           <span aria-hidden="true">{copy.riskMark[p.risk]} </span>
           {copy.risk[p.risk]}
         </Tag>

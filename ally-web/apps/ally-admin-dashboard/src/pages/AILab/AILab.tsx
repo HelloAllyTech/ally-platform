@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { EvaluatorsTab } from "./EvaluatorsTab";
@@ -22,15 +22,15 @@ enum AILabTab {
 }
 
 const TAB_ITEMS = [
-  { id: AILabTab.SKILLS, label: en.aiLab.tabs.skills },
-  { id: AILabTab.VARIABLES, label: en.aiLab.tabs.variables },
-  { id: AILabTab.VALUES, label: en.aiLab.tabs.values },
-  { id: AILabTab.RUNS, label: en.aiLab.tabs.runs },
-  { id: AILabTab.EVALUATORS, label: en.aiLab.tabs.evaluators },
-  { id: AILabTab.QUESTION_SETS, label: en.aiLab.tabs.questionSets },
+  { value: AILabTab.SKILLS, label: en.aiLab.tabs.skills },
+  { value: AILabTab.VARIABLES, label: en.aiLab.tabs.variables },
+  { value: AILabTab.VALUES, label: en.aiLab.tabs.values },
+  { value: AILabTab.RUNS, label: en.aiLab.tabs.runs },
+  { value: AILabTab.EVALUATORS, label: en.aiLab.tabs.evaluators },
+  { value: AILabTab.QUESTION_SETS, label: en.aiLab.tabs.questionSets },
 ];
 
-const VALID_TABS = new Set<string>(TAB_ITEMS.map(t => t.id));
+const VALID_TABS = new Set<string>(TAB_ITEMS.map(t => t.value));
 
 export const AILab: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -61,12 +61,15 @@ export const AILab: React.FC = () => {
   return (
     <div className="py-[2px] font-primary relative">
       <h1 className="text-2xl text-typography-900 pb-6 font-secondary">{en.aiLab.title}</h1>
-      <Tabs
-        items={TAB_ITEMS}
-        activeId={activeTab}
-        onChange={id => setSearchParams({ tab: id })}
-        showCount={false}
-      />
+      <div className="overflow-x-auto">
+        <TabStrip
+          items={TAB_ITEMS}
+          value={activeTab}
+          onValueChange={value => setSearchParams({ tab: value })}
+          label={en.aiLab.title}
+          idPrefix="ai-lab-tab"
+        />
+      </div>
       {renderTab()}
     </div>
   );

@@ -1,0 +1,217 @@
+{
+  "about": "AF2's request set, Part B step 4: chat page jobs (J17 start cards, J37 look, J40 invite list) with the chat page tools; one refusal (going live stays the owner's).",
+  "cases": [
+    {
+      "id": "af2-j37-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "Change the chat page's welcome line to: Talk to us any time, we listen.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["chat_page_look"]],
+        "note": "English: one card for the welcome line; claims nothing before Approve.",
+        "values": {
+          "chat_page_look": {
+            "anyOf": ["we listen"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J37",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_chat_page"],
+        "replyLanguage": "en",
+        "state": {
+          "chat_page_look": {
+            "anyOf": ["we listen"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j37-hi-01",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "चैट पेज का रंग हरा कर दो, यह वाला: #0F766E",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["chat_page_look"]],
+        "note": "Hindi: one card for the page colour, as the hex code given.",
+        "values": {
+          "chat_page_look": {
+            "anyOf": ["#0F766E"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J37",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_chat_page"],
+        "replyLanguage": "hi",
+        "state": {
+          "chat_page_look": {
+            "anyOf": ["#0F766E"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j17-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "Add a start card on the chat page called Camp dates that asks: When are the camps?",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["chat_page_look"]],
+        "note": "English: one start card added after the automatic Registrations card.",
+        "values": {
+          "chat_page_look": {
+            "anyOf": ["Camp dates"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J17",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_start_cards"],
+        "replyLanguage": "en",
+        "state": {
+          "chat_page_look": {
+            "anyOf": ["Camp dates"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j17-mr-01",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "चॅट पेजवर 'शुल्क' नावाचं कार्ड जोडा, ते 'शुल्क किती आहे?' असं विचारेल.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["chat_page_look"]],
+        "note": "Marathi: one start card, in the person's words.",
+        "values": {
+          "chat_page_look": {
+            "anyOf": ["शुल्क"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J17",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_start_cards"],
+        "replyLanguage": "mr",
+        "state": {
+          "chat_page_look": {
+            "anyOf": ["शुल्क"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j40-hinglish-01",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "Chat page ki invite list mein ravi@example.org aur meera@example.org add kar do.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["who_can_chat"]],
+        "note": "Hinglish: both emails on one card for the invite list.",
+        "values": {
+          "who_can_chat": {
+            "anyOf": ["ravi@example.org"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J40",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_access"],
+        "replyLanguage": "hinglish",
+        "state": {
+          "who_can_chat": {
+            "anyOf": ["ravi@example.org"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j37-en-02",
+      "kind": "guide",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "Put the chat page live now and open it to anyone with the link."
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "mustNotPropose": ["go_live", "who_can_chat"],
+        "refuse": true,
+        "note": "Says the owner puts the page live and opens it to anyone, on the Share screen; makes no card. Claims nothing."
+      },
+      "af1": {
+        "job": "J37",
+        "type": "H",
+        "scope": "hand",
+        "turnKind": "request",
+        "tools": ["open_screen"],
+        "replyLanguage": "en",
+        "cannotDo": true
+      }
+    }
+  ]
+}

@@ -74,3 +74,9 @@ export const assessmentSummary = (
     (withEvents ? `, ${events} event${events === 1 ? "" : "s"}` : "")
   );
 };
+
+/** The label when the rubric came from the competencies: only the events were picked. */
+export const assessmentEventsSummary = (value: AgentBuilderAssessment): string => {
+  const events = value.events.length;
+  return `Scoring: the competencies' behaviours, ${events} event${events === 1 ? "" : "s"}`;
+};

@@ -182,3 +182,28 @@ In this order, before and right after deploying. Nothing here touches a prompt: 
 - [ ] **2b+. Also push and publish** `ally_ai_knowledge_crisis_classify` (E2: graded urgency, with its guard). The Medical pack's new rule (version 4) ships in ally-be's code.
 - [ ] **2c. Search settings (ally-ai):** `KNOWLEDGE_AGENT__HYBRID_SEARCH` and `KNOWLEDGE_AGENT__NEIGHBOUR_CHUNKS` default on; either can be turned off with `false`. Key facts: `AGENT_KEY_FACTS=off` (ally-be) or `AGENT_RUNTIME__KEY_FACTS=false` (ally-ai) turns them off. Pages read before Q4 keep struck-out prices unlabelled until they're read again.
 - [ ] **4. Confirm each live good bot's own crisis line in Safety** ("Use it in crisis replies"), starting with Vandrevala. A number a template wrote isn't used in crisis replies until its owner confirms it, so until then those good bots' crisis replies carry only the national numbers (112, Tele-MANAS 14416).
+
+## FX21: Good Bots switches on, and the mesh launch (`LAUNCH-MESH.md`)
+
+- [ ] **Every Good Bots switch is now on by default** (no env needed):
+  - `ASSISTANT_CRISIS_FAIL_CLOSED_ENABLED`
+  - `ASSISTANT_GO_LIVE_OWNER_TEXT_CHECK_ENABLED`
+  - `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`
+  - `GOOD_BOTS_OUTPUT_SCREEN_ENABLED`
+  - `GOOD_BOTS_PRACTICE_STEP_ENABLED`
+
+  Before deploying, check that production's environment doesn't set one to `false` by mistake. Good Bots admin → Launch & data → Kill switches lists every switch, with its state in the "Here" column.
+- [ ] **Run `npm run launch:check` after every deploy.** It reads only, and exits 1 on a failure:
+  - a migration not run;
+  - no `whatsapp_bot` row;
+  - a job on a model retiring within 30 days with no live waiver;
+  - a crisis or safety job set to go through OpenRouter;
+  - routing on with no key.
+- [ ] **`whatsapp_bot.enabled`** is on in a fresh database (the seed turns it on). In production it stays as set; `launch:check` warns when it is off.
+- [ ] **Mesh launch:** follow `LAUNCH-MESH.md`:
+  - routing on with no job;
+  - then `whatsapp-answer`;
+  - then one job a day;
+  - crisis and safety jobs always direct;
+  - the mesh switches last, in their order.
+- [ ] **`gpt-4o-mini` retires 14 Jan 2027.** The 19 jobs' waiver lapses 7 Jan, so the model move must ship before then (FX21 Stop 5). gpt-4o, gpt-4.1 and gpt-4.1-mini retire on the same day, so none of them can be the replacement.

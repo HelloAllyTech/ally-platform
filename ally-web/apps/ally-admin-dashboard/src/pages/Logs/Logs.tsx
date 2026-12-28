@@ -1,21 +1,20 @@
 import { FC } from "react";
 
 import {
-  CarbonDropdown as Dropdown,
-  CarbonToggle as Toggle,
-  ComboBox,
-  DatePicker,
-  DatePickerInput,
-  SelectItem,
-  Table,
+  Combobox,
+  DateField,
+  Field,
+  Input,
+  Select,
+  Switch,
+  TableFrame,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { Button, EmptyState } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { AwsLogLevel, AwsLogService } from "@types";
 import { formatDate } from "@utils";
@@ -27,6 +26,14 @@ import {
   RangePresetId,
   useAwsLogs,
 } from "./useAwsLogs";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const toIso = (d?: Date) =>
+  d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : "";
+const fromIso = (v: string): Date | undefined => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : undefined;
+};
 
 export const Logs: FC = () => {
   const {
@@ -59,8 +66,10 @@ export const Logs: FC = () => {
   } = useAwsLogs();
 
   const selectedRange = RANGE_PRESETS.find(p => p.id === rangePreset) ?? RANGE_PRESETS[0];
-  const streamItems = streams.map(s => ({ id: s.name, label: s.name }));
-  const selectedStream = logStreamName ? { id: logStreamName, label: logStreamName } : null;
+  const streamOptions = [
+    { value: "", label: "All streams" },
+    ...streams.map(s => ({ value: s.name, label: s.name })),
+  ];
 
   return (
     // Phones scroll the whole page; the fixed-height frame with a scrolling table is md+.
@@ -74,109 +83,91 @@ export const Logs: FC = () => {
 
       {/* Toolbar: service + time range + level + stream + search + live. */}
       <div className="flex flex-wrap items-end gap-3 mt-4 md:mt-6 shrink-0">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">Service</label>
-          <Select
-            id="aws-logs-service"
-            labelText="Service"
-            hideLabel
-            value={service}
-            onChange={e => onServiceChange(e.target.value as AwsLogService)}
-          >
-            {AWS_LOG_SERVICES.map(s => (
-              <SelectItem key={s.id} value={s.id} text={s.label} />
-            ))}
-          </Select>
+        <div className="min-w-40">
+          <Field label="Service">
+            <Select
+              options={AWS_LOG_SERVICES.map(s => ({ value: s.id, label: s.label }))}
+              value={service}
+              onValueChange={v => onServiceChange(v as AwsLogService)}
+            />
+          </Field>
         </div>
 
         <div className="w-full sm:w-52">
-          <Dropdown
+          <Select
             id="aws-logs-range"
-            size="md"
-            titleText="Time range"
-            hideLabel
-            label="Time range"
-            items={RANGE_PRESETS}
-            selectedItem={selectedRange}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) onRangePresetChange(selectedItem.id as RangePresetId);
-            }}
+            aria-label="Time range"
+            options={RANGE_PRESETS.map(p => ({ value: p.id, label: p.label }))}
+            value={selectedRange.id}
+            onValueChange={v => onRangePresetChange(v as RangePresetId)}
           />
         </div>
 
         {rangePreset === "custom" && (
-          <DatePicker
-            datePickerType="range"
-            dateFormat="Y-m-d"
-            value={[customFrom, customTo].filter(Boolean) as Date[]}
-            onChange={(dates: Date[]) => onCustomRangeChange(dates?.[0], dates?.[1])}
-          >
-            <DatePickerInput
-              id="aws-logs-date-from"
-              labelText="From"
-              placeholder="yyyy-mm-dd"
-              size="md"
-            />
-            <DatePickerInput
-              id="aws-logs-date-to"
-              labelText="To"
-              placeholder="yyyy-mm-dd"
-              size="md"
-            />
-          </DatePicker>
+          <>
+            <div className="w-full sm:w-44">
+              <Field label="From">
+                <DateField
+                  value={toIso(customFrom)}
+                  onValueChange={v => onCustomRangeChange(fromIso(v), customTo)}
+                  placeholder="yyyy-mm-dd"
+                />
+              </Field>
+            </div>
+            <div className="w-full sm:w-44">
+              <Field label="To">
+                <DateField
+                  value={toIso(customTo)}
+                  onValueChange={v => onCustomRangeChange(customFrom, fromIso(v))}
+                  placeholder="yyyy-mm-dd"
+                />
+              </Field>
+            </div>
+          </>
         )}
 
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">Level</label>
-          <Select
-            id="aws-logs-level"
-            labelText="Level"
-            hideLabel
-            value={level}
-            onChange={e => onLevelChange(e.target.value as AwsLogLevel | "")}
-          >
-            <SelectItem value="" text="All levels" />
-            {AWS_LOG_LEVELS.map(l => (
-              <SelectItem key={l} value={l} text={l} />
-            ))}
-          </Select>
+        <div className="min-w-40">
+          <Field label="Level">
+            <Select
+              options={[
+                { value: "", label: "All levels" },
+                ...AWS_LOG_LEVELS.map(l => ({ value: l, label: l })),
+              ]}
+              value={level}
+              onValueChange={v => onLevelChange(v as AwsLogLevel | "")}
+            />
+          </Field>
         </div>
 
         <div className="w-full sm:w-56">
-          <ComboBox
-            id="aws-logs-stream"
-            size="md"
-            titleText="Log stream"
-            placeholder="All streams"
-            items={streamItems}
-            selectedItem={selectedStream}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => onLogStreamNameChange(selectedItem?.id ?? "")}
-          />
+          <Field label="Log stream">
+            <Combobox
+              placeholder="All streams"
+              options={streamOptions}
+              value={logStreamName}
+              onValueChange={onLogStreamNameChange}
+            />
+          </Field>
         </div>
 
         <div className="flex flex-col gap-1 w-full sm:w-auto">
           <label className="text-xs text-typography-700">Search</label>
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder="Filter log message"
-            className="w-full sm:w-[220px] rounded border border-border-light px-3 py-2 bg-white text-sm outline-none focus:border-primary-500"
-          />
+          <div className="w-full sm:w-[220px]">
+            <Input
+              type="search"
+              enterKeyHint="search"
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              placeholder="Filter log message"
+            />
+          </div>
         </div>
 
-        <Toggle
-          id="aws-logs-live"
-          size="sm"
-          labelText=""
-          labelA="Live off"
-          labelB="Live on"
-          toggled={live}
+        <Switch
+          label={live ? "Live on" : "Live off"}
+          checked={live}
           disabled={rangePreset === "custom"}
-          onToggle={toggleLive}
+          onCheckedChange={toggleLive}
         />
 
         {hasActiveFilters && (
@@ -200,33 +191,24 @@ export const Logs: FC = () => {
             hideActionButton
           />
         ) : (
-          <Table className="w-full text-left border-collapse">
+          <TableFrame aria-label="Log events">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">Timestamp</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Log Stream</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Message</TableHeader>
+              <TableRow header>
+                <TableHeader>Timestamp</TableHeader>
+                <TableHeader>Log Stream</TableHeader>
+                <TableHeader>Message</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {events.map(event => (
-                <TableRow
-                  key={event.eventId}
-                  className="border-b border-border-light text-sm text-typography-900 align-top"
-                >
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
-                    {formatDate(new Date(event.timestamp).toISOString())}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
-                    {event.logStreamName}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4 font-mono text-xs whitespace-pre-wrap break-all min-w-[240px] md:min-w-0">
-                    {event.message}
-                  </TableCell>
+                <TableRow key={event.eventId}>
+                  <TableCell top>{formatDate(new Date(event.timestamp).toISOString())}</TableCell>
+                  <TableCell top>{event.logStreamName}</TableCell>
+                  <TableCell top>{event.message}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         )}
       </div>
 

@@ -2,9 +2,16 @@ import React, { useMemo, useState } from "react";
 
 import { ArrowDown, ArrowUp } from "@icons";
 
-import { IconButton, Slider } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Tag, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import {
+  Button as DsButton,
+  Checkbox,
+  Field,
+  Input,
+  RowButton,
+  Slider,
+  Tag,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import type { StrategyAnswerBody, StrategyQuestionOption, StrategyQuestionView } from "@types";
 
 import { InfoTip } from "../../../../components/ally-guide/InfoTip";
@@ -43,11 +50,10 @@ export interface StrategyQuestionCardProps {
   onOpenEvidence: (id: string) => void;
 }
 
-const optionClass = (selected: boolean) =>
-  `flex min-h-11 w-full cursor-pointer flex-col items-start gap-1 rounded border p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-60 ${
-    selected
-      ? "border-primary-600 bg-primary-50 ring-1 ring-primary-600"
-      : "border-neutral-500 bg-white hover:border-primary-600"
+/** The card around an option's row button: the border and fill say which one is chosen. */
+const optionFrame = (selected: boolean) =>
+  `rounded-ds-control border ${
+    selected ? "border-ds-accent bg-ds-accent-soft" : "border-ds-line-strong bg-ds-surface"
   }`;
 
 const Kbd: React.FC<{ n: number }> = ({ n }) => (
@@ -152,11 +158,7 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
     <>
       <span className="flex flex-wrap items-center gap-2 text-base font-medium text-typography-900">
         {option.label}
-        {option.contrarian && (
-          <Tag type="warm-gray" size="sm">
-            {q.contrarian}
-          </Tag>
-        )}
+        {option.contrarian && <Tag tone="warning">{q.contrarian}</Tag>}
       </span>
       {option.consequence && (
         <span className="text-sm text-typography-700">{option.consequence}</span>
@@ -170,19 +172,19 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
         const selected = draft.optionId === option.id;
         return (
           <div key={option.id}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={sending}
-              onClick={() => update({ optionId: option.id })}
-              className={optionClass(selected)}
-            >
-              <span className="flex items-start gap-2">
-                <Kbd n={i + 1} />
-                <span className="flex flex-col gap-1">{optionText(option)}</span>
-              </span>
-            </button>
+            <div className={optionFrame(selected)}>
+              <RowButton
+                role="radio"
+                aria-checked={selected}
+                disabled={sending}
+                onClick={() => update({ optionId: option.id })}
+              >
+                <span className="flex items-start gap-2">
+                  <Kbd n={i + 1} />
+                  <span className="flex flex-col gap-1">{optionText(option)}</span>
+                </span>
+              </RowButton>
+            </div>
             {optionEvidence(option)}
           </div>
         );
@@ -207,19 +209,19 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
                 </span>
               )}
               <div className="flex flex-col">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={sending}
-                  onClick={() => update({ optionId: option.id })}
-                  className={`${optionClass(selected)} h-full`}
-                >
-                  <span className="flex items-start gap-2">
-                    <Kbd n={i + 1} />
-                    <span className="flex flex-col gap-1">{optionText(option)}</span>
-                  </span>
-                </button>
+                <div className={`${optionFrame(selected)} h-full`}>
+                  <RowButton
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={sending}
+                    onClick={() => update({ optionId: option.id })}
+                  >
+                    <span className="flex items-start gap-2">
+                      <Kbd n={i + 1} />
+                      <span className="flex flex-col gap-1">{optionText(option)}</span>
+                    </span>
+                  </RowButton>
+                </div>
                 {optionEvidence(option)}
               </div>
             </React.Fragment>
@@ -227,18 +229,17 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
         })}
       </div>
       <div className="flex max-w-md flex-col gap-1">
-        <Slider
-          id={`${titleId}-sure`}
-          labelText={q.howSure}
-          min={0}
-          max={100}
-          step={5}
-          value={draft.confidence}
-          hideTextInput
-          disabled={sending}
-          formatLabel={(value: number) => `${value}%`}
-          onChange={({ value }: { value: number }) => update({ confidence: value })}
-        />
+        <Field label={q.howSure} id={`${titleId}-sure`}>
+          <Slider
+            min={0}
+            max={100}
+            step={5}
+            value={draft.confidence}
+            disabled={sending}
+            formatValue={(value: number) => `${value}%`}
+            onValueChange={value => update({ confidence: value })}
+          />
+        </Field>
         <p className="m-0 text-sm text-typography-700" aria-live="polite">
           {q.howSureValue(draft.confidence)}
         </p>
@@ -258,26 +259,21 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
             className={`rounded border p-3 ${checked ? "border-primary-600 bg-primary-50" : "border-neutral-500 bg-white"}`}
           >
             <Checkbox
-              id={`${titleId}-opt-${option.id}`}
               checked={checked}
               disabled={sending || full}
-              labelText={
+              label={
                 <span className="flex flex-col gap-1">
                   <span className="flex items-center gap-2">
                     <Kbd n={i + 1} />
                     {option.label}
-                    {option.contrarian && (
-                      <Tag type="warm-gray" size="sm">
-                        {q.contrarian}
-                      </Tag>
-                    )}
+                    {option.contrarian && <Tag tone="warning">{q.contrarian}</Tag>}
                   </span>
                   {option.consequence && (
                     <span className="text-sm text-typography-700">{option.consequence}</span>
                   )}
                 </span>
               }
-              onChange={() =>
+              onCheckedChange={() =>
                 update({ optionIds: togglePick(draft.optionIds, option.id, maxPicks) })
               }
             />
@@ -308,24 +304,24 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
                 {optionEvidence(option)}
               </span>
               <span className="flex shrink-0 gap-1">
-                <IconButton
-                  kind="ghost"
+                <DsButton
+                  variant="ghost"
                   size="sm"
-                  label={q.moveUp(option.label)}
+                  iconOnly
+                  aria-label={q.moveUp(option.label)}
+                  icon={<ArrowUp size={16} aria-hidden />}
                   disabled={sending || i === 0}
                   onClick={() => update({ order: moveItem(draft.order, i, -1) })}
-                >
-                  <ArrowUp size={16} aria-hidden />
-                </IconButton>
-                <IconButton
-                  kind="ghost"
+                />
+                <DsButton
+                  variant="ghost"
                   size="sm"
-                  label={q.moveDown(option.label)}
+                  iconOnly
+                  aria-label={q.moveDown(option.label)}
+                  icon={<ArrowDown size={16} aria-hidden />}
                   disabled={sending || i === draft.order.length - 1}
                   onClick={() => update({ order: moveItem(draft.order, i, 1) })}
-                >
-                  <ArrowDown size={16} aria-hidden />
-                </IconButton>
+                />
               </span>
             </li>
           );
@@ -350,22 +346,18 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
             {steps.map((value, i) => {
               const selected = draft.value === value;
               return (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
-                  disabled={sending}
-                  onClick={() => update({ value })}
-                  className={`min-h-11 min-w-11 flex-1 cursor-pointer rounded border px-2 text-base font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-60 ${
-                    selected
-                      ? "border-primary-600 bg-primary-600 text-white"
-                      : "border-neutral-500 bg-white text-typography-900 hover:border-primary-600"
-                  }`}
-                >
-                  {value}
-                </button>
+                <div key={value} className="flex min-w-ds-11 flex-1 [&>button]:w-full">
+                  <DsButton
+                    role="radio"
+                    aria-checked={selected}
+                    aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
+                    variant={selected ? "primary" : "secondary"}
+                    disabled={sending}
+                    onClick={() => update({ value })}
+                  >
+                    {value}
+                  </DsButton>
+                </div>
               );
             })}
           </div>
@@ -375,14 +367,13 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
         <>
           <Slider
             id={`${titleId}-scale`}
-            labelText={question.text}
-            hideLabel
+            aria-label={question.text}
             min={min}
             max={max}
             step={1}
             value={draft.value ?? Math.round((min + max) / 2)}
             disabled={sending}
-            onChange={({ value }: { value: number }) => update({ value })}
+            onValueChange={value => update({ value })}
           />
           {scaleLabels}
         </>
@@ -405,20 +396,18 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
               {optionEvidence(option)}
             </span>
             <span className="w-24 shrink-0">
-              <TextInput
+              <Input
                 id={`${titleId}-pts-${option.id}`}
-                labelText={q.allocatePoints(option.label)}
-                hideLabel
+                aria-label={q.allocatePoints(option.label)}
                 type="number"
                 inputMode="numeric"
                 min={0}
                 max={ALLOCATE_TOTAL}
                 step={1}
-                size="sm"
                 placeholder="0"
                 disabled={sending}
                 value={draft.allocation[option.id] ?? ""}
-                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                onChange={event =>
                   update({ allocation: { ...draft.allocation, [option.id]: event.target.value } })
                 }
               />
@@ -467,14 +456,8 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Tag type="purple" size="sm">
-          {q.slot(question.slot)}
-        </Tag>
-        {origin && (
-          <Tag type="gray" size="sm">
-            {origin}
-          </Tag>
-        )}
+        <Tag tone="accent">{q.slot(question.slot)}</Tag>
+        {origin && <Tag tone="neutral">{origin}</Tag>}
         {question.topic && <span className="text-xs text-typography-600">{question.topic}</span>}
       </div>
 
@@ -491,7 +474,7 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
         <div className="flex flex-wrap items-center gap-1 text-sm text-typography-700">
           <span className="font-semibold">{q.affects}:</span>
           {question.affects.map(a => (
-            <Tag key={a.sectionKey} type="cool-gray" size="sm">
+            <Tag key={a.sectionKey} tone="neutral">
               {a.title}
             </Tag>
           ))}
@@ -548,28 +531,30 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
             submitCustom();
           }}
         >
-          <TextArea
+          <Field
             id={`${titleId}-custom`}
-            labelText={q.somethingElseLabel}
-            placeholder={q.somethingElsePlaceholder}
-            rows={3}
-            value={text}
-            disabled={sending}
-            helperText={q.charactersLeft(Math.max(0, MAX_FREE_TEXT - text.trim().length))}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-              setText(e.target.value);
-              if (textError) setTextError(null);
-            }}
-            invalid={Boolean(textError)}
-            invalidText={textError ?? ""}
-            autoFocus
-          />
+            label={q.somethingElseLabel}
+            hint={q.charactersLeft(Math.max(0, MAX_FREE_TEXT - text.trim().length))}
+            error={textError ?? undefined}
+          >
+            <Textarea
+              placeholder={q.somethingElsePlaceholder}
+              rows={3}
+              value={text}
+              disabled={sending}
+              onChange={e => {
+                setText(e.target.value);
+                if (textError) setTextError(null);
+              }}
+              autoFocus
+            />
+          </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="md" disabled={sending}>
+            <DsButton type="submit" size="md" disabled={sending}>
               {q.sendAnswer}
-            </Button>
-            <Button
-              kind="ghost"
+            </DsButton>
+            <DsButton
+              variant="ghost"
               size="md"
               disabled={sending}
               onClick={() => {
@@ -578,30 +563,35 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
               }}
             >
               {q.cancel}
-            </Button>
+            </DsButton>
           </div>
         </form>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="md" disabled={sending} onClick={submit}>
+        <DsButton size="md" disabled={sending} onClick={submit}>
           {q.submit}
-        </Button>
+        </DsButton>
         {!customOpen && (
-          <Button kind="tertiary" size="md" disabled={sending} onClick={() => setCustomOpen(true)}>
+          <DsButton
+            variant="secondary"
+            size="md"
+            disabled={sending}
+            onClick={() => setCustomOpen(true)}
+          >
             {q.somethingElse}
-          </Button>
+          </DsButton>
         )}
         <span className="inline-flex items-center gap-1">
-          <Button kind="ghost" size="md" disabled={sending} onClick={() => onAnswer(NOT_SURE)}>
+          <DsButton variant="ghost" size="md" disabled={sending} onClick={() => onAnswer(NOT_SURE)}>
             {q.notSure}
-          </Button>
+          </DsButton>
           <InfoTip label={q.notSureTip} ariaLabel={`About ${q.notSure.toLowerCase()}`} />
         </span>
         <span className="inline-flex items-center gap-1">
-          <Button kind="ghost" size="md" disabled={sending} onClick={() => onAnswer(SKIP)}>
+          <DsButton variant="ghost" size="md" disabled={sending} onClick={() => onAnswer(SKIP)}>
             {q.skip}
-          </Button>
+          </DsButton>
           <InfoTip label={q.skipTip} ariaLabel={`About ${q.skip.toLowerCase()}`} />
         </span>
       </div>

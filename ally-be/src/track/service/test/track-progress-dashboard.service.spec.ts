@@ -10,7 +10,10 @@ describe('TrackProgressDashboardService.getDashboard', () => {
   const trackEnrollmentRepository = { findByTrackAndUser: jest.fn() };
   const trackItemProgressRepository = { findByEnrollmentId: jest.fn() };
   const trackSharedService = { getTrackWithStructure: jest.fn() };
-  const trackProgressDashboardRepository = { getRoleplayFeedback: jest.fn() };
+  const trackProgressDashboardRepository = {
+    getRoleplayFeedback: jest.fn(),
+    getLabRoleplayFeedback: jest.fn().mockResolvedValue([]),
+  };
 
   const service = new TrackProgressDashboardService(
     trackEnrollmentRepository as any,
@@ -46,6 +49,15 @@ describe('TrackProgressDashboardService.getDashboard', () => {
       sessionScore: number | null;
       skillCoverage: { category: string; percentage: number }[] | null;
       evaluationMarkdown: string | null;
+      scenarioSessionId: string;
+      occurredAt: string;
+      isLabRoleplay: boolean;
+      labSkills: {
+        skill: string;
+        name: string | null;
+        level: number;
+        levelName: string | null;
+      }[];
     }> = {},
   ) => ({
     trackItemId: 'item-1',
@@ -225,5 +237,114 @@ describe('TrackProgressDashboardService.getDashboard', () => {
       'Great work on rapport.',
       null,
     ]);
+  });
+
+  it('lists Lab calls with their score among the sessions, without counting them as judged', async () => {
+    trackProgressDashboardRepository.getRoleplayFeedback.mockResolvedValue([
+      roleplayRow({ sessionScore: 60, occurredAt: '2026-12-01T10:00:00.000Z' }),
+    ]);
+    trackProgressDashboardRepository.getLabRoleplayFeedback.mockResolvedValueOnce(
+      [
+        roleplayRow({
+          scenarioSessionId: 'lab-1',
+          sessionScore: 80,
+          occurredAt: '2026-12-02T10:00:00.000Z',
+          skillCoverage: null,
+          evaluationMarkdown: null,
+          isLabRoleplay: true,
+        }),
+      ],
+    );
+
+    const result = await service.getDashboard(TRACK_ID);
+
+    expect(
+      result.roleplaySessions.map((s) => [
+        s.scenarioSessionId,
+        s.isLabRoleplay,
+      ]),
+    ).toEqual([
+      [expect.any(String), false],
+      ['lab-1', true],
+    ]);
+    expect(result.averageCompositeScore).toBe(70);
+    // This Lab call rated no skills, so the "evaluated" count stays the judged one.
+    expect(result.evaluatedRoleplaySessionCount).toBe(1);
+    expect(result.labSkills).toEqual([]);
+  });
+
+  it('shows Lab skills as levels on their own, classified once two calls rated them', async () => {
+    trackProgressDashboardRepository.getRoleplayFeedback.mockResolvedValue([
+      roleplayRow({ occurredAt: '2026-12-01T10:00:00.000Z' }),
+    ]);
+    const lab = (
+      id: string,
+      at: string,
+      levels: [string, string | null, number, string | null][],
+    ) =>
+      roleplayRow({
+        scenarioSessionId: id,
+        occurredAt: at,
+        skillCoverage: null,
+        evaluationMarkdown: null,
+        isLabRoleplay: true,
+        labSkills: levels.map(([skill, name, level, levelName]) => ({
+          skill,
+          name,
+          level,
+          levelName,
+        })),
+      });
+    trackProgressDashboardRepository.getLabRoleplayFeedback.mockResolvedValueOnce(
+      [
+        lab('lab-1', '2026-12-02T10:00:00.000Z', [
+          ['MS-12', 'Realistic hope', 3, 'All basic skills'],
+          ['MS-02', 'Talking with the person', 2, 'Some basic skills'],
+          ['MS-07', null, 4, 'Basic and advanced skills'],
+        ]),
+        lab('lab-2', '2026-12-03T10:00:00.000Z', [
+          ['MS-12', 'Realistic hope', 4, 'Basic and advanced skills'],
+          ['MS-02', 'Talking with the person', 2, 'Some basic skills'],
+        ]),
+      ],
+    );
+
+    const result = await service.getDashboard(TRACK_ID);
+
+    expect(result.labSkills).toEqual([
+      {
+        skill: 'MS-12',
+        name: 'Realistic hope',
+        averageLevel: 3.5,
+        latestLevel: 4,
+        latestLevelName: 'Basic and advanced skills',
+        sampleSize: 2,
+        classification: 'demonstrated',
+      },
+      {
+        skill: 'MS-02',
+        name: 'Talking with the person',
+        averageLevel: 2,
+        latestLevel: 2,
+        latestLevelName: 'Some basic skills',
+        sampleSize: 2,
+        classification: 'needs_practice',
+      },
+      {
+        // One call is too early to say, and a skill the report didn't name keeps its code.
+        skill: 'MS-07',
+        name: 'MS-07',
+        averageLevel: 4,
+        latestLevel: 4,
+        latestLevelName: 'Basic and advanced skills',
+        sampleSize: 1,
+        classification: 'insufficient_data',
+      },
+    ]);
+    // Lab levels never leak into the judged percentage categories.
+    expect(result.skillCategories.map((c) => c.category)).toEqual([
+      'Listening Engagement',
+    ]);
+    expect(result.evaluatedRoleplaySessionCount).toBe(3);
   });
 });

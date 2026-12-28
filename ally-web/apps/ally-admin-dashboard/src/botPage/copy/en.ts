@@ -233,6 +233,8 @@ export const en = {
   },
   // CP1 (TEXTS-CP1 §4, approved 7 Dec): the welcome's picture or sound, and the chips' group.
   look: {
+    switchToDark: "Switch to dark mode",
+    switchToLight: "Switch to light mode",
     playWelcome: "Play welcome message",
     pauseWelcome: "Pause",
     enlarge: "Enlarge picture",
@@ -250,7 +252,7 @@ export const en = {
     BOT_PAGE_CODE_TOO_MANY: "Too many tries. Ask for a new code.",
     BOT_PAGE_EMAIL_UNAVAILABLE:
       "We couldn't send the email just now. Please try again in a minute.",
-    BOT_PAGE_THROTTLED: "You're sending messages quickly. Please wait {minutes} min and try again.",
+    BOT_PAGE_THROTTLED: "You're sending messages quickly. Please try again {wait}.",
     BOT_PAGE_BUSY_UNAVAILABLE: "We're busy right now. Please try again later.",
     BOT_PAGE_MESSAGE_TOO_LONG: "Please keep your message under {max} characters.",
     BOT_PAGE_INTAKE_REQUIRED: "Please answer the questions first.",

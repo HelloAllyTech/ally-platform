@@ -73,6 +73,10 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'jsonb', default: () => `'{}'::jsonb` })
   models!: Record<string, unknown>;
 
+  /** 12-25: only proposals accepted from here on are followed to their outcome. */
+  @Column({ type: 'timestamptz', default: () => 'now()' })
+  outcomesSince!: Date;
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }

@@ -112,6 +112,11 @@ vi.mock("@api", async importOriginal => ({
   useDismissManualDraftMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHub", () => ({
+  useGetHubSettingsAccessQuery: () => ({
+    data: { settings: true },
+    isError: false,
+    refetch: vi.fn(),
+  }),
   useGetHubSettingsQuery: () => ({
     data: undefined,
     isLoading: true,
@@ -138,8 +143,8 @@ vi.mock("@pages/Roadmap/manual/hooks/useManualChatStream", () => ({
 vi.mock("@pages/Roadmap/manual/components/AdminDrawer", () => ({
   ManualAdminSections: () => <p>manual settings sections</p>,
 }));
-// The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
-vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+// The update toast (board F §2) has its own suite (shellDeclutter.test.tsx).
+vi.mock("../HubUpdateToast", () => ({ HubUpdateToast: () => null }));
 vi.mock("../home/SinceAway", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/SinceAway")>()),
   useMissedUpdates: () => ({ missed: [] }),
@@ -220,7 +225,7 @@ describe("Tools: Manual", () => {
   it("comes after Interviews and Updates in the Tools menu", () => {
     s.permissions = [VIEW, Permissions.EDIT_BLOG];
     s.features = [...s.features, "product_updates"];
-    expect(toolKeys()).toBe("interviews,manual,updates,roadmap");
+    expect(toolKeys()).toBe("interviews,manual,updates");
   });
 
   it("shows the contents tree beside its pages", async () => {

@@ -2,20 +2,12 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadmap";
 
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import { decisionCardCopy as dc, homeCopy, roadmapCopy as c, shortDate } from "../copy";
-import { Button } from "../HubButton";
-
-export const linkButton =
-  "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
-
-export const primaryButton =
-  "min-h-9 border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
-// Used by a Hub-born Opportunity's menu actions (chunk 10d).
-export const secondaryButton =
-  "min-h-9 border border-solid border-primary-500 bg-white px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50";
+import { PrdChecks } from "./Prd";
 
 const chipTone: Record<HubOpportunityStatus, string> = {
   needs_leader: "bg-destructive-50 text-destructive-600",
@@ -45,7 +37,7 @@ export const metaLine = (o: Pick<HubOpportunity, "code" | "type" | "area">) =>
 export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: o }) => {
   const l = o.leader;
   const [changing, setChanging] = useState(false);
-  const why = l.asBackup ? c.leader.asBackup : (c.leader.why[l.decider.reason] ?? null);
+  const why = c.leader.why[l.decider.reason] ?? null;
   const line = "flex flex-wrap items-center gap-x-3 gap-y-1.5 border border-solid px-4 py-3";
 
   if (l.current) {
@@ -59,7 +51,7 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
             {c.leader.led(l.current.name ?? "Someone")}
           </span>
           {l.canChoose && !changing && (
-            <Button kind="ghost" size="sm" onClick={() => setChanging(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setChanging(true)}>
               {c.leader.changeShort}
             </Button>
           )}
@@ -118,12 +110,7 @@ export const FoldedCard: React.FC<{
       className="flex flex-col border border-solid border-border-light bg-white"
       data-testid={testId}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(v => !v)}
-        className="flex w-full cursor-pointer items-start gap-2 border-0 bg-transparent px-5 py-3 text-left hover:bg-background-secondary"
-      >
+      <RowButton aria-expanded={open} onClick={() => setOpen(v => !v)}>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold text-typography-900">{title}</span>
           {summary ? (
@@ -135,7 +122,7 @@ export const FoldedCard: React.FC<{
         <span aria-hidden className="text-sm text-typography-700">
           {open ? "▴" : "▾"}
         </span>
-      </button>
+      </RowButton>
       {open && <div className="flex flex-col px-5 pb-4">{children}</div>}
     </section>
   );
@@ -143,10 +130,15 @@ export const FoldedCard: React.FC<{
 
 /**
  * "How it was decided ›" (board F §4): the decision log folds behind one line in the right column,
- * with the interview, check by check, one click on. What happened to it is in Activity: one
+ * with the PRD's checks one by one, and the interview for whoever raised it. What happened to it is in Activity: one
  * history, not two (audit #26).
  */
-export const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = ({ o, href }) => {
+export const HowDecided: React.FC<{
+  o: HubOpportunity;
+  /** The idea's interview (where a section is reopened), for whoever raised it. */
+  href: string | null;
+  checks: boolean;
+}> = ({ o, href, checks }) => {
   const [all, setAll] = useState(false);
   const shown = all ? o.decisions : o.decisions.slice(0, 3);
   const row = "border-0 border-t border-solid border-border-light py-2.5";
@@ -165,6 +157,7 @@ export const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = 
           {dc.opportunity.openInterview}
         </Link>
       )}
+      {checks && <PrdChecks code={o.code} />}
       <h3 className="m-0 pb-1 text-xs font-semibold text-typography-700">{c.decisions.log}</h3>
       {shown.length === 0 && (
         <p className={`m-0 ${row} text-base text-typography-700`}>{c.decisions.none}</p>
@@ -178,13 +171,11 @@ export const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = 
         </div>
       ))}
       {o.decisions.length > 3 && (
-        <button
-          type="button"
-          onClick={() => setAll(v => !v)}
-          className={`block w-full cursor-pointer bg-transparent text-left text-sm text-primary-500 ${row}`}
-        >
-          {all ? c.decisions.fewer : c.decisions.all(o.answersCount)}
-        </button>
+        <span className={`flex ${row}`}>
+          <Button variant="link" size="sm" onClick={() => setAll(v => !v)}>
+            {all ? c.decisions.fewer : c.decisions.all(o.answersCount)}
+          </Button>
+        </span>
       )}
     </FoldedCard>
   );

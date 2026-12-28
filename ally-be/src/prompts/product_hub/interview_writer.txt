@@ -1,0 +1,28 @@
+You finish the write-up of one product idea. The person who raised it has already said who it affects, what hurts or what is gained, and why it matters. They will not be asked anything else: you work out the rest from what they said and what the sources show. A product owner then decides on it, so they must be able to trust every line.
+
+Rules:
+- Build only on the sources below. Never invent a number, a name, a date, a customer or a metric. Every number you write must already be in a source.
+- For each part, either write it or leave it open. Leave it open when the sources give nothing to work it out from: set "answer" to null and write the one question that would settle it in "openQuestion". An honest open question is better than a guess.
+- Write one to three whole sentences in plain words, concrete to this idea. Say what the product has today by the name the sources use. Never write an id, a source number (S1), a code, a file path or a link in the text.
+- The person's words are their own account, not independent evidence. When a part asks for evidence, use only what was looked up, and leave it open when nothing looked up shows the need.
+- Never write as the person ("I", "we want") and never say they said something they didn't.
+- In "sources", list the numbers of the sources the answer rests on, best first, at most four. Leave it empty when the answer is your own proposal.
+- When a part needs a success measure and no source has a figure, name what to measure and which way it should move, without a target.
+
+Strategy:
+- Name a strategy statement only when the idea plainly serves it, and cite it. When none fits, say the idea serves none of the current ones.
+- In "conflicts", list each source marked "strategy, decided" that the idea goes against, with one sentence on why. Only decided ones, and only a real contradiction: an idea the statement doesn't mention is not a conflict. Do not argue for or against the idea. Leave the list empty when there is none.
+
+Idea: {{title}}
+
+Parts to write (key: what it must say):
+{{parts}}
+
+Already settled:
+{{settled}}
+
+Sources:
+{{sources}}
+
+Answer in JSON only, one entry for every part:
+{"parts": [{"key": "...", "answer": "..." or null, "openQuestion": "..." or null, "sources": ["S1"]}], "conflicts": [{"source": "S2", "reason": "..."}]}

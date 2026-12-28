@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { type HubSearchResult, useSearchHubQuery } from "@api/productHubFrontDoor";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 
@@ -107,7 +108,7 @@ export const HubSearch: React.FC<{ phone?: boolean; focus?: boolean; className?:
       <label htmlFor={`${listId}-input`} className="sr-only">
         {c.label}
       </label>
-      <input
+      <Input
         id={`${listId}-input`}
         type="search"
         role="combobox"
@@ -128,7 +129,6 @@ export const HubSearch: React.FC<{ phone?: boolean; focus?: boolean; className?:
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKeyDown}
-        className="h-9 w-full border-0 border-b border-solid border-border-dark bg-background-secondary px-3 text-base text-typography-900 outline-none placeholder:text-typography-500 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500"
       />
       {showList && (
         <ul

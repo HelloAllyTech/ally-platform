@@ -1,22 +1,25 @@
 import React, { useMemo, useState } from "react";
 
+import { MoreVertical } from "lucide-react";
 import { toast } from "sonner";
 
 import {
-  OverflowMenu,
-  OverflowMenuItem,
-  ProgressBar,
-  SkeletonText,
-  Table,
+  Button,
+  Checkbox,
+  Menu,
+  Progress,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  TableSelectAll,
-  TableSelectRow,
   Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  TooltipProvider,
+  Tag,
+  type TagTone,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
 import {
   useGetHandbookVersionsQuery,
   useRemoveHandbookSourceMutation,
@@ -25,8 +28,6 @@ import {
   type HandbookSource,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { AliasDialog } from "./AliasDialog";
@@ -45,12 +46,12 @@ import { RemoveDialog } from "./RemoveDialog";
 import type { HandbookTabContext } from "./handbookTabs";
 import type { UploadEntry } from "./upload/useHandbookUploads";
 
-const TAG_TYPE: Record<StatusWord, "gray" | "blue" | "green" | "red" | "cool-gray"> = {
-  waiting: "gray",
-  reading: "blue",
-  ready: "green",
-  failed: "red",
-  duplicate: "cool-gray",
+const TAG_TYPE: Record<StatusWord, TagTone> = {
+  waiting: "neutral",
+  reading: "accent",
+  ready: "success",
+  failed: "danger",
+  duplicate: "neutral",
 };
 
 /**
@@ -151,7 +152,11 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
   };
 
   if (sources.isLoading && !sources.data) {
-    return <SkeletonText paragraph lineCount={5} data-testid="handbook-documents-loading" />;
+    return (
+      <div data-testid="handbook-documents-loading">
+        <Skeleton lines={5} />
+      </div>
+    );
   }
   if (sources.isError && !sources.data) return <LoadFailed onRetry={sources.refetch} />;
 
@@ -162,7 +167,7 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg text-typography-900">{copy.heading}</h2>
         {rows.length > 0 && (
-          <Button kind="primary" size="md" onClick={onChooseFiles}>
+          <Button variant="primary" size="md" onClick={onChooseFiles}>
             {en.handbook.drop.chooseMore}
           </Button>
         )}
@@ -186,88 +191,83 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
             >
               <span className="text-sm text-typography-900">{copy.selected(chosen.length)}</span>
               {retryable.length > 0 && (
-                <Button kind="tertiary" size="sm" onClick={() => void retryMany(retryable)}>
+                <Button variant="secondary" size="sm" onClick={() => void retryMany(retryable)}>
                   {copy.retrySelected}
                 </Button>
               )}
-              <Tooltip description={en.handbook.actions.removeTip} align="bottom">
-                <Button
-                  kind="danger--tertiary"
-                  size="sm"
-                  onClick={() => {
-                    setRemoveFailed(false);
-                    setRemoveTargets(chosen);
-                  }}
-                >
-                  {copy.removeSelected}
-                </Button>
-              </Tooltip>
-              <Button kind="ghost" size="sm" onClick={() => setSelected(new Set())}>
+              <TooltipProvider>
+                <Tooltip label={en.handbook.actions.removeTip}>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => {
+                      setRemoveFailed(false);
+                      setRemoveTargets(chosen);
+                    }}
+                  >
+                    {copy.removeSelected}
+                  </Button>
+                </Tooltip>
+              </TooltipProvider>
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
                 {copy.clearSelection}
               </Button>
             </div>
           )}
 
-          <div className="overflow-x-auto">
-            <Table
-              aria-label={copy.tableLabel}
-              size="lg"
-              className="min-w-[56rem]"
-              data-testid="handbook-table"
-            >
-              <TableHead>
-                <TableRow>
-                  <TableSelectAll
-                    id="handbook-select-all"
-                    name="handbook-select-all"
-                    ariaLabel={copy.selectAll}
+          <TableFrame aria-label={copy.tableLabel} data-testid="handbook-table">
+            <TableHead>
+              <TableRow header>
+                <TableHeader width="shrink">
+                  <Checkbox
+                    aria-label={copy.selectAll}
                     checked={allSelected}
                     indeterminate={chosen.length > 0 && !allSelected}
                     disabled={selectable.length === 0}
-                    onSelect={() =>
+                    onCheckedChange={() =>
                       setSelected(allSelected ? new Set() : new Set(selectable.map(s => s.id)))
                     }
                   />
-                  <TableHeader className="min-w-[16rem]">{copy.columns.document}</TableHeader>
-                  <TableHeader>{copy.columns.type}</TableHeader>
-                  <TableHeader>{copy.columns.pages}</TableHeader>
-                  <TableHeader>{copy.columns.added}</TableHeader>
-                  <TableHeader>{copy.columns.status}</TableHeader>
-                  <TableHeader>{copy.columns.keyPoints}</TableHeader>
-                  <TableHeader className="min-w-[11rem]">{copy.columns.inVersion}</TableHeader>
-                  <TableHeader>
-                    <span className="sr-only">{copy.columns.actions}</span>
-                  </TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map(row => (
-                  <DocumentRow
-                    key={row.key}
-                    row={row}
-                    isSelected={Boolean(row.source && selected.has(row.source.id))}
-                    onSelect={on => row.source && toggle(row.source.id, on)}
-                    onEditAlias={() => {
-                      setAliasFailed(false);
-                      setAliasTarget(row.source ?? null);
-                    }}
-                    onRetry={() => row.source && void retryMany([row.source])}
-                    onRemove={() => {
-                      setRemoveFailed(false);
-                      setRemoveTargets(row.source ? [row.source] : []);
-                    }}
-                    onRetryUpload={() => row.entry && uploads.retry(row.entry.key)}
-                    onDismissUpload={() => row.entry && uploads.dismiss(row.entry.key)}
-                    versionNumber={
-                      row.source?.includedInVersion
-                        ? (versionNumbers.get(row.source.includedInVersion) ?? null)
-                        : null
-                    }
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableHeader>{copy.columns.document}</TableHeader>
+                <TableHeader>{copy.columns.type}</TableHeader>
+                <TableHeader>{copy.columns.pages}</TableHeader>
+                <TableHeader>{copy.columns.added}</TableHeader>
+                <TableHeader>{copy.columns.status}</TableHeader>
+                <TableHeader>{copy.columns.keyPoints}</TableHeader>
+                <TableHeader>{copy.columns.inVersion}</TableHeader>
+                <TableHeader>
+                  <span className="sr-only">{copy.columns.actions}</span>
+                </TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map(row => (
+                <DocumentRow
+                  key={row.key}
+                  row={row}
+                  isSelected={Boolean(row.source && selected.has(row.source.id))}
+                  onSelect={on => row.source && toggle(row.source.id, on)}
+                  onEditAlias={() => {
+                    setAliasFailed(false);
+                    setAliasTarget(row.source ?? null);
+                  }}
+                  onRetry={() => row.source && void retryMany([row.source])}
+                  onRemove={() => {
+                    setRemoveFailed(false);
+                    setRemoveTargets(row.source ? [row.source] : []);
+                  }}
+                  onRetryUpload={() => row.entry && uploads.retry(row.entry.key)}
+                  onDismissUpload={() => row.entry && uploads.dismiss(row.entry.key)}
+                  versionNumber={
+                    row.source?.includedInVersion
+                      ? (versionNumbers.get(row.source.includedInVersion) ?? null)
+                      : null
+                  }
+                />
+              ))}
+            </TableBody>
+          </TableFrame>
         </>
       )}
 
@@ -345,13 +345,13 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
   return (
     <TableRow data-testid="handbook-row" data-status={word}>
       {source ? (
-        <TableSelectRow
-          id={`handbook-select-${source.id}`}
-          name={`handbook-select-${source.id}`}
-          ariaLabel={copy.selectRow(label)}
-          checked={isSelected}
-          onSelect={() => onSelect(!isSelected)}
-        />
+        <TableCell width="shrink">
+          <Checkbox
+            aria-label={copy.selectRow(label)}
+            checked={isSelected}
+            onCheckedChange={() => onSelect(!isSelected)}
+          />
+        </TableCell>
       ) : (
         <TableCell />
       )}
@@ -372,15 +372,17 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
               >
                 {sessionName}
               </span>
-              <Tooltip label={copy.sessionName} align="top">
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center"
-                  aria-label={copy.sessionName}
-                >
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={copy.sessionName}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label={copy.sessionName}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
           )}
           {problem && (
@@ -390,31 +392,29 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
           )}
           {stuck && <span className="text-xs text-typography-800">{copy.stuckUpload}</span>}
           {entry?.phase === "sending" && (
-            <ProgressBar
-              label={en.handbook.status.sending(percent)}
-              hideLabel
-              size="small"
-              value={percent}
-              max={100}
-            />
+            <Progress label={en.handbook.status.sending(percent)} value={percent} />
           )}
         </div>
       </TableCell>
-      <TableCell className="uppercase">{source?.fileType ?? entry?.fileType ?? ""}</TableCell>
+      <TableCell>
+        <span className="uppercase">{source?.fileType ?? entry?.fileType ?? ""}</span>
+      </TableCell>
       <TableCell>{source?.pages ?? copy.pagesUnknown}</TableCell>
       <TableCell>{source ? formatAdded(source.createdAt) : ""}</TableCell>
       <TableCell>
-        <Tooltip description={statusTip(word)} align="top">
-          <span className="inline-flex" tabIndex={0} data-testid="handbook-status">
-            <Tag type={TAG_TYPE[word]} size="md">
-              {sending && entry?.phase === "sending"
-                ? en.handbook.status.sending(percent)
-                : sending
-                  ? en.handbook.status.preparing
-                  : statusLabel(word)}
-            </Tag>
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={statusTip(word)}>
+            <span className="inline-flex" tabIndex={0} data-testid="handbook-status">
+              <Tag tone={TAG_TYPE[word]}>
+                {sending && entry?.phase === "sending"
+                  ? en.handbook.status.sending(percent)
+                  : sending
+                    ? en.handbook.status.preparing
+                    : statusLabel(word)}
+              </Tag>
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </TableCell>
       <TableCell>
         {source?.status === "ready" ? copy.keyPointsCount(source.noteCount) : ""}
@@ -430,36 +430,41 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
       </TableCell>
       <TableCell>
         {source ? (
-          <OverflowMenu
-            size="sm"
-            flipped
-            align="bottom"
-            autoAlign
-            iconDescription={copy.rowActions(label)}
-            menuOptionsClass="handbook-row-menu"
-          >
-            <OverflowMenuItem
-              itemText={source.alias ? en.handbook.actions.editAlias : en.handbook.actions.addAlias}
-              onClick={onEditAlias}
-            />
-            {source.canRetry && (
-              <OverflowMenuItem itemText={en.handbook.actions.retry} onClick={onRetry} />
-            )}
-            <OverflowMenuItem
-              itemText={en.handbook.actions.remove}
-              isDelete
-              hasDivider
-              onClick={onRemove}
-            />
-          </OverflowMenu>
+          <Menu
+            trigger={
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={copy.rowActions(label)}
+                icon={<MoreVertical aria-hidden />}
+              />
+            }
+            items={[
+              {
+                id: "alias",
+                label: source.alias ? en.handbook.actions.editAlias : en.handbook.actions.addAlias,
+                onSelect: onEditAlias,
+              },
+              ...(source.canRetry
+                ? [{ id: "retry", label: en.handbook.actions.retry, onSelect: onRetry }]
+                : []),
+              {
+                id: "remove",
+                label: en.handbook.actions.remove,
+                danger: true,
+                onSelect: onRemove,
+              },
+            ]}
+          />
         ) : uploadFailed ? (
           <div className="flex gap-2">
             {entry?.retryable && (
-              <Button kind="tertiary" size="sm" onClick={onRetryUpload}>
+              <Button variant="secondary" size="sm" onClick={onRetryUpload}>
                 {en.handbook.actions.retry}
               </Button>
             )}
-            <Button kind="ghost" size="sm" onClick={onDismissUpload}>
+            <Button variant="ghost" size="sm" onClick={onDismissUpload}>
               {en.handbook.actions.dismiss}
             </Button>
           </div>

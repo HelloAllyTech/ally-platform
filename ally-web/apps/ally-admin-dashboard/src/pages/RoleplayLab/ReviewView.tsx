@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Field,
+  RowButton,
+  Select,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useApproveRoleplayLabReviewMutation,
   useGetRoleplayLabReviewQuery,
@@ -10,7 +18,6 @@ import {
   type RoleplayLabReviewSummary,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -18,9 +25,6 @@ import { Lines } from "./TestsView";
 
 /** The shortest reason the builder can act on (ally-be's REASON_MIN). */
 export const REASON_MIN = 10;
-
-const fieldClass =
-  "w-full rounded-lg border border-border-light bg-white p-2 text-sm text-typography-900 focus:outline-none focus:ring-2 focus:ring-primary-300";
 
 const errorText = (error: unknown, fallback: string): string => {
   const message = (error as { data?: { message?: string | string[] } } | undefined)?.data?.message;
@@ -30,11 +34,13 @@ const errorText = (error: unknown, fallback: string): string => {
 const who = (login: string | null | undefined): string => (login ?? "").split("@")[0] || "—";
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <span aria-label={label} className="inline-flex text-typography-500">
-      <TooltipIcon />
-    </span>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <span aria-label={label} className="inline-flex text-typography-500">
+        <TooltipIcon />
+      </span>
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** Tests and skill gap in brief, shown on a card and at the top of a review. */
@@ -72,7 +78,7 @@ const Queue: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
         <p role="alert" className="text-sm text-destructive-700">
           {t.loadFailed}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -105,7 +111,7 @@ const Queue: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
                   </span>
                   <Results review={review} />
                 </div>
-                <Button kind="primary" size="sm" onClick={() => onOpen(review.id)}>
+                <Button variant="primary" size="sm" onClick={() => onOpen(review.id)}>
                   {t.open}
                 </Button>
               </li>
@@ -121,24 +127,22 @@ const Queue: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
           <ul className="flex flex-col gap-1">
             {data.decided.map(review => (
               <li key={review.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(review.id)}
-                  className="flex w-full flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-50"
-                >
-                  <span className="font-mono text-xs text-typography-500">{review.code}</span>
-                  <span className="text-typography-900">{review.title}</span>
-                  <span
-                    className={`rounded px-1.5 text-xs ${review.status === "approved" ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"}`}
-                  >
-                    {review.status === "approved"
-                      ? t.approvedTag(review.bundleVersion)
-                      : t.rejectedTag}
+                <RowButton onClick={() => onOpen(review.id)}>
+                  <span className="flex w-full flex-wrap items-center gap-2 text-sm">
+                    <span className="font-mono text-xs text-typography-500">{review.code}</span>
+                    <span className="text-typography-900">{review.title}</span>
+                    <span
+                      className={`rounded px-1.5 text-xs ${review.status === "approved" ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"}`}
+                    >
+                      {review.status === "approved"
+                        ? t.approvedTag(review.bundleVersion)
+                        : t.rejectedTag}
+                    </span>
+                    <span className="text-xs text-typography-500">
+                      {t.decidedBy(who(review.decidedBy), formatDateTime(review.decidedAt ?? ""))}
+                    </span>
                   </span>
-                  <span className="text-xs text-typography-500">
-                    {t.decidedBy(who(review.decidedBy), formatDateTime(review.decidedAt ?? ""))}
-                  </span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>
@@ -179,7 +183,7 @@ const Decision: React.FC<{
         >
           {rejection.data.messageSent ? t.sentBack : t.sentBackNotSent}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => onOpenBuild(review.buildId)}>
+        <Button variant="secondary" size="sm" onClick={() => onOpenBuild(review.buildId)}>
           {en.roleplayLab.views.build}
         </Button>
       </div>
@@ -215,7 +219,7 @@ const Decision: React.FC<{
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          kind="primary"
+          variant="primary"
           size="sm"
           disabled={busy}
           onClick={() =>
@@ -228,7 +232,7 @@ const Decision: React.FC<{
         </Button>
         <Help label={t.approveHelp} />
         {!rejecting && (
-          <Button kind="secondary" size="sm" disabled={busy} onClick={() => setRejecting(true)}>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setRejecting(true)}>
             {t.reject}
           </Button>
         )}
@@ -240,19 +244,15 @@ const Decision: React.FC<{
       )}
       {rejecting && (
         <div className="flex flex-col gap-2 rounded-lg border border-border-light p-3">
-          <label htmlFor="review-reason" className="text-sm font-semibold text-typography-900">
-            {t.reasonLabel}
-          </label>
-          <p className="text-xs text-typography-500">{t.reasonHint}</p>
-          <textarea
-            id="review-reason"
-            className={fieldClass}
-            rows={4}
-            maxLength={2000}
-            value={reason}
-            placeholder={t.reasonPlaceholder}
-            onChange={event => setReason(event.target.value)}
-          />
+          <Field label={t.reasonLabel} hint={t.reasonHint}>
+            <Textarea
+              rows={4}
+              maxLength={2000}
+              value={reason}
+              placeholder={t.reasonPlaceholder}
+              onChange={event => setReason(event.target.value)}
+            />
+          </Field>
           {tried && tooShort && (
             <p role="alert" className="text-xs text-destructive-700">
               {t.reasonTooShort}
@@ -261,23 +261,22 @@ const Decision: React.FC<{
           <label htmlFor="review-kind" className="text-xs text-typography-500">
             {t.kindLabel}
           </label>
-          <select
+          <Select
             id="review-kind"
-            className={fieldClass}
             value={kind}
-            onChange={event => setKind(event.target.value)}
-          >
-            {Object.entries(t.kinds).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onValueChange={setKind}
+            options={Object.entries(t.kinds).map(([value, label]) => ({ value, label }))}
+          />
           <div className="flex flex-wrap items-center gap-2">
-            <Button kind="primary" size="sm" disabled={busy} onClick={() => void sendBack()}>
+            <Button variant="primary" size="sm" disabled={busy} onClick={() => void sendBack()}>
               {rejection.isLoading ? t.sendingBack : t.sendBack}
             </Button>
-            <Button kind="tertiary" size="sm" disabled={busy} onClick={() => setRejecting(false)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => setRejecting(false)}
+            >
               {t.cancel}
             </Button>
           </div>
@@ -300,7 +299,7 @@ const Review: React.FC<{
   const t = en.roleplayLab.review;
   const { data, isLoading, isError, refetch } = useGetRoleplayLabReviewQuery(id);
   const back = (
-    <Button kind="tertiary" size="sm" onClick={onBack}>
+    <Button variant="secondary" size="sm" onClick={onBack}>
       ← {t.back}
     </Button>
   );
@@ -312,7 +311,7 @@ const Review: React.FC<{
         <p role="alert" className="text-sm text-destructive-700">
           {t.notFound}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>

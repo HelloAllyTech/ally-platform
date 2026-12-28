@@ -1,6 +1,10 @@
+import type { CheckAsk } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
+import { hubAgentSettings } from '../generator/generator.rules';
+import type { QuestionLimits } from './short-interview.rules';
 import { recordHubEvent, returnedRows } from '../front-door/hub-events';
 import { YOUR_WORDS, quotesAnswer, yourWords } from './interview.rules';
 import type {
@@ -90,6 +94,8 @@ export interface NewQuestion {
   multi?: boolean;
   sources?: string[];
   noOptionsReason?: string | null;
+  /** 12-25: Settings names who answers this check: it goes to them, never to the idea's owner. */
+  passTo?: number | null;
 }
 
 /** How an answer was given (chunk 10q's measure). */
@@ -134,6 +140,8 @@ export interface InterviewStorePort {
     ideaId: string,
   ): Promise<{ id: string; title: string; words: string }[]>;
   questions(ideaId: string): Promise<QuestionRow[]>;
+  /** 12-25: Settings' least and most questions per Opportunity (absent in older specs: none). */
+  questionLimits?(): Promise<QuestionLimits>;
   research(ideaId: string): Promise<ResearchFinding[]>;
   runs(ideaId: string, limit: number): Promise<RunRow[]>;
   run(runId: string): Promise<RunRow | null>;
@@ -151,7 +159,7 @@ export interface InterviewStorePort {
   finishRun(
     runId: string,
     patch: {
-      status: Exclude<InterviewRunStatus, 'running'>;
+      status: Exclude<InterviewRunStatus, 'running' | 'researching'>;
       costUsd: number;
       steps: Record<string, unknown>[];
       outcome: Record<string, unknown> | null;
@@ -175,6 +183,8 @@ export interface InterviewStorePort {
   /** Board I: the latest run on the idea that has research steps, for the finished trail. */
   latestTrail?(ideaId: string): Promise<RunRow | null>;
   /** The sources the run's lookups returned (rows the read tools wrote as `seen`). */
+  /** 12-23: how the idea doesn't fit the definitions, or null (absent in older specs). */
+  setFitRemark?(ideaId: string, remark: string | null): Promise<void>;
   seenSources(runId: string): Promise<SeenHit[]>;
   /** Chunk 10q: when the piece was last graded, from the runs' `graded` marks; null if never. */
   lastGradedAt?(ideaId: string, pieceId: string): Promise<Date | null>;
@@ -185,6 +195,10 @@ export interface InterviewStorePort {
   ): Promise<{ id: string; words: string; createdAt: Date }[]>;
   /** Null when the insert lost a race (the batch rules live in the gateway, chunk 10q). */
   insertQuestion(row: NewQuestion): Promise<string | null>;
+  /** 12-25: each of a piece's checks that Settings asks someone other than the owner, in order. */
+  askedOf?(ideaPieceId: string): Promise<Map<string, number[]>>;
+  /** 12-23: its question is asked; it stops holding the idea and only looks things up. */
+  keepLooking?(runId: string): Promise<void>;
   /** Only an `asked` card can be answered; false otherwise. */
   settleQuestion(
     ideaId: string,
@@ -272,6 +286,29 @@ function redateYourWords(label: string | null): string | null {
   return i < 0 ? label : `${yourWords(new Date())}${label.slice(i)}`;
 }
 
+/**
+ * 12-25: which of the checks a card may cover, and who it goes to. Settings may name someone for a
+ * check; a card never mixes that check with one asked of anyone else. `to` null: the idea's owner,
+ * also when nobody named can open the Hub.
+ */
+export async function routeCard(
+  store: InterviewStorePort,
+  hasHub: (userId: number) => Promise<boolean>,
+  input: { ideaPieceId: string; ownerUserId: number; keys: string[] },
+): Promise<{ keys: string[]; to: number | null }> {
+  const asked = (await store.askedOf?.(input.ideaPieceId)) ?? new Map();
+  const who = async (key: string): Promise<number | null> => {
+    for (const id of asked.get(key) ?? [])
+      if (await hasHub(id)) return id === input.ownerUserId ? null : id;
+    return null;
+  };
+  if (!asked.size || !input.keys.length) return { keys: input.keys, to: null };
+  const to = await who(input.keys[0]);
+  const keys: string[] = [];
+  for (const k of input.keys) if ((await who(k)) === to) keys.push(k);
+  return { keys, to };
+}
+
 @Injectable()
 export class InterviewStore implements InterviewStorePort {
   constructor(private readonly db: DataSource) {}
@@ -294,6 +331,14 @@ export class InterviewStore implements InterviewStorePort {
         ORDER BY i."createdAt"`,
       [ideaId],
     );
+  }
+
+  async questionLimits(): Promise<QuestionLimits> {
+    const [row] = await this.db.query(
+      `SELECT "hubAgent" FROM "product_hub_settings" WHERE "id" = 1`,
+    );
+    const s = hubAgentSettings(row?.hubAgent);
+    return { min: s.questionsMin, max: s.questionsMax };
   }
 
   async questions(ideaId: string): Promise<QuestionRow[]> {
@@ -373,13 +418,19 @@ export class InterviewStore implements InterviewStorePort {
     patch: Parameters<InterviewStorePort['finishRun']>[1],
   ): Promise<void> {
     await this.db.transaction(async (m) => {
-      const done = returnedRows<{ ideaId: string; ideaPieceId: string }>(
+      // Research cut short behind a question already asked is not a failed interview.
+      const done = returnedRows<{
+        ideaId: string;
+        ideaPieceId: string;
+        status: string;
+      }>(
         await m.query(
           `UPDATE "product_hub_interview_runs"
-          SET "status" = $2, "costUsd" = $3, "steps" = $4::jsonb, "outcome" = $5::jsonb,
+          SET "status" = CASE WHEN "status" = 'researching' THEN 'finished' ELSE $2 END,
+              "costUsd" = $3, "steps" = $4::jsonb, "outcome" = $5::jsonb,
               "error" = $6, "finishedAt" = now()
-        WHERE "id" = $1 AND "status" = 'running'
-        RETURNING "ideaId", "ideaPieceId"`,
+        WHERE "id" = $1 AND "status" IN ('running', 'researching')
+        RETURNING "ideaId", "ideaPieceId", "status"`,
           [
             runId,
             patch.status,
@@ -393,12 +444,10 @@ export class InterviewStore implements InterviewStorePort {
       for (const r of done) {
         await recordHubEvent(m, {
           kind:
-            patch.status === 'failed'
-              ? 'interview_failed'
-              : 'interview_finished',
+            r.status === 'failed' ? 'interview_failed' : 'interview_finished',
           ideaId: r.ideaId,
           actorKind: 'agent',
-          payload: { runId, ideaPieceId: r.ideaPieceId, status: patch.status },
+          payload: { runId, ideaPieceId: r.ideaPieceId, status: r.status },
         });
       }
     });
@@ -406,16 +455,17 @@ export class InterviewStore implements InterviewStorePort {
 
   async reapStale(ideaId: string, before: Date): Promise<number> {
     return this.db.transaction(async (m) => {
-      const rows = returnedRows<{ id: string }>(
+      const rows = returnedRows<{ id: string; status: string }>(
         await m.query(
           `UPDATE "product_hub_interview_runs"
-              SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
-            WHERE "ideaId" = $1 AND "status" = 'running' AND "createdAt" < $2
-            RETURNING "id"`,
+              SET "status" = CASE WHEN "status" = 'researching' THEN 'finished' ELSE 'failed' END,
+                  "error" = 'Stopped without finishing.', "finishedAt" = now()
+            WHERE "ideaId" = $1 AND "status" IN ('running', 'researching') AND "createdAt" < $2
+            RETURNING "id", "status"`,
           [ideaId, before],
         ),
       );
-      for (const r of rows) {
+      for (const r of rows.filter((x) => x.status === 'failed')) {
         await recordHubEvent(m, {
           kind: 'interview_failed',
           ideaId,
@@ -425,6 +475,14 @@ export class InterviewStore implements InterviewStorePort {
       }
       return rows.length;
     });
+  }
+
+  async keepLooking(runId: string): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_interview_runs" SET "status" = 'researching'
+        WHERE "id" = $1 AND "status" = 'running'`,
+      [runId],
+    );
   }
 
   async researchCount(runId: string): Promise<number> {
@@ -454,7 +512,7 @@ export class InterviewStore implements InterviewStorePort {
     await this.db.query(
       `UPDATE "product_hub_interview_runs"
           SET "researchSteps" = COALESCE("researchSteps", '[]'::jsonb) || $2::jsonb
-        WHERE "id" = $1 AND "status" = 'running'
+        WHERE "id" = $1 AND "status" IN ('running', 'researching')
           AND jsonb_array_length(COALESCE("researchSteps", '[]'::jsonb)) < $3`,
       [runId, JSON.stringify([step]), RESEARCH_STEPS_MAX],
     );
@@ -508,6 +566,13 @@ export class InterviewStore implements InterviewStorePort {
     return row?.at ? new Date(row.at) : null;
   }
 
+  async setFitRemark(ideaId: string, remark: string | null): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_ideas" SET "fitRemark" = $2 WHERE "id" = $1`,
+      [ideaId, remark],
+    );
+  }
+
   async seenSources(runId: string): Promise<SeenHit[]> {
     const rows: { hit: SeenHit }[] = await this.db.query(
       `SELECT jsonb_array_elements(c->'hits') AS hit
@@ -518,14 +583,30 @@ export class InterviewStore implements InterviewStorePort {
     return rows.map((r) => r.hit);
   }
 
+  async askedOf(ideaPieceId: string): Promise<Map<string, number[]>> {
+    const rows: (CheckAsk & { key: string })[] = await this.db.query(
+      `SELECT c."key", c."askRoleId", c."askUserId"
+         FROM "product_hub_idea_pieces" ip
+         JOIN "product_hub_criteria" c ON c."criteriaSetId" = ip."criteriaSetId"
+        WHERE ip."id" = $1 AND c."who" = 'person'
+          AND (c."askRoleId" IS NOT NULL OR c."askUserId" IS NOT NULL)`,
+      [ideaPieceId],
+    );
+    if (!rows.length) return new Map();
+    const jobs = await loadHubJobs(this.db);
+    return new Map(rows.map((r) => [r.key, jobs.asked(r)]));
+  }
+
   async insertQuestion(row: NewQuestion): Promise<string | null> {
     try {
       return await this.db.transaction(async (m) => {
         const [out] = await m.query(
           `INSERT INTO "product_hub_interview_questions"
              ("ideaId", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote",
-              "format", "options", "multi", "sources", "noOptionsReason")
-           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb, $10, $11::jsonb, $12)
+              "format", "options", "multi", "sources", "noOptionsReason", "status",
+              "holderUserId", "heldSince")
+           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb, $10, $11::jsonb, $12,
+                   $13, $14::int, CASE WHEN $14::int IS NULL THEN NULL ELSE now() END)
            RETURNING "id"`,
           [
             row.ideaId,
@@ -540,8 +621,26 @@ export class InterviewStore implements InterviewStorePort {
             row.multi ?? false,
             JSON.stringify(row.sources ?? []),
             row.noOptionsReason ?? null,
+            row.passTo ? 'passed' : 'asked',
+            row.passTo ?? null,
           ],
         );
+        if (row.passTo) {
+          await m.query(
+            `INSERT INTO "product_hub_question_moves"
+               ("questionId", "ideaId", "kind", "fromUserId", "toUserId")
+             VALUES ($1, $2, 'pass', NULL, $3)`,
+            [out.id, row.ideaId, row.passTo],
+          );
+          await m.query(
+            `INSERT INTO "product_hub_notifications"
+               ("userId", "kind", "ideaId", "questionId", "text")
+             SELECT $1, 'passed_to_you', i."id", $2,
+                    left('A question on "' || i."title" || '" is yours to answer.', 300)
+               FROM "product_hub_ideas" i WHERE i."id" = $3`,
+            [row.passTo, out.id, row.ideaId],
+          );
+        }
         await recordHubEvent(m, {
           kind: 'question_asked',
           ideaId: row.ideaId,
@@ -822,7 +921,7 @@ export class InterviewStore implements InterviewStorePort {
          FROM "product_hub_ideas" i
         WHERE i."state" = 'in_interview' AND i."archivedAt" IS NULL
           AND NOT EXISTS (SELECT 1 FROM "product_hub_interview_runs" r
-                           WHERE r."ideaId" = i."id" AND r."status" = 'running')
+                           WHERE r."ideaId" = i."id" AND r."status" IN ('running', 'researching'))
         ORDER BY i."updatedAt" DESC
         LIMIT 200`,
     );
@@ -835,8 +934,9 @@ export class InterviewStore implements InterviewStorePort {
   async reapAllStale(before: Date): Promise<number> {
     const rows = await this.db.query(
       `UPDATE "product_hub_interview_runs"
-          SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
-        WHERE "status" = 'running' AND "createdAt" < $1
+          SET "status" = CASE WHEN "status" = 'researching' THEN 'finished' ELSE 'failed' END,
+              "error" = 'Stopped without finishing.', "finishedAt" = now()
+        WHERE "status" IN ('running', 'researching') AND "createdAt" < $1
         RETURNING "id"`,
       [before],
     );
@@ -877,7 +977,7 @@ export class InterviewStore implements InterviewStorePort {
 
   async spentSince(userId: number, since: Date): Promise<number> {
     const [row] = await this.db.query(
-      `SELECT COALESCE(SUM(CASE WHEN "status" = 'running' THEN "capUsd" ELSE "costUsd" END), 0)::float AS usd
+      `SELECT COALESCE(SUM(CASE WHEN "status" IN ('running', 'researching') THEN "capUsd" ELSE "costUsd" END), 0)::float AS usd
          FROM "product_hub_interview_runs"
         WHERE "startedByUserId" = $1 AND "createdAt" >= $2`,
       [userId, since],

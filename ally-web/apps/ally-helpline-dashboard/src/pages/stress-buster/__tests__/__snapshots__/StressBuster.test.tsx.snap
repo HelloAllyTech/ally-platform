@@ -5,7 +5,7 @@ exports[`StressBuster Component > Snapshot Testing > should match snapshot after
   data-testid="browser-router"
 >
   <div
-    class="relative w-screen h-dvh overflow-hidden bg-[#29261f] flex justify-center items-center max-md:px-4 max-md:text-center"
+    class="relative w-screen h-dvh overflow-hidden bg-ds-immersive-bg flex justify-center items-center max-md:px-4 max-md:text-center"
   >
     <div
       class="z-50 flex items-center justify-center"
@@ -66,7 +66,7 @@ exports[`StressBuster Component > Snapshot Testing > should match snapshot in in
   data-testid="browser-router"
 >
   <div
-    class="relative w-screen h-dvh overflow-hidden bg-[#29261f] flex justify-center items-center max-md:px-4 max-md:text-center"
+    class="relative w-screen h-dvh overflow-hidden bg-ds-immersive-bg flex justify-center items-center max-md:px-4 max-md:text-center"
   >
     <div
       class="z-50 flex items-center justify-center"

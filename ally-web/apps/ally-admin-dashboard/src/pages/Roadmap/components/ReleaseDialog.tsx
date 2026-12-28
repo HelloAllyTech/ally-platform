@@ -3,14 +3,14 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  InlineNotification,
-  RadioButton,
-  RadioButtonGroup,
-  SkeletonText,
-} from "@ally-ui-mono/ui-shared";
+  Button,
+  Dialog,
+  InlineMessage,
+  RadioGroup,
+  Skeleton,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import { useGetRoadmapReleasePlanQuery, useReleaseRoadmapServiceMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapReleasePlan, RoadmapReleaseService } from "@types";
 import { ROADMAP_RELEASE_SERVICES } from "@types";
@@ -64,9 +64,7 @@ export const ReleasePlanBody: React.FC<{ plan: RoadmapReleasePlan }> = ({ plan }
         )}
         <p className="m-0 text-xs text-typography-600">{copy.othersNote}</p>
       </div>
-      {plan.breaker?.pausedAt && (
-        <InlineNotification kind="warning" lowContrast hideCloseButton title={copy.breakerOpen} />
-      )}
+      {plan.breaker?.pausedAt && <InlineMessage tone="warning">{copy.breakerOpen}</InlineMessage>}
       {held.length > 0 && (
         <div className="flex flex-col gap-1 rounded border border-amber-200 bg-amber-50 p-2">
           <p className="m-0 text-xs font-medium text-amber-700">{copy.heldIntro}</p>
@@ -88,9 +86,9 @@ export const ReleasePlanBody: React.FC<{ plan: RoadmapReleasePlan }> = ({ plan }
             <span className="flex items-start gap-2">
               <span className="min-w-0 flex-1 break-words text-typography-900">{commit.title}</span>
               {commit.held && (
-                <Tag type="warm-gray" size="sm" className="shrink-0">
-                  {copy.held}
-                </Tag>
+                <span className="shrink-0">
+                  <Tag tone="warning">{copy.held}</Tag>
+                </span>
               )}
             </span>
             <span className="text-xs tabular-nums text-typography-600">
@@ -164,46 +162,29 @@ export const ReleaseDialog: React.FC<ReleaseDialogProps> = ({ open, onClose, ser
   const body = (
     <div className="flex flex-col gap-3">
       {services.length > 1 && (
-        <RadioButtonGroup
-          legendText={copy.service}
-          name="roadmap-release-service"
-          orientation="horizontal"
-          valueSelected={service}
-          onChange={(value: string | number | undefined) =>
-            setService(String(value ?? "") as RoadmapReleaseService)
-          }
-        >
-          {services.map(s => (
-            <RadioButton
-              key={s}
-              id={`roadmap-release-service-${s}`}
-              labelText={copy.services[s] ?? s}
-              value={s}
-            />
-          ))}
-        </RadioButtonGroup>
+        <RadioGroup
+          label={copy.service}
+          value={service}
+          onValueChange={value => setService(value as RoadmapReleaseService)}
+          options={services.map(s => ({ value: s, label: copy.services[s] ?? s }))}
+        />
       )}
       {isFetching && !plan ? (
         <div aria-busy="true">
           <p className="m-0 mb-2 text-sm text-typography-600">{copy.loading}</p>
-          <SkeletonText paragraph lineCount={4} />
+          <Skeleton lines={4} />
         </div>
       ) : isError ? (
         <div className="flex flex-col items-start gap-2" role="alert">
           <p className="m-0 text-sm text-typography-900">{copy.loadFailed}</p>
-          <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
             {copy.retry}
           </Button>
         </div>
       ) : plan ? (
         <>
           {plan.unknown && (
-            <InlineNotification
-              kind="warning"
-              lowContrast
-              hideCloseButton
-              title={copy.unknown(plan.unknown)}
-            />
+            <InlineMessage tone="warning">{copy.unknown(plan.unknown)}</InlineMessage>
           )}
           <ReleasePlanBody plan={plan} />
           {!allowed && commits.length > 0 && (
@@ -239,18 +220,30 @@ export const ReleaseDialog: React.FC<ReleaseDialogProps> = ({ open, onClose, ser
   }
 
   return (
-    <Modal
+    <Dialog
       open={open}
       size="md"
-      modalHeading={copy.releaseTitle(serviceName)}
-      primaryButtonText={copy.confirm}
-      secondaryButtonText={copy.cancel}
-      primaryButtonDisabled={!allowed || !ready || releasing}
-      onRequestClose={onClose}
-      onRequestSubmit={() => void submit()}
+      title={copy.releaseTitle(serviceName)}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {copy.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!allowed || !ready || releasing}
+            onClick={() => void submit()}
+          >
+            {copy.confirm}
+          </Button>
+        </>
+      }
     >
       {body}
-    </Modal>
+    </Dialog>
   );
 };
 
@@ -267,12 +260,10 @@ export const ShipActions: React.FC<{
 }> = ({ item, kind, phone, fullWidth, onOpenBuild }) => {
   const copy = en.roadmapV2Tools.ship;
   const [open, setOpen] = useState(false);
-  const size = fullWidth ? "lg" : "md";
-  const className = fullWidth ? "w-full max-w-none" : "";
   if (kind === "merge") {
     if (!item.can?.merge || !onOpenBuild) return null;
     return (
-      <Button kind="primary" size={size} className={className} onClick={onOpenBuild}>
+      <Button fullWidth={fullWidth} onClick={onOpenBuild}>
         {copy.merge}
       </Button>
     );
@@ -280,7 +271,7 @@ export const ShipActions: React.FC<{
   if (!item.can?.release) return null;
   return (
     <>
-      <Button kind="primary" size={size} className={className} onClick={() => setOpen(true)}>
+      <Button fullWidth={fullWidth} onClick={() => setOpen(true)}>
         {copy.release}
       </Button>
       {open && (

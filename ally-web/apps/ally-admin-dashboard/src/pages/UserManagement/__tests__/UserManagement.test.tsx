@@ -323,15 +323,15 @@ describe("UserManagement", () => {
     it("should render user management page", () => {
       renderUserManagement();
 
-      expect(screen.getByText("Users")).toBeInTheDocument();
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Users" })).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
     });
 
     it("should render tabs with counts", () => {
       renderUserManagement();
 
-      expect(screen.getByRole("button", { name: /Users\s+2/ })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Organizations\s+2/ })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Users\s*2/ })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Organizations\s*2/ })).toBeInTheDocument();
     });
 
     it("should render users tab by default", () => {
@@ -543,7 +543,7 @@ describe("UserManagement", () => {
     it("should switch to organizations tab", () => {
       renderUserManagement();
 
-      const orgTab = screen.getByRole("button", { name: /Organizations\s+2/ });
+      const orgTab = screen.getByRole("tab", { name: /Organizations\s*2/ });
       fireEvent.click(orgTab);
 
       // The component now uses setSearchParams instead of handleTabChange
@@ -752,7 +752,7 @@ describe("UserManagement", () => {
     it("is no tab of its own: Debrief roles are switches on an Ally admin's page", () => {
       withToggle();
       renderUserManagement(["/"]);
-      const tabs = screen.getAllByRole("button").map(b => b.textContent ?? "");
+      const tabs = screen.getAllByRole("tab").map(b => b.textContent ?? "");
       expect(tabs.some(t => t.startsWith("Ally admins"))).toBe(true);
       expect(tabs.some(t => t.startsWith("Debrief access"))).toBe(false);
     });
@@ -762,8 +762,14 @@ describe("UserManagement", () => {
         withToggle();
         const { unmount } = renderUserManagement([`/?tab=${id}`]);
         // The open tab is the one with the underline.
-        expect(screen.getByTestId("tab-super-admins").querySelector("span")).not.toBeNull();
-        expect(screen.getByTestId("tab-users").querySelector("span")).toBeNull();
+        expect(screen.getByRole("tab", { name: /Ally admins/ })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        expect(screen.getByRole("tab", { name: /^Users/ })).toHaveAttribute(
+          "aria-selected",
+          "false",
+        );
         unmount();
       }
     });
@@ -797,9 +803,9 @@ describe("UserManagement", () => {
         [FeatureToggleKey.USERS, FeatureToggleKey.WHATSAPP_BOT],
       );
       renderUserManagement([`/?tab=${TabType.PHONE_MAPPINGS}`]);
-      const tabs = screen.getAllByRole("button").map(b => b.textContent ?? "");
+      const tabs = screen.getAllByRole("tab").map(b => b.textContent ?? "");
       expect(tabs.some(t => t.startsWith("WhatsApp"))).toBe(false);
-      expect(screen.getByTestId("tab-users").querySelector("span")).not.toBeNull();
+      expect(screen.getByRole("tab", { name: /^Users/ })).toHaveAttribute("aria-selected", "true");
     });
   });
 

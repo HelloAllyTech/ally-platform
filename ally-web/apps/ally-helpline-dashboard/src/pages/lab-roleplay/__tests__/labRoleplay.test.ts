@@ -3,8 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   briefToRoleplay,
   conversationWithNotes,
+  isLabEngine,
+  labContainerFromSearch,
+  labContainerOf,
   labResultsRoute,
   labRoleplayRoute,
+  sessionResultsRoute,
   startRefusal,
 } from "../labRoleplay";
 
@@ -44,6 +48,29 @@ describe("Lab roleplay helpers", () => {
     expect(labRoleplayRoute(42)).toBe("/lab-roleplay/42");
     expect(labRoleplayRoute(42, "tip-1")).toBe("/lab-roleplay/42?trackItemProgressId=tip-1");
     expect(labResultsRoute("ss-1")).toBe("/lab-roleplay-results/ss-1");
+  });
+
+  it("carries a case or pathway item too, and never an empty id", () => {
+    expect(labRoleplayRoute(42, { caseSessionItemId: "csi-1" })).toBe(
+      "/lab-roleplay/42?caseSessionItemId=csi-1",
+    );
+    expect(
+      labRoleplayRoute(42, { scenarioPathSessionItemId: "psi-1", trackItemProgressId: "" }),
+    ).toBe("/lab-roleplay/42?scenarioPathSessionItemId=psi-1");
+    expect(labContainerOf({ trackItemProgressId: null, caseSessionItemId: "c" })).toEqual({
+      caseSessionItemId: "c",
+    });
+    expect(labContainerFromSearch(new URLSearchParams("trackItemProgressId=t&other=x"))).toEqual({
+      trackItemProgressId: "t",
+    });
+  });
+
+  it("sends a Lab session's results to the Lab screen, any other to the summary", () => {
+    expect(sessionResultsRoute("ss-1", true)).toBe("/lab-roleplay-results/ss-1");
+    expect(sessionResultsRoute("ss-1", false)).toBe("/simulation-summary/ss-1");
+    expect(isLabEngine("ROLEPLAY_LAB")).toBe(true);
+    expect(isLabEngine("SIMULATION")).toBe(false);
+    expect(isLabEngine(undefined)).toBe(false);
   });
 
   it("places each coach note after the lines before it", () => {

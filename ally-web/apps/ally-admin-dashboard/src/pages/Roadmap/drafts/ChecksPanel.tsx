@@ -2,9 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
@@ -105,32 +104,34 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
 
       {!readOnly && (
         <div className="flex flex-wrap items-center gap-2">
-          <Button kind="tertiary" size="sm" onClick={onCheck} disabled={checking}>
+          <DsButton variant="secondary" size="sm" onClick={onCheck} disabled={checking}>
             {checking ? copy.checking : copy.checkMyIdea}
-          </Button>
-          <Tooltip label={copy.checkMyIdeaHelp} align="bottom">
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center"
-              aria-label={copy.checkMyIdeaHelp}
-            >
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          </DsButton>
+          <TooltipProvider>
+            <Tooltip label={copy.checkMyIdeaHelp}>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={copy.checkMyIdeaHelp}
+              />
+            </Tooltip>
+          </TooltipProvider>
         </div>
       )}
 
       {!hideSubmit && !readOnly && (
         <div className="flex flex-col gap-1">
           <span className="relative inline-flex self-start overflow-hidden rounded">
-            <Button
-              kind={complete ? "primary" : "secondary"}
+            <DsButton
+              variant={complete ? "primary" : "secondary"}
               size="md"
               disabled={!complete}
               onClick={onSubmit}
             >
               {copy.submit}
-            </Button>
+            </DsButton>
             <SheenOnce play={celebrate} />
           </span>
           {!complete && (
@@ -142,9 +143,9 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
       )}
       {!readOnly && !complete && onSubmitWithoutCheck && (
         <span className="self-start">
-          <Button kind="ghost" size="sm" onClick={onSubmitWithoutCheck}>
+          <DsButton variant="ghost" size="sm" onClick={onSubmitWithoutCheck}>
             {copy.submitWithoutCheck}
-          </Button>
+          </DsButton>
         </span>
       )}
       {draft.agent?.unavailable && draft.agent.message && (
@@ -216,15 +217,17 @@ const CheckItem: React.FC<{
         )}
       </div>
       {check.met && !readOnly && (
-        <button
-          type="button"
-          onClick={onNotQuite}
-          title={copy.notQuiteHelp}
-          aria-describedby={`roadmap-not-quite-help-${check.id}`}
-          className="min-h-6 shrink-0 rounded px-1.5 py-0.5 text-xs text-primary-700 hover:bg-neutral-100"
-        >
-          {copy.notQuite}
-        </button>
+        <span className="shrink-0">
+          <DsButton
+            variant="ghost"
+            size="sm"
+            onClick={onNotQuite}
+            title={copy.notQuiteHelp}
+            aria-describedby={`roadmap-not-quite-help-${check.id}`}
+          >
+            {copy.notQuite}
+          </DsButton>
+        </span>
       )}
       {check.met && !readOnly && (
         <span id={`roadmap-not-quite-help-${check.id}`} className="sr-only">

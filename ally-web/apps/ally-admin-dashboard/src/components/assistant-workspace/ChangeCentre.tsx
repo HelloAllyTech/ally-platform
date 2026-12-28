@@ -1,15 +1,22 @@
 import React, { useState } from "react";
 
+import { Link } from "react-router-dom";
+
 import {
   useApplyAssistantWaitingChangesMutation,
   useDiscardAssistantWaitingChangeMutation,
   useGetAssistantChangeHistoryQuery,
+  useGetAssistantCopilotActionLogQuery,
   useGetAssistantWaitingChangesQuery,
   useRestoreAssistantChangeMutation,
   useUndoAssistantChangeMutation,
 } from "@api";
 import { Button, Segmented, Skeleton } from "@components/v2";
-import type { AssistantChangeHistoryRow, AssistantWaitingChange } from "@types";
+import type {
+  AssistantChangeHistoryRow,
+  AssistantCopilotActionLogEntry,
+  AssistantWaitingChange,
+} from "@types";
 
 import { WS } from "./copy";
 import { showValue } from "./fieldValue";
@@ -17,7 +24,79 @@ import { showValue } from "./fieldValue";
 const H = WS.history;
 const W = WS.waiting;
 
-type Source = "all" | "form" | "copilot" | "knowledge";
+type Source = "all" | "form" | "copilot" | "knowledge" | "allBots";
+
+const A = H.allBots;
+
+/** An Open link the server gave: only this app's own assistant paths are followed. */
+const OPEN_PATH = /^\/assistants\/[A-Za-z0-9-]+(\?[A-Za-z0-9=&_-]*)?$/;
+
+/**
+ * AF3-M: the action log as a History section. Every change the Copilot made, and every analysis it
+ * ran, across the bots this person works on (one organisation), newest first, each with Open to that
+ * bot's History, where a change's Undo is.
+ */
+export const CopilotActionLog: React.FC<{ chatbotId: string }> = ({ chatbotId }) => {
+  const log = useGetAssistantCopilotActionLogQuery(chatbotId);
+  if (log.isLoading) return <Skeleton />;
+  if (log.isError) return <p className="ally-error ally-small">{A.failed}</p>;
+  const entries = log.data?.entries ?? [];
+  if (entries.length === 0) return <p className="ally-small">{A.empty}</p>;
+  return (
+    <ol className="ally-ws__rows" data-testid="action-log">
+      {entries.map((entry: AssistantCopilotActionLogEntry, i) => (
+        <li
+          key={`${entry.kind}-${entry.at}-${i}`}
+          className="ally-ws__row"
+          data-testid="action-log-row"
+        >
+          <div className="ally-ws__row-main">
+            <span className="ally-ws__row-title">
+              {entry.kind === "change" ? entry.summary : A.analysis(entry.read_bots)}
+            </span>
+            {entry.kind === "change" && entry.undone && (
+              <span className="ally-ws__tag ally-ws__tag--quiet">{H.undone}</span>
+            )}
+            {entry.kind === "analysis" && !entry.ok && (
+              <span className="ally-ws__tag ally-ws__tag--quiet">{A.didNotRun}</span>
+            )}
+            <span className="ally-small ally-ws__row-meta">
+              {entry.bot} · {entry.by} · {when(entry.at)}
+            </span>
+            {entry.kind === "change" && entry.can_undo && !entry.undone && (
+              <span className="ally-small">{A.undoThere}</span>
+            )}
+            {entry.kind === "analysis" && (
+              <details className="ally-ws__row-details">
+                <summary className="ally-small">{A.receipt}</summary>
+                {entry.datasets.map(d => (
+                  <p key={d.name} className="ally-small">
+                    {A.read(d.name, d.rows)}
+                  </p>
+                ))}
+                {entry.ok && (
+                  <p className="ally-small">
+                    {A.gave(
+                      entry.gave.numbers.length,
+                      entry.gave.tables.length,
+                      entry.gave.charts.length,
+                    )}
+                  </p>
+                )}
+                <p className="ally-small">{A.code(entry.code_sha256)}</p>
+              </details>
+            )}
+          </div>
+          {OPEN_PATH.test(entry.open) && (
+            <Link className="ally-small" to={entry.open} aria-label={`${A.open}: ${entry.bot}`}>
+              {A.open}
+            </Link>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+};
 
 const when = (at: string) => {
   const d = new Date(at);
@@ -106,6 +185,7 @@ export const HistoryTimeline: React.FC<{
           { id: "form", label: H.filter.form },
           { id: "copilot", label: H.filter.copilot },
           { id: "knowledge", label: H.filter.knowledge },
+          { id: "allBots", label: A.filter },
         ]}
       />
       {problem && (
@@ -113,7 +193,9 @@ export const HistoryTimeline: React.FC<{
           {problem}
         </p>
       )}
-      {rows.length === 0 ? (
+      {source === "allBots" ? (
+        <CopilotActionLog chatbotId={chatbotId} />
+      ) : rows.length === 0 ? (
         <p className="ally-small">{H.empty}</p>
       ) : (
         <ol className="ally-ws__rows">

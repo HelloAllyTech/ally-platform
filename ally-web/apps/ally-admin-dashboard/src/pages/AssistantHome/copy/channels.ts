@@ -26,7 +26,9 @@ export const CHANNELS_COPY = {
       "The bubble hasn't appeared on any website yet. Add it to your website under On your website, and it shows here once it loads.",
     loadFailed: "Couldn't load the list of sites.",
     lastSeen: "Last seen {date}",
-    loads: "About {n} loads",
+    // FX20 T20-21: "About 1 loads". A count has a form for one, picked by `plural`.
+    // COPY: draft, TEXTS-FX20 J (T20-21): the `one` form is new.
+    loads: { one: "About {n} load", other: "About {n} loads" },
   },
   domain: {
     title: "Your own web address",

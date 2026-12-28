@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button, RadioGroup, Select } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { LANDING_LIMITS, LandingChapter, StoryBeat } from "@types";
 
@@ -8,10 +9,12 @@ import {
   LandingBlockPanel,
   LandingTextField,
   hintClass,
-  inputClass,
   labelClass,
 } from "./LandingFields";
 import { LandingBlockProps, LandingSectionsProps } from "./landingTypes";
+
+/** The library Select cannot hold an empty-string item, so "none" travels as this stand-in. */
+const NONE = "__none__";
 
 const BEAT_ORDER: StoryBeat[] = [
   StoryBeat.SETUP,
@@ -65,21 +68,26 @@ export const StoryArcBlock: FC<LandingBlockProps & LandingSectionsProps> = ({
                 </div>
                 {sectionId && (
                   <span className="inline-flex items-center gap-1.5">
-                    <label className="inline-flex items-center gap-1.5 text-sm text-typography-800">
-                      <input
-                        type="radio"
-                        name="landing-hard-call"
-                        className="accent-primary-500"
-                        checked={page.arc.hardCallSectionId === sectionId}
-                        onChange={() => {
-                          update(draft => {
-                            draft.arc.hardCallSectionId = sectionId;
-                          });
-                        }}
-                        aria-label={`${copy.hardCall.label}: ${title}`}
-                      />
-                      {copy.hardCall.label}
-                    </label>
+                    <RadioGroup
+                      label={`${copy.hardCall.label}: ${title}`}
+                      value={page.arc.hardCallSectionId === sectionId ? sectionId : ""}
+                      onValueChange={() => {
+                        update(draft => {
+                          draft.arc.hardCallSectionId = sectionId;
+                        });
+                      }}
+                      options={[
+                        {
+                          value: sectionId,
+                          label: (
+                            <>
+                              <span aria-hidden="true">{copy.hardCall.label}</span>
+                              <span className="sr-only">{`${copy.hardCall.label}: ${title}`}</span>
+                            </>
+                          ),
+                        },
+                      ]}
+                    />
                     <HelpTooltip label={copy.hardCall.tooltip} name={copy.hardCall.label} />
                   </span>
                 )}
@@ -94,24 +102,22 @@ export const StoryArcBlock: FC<LandingBlockProps & LandingSectionsProps> = ({
                       </label>
                       <HelpTooltip label={copy.beat.tooltip} name={copy.beat.label} />
                     </span>
-                    <select
+                    <Select
                       id={`landing-beat-${sectionId}`}
-                      className={inputClass}
-                      value={chapter?.beat ?? ""}
-                      onChange={event =>
+                      value={chapter?.beat ?? NONE}
+                      onValueChange={value =>
                         setChapter(sectionId, {
-                          beat:
-                            event.target.value === "" ? null : (event.target.value as StoryBeat),
+                          beat: value === NONE ? null : (value as StoryBeat),
                         })
                       }
-                    >
-                      <option value="">{copy.beat.none}</option>
-                      {BEAT_ORDER.map(beat => (
-                        <option key={beat} value={beat}>
-                          {copy.beat.options[beat]}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: NONE, label: copy.beat.none },
+                        ...BEAT_ORDER.map(beat => ({
+                          value: beat,
+                          label: copy.beat.options[beat],
+                        })),
+                      ]}
+                    />
                   </div>
                   <LandingTextField
                     label={copy.teaser.label}
@@ -130,17 +136,19 @@ export const StoryArcBlock: FC<LandingBlockProps & LandingSectionsProps> = ({
       </div>
 
       {page.arc.hardCallSectionId && (
-        <button
-          type="button"
-          onClick={() => {
-            update(draft => {
-              draft.arc.hardCallSectionId = null;
-            });
-          }}
-          className="self-start text-xs text-primary-500 hover:underline"
-        >
-          {copy.hardCall.clear}
-        </button>
+        <div>
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => {
+              update(draft => {
+                draft.arc.hardCallSectionId = null;
+              });
+            }}
+          >
+            {copy.hardCall.clear}
+          </Button>
+        </div>
       )}
     </LandingBlockPanel>
   );

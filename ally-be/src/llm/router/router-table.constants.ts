@@ -87,6 +87,20 @@ export const ROUTER_TABLE: readonly RouterJob[] = [
   aiCompletion('onboarding-purposes', 'onboarding_purposes'),
   aiCompletion('onboarding-draft', 'onboarding_draft'),
   aiCompletion('onboarding-change', 'onboarding_change'),
+  // FX21 TA-19: the Copilot core (AF1). Listed so every call is in the call log with its job;
+  // they stay with their vendor (never routed) until the core's own routing is decided.
+  aiCompletion('copilot-graph-classify', 'copilot_graph_classify', {
+    path: 'direct',
+    judgeSample: 0,
+  }),
+  aiCompletion('copilot-graph-plan', 'copilot_graph_plan', {
+    path: 'direct',
+    judgeSample: 0,
+  }),
+  aiCompletion('copilot-graph-relanguage', 'copilot_graph_relanguage', {
+    path: 'direct',
+    judgeSample: 0,
+  }),
   aiCompletion('model-call-judge', 'model_call_judge', {
     neverFallback: true,
     judgeSample: 0,

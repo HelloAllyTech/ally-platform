@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetContextSourceQuery,
   useGetContextSourcesQuery,
@@ -112,16 +113,16 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ collectionId, onOp
               onClick={() => onOpen(source.id)}
             >
               <td className="max-w-[360px] py-2 pr-3">
-                <button
-                  type="button"
+                <Button
+                  variant="link"
+                  size="sm"
                   onClick={event => {
                     event.stopPropagation();
                     onOpen(source.id);
                   }}
-                  className="truncate text-left font-medium text-typography-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
                 >
                   {source.title}
-                </button>
+                </Button>
               </td>
               <td className="py-2 pr-3">
                 <AudienceBadge

@@ -152,6 +152,18 @@ describe("MESH5: the shelf panel", () => {
     });
   });
 
+  it("FX20 D1: says what the bot will be able to do with each list", () => {
+    h.preview = {
+      ...(h.preview as object),
+      abilities: [{ list: "volunteer_shifts", name: "Volunteer shifts", purpose: "fills" }],
+    };
+    render(<ShelfPanel chatbotId="bot-1" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("shelf-part-p1"));
+    expect(screen.getByTestId("shelf-purpose-volunteer_shifts").textContent).toBe(
+      "The bot will be able to add and change entries in Volunteer shifts. You can turn this off in Lists.",
+    );
+  });
+
   it("takes a waiting part back", () => {
     render(<ShelfPanel chatbotId="bot-1" onClose={vi.fn()} />);
     fireEvent.click(screen.getByText(C.waiting.takeBack));

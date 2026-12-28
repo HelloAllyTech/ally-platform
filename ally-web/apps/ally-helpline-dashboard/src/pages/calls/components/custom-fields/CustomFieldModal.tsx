@@ -1,30 +1,27 @@
 import { FC, useState, useEffect, useMemo } from "react";
 
-import { Add, ArrowDown, ArrowUp, TrashCan } from "@carbon/icons-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
 import {
-  ActionDialogFooter,
-  ComposedModal,
-  ModalHeader,
-  ModalBody,
-  TextInput,
+  Button as DsButton,
+  Dialog,
+  Field,
+  RadioGroup,
   Select,
-  SelectItem,
-  RadioButton,
-  RadioButtonGroup,
-  IconButton,
-  InlineLoading,
-  CarbonToggle,
-} from "@ally-ui-mono/ui-shared";
+  Spinner,
+  Switch as DsSwitch,
+  Tooltip,
+  TooltipProvider,
+  Input,
+} from "@ally-ui-mono/design-system";
 import {
   useCreateCustomFieldDefinitionMutation,
   useUpdateCustomFieldDefinitionMutation,
   useGetEnabledCustomFieldTypesQuery,
 } from "@api";
-import { Button } from "@components";
 import { getSummarySections } from "@pages/post-call-summary/constants";
 import {
   CustomFieldDefinition,
@@ -182,198 +179,193 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
   };
 
   return (
-    <ComposedModal open={open} onClose={handleClose} size="sm">
-      <ModalHeader title={isEditing ? t("customFields.editTitle") : t("customFields.addTitle")} />
+    <Dialog
+      open={open}
+      onOpenChange={isOpen => {
+        if (!isOpen) handleClose();
+      }}
+      title={isEditing ? t("customFields.editTitle") : t("customFields.addTitle")}
+      size="md"
+      footer={
+        <>
+          <DsButton variant="secondary" onClick={handleClose}>
+            {t("customFields.cancel")}
+          </DsButton>
+          {step === 1 && !isEditing && (
+            <DsButton variant="primary" onClick={() => setStep(2)}>
+              {t("customFields.next")}
+            </DsButton>
+          )}
+          {step === 2 && (
+            <DsButton variant="primary" onClick={() => void handleSave()} disabled={isSaving}>
+              {isSaving ? <Spinner size="sm" label="Saving" /> : t("customFields.save")}
+            </DsButton>
+          )}
+        </>
+      }
+    >
+      {step === 1 && (
+        <div className="py-2">
+          <RadioGroup
+            label={t("customFields.selectFieldType")}
+            value={selectedType}
+            onValueChange={value => setSelectedType(value as CustomFieldType)}
+            options={(enabledTypes ?? Object.values(CustomFieldType)).map(type => ({
+              value: type,
+              label: TYPE_LABELS[type as CustomFieldType] ?? type,
+            }))}
+          />
+        </div>
+      )}
 
-      <ModalBody>
-        {step === 1 && (
-          <div className="py-2">
-            <RadioButtonGroup
-              name="custom-field-type"
-              orientation="vertical"
-              legendText={t("customFields.selectFieldType")}
-              valueSelected={selectedType}
-              onChange={value => setSelectedType(value as CustomFieldType)}
-            >
-              {(enabledTypes ?? Object.values(CustomFieldType)).map(type => (
-                <RadioButton
-                  key={type}
-                  value={type}
-                  labelText={TYPE_LABELS[type as CustomFieldType] ?? type}
-                />
-              ))}
-            </RadioButtonGroup>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="flex flex-col gap-4 py-2">
-            <TextInput
-              id="cf-name"
-              labelText={t("customFields.fieldName")}
+      {step === 2 && (
+        <div className="flex flex-col gap-4 py-2">
+          <Field label={t("customFields.fieldName")} id="cf-name">
+            <Input
               value={name}
               onChange={e => setName(e.target.value)}
               maxLength={100}
               placeholder={t("customFields.fieldNamePlaceholder")}
             />
+          </Field>
 
-            {TYPES_WITH_OPTIONS.includes(selectedType) && (
-              <div>
-                <p className="text-sm font-medium text-typography-700 mb-2">
-                  {t("customFields.options")}
-                </p>
+          {TYPES_WITH_OPTIONS.includes(selectedType) && (
+            <div>
+              <p className="text-sm font-medium text-typography-700 mb-2">
+                {t("customFields.options")}
+              </p>
+              <TooltipProvider>
                 <div className="flex flex-col gap-2">
                   {options.map((opt, idx) => (
                     <div key={opt.id} className="flex items-center gap-2">
                       <div className="flex-1">
-                        <TextInput
+                        <Input
                           id={`cf-option-${opt.id}`}
-                          labelText={`${t("customFields.options")} ${idx + 1}`}
-                          hideLabel
+                          aria-label={`${t("customFields.options")} ${idx + 1}`}
                           value={opt.label}
                           onChange={e => handleOptionLabelChange(opt.id, e.target.value)}
                           placeholder={`${t("customFields.optionPlaceholder")} ${idx + 1}`}
                           maxLength={100}
                         />
                       </div>
-                      <IconButton
-                        label={t("customFields.moveUp")}
-                        kind="ghost"
-                        size="sm"
-                        onClick={() => handleMoveOption(idx, "up")}
-                        disabled={idx === 0}
-                      >
-                        <ArrowUp />
-                      </IconButton>
-                      <IconButton
-                        label={t("customFields.moveDown")}
-                        kind="ghost"
-                        size="sm"
-                        onClick={() => handleMoveOption(idx, "down")}
-                        disabled={idx === options.length - 1}
-                      >
-                        <ArrowDown />
-                      </IconButton>
-                      <IconButton
-                        label={t("customFields.deleteOption")}
-                        kind="ghost"
-                        size="sm"
-                        onClick={() => handleDeleteOption(opt.id)}
-                        disabled={options.length === 1}
-                      >
-                        <TrashCan />
-                      </IconButton>
+                      <Tooltip label={t("customFields.moveUp")}>
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label={t("customFields.moveUp")}
+                          icon={<ChevronUp size={16} aria-hidden />}
+                          onClick={() => handleMoveOption(idx, "up")}
+                          disabled={idx === 0}
+                        />
+                      </Tooltip>
+                      <Tooltip label={t("customFields.moveDown")}>
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label={t("customFields.moveDown")}
+                          icon={<ChevronDown size={16} aria-hidden />}
+                          onClick={() => handleMoveOption(idx, "down")}
+                          disabled={idx === options.length - 1}
+                        />
+                      </Tooltip>
+                      <Tooltip label={t("customFields.deleteOption")}>
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label={t("customFields.deleteOption")}
+                          icon={<Trash2 size={16} aria-hidden />}
+                          onClick={() => handleDeleteOption(opt.id)}
+                          disabled={options.length === 1}
+                        />
+                      </Tooltip>
                     </div>
                   ))}
                 </div>
-                <button
-                  type="button"
+              </TooltipProvider>
+              <div className="mt-2">
+                <DsButton
+                  variant="link"
+                  size="sm"
+                  icon={<Plus size={16} />}
                   onClick={handleAddOption}
-                  className="mt-2 flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700"
                 >
-                  <Add />
                   {t("customFields.addOption")}
-                </button>
+                </DsButton>
               </div>
-            )}
+            </div>
+          )}
 
+          <Field label={t("customFields.section")}>
             <Select
-              id="cf-section"
-              labelText={t("customFields.section")}
+              options={[
+                { value: "", label: t("customFields.selectSection") },
+                ...sections.map(section => ({ value: section.key, label: section.title })),
+              ]}
               value={sectionKey}
-              onChange={e => setSectionKey(e.target.value)}
-            >
-              <SelectItem value="" text={t("customFields.selectSection")} />
-              {sections.map(section => (
-                <SelectItem key={section.key} value={section.key} text={section.title} />
-              ))}
-            </Select>
+              onValueChange={setSectionKey}
+            />
+          </Field>
 
+          <Field label={t("customFields.whoCanEdit")}>
             <Select
-              id="cf-edit-permission"
-              labelText={t("customFields.whoCanEdit")}
+              options={Object.entries(EDIT_PERMISSION_LABELS).map(([value, label]) => ({
+                value,
+                label,
+              }))}
               value={editPermission}
-              onChange={e => setEditPermission(e.target.value as CustomFieldEditPermission)}
-            >
-              {Object.entries(EDIT_PERMISSION_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value} text={label} />
-              ))}
-            </Select>
+              onValueChange={v => setEditPermission(v as CustomFieldEditPermission)}
+            />
+          </Field>
 
-            <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
-              <div>
-                <p className="text-sm font-medium text-typography-700">
-                  {t("customFields.showAsTableColumn")}
-                </p>
-                <p className="text-xs text-typography-400">
-                  {t("customFields.showAsTableColumnDesc")}
-                </p>
-              </div>
-              <CarbonToggle
-                id="cf-show-in-table"
-                size="sm"
-                hideLabel
-                labelText={t("customFields.showAsTableColumn")}
-                toggled={showInTable}
-                onToggle={checked => setShowInTable(checked)}
-              />
+          <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
+            <div>
+              <p className="text-sm font-medium text-typography-700">
+                {t("customFields.showAsTableColumn")}
+              </p>
+              <p className="text-xs text-typography-400">
+                {t("customFields.showAsTableColumnDesc")}
+              </p>
             </div>
-
-            <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
-              <div>
-                <p className="text-sm font-medium text-typography-700">
-                  {t("customFields.allowFiltering")}
-                </p>
-                <p className="text-xs text-typography-400">
-                  {t("customFields.allowFilteringDesc")}
-                </p>
-              </div>
-              <CarbonToggle
-                id="cf-filterable"
-                size="sm"
-                hideLabel
-                labelText={t("customFields.allowFiltering")}
-                toggled={filterable}
-                onToggle={checked => setFilterable(checked)}
-              />
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
-              <div>
-                <p className="text-sm font-medium text-typography-700">
-                  {t("customFields.requireAnswer")}
-                </p>
-                <p className="text-xs text-typography-400">{t("customFields.requireAnswerDesc")}</p>
-              </div>
-              <CarbonToggle
-                id="cf-required"
-                size="sm"
-                hideLabel
-                labelText={t("customFields.requireAnswer")}
-                toggled={required}
-                onToggle={checked => setRequired(checked)}
-              />
-            </div>
+            <DsSwitch
+              label={<span className="sr-only">{t("customFields.showAsTableColumn")}</span>}
+              checked={showInTable}
+              onCheckedChange={checked => setShowInTable(checked)}
+            />
           </div>
-        )}
-      </ModalBody>
 
-      <ActionDialogFooter>
-        <Button variant="secondary" onClick={handleClose} className="flex-1">
-          {t("customFields.cancel")}
-        </Button>
-        {step === 1 && !isEditing && (
-          <Button onClick={() => setStep(2)} className="flex-1">
-            {t("customFields.next")}
-          </Button>
-        )}
-        {step === 2 && (
-          <Button onClick={handleSave} disabled={isSaving} className="flex-1">
-            {isSaving ? <InlineLoading /> : t("customFields.save")}
-          </Button>
-        )}
-      </ActionDialogFooter>
-    </ComposedModal>
+          <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
+            <div>
+              <p className="text-sm font-medium text-typography-700">
+                {t("customFields.allowFiltering")}
+              </p>
+              <p className="text-xs text-typography-400">{t("customFields.allowFilteringDesc")}</p>
+            </div>
+            <DsSwitch
+              label={<span className="sr-only">{t("customFields.allowFiltering")}</span>}
+              checked={filterable}
+              onCheckedChange={checked => setFilterable(checked)}
+            />
+          </div>
+
+          <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
+            <div>
+              <p className="text-sm font-medium text-typography-700">
+                {t("customFields.requireAnswer")}
+              </p>
+              <p className="text-xs text-typography-400">{t("customFields.requireAnswerDesc")}</p>
+            </div>
+            <DsSwitch
+              label={<span className="sr-only">{t("customFields.requireAnswer")}</span>}
+              checked={required}
+              onCheckedChange={checked => setRequired(checked)}
+            />
+          </div>
+        </div>
+      )}
+    </Dialog>
   );
 };
 

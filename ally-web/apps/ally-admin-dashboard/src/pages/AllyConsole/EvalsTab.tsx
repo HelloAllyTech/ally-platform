@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { CuratorPanel } from "./CuratorPanel";
@@ -28,17 +28,15 @@ export const EvalsTab: React.FC<{ initialView?: EvalsView }> = ({ initialView = 
     <div className="flex flex-col gap-6" data-testid="ally-evals">
       <p className="max-w-3xl text-sm text-typography-700">{strings.intro}</p>
       <DelegationPanel />
-      <ContentSwitcher
-        size="md"
-        selectedIndex={VIEWS.indexOf(view)}
-        onChange={(event: { name?: string | number }) => setView(event.name as EvalsView)}
-        className="max-w-xl"
-        aria-label={strings.viewLabel}
-      >
-        {VIEWS.map(name => (
-          <Switch key={name} name={name} text={strings.views[name]} />
-        ))}
-      </ContentSwitcher>
+      <div className="max-w-xl">
+        <TabStrip
+          variant="pill"
+          label={strings.viewLabel}
+          value={view}
+          onValueChange={value => setView(value as EvalsView)}
+          items={VIEWS.map(name => ({ value: name, label: strings.views[name] }))}
+        />
+      </div>
       {view === "evaluator" && <EvaluatorPanel />}
       {view === "reviews" && <ReviewsPanel />}
       {view === "cases" && <EvalCasesPanel />}

@@ -878,10 +878,11 @@ describe('Opportunity case interview (chunk 06)', () => {
         ]),
       );
       expect(req.roles.web_researcher?.model).toBe('claude-haiku-5-5');
+      expect(req.roles.researcher?.system).toContain('outsideFacts');
       expect(req.roles.web_researcher?.task_id).toBe(
         'product-hub-interview-web-researcher',
       );
-      expect(req.settings.web_searches).toBe(3);
+      expect(req.settings.web_searches).toBe(2);
       expect(String(req.settings.web_note)).toMatch(/never evidence/);
     });
 
@@ -912,6 +913,7 @@ describe('Opportunity case interview (chunk 06)', () => {
       await svc.start(ME, IDEA);
       const req = ai.requests[ai.requests.length - 1];
       expect(req.roles.web_researcher).toBeUndefined();
+      expect(req.roles.researcher?.system).not.toContain('outsideFacts');
       expect(req.settings.web_searches).toBeUndefined();
     });
   });
@@ -2167,7 +2169,8 @@ describe('Opportunity case interview (chunk 06)', () => {
           label: 'What counsellors told me',
           recommended: true,
           reason: 'Your idea says counsellors lose ten minutes.',
-          sources: ['Your idea'],
+          // Nobody wrote that in the idea, so it can't be shown as theirs (12-23).
+          sources: [],
         },
       ]);
     });

@@ -307,20 +307,6 @@ vi.mock("@components", async importOriginal => {
           </button>
         </div>
       ) : null,
-    Tabs: ({ items, activeId, onChange }: any) => (
-      <div data-testid="tabs">
-        {items.map((item: any) => (
-          <button
-            key={item.id}
-            onClick={() => onChange(item.id)}
-            data-testid={`tab-${item.id}`}
-            className={activeId === item.id ? "active" : ""}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-    ),
     OptionsPopup: ({ isOpen, onClose, options, anchorElement }: any) =>
       isOpen ? (
         <div data-testid="options-popup">
@@ -363,6 +349,8 @@ vi.mock("@assets", async importOriginal => {
 });
 
 import { SimulationStudio } from "../SimulationStudio";
+
+const studioTab = (id: string) => document.getElementById(`studio-tab-${id}`) as HTMLElement;
 
 describe("SimulationStudio", () => {
   const mockSimulations: Simulation[] = [
@@ -557,8 +545,8 @@ describe("SimulationStudio", () => {
 
     it("renders tabs for Simulations and Pathways", () => {
       renderComponent();
-      expect(screen.getByTestId("tab-simulations")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-tracks")).toBeInTheDocument();
+      expect(studioTab("simulations")).toBeInTheDocument();
+      expect(studioTab("tracks")).toBeInTheDocument();
     });
 
     it("renders filter button", () => {
@@ -579,8 +567,8 @@ describe("SimulationStudio", () => {
 
     it("Simulations tab is active by default", () => {
       renderComponent();
-      const simulationsTab = screen.getByTestId("tab-simulations");
-      expect(simulationsTab).toHaveClass("text-primary-500");
+      const simulationsTab = studioTab("simulations");
+      expect(simulationsTab).toHaveAttribute("aria-selected", "true");
     });
   });
 
@@ -606,7 +594,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       expect(screen.getByTestId("simulation-skeleton")).toBeInTheDocument();
     });
@@ -663,7 +651,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       expect(screen.getByText("Create your first")).toBeInTheDocument();
       expect(screen.getByText("Pathway")).toBeInTheDocument();
@@ -674,10 +662,10 @@ describe("SimulationStudio", () => {
     it("switches to pathways tab when clicked", () => {
       renderComponent();
 
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
-      const pathwaysTab = screen.getByTestId("tab-tracks");
-      expect(pathwaysTab).toHaveClass("text-primary-500");
+      const pathwaysTab = studioTab("tracks");
+      expect(pathwaysTab).toHaveAttribute("aria-selected", "true");
     });
 
     it("clears filters when switching tabs", () => {
@@ -692,7 +680,7 @@ describe("SimulationStudio", () => {
       expect(screen.getByText("Active")).toBeInTheDocument();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       // Filter should be cleared
       expect(screen.queryByText("Active")).not.toBeInTheDocument();
@@ -707,7 +695,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       expect(screen.getByText("Test Pathway 1")).toBeInTheDocument();
     });
@@ -786,13 +774,13 @@ describe("SimulationStudio", () => {
 
     it("does not render the search input on the Tracks tab", () => {
       renderComponent();
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
       expect(screen.queryByPlaceholderText("Search")).not.toBeInTheDocument();
     });
 
     it("does not render the search input on the Cases tab", () => {
       renderComponent();
-      fireEvent.click(screen.getByTestId("tab-cases"));
+      fireEvent.click(studioTab("cases"));
       expect(screen.queryByPlaceholderText("Search")).not.toBeInTheDocument();
     });
 
@@ -842,8 +830,8 @@ describe("SimulationStudio", () => {
       fireEvent.change(input, { target: { value: "abc" } });
       expect(input.value).toBe("abc");
 
-      fireEvent.click(screen.getByTestId("tab-tracks"));
-      fireEvent.click(screen.getByTestId("tab-simulations"));
+      fireEvent.click(studioTab("tracks"));
+      fireEvent.click(studioTab("simulations"));
 
       expect((screen.getByPlaceholderText("Search") as HTMLInputElement).value).toBe("");
     });
@@ -1098,7 +1086,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       expect(screen.getByText(/Load more/i)).toBeInTheDocument();
     });
@@ -1113,7 +1101,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       fireEvent.click(screen.getByText(/Load more/i));
 
@@ -1340,7 +1328,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       expect(screen.queryByTestId("create-pathway-button")).not.toBeInTheDocument();
       expect(defaultPathwaysHookReturn.handleNewPathway).not.toHaveBeenCalled();
@@ -1357,7 +1345,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       // Click the edit icon (first icon in the action buttons)
       const editIcons = screen.getAllByTestId("edit-icon");
@@ -1375,7 +1363,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       // Click the delete icon
       const deleteIcons = screen.getAllByTestId("delete-icon");
@@ -1395,7 +1383,7 @@ describe("SimulationStudio", () => {
       renderComponent();
 
       // Switch to pathways tab
-      fireEvent.click(screen.getByTestId("tab-tracks"));
+      fireEvent.click(studioTab("tracks"));
 
       // Pathways don't have preview, test that the pathway list is rendered
       expect(screen.getByText("Test Pathway 1")).toBeInTheDocument();
@@ -1409,9 +1397,9 @@ describe("SimulationStudio", () => {
     it("shows all four content tabs — one key covers them, so none is filtered", () => {
       renderComponent();
 
-      expect(screen.getByTestId("tab-simulations")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-tracks")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-cases")).toBeInTheDocument();
+      expect(studioTab("simulations")).toBeInTheDocument();
+      expect(studioTab("tracks")).toBeInTheDocument();
+      expect(studioTab("cases")).toBeInTheDocument();
     });
 
     it("renders the tabs for a PLATFORM_ADMIN holding the toggle", () => {
@@ -1420,8 +1408,8 @@ describe("SimulationStudio", () => {
 
       renderComponent();
 
-      expect(screen.getByTestId("tab-tracks")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-cases")).toBeInTheDocument();
+      expect(studioTab("tracks")).toBeInTheDocument();
+      expect(studioTab("cases")).toBeInTheDocument();
     });
 
     it("shows the Case and Course create options with the toggle on", () => {

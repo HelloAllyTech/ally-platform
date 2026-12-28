@@ -1,5 +1,6 @@
 import { FC, ReactNode } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants/en";
@@ -36,9 +37,11 @@ export const BulkActionBar: FC<{
         </Button>
       ))}
       {children}
-      <button type="button" onClick={onClear} className="ml-auto text-xs underline">
-        {en.adminUx.bulk.clear}
-      </button>
+      <div className="ml-auto">
+        <DsButton variant="link" size="sm" onClick={onClear}>
+          {en.adminUx.bulk.clear}
+        </DsButton>
+      </div>
     </div>
   );
 };

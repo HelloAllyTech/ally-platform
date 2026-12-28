@@ -3,6 +3,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Vimeo from "@vimeo/player";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ProgressVideoPlayer, ProgressVideoPlayerHandle } from "@ally-ui-mono/ui-shared";
 import { useReportVideoProgressMutation } from "@api";
 import { TickGreenBackground } from "@assets";
@@ -374,22 +375,13 @@ const VideoErrorFallback: FC<{
     <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
       <p className="text-sm text-white/80">{t("tracks2.video.loadFailed")}</p>
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
-          className="rounded-full border border-white/40 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 max-md:min-h-11"
         >
           {t("tracks2.video.openExternally")}
-        </button>
-        {!completed && (
-          <button
-            type="button"
-            onClick={onMarkWatched}
-            className="rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-          >
-            {t("tracks2.video.markWatched")}
-          </button>
-        )}
+        </Button>
+        {!completed && <Button onClick={onMarkWatched}>{t("tracks2.video.markWatched")}</Button>}
       </div>
     </div>
   );
@@ -605,13 +597,9 @@ const ManualVideo: FC<{
             {t("tracks2.video.watched")}
           </span>
         ) : (
-          <button
-            onClick={onMarkWatched}
-            disabled={!meetsRequirement}
-            className="rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 max-md:min-h-11"
-          >
+          <Button onClick={onMarkWatched} disabled={!meetsRequirement}>
             {t("tracks2.video.markWatched")}
-          </button>
+          </Button>
         )}
       </div>
     </div>

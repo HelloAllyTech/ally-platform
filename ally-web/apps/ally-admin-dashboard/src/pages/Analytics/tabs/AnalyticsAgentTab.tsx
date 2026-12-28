@@ -1,30 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  Add,
-  Send,
-  ThumbsDown,
-  ThumbsDownFilled,
-  ThumbsUp,
-  ThumbsUpFilled,
-} from "@carbon/icons-react";
+import { Plus, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import {
   Accordion,
-  AccordionItem,
-  InlineNotification,
-  SkeletonPlaceholder,
-  Table,
+  Button,
+  Card,
+  InlineMessage,
+  RowButton,
+  Skeleton,
+  Tag,
   TableBody,
   TableCell,
-  TableContainer,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useAskAnalyticsAgentMutation,
   useGetAnalyticsAgentCatalogQuery,
@@ -34,8 +29,6 @@ import {
 } from "@api";
 import { sharedMarkdownComponents } from "@components";
 import { LineChart, ScatterChart, SimpleBarChart, StackedBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   AnalyticsAgentConversationDetail,
@@ -127,22 +120,19 @@ const AgentChart = ({ model }: { model: AgentChartModel }) => {
 const OutcomeNotice = ({ response }: { response: AskAnalyticsAgentResponse }) => {
   const strings = en.analyticsAgent;
   const byOutcome = {
-    clarify: { kind: "info" as const, title: strings.clarifyTitle },
-    refused: { kind: "info" as const, title: strings.refusedTitle },
-    rejected: { kind: "warning" as const, title: strings.rejectedTitle },
-    failed: { kind: "error" as const, title: strings.failedTitle },
+    clarify: { tone: "info" as const, title: strings.clarifyTitle },
+    refused: { tone: "info" as const, title: strings.refusedTitle },
+    rejected: { tone: "warning" as const, title: strings.rejectedTitle },
+    failed: { tone: "danger" as const, title: strings.failedTitle },
   };
   const config = byOutcome[response.outcome as keyof typeof byOutcome];
   if (!config) return null;
   return (
-    <InlineNotification
-      kind={config.kind}
-      lowContrast
-      hideCloseButton
-      title={config.title}
-      subtitle={response.message}
-      className="max-w-full"
-    />
+    <div className="max-w-full">
+      <InlineMessage tone={config.tone} title={config.title}>
+        {response.message}
+      </InlineMessage>
+    </div>
   );
 };
 
@@ -152,16 +142,26 @@ const QueryDisclosure = ({ response }: { response: AskAnalyticsAgentResponse }) 
   const strings = en.analyticsAgent;
   if (!response.sql) return null;
   return (
-    <Accordion size="sm" className="mt-3">
-      <AccordionItem title={strings.showQuery}>
-        <pre className="bg-neutral-100 rounded p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap">
-          {response.sql}
-        </pre>
-        {response.rationale && (
-          <p className="text-xs text-typography-600 mt-2">{response.rationale}</p>
-        )}
-      </AccordionItem>
-    </Accordion>
+    <div className="mt-ds-3">
+      <Accordion
+        items={[
+          {
+            value: "query",
+            title: strings.showQuery,
+            content: (
+              <>
+                <pre className="overflow-x-auto whitespace-pre-wrap rounded-ds-control bg-ds-sunken p-ds-3 font-mono ds-type-caption">
+                  {response.sql}
+                </pre>
+                {response.rationale && (
+                  <p className="mt-ds-2 ds-type-caption text-ds-muted">{response.rationale}</p>
+                )}
+              </>
+            ),
+          },
+        ]}
+      />
+    </div>
   );
 };
 
@@ -173,23 +173,20 @@ const ResultTable = ({ response }: { response: AskAnalyticsAgentResponse }) => {
       {/* A capped result must say so where the numbers are, not in a tooltip:
           a total read off a truncated table is wrong by an unknown amount. */}
       {response.truncated && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title=""
-          subtitle={fill(strings.truncatedNotice, { count: response.rowCount })}
-          className="max-w-full mb-2"
-        />
+        <div className="max-w-full mb-2">
+          <InlineMessage tone="warning">
+            {fill(strings.truncatedNotice, { count: response.rowCount })}
+          </InlineMessage>
+        </div>
       )}
-      <TableContainer>
+      <div>
         <div
           className="overflow-auto"
           // Bounded height rather than a pager: a few hundred rows is the normal
           // case here, and scrolling keeps the answer above it on screen.
           style={{ maxHeight: `${TABLE_VIEWPORT_ROWS * 2.5}rem` }}
         >
-          <Table size="sm" useZebraStyles>
+          <TableFrame bare dense aria-label={strings.heading}>
             <TableHead>
               <TableRow>
                 {response.columns.map(column => (
@@ -206,9 +203,9 @@ const ResultTable = ({ response }: { response: AskAnalyticsAgentResponse }) => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
-      </TableContainer>
+      </div>
       <p className="text-xs text-typography-500 mt-1">
         {response.rowCount} {strings.rowsReturned} · {strings.ranIn} {response.durationMs}ms
       </p>
@@ -254,21 +251,33 @@ const FeedbackButtons = ({
     <div className="flex flex-col items-end">
       <div role="group" aria-label={strings.feedbackLabel} className="flex items-center">
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
-          hasIconOnly
-          iconDescription={strings.feedbackUp}
-          renderIcon={value === "up" ? ThumbsUpFilled : ThumbsUp}
+          iconOnly
+          aria-label={strings.feedbackUp}
+          icon={
+            value === "up" ? (
+              <ThumbsUp size={16} aria-hidden fill="currentColor" />
+            ) : (
+              <ThumbsUp size={16} aria-hidden />
+            )
+          }
           aria-pressed={value === "up"}
           disabled={isLoading}
           onClick={() => void choose("up")}
         />
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
-          hasIconOnly
-          iconDescription={strings.feedbackDown}
-          renderIcon={value === "down" ? ThumbsDownFilled : ThumbsDown}
+          iconOnly
+          aria-label={strings.feedbackDown}
+          icon={
+            value === "down" ? (
+              <ThumbsDown size={16} aria-hidden fill="currentColor" />
+            ) : (
+              <ThumbsDown size={16} aria-hidden />
+            )
+          }
           aria-pressed={value === "down"}
           disabled={isLoading}
           onClick={() => void choose("down")}
@@ -383,10 +392,11 @@ const AgentAnswer = ({
           <div className="flex flex-wrap gap-2">
             {response.followUps.map(followUp => (
               <Button
+                align="start"
+                wrap
                 key={followUp}
-                kind="ghost"
+                variant="ghost"
                 size="sm"
-                className="text-left max-sm:!max-w-full"
                 onClick={() => onFollowUp(followUp)}
               >
                 {followUp}
@@ -411,27 +421,35 @@ const ScopePanel = () => {
   const { data, isLoading, isError } = useGetAnalyticsAgentCatalogQuery();
 
   return (
-    <Accordion size="sm">
-      <AccordionItem title={strings.scopeTitle}>
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
-        {isError && <p className="text-sm text-typography-600">{strings.scopeLoadFailed}</p>}
-        {data && (
-          <>
-            <p className="text-sm text-typography-700">
-              {fill(strings.scopeIntro, { rowLimit: data.rowLimit })}
-            </p>
-            <div className="flex flex-wrap gap-1 mt-2">
-              {data.tables.map(table => (
-                <Tag key={table.name} type="cool-gray" title={table.purpose}>
-                  {table.name}
-                </Tag>
-              ))}
-            </div>
-            <p className="text-xs text-typography-600 mt-3">{strings.scopeDeniedIntro}</p>
-          </>
-        )}
-      </AccordionItem>
-    </Accordion>
+    <Accordion
+      items={[
+        {
+          value: "scope",
+          title: strings.scopeTitle,
+          content: (
+            <>
+              {isLoading && <Skeleton block />}
+              {isError && <p className="text-sm text-typography-600">{strings.scopeLoadFailed}</p>}
+              {data && (
+                <>
+                  <p className="text-sm text-typography-700">
+                    {fill(strings.scopeIntro, { rowLimit: data.rowLimit })}
+                  </p>
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {data.tables.map(table => (
+                      <span key={table.name} title={table.purpose}>
+                        <Tag>{table.name}</Tag>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-xs text-typography-600 mt-3">{strings.scopeDeniedIntro}</p>
+                </>
+              )}
+            </>
+          ),
+        },
+      ]}
+    />
   );
 };
 
@@ -463,10 +481,10 @@ const ConversationSidebar = ({
       className="flex flex-col gap-2 md:w-64 md:shrink-0 md:border-r md:border-border-light md:pr-3"
     >
       <Button
-        kind="tertiary"
+        fullWidth
+        variant="secondary"
         size="sm"
-        className="w-full max-w-full"
-        renderIcon={Add}
+        icon={<Plus size={16} aria-hidden />}
         disabled={disabled}
         onClick={onNew}
       >
@@ -477,7 +495,7 @@ const ConversationSidebar = ({
 
       {/* Bounded on a phone so the thread is still on screen under the list. */}
       <div className="max-md:max-h-40 overflow-y-auto">
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
+        {isLoading && <Skeleton block />}
         {isError && <p className="text-sm text-typography-600">{strings.historyLoadFailed}</p>}
         {data && data.length === 0 && (
           <p className="text-sm text-typography-600">{strings.historyEmpty}</p>
@@ -488,18 +506,18 @@ const ConversationSidebar = ({
               const active = conversation.id === activeId;
               return (
                 <li key={conversation.id}>
-                  <button
-                    type="button"
-                    title={conversation.title}
-                    aria-current={active ? "true" : undefined}
-                    disabled={disabled}
-                    onClick={() => onSelect(conversation)}
-                    className={`w-full cursor-pointer truncate rounded px-2 py-2 text-left text-sm text-typography-900 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60 ${
-                      active ? "bg-neutral-100 font-medium" : ""
-                    }`}
+                  <div
+                    className={`ds-type-body-compact rounded-ds-control ${active ? "bg-ds-sunken font-medium" : ""}`}
                   >
-                    {conversation.title}
-                  </button>
+                    <RowButton
+                      title={conversation.title}
+                      aria-current={active ? "true" : undefined}
+                      disabled={disabled}
+                      onClick={() => onSelect(conversation)}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{conversation.title}</span>
+                    </RowButton>
+                  </div>
                 </li>
               );
             })}
@@ -554,8 +572,8 @@ export const AnalyticsAgentTab = () => {
   // reloads the page mid-question.
   useEffect(() => {
     if (!isLoading) {
-      setSlow(false);
-      return undefined;
+      const reset = window.setTimeout(() => setSlow(false), 0);
+      return () => window.clearTimeout(reset);
     }
     const timer = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     return () => window.clearTimeout(timer);
@@ -668,39 +686,30 @@ export const AnalyticsAgentTab = () => {
         </div>
 
         {openFailed && (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title=""
-            subtitle={strings.conversationLoadFailed}
-            className="max-w-full mb-4"
-          />
+          <div className="max-w-full mb-4">
+            <InlineMessage tone="danger">{strings.conversationLoadFailed}</InlineMessage>
+          </div>
         )}
 
         {opening ? (
           <div className="mb-4 flex flex-col gap-2">
             <p className="text-sm text-typography-600">{strings.conversationLoading}</p>
-            <SkeletonPlaceholder className="w-full h-24" />
+            <Skeleton block />
           </div>
         ) : messages.length === 0 ? (
-          <Tile className="mb-4">
-            <p className="text-base font-medium text-typography-900">{strings.emptyTitle}</p>
-            <p className="text-sm text-typography-600 mt-1">{strings.emptySubtitle}</p>
-            <div className="flex flex-col items-start gap-1 mt-3">
-              {strings.samples.map(sample => (
-                <Button
-                  key={sample}
-                  kind="ghost"
-                  size="sm"
-                  className="max-sm:!max-w-full"
-                  onClick={() => submit(sample)}
-                >
-                  {sample}
-                </Button>
-              ))}
-            </div>
-          </Tile>
+          <div className="mb-4">
+            <Card>
+              <p className="text-base font-medium text-typography-900">{strings.emptyTitle}</p>
+              <p className="text-sm text-typography-600 mt-1">{strings.emptySubtitle}</p>
+              <div className="flex flex-col items-start gap-1 mt-3">
+                {strings.samples.map(sample => (
+                  <Button key={sample} variant="ghost" size="sm" onClick={() => submit(sample)}>
+                    {sample}
+                  </Button>
+                ))}
+              </div>
+            </Card>
+          </div>
         ) : (
           <div className="flex flex-col gap-4 mb-4">
             {messages.map(message =>
@@ -711,34 +720,33 @@ export const AnalyticsAgentTab = () => {
                   </div>
                 </div>
               ) : (
-                <Tile key={message.id} className="min-w-0">
-                  {message.status === "pending" && (
-                    <div className="flex flex-col gap-2">
-                      <p className="text-sm text-typography-600">
-                        {slow ? strings.pendingSlow : strings.pendingPlanning}
-                      </p>
-                      <SkeletonPlaceholder className="w-full h-16" />
-                    </div>
-                  )}
-                  {message.status === "error" && (
-                    <InlineNotification
-                      kind="error"
-                      lowContrast
-                      hideCloseButton
-                      title={strings.failedTitle}
-                      subtitle={message.message}
-                      className="max-w-full"
-                    />
-                  )}
-                  {message.status === "done" && (
-                    <AgentAnswer
-                      response={message.response}
-                      messageId={message.messageId}
-                      feedback={message.feedback}
-                      onFollowUp={submit}
-                    />
-                  )}
-                </Tile>
+                <div key={message.id} className="min-w-0">
+                  <Card>
+                    {message.status === "pending" && (
+                      <div className="flex flex-col gap-2">
+                        <p className="text-sm text-typography-600">
+                          {slow ? strings.pendingSlow : strings.pendingPlanning}
+                        </p>
+                        <Skeleton block />
+                      </div>
+                    )}
+                    {message.status === "error" && (
+                      <div className="max-w-full">
+                        <InlineMessage tone="danger" title={strings.failedTitle}>
+                          {message.message}
+                        </InlineMessage>
+                      </div>
+                    )}
+                    {message.status === "done" && (
+                      <AgentAnswer
+                        response={message.response}
+                        messageId={message.messageId}
+                        feedback={message.feedback}
+                        onFollowUp={submit}
+                      />
+                    )}
+                  </Card>
+                </div>
               ),
             )}
             {/* The scroll margin keeps the newest answer clear of the composer,
@@ -751,10 +759,9 @@ export const AnalyticsAgentTab = () => {
           above the keyboard) however long the thread grows. */}
         <div className="flex items-end gap-2 border-t border-border-light pt-3 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-white max-md:pb-3">
           <div className="flex-1 min-w-0">
-            <TextArea
+            <Textarea
               id="analytics-agent-question"
-              labelText={strings.inputPlaceholder}
-              hideLabel
+              aria-label={strings.inputPlaceholder}
               value={draft}
               onChange={event => setDraft(event.target.value)}
               placeholder={strings.inputPlaceholder}
@@ -770,16 +777,17 @@ export const AnalyticsAgentTab = () => {
               }}
             />
           </div>
-          <Button
-            kind="primary"
-            size="md"
-            className="shrink-0"
-            renderIcon={Send}
-            disabled={isLoading || opening || !draft.trim()}
-            onClick={() => void submit(draft)}
-          >
-            {isLoading ? strings.sending : strings.send}
-          </Button>
+          <div className="shrink-0">
+            <Button
+              variant="primary"
+              size="md"
+              icon={<Send size={16} aria-hidden />}
+              disabled={isLoading || opening || !draft.trim()}
+              onClick={() => void submit(draft)}
+            >
+              {isLoading ? strings.sending : strings.send}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

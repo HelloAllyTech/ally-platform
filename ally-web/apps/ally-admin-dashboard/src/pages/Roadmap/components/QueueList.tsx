@@ -3,9 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Refresh, Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import { rowsOfItemsResponse } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type {
   RoadmapItemRow,
@@ -108,8 +107,12 @@ const SkeletonRows: React.FC<{ count?: number }> = ({ count = 6 }) => (
     {Array.from({ length: count }, (_, i) => (
       <li key={i} className="flex min-h-12 items-center gap-3 px-6 py-3">
         <div className="flex-1">
-          <SkeletonText width="60%" />
-          <SkeletonText width="35%" />
+          <div className="w-3/5">
+            <Skeleton />
+          </div>
+          <div className="w-1/3">
+            <Skeleton />
+          </div>
         </div>
       </li>
     ))}
@@ -181,7 +184,7 @@ export const QueueList: React.FC<QueueListProps> = ({
     return (
       <div className="flex flex-col items-start gap-3 p-6" role="alert">
         <p className="text-sm text-typography-primary">{copy.loadError}</p>
-        <Button kind="tertiary" size="sm" onClick={onRetry}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           {copy.retry}
         </Button>
       </div>
@@ -195,7 +198,7 @@ export const QueueList: React.FC<QueueListProps> = ({
       return (
         <div className="flex flex-col items-start gap-3 p-6">
           <p className="text-sm text-typography-primary">{copy.empty.noMatches}</p>
-          <Button kind="tertiary" size="sm" onClick={onClearFilters}>
+          <Button variant="secondary" size="sm" onClick={onClearFilters}>
             {copy.filter.clear}
           </Button>
         </div>
@@ -240,7 +243,7 @@ export const QueueList: React.FC<QueueListProps> = ({
           <p className="max-w-prose text-sm text-typography-secondary">{copy.empty.noIdeasBody}</p>
           <div className="flex flex-wrap items-center gap-2">
             <NewIdeaButton />
-            <Button kind="tertiary" size="sm" onClick={onSeeAll}>
+            <Button variant="secondary" size="sm" onClick={onSeeAll}>
               {copy.empty.seeAllIdeas}
             </Button>
           </div>
@@ -266,10 +269,10 @@ export const QueueList: React.FC<QueueListProps> = ({
             transition={motionTransition("moderate", "productive", reduced)}
           >
             <Button
-              kind="primary"
+              variant="primary"
               size="sm"
               onClick={onRelease}
-              renderIcon={() => <Refresh size={14} aria-hidden />}
+              icon={<Refresh size={14} aria-hidden />}
             >
               {copy.updatedPill}
             </Button>
@@ -314,7 +317,7 @@ export const QueueList: React.FC<QueueListProps> = ({
 
       {nextCursor && onLoadMore && (
         <div className="flex justify-center p-4">
-          <Button kind="ghost" size="sm" onClick={onLoadMore} disabled={isFetching}>
+          <Button variant="ghost" size="sm" onClick={onLoadMore} disabled={isFetching}>
             {copy.loadMore}
           </Button>
         </div>

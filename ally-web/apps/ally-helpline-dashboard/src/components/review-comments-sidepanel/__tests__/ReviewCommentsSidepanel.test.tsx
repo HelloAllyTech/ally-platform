@@ -82,25 +82,6 @@ vi.mock("@components", () => ({
   },
 }));
 
-// Mock ui-shared (the component imports both Tabs and SkeletonPlaceholder from here)
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tabs: ({ items, activeId, onChange }: any) => (
-    <div data-testid="tabs">
-      {items.map((item: any) => (
-        <button
-          key={item.id}
-          data-testid={`tab-${item.id}`}
-          data-active={activeId === item.id}
-          onClick={() => onChange(item.id)}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
-  SkeletonPlaceholder: ({ className }: any) => <div data-testid="skeleton" className={className} />,
-}));
-
 // Create mock store
 const createMockStore = () =>
   configureStore({
@@ -240,9 +221,10 @@ describe("ReviewCommentsSidepanel Component", () => {
   // --- Loading State Tests ---
   describe("Loading State", () => {
     it("should show skeleton loaders when threads is null", () => {
-      renderWithProviders(<ReviewCommentsSidepanel {...defaultProps} threads={null} />);
-      const skeletons = screen.getAllByTestId("skeleton");
-      expect(skeletons.length).toBeGreaterThan(0);
+      const { container } = renderWithProviders(
+        <ReviewCommentsSidepanel {...defaultProps} threads={null} />,
+      );
+      expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
     });
 
     it("should render 10 skeleton cards while loading", () => {

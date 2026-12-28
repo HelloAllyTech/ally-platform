@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
+import { Button, Input, type ButtonProps } from "@ally-ui-mono/design-system";
+
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
-import { Input } from "../../components/v2/core/Input";
 import { Orb } from "../../components/v2/core/Orb";
 import { AssistantAvatar } from "../look/parts";
 import { initials } from "../theme";
@@ -168,13 +169,16 @@ const REASONS = ["wrong_info", "not_answered", "other"] as const;
  */
 export function Feedback({
   copy,
+  rated,
   onRate,
 }: {
   copy: BotPageCopy;
+  /** S-168: the rating they gave before a reload, shown pressed; nothing is sent again. */
+  rated?: "up" | "down";
   onRate(feedback: AnswerFeedback): void;
 }) {
   const t = copy.chat.feedback;
-  const [rating, setRating] = useState<"up" | "down" | null>(null);
+  const [rating, setRating] = useState<"up" | "down" | null>(rated ?? null);
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState<AnswerFeedback["reason"]>();
   const [note, setNote] = useState("");
@@ -205,43 +209,42 @@ export function Feedback({
     <div className="bp-feedback" data-testid="answer-feedback">
       <div className="bp-feedback__row">
         <span className="bp-feedback__question">{t.question}</span>
-        <button
-          type="button"
-          className="bp-feedback__thumb"
+        <Button
+          variant={rating === "up" ? "primary" : "secondary"}
+          size="sm"
+          iconOnly
+          icon={<span aria-hidden="true">👍</span>}
           aria-label={t.up}
           aria-pressed={rating === "up"}
           onClick={() => rate("up")}
-        >
-          <span aria-hidden="true">👍</span>
-        </button>
-        <button
-          type="button"
-          className="bp-feedback__thumb"
+        />
+        <Button
+          variant={rating === "down" ? "primary" : "secondary"}
+          size="sm"
+          iconOnly
+          icon={<span aria-hidden="true">👎</span>}
           aria-label={t.down}
           aria-pressed={rating === "down"}
           onClick={() => rate("down")}
-        >
-          <span aria-hidden="true">👎</span>
-        </button>
+        />
       </div>
       {asking && (
         <div className="bp-feedback__form" role="group" aria-label={t.whatWrong}>
           <p className="bp-feedback__question">{t.whatWrong}</p>
           <div className="bp-feedback__reasons">
             {REASONS.map(id => (
-              <button
+              <Button
                 key={id}
-                type="button"
-                className="bp-pill"
+                variant={reason === id ? "primary" : "secondary"}
+                size="sm"
                 aria-pressed={reason === id}
                 onClick={() => setReason(id)}
               >
                 {t.reasons[id]}
-              </button>
+              </Button>
             ))}
           </div>
           <Input
-            className="bp-feedback__note"
             aria-label={t.notePlaceholder}
             placeholder={t.notePlaceholder}
             maxLength={300}
@@ -249,12 +252,12 @@ export function Feedback({
             onChange={event => setNote(event.target.value)}
           />
           <div className="bp-feedback__actions">
-            <button type="button" className="bp-pill" onClick={() => finish(true)}>
+            <Button variant="secondary" size="sm" onClick={() => finish(true)}>
               {t.send}
-            </button>
-            <button type="button" className="bp-feedback__skip" onClick={() => finish(false)}>
+            </Button>
+            <Button variant="link" size="sm" onClick={() => finish(false)}>
               {t.skip}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -267,20 +270,14 @@ export function Feedback({
   );
 }
 
-export function PrimaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { className = "", ...rest } = props;
-  return (
-    <button
-      type="button"
-      {...rest}
-      className={`ally-btn ally-btn--primary ally-press ${className}`}
-    />
-  );
+export function PrimaryButton(
+  props: Omit<ButtonProps, "variant" | "size" | "className" | "style">,
+) {
+  return <Button variant="primary" {...props} />;
 }
 
-export function TextButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { className = "", ...rest } = props;
-  return <button type="button" {...rest} className={`ally-btn ally-btn--ghost ${className}`} />;
+export function TextButton(props: Omit<ButtonProps, "variant" | "size" | "className" | "style">) {
+  return <Button variant="ghost" {...props} />;
 }
 
 /** An error the visitor can read, announced as it appears. */
@@ -415,21 +412,16 @@ export function TapButtons({
   return (
     <div className="bp-card__actions">
       {buttons.map((b, i) => (
-        <button
+        <Button
           key={b.token}
-          type="button"
-          className={
-            // Only Confirm is the main button; Cancel is never pushed.
-            i === 0 && b.kind === "confirm"
-              ? "ally-btn ally-btn--primary ally-press"
-              : "bp-pill ally-press"
-          }
+          // Only Confirm is the main button; Cancel is never pushed.
+          variant={i === 0 && b.kind === "confirm" ? "primary" : "secondary"}
           data-kind={b.kind}
           disabled={!active}
           onClick={() => onTap(b)}
         >
           {b.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

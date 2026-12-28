@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants/en";
 
 export interface PublishBlocker {
@@ -36,9 +37,9 @@ export const PublishBlockers: FC<{
           <span key={b.id} className="inline-flex items-center gap-1">
             {b.message}
             {b.onFix && (
-              <button type="button" onClick={b.onFix} className="underline">
+              <Button variant="link" size="sm" onClick={b.onFix}>
                 {copy.fix}
-              </button>
+              </Button>
             )}
             {index < blockers.length - 1 && <span className="text-typography-400">·</span>}
           </span>
@@ -54,9 +55,11 @@ export const PublishBlockers: FC<{
           <li key={b.id}>
             {b.message}
             {b.onFix && (
-              <button type="button" onClick={b.onFix} className="ml-2 underline">
-                {copy.fix}
-              </button>
+              <span className="ml-2 inline-flex">
+                <Button variant="link" size="sm" onClick={b.onFix}>
+                  {copy.fix}
+                </Button>
+              </span>
             )}
           </li>
         ))}

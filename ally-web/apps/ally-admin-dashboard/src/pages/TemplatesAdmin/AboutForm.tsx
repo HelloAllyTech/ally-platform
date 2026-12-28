@@ -1,6 +1,6 @@
 import React from "react";
 
-import { CarbonDropdown } from "@ally-ui-mono/ui-shared";
+import { Button, Select } from "@ally-ui-mono/design-system";
 import { TEMPLATE_EVIDENCE, type TemplateEvidence, type TemplateSource } from "@types";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
@@ -13,7 +13,6 @@ import {
   Problems,
   removeAt,
   replaceAt,
-  secondaryClass,
   TextArea,
   TextInput,
 } from "./fields";
@@ -78,14 +77,15 @@ export const AboutForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
         <p className="text-sm text-typography-600">{A.intro}</p>
         <Problems issues={on("about")} />
         <p className="text-sm">{A.none}</p>
-        <button
+        <Button
           type="button"
-          className={secondaryClass}
+          variant="secondary"
+          size="sm"
           onClick={() => setAbout({ ...EMPTY })}
           data-testid="about-write"
         >
           {A.write}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -120,34 +120,33 @@ export const AboutForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
     <div className="space-y-4 max-w-3xl" data-testid="template-about">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="text-sm text-typography-600">{A.intro}</p>
-        <button
+        <Button
           type="button"
-          className={secondaryClass}
+          variant="secondary"
+          size="sm"
           onClick={() => window.confirm(A.removeConfirm) && setAbout(undefined)}
           data-testid="about-remove"
         >
           {A.remove}
-        </button>
+        </Button>
       </div>
       <Problems issues={on("about")} />
 
       {PARTS.slice(0, 4).map(part)}
 
       <div className="space-y-1 text-sm" data-testid="about-evidence">
-        <CarbonDropdown
+        <span className="inline-flex items-center gap-1 font-medium">
+          {needed(A.evidence)}
+          <Hint label={A.evidenceTip} />
+        </span>
+        <Select
           id="template-about-evidence"
-          titleText={
-            <span className="inline-flex items-center gap-1 font-medium">
-              {needed(A.evidence)}
-              <Hint label={A.evidenceTip} />
-            </span>
-          }
-          label={A.evidenceHint}
-          items={EVIDENCE}
-          selectedItem={evidence}
-          itemToString={(item: EvidenceChoice | null) => item?.label ?? ""}
-          onChange={({ selectedItem }: { selectedItem: EvidenceChoice | null }) => {
-            if (selectedItem) set("evidence", selectedItem.id);
+          aria-label={needed(A.evidence)}
+          placeholder={A.evidenceHint}
+          options={EVIDENCE.map(e => ({ value: e.id, label: e.label }))}
+          value={evidence?.id ?? ""}
+          onValueChange={v => {
+            if (v) set("evidence", v as TemplateEvidence);
           }}
         />
         <Problems issues={on("about.evidence")} />
@@ -181,25 +180,29 @@ export const AboutForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
                   onChange={v => update({ url: v.trim() })}
                 />
               </Field>
-              <button
-                type="button"
-                className={`${secondaryClass} sm:mt-6`}
-                onClick={() => setSources(removeAt(sources, i))}
-              >
-                {A.removeSource}
-              </button>
+              <div className="sm:mt-6">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSources(removeAt(sources, i))}
+                >
+                  {A.removeSource}
+                </Button>
+              </div>
             </div>
           );
         })}
-        <button
+        <Button
           type="button"
-          className={secondaryClass}
+          variant="secondary"
+          size="sm"
           onClick={() => setSources([...sources, { title: "", url: "" }])}
           disabled={sources.length >= MAX_SOURCES}
           data-testid="about-add-source"
         >
           {A.addSource}
-        </button>
+        </Button>
       </Card>
 
       {PARTS.slice(4).map(part)}

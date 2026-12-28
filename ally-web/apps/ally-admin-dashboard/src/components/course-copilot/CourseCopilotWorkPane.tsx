@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { ErrorBoundary } from "@components/error-boundary";
 import { en } from "@constants";
 import type {
@@ -190,26 +191,9 @@ export const CourseCopilotWorkPane: React.FC<CourseCopilotWorkPaneProps> = ({
 
   const shownTabs = TAB_ORDER.filter(tab => available[tab]);
 
-  const tabRefs = useRef<Partial<Record<PaneTab, HTMLButtonElement | null>>>({});
-
   const selectTab = (tab: PaneTab) => {
     if (!available[tab]) return;
     setPicked({ status, tab });
-  };
-
-  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const enabled = TAB_ORDER.filter(tab => available[tab]);
-    const current = enabled.indexOf(activeTab);
-    let next: PaneTab | undefined;
-    if (event.key === "ArrowRight") next = enabled[(current + 1) % enabled.length];
-    else if (event.key === "ArrowLeft")
-      next = enabled[(current - 1 + enabled.length) % enabled.length];
-    else if (event.key === "Home") next = enabled[0];
-    else if (event.key === "End") next = enabled[enabled.length - 1];
-    if (!next) return;
-    event.preventDefault();
-    selectTab(next);
-    tabRefs.current[next]?.focus();
   };
 
   const openEditorDisabledReason =
@@ -307,49 +291,27 @@ export const CourseCopilotWorkPane: React.FC<CourseCopilotWorkPaneProps> = ({
     <div className="flex h-full min-h-0 flex-col" data-testid="course-copilot-work-pane">
       {/* Only the tabs that have something in them: a row of greyed-out tabs is four things to read
           before there is anything to see. With one tab there is no choice, so no tab bar. */}
-      <div
-        role="tablist"
-        aria-label={strings.paneLabel}
-        onKeyDown={handleTabKeyDown}
-        hidden={shownTabs.length < 2}
-        className="flex shrink-0 gap-1 overflow-x-auto border-b border-neutral-200 px-2"
-      >
-        {shownTabs.map(tab => {
-          const isActive = tab === activeTab;
-          const isEnabled = available[tab];
-          return (
-            <button
-              key={tab}
-              ref={node => {
-                tabRefs.current[tab] = node;
-              }}
-              id={tabId(tab)}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={panelId(tab)}
-              tabIndex={isActive ? 0 : -1}
-              disabled={!isEnabled}
-              title={isEnabled ? undefined : strings.tabs.unavailable}
-              onClick={() => selectTab(tab)}
-              className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 ${
-                isActive
-                  ? "border-primary-500 font-medium text-primary-700"
-                  : "border-transparent text-typography-800 hover:text-typography-900"
-              } disabled:cursor-not-allowed disabled:text-typography-disabled`}
-            >
-              {strings.tabs[tab]}
-              {tab === "blueprint" && blueprintUpdated && (
+      <div hidden={shownTabs.length < 2} className="shrink-0 overflow-x-auto px-ds-2">
+        <TabStrip
+          label={strings.paneLabel}
+          idPrefix={`${idPrefix}-tab`}
+          value={activeTab}
+          onValueChange={value => selectTab(value as PaneTab)}
+          items={shownTabs.map(tab => ({
+            value: tab,
+            label: strings.tabs[tab],
+            "aria-controls": panelId(tab),
+            badge:
+              tab === "blueprint" && blueprintUpdated ? (
                 <span
                   role="img"
                   aria-label={strings.tabs.updated}
                   title={strings.tabs.updated}
-                  className="inline-block h-1.5 w-1.5 rounded-full bg-primary-500"
+                  className="inline-block h-1.5 w-1.5 rounded-full bg-ds-accent"
                 />
-              )}
-            </button>
-          );
-        })}
+              ) : undefined,
+          }))}
+        />
       </div>
 
       <div

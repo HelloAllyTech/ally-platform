@@ -1,9 +1,10 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { Chat, Search, Time } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Clock, MessageSquare, Search } from "lucide-react";
 import { createPortal } from "react-dom";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { useSearchManualQuery } from "@api";
 import { en } from "@constants";
 import type { ManualPageRef, ManualSearchHit } from "@types";
@@ -169,20 +170,21 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
           >
             <div className="flex items-center gap-2 border-b border-border-light px-4">
               <Search size={18} aria-hidden className="text-typography-500" />
-              <input
-                ref={inputRef}
-                role="combobox"
-                aria-expanded="true"
-                aria-controls={listId}
-                aria-autocomplete="list"
-                aria-activedescendant={rows.length ? optionId(current) : undefined}
-                aria-label={copy.placeholder}
-                placeholder={copy.placeholder}
-                value={query}
-                onChange={event => setQuery(event.target.value)}
-                onKeyDown={onKeyDown}
-                className="h-14 min-w-0 flex-1 border-0 bg-transparent text-lg text-typography-900 outline-none placeholder:text-typography-500"
-              />
+              <div className="min-w-0 flex-1 py-2">
+                <Input
+                  ref={inputRef}
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls={listId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={rows.length ? optionId(current) : undefined}
+                  aria-label={copy.placeholder}
+                  placeholder={copy.placeholder}
+                  value={query}
+                  onChange={event => setQuery(event.target.value)}
+                  onKeyDown={onKeyDown}
+                />
+              </div>
             </div>
             <div className="max-h-[55vh] overflow-y-auto py-1">
               {!searching && typed.length === 0 && recent.length > 0 && (
@@ -240,13 +242,13 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
                       )}
                       {row.kind === "recent" && (
                         <span className="flex items-center gap-2 text-sm text-typography-900">
-                          <Time size={14} aria-hidden className="text-typography-500" />
+                          <Clock size={14} aria-hidden className="text-typography-500" />
                           {row.page.title}
                         </span>
                       )}
                       {row.kind === "ask" && (
                         <span className="flex items-center gap-2 text-sm text-primary-700">
-                          <Chat size={14} aria-hidden />
+                          <MessageSquare size={14} aria-hidden />
                           {row.query ? copy.ask(row.query) : copy.askEmpty}
                         </span>
                       )}

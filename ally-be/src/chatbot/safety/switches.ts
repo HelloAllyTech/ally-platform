@@ -53,6 +53,41 @@ export const SWITCHES = {
    * also opts in with its own Meta-approved template, and every template leaves it off.
    */
   sessionCheckIn: 'ASSISTANT_SESSION_CHECKIN_ENABLED',
+  /*
+   * FX21 (TA-9): the Good Bots switches. They were opt-in until each was measured; AF-ROADMAP
+   * (21 Dec) turns every one on by default. Each can still be turned off with `false`, `0` or `off`.
+   */
+  /**
+   * Good Bots phase 1: on a Mental health bot, a message the crisis check could not judge (after
+   * its retry) gets a short safe reply with helplines instead of the AI's answer (`fail-closed.ts`).
+   * On by default (FX21).
+   */
+  crisisFailClosed: 'ASSISTANT_CRISIS_FAIL_CLOSED_ENABLED',
+  /**
+   * Good Bots phase 2: a good bot's first go-live runs Apply's owner-text check over every owner
+   * text it starts with (instructions, tone, rules, notes), failing closed. On by default (FX21).
+   */
+  goLiveOwnerTextCheck: 'ASSISTANT_GO_LIVE_OWNER_TEXT_CHECK_ENABLED',
+  /**
+   * Good Bots phase 2: approving a copilot card that changes owner text (instructions, tone, rules,
+   * notes …) runs Apply's owner-text check first, failing closed (`ConfigRegistryService`). On by
+   * default (FX21).
+   */
+  copilotOwnerTextCheck: 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED',
+  /**
+   * Good Bots phase 5: the practice step, a short labelled role-play inside a guided session. It
+   * runs only while the output screen below is on too (`practiceStepEnabled`), so every line the
+   * character says is screened. Off (either switch): a practice step is refused on every save, and
+   * a stored one is skipped when the session runs (`SessionService.libraryFor`).
+   */
+  practiceStep: 'GOOD_BOTS_PRACTICE_STEP_ENABLED',
+  /**
+   * Good Bots phase 5: the output screen (`output-screen.ts`). On a Mental health pack bot, every
+   * reply a model wrote is checked against a written harm list before it is sent; a flagged reply,
+   * or a check that fails, gets a fixed fallback instead. Off: no screen and no model call. The harm
+   * list in its prompt (`output_screen_screen`) was signed off at Ally on 2026-12-10.
+   */
+  outputScreen: 'GOOD_BOTS_OUTPUT_SCREEN_ENABLED',
 } as const;
 
 export function switchOn(
@@ -99,32 +134,6 @@ export const OPT_IN_SWITCHES = {
    */
   careTeam: 'ASSISTANT_CARE_TEAM_ENABLED',
   /**
-   * Good Bots phase 1: on a Mental health bot, a message the crisis check could not judge (after
-   * its retry) gets a short safe reply with helplines instead of the AI's answer (`fail-closed.ts`).
-   * Off until the classifier's failure rate is measured, since every failed check would then
-   * replace an answer.
-   */
-  crisisFailClosed: 'ASSISTANT_CRISIS_FAIL_CLOSED_ENABLED',
-  /**
-   * Good Bots phase 2: a good bot's first go-live runs Apply's owner-text check over every owner
-   * text it starts with (instructions, tone, rules, notes), failing closed. Off until check-ups on
-   * a sample of bots show it refuses only what Apply would.
-   */
-  goLiveOwnerTextCheck: 'ASSISTANT_GO_LIVE_OWNER_TEXT_CHECK_ENABLED',
-  /**
-   * Good Bots phase 2: approving a copilot card that changes owner text (instructions, tone, rules,
-   * notes …) runs Apply's owner-text check first, failing closed (`ConfigRegistryService`). Off
-   * until check-ups on a sample of bots show it refuses only what Apply would.
-   */
-  copilotOwnerTextCheck: 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED',
-  /**
-   * Good Bots phase 5: the practice step, a short labelled role-play inside a guided session. It
-   * runs only while the output screen below is on too (`practiceStepEnabled`), so every line the
-   * character says is screened. Off (either switch): a practice step is refused on every save, and
-   * a stored one is skipped when the session runs (`SessionService.libraryFor`).
-   */
-  practiceStep: 'GOOD_BOTS_PRACTICE_STEP_ENABLED',
-  /**
    * TE1 (addendum A.3): conversations read and write the new blueprint blocks: owner rules
    * (when → then sentences), reply checks, goals' offers and People rows. Off until Shehbaz turns it
    * on after phase 1's review; off, today's paths run unchanged and owners see the blocks read-only
@@ -133,13 +142,6 @@ export const OPT_IN_SWITCHES = {
   sentences: 'ASSISTANT_SENTENCES_ENABLED',
   /** TE1 (addendum A.3): steps (procedures), from phase 2. Off until its review. */
   procedures: 'ASSISTANT_PROCEDURES_ENABLED',
-  /**
-   * Good Bots phase 5: the output screen (`output-screen.ts`). On a Mental health pack bot, every
-   * reply a model wrote is checked against a written harm list before it is sent; a flagged reply,
-   * or a check that fails, gets a fixed fallback instead. Off: no screen and no model call. The harm
-   * list in its prompt (`output_screen_screen`) was signed off at Ally on 2026-12-10.
-   */
-  outputScreen: 'GOOD_BOTS_OUTPUT_SCREEN_ENABLED',
   /**
    * RX1 family A: the risk policy (`safety/risk/`). The crisis check describes a message (who,
    * what, how sure, which signs), one table in code picks the reply family, a small state machine
@@ -234,7 +236,7 @@ export function sessionsEnabled(
 export function outputScreenEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return optInSwitchFromEnv(OPT_IN_SWITCHES.outputScreen, env);
+  return switchFromEnv(SWITCHES.outputScreen, env);
 }
 
 /**
@@ -246,10 +248,7 @@ export function outputScreenEnabled(
 export function practiceStepEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return (
-    optInSwitchFromEnv(OPT_IN_SWITCHES.practiceStep, env) &&
-    outputScreenEnabled(env)
-  );
+  return switchFromEnv(SWITCHES.practiceStep, env) && outputScreenEnabled(env);
 }
 
 /** RX1: whether the risk policy (describe, decide in code, reply families) is on. Read on every call. */

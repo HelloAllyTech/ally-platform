@@ -44,7 +44,6 @@ const renderNode = (title: string, onRenameSection = vi.fn(), sectionIndex = 2) 
           onDeleteSection={vi.fn()}
           onDuplicateSection={vi.fn()}
           onRenameSection={onRenameSection}
-          onReorderItems={vi.fn()}
         />
       </SortableContext>
     </DndContext>,

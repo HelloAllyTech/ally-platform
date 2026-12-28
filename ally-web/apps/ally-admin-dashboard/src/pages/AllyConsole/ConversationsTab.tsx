@@ -4,13 +4,14 @@ import { Close, Refresh } from "@icons";
 import { useSearchParams } from "react-router-dom";
 
 import {
-  Table,
+  Button as DsButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideThreadQuery,
   useGetTenantsQuery,
@@ -19,7 +20,6 @@ import {
 import { formatCount, formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { FilterDropdown } from "@components/filters";
 import { ListToolbar } from "@components/toolbar";
 import { ButtonVariant } from "@components/types";
@@ -86,7 +86,8 @@ const useThreads = (filters: ThreadFilters) => {
   }, [fetchPage, key]);
 
   useEffect(() => {
-    void loadFirst();
+    // Deferred so the state resets inside loadFirst do not run synchronously in the effect body.
+    queueMicrotask(() => void loadFirst());
   }, [loadFirst]);
 
   const loadMore = async () => {
@@ -134,6 +135,7 @@ export const ConversationsTab: React.FC = () => {
   const [filters, setFilters] = useState<ThreadFilters>(EMPTY_THREAD_FILTERS);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const [filterAnchor, setFilterAnchor] = useState<DOMRect | null>(null);
 
   const { rows, status, error, exhausted, isLoadingMore, loadFirst, loadMore } =
     useThreads(filters);
@@ -186,14 +188,14 @@ export const ConversationsTab: React.FC = () => {
       >
         <span className="mr-1 text-xs">{label}:</span>
         <span className="mr-1 text-xs font-medium">{values.join(", ")}</span>
-        <button
-          type="button"
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={onClear}
           aria-label={`${en.common.removeFilter}: ${label}`}
-          className="inline-flex h-8 w-8 items-center justify-center text-typography-800 hover:text-typography-900 md:h-auto md:w-auto"
-        >
-          <Close size={14} aria-hidden="true" />
-        </button>
+          icon={<Close size={14} aria-hidden="true" />}
+        />
       </div>
     );
 
@@ -228,7 +230,13 @@ export const ConversationsTab: React.FC = () => {
         searchValue={search}
         onSearchChange={setSearch}
         placeholder={strings.searchPlaceholder}
-        addFilterCta={{ label: strings.filter, onClick: () => setIsFilterOpen(value => !value) }}
+        addFilterCta={{
+          label: strings.filter,
+          onClick: () => {
+            setFilterAnchor(filterButtonRef.current?.getBoundingClientRect() ?? null);
+            setIsFilterOpen(value => !value);
+          },
+        }}
         addFilterButtonRef={filterButtonRef}
         filter={
           <>
@@ -269,7 +277,7 @@ export const ConversationsTab: React.FC = () => {
             statuses: (next.statuses as AllyGuideThreadStatus[] | undefined) ?? current.statuses,
           }))
         }
-        anchorRect={filterButtonRef.current?.getBoundingClientRect() ?? null}
+        anchorRect={filterAnchor}
         currentFilters={{
           tenantIds: filters.tenantIds,
           modes: filters.modes,
@@ -289,64 +297,43 @@ export const ConversationsTab: React.FC = () => {
           />
           {filtering && !exhausted && (
             <div className="flex justify-center">
-              <Button
-                kind="tertiary"
+              <DsButton
+                variant="secondary"
                 size="md"
                 disabled={isLoadingMore}
                 onClick={() => void loadMore()}
               >
                 {isLoadingMore ? strings.loadingMore : strings.loadMore}
-              </Button>
+              </DsButton>
             </div>
           )}
         </>
       ) : (
         <>
           <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="ally-threads-table">
+            <TableFrame aria-label="Ally conversations" data-testid="ally-threads-table">
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.course}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.organisation}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.mode}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.status}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.turns}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.cost}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.crises}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.updated}
-                  </TableHeader>
+                <TableRow>
+                  <TableHeader>{strings.columns.course}</TableHeader>
+                  <TableHeader>{strings.columns.organisation}</TableHeader>
+                  <TableHeader>{strings.columns.mode}</TableHeader>
+                  <TableHeader>{strings.columns.status}</TableHeader>
+                  <TableHeader>{strings.columns.turns}</TableHeader>
+                  <TableHeader>{strings.columns.cost}</TableHeader>
+                  <TableHeader>{strings.columns.crises}</TableHeader>
+                  <TableHeader>{strings.columns.updated}</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {visible.map(row => {
                   const title = row.trackTitle ?? strings.untitledCourse;
                   return (
-                    <TableRow
-                      key={row.id}
-                      onClick={() => open(row.id)}
-                      className="cursor-pointer border-b border-border-light align-top text-sm text-typography-900 hover:bg-background-secondary"
-                      data-testid="thread-row"
-                    >
-                      <TableCell className="py-3 pr-4">
+                    <TableRow key={row.id} onClick={() => open(row.id)} data-testid="thread-row">
+                      <TableCell>
                         {/* A real button, so the row opens from the keyboard; the row's own click is a convenience. */}
-                        <button
-                          type="button"
-                          className="text-left font-medium text-primary-500 hover:underline"
+                        <DsButton
+                          variant="link"
+                          size="sm"
                           aria-label={strings.open(title)}
                           onClick={event => {
                             event.stopPropagation();
@@ -354,7 +341,7 @@ export const ConversationsTab: React.FC = () => {
                           }}
                         >
                           {title}
-                        </button>
+                        </DsButton>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs text-typography-700">
                             {row.id.slice(0, 8)}
@@ -366,7 +353,7 @@ export const ConversationsTab: React.FC = () => {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="py-3 pr-4">
+                      <TableCell>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span>{organisationText(row)}</span>
                           {row.visitor && (
@@ -376,34 +363,27 @@ export const ConversationsTab: React.FC = () => {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="py-3 pr-4">
+                      <TableCell>
                         <Pill tone={modeTone(row.mode)}>
                           {en.allyConsole.modes[row.mode] ?? row.mode}
                         </Pill>
                       </TableCell>
-                      <TableCell className="py-3 pr-4">
+                      <TableCell>
                         {en.allyConsole.threadStatuses[row.status] ?? row.status}
                       </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
-                        {formatCount(row.turns)}
-                      </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
-                        {formatUsd(row.costUsd)}
-                      </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
+                      <TableCell>{formatCount(row.turns)}</TableCell>
+                      <TableCell>{formatUsd(row.costUsd)}</TableCell>
+                      <TableCell>
                         {row.crises > 0 ? <Pill tone="danger">{row.crises}</Pill> : 0}
                       </TableCell>
-                      <TableCell
-                        className="whitespace-nowrap py-3 pr-4"
-                        title={formatTimestamp(row.updatedAt)}
-                      >
+                      <TableCell title={formatTimestamp(row.updatedAt)}>
                         {formatRelativeTime(row.updatedAt)}
                       </TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-light pt-3">
             <span className="text-sm text-typography-700" data-testid="threads-footer">
@@ -413,14 +393,14 @@ export const ConversationsTab: React.FC = () => {
             {exhausted ? (
               <span className="text-sm text-typography-700">{strings.noMore}</span>
             ) : (
-              <Button
-                kind="tertiary"
+              <DsButton
+                variant="secondary"
                 size="md"
                 disabled={isLoadingMore}
                 onClick={() => void loadMore()}
               >
                 {isLoadingMore ? strings.loadingMore : strings.loadMore}
-              </Button>
+              </DsButton>
             )}
           </div>
         </>

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useClaimHelplineChatMutation,
   useGetHelplineLobbyQuery,
@@ -103,14 +104,15 @@ const ListenerLobby: FC = () => {
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setProfileOpen(true)}
-            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-full border border-border-medium px-4 font-primary text-sm text-typography-900 hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          >
-            <UserRound aria-hidden="true" className="h-4 w-4" />
-            {t("helplineWorkspace.lobby.profileButton")}
-          </button>
+          <div className="self-start">
+            <Button
+              variant="secondary"
+              onClick={() => setProfileOpen(true)}
+              icon={<UserRound aria-hidden="true" className="h-4 w-4" />}
+            >
+              {t("helplineWorkspace.lobby.profileButton")}
+            </Button>
+          </div>
         </header>
 
         <PresenceSwitch me={me} canEdit={canEditPresence} />
@@ -130,13 +132,9 @@ const ListenerLobby: FC = () => {
             ) : isError ? (
               <div className="flex flex-wrap items-center gap-3 font-primary text-sm text-typography-800">
                 {t("helplineWorkspace.gate.loadFailed")}
-                <button
-                  type="button"
-                  onClick={() => void refetch()}
-                  className="min-h-[40px] rounded-full border border-border-medium px-3 py-1 hover:bg-background-secondary md:min-h-0"
-                >
+                <Button variant="secondary" size="sm" onClick={() => void refetch()}>
                   {t("helplineWorkspace.gate.retry")}
-                </button>
+                </Button>
               </div>
             ) : waiting.length === 0 ? (
               <p

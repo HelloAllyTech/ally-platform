@@ -26,11 +26,26 @@ export {
 export { Select, type SelectOption, type SelectProps } from "./components/Select";
 export { Tabs, type TabItem, type TabsProps } from "./components/Tabs";
 export { TabNav, type TabNavItem, type TabNavProps } from "./components/TabNav";
-export { HelpPopover, Tooltip, TooltipProvider } from "./components/Tooltip";
+export { HelpPopover, Popover, Tooltip, TooltipProvider } from "./components/Tooltip";
+export {
+  COLOR_MODE_STORAGE_KEY,
+  COLOR_MODE_TRANSITION_CLASS,
+  initColorMode,
+  setColorMode,
+  useColorMode,
+  type ColorMode,
+} from "./lib/colorMode";
+export { ColorModeToggle, type ColorModeToggleProps } from "./components/ColorModeToggle";
 export { Tag, type TagTone } from "./components/Tag";
 export { Avatar, initialsOf, type AvatarSize } from "./components/Avatar";
 export { Card, type CardProps } from "./components/Card";
-export { Dialog, SidePanel, type OverlayProps } from "./components/Overlay";
+export {
+  Dialog,
+  FullScreenOverlay,
+  SidePanel,
+  type FullScreenOverlayProps,
+  type OverlayProps,
+} from "./components/Overlay";
 export {
   Banner,
   InlineMessage,
@@ -39,14 +54,31 @@ export {
   type FeedbackTone,
   type InlineMessageProps,
 } from "./components/Feedback";
-export { EmptyState, LoadingRegion, Skeleton } from "./components/Loading";
+export { EmptyState, LoadingRegion, Skeleton, Spinner } from "./components/Loading";
 export { Table, type Column, type TableProps } from "./components/Table";
+export {
+  TableFrame,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  type TableFrameProps,
+  type TableRowProps,
+  type TableHeaderProps,
+  type TableCellProps,
+} from "./components/TableParts";
 export { Accordion, type AccordionItem } from "./components/Accordion";
 export { Pagination, type PaginationProps } from "./components/Pagination";
 export { Sidebar, type NavItem, type NavSection, type SidebarProps } from "./components/Navigation";
 export { Menu, type MenuItem } from "./components/Menu";
 export { Progress } from "./components/Progress";
 export { Combobox, type ComboboxOption, type ComboboxProps } from "./components/Combobox";
+export {
+  MultiCombobox,
+  type MultiComboboxOption,
+  type MultiComboboxProps,
+} from "./components/MultiCombobox";
 export { CommandPalette, type CommandItem } from "./components/Command";
 export { Upload, type UploadProps } from "./components/Upload";
 export { FilterBar, PageHeader, StatTile } from "./components/Dashboard";
@@ -57,3 +89,12 @@ export { BarChart, type ChartDatum } from "./components/Chart";
 export { DateField, type DateFieldProps } from "./components/DateField";
 export { Badge, Streak } from "./components/Gamification";
 export { MediaCard } from "./components/MediaCard";
+export { Link, type LinkProps } from "./components/Link";
+export { RowButton, type RowButtonProps } from "./components/RowButton";
+export { FilePicker, type FilePickerProps } from "./components/FilePicker";
+export { Slider, type SliderProps } from "./components/Slider";
+export { FileInput, type FileInputHandle, type FileInputProps } from "./components/FileInput";
+export { ColorField, type ColorFieldProps } from "./components/ColorField";
+export { Scrim, type ScrimProps } from "./components/Scrim";
+export { TabStrip, type TabStripItem, type TabStripProps } from "./components/TabStrip";
+export { NumberField, type NumberFieldProps } from "./components/NumberField";

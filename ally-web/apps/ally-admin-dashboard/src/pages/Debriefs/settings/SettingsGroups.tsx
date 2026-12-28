@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle, NumberInput } from "@ally-ui-mono/ui-shared";
+import { Button, NumberField, Switch } from "@ally-ui-mono/design-system";
 import {
   useAcceptDebriefBaselineMutation,
   useGetDebriefSettingsQuery,
@@ -13,7 +13,6 @@ import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
 import { getErrorMessage } from "@utils";
@@ -143,13 +142,12 @@ export const SettingsGroups: React.FC<{
           </p>
           {canEdit && (
             <div className="flex flex-wrap gap-2">
-              <Button kind="tertiary" size="md" disabled={proposing} onClick={() => void propose()}>
+              <Button variant="secondary" disabled={proposing} onClick={() => void propose()}>
                 {proposing ? s.baselineRunning : s.runBaseline}
               </Button>
               {acceptable.length > 0 && (
                 <Button
-                  kind="secondary"
-                  size="md"
+                  variant="secondary"
                   disabled={accepting}
                   onClick={() => void acceptKeys(acceptable)}
                 >
@@ -195,24 +193,25 @@ export const SettingsGroups: React.FC<{
                           {shown(spec, view.values[k])}
                         </span>
                       ) : spec.kind === "bool" ? (
-                        <CarbonToggle
-                          id={id}
-                          size="sm"
-                          // The setting's name in the first column labels it (htmlFor); the
-                          // side label says the state.
-                          labelText=""
-                          labelA={s.no}
-                          labelB={s.yes}
-                          toggled={Boolean(current)}
-                          onToggle={(on: boolean) => setDraft(d => ({ ...d, [k]: on }))}
-                        />
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            // The setting's name labels the switch for screen readers; the
+                            // caption beside it says the state.
+                            label={<span className="sr-only">{settingName(k)}</span>}
+                            checked={Boolean(current)}
+                            onCheckedChange={on => setDraft(d => ({ ...d, [k]: on }))}
+                          />
+                          <span aria-hidden className="text-sm text-typography-800">
+                            {current ? s.yes : s.no}
+                          </span>
+                        </div>
                       ) : (
                         <div className="w-36">
-                          <NumberInput
+                          <NumberField
                             id={id}
-                            size="sm"
-                            label={settingName(k)}
-                            hideLabel
+                            aria-label={settingName(k)}
+                            decrementLabel={`Decrease ${settingName(k)}`}
+                            incrementLabel={`Increase ${settingName(k)}`}
                             min={
                               spec.kind === "share" && spec.min != null ? spec.min * 100 : spec.min
                             }
@@ -220,10 +219,10 @@ export const SettingsGroups: React.FC<{
                               spec.kind === "share" && spec.max != null ? spec.max * 100 : spec.max
                             }
                             step={1}
-                            allowEmpty
-                            value={toInput(spec, current as Value)}
-                            onChange={(_e: unknown, { value }: { value: number | string }) => {
-                              const v = fromInput(spec, String(value));
+                            value={Number(toInput(spec, current as Value))}
+                            onValueChange={next => {
+                              if (next === null) return;
+                              const v = fromInput(spec, String(next));
                               if (v !== null) setDraft(d => ({ ...d, [k]: v }));
                             }}
                           />
@@ -231,7 +230,7 @@ export const SettingsGroups: React.FC<{
                       )}
                       {canEdit && view.changed.includes(k) && (
                         <Button
-                          kind="ghost"
+                          variant="ghost"
                           size="sm"
                           onClick={() => setDraft(d => ({ ...d, [k]: null }))}
                         >
@@ -245,7 +244,7 @@ export const SettingsGroups: React.FC<{
                         {p.misfit && <Pill tone="warning">{s.misfit}</Pill>}
                         {canEdit && p.value !== view.values[k] && (
                           <Button
-                            kind="ghost"
+                            variant="ghost"
                             size="sm"
                             disabled={accepting}
                             onClick={() => guarded([k], () => acceptKeys([k]))}
@@ -271,8 +270,6 @@ export const SettingsGroups: React.FC<{
       {canEdit && (
         <div>
           <Button
-            kind="primary"
-            size="md"
             disabled={saving || Object.keys(changes).length === 0}
             onClick={() => guarded(Object.keys(changes), save)}
           >

@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideConfigAuditQuery,
   useGetAllyGuideConfigOverridesQuery,
@@ -74,41 +74,24 @@ export const ConfigurationTab: React.FC = () => {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <Table
-              className="w-full border-collapse text-left"
-              data-testid="config-overrides-table"
-            >
+            <TableFrame aria-label="Config overrides" bare data-testid="config-overrides-table">
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.overridesColumns.layer}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.overridesColumns.name}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.overridesColumns.settings}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.overridesColumns.changed}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.overridesColumns.by}
-                  </TableHeader>
+                <TableRow header>
+                  <TableHeader>{strings.overridesColumns.layer}</TableHeader>
+                  <TableHeader>{strings.overridesColumns.name}</TableHeader>
+                  <TableHeader>{strings.overridesColumns.settings}</TableHeader>
+                  <TableHeader>{strings.overridesColumns.changed}</TableHeader>
+                  <TableHeader>{strings.overridesColumns.by}</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {overrides.data.map(row => (
-                  <TableRow
-                    key={`${row.layer}-${row.scopeId}`}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="config-override-row"
-                  >
-                    <TableCell className="py-3 pr-4">
+                  <TableRow key={`${row.layer}-${row.scopeId}`} data-testid="config-override-row">
+                    <TableCell top>
                       <Pill tone="neutral">{strings.layers[row.layer] ?? row.layer}</Pill>
                     </TableCell>
-                    <TableCell className="py-3 pr-4">{row.scopeName ?? strings.unnamed}</TableCell>
-                    <TableCell className="py-3 pr-4">
+                    <TableCell top>{row.scopeName ?? strings.unnamed}</TableCell>
+                    <TableCell top>
                       <span className="block">
                         {strings.settingsCount(Object.keys(row.values).length)}
                       </span>
@@ -118,14 +101,12 @@ export const ConfigurationTab: React.FC = () => {
                           .join(", ")}
                       </span>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap py-3 pr-4">
-                      {formatDateTime(row.updatedAt)}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">{row.updatedBy ?? "—"}</TableCell>
+                    <TableCell top>{formatDateTime(row.updatedAt)}</TableCell>
+                    <TableCell top>{row.updatedBy ?? "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
         )}
       </section>
@@ -183,39 +164,31 @@ export const ConfigurationTab: React.FC = () => {
             <div key={group} className="flex flex-col gap-1">
               <h4 className="text-lg font-normal text-typography-900">{group}</h4>
               <div className="overflow-x-auto">
-                <Table
-                  className="w-full border-collapse text-left"
+                <TableFrame
+                  aria-label="Config reference"
+                  bare
                   data-testid={`config-reference-${group}`}
                 >
                   <TableHead>
-                    <TableRow className="border-b border-border-light text-sm text-typography-700">
-                      <TableHeader className="py-2 pr-4 font-medium">
-                        {strings.referenceColumns.setting}
-                      </TableHeader>
-                      <TableHeader className="py-2 pr-4 font-medium">
-                        {strings.referenceColumns.release}
-                      </TableHeader>
-                      <TableHeader className="py-2 pr-4 font-medium">
-                        {strings.referenceColumns.who}
-                      </TableHeader>
+                    <TableRow header>
+                      <TableHeader>{strings.referenceColumns.setting}</TableHeader>
+                      <TableHeader>{strings.referenceColumns.release}</TableHeader>
+                      <TableHeader>{strings.referenceColumns.who}</TableHeader>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {fields.map(field => (
-                      <TableRow
-                        key={field.key}
-                        className="border-b border-border-light align-top text-sm text-typography-900"
-                      >
-                        <TableCell className="py-2 pr-4">
+                      <TableRow key={field.key}>
+                        <TableCell top>
                           <span className="block font-mono text-xs">{field.key}</span>
                           <span className="block max-w-xl text-typography-700">
                             {field.description}
                           </span>
                         </TableCell>
-                        <TableCell className="py-2 pr-4 tabular-nums">
+                        <TableCell top>
                           {describeValue(field.releaseValue, field.unit ?? null, strings.form)}
                         </TableCell>
-                        <TableCell className="py-2 pr-4">
+                        <TableCell top>
                           {field.pinned ? (
                             <Pill tone="warning" title={strings.pinned}>
                               {strings.pinned}
@@ -229,7 +202,7 @@ export const ConfigurationTab: React.FC = () => {
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </TableFrame>
               </div>
             </div>
           ))

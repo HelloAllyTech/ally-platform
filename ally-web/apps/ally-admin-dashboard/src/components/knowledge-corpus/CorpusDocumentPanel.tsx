@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { AutoExpandableTextarea, ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { Input, TabStrip } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useCreateKbDocumentMutation,
   useGetKbDocumentQuery,
@@ -12,7 +13,6 @@ import {
   useUpdateKbDocumentMutation,
 } from "@api";
 import { EntityField, EntitySidePanel } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { DOCUMENT_MAX_PASTE_CHARS, en } from "@constants";
 import { KbCorpus, KbDocument, KbDocumentSourceType } from "@types";
 
@@ -277,10 +277,9 @@ export const CorpusDocumentPanel: React.FC<CorpusDocumentPanelProps> = ({
       onSave={() => void handleSave()}
     >
       <EntityField label={en.whatsappBot.corpus.titleLabel} required>
-        <TextInput
+        <Input
           id="kb-title"
-          labelText=""
-          hideLabel
+          aria-label={en.whatsappBot.corpus.titleLabel}
           value={title}
           placeholder={en.whatsappBot.corpus.titlePlaceholder}
           onChange={event => setTitle(event.target.value)}
@@ -292,26 +291,24 @@ export const CorpusDocumentPanel: React.FC<CorpusDocumentPanelProps> = ({
         required
         help={isEdit ? en.whatsappBot.corpus.sourceTypeLocked : undefined}
       >
-        <ContentSwitcher
-          selectedIndex={SOURCE_ORDER.indexOf(sourceType)}
-          onChange={({ index }: { index?: number }) => {
-            if (isEdit || index === undefined) return;
-            setSourceType(SOURCE_ORDER[index]);
+        <TabStrip
+          variant="pill"
+          label={en.whatsappBot.corpus.sourceTypeLabel}
+          value={sourceType}
+          onValueChange={value => {
+            if (isEdit) return;
+            setSourceType(value as KbDocumentSourceType);
             // Clear the previous source's input so a switch cannot submit a stale body.
             setText("");
             setSourceUrl("");
             setUpload(null);
           }}
-        >
-          {SOURCE_ORDER.map(source => (
-            <Switch
-              key={source}
-              name={source}
-              text={en.whatsappBot.corpus.sourceType[source]}
-              disabled={isEdit && source !== sourceType}
-            />
-          ))}
-        </ContentSwitcher>
+          items={SOURCE_ORDER.map(source => ({
+            value: source,
+            label: en.whatsappBot.corpus.sourceType[source],
+            disabled: isEdit && source !== sourceType,
+          }))}
+        />
       </EntityField>
 
       {sourceType === KbDocumentSourceType.PASTE && (
@@ -370,10 +367,9 @@ export const CorpusDocumentPanel: React.FC<CorpusDocumentPanelProps> = ({
 
       {sourceType === KbDocumentSourceType.URL && (
         <EntityField label={en.whatsappBot.corpus.urlLabel} required={!isEdit}>
-          <TextInput
+          <Input
             id="kb-url"
-            labelText=""
-            hideLabel
+            aria-label={en.whatsappBot.corpus.urlLabel}
             value={sourceUrl}
             placeholder={en.whatsappBot.corpus.urlPlaceholder}
             disabled={isEdit}
@@ -401,10 +397,9 @@ export const CorpusDocumentPanel: React.FC<CorpusDocumentPanelProps> = ({
         label={en.whatsappBot.corpus.languageLabel}
         help={en.whatsappBot.corpus.languageHelp}
       >
-        <TextInput
+        <Input
           id="kb-language"
-          labelText=""
-          hideLabel
+          aria-label={en.whatsappBot.corpus.languageLabel}
           value={language}
           placeholder="en"
           onChange={event => setLanguage(event.target.value)}

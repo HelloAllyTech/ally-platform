@@ -1,6 +1,6 @@
 import { FC } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, RowButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Locked } from "@assets";
 import { ToggleSwitch } from "@components";
 import { en } from "@constants";
@@ -60,15 +60,14 @@ export const LandingBlockList: FC<LandingBlockListProps> = ({
           }`}
           data-testid={`landing-block-${key}`}
         >
-          <button
-            type="button"
-            onClick={() => onSelect(key)}
-            aria-current={isSelected ? "true" : undefined}
-            className="flex-1 min-w-0 flex items-center gap-2 px-2 py-2 max-lg:min-h-10 text-left"
-          >
-            <span className="text-sm font-medium truncate">{label}</span>
-            <LandingStatusTag status={statuses[key]} />
-          </button>
+          <div className="min-w-0 flex-1">
+            <RowButton onClick={() => onSelect(key)} aria-current={isSelected ? "true" : undefined}>
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="text-sm font-medium truncate">{label}</span>
+                <LandingStatusTag status={statuses[key]} />
+              </span>
+            </RowButton>
+          </div>
           {hasLandingToggle(key) ? (
             <ToggleSwitch
               enabled={page[key].enabled}
@@ -76,15 +75,19 @@ export const LandingBlockList: FC<LandingBlockListProps> = ({
               label={en.courseLanding.toggleLabel(label)}
             />
           ) : key === "contentNotes" ? (
-            <Tooltip label={en.courseLanding.contentNotesLockHint} align="top">
-              <button
-                type="button"
-                className="inline-flex items-center justify-center w-6 h-6 cursor-help text-typography-700"
-                aria-label={en.courseLanding.contentNotesLockHint}
-              >
-                <Locked className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={en.courseLanding.contentNotesLockHint}>
+                <span className="inline-flex items-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<Locked className="w-4 h-4" aria-hidden="true" />}
+                    aria-label={en.courseLanding.contentNotesLockHint}
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           ) : (
             // Hero has no switch of its own: its hook is what turns the layout on. A spacer keeps
             // the status tags of every row lined up with the switches below it.

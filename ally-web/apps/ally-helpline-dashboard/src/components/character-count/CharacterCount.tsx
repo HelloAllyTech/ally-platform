@@ -13,9 +13,9 @@ export const CharacterCount: FC<CharacterCountProps> = ({ value, maxLength }) =>
   const isError = percentage >= 95;
 
   const getProgressColor = () => {
-    if (isError) return "#F93535";
-    if (isWarning) return "#c4901f";
-    return "#264d8e";
+    if (isError) return "var(--ds-danger)";
+    if (isWarning) return "var(--ds-warning)";
+    return "var(--ds-accent)";
   };
 
   const getTextColor = () => {
@@ -39,7 +39,7 @@ export const CharacterCount: FC<CharacterCountProps> = ({ value, maxLength }) =>
         size={40}
         strokeWidth={3}
         progressColor={getProgressColor()}
-        backgroundColor="#e3dbce"
+        backgroundColor="var(--ds-line)"
         showLabel={false}
       />
       <div className="absolute inset-0 flex items-center justify-center">

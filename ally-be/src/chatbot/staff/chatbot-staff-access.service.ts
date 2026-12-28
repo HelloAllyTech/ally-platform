@@ -9,7 +9,6 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { PERMISSIONS } from '../../authorization/constants/permissions.constants';
 import { PermissionsService } from '../../authorization/service/permissions.service';
 import type { StaffViewContext } from '../../common/execution/execution-manager';
 import { StaffPolicy, staffWhatFor } from '../access/staff-access-matrix';
@@ -91,10 +90,9 @@ export class ChatbotStaffAccessService {
     return switchOn(this.config, SWITCHES.staffView);
   }
 
+  /** FX21 H2 (TA-2): Ally staff only, never an organisation-restricted admin (a custom login). */
   async isStaff(userId: number): Promise<boolean> {
-    if (!userId) return false;
-    const granted = await this.permissions.getUserPermissions(userId);
-    return granted.includes(PERMISSIONS.SYSTEM_ACCESS);
+    return this.permissions.isAllyStaff(userId);
   }
 
   /** The owner's live grant on this chatbot, if any. */

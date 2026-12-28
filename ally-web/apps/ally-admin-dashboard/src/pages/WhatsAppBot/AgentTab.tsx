@@ -2,10 +2,9 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { RadioButton, RadioButtonGroup, SelectItem, Slider } from "@ally-ui-mono/ui-shared";
+import { RadioGroup, Select, Slider } from "@ally-ui-mono/design-system";
 import { useGetLlmModelsQuery, useUpdateChatbotMutation } from "@api";
 import { Button, EntityField } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { Chatbot, ChatbotAnswerMode } from "@types";
@@ -64,36 +63,42 @@ export const AgentTab: React.FC<{ bot: Chatbot; canEdit: boolean; onTest: () => 
     <div className="flex flex-col gap-6 max-w-3xl">
       <Card title={t.answersTitle} subtitle={t.answersIntro}>
         <EntityField label={t.answerModeLabel}>
-          <RadioButtonGroup
-            name="agent-answer-mode"
-            orientation="vertical"
-            valueSelected={draft.answerMode}
+          <RadioGroup
+            label={t.answerModeLabel}
+            value={draft.answerMode}
             disabled={!canEdit}
-            onChange={value => setDraft(d => ({ ...d, answerMode: value as ChatbotAnswerMode }))}
-          >
-            <RadioButton
-              id="answer-mode-docs"
-              value={ChatbotAnswerMode.DOCUMENTS_ONLY}
-              labelText={`${t.answerModeDocs} — ${t.answerModeDocsHint}`}
-            />
-            <RadioButton
-              id="answer-mode-general"
-              value={ChatbotAnswerMode.DOCUMENTS_AND_GENERAL}
-              labelText={`${t.answerModeGeneral} — ${t.answerModeGeneralHint}`}
-            />
-          </RadioButtonGroup>
+            onValueChange={value =>
+              setDraft(d => ({ ...d, answerMode: value as ChatbotAnswerMode }))
+            }
+            options={[
+              {
+                value: ChatbotAnswerMode.DOCUMENTS_ONLY,
+                label: `${t.answerModeDocs} — ${t.answerModeDocsHint}`,
+              },
+              {
+                value: ChatbotAnswerMode.DOCUMENTS_AND_GENERAL,
+                label: `${t.answerModeGeneral} — ${t.answerModeGeneralHint}`,
+              },
+            ]}
+          />
         </EntityField>
         <EntityField label={t.modelLabel} help={t.modelHelp}>
           <Select
             id="agent-model"
             // The field's visible label is EntityField's; this one names the select for screen
             // readers (it had no programmatic label).
-            labelText={t.modelLabel}
-            hideLabel
+            aria-label={t.modelLabel}
             disabled={!canEdit}
             value={draft.model ? `${draft.model.provider}::${draft.model.model}` : ""}
-            onChange={e => {
-              const [provider, model] = e.target.value.split("::");
+            options={[
+              { value: "", label: t.modelDefault },
+              ...models.map(m => ({
+                value: `${m.provider}::${m.model}`,
+                label: `${m.label} (${m.provider})`,
+              })),
+            ]}
+            onValueChange={v => {
+              const [provider, model] = v.split("::");
               setDraft(d => ({
                 ...d,
                 model:
@@ -102,29 +107,20 @@ export const AgentTab: React.FC<{ bot: Chatbot; canEdit: boolean; onTest: () => 
                     : null,
               }));
             }}
-          >
-            <SelectItem value="" text={t.modelDefault} />
-            {models.map(m => (
-              <SelectItem
-                key={`${m.provider}::${m.model}`}
-                value={`${m.provider}::${m.model}`}
-                text={`${m.label} (${m.provider})`}
-              />
-            ))}
-          </Select>
+          />
         </EntityField>
         {draft.model && selectedModel?.supportsTemperature && (
           <EntityField label={t.temperatureLabel}>
             <Slider
               id="agent-temperature"
-              labelText=""
-              hideLabel
+              aria-label={t.temperatureLabel}
+              showValue
               min={0}
               max={1}
               step={0.1}
               value={draft.model.temperature ?? 0}
               disabled={!canEdit}
-              onChange={({ value }: { value: number }) =>
+              onValueChange={value =>
                 setDraft(d => (d.model ? { ...d, model: { ...d.model, temperature: value } } : d))
               }
             />

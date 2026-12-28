@@ -1,11 +1,10 @@
 import React from "react";
 
-import { IconButton } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 
 /**
- * The Roadmap's icon-only button: Carbon's ghost IconButton, so it is square, takes the theme's
- * hover layer in light and dark, and tells everyone what it does on hover and focus (the label is
- * also its accessible name). `large` is the 48px touch size.
+ * The Roadmap's icon-only button: a ghost icon button that tells everyone what it does on hover
+ * and focus (the label is also its accessible name). `large` is the 48px touch size.
  */
 export const RoadmapIconButton: React.FC<{
   label: string;
@@ -14,14 +13,17 @@ export const RoadmapIconButton: React.FC<{
   expanded?: boolean;
   children: React.ReactNode;
 }> = ({ label, onClick, large = false, expanded, children }) => (
-  <IconButton
-    kind="ghost"
-    size={large ? "lg" : "sm"}
-    align="bottom"
-    label={label}
-    onClick={onClick}
-    aria-expanded={expanded}
-  >
-    {children}
-  </IconButton>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button
+        variant="ghost"
+        size={large ? "lg" : "sm"}
+        iconOnly
+        icon={children}
+        aria-label={label}
+        onClick={onClick}
+        aria-expanded={expanded}
+      />
+    </Tooltip>
+  </TooltipProvider>
 );

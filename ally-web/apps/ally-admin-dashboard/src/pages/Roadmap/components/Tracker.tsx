@@ -4,6 +4,7 @@ import { Tick } from "@icons";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapIdeaStage } from "@types";
 
@@ -33,17 +34,6 @@ const errorMessage = (error: unknown): string | undefined => {
   return typeof data?.message === "string" ? data.message : undefined;
 };
 
-/** The laptop and tablet strip's button: a word, with a hover tint. */
-const WORD_BUTTON =
-  "inline-flex cursor-pointer items-center gap-1 rounded px-1 text-typography-secondary hover:bg-neutral-100 hover:text-typography-primary";
-
-/**
- * The phone strip's button: the whole segment's width and 44 px tall, with the thin bar drawn
- * inside it, so the bar looks the same but a thumb can hit it (2026-12-04).
- */
-const SEGMENT_BUTTON =
-  "group flex h-11 w-full cursor-pointer items-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-wait disabled:opacity-60";
-
 /**
  * One stage you can move the card to: the same call, and the same words, as the stage menu. It
  * saves at once, with no confirm step, and says so in a toast, on a phone as on a laptop.
@@ -51,18 +41,19 @@ const SEGMENT_BUTTON =
 const StepButton: React.FC<{
   step: StripStep;
   edit: TrackerEdit;
-  className?: string;
+  /** The phone strip's tall hit area around a thin bar, not a word. */
+  segment?: boolean;
   children: React.ReactNode;
-}> = ({ step, edit, className = WORD_BUTTON, children }) => {
+}> = ({ step, edit, segment = false, children }) => {
   const copy = en.roadmapV2;
   const [save, { isLoading }] = useSetRoadmapItemStageMutation();
+  const Control = segment ? RowButton : DsButton;
   return (
-    <button
-      type="button"
+    <Control
+      {...(segment ? {} : { variant: "ghost" as const, size: "xs" as const })}
       disabled={isLoading}
       aria-label={copy.stageStrip.moveTo(step.label)}
       title={copy.stageStrip.moveTo(step.label)}
-      className={className}
       onClick={async () => {
         try {
           await save({
@@ -76,7 +67,7 @@ const StepButton: React.FC<{
       }}
     >
       {children}
-    </button>
+    </Control>
   );
 };
 
@@ -118,11 +109,13 @@ export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false, edit }
               return (
                 <li key={step.stage} className="flex-1">
                   {label}
-                  <StepButton step={step} edit={edit} className={SEGMENT_BUTTON}>
-                    <span
-                      className={`block h-1.5 w-full rounded-full group-hover:opacity-70 ${bar}`}
-                      aria-hidden
-                    />
+                  <StepButton step={step} edit={edit} segment>
+                    <span className="group flex h-7 w-full items-center">
+                      <span
+                        className={`block h-1.5 w-full rounded-full group-hover:opacity-70 ${bar}`}
+                        aria-hidden
+                      />
+                    </span>
                   </StepButton>
                 </li>
               );

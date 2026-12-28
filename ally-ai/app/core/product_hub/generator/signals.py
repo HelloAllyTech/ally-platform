@@ -36,12 +36,24 @@ TOOL_SOURCES = {
     "hub_gen_issue_reports": "issue_reports",
     "hub_gen_pm_findings": "pm_agent",
     "hub_gen_web_search": "web",
+    "hub_gen_analytics": "analytics",
+    "hub_gen_ask_analytics": "analytics",
+    "hub_gen_codebase": "codebase",
     "opportunities_search": "opportunities",
 }
 #: Tools whose results are context, never evidence of a user's problem: an
 #: Opportunity found by search is similar work, not a signal (so it can't count as a
 #: "new source" for a rejected theme either).
 CONTEXT_TOOLS = {"opportunities_search"}
+#: Figures that size a problem, not proof that someone has it. However many a theme
+#: cites they count once toward the bar, and they never reopen a rejected theme
+#: (ally-be's gate holds the same rule).
+SIZING_SOURCES = {"analytics"}
+#: What Ally already has (`lookup.py`): a draft may cite it, but it counts for nothing
+#: toward the bar and never reopens a rejected theme (ally-be's gate: the same).
+CONTEXT_SOURCES = {"codebase"}
+#: Read by `lookup.py` just before a draft, never by the theme researcher.
+LOOKUP_TOOL = "hub_gen_codebase"
 #: Never offered to a model, whatever the token allows.
 NEVER_MODEL_TOOLS = {"submit_drafts", "renew_token", "hub_gen_renew_token"}
 #: The token-renewal tool G3 offers (tokens last 15 minutes).
@@ -71,6 +83,8 @@ def note_signal(n: NoteIn) -> Dict[str, Any]:
         "text": n.body.strip(),
         "authorUserId": n.author_user_id,
         "authorName": n.author_name,
+        # 12-23: a person's saved plan (never sent: ally-be knows its own notes).
+        **({"plan": True} if n.plan and source == PERSON else {}),
     }
 
 
@@ -137,17 +151,41 @@ def is_person_note(sig: Dict[str, Any]) -> bool:
     return sig.get("source") in PERSON_SOURCES and bool(sig.get("noteId"))
 
 
+def is_plan(sig: Dict[str, Any]) -> bool:
+    """A plan a person saved from Claude Code (12-23): one of their notes, marked."""
+    return is_person_note(sig) and bool(sig.get("plan"))
+
+
+#: How much of a signal the drafter and the reviewer both read (12-25: they read
+#: different lengths, so the reviewer could miss what a claim rests on).
+SHOWN_CHARS = 800
+SHOWN_PLAN_CHARS = 4000
+
+
+def shown(sig: Dict[str, Any]) -> str:
+    text = sig.get("text") or sig.get("quote") or ""
+    return text[: SHOWN_PLAN_CHARS if is_plan(sig) else SHOWN_CHARS]
+
+
 def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     """Signals for the bar: one person repeating themselves counts once, so two notes
     by the same author are one signal; every other source counts each distinct ref."""
     persons: Set[str] = set()
     others: Set[str] = set()
+    # `uncounted` (12-25): an answer about the writer's own note is no second source.
+    signals = [
+        s
+        for s in signals
+        if s.get("source") not in CONTEXT_SOURCES and not s.get("uncounted")
+    ]
     for s in signals:
         if is_person_note(s):
             persons.add(s.get("authorUserId") or s["ref"])
         elif s.get("packed") and s.get("authorUserId"):
             # A staff member's own words (a question, an answer): once per person.
             others.add(f"{s.get('source')}:person:{s['authorUserId']}")
+        elif s.get("source") in SIZING_SOURCES:
+            others.add(str(s["source"]))
         else:
             others.add(s.get("sourceRef") or s["ref"])
     return {
@@ -157,15 +195,58 @@ def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     }
 
 
+def _counted_needs(
+    signals: Sequence[Dict[str, Any]], bar: EvidenceBar
+) -> Dict[str, int]:
+    """How far the counts alone fall short of the bar's two numbers."""
+    c = bar_counts(signals)
+    return {
+        "notes": max(0, bar.min_person_notes - c["personNotes"]),
+        "signals": max(0, bar.min_signals - c["signals"]),
+    }
+
+
+def bar_needs(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Dict[str, int]:
+    """How many more notes and signals the bar still asks for (0 = met). A person's note
+    meets it by itself (12-28, owner; ally-be's gate holds the same rule): that nobody
+    else noticed doesn't make it less useful, and a product owner still decides. The two
+    numbers hold for what no person wrote."""
+    if any(is_person_note(s) for s in signals):
+        return {"notes": 0, "signals": 0}
+    return _counted_needs(signals, bar)
+
+
+def rests_on_one_note(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool:
+    """Whether the theme meets the bar only because a person wrote it down: researched
+    once, and said on its card, so the product owner knows how much is behind it."""
+    return any(is_person_note(s) for s in signals) and any(
+        _counted_needs(signals, bar).values()
+    )
+
+
+def rests_on_a_plan(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool:
+    """The same, when that note is a saved plan."""
+    return any(is_plan(s) for s in signals) and rests_on_one_note(signals, bar)
+
+
+#: How the reason starts for a theme that is only waiting its turn: never a drop, so
+#: its notes are not told anything was decided (12-28).
+WAITS = "waits its turn"
+
+
+#: How a drop reason for too little evidence starts.
+BELOW_BAR = "below the evidence bar"
+
+
 def meets_bar(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Optional[str]:
     """None when the theme meets the bar, else what is missing."""
-    c = bar_counts(signals)
+    needs = bar_needs(signals, bar)
     missing = []
-    if c["personNotes"] < bar.min_person_notes:
-        need = bar.min_person_notes - c["personNotes"]
+    if needs["notes"]:
+        need = needs["notes"]
         missing.append(f"{need} more note{'s' if need > 1 else ''} from a person")
-    if c["signals"] < bar.min_signals:
-        need = bar.min_signals - c["signals"]
+    if needs["signals"]:
+        need = needs["signals"]
         missing.append(
             f"{need} more signal{'s' if need > 1 else ''} from another person or source"
         )

@@ -41,7 +41,8 @@ describe("DeclineReasonPicker", () => {
 
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(6);
-    expect(radios[0]).toHaveAccessibleName("It isn't a bug");
+    // The design-system radio names itself from its label, which carries the hint after the reason.
+    expect(radios[0]).toHaveAccessibleName(/^It isn't a bug/);
   });
 
   it("says what the answer is actually for", () => {
@@ -66,7 +67,7 @@ describe("DeclineReasonPicker", () => {
   it("reports the reason the reader picked", () => {
     const { onReasonChange } = mount();
 
-    fireEvent.click(screen.getByLabelText("Already tracked elsewhere"));
+    fireEvent.click(screen.getByRole("radio", { name: /^Already tracked elsewhere/ }));
 
     expect(onReasonChange).toHaveBeenCalledWith(BugFindingDecisionReason.DUPLICATE);
   });

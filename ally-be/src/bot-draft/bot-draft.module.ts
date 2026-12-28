@@ -172,14 +172,22 @@ import { BotDraftService } from './service/bot-draft.service';
   // AssistantHomeService and WorkingCopyService: the assistant copilot's config registry writes
   // through them (book plan P4).
   exports: [
+    SourcesService,
+    ChecklistService,
+    // AF2 step 4: the Copilot's settle_gap runs through it.
+    GapsService,
     // Book plan P5: the interview reads a template start's open questions.
     TemplateRegistryService,
+    // AF2 step 4: the Copilot's create_bot reads the new bot's description through it.
+    BotDraftSessionService,
     BotDraftService,
     SiteCrawlService,
     AssistantHomeService,
     WorkingCopyService,
     // OX1 P1a: the copilot's set_test_questions runs through it.
     CheckupCasesService,
+    // AF2 step 4: the copilot's edit_checkup answers a question and keeps suggestions.
+    DraftCheckupService,
     // SS1 S10: the template upgrade runs the checkup again.
     CheckupService,
     // Good Bots phase 2: the config registry runs it on every change the copilot proposed.
@@ -193,6 +201,7 @@ import { BotDraftService } from './service/bot-draft.service';
     TemplateAdminService,
     // MESH3-FX A: the recipe's safety-model guard and dress rehearsal run the crisis suite.
     CrisisSuiteService,
+    SafetyRulesService,
   ],
 })
 export class BotDraftModule {}

@@ -28,6 +28,17 @@
       Newsreader) are self-hosted variable faces declared in src/index.css; the
       Replay Pro link that used to sit here fetched a family nothing rendered.
     -->
+    <!-- Apply the saved light/dark choice before first paint, so a dark reload never flashes white.
+         Same key as the design system's colour mode; first-time visitors get light. -->
+    <script>
+      try {
+        var mode = localStorage.getItem("ally-color-mode") === "dark" ? "dark" : "light";
+        var root = document.documentElement;
+        if (mode === "dark") root.classList.add("dark");
+        root.setAttribute("data-theme", mode);
+        root.style.colorScheme = mode;
+      } catch (e) {}
+    </script>
   </head>
 
   <body>

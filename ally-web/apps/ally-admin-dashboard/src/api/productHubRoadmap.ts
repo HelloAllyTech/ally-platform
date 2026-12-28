@@ -78,23 +78,57 @@ export interface HubOpportunityRow {
   goalId?: string | null;
   /** 12-15: its Builder session, once sent. */
   build?: HubBuild | null;
-}
-
-/** An idea in interview on the Roadmap board (revamp R4b), team-wide. */
-export interface HubBoardIdea {
-  id: string;
-  title: string;
-  owner: HubPerson;
-  since: string;
+  /**
+   * 12-23: its place among every open Opportunity (1 is next), the agent's reason, and who put it
+   * there when a person did. Null once it is Released or Closed; absent from an older ally-be.
+   */
+  order?: {
+    position: number;
+    reason: string | null;
+    setBy: HubPerson | null;
+    at: string | null;
+  } | null;
 }
 
 export interface HubRoadmap {
   items: HubOpportunityRow[];
-  /** Revamp R4b: the board's idea columns. Older ally-be: absent. */
-  ideas?: { inInterview: HubBoardIdea[]; notStarted: number };
+  /** Whether I may put one somewhere else in the order (product owners). */
+  canOrder?: boolean;
   counts: { all: number; needsLeader: number; revisiting: number } & Partial<
     Record<HubStage, number>
   >;
+}
+
+/** 12-25: why work stopped, asked with Not pursuing and Archive (ally-be STOP_REASONS). */
+export type HubStopReason =
+  | "no_time"
+  | "priorities_changed"
+  | "solved_another_way"
+  | "not_right_idea";
+
+export type HubOutcomeAnswer = "yes" | "partly" | "no" | "too_early";
+
+/** The success signal's figure; `value` null: there is none, and `why` says so. */
+export interface HubOutcomeFigure {
+  value: string | null;
+  source: string | null;
+  at: string;
+  why: string | null;
+}
+
+/** 12-25: an accepted proposal's figures, and each time it was asked whether it solved the problem. */
+export interface HubOutcome {
+  figureBefore: HubOutcomeFigure | null;
+  checks: {
+    round: number;
+    status: "open" | "answered" | "closed";
+    askedAt: string;
+    figureAfter: HubOutcomeFigure | null;
+    answer: HubOutcomeAnswer | null;
+    note: string | null;
+    answeredBy: HubPerson | null;
+    answeredAt: string | null;
+  }[];
 }
 
 /** A Hub-born Opportunity's details and lifecycle (an imported one's live on its old item). */
@@ -108,6 +142,9 @@ export interface HubOpportunityDetails {
   notPursuing: { reason: string; at: string; by: HubPerson | null } | null;
   archivedAt: string | null;
   archivedBy: HubPerson | null;
+  /** 12-25: null on older rows, absent from an older ally-be. `stopNote` goes with an archive. */
+  stopReason?: HubStopReason | null;
+  stopNote?: string | null;
 }
 
 export interface HubComment {
@@ -136,7 +173,8 @@ export interface HubOpportunity {
     source: "read_model" | "row";
   } | null;
   details?: HubOpportunityDetails;
-  can?: { edit: boolean };
+  /** `release`: only its leader (12-23; absent from an older ally-be). */
+  can?: { edit: boolean; release?: boolean };
   /** 12-15: its Builder session, once sent. */
   build?: HubBuild | null;
   becameAt: string;
@@ -154,12 +192,13 @@ export interface HubOpportunity {
     chosenAt: string | null;
     decider: { userId: number | null; name: string | null; reason: string };
     canChoose: boolean;
-    asBackup: boolean;
     /** The leader is the old Roadmap's builder (or its owner, read-only). */
     fromOldRoadmap?: boolean;
   };
   /** Chunk 13g: the Hub agent's draft it was accepted from; its PRD was written without an interview. */
   generatedDraftId?: string | null;
+  /** 12-25: only an accepted proposal of the Hub agent's (absent from an older ally-be). */
+  outcome?: HubOutcome | null;
   documents: {
     pieceKey: string;
     name: string;
@@ -364,6 +403,8 @@ export interface HubPrdDocument {
     pieces: number;
     /** 12-15: sections the Hub drafted for the build half (absent from older servers). */
     proposed?: HubPrdSectionKey[];
+    /** 12-24: sections with too few people or sources behind them (absent from older servers). */
+    needsEvidence?: HubPrdSectionKey[];
     sectionSources: Record<HubPrdSectionKey, string[]>;
     sources: Record<string, HubPrdSource>;
     /** Each section's body as Markdown: what Edit opens. */
@@ -545,6 +586,18 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    /** 12-23: puts it at a place (it stays there), or null hands it back to the Hub agent. */
+    orderHubOpportunity: builder.mutation<
+      { ok: boolean },
+      { code: string; position: number | null }
+    >({
+      query: ({ code, position }) => ({
+        url: P.OPPORTUNITY_ACTION(code, "order"),
+        method: HttpMethod.POST,
+        body: { position },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
     // ── 12-15: Send to Builder ──
     getHubBuilderOptions: builder.query<
       {
@@ -607,6 +660,7 @@ export const {
   useGetHubGoalsQuery,
   usePatchHubOpportunityMutation,
   useHubOpportunityActionMutation,
+  useOrderHubOpportunityMutation,
   useGetHubPeopleQuery,
   useGetHubCommentsQuery,
   usePostHubCommentMutation,

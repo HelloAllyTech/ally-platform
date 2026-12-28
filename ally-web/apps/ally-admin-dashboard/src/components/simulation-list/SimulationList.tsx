@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button as DsButton, Tag } from "@ally-ui-mono/design-system";
 import { Add, Edit, Eye, Unpublish, Archive, Delete, Play, Unarchive, Copy } from "@assets";
 import {
   DataList,
@@ -8,7 +9,6 @@ import {
   SimulationListSkeleton,
   EmptyState,
 } from "@components";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, getSimulationCategoryLabel } from "@constants";
 import { Simulation, SimulationStatus } from "@types";
 import {
@@ -93,13 +93,11 @@ export const SimulationList: React.FC<SimulationListProps> = ({
           <p className="text-typography-600 text-base mb-8 leading-relaxed font-primary">
             {en.simulation.newSimulationDescription}
           </p>
-          <button
-            onClick={onCreateSimulation}
-            className="bg-primary-500 hover:bg-primary-600 text-base text-white px-6 py-3 rounded-none flex items-center gap-2 mx-auto font-primary transition-colors"
-          >
-            <Add />
-            {en.simulation.createSimulation}
-          </button>
+          <div className="flex justify-center">
+            <DsButton onClick={onCreateSimulation} icon={<Add />}>
+              {en.simulation.createSimulation}
+            </DsButton>
+          </div>
         </div>
       </div>
     );
@@ -156,9 +154,9 @@ export const SimulationList: React.FC<SimulationListProps> = ({
       render: simulation => {
         if (simulation.engine === "ROLEPLAY_LAB") {
           return (
-            <Tag type="purple" size="sm" className="!m-0" data-testid="lab-roleplay-tag">
-              {en.labRoleplayStudio.listTag}
-            </Tag>
+            <span data-testid="lab-roleplay-tag">
+              <Tag tone="accent">{en.labRoleplayStudio.listTag}</Tag>
+            </span>
           );
         }
         const categoryLabel = getSimulationCategoryLabel(simulation.category);
@@ -213,13 +211,14 @@ export const SimulationList: React.FC<SimulationListProps> = ({
       width: "w-[14%] lg:w-[10%]",
       render: simulation =>
         showPreview(simulation) ? (
-          <button
+          <DsButton
+            variant="ghost"
+            size="sm"
             onClick={() => onPreview?.(simulation)}
-            className="flex flex-row items-center space-x-1 text-sm transition-colors"
+            icon={<Play />}
           >
-            <Play />
-            <span>{en.simulation.preview}</span>
-          </button>
+            {en.simulation.preview}
+          </DsButton>
         ) : (
           <span className="text-typography-600">-</span>
         ),

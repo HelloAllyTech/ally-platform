@@ -13,8 +13,10 @@ from app.core.debrief_graph.circuit import reset_model_circuits
 from app.core.llm import decision as dm
 from app.core.product_hub.generator import candidates as cand
 from app.core.product_hub.generator import memory as mem
+from app.core.product_hub.generator import researcher, runner
 from app.core.product_hub.generator import runtime as runtime_module
-from tests.core.product_hub.generator_fakes import fake_same_change
+from app.core.product_hub.generator.signals import WAITS
+from tests.core.product_hub.generator_fakes import RuleModel, fake_same_change
 from tests.core.product_hub.test_generator import run_week, submitted, week
 
 
@@ -151,6 +153,28 @@ def test_evidence_line_counts_people_once_and_names_sources():
     )
 
 
+def _sig(ref, source, text=""):
+    return {"ref": ref, "source": source, "text": text}
+
+
+def test_strategy_questions_and_shipped_work_are_not_opportunities():
+    q = [_sig(f"q{i}", "strategy_questions") for i in range(4)]
+    report = _sig("r", "issue_reports")
+    assert "Strategy" in cand.not_a_problem(q)
+    assert "Strategy" in cand.not_a_problem(q + [report])
+    assert "shipped" in cand.not_a_problem([_sig("s", "shipped")])
+    # They may still back a theme that rests on something else.
+    assert cand.not_a_problem([q[0], report, _sig("n", "notes")]) is None
+    assert cand.not_a_problem([_sig("s", "shipped"), report]) is None
+    assert cand.not_a_problem([]) is None
+
+
+def test_a_title_code_took_from_a_signal_is_raw():
+    signals = {"a": _sig("a", "issue_reports", "[bug] " + "x" * 100)}
+    assert cand.raw_title({"title": ("[bug] " + "x" * 100)[:80]}, signals)
+    assert not cand.raw_title({"title": "Learners lose their place"}, signals)
+
+
 def test_rank_counts_source_weights():
     s = {
         "sig:a": {"ref": "sig:a", "source": "web", "seenAt": "2020-01-01T00:00:00Z"},
@@ -229,7 +253,11 @@ async def test_without_the_decision_model_themes_are_proposed_unclassified(
 
 
 @pytest.mark.asyncio
-async def test_draft_candidates_drafts_only_what_it_is_sent(usage, decide):
+async def test_draft_candidates_drafts_only_what_it_is_sent(usage, decide, monkeypatch):
+    from tests.core.product_hub import test_generator as g
+
+    # A liked card's own run does no research, so the lookup has to happen in it.
+    g.with_codebase(monkeypatch)
     store = InMemoryStore()
     _, gw, _ = await run_week(store, candidates_week())
     offline = next(c for c in submitted(gw).candidates if c.theme_key == "offline")
@@ -257,7 +285,8 @@ async def test_draft_candidates_drafts_only_what_it_is_sent(usage, decide):
     assert d.candidate_draft_id == "cand-1"
     assert d.bucket == "lane" and d.lane_id == "bet-field"
     cited = {r for c in d.claims for r in c.signal_refs}
-    assert cited <= {s.ref for s in offline.signals}
+    assert not [s for s in offline.signals if s.source == "codebase"]
+    assert cited == {s.ref for s in offline.signals} | {g.EXISTS["ref"]}
 
 
 @pytest.mark.asyncio
@@ -292,3 +321,41 @@ async def test_first_card_run_is_not_quiet_when_only_signals_are_new(usage, deci
         store, candidates_week(runId="run-cards-3", signals=newer)
     )
     assert third["status"] != "quiet"
+
+
+# --- 12-28: what one person raised ---------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_one_persons_note_is_looked_into_once_and_proposed_once(usage, decide):
+    store = InMemoryStore()
+    # The agent's pick of what to research leaves them out, as on prod.
+    result, gw, _ = await run_week(store, candidates_week(), RuleModel())
+    p = submitted(gw)
+    dark = next(c for c in p.candidates if c.theme_key == "darkmode")
+    # Judged like any other idea, not as a weak extra.
+    assert dark.bucket == "emerging"
+    assert [s for s in result["steps"] if s["name"] == "research:darkmode"]
+    assert "n-dark" in await mem.researched_notes(store)
+
+    # The next run neither pays for it again nor writes its card a second time.
+    result, gw, _ = await run_week(
+        store, candidates_week(runId="run-2", freshLook=True), RuleModel()
+    )
+    p = submitted(gw)
+    assert "darkmode" not in {c.theme_key for c in p.candidates}
+    left = {d.theme_key: d.reason for d in p.report.dropped}
+    assert left["darkmode"] == f"{WAITS}: it was proposed already"
+    # Its note is told nothing new, least of all that it was turned down.
+    assert "n-dark" not in {i for t in p.note_topics for i in t.note_ids}
+
+
+@pytest.mark.asyncio
+async def test_a_note_the_run_had_no_time_for_waits(usage, decide, monkeypatch):
+    monkeypatch.setattr(runner, "RESEARCH_REST", 0)
+    monkeypatch.setattr(researcher, "MAX_THEMES", 1)
+    _, gw, _ = await run_week(InMemoryStore(), candidates_week(), RuleModel())
+    p = submitted(gw)
+    left = {d.theme_key: d.reason for d in p.report.dropped}
+    assert left["darkmode"] == f"{WAITS}: not looked into yet"
+    assert "darkmode" not in {c.theme_key for c in p.candidates}

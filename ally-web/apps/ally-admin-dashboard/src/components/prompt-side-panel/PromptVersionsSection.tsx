@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useDiscardPromptVersionMutation,
   useGetLanguagesQuery,
@@ -283,13 +284,11 @@ const VersionDetail: React.FC<{
         )}
       </div>
       {canCompare && (
-        <button
-          type="button"
-          className="self-start text-xs text-primary-600 hover:underline"
-          onClick={() => setComparing(c => !c)}
-        >
-          {comparing ? strings.showFullText : strings.compareWithLive(live.version)}
-        </button>
+        <div className="self-start">
+          <DsButton variant="link" size="sm" onClick={() => setComparing(c => !c)}>
+            {comparing ? strings.showFullText : strings.compareWithLive(live.version)}
+          </DsButton>
+        </div>
       )}
       {diff && live ? (
         <div className="flex flex-col gap-1">
@@ -366,14 +365,16 @@ const VersionRow: React.FC<{
             {[source, formatWhen(v.publishedAt ?? v.createdAt)].filter(Boolean).join(" · ")}
           </span>
           {v.note && <span className="text-sm text-typography-700 break-words">{v.note}</span>}
-          <button
-            type="button"
-            className="self-start text-xs text-primary-600 hover:underline"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(e => !e)}
-          >
-            {expanded ? strings.hideText : strings.showText}
-          </button>
+          <div className="self-start">
+            <DsButton
+              variant="link"
+              size="sm"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(e => !e)}
+            >
+              {expanded ? strings.hideText : strings.showText}
+            </DsButton>
+          </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {v.status === "candidate" && failed > 0 && (

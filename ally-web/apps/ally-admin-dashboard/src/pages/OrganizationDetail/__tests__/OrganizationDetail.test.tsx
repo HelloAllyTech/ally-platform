@@ -31,23 +31,8 @@ vi.mock("react-redux", () => ({
     }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tabs: ({ items, activeId, onChange }: any) => (
-    <nav>
-      {items.map((item: any) => (
-        <button
-          key={item.id}
-          type="button"
-          data-testid={`tab-${item.id}`}
-          aria-pressed={item.id === activeId}
-          onClick={() => onChange(item.id)}
-        >
-          {item.label}
-        </button>
-      ))}
-    </nav>
-  ),
-}));
+const orgTab = (id: string) => document.getElementById(`org-detail-tab-${id}`) as HTMLElement;
+const queryOrgTab = (id: string) => document.getElementById(`org-detail-tab-${id}`);
 
 // The real copy, without the real `@constants` barrel (see TextHelplineSettings.test.tsx).
 vi.mock("@constants", async () => ({
@@ -132,9 +117,9 @@ describe("OrganizationDetail — Text helpline tab", () => {
     mockFeatures.current = [];
     renderAt();
 
-    expect(screen.getByTestId("tab-textHelpline")).toHaveTextContent("Text helpline");
+    expect(orgTab("textHelpline")).toHaveTextContent("Text helpline");
     // The toggle-gated content tabs are hidden for the same viewer, so this is a real contrast.
-    expect(screen.queryByTestId("tab-path")).not.toBeInTheDocument();
+    expect(queryOrgTab("path")).not.toBeInTheDocument();
   });
 
   it("opens from the ?tab= parameter with the organisation id from the route", () => {
@@ -147,10 +132,10 @@ describe("OrganizationDetail — Text helpline tab", () => {
     renderAt();
     expect(screen.queryByTestId("text-helpline-settings")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("tab-textHelpline"));
+    fireEvent.click(orgTab("textHelpline"));
 
     expect(screen.getByTestId("text-helpline-settings")).toHaveTextContent("acme");
-    expect(screen.getByTestId("tab-textHelpline")).toHaveAttribute("aria-pressed", "true");
+    expect(orgTab("textHelpline")).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -163,8 +148,8 @@ describe("OrganizationDetail — Branding tab", () => {
     mockFeatures.current = [];
     renderAt();
 
-    expect(screen.getByTestId("tab-branding")).toHaveTextContent("Branding");
-    expect(screen.queryByTestId("tab-path")).not.toBeInTheDocument();
+    expect(orgTab("branding")).toHaveTextContent("Branding");
+    expect(queryOrgTab("path")).not.toBeInTheDocument();
   });
 
   it("opens from the ?tab= parameter with the organisation id from the route", () => {
@@ -187,14 +172,14 @@ describe("OrganizationDetail — Ally tab", () => {
   it("is not offered to an admin without the ally_guide_org toggle and the view permission", () => {
     renderAt();
 
-    expect(screen.queryByTestId("tab-ally")).not.toBeInTheDocument();
+    expect(queryOrgTab("ally")).not.toBeInTheDocument();
   });
 
   it("is offered once the toggle and permission are both held", () => {
     mockAllyOrgAccess.current = true;
     renderAt();
 
-    expect(screen.getByTestId("tab-ally")).toHaveTextContent("Ally");
+    expect(orgTab("ally")).toHaveTextContent("Ally");
   });
 
   it("is its own gate: neither the content-tabs toggle nor the other tabs bring it in", () => {
@@ -202,8 +187,8 @@ describe("OrganizationDetail — Ally tab", () => {
     renderAt();
 
     // The content tabs are there for this viewer; the Ally tab is not.
-    expect(screen.getByTestId("tab-path")).toBeInTheDocument();
-    expect(screen.queryByTestId("tab-ally")).not.toBeInTheDocument();
+    expect(orgTab("path")).toBeInTheDocument();
+    expect(queryOrgTab("ally")).not.toBeInTheDocument();
   });
 
   it("does not need the content-tabs toggle to be offered", () => {
@@ -211,8 +196,8 @@ describe("OrganizationDetail — Ally tab", () => {
     mockFeatures.current = [];
     renderAt();
 
-    expect(screen.getByTestId("tab-ally")).toBeInTheDocument();
-    expect(screen.queryByTestId("tab-path")).not.toBeInTheDocument();
+    expect(orgTab("ally")).toBeInTheDocument();
+    expect(queryOrgTab("path")).not.toBeInTheDocument();
   });
 
   it("opens from ?tab=ally with the organisation id from the route", () => {
@@ -220,7 +205,7 @@ describe("OrganizationDetail — Ally tab", () => {
     renderAt("?tab=ally");
 
     expect(screen.getByTestId("ally-org-tab")).toHaveTextContent("acme");
-    expect(screen.getByTestId("tab-ally")).toHaveAttribute("aria-pressed", "true");
+    expect(orgTab("ally")).toHaveAttribute("aria-selected", "true");
   });
 
   it("opens when the tab is clicked", () => {
@@ -228,7 +213,7 @@ describe("OrganizationDetail — Ally tab", () => {
     renderAt();
     expect(screen.queryByTestId("ally-org-tab")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("tab-ally"));
+    fireEvent.click(orgTab("ally"));
 
     expect(screen.getByTestId("ally-org-tab")).toHaveTextContent("acme");
   });
@@ -239,7 +224,7 @@ describe("OrganizationDetail — Ally tab", () => {
 
     // The link falls back to the first tab the viewer has, never to someone else's Ally profile.
     expect(screen.queryByTestId("ally-org-tab")).not.toBeInTheDocument();
-    expect(screen.getByTestId("tab-simulations")).toHaveAttribute("aria-pressed", "true");
+    expect(orgTab("simulations")).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -251,21 +236,21 @@ describe("OrganizationDetail — Partner sign-on tab", () => {
 
   it("is not offered to an admin who is not a platform admin", () => {
     renderAt();
-    expect(screen.queryByTestId("tab-partnerSso")).toBeNull();
+    expect(queryOrgTab("partnerSso")).toBeNull();
   });
 
   it("is not offered to a platform admin restricted to some organizations", () => {
     mockPlatformAdmin.current = true;
     mockRestricted.current = ["tenant-uuid"];
     renderAt("?tab=partnerSso");
-    expect(screen.queryByTestId("tab-partnerSso")).toBeNull();
+    expect(queryOrgTab("partnerSso")).toBeNull();
     expect(screen.queryByTestId("partner-sso-settings")).toBeNull();
   });
 
   it("is offered to an unrestricted platform admin, labelled from the admin copy", () => {
     mockPlatformAdmin.current = true;
     renderAt();
-    expect(screen.getByTestId("tab-partnerSso").textContent).toBe(en.partnerSso.tabLabel);
+    expect(orgTab("partnerSso").textContent).toBe(en.partnerSso.tabLabel);
   });
 
   it("opens from ?tab=partnerSso with the organisation id from the route", () => {

@@ -1,9 +1,16 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 
-import { ReportBugModal } from "@pages/Roadmap/components/ReportBugModal";
+import {
+  Button as DsButton,
+  Checkbox,
+  Input,
+  RadioGroup,
+  Spinner,
+  Tag,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import { type BugFindingSeverity, type BugFindingSource } from "@types";
 
 import {
@@ -17,36 +24,31 @@ import { ageInDays, formatAge } from "../../BugHunter/triage";
 import { hubPath } from "../hubRoutes";
 import { bugsCopy as c } from "./copy";
 import { useBugsView } from "./useHubBugs";
-import { Button } from "../HubButton";
-import { Tag, InlineLoading } from "../HubControls";
 
-/** Severity and status chips: Carbon tags, the same as the Roadmap's. */
-type TagType = "red" | "blue" | "green" | "teal" | "cool-gray";
-const SEVERITY_TAG: Record<string, TagType> = { high: "red", medium: "teal", low: "cool-gray" };
-const BUCKET_TAG: Record<string, TagType> = {
-  needs_you: "blue",
-  failed: "red",
-  in_progress: "blue",
-  backlog: "cool-gray",
-  merged: "green",
-  done: "cool-gray",
+/** Severity and status chips: design-system tags. */
+const SEVERITY_TAG: Record<string, TagTone> = { high: "danger", medium: "accent", low: "neutral" };
+const BUCKET_TAG: Record<string, TagTone> = {
+  needs_you: "accent",
+  failed: "danger",
+  in_progress: "accent",
+  backlog: "neutral",
+  merged: "success",
+  done: "neutral",
 };
 
-export const Chip: React.FC<{ type: TagType; children: React.ReactNode; label?: string }> = ({
+export const Chip: React.FC<{ type: TagTone; children: React.ReactNode; label?: string }> = ({
   type,
   children,
   label,
 }) => (
-  <Tag type={type} size="sm" aria-label={label} className="!m-0 whitespace-nowrap">
-    {children}
-  </Tag>
+  <span aria-label={label} className="whitespace-nowrap">
+    <Tag tone={type}>{children}</Tag>
+  </span>
 );
 
 export const severityChip = (severity: BugFindingSeverity | null) =>
   severity ? (
-    <Chip type={SEVERITY_TAG[severity] ?? "cool-gray"}>
-      {BUG_FINDING_SEVERITY_LABELS[severity]}
-    </Chip>
+    <Chip type={SEVERITY_TAG[severity] ?? "neutral"}>{BUG_FINDING_SEVERITY_LABELS[severity]}</Chip>
   ) : null;
 
 export const statusChip = (finding: FindingRow["finding"]) => (
@@ -95,7 +97,7 @@ const toggle = <T,>(list: T[], value: T): T[] =>
   list.includes(value) ? list.filter(v => v !== value) : [...list, value];
 
 /**
- * The left panel's middle on Bugs (board HubBugs): "Bugs" and "Report a bug", the picker (the
+ * The left panel's middle on Bugs (board HubBugs): "Bugs", the picker (the
  * bucket, with counts; typing in it searches) and the filter button with its count, then the bugs,
  * newest first. On a phone the same list is the page itself.
  */
@@ -106,7 +108,6 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
   const v = useBugsView();
   const { pane, setPane } = v;
   const { pathname } = useLocation();
-  const [reporting, setReporting] = useState(false);
   const picker = usePopover();
   const filter = usePopover();
   const inputId = useId();
@@ -165,7 +166,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                   {severityChip(finding.severity)}
                   {statusChip(finding)}
                   {duplicateCount ? (
-                    <Chip type="cool-gray" label={c.duplicatesLabel(duplicateCount)}>
+                    <Chip type="neutral" label={c.duplicatesLabel(duplicateCount)}>
                       {c.duplicates(duplicateCount)}
                     </Chip>
                   ) : null}
@@ -181,15 +182,15 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
     body = (
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.failed}{" "}
-        <Button kind="ghost" size="sm" onClick={() => void v.refetch()}>
+        <DsButton variant="ghost" size="sm" onClick={() => void v.refetch()}>
           {c.retry}
-        </Button>
+        </DsButton>
       </p>
     );
   } else if (!v.loaded) {
     body = (
       <div className="px-4 py-3">
-        <InlineLoading />
+        <Spinner label="Loading" />
       </div>
     );
   } else {
@@ -207,11 +208,12 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
     onChange: () => void,
     count?: number,
   ) => (
-    <label key={key} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-      <input type="checkbox" checked={checked} onChange={onChange} />
-      <span className="flex-1">{label}</span>
+    <div key={key} className="flex items-center gap-2 py-1 text-sm">
+      <span className="flex-1">
+        <Checkbox label={label} checked={checked} onCheckedChange={onChange} />
+      </span>
       {count !== undefined && <span className="text-xs text-typography-500">{count}</span>}
-    </label>
+    </div>
   );
 
   const repos = Object.keys(v.facets.repos).sort();
@@ -230,23 +232,13 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
         {!phone && (
           <h2 className="m-0 flex-1 text-xs font-semibold text-typography-700">{c.heading}</h2>
         )}
-        <button
-          type="button"
-          onClick={() => setReporting(true)}
-          data-testid="hub-report-bug"
-          className={`cursor-pointer border border-solid border-primary-500 bg-white px-2.5 py-1 text-sm text-primary-500 hover:bg-primary-50 ${
-            phone ? "flex-1 py-2" : ""
-          }`}
-        >
-          {c.reportBug}
-        </button>
       </div>
       <div className="flex shrink-0 gap-1.5 border-0 border-b border-solid border-border-light px-4 pb-2.5">
         <div ref={picker.ref} className="relative min-w-0 flex-1">
           <label htmlFor={inputId} className="sr-only">
             {c.searchLabel}
           </label>
-          <input
+          <Input
             id={inputId}
             role="combobox"
             aria-expanded={picker.open}
@@ -256,9 +248,6 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
             value={pane.search}
             placeholder={c.buckets[v.bucket]}
             onChange={e => setPane({ search: e.target.value })}
-            className={`h-9 w-full border border-solid border-border-medium bg-background-secondary pl-2.5 pr-14 text-sm font-medium text-typography-900 placeholder:text-typography-900 ${
-              phone ? "h-10" : ""
-            }`}
           />
           <span
             className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-xs text-typography-500"
@@ -266,15 +255,17 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
           >
             {v.loaded ? v.counts[v.bucket] : ""}
           </span>
-          <button
-            type="button"
-            aria-label={c.showBuckets}
-            aria-haspopup="listbox"
-            onClick={() => picker.setOpen(o => !o)}
-            className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent"
-          >
-            {chevron}
-          </button>
+          <span className="absolute right-1 top-1/2 flex -translate-y-1/2">
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={c.showBuckets}
+              aria-haspopup="listbox"
+              onClick={() => picker.setOpen(o => !o)}
+              icon={chevron}
+            />
+          </span>
           {picker.open && (
             <ul
               id={listId}
@@ -311,36 +302,37 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
           )}
         </div>
         <div ref={filter.ref} className="relative shrink-0">
-          <button
-            type="button"
-            aria-label={facetCount ? `${c.filters}, ${c.filtersCount(facetCount)}` : c.filters}
-            aria-expanded={filter.open}
-            data-testid="hub-bugs-filter"
-            onClick={() => filter.setOpen(o => !o)}
-            className={`relative flex size-9 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white ${
-              phone ? "size-10" : ""
-            }`}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
-            >
-              <path d="M3 5h18l-7 8v6l-4-2v-4z" />
-            </svg>
+          <span className="relative flex">
+            <DsButton
+              variant="secondary"
+              iconOnly
+              aria-label={facetCount ? `${c.filters}, ${c.filtersCount(facetCount)}` : c.filters}
+              aria-expanded={filter.open}
+              data-testid="hub-bugs-filter"
+              onClick={() => filter.setOpen(o => !o)}
+              icon={
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden
+                >
+                  <path d="M3 5h18l-7 8v6l-4-2v-4z" />
+                </svg>
+              }
+            />
             {facetCount > 0 && (
               <span
                 data-testid="hub-bugs-filter-count"
-                className="absolute -right-1.5 -top-1.5 rounded-[9px] bg-primary-500 px-[5px] text-xs leading-4 text-white"
+                className="absolute -right-1.5 -top-1.5 rounded-ds-full bg-primary-500 px-ds-1 text-xs leading-4 text-white"
               >
                 {facetCount}
               </span>
             )}
-          </button>
+          </span>
           {filter.open && (
             <div
               role="dialog"
@@ -349,9 +341,9 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
             >
               <div className="mb-2 flex items-center">
                 <span className="flex-1 text-sm font-semibold">{c.filters}</span>
-                <Button kind="ghost" size="sm" onClick={clear} disabled={!filtering}>
+                <DsButton variant="ghost" size="sm" onClick={clear} disabled={!filtering}>
                   {c.clear}
-                </Button>
+                </DsButton>
               </div>
               {severities.length > 0 && (
                 <fieldset className="m-0 mb-2 border-0 p-0">
@@ -417,18 +409,22 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                 <legend className="mb-1 text-xs font-semibold text-typography-700">
                   {c.facet.age}
                 </legend>
-                {AGE_FILTERS.map((a: AgeFilter) => (
-                  <label key={a} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-                    <input
-                      type="radio"
-                      name={`${inputId}-age`}
-                      checked={pane.filters.age === a}
-                      onChange={() => setPane({ filters: { ...pane.filters, age: a } })}
-                    />
-                    <span className="flex-1">{c.ages[a]}</span>
-                    <span className="text-xs text-typography-500">{v.facets.ages[a]}</span>
-                  </label>
-                ))}
+                <RadioGroup
+                  label={c.facet.age}
+                  value={pane.filters.age}
+                  onValueChange={a =>
+                    setPane({ filters: { ...pane.filters, age: a as AgeFilter } })
+                  }
+                  options={AGE_FILTERS.map((a: AgeFilter) => ({
+                    value: a,
+                    label: (
+                      <span className="flex gap-2">
+                        <span className="flex-1">{c.ages[a]}</span>
+                        <span className="text-xs text-typography-500">{v.facets.ages[a]}</span>
+                      </span>
+                    ),
+                  }))}
+                />
               </fieldset>
               {facetBox(
                 "duplicates",
@@ -455,8 +451,6 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
       <p className="m-0 shrink-0 border-0 border-t border-solid border-border-light px-[18px] py-3 text-sm text-typography-700">
         {c.footer}
       </p>
-      {reporting &&
-        createPortal(<ReportBugModal onClose={() => setReporting(false)} />, document.body)}
     </section>
   );
 };

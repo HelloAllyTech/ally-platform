@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideTurnPayloadQuery } from "@api";
 import {
   isForbiddenError,
@@ -8,7 +9,6 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 interface TurnPayloadProps {
@@ -61,7 +61,7 @@ export const TurnPayload: React.FC<TurnPayloadProps> = ({ turnId, hasPayload }) 
     <div className="flex flex-col gap-3" data-testid="turn-payload">
       <div className="flex items-center gap-2">
         <Button
-          kind="tertiary"
+          variant="secondary"
           size="sm"
           aria-expanded={open}
           onClick={() => setOpen(value => !value)}

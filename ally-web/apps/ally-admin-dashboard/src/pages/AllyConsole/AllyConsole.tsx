@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 
@@ -177,28 +177,25 @@ export const AllyConsole: React.FC = () => {
           const first = group.tabs.find(id => tabItems.some(i => i.id === id));
           const selected = group.id === activeGroup.id;
           return (
-            <button
+            <DsButton
               key={group.id}
-              type="button"
+              variant={selected ? "primary" : "secondary"}
+              size="sm"
               data-testid={`group-${group.id}`}
               aria-pressed={selected}
               onClick={() => first && go(first)}
-              className={`rounded-full border px-3 py-1 text-sm ${
-                selected
-                  ? "border-primary-500 bg-primary-50 font-medium text-typography-900"
-                  : "border-border-light bg-white text-typography-700 hover:bg-neutral-50"
-              }`}
             >
               {group.label}
-            </button>
+            </DsButton>
           );
         })}
       </div>
-      <Tabs
-        items={groupItems}
-        activeId={activeTab}
-        onChange={id => setSearchParams({ tab: id })}
-        showCount={false}
+      <TabStrip
+        label={en.allyConsole.title}
+        idPrefix="tab"
+        items={groupItems.map(item => ({ value: item.id, label: item.label }))}
+        value={activeTab}
+        onValueChange={id => setSearchParams({ tab: id })}
       />
       <div className="pt-6">{renderTab()}</div>
     </div>

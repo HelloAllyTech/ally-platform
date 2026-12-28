@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
-import { ImageUpload, Tabs } from "@ally-ui-mono/ui-shared";
+import { Input, TabStrip, Textarea } from "@ally-ui-mono/design-system";
+import { ImageUpload } from "@ally-ui-mono/ui-shared";
 import {
   Button,
   DropdownwithTag,
@@ -11,7 +12,6 @@ import {
   ProfileCard,
   ToggleSwitch,
 } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, FieldOptions, KeyboardKeys, USER_MODAL_FIELDS_IDS, UserRole } from "@constants";
 import { UserModalProps, FieldProps } from "@types";
 
@@ -135,15 +135,13 @@ export const UserModal: React.FC<UserModalProps> = ({
               {field.label}
               {field.required && <span className="text-destructive-500">*</span>}
             </label>
-            <input
+            <Input
               {...controllerField}
               value={controllerField.value ?? ""}
               id={field.id}
               type={field.inputType}
               placeholder={field.placeholder}
-              className={`border rounded-md px-2 py-2 outline-none text-base font-primary placeholder:text-typography-placeholder ${
-                fieldState.error ? "border-destructive-500" : "border-border-light"
-              }`}
+              aria-invalid={fieldState.error ? true : undefined}
             />
             {fieldState.error?.type === "maxLength" && (
               <span className="text-destructive-500 text-base">
@@ -176,6 +174,7 @@ export const UserModal: React.FC<UserModalProps> = ({
             onChange={value => controllerField.onChange(value)}
             placeholder={en.userManagement.selectOrg}
             required={field.required}
+            verbatim
           />
         )}
       />
@@ -258,12 +257,11 @@ export const UserModal: React.FC<UserModalProps> = ({
               {field.label}
               {field.required && <span className="text-destructive-500">*</span>}
             </label>
-            <TextArea
+            <Textarea
               {...controllerField}
               value={controllerField.value ?? ""}
               id={field.id}
-              labelText={field.label}
-              hideLabel
+              aria-label={field.label}
               placeholder={field.placeholder}
               rows={4}
             />
@@ -320,13 +318,12 @@ export const UserModal: React.FC<UserModalProps> = ({
           {field.label}
         </label>
 
-        <input
+        <Input
           id={field.id}
           type={field.inputType}
           value={details?.[field.id] ?? ""}
           placeholder={field.placeholder ?? ""}
           disabled
-          className="border rounded-md px-2 py-2 outline-none text-base font-primary"
         />
       </div>
     );
@@ -378,12 +375,11 @@ export const UserModal: React.FC<UserModalProps> = ({
         {/* Tabs */}
         {showTabs && (
           <div className="w-full mb-2 md:mb-6 flex-shrink-0">
-            <Tabs
-              items={tabOptions}
-              tabStyles={{ width: "100%" }}
-              activeId={activeTab}
-              showCount={false}
-              onChange={setActiveTab}
+            <TabStrip
+              label={title ?? "Sections"}
+              items={tabOptions.map(t => ({ value: t.id, label: t.label }))}
+              value={activeTab ?? ""}
+              onValueChange={setActiveTab}
             />
           </div>
         )}
@@ -423,16 +419,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                     {tab.label}
                   </label>
                   <div className="flex gap-2 items-center">
-                    <ToggleSwitch
-                      enabled={tab.value}
-                      onChange={() => tab.onClick(!tab.value)}
-                      switchStyles={{
-                        height: "20px",
-                        width: "20px",
-                        boxShadow: "0px 0.67px 1.33px 0px #0000001A",
-                        transform: tab.value ? "translateX(23px)" : "translateX(2px)",
-                      }}
-                    />
+                    <ToggleSwitch enabled={tab.value} onChange={() => tab.onClick(!tab.value)} />
                     <span className="text-sm text-typography-600 font-normal">
                       {tab.value ? en.common.enabled : en.common.disabled}
                     </span>

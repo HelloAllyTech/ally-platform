@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   reopen: vi.fn(),
 }));
 
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
@@ -28,10 +29,14 @@ vi.mock("@api/productHubDecisionCards", () => ({
   useSkipHubDecisionCardMutation: () => [api.skip, { isLoading: false }],
   useReopenHubDecisionCardMutation: () => [api.reopen, { isLoading: false }],
 }));
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("../needs-you/decisionRows", () => ({ useOtherWaitingCount: () => api.others.current }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
+const { ownerApi } = await import("./ownerDecisionsMock");
 const { DecisionStream } = await import("../needs-you/DecisionStream");
 
 const base = {
@@ -99,13 +104,99 @@ describe("Decisions, one card at a time", () => {
     api.others.current = 4;
     show();
     renderIt();
-    expect(screen.getByText(/Card 1 of 7 · PM Agent/)).toBeTruthy();
+    expect(screen.getByText(/Card 1 of 7/)).toBeTruthy();
+  });
+
+  it("asks whether it solved the problem: an answer, and a note only beside one (12-25)", async () => {
+    vi.useFakeTimers();
+    show({
+      source: "hub_outcome",
+      title: "Did this solve the problem? Export scores",
+      context: "Problem: Scores are copied by hand.\nBefore: No figure.",
+      options: [
+        { key: "yes", label: "Yes" },
+        { key: "too_early", label: "Too early to tell", consequence: "It is asked once more." },
+      ],
+      recommendedKey: null,
+      recommendedReason: null,
+      allowFreeText: true,
+      priority: "normal",
+    });
+    renderIt();
+    const card = screen.getByTestId("product-hub-stream-card");
+    expect(card.textContent).toContain("After release");
+    expect(card.textContent).toContain("Before: No figure.");
+    fireEvent.change(screen.getByLabelText("Add a note (optional)"), {
+      target: { value: "Most use it" },
+    });
+    expect((screen.getByRole("button", { name: "Decide" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
+    decide();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({ id: "c1", optionKey: "yes", text: "Most use it" });
+  });
+
+  describe("a note that looks like a bug (12-25)", () => {
+    const bug = {
+      source: "hub_bug_question",
+      title: "Your note looks like a bug. Report it?",
+      context: "The export shows an error",
+      format: "yes_no",
+      options: [
+        { key: "report", label: "Report bug", consequence: "It goes to Bug Hunter." },
+        { key: "not_bug", label: "Not a bug", consequence: "It stays with the other notes." },
+      ],
+      recommendedKey: null,
+      recommendedReason: null,
+      sources: [
+        { label: "Your note", url: "/product-hub/notes/n1" },
+        { label: "Asha's note", url: "/product-hub/notes/n2" },
+      ],
+      priority: "normal",
+    };
+
+    it("shows the note's words and one button per answer, with nothing picked", () => {
+      show(bug);
+      renderIt();
+      const card = screen.getByTestId("product-hub-stream-card");
+      expect(card.textContent).toContain("Looks like a bug");
+      expect(card.textContent).toContain("The export shows an error");
+      expect(card.textContent).toContain("Your answer covers all of these notes.");
+      expect(screen.queryByRole("radio")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Decide" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Your note" }).getAttribute("href")).toBe(
+        "/product-hub/notes/n1",
+      );
+    });
+
+    it.each([
+      ["Report bug", "report"],
+      ["Not a bug", "not_bug"],
+    ])("%s answers in one click, after the Undo moment", async (name, optionKey) => {
+      vi.useFakeTimers();
+      show(bug);
+      renderIt();
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(api.answer).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+      await sendHeld();
+      expect(api.answer).toHaveBeenCalledWith({ id: "c1", optionKey });
+    });
+
+    it("says why a card came back", () => {
+      show({ ...bug, resumeError: "The bug couldn't be reported. Try again." });
+      renderIt();
+      expect(screen.getByText("The bug couldn't be reported. Try again.")).toBeTruthy();
+    });
   });
 
   it("shows one card with where it stands, who asked, and what it looked at", () => {
     renderIt();
     expect(screen.getAllByTestId("product-hub-stream-card")).toHaveLength(1);
-    expect(screen.getByText(/Card 1 of 3 · PM Agent/)).toBeTruthy();
+    expect(screen.getByText(/Card 1 of 3/)).toBeTruthy();
+    expect(screen.getByTestId("decision-kind").textContent).toBe("Question from the PM Agent");
     expect(screen.getByText(/An agent is waiting on this/)).toBeTruthy();
     expect(screen.getByText("Run log").closest("a")?.getAttribute("target")).toBe("_blank");
     expect(screen.getByText("Strategy statement").closest("a")?.getAttribute("href")).toBe(
@@ -155,9 +246,9 @@ describe("Decisions, one card at a time", () => {
     expect(screen.queryByTestId("decision-answered")).toBeNull();
   });
 
-  it("Later moves it to the back of the queue", async () => {
+  it("Next moves it to the back of the queue", async () => {
     renderIt();
-    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(api.skip).toHaveBeenCalledWith("c1"));
   });
 
@@ -265,21 +356,60 @@ describe("Decisions, one card at a time", () => {
     expect(screen.queryByTestId("product-hub-stream-card")).toBeNull();
   });
 
-  it("History offers Reopen only for an agent that can take an answer back", () => {
+  it("Decided replaces the card: what I decided, newest first, with Reopen only where the agent can take it back", () => {
+    api.others.current = 2;
     api.history.current = [
       {
         ...base,
         id: "h1",
         title: "Reopenable one",
         answer: { optionKey: "keep" },
+        answeredAt: "2026-12-20T09:00:00Z",
         canReopen: true,
       },
-      { ...base, id: "h2", title: "Acted once", answer: { optionKey: "drop" }, canReopen: false },
+      {
+        ...base,
+        id: "h2",
+        title: "Acted once",
+        answer: { optionKey: "drop" },
+        answeredAt: "2026-12-18T09:00:00Z",
+        canReopen: false,
+      },
+    ];
+    ownerApi.decided.current = [
+      {
+        id: "o1",
+        status: "accepted",
+        title: "Accepted idea",
+        decidedAt: "2026-12-21T09:00:00Z",
+        assignee: "person",
+        assigneeUser: { userId: 9, name: "You" },
+        feedback: null,
+        code: "OPP-0036",
+      },
+      {
+        id: "o2",
+        status: "rejected",
+        title: "Rejected idea",
+        decidedAt: "2026-12-19T09:00:00Z",
+        assignee: null,
+        assigneeUser: null,
+        feedback: "Too many already.",
+        code: null,
+      },
     ];
     renderIt();
     fireEvent.click(screen.getByRole("button", { name: "Decided" }));
+    const rows = screen.getAllByTestId("decided-row").map(r => r.textContent);
+    expect(rows[0]).toMatch(/Accepted idea.*Accepted · led by you.*21 Dec.*Open OPP-0036/);
+    expect(rows[1]).toMatch(/Reopenable one.*You picked: Keep it.*Reopen/);
+    expect(rows[2]).toMatch(/Rejected idea.*Rejected · “Too many already.”/);
+    expect(rows[3]).toMatch(/Acted once.*You picked: Drop it · Already acted on/);
     expect(screen.getAllByRole("button", { name: "Reopen" })).toHaveLength(1);
-    expect(screen.getByText(/Already acted on/)).toBeTruthy();
-    expect(screen.getByText(/Reopenable one · Keep it/)).toBeTruthy();
+    // The card is out of sight, not gone: Back returns to it.
+    expect(screen.queryByRole("button", { name: "Decide" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "‹ Back to the 5 waiting on you" }));
+    expect(screen.queryByTestId("decided-list")).toBeNull();
+    expect(screen.getByRole("button", { name: "Decide" })).toBeTruthy();
   });
 });

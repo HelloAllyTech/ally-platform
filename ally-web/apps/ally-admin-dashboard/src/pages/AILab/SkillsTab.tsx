@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem, SelectItemGroup } from "@ally-ui-mono/ui-shared";
+import { Combobox, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetLabSkillsQuery,
   useCreateLabSkillMutation,
@@ -11,7 +11,6 @@ import {
   useGetAutofillModelsQuery,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, DEFAULT_AUTOFILL_MODEL, FALLBACK_AUTOFILL_MODEL_OPTIONS } from "@constants";
 import { LabSkill } from "@types";
@@ -48,6 +47,10 @@ export const SkillsTab: React.FC = () => {
   const modelOptions = models?.length ? models : FALLBACK_AUTOFILL_MODEL_OPTIONS;
   const openaiModels = modelOptions.filter(m => m.provider === "openai");
   const anthropicModels = modelOptions.filter(m => m.provider === "anthropic");
+  const modelSelectOptions = [
+    ...openaiModels.map(m => ({ value: m.value, label: `OpenAI: ${m.label}` })),
+    ...anthropicModels.map(m => ({ value: m.value, label: `Anthropic: ${m.label}` })),
+  ];
 
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [selected, setSelected] = useState<LabSkill | null>(null);
@@ -147,7 +150,6 @@ export const SkillsTab: React.FC = () => {
     {
       key: "name",
       label: en.aiLab.skills.nameLabel,
-      className: "font-medium w-[22%]",
     },
     {
       key: "model",
@@ -157,7 +159,6 @@ export const SkillsTab: React.FC = () => {
           {row.model || DEFAULT_AUTOFILL_MODEL}
         </span>
       ),
-      className: "w-[16%]",
     },
     {
       key: "description",
@@ -165,7 +166,6 @@ export const SkillsTab: React.FC = () => {
       render: row => (
         <span className="text-typography-700 line-clamp-2">{row.description || "—"}</span>
       ),
-      className: "w-[26%]",
     },
     {
       key: "content",
@@ -203,7 +203,13 @@ export const SkillsTab: React.FC = () => {
             onAction={openCreate}
           />
         ) : (
-          <LabTable columns={columns} rows={skills} onEdit={openEdit} onDelete={setDeleteTarget} />
+          <LabTable
+            label="Skills"
+            columns={columns}
+            rows={skills}
+            onEdit={openEdit}
+            onDelete={setDeleteTarget}
+          />
         )}
       </div>
 
@@ -217,53 +223,45 @@ export const SkillsTab: React.FC = () => {
         onSave={handleSave}
       >
         <LabField label={en.aiLab.skills.nameLabel} required>
-          <input
+          <Input
             type="text"
             value={form.name}
             onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             placeholder={en.aiLab.skills.namePlaceholder}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
           />
         </LabField>
         <LabField label={en.aiLab.skills.descriptionLabel}>
-          <TextArea
+          <Textarea
             id="ailab-skill-description"
-            labelText={en.aiLab.skills.descriptionLabel}
-            hideLabel
+            aria-label={en.aiLab.skills.descriptionLabel}
             value={form.description}
             onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
             placeholder={en.aiLab.skills.descriptionPlaceholder}
             rows={2}
-            className="w-full"
           />
         </LabField>
         <LabField label={en.aiLab.skills.modelLabel} required help={en.aiLab.skills.modelHelp}>
-          <Select
-            id="ailab-skills-model"
-            labelText={en.aiLab.skills.modelLabel}
-            hideLabel
-            value={form.model}
-            onChange={e => setForm(f => ({ ...f, model: e.target.value }))}
-          >
-            {openaiModels.length > 0 && (
-              <SelectItemGroup label="OpenAI">
-                {openaiModels.map(m => (
-                  <SelectItem key={m.value} value={m.value} text={m.label} />
-                ))}
-              </SelectItemGroup>
-            )}
-            {anthropicModels.length > 0 && (
-              <SelectItemGroup label="Anthropic">
-                {anthropicModels.map(m => (
-                  <SelectItem key={m.value} value={m.value} text={m.label} />
-                ))}
-              </SelectItemGroup>
-            )}
-          </Select>
+          {modelSelectOptions.length >= 8 ? (
+            <Combobox
+              id="ailab-skills-model"
+              aria-label={en.aiLab.skills.modelLabel}
+              options={modelSelectOptions}
+              value={form.model}
+              onValueChange={model => setForm(f => ({ ...f, model }))}
+            />
+          ) : (
+            <Select
+              id="ailab-skills-model"
+              aria-label={en.aiLab.skills.modelLabel}
+              options={modelSelectOptions}
+              value={form.model}
+              onValueChange={model => setForm(f => ({ ...f, model }))}
+            />
+          )}
         </LabField>
         <div className="flex flex-col gap-3 sm:flex-row">
           <LabField label={en.aiLab.skills.temperatureLabel} help={en.aiLab.skills.temperatureHelp}>
-            <input
+            <Input
               type="number"
               inputMode="decimal"
               step="0.1"
@@ -272,11 +270,10 @@ export const SkillsTab: React.FC = () => {
               value={form.temperature}
               onChange={e => setForm(f => ({ ...f, temperature: e.target.value }))}
               placeholder={en.aiLab.skills.temperaturePlaceholder}
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
             />
           </LabField>
           <LabField label={en.aiLab.skills.maxTokensLabel} help={en.aiLab.skills.maxTokensHelp}>
-            <input
+            <Input
               type="number"
               inputMode="numeric"
               step="1"
@@ -284,29 +281,25 @@ export const SkillsTab: React.FC = () => {
               value={form.maxTokens}
               onChange={e => setForm(f => ({ ...f, maxTokens: e.target.value }))}
               placeholder={en.aiLab.skills.maxTokensPlaceholder}
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
             />
           </LabField>
         </div>
         <LabField label={en.aiLab.skills.systemPromptLabel} help={en.aiLab.skills.systemPromptHelp}>
-          <textarea
+          <Textarea
             value={form.systemPrompt}
             onChange={e => setForm(f => ({ ...f, systemPrompt: e.target.value }))}
             placeholder={en.aiLab.skills.systemPromptPlaceholder}
             rows={3}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-sm font-mono resize-y"
           />
         </LabField>
         <LabField label={en.aiLab.skills.contentLabel} required>
-          <TextArea
+          <Textarea
             id="ailab-skill-content"
-            labelText={en.aiLab.skills.contentLabel}
-            hideLabel
+            aria-label={en.aiLab.skills.contentLabel}
             value={form.content}
             onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
             placeholder={en.aiLab.skills.contentPlaceholder}
             rows={12}
-            className="w-full font-mono"
           />
         </LabField>
       </LabSidePanel>

@@ -1,6 +1,6 @@
 import React, { FC } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import type { ScoringV2, ScoringV2Behaviour } from "@types";
 
@@ -68,15 +68,17 @@ export const ScoringV2Panel: FC<{
           from the h2's text, which would otherwise include the tooltip's hidden label. */}
       <div className="mb-2 flex items-center gap-1">
         <h2 className="text-lg font-secondary text-typography-900">Scoring v2 (trial)</h2>
-        <Tooltip label={help} align="top">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
-            aria-label="About scoring v2"
-          >
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={help}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="About scoring v2"
+              icon={<TooltipIcon />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </div>
       {!scoringV2 ? (
         <p className="text-sm text-typography-600">

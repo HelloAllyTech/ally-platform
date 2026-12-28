@@ -115,6 +115,16 @@ beforeEach(() => {
 });
 
 describe("Credits page", () => {
+  it("FX21 TA-28: a budget row's figures share their decimals", () => {
+    renderBody({
+      ...CREDITS,
+      budgets: [
+        { ...CREDITS.budgets[0], setAsideUsd: 0.02, spentUsd: 0.0145, remainingUsd: 0.0043 },
+      ],
+    });
+    expect(screen.getByTestId("credits-budget-row")).toHaveTextContent("$0.0200$0.0145$0.0043");
+  });
+
   it("shows granted, used, free balance and set aside, spend charts and the grant history", () => {
     renderBody(CREDITS);
     expect(screen.getByTestId("credits-granted")).toHaveTextContent("$20.00");
@@ -277,6 +287,38 @@ describe("Ally admin credits", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open ledger" }));
     expect(screen.getByTestId("staff-ledger")).toBeInTheDocument();
     expect(screen.getByTestId("staff-ledger-free")).toHaveTextContent("$12.00");
+  });
+
+  it("FX21 TA-28: labels each ledger figure and the budget columns", () => {
+    render(<StaffCredits />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open ledger" })[0]);
+    expect(screen.getByTestId("staff-ledger-figures")).toHaveTextContent(
+      "Granted $20.00 · Set aside $4.00 · Used for building $4.00 · Free balance $12.00",
+    );
+    const table = screen.getByTestId("staff-ledger-budgets");
+    expect(within(table).getByRole("columnheader", { name: "Good bot" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Left" })).toBeInTheDocument();
+  });
+
+  it("FX21 TA-28: shows what is held, and small amounts at four decimals throughout", () => {
+    h.account = {
+      ...CREDITS,
+      ownerUserId: 7,
+      grantedUsd: 5,
+      setAsideUsd: 0.02,
+      builderSpentUsd: 0.0031,
+      reservedUsd: 0.0012,
+      freeBalanceUsd: 4.9757,
+      budgets: [
+        { ...CREDITS.budgets[0], setAsideUsd: 0.02, spentUsd: 0.0145, remainingUsd: 0.0043 },
+      ],
+    };
+    render(<StaffCredits />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open ledger" })[0]);
+    expect(screen.getByTestId("staff-ledger-figures")).toHaveTextContent(
+      "Granted $5.0000 · Set aside $0.0200 · Used for building $0.0031 · Held $0.0012 · Free balance $4.9757",
+    );
+    expect(screen.getByTestId("staff-ledger-budgets")).toHaveTextContent("$0.0200$0.0145$0.0043");
   });
 
   it("grants credits with a note, and refuses a grant without one or a negative grant", async () => {

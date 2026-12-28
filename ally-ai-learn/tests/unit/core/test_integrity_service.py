@@ -51,6 +51,7 @@ async def test_flag_is_sent_once_mid_session_then_final_at_close():
     t = 0.0
     for lat in RELAY:
         t = turn(svc, t, lat)
+    turn(svc, t, 3.5, reply="You have reached your daily limit for voice today.")
     await drain(svc)
     flagged = [m for m in sink.messages if not m["data"]["integrity_report"]["final"]]
     assert len(flagged) == 1
@@ -61,7 +62,7 @@ async def test_flag_is_sent_once_mid_session_then_final_at_close():
     finals = [m for m in sink.messages if m["data"]["integrity_report"]["final"]]
     assert len(finals) == 1
     rep = finals[0]["data"]["integrity_report"]
-    assert rep["level"] == "flagged" and rep["score"] >= 60
+    assert rep["level"] == "flagged" and rep["score"] >= 90
     assert rep["seq"] > flagged[0]["data"]["integrity_report"]["seq"]
     assert any(s["name"] == "reply_latency_regular" for s in rep["signals"])
 
@@ -153,3 +154,21 @@ def test_which_sessions_are_monitored():
     assert not is_integrity_monitor_enabled("lab-LAB-001-x")
     assert not is_integrity_monitor_enabled("guide-9")
     assert not is_integrity_monitor_enabled("sess-abc", is_text_chat=True)
+
+
+@pytest.mark.asyncio
+async def test_a_flag_outranks_an_earlier_higher_scoring_watch():
+    sink = Sink()
+    svc = make(sink)
+    t = 0.0
+    for lat in [3.5] * 10:
+        t = turn(svc, t, lat)
+    # The timing evidence fades, then two kinds of cue arrive.
+    for lat in [0.5, 9.0, 1.0, 12.0, 0.7, 15.0]:
+        t = turn(svc, t, lat, reply="So so I think, um, it is... hard " * 3)
+    svc.on_item("user", "Gentle encouragement.")
+    svc.on_item("user", "You could say something like, I am here.")
+    await drain(svc)
+    await svc.aclose()
+    levels = [m["data"]["integrity_report"]["level"] for m in sink.messages]
+    assert levels == ["flagged", "flagged"]

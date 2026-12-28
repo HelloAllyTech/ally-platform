@@ -4,7 +4,14 @@ import { BarChart3, Book, Chemistry, MachineLearningModel, Settings, Timer } fro
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { SkeletonText, Tile } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Card,
+  Checkbox,
+  Skeleton,
+  Tag,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveBuilderSessionMutation,
@@ -17,8 +24,6 @@ import {
 } from "@api";
 import { FilterDropdown, ListPagination, ListToolbar } from "@components";
 import { BuilderNotificationBell } from "@components/builder";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Tag } from "@components/design-system-v2/adapters/Controls";
 import { FilterChipProps } from "@components/types";
 import { en, ROUTES } from "@constants";
 import { BuilderSession, BuilderSessionStatus } from "@types";
@@ -26,10 +31,20 @@ import { BuilderSession, BuilderSessionStatus } from "@types";
 import { sessionTitleFrom, startErrorMessage } from "./builderStart";
 import {
   BUILDER_STATUS_TAG_TYPE,
-  builderTransition,
   prefersReducedMotion,
   staggerDelayMs,
 } from "../../motion/builderMotion";
+
+/** The old tag colours in the design system's words. */
+const STATUS_TONE: Record<string, TagTone> = {
+  blue: "accent",
+  teal: "accent",
+  purple: "accent",
+  magenta: "danger",
+  green: "success",
+  red: "danger",
+  "cool-gray": "neutral",
+};
 
 /** Sessions the agent cannot move forward without a person. */
 const NEEDS_YOU: BuilderSessionStatus[] = ["WAITING_FOR_INPUT", "PRD_READY", "FAILED"];
@@ -71,94 +86,85 @@ const SessionCard: React.FC<{
   const cost = formatCost(session.totalCostUsd);
 
   return (
-    <Tile
-      className="cursor-pointer hover:border-primary-400"
+    <div
       style={
         prefersReducedMotion()
           ? undefined
           : {
               animation: "builderFadeIn 240ms both",
               animationDelay: `${staggerDelayMs(index)}ms`,
-              transition: builderTransition(["border-color"], "fast"),
             }
       }
-      onClick={() => onOpen(session.id)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(event: React.KeyboardEvent) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onOpen(session.id);
-        }
-      }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-typography-900">{session.title}</p>
-          <p className="mt-0.5 truncate text-xs text-typography-500">
-            {session.repos?.length ? session.repos.join(", ") : strings.noReposYet}
-          </p>
-          {/* Sessions are shared across Builder users, so each card says whose it is. */}
-          {session.createdByName && (
+      <Card interactive onClick={() => onOpen(session.id)}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-typography-900">{session.title}</p>
             <p className="mt-0.5 truncate text-xs text-typography-500">
-              {strings.startedBy(session.createdByName)}
+              {session.repos?.length ? session.repos.join(", ") : strings.noReposYet}
             </p>
-          )}
-          {session.requestedBy && strings.requestedFor[session.requestedBy] && (
-            <p
-              className="mt-0.5 truncate text-xs text-typography-500"
-              data-testid="builder-session-requested-for"
-            >
-              {strings.requestedFor[session.requestedBy]}
-            </p>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <Tag type={BUILDER_STATUS_TAG_TYPE[session.status]} size="sm">
-            {strings.status[session.status] ?? session.status}
-          </Tag>
-          {/* Only shown once something has actually been spent — a "$0.00" on
+            {/* Sessions are shared across Builder users, so each card says whose it is. */}
+            {session.createdByName && (
+              <p className="mt-0.5 truncate text-xs text-typography-500">
+                {strings.startedBy(session.createdByName)}
+              </p>
+            )}
+            {session.requestedBy && strings.requestedFor[session.requestedBy] && (
+              <p
+                className="mt-0.5 truncate text-xs text-typography-500"
+                data-testid="builder-session-requested-for"
+              >
+                {strings.requestedFor[session.requestedBy]}
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <Tag tone={STATUS_TONE[BUILDER_STATUS_TAG_TYPE[session.status]] ?? "neutral"}>
+              {strings.status[session.status] ?? session.status}
+            </Tag>
+            {/* Only shown once something has actually been spent — a "$0.00" on
               a fresh session is noise dressed up as information. */}
-          {cost && <span className="text-xs text-typography-500">{cost}</span>}
+            {cost && <span className="text-xs text-typography-500">{cost}</span>}
+          </div>
         </div>
-      </div>
-      {session.currentStage && session.status === "BUILDING" && (
-        // The raw enum (GATE, REMEDIATING) is plumbing; the stage labels are
-        // what the rest of Builder calls these.
-        <p className="mt-2 text-xs text-typography-600">
-          {strings.stages[session.currentStage] ?? session.currentStage}
-        </p>
-      )}
-      {isArchived ? (
-        <div className="mt-2 flex justify-end">
-          <Button
-            kind="ghost"
-            size="sm"
-            onClick={(event: React.MouseEvent) => {
-              event.stopPropagation();
-              onUnarchive?.(session.id);
-            }}
-          >
-            {strings.unarchiveAction}
-          </Button>
-        </div>
-      ) : (
-        ARCHIVABLE.includes(session.status) && (
+        {session.currentStage && session.status === "BUILDING" && (
+          // The raw enum (GATE, REMEDIATING) is plumbing; the stage labels are
+          // what the rest of Builder calls these.
+          <p className="mt-2 text-xs text-typography-600">
+            {strings.stages[session.currentStage] ?? session.currentStage}
+          </p>
+        )}
+        {isArchived ? (
           <div className="mt-2 flex justify-end">
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
               onClick={(event: React.MouseEvent) => {
                 event.stopPropagation();
-                onArchive?.(session.id);
+                onUnarchive?.(session.id);
               }}
             >
-              {strings.archiveAction}
-            </Button>
+              {strings.unarchiveAction}
+            </DsButton>
           </div>
-        )
-      )}
-    </Tile>
+        ) : (
+          ARCHIVABLE.includes(session.status) && (
+            <div className="mt-2 flex justify-end">
+              <DsButton
+                variant="ghost"
+                size="sm"
+                onClick={(event: React.MouseEvent) => {
+                  event.stopPropagation();
+                  onArchive?.(session.id);
+                }}
+              >
+                {strings.archiveAction}
+              </DsButton>
+            </div>
+          )
+        )}
+      </Card>
+    </div>
   );
 };
 
@@ -347,60 +353,60 @@ export const Builder: React.FC = () => {
             <p className="mt-1 text-sm text-typography-600">{strings.heroSubtitle}</p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1">
-            <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
+            <DsButton variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
               {strings.decisions.link}
               {pendingDecisions > 0 && (
                 <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white">
                   {pendingDecisions}
                 </span>
               )}
-            </Button>
-            <Button
-              kind="ghost"
+            </DsButton>
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.pipelineLink}
-              renderIcon={Timer}
+              iconOnly
+              aria-label={strings.pipelineLink}
+              icon={<Timer aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_PIPELINE)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.scoreboardLink}
-              renderIcon={BarChart3}
+              iconOnly
+              aria-label={strings.scoreboardLink}
+              icon={<BarChart3 aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_SCOREBOARD)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.knowledgeLink}
-              renderIcon={Book}
+              iconOnly
+              aria-label={strings.knowledgeLink}
+              icon={<Book aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_KNOWLEDGE)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.evalLink}
-              renderIcon={Chemistry}
+              iconOnly
+              aria-label={strings.evalLink}
+              icon={<Chemistry aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_EVAL)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.settingsLink}
-              renderIcon={Settings}
+              iconOnly
+              aria-label={strings.settingsLink}
+              icon={<Settings aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_SETTINGS)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.modelSettingsLink}
-              renderIcon={MachineLearningModel}
+              iconOnly
+              aria-label={strings.modelSettingsLink}
+              icon={<MachineLearningModel aria-hidden />}
               onClick={() => navigate(`${ROUTES.SETTINGS}?tab=ai-models`)}
             />
             <BuilderNotificationBell />
@@ -410,13 +416,13 @@ export const Builder: React.FC = () => {
           <p className="mt-3 text-sm">
             New builds now start on the Product Roadmap: file an idea there, and once it has a PRD
             its plan comes here to build.{" "}
-            <button
-              type="button"
-              className="underline"
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => navigate(`${ROUTES.PRODUCT_ROADMAP}?tab=my-ideas`)}
             >
               Go to My ideas
-            </button>
+            </DsButton>
           </p>
         ) : (
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -434,34 +440,32 @@ export const Builder: React.FC = () => {
                 }
               }}
             />
-            <Button
-              kind="primary"
-              size="md"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={!heroValue.trim() || isCreating}
-              onClick={() => void start()}
-            >
-              {strings.heroSubmit}
-            </Button>
+            <div className="max-sm:[&>button]:w-full">
+              <DsButton
+                variant="primary"
+                disabled={!heroValue.trim() || isCreating}
+                onClick={() => void start()}
+              >
+                {strings.heroSubmit}
+              </DsButton>
+            </div>
           </div>
         )}
       </header>
 
       <div className="mb-4 flex flex-col gap-4">
         <Checkbox
-          id="builder-show-archived"
-          labelText={strings.showArchivedLabel}
+          label={strings.showArchivedLabel}
           checked={showArchived}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+          onCheckedChange={checked => {
             setShowArchived(checked);
             setArchivedOffset(0);
           }}
         />
         <Checkbox
-          id="builder-mine-only"
-          labelText={strings.showMineOnlyLabel}
+          label={strings.showMineOnlyLabel}
           checked={mineOnly}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+          onCheckedChange={checked => {
             setMineOnly(checked);
             setArchivedOffset(0);
           }}
@@ -500,7 +504,7 @@ export const Builder: React.FC = () => {
       </div>
 
       {isCurrentLoading ? (
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       ) : showArchived ? (
         visibleSessions.length ? (
           <>
@@ -547,9 +551,13 @@ export const Builder: React.FC = () => {
               <p className="flex-1 text-sm text-typography-900">
                 {strings.decisions.banner(pendingDecisions)}
               </p>
-              <Button kind="primary" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
+              <DsButton
+                variant="primary"
+                size="sm"
+                onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}
+              >
                 {strings.decisions.bannerCta}
-              </Button>
+              </DsButton>
             </div>
           )}
           {renderGroup(strings.needsYouHeading, needsYou, 0)}

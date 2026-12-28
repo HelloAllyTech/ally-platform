@@ -7,6 +7,7 @@ import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
 import {
   useGenerateOTPMutation,
@@ -31,8 +32,10 @@ import { useUser } from "@hooks";
 import { RootState } from "@store";
 import {
   buildPartnerLoginUrl,
+  LOGGED_OUT_PARAM,
   openLinkInNewTab,
   readLoginOrgCode,
+  rememberPartnerOrg,
   resolveSignIn,
   validateEmail,
 } from "@utils";
@@ -106,9 +109,12 @@ export const Login: FunctionComponent = () => {
       skip: !partnerOrgCode || isAuthenticated,
     },
   );
+  // After a logout the person chose, no `return_to`: the partner's page would
+  // otherwise sign them straight back in to Ally.
+  const loggedOut = searchParams.get(LOGGED_OUT_PARAM) === "1";
   const partnerLoginUrl =
     !isAuthenticated && partnerSso?.loginStartUrl
-      ? buildPartnerLoginUrl(partnerSso.loginStartUrl, returnTo ?? "/")
+      ? buildPartnerLoginUrl(partnerSso.loginStartUrl, loggedOut ? null : (returnTo ?? "/"))
       : null;
   useEffect(() => {
     if (partnerLoginUrl) window.location.replace(partnerLoginUrl);
@@ -205,6 +211,8 @@ export const Login: FunctionComponent = () => {
   const updateLocalStorageAndNavigate = () => {
     localStorage.setItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN, accessTokenRef.current);
     localStorage.setItem(LOCAL_STORAGE_KEYS.REFRESH_TOKEN, refreshTokenRef.current);
+    // Signed in through Ally's own login: logouts here now go to Ally's login.
+    rememberPartnerOrg(null);
     navigate(returnTo ?? "/");
   };
 
@@ -342,31 +350,23 @@ export const Login: FunctionComponent = () => {
             />
 
             <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="remember"
-                className="h-4 w-4 rounded border-2 border-border-light text-primary-500 focus:ring-primary-500 cursor-pointer"
+              <Checkbox
+                label={t("auth.login.rememberMe")}
                 checked={rememberMe}
-                onChange={e => setRememberMe(e.target.checked)}
+                onCheckedChange={setRememberMe}
               />
-              <label
-                htmlFor="remember"
-                className="inline-flex min-h-[44px] items-center text-sm text-typography-700 cursor-pointer md:min-h-0"
-              >
-                {t("auth.login.rememberMe")}
-              </label>
             </div>
           </div>
           <AppTooltip location={TooltipLocation.LOGIN_BUTTON}>
             <Button
               type="button"
-              className="w-full rounded-[5px] mt-6"
+              className="w-full mt-6"
               disabled={isLoading || isSubmitDisabled}
               onClick={handleNext}
             >
               {isLoading ? (
                 <div className="flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-[5px] animate-spin mr-2"></div>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-sm animate-spin mr-2"></div>
                   {t("auth.login.generatingOtp")}
                 </div>
               ) : (
@@ -390,21 +390,17 @@ export const Login: FunctionComponent = () => {
               ) : null}
             </div>
             {t("auth.login.proceedAgree")}{" "}
-            <button
-              type="button"
-              className="text-primary-500 cursor-pointer"
-              onClick={() => openLinkInNewTab(ALLY_TERMS_URL)}
-            >
+            <DsButton variant="link" size="sm" onClick={() => openLinkInNewTab(ALLY_TERMS_URL)}>
               {t("auth.login.terms")}
-            </button>{" "}
+            </DsButton>{" "}
             {t("auth.login.and")}{" "}
-            <button
-              type="button"
-              className="text-primary-500 cursor-pointer"
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => openLinkInNewTab(ALLY_PRIVACY_POLICY_URL)}
             >
               {t("auth.login.privacy")}
-            </button>
+            </DsButton>
           </div>
         </motion.div>
       );
@@ -454,19 +450,31 @@ export const Login: FunctionComponent = () => {
         </div>
         <Button
           type="button"
-          className="w-full rounded-[5px] mt-2  font-tertiary"
+          className="w-full mt-2  font-tertiary"
           disabled={isLoading || isSubmitDisabled}
           onClick={handleVerify}
         >
           {isLoading ? (
             <div className="flex items-center justify-center">
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-[5px] animate-spin mr-2"></div>
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-sm animate-spin mr-2"></div>
               {t("auth.login.otp.signingIn")}
             </div>
           ) : (
             t("auth.login.otp.verify")
           )}
         </Button>
+        {import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID ? (
+          // Strict mail filters can hold the code back (OPP-1054, Allen pilot):
+          // offer Google sign-in right where a learner waits for it.
+          <div className="flex flex-col gap-3" data-testid="otp-google-fallback">
+            <p className="text-sm text-typography-700">{t("auth.login.otp.noCode")}</p>
+            <GoogleSignInButton
+              onSuccess={handleGoogleSuccess}
+              onError={handleGoogleError}
+              text={t("auth.login.google.button")}
+            />
+          </div>
+        ) : null}
       </motion.div>
     );
   };
@@ -495,7 +503,7 @@ export const Login: FunctionComponent = () => {
         <img
           src={LoginImage}
           alt={t("auth.login.imageAlt")}
-          className="w-full h-full object-cover hidden sm:block lg:rounded-[16px]"
+          className="w-full h-full object-cover hidden sm:block lg:rounded-ds-card"
         />
         <div
           className="flex items-center gap-2 p-3 rounded-tl-2xl bg-white pl-5 absolute bottom-0 right-0 cursor-pointer"
@@ -514,7 +522,7 @@ export const Login: FunctionComponent = () => {
           />
         </div>
       </div>
-      <div className="w-full static grow shrink-0 sm:absolute sm:flex-1 min-h-[35vh] p-5 rounded-[10px] sm:bottom-[10%] sm:right-[25%] sm:left-[25%] lg:static bg-white  flex flex-col items-center justify-center md:min-h-auto">
+      <div className="w-full static grow shrink-0 sm:absolute sm:flex-1 min-h-[35vh] p-5 rounded-ds-card sm:bottom-[10%] sm:right-[25%] sm:left-[25%] lg:static bg-white  flex flex-col items-center justify-center md:min-h-auto">
         <div className="w-full max-w-md flex flex-col gap-6">
           <div className="flex flex-col">
             <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>

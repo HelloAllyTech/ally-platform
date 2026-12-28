@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
+import { Input, Textarea } from "@ally-ui-mono/design-system";
+
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
-import { Input, Textarea } from "../../components/v2/core/Input";
+import { Input as ChoiceInput } from "../../components/v2/core/Input";
 import { isTypingTarget, optionKey } from "../../components/v2/core/keys";
 import { AUTO_ADVANCE_MS } from "../../components/v2/core/Option";
 import {
@@ -155,7 +157,7 @@ export function Prechat({
             <div className="bp-stack" style={{ gap: 10 }}>
               {(field.options ?? []).map((option, i) => (
                 <label key={option} htmlFor={`${inputId}-${i}`} className="bp-choice ally-press">
-                  <Input
+                  <ChoiceInput
                     id={`${inputId}-${i}`}
                     aria-labelledby={`${inputId}-${i}-text`}
                     type="radio"
@@ -192,7 +194,7 @@ export function Prechat({
               </p>
             )}
             <label className="bp-check">
-              <Input
+              <ChoiceInput
                 type="checkbox"
                 checked={value === "true"}
                 onChange={e => set(e.target.checked ? "true" : "")}

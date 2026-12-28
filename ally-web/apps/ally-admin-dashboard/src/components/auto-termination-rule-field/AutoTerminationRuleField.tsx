@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetSessionEventsQuery } from "@api";
 import { BlueAdd, TrashRed } from "@assets";
 import { en } from "@constants";
@@ -105,13 +106,16 @@ export const AutoTerminationRuleField: React.FC<AutoTerminationRuleFieldProps> =
             key={rule.id}
             className="flex flex-col gap-4 border border-border-light rounded-md p-4 bg-white relative"
           >
-            <button
-              type="button"
-              onClick={() => handleRemoveTermination(rule.id)}
-              className="absolute top-2 right-2 disabled:opacity-40"
-            >
-              <TrashRed />
-            </button>
+            <div className="absolute top-2 right-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label="Delete rule"
+                onClick={() => handleRemoveTermination(rule.id)}
+                icon={<TrashRed />}
+              />
+            </div>
             <div className="flex flex-col gap-2">
               <label className="text-base text-typography-900 flex items-center gap-1">
                 {TERMINATION_FIELDS_MAP.triggerEvent.label}
@@ -140,18 +144,19 @@ export const AutoTerminationRuleField: React.FC<AutoTerminationRuleFieldProps> =
           </div>
         ))}
 
-        <button
-          type="button"
-          onClick={handleAddTermination}
-          className="text-primary-500 flex gap-3 items-center font-normal font-tertiary text-base disabled:opacity-40"
-          disabled={
-            watchedRules.length >= RULE_LIMIT ||
-            (watchedRules.length > 0 && !watchedRules[watchedRules.length - 1]?.id)
-          }
-        >
-          <BlueAdd />
-          {en.simulation.add}
-        </button>
+        <div className="w-fit">
+          <Button
+            variant="link"
+            onClick={handleAddTermination}
+            icon={<BlueAdd />}
+            disabled={
+              watchedRules.length >= RULE_LIMIT ||
+              (watchedRules.length > 0 && !watchedRules[watchedRules.length - 1]?.id)
+            }
+          >
+            {en.simulation.add}
+          </Button>
+        </div>
       </div>
     </div>
   );

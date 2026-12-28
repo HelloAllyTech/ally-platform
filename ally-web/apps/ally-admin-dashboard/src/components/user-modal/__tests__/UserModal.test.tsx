@@ -14,20 +14,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       <button>{uploadButtonName}</button>
     </div>
   ),
-  Tabs: ({ items, activeId, onChange }: any) => (
-    <div data-testid="tabs">
-      {items?.map((item: any) => (
-        <button
-          key={item.id}
-          data-testid={`tab-${item.id}`}
-          data-active={activeId === item.id}
-          onClick={() => onChange(item.id)}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
   TextArea: ({ labelText, hideLabel, ...props }: any) => (
     <textarea aria-label={labelText} {...props} />
   ),
@@ -82,8 +68,8 @@ vi.mock("@components", () => ({
       </button>
     </div>
   ),
-  CustomDropdown: ({ label, onChange, value, options, placeholder, required }: any) => (
-    <div data-testid="custom-dropdown">
+  CustomDropdown: ({ label, onChange, value, options, placeholder, required, verbatim }: any) => (
+    <div data-testid="custom-dropdown" data-verbatim={String(Boolean(verbatim))}>
       <label>
         {label}
         {required && <span className="text-red-500">*</span>}
@@ -476,6 +462,8 @@ describe("UserModal", () => {
 
       expect(screen.getByTestId("custom-dropdown")).toBeInTheDocument();
       expect(screen.getByText("Organization")).toBeInTheDocument();
+      // S-151: organisation names are shown as typed, not lower-cased after the first letter.
+      expect(screen.getByTestId("custom-dropdown")).toHaveAttribute("data-verbatim", "true");
     });
 
     it("renders dropdown with tag field correctly", () => {
@@ -1096,7 +1084,7 @@ describe("UserModal", () => {
       fireEvent.blur(nameInput);
 
       await waitFor(() => {
-        expect(nameInput).toHaveClass("border-destructive-500");
+        expect(nameInput).toHaveAttribute("aria-invalid", "true");
       });
     });
   });
@@ -1273,9 +1261,9 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("tabs")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-details")).toBeInTheDocument();
-      expect(screen.getByTestId("tab-settings")).toBeInTheDocument();
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Details" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Settings" })).toBeInTheDocument();
     });
 
     it("shows settings tab content when settings tab is clicked", async () => {
@@ -1297,7 +1285,7 @@ describe("UserModal", () => {
       );
 
       // Click settings tab
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         expect(screen.getByText("Enable Call Analytics")).toBeInTheDocument();
@@ -1326,7 +1314,7 @@ describe("UserModal", () => {
       );
 
       // Click settings tab to view toggle switches
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         const toggleSwitches = screen.getAllByTestId("toggle-switch");
@@ -1359,7 +1347,7 @@ describe("UserModal", () => {
       );
 
       // Click settings tab
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         const toggleSwitches = screen.getAllByTestId("toggle-switch");
@@ -1389,7 +1377,7 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         // Two options are enabled (dashboard-1 and enableAudioUpload)
@@ -1416,7 +1404,7 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         // Two options are disabled (enableMicrophoneMode and hideRankInCommunity)
@@ -1482,7 +1470,7 @@ describe("UserModal", () => {
       expect(screen.getByTestId("save-button")).toBeDisabled();
 
       // Click settings tab
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         const toggleSwitch = screen.getByTestId("toggle-switch");
@@ -1557,7 +1545,7 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      fireEvent.click(screen.getByTestId("tab-settings"));
+      fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
 
       await waitFor(() => {
         const toggleSwitches = screen.getAllByTestId("toggle-switch");

@@ -2,7 +2,7 @@ import { ChangeEvent, FC } from "react";
 
 import dayjs from "dayjs";
 
-import { TimePicker as CarbonTimePicker } from "@ally-ui-mono/ui-shared";
+import { Input } from "@ally-ui-mono/design-system";
 
 import { TimePickerProps } from "./types";
 
@@ -41,16 +41,14 @@ const TimePicker: FC<TimePickerProps> = ({ value, onChange, maxTime, minTime, di
   };
 
   return (
-    <CarbonTimePicker
+    <Input
       id="time-picker-input"
-      labelText=""
-      hideLabel
+      aria-label="Time"
       value={formatted}
       onChange={handleChange}
       disabled={disabled}
       placeholder="hh:mm"
       maxLength={5}
-      size="md"
     />
   );
 };

@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { FormLabel } from "@components";
 
@@ -27,15 +28,15 @@ export const BehaviourTextList: FC<BehaviourTextListProps> = ({ label, values, o
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <FormLabel>{label}</FormLabel>
-        <button
-          type="button"
+        <DsButton
+          variant="link"
+          size="sm"
           onClick={add}
-          className="flex items-center gap-1 text-primary-500 hover:text-primary-700 text-sm"
           aria-label={`Add ${label}`}
+          icon={<span aria-hidden>+</span>}
         >
-          <span className="text-lg leading-none">+</span>
-          <span>Add</span>
-        </button>
+          Add
+        </DsButton>
       </div>
 
       {values.length === 0 ? (
@@ -44,21 +45,22 @@ export const BehaviourTextList: FC<BehaviourTextListProps> = ({ label, values, o
         <div className="flex flex-col gap-2">
           {values.map((value, index) => (
             <div key={index} className="flex items-center gap-2">
-              <input
-                type="text"
-                value={value}
-                onChange={e => update(index, e.target.value)}
-                placeholder="Type a behaviour…"
-                className="flex-1 min-w-0 rounded border border-border-light px-3 py-2 bg-white text-base focus-within:ring-1 focus-within:ring-primary"
-              />
-              <button
-                type="button"
+              <div className="min-w-0 flex-1">
+                <Input
+                  type="text"
+                  value={value}
+                  onChange={e => update(index, e.target.value)}
+                  placeholder="Type a behaviour…"
+                />
+              </div>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={() => remove(index)}
-                className="text-typography-600 hover:text-destructive-500 shrink-0 max-md:p-2 max-md:-m-1"
                 aria-label="Remove behaviour"
-              >
-                <Close />
-              </button>
+                icon={<Close />}
+              />
             </div>
           ))}
         </div>

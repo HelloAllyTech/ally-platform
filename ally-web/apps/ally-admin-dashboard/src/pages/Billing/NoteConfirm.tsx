@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { ActionConfirmationPopup } from "@components";
 import { ButtonVariant } from "@components/types";
 
@@ -62,10 +63,9 @@ export const NoteConfirm: React.FC<NoteConfirmProps> = ({ request, onClose }) =>
         <label htmlFor="billing-note" className="block text-sm text-typography-700 mb-1">
           {BILLING.note.label}
         </label>
-        <textarea
+        <Textarea
           id="billing-note"
           data-testid="billing-note"
-          className="w-full border border-border-light rounded-md px-3 py-2 text-base focus:outline-none focus:border-primary-500"
           rows={3}
           value={note}
           placeholder={BILLING.note.placeholder}

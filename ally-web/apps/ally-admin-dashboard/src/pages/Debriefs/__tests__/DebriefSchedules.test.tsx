@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickOption } from "@src/test-utils/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -183,7 +184,9 @@ describe("Settings › Schedules: engineering only", () => {
     page();
     expect(screen.queryByRole("link", { name: s.columns.job })).toBeNull();
     // More holds only the tabs that overflow below lg (it is hidden at lg and up): no Schedules.
-    fireEvent.click(screen.getByRole("button", { name: en.debriefs.settingsPage.more }));
+    fireEvent.keyDown(screen.getByRole("button", { name: en.debriefs.settingsPage.more }), {
+      key: "Enter",
+    });
     expect(
       within(screen.getByRole("menu"))
         .getAllByRole("menuitem")
@@ -210,7 +213,9 @@ describe("Settings › Schedules: engineering only", () => {
     h.features = ["debrief_schedules"];
     page();
     expect(screen.queryByTestId("schedules-table")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: en.debriefs.settingsPage.more }));
+    fireEvent.keyDown(screen.getByRole("button", { name: en.debriefs.settingsPage.more }), {
+      key: "Enter",
+    });
     const menu = screen.getByRole("menu");
     expect(
       within(menu)
@@ -243,7 +248,9 @@ describe("Settings › Schedules: engineering only", () => {
     h.features = [FeatureToggleKey.CONTEXT_LIBRARY];
     h.permissions = [Permissions.VIEW_CONTEXT_LIBRARY];
     page();
-    fireEvent.click(screen.getByRole("button", { name: en.debriefs.settingsPage.more }));
+    fireEvent.keyDown(screen.getByRole("button", { name: en.debriefs.settingsPage.more }), {
+      key: "Enter",
+    });
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
     expect(items.map(i => i.textContent)).toEqual([
       en.debriefs.settingsPage.nav.weights,
@@ -285,9 +292,10 @@ describe("Schedules table", () => {
 
   it("a job that calls no model saves a frequency change at once", async () => {
     render(<SchedulesSection />);
-    fireEvent.change(screen.getByLabelText(s.oftenLabel(s.jobs["debrief-pm-agent-expiry"].name)), {
-      target: { value: s.frequency["1min"] },
-    });
+    await pickOption(
+      screen.getByRole("combobox", { name: s.oftenLabel(s.jobs["debrief-pm-agent-expiry"].name) }),
+      s.frequency["1min"],
+    );
     await waitFor(() =>
       expect(h.update).toHaveBeenCalledWith({ key: "debrief-pm-agent-expiry", frequency: "1min" }),
     );
@@ -297,9 +305,7 @@ describe("Schedules table", () => {
   it("the Debrief PM agent's frequency asks to confirm, with the spend effect, then saves confirmed", async () => {
     render(<SchedulesSection />);
     const name = s.jobs["debrief-pm-agent"].name;
-    fireEvent.change(screen.getByLabelText(s.oftenLabel(name)), {
-      target: { value: s.frequency.daily },
-    });
+    await pickOption(screen.getByRole("combobox", { name: s.oftenLabel(name) }), s.frequency.daily);
     expect(h.update).not.toHaveBeenCalled();
     expect(screen.getByText(s.budgetBody)).toBeInTheDocument();
     // 0.84 × 30/7 ≈ $3.60 a month now; 0.84 × 30 = $25.20 after

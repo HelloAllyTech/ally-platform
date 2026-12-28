@@ -111,7 +111,7 @@ const OTP: FC<OTPProps> = ({
           autoFocus={autoFocus && index === 0}
           placeholder={placeholder}
           className={cn(
-            "w-14 h-14 sm:w-[64px] sm:h-[64px] bg-[#f0eee7] rounded-[12px] text-center text-[20px] font-medium placeholder:text-typography-800 placeholder:font-normal placeholder:text-3xl border-0 focus-visible:ring-0",
+            "w-14 h-14 sm:w-[64px] sm:h-[64px] bg-ds-sunken rounded-ds-card text-center ds-type-h3 font-medium placeholder:text-typography-800 placeholder:font-normal placeholder:text-3xl border-0 focus-visible:ring-0",
             inputClassName,
           )}
         />

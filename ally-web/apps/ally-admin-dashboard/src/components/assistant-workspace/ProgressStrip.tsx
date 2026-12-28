@@ -121,6 +121,23 @@ export const ProgressStrip: React.FC<{
 };
 
 /**
+ * The step the header line names. A step that stops the bot going live comes first; once nothing
+ * does, the line says the bot is ready and no longer points at a step that was only optional
+ * (it said "Step: Knowledge" on a bot whose every go-live item was in). Pure; exported for tests.
+ */
+export const lineNext = (
+  steps: readonly StripStepId[],
+  states: readonly StripState[],
+  ready: boolean,
+): StripStepId | null => {
+  const blocking = states.findIndex(s => s === "blocks");
+  if (blocking >= 0) return steps[blocking];
+  if (ready) return null;
+  const open = states.findIndex(s => s !== "done" && s !== "live");
+  return open >= 0 ? steps[open] : null;
+};
+
+/**
  * TE1 UI: the progress strip's steps as one compact line for a page header ("Step: Knowledge ·
  * 2 of 6 done"), instead of a second full-width strip. It reads the same facts; pressing it opens
  * the next step, and its tooltip lists every step with its state.
@@ -136,8 +153,7 @@ export const ProgressLine: React.FC<{
   const states = steps.map(id => stripState(id, { checklist, sources, live }));
   const S = WS.progress;
   const done = states.filter(s => s === "done" || s === "live").length;
-  const nextAt = states.findIndex(s => s !== "done" && s !== "live");
-  const next = nextAt >= 0 ? steps[nextAt] : null;
+  const next = lineNext(steps, states, Boolean(checklist?.ok));
   const blocks = states.some(s => s === "blocks");
   const text = live ? S.compact.live : next ? S.compact.step(S.steps[next]) : S.compact.ready;
   const details = steps.map((id, i) => `${S.steps[id]}: ${S.state[states[i]]}`).join(", ");
@@ -156,7 +172,7 @@ export const ProgressLine: React.FC<{
         </span>
       )}
       <span className="ally-ws-progress__step">{text}</span>
-      {!live && (
+      {!live && next && (
         <span className="ally-ws-progress__count">{S.compact.count(done, steps.length)}</span>
       )}
     </Button>

@@ -12,6 +12,12 @@ import {
 } from './old-roadmap-import.constants';
 import type { OldRoadmapLanding } from './old-roadmap.constants';
 import type { ReadQuery } from './old-roadmap.reader';
+import {
+  OLD_PRD_LABEL,
+  oldPrdBody,
+  type OldPrdSections,
+  sameOldPrd,
+} from './old-roadmap-prd.rules';
 import type { StoredVerdict } from './old-roadmap.rules';
 
 /** One old item the copy brought over, with what the Hub has done to its idea since. */
@@ -34,6 +40,8 @@ export interface ImportRow {
   words: string;
   hasPersonEvidence: boolean;
   hasInterview: boolean;
+  /** Its idea has a PRD document, whoever wrote it. */
+  hasPrdDocument: boolean;
 }
 
 export type NewImport = Omit<
@@ -44,6 +52,7 @@ export type NewImport = Omit<
   | 'words'
   | 'hasPersonEvidence'
   | 'hasInterview'
+  | 'hasPrdDocument'
   | 'goneAt'
 > & { costUsd: number; refreshId: string };
 
@@ -101,8 +110,16 @@ export interface ImportTx {
     patch: Partial<Pick<NewIdea, 'title' | 'words' | 'state'>>,
   ): Promise<void>;
   /** Chunk 05's piece transaction for this idea (pins, evidence, lock events, chunk 08's insert). */
+  /** 12-28: a product owner moved it by hand, so its number is the Hub's already. */
+  codeTaken(code: string): Promise<boolean>;
   pieces(ideaId: string): PieceTx;
   upsertImport(row: NewImport): Promise<void>;
+  /**
+   * The old item's PRD as the idea's PRD document: its first version, or a next one while the
+   * latest is still the copy's own. A document the Hub or a person wrote is never touched.
+   * Returns whether it wrote one.
+   */
+  savePrd(ideaId: string, sections: OldPrdSections, at: Date): Promise<boolean>;
   /** Records that a refresh looked at an item and kept it (hashes and last-seen refresh only). */
   touchImport(
     oldItemId: string,
@@ -225,6 +242,14 @@ class SqlImportTx implements ImportTx {
     }
   }
 
+  async codeTaken(code: string): Promise<boolean> {
+    const [row] = await this.m.query(
+      `SELECT 1 FROM "product_hub_opportunities" WHERE upper("code") = upper($1)`,
+      [code],
+    );
+    return !!row;
+  }
+
   pieces(ideaId: string): PieceTx {
     return new SqlPieceTx(this.m, ideaId);
   }
@@ -257,6 +282,51 @@ class SqlImportTx implements ImportTx {
         row.refreshId,
       ],
     );
+  }
+
+  async savePrd(
+    ideaId: string,
+    sections: OldPrdSections,
+    at: Date,
+  ): Promise<boolean> {
+    const keys = Object.keys(sections);
+    if (!keys.length) return false;
+    const rows: {
+      version: number | null;
+      status: string;
+      label: string;
+      body: any;
+    }[] = await this.m.query(
+      `SELECT "version", "status", "label", "body" FROM "product_hub_prd_versions"
+        WHERE "ideaId" = $1 AND "status" IN ('writing', 'written')
+        ORDER BY "version" DESC NULLS FIRST LIMIT 1`,
+      [ideaId],
+    );
+    const latest = rows[0];
+    if (
+      latest &&
+      (latest.status === 'writing' ||
+        latest.label !== OLD_PRD_LABEL ||
+        sameOldPrd(latest.body, sections))
+    )
+      return false;
+    // `edited`, as an accepted draft's first version is: the sections are kept text.
+    const out: { id: string }[] = await this.m.query(
+      `INSERT INTO "product_hub_prd_versions"
+         ("ideaId", "version", "status", "trigger", "label", "body", "sectionsWritten", "author",
+          "writtenAt", "changeSummary")
+       VALUES ($1, $2, 'written', 'edited', $3::varchar, $4::jsonb, $5::text[], 'hub', now(),
+               $3::varchar)
+       ON CONFLICT DO NOTHING RETURNING "id"`,
+      [
+        ideaId,
+        Number(latest?.version ?? 0) + 1,
+        OLD_PRD_LABEL,
+        JSON.stringify(oldPrdBody(sections, at)),
+        keys,
+      ],
+    );
+    return out.length > 0;
   }
 
   async touchImport(
@@ -296,7 +366,7 @@ class SqlImportTx implements ImportTx {
 /**
  * Every read and write the copy makes. Reads Hub tables only (the old Roadmap is read by
  * OldRoadmapReader, SELECTs only); writes only `product_hub_ideas`, chunk 05's piece tables,
- * `product_hub_opportunities` and the two `product_hub_old_roadmap_*` tables. Never a
+ * `product_hub_prd_versions`, `product_hub_opportunities` and the two `product_hub_old_roadmap_*` tables. Never a
  * notification, a question, a move or an email.
  */
 @Injectable()
@@ -323,7 +393,9 @@ export class OldRoadmapImportStore implements ImportStorePort {
                        WHERE e."ideaId" = m."ideaId" AND e."recordedBy" = 'person') AS "hasPersonEvidence",
               (EXISTS (SELECT 1 FROM "product_hub_interview_runs" r WHERE r."ideaId" = m."ideaId")
                OR EXISTS (SELECT 1 FROM "product_hub_interview_questions" q
-                           WHERE q."ideaId" = m."ideaId")) AS "hasInterview"
+                           WHERE q."ideaId" = m."ideaId")) AS "hasInterview",
+              EXISTS (SELECT 1 FROM "product_hub_prd_versions" v
+                       WHERE v."ideaId" = m."ideaId" AND v."status" = 'written') AS "hasPrdDocument"
          FROM "product_hub_old_roadmap_imports" m
          JOIN "product_hub_ideas" i ON i."id" = m."ideaId"`,
     );
@@ -333,6 +405,7 @@ export class OldRoadmapImportStore implements ImportStorePort {
       verdicts: r.verdicts ?? [],
       hasPersonEvidence: !!r.hasPersonEvidence,
       hasInterview: !!r.hasInterview,
+      hasPrdDocument: !!r.hasPrdDocument,
     }));
   }
 

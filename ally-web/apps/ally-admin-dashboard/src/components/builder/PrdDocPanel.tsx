@@ -1,13 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Download, Edit } from "@icons";
+import { Edit } from "@icons";
+import { Download } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
-import { OverflowMenu, OverflowMenuItem, Tooltip } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
+import {
+  Button as DsButton,
+  Menu,
+  Tag,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderChatMessage, BuilderPrdDocument, BuilderPrdReadiness } from "@types";
 import { asAgentText, asAgentTextList } from "@utils";
@@ -221,22 +227,23 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-typography-900">{label}</h3>
           {section && !section.ok && section.hint && (
-            <Tooltip label={section.hint} align="top">
-              {/* Focusable so a tap (touch has no hover) can open the hint. */}
-              <Tag type="warm-gray" size="sm" tabIndex={0}>
-                !
-              </Tag>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={section.hint}>
+                {/* Focusable so a tap (touch has no hover) can open the hint. */}
+                <span tabIndex={0} className="inline-flex">
+                  <Tag tone="warning">!</Tag>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           )}
         </div>
         {editable && currentValue !== undefined && editingKey !== key && (
-          <Button
-            kind="ghost"
+          <DsButton
+            variant="ghost"
             size="sm"
-            hasIconOnly
-            iconDescription={strings.edit}
-            tooltipPosition="left"
-            renderIcon={Edit}
+            iconOnly
+            aria-label={strings.edit}
+            icon={<Edit aria-hidden />}
             onClick={() => beginEdit(key, currentValue)}
           />
         )}
@@ -268,10 +275,9 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
           {renderMarkdown(draftValue)}
         </div>
       ) : (
-        <TextArea
+        <Textarea
           id={`builder-prd-${key}`}
-          labelText={strings.edit}
-          hideLabel
+          aria-label={strings.edit}
           rows={6}
           value={draftValue}
           disabled={saving}
@@ -281,16 +287,16 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button kind="ghost" size="sm" onClick={() => setShowPreview(prev => !prev)}>
+        <DsButton variant="ghost" size="sm" onClick={() => setShowPreview(prev => !prev)}>
           {showPreview ? strings.write : strings.preview}
-        </Button>
+        </DsButton>
         <div className="flex gap-2">
-          <Button kind="secondary" size="sm" disabled={saving} onClick={cancelEdit}>
+          <DsButton variant="secondary" size="sm" disabled={saving} onClick={cancelEdit}>
             {strings.cancel}
-          </Button>
-          <Button kind="primary" size="sm" disabled={saving} onClick={() => saveEdit(key)}>
+          </DsButton>
+          <DsButton size="sm" disabled={saving} onClick={() => saveEdit(key)}>
             {strings.save}
-          </Button>
+          </DsButton>
         </div>
       </div>
     </div>
@@ -301,35 +307,31 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
       <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
         <ReadinessRing readiness={readiness} />
         <div className="flex items-center gap-1">
-          <Tag type="cool-gray" size="sm">
-            {strings.versionLabel(versionNumber)}
-          </Tag>
+          <Tag>{strings.versionLabel(versionNumber)}</Tag>
           {/* A download is a one-way trip out of the tool and the two formats
               are for different jobs, so the tooltip says which is which rather
               than leaving an admin to download both and compare. */}
-          <Tooltip label={strings.export.hint} align="top">
-            <span className="inline-flex items-center">
-              {/* Carbon's OverflowMenu, not two buttons: it brings keyboard
-                  navigation, click-outside and focus return with it, and
-                  `iconDescription` (not aria-label) is what names the trigger —
-                  Carbon points the button at its own tooltip with
-                  aria-labelledby and drops an aria-label on the floor. */}
-              <OverflowMenu
-                size="sm"
-                flipped
-                align="bottom"
-                autoAlign
-                renderIcon={Download}
-                iconDescription={strings.export.menuLabel}
-              >
-                <OverflowMenuItem itemText={strings.export.pdf} onClick={() => runExport("pdf")} />
-                <OverflowMenuItem
-                  itemText={strings.export.markdown}
-                  onClick={() => runExport("md")}
+          <TooltipProvider>
+            <Tooltip label={strings.export.hint}>
+              <span className="inline-flex items-center">
+                <Menu
+                  trigger={
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={strings.export.menuLabel}
+                      icon={<Download aria-hidden />}
+                    />
+                  }
+                  items={[
+                    { id: "pdf", label: strings.export.pdf, onSelect: () => runExport("pdf") },
+                    { id: "md", label: strings.export.markdown, onSelect: () => runExport("md") },
+                  ]}
                 />
-              </OverflowMenu>
-            </span>
-          </Tooltip>
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
 
@@ -372,9 +374,7 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
                   >
                     <div className="flex items-baseline gap-2">
                       {asAgentText(requirement.id) && (
-                        <Tag type="blue" size="sm">
-                          {asAgentText(requirement.id)}
-                        </Tag>
+                        <Tag tone="accent">{asAgentText(requirement.id)}</Tag>
                       )}
                       <span className="text-sm font-medium text-typography-900">
                         {asAgentText(requirement.title)}
@@ -420,7 +420,7 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
                       assumption text is squeezed to zero width and wraps back
                       underneath the tag it is meant to sit beside. */}
                   <span className="shrink-0">
-                    <Tag type={assumption.status === "confirmed" ? "green" : "warm-gray"} size="sm">
+                    <Tag tone={assumption.status === "confirmed" ? "success" : "warning"}>
                       {assumption.status === "confirmed"
                         ? strings.assumptionConfirmed
                         : strings.assumptionUnconfirmed}
@@ -448,7 +448,7 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
                 const repoName = asAgentText(plan.repo).trim();
                 return (
                   <li key={`${repoName || "unnamed"}-${index}`}>
-                    <Tag type={repoName ? "purple" : "warm-gray"} size="sm">
+                    <Tag tone={repoName ? "accent" : "warning"}>
                       {repoName || strings.unnamedRepo}
                     </Tag>
                     {renderMarkdown(plan.changesMd)}

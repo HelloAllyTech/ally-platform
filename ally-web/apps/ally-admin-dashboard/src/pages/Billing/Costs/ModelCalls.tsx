@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { CostPeriod, ModelCallDimension, ModelCallRow, useGetModelCallsQuery } from "@api";
 
 import { BILLING, labelOf } from "../copy";
 import { formatCost, formatCount } from "../money";
-import { inputClass } from "../SidePanel";
 
 const M = BILLING.costs.modelCalls;
 const DIMENSIONS: ModelCallDimension[] = ["job", "model", "provider", "privacy", "route"];
@@ -32,20 +32,15 @@ export const ModelCalls: React.FC<{ period: CostPeriod }> = ({ period }) => {
           <h2 className="text-lg font-medium">{M.title}</h2>
           <p className="text-xs text-typography-500">{M.caption}</p>
         </div>
-        <label className="text-sm text-typography-700">
-          {M.by}
-          <select
-            className={`${inputClass} mt-1`}
+        <div className="flex flex-col gap-ds-1">
+          <span className="ds-type-label text-ds-ink">{M.by}</span>
+          <Select
+            aria-label={M.by}
             value={by}
-            onChange={event => setBy(event.target.value as ModelCallDimension)}
-          >
-            {DIMENSIONS.map(d => (
-              <option key={d} value={d}>
-                {M.dimensions[d]}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={DIMENSIONS.map(d => ({ value: d, label: M.dimensions[d] }))}
+            onValueChange={value => setBy(value as ModelCallDimension)}
+          />
+        </div>
       </div>
       {isError && (
         <p role="alert" className="text-sm text-destructive-500">

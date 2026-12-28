@@ -1,11 +1,11 @@
 name: Changelog notify
 
-# Fires on every push to the release branch and notifies HelloAllyTech/ally-changelog so
+# Fires on every push to the release branch and notifies HelloAllyTech/ally-private so
 # it can add an entry to the running journal used to prep external release notes. Logic
 # lives in HelloAllyTech/.github's scripts/changelog-notify.sh — fetched at runtime so
 # there is one copy of it, not six (same pattern docs.yml uses for docs_guard.py).
 #
-# Spec: https://github.com/HelloAllyTech/ally-changelog
+# Spec: https://github.com/HelloAllyTech/ally-private
 
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
             -o changelog-notify.sh
           chmod +x changelog-notify.sh
 
-      - name: Notify ally-changelog
+      - name: Notify ally-private
         env:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}

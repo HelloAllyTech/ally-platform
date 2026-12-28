@@ -247,6 +247,25 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     keywords: ['reminder', 'nudge', 'inactive', 're-engage', 'streak reminder'],
   },
   {
+    id: 'course-reminders',
+    name: 'Course reminders',
+    whatItIs:
+      'Per-course reminders an org admin turns on, with an optional due date: learners who ' +
+      'started the course and stalled get an in-app note, email and push every two days, and ' +
+      'can stop them for that course.',
+    reuseWhen:
+      'A request wants to chase learners to finish an assigned course or set a course deadline. ' +
+      'Extend these settings rather than adding another per-course reminder loop.',
+    modules: ['ally-be:src/course-reminder'],
+    keywords: [
+      'course reminder',
+      'due date',
+      'deadline',
+      'overdue',
+      'finish course',
+    ],
+  },
+  {
     id: 'product-analytics',
     name: 'Product analytics (PostHog)',
     whatItIs:
@@ -437,6 +456,23 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     docs: ['ally-be:docs/course-copilot.md'],
     adminRoute: '/course-copilot',
     keywords: ['course copilot', 'author course', 'generate course'],
+  },
+  {
+    id: 'course-lab',
+    name: 'Course Lab (courses as files, built by an agent)',
+    whatItIs:
+      'Courses written as course files (ally-course/1: a whole course with keys instead of ids), ' +
+      'checked (loads cleanly, skills covered, length, pass marks, safety, ready to publish) and ' +
+      'loaded as drafts through the same save as the course builder. Its Build tab runs a ' +
+      'tool-calling agent in ally-be that writes a course from a brief, loads one draft, updates ' +
+      'that draft on request unless a person has edited it, and queues cover candidates. Admin ' +
+      '/course-lab, behind the roleplay_lab toggle.',
+    reuseWhen:
+      'A request wants a course generated, checked or round-tripped as a file, or an agent that ' +
+      'builds whole courses from a brief rather than editing one in the builder.',
+    modules: ['ally-be:src/course-lab'],
+    adminRoute: '/course-lab',
+    keywords: ['course lab', 'course file', 'build a course', 'course checks'],
   },
   {
     id: 'debrief-agent',
@@ -752,6 +788,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'the copilot share it. A new copilot tool: add it to the tools service and its registry row.',
     modules: [
       'ally-be:src/assistant-copilot',
+      'ally-be:src/copilot-core',
       'ally-be:src/knowledge-base/book',
     ],
     docs: ['ally-be:DATA_SCHEMA.md'],
@@ -1155,7 +1192,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     id: 'product-updates',
     name: 'Product updates and the public changelog',
     whatItIs:
-      'The public changelog read from the ally-changelog file, and product updates built from ' +
+      'The public changelog read from the ally-private file, and product updates built from ' +
       'it: merges grouped by an LLM into one recognisable change, published once every part is ' +
       'live, with a daily digest email and admin corrections that the job never overwrites.',
     reuseWhen:

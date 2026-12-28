@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useCreateSimulationMutation,
   useDeleteCoverImageMutation,
@@ -39,7 +39,6 @@ import {
   PublishBlockers,
 } from "@components";
 import { useDebriefOptionsVisible } from "@components/debrief-roleplay-options";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { LabRoleplayStudioPanel } from "@components/lab-roleplay-studio";
 import { ButtonVariant } from "@components/types";
 import {
@@ -1396,16 +1395,18 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
             {/* Floating re-open control, shown only while the Copilot is
                 collapsed so the pane can always be brought back. */}
             {copilotCollapsed && !viewMode && (
-              <button
-                type="button"
-                onClick={() => setIsCopilotCollapsed(false)}
-                title="Show Copilot"
-                aria-label="Show Copilot"
-                className="absolute top-2 right-2 z-10 flex items-center gap-1.5 h-[36px] px-3 rounded border border-border-light bg-white shadow-sm text-typography-900 hover:bg-secondary-50 transition-colors"
-              >
-                <DoubleArrowRight className="rotate-180" size={18} />
-                <span className="text-sm">Copilot</span>
-              </button>
+              <div className="absolute top-2 right-2 z-10">
+                <DsButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setIsCopilotCollapsed(false)}
+                  title="Show Copilot"
+                  aria-label="Show Copilot"
+                  icon={<DoubleArrowRight className="rotate-180" size={18} />}
+                >
+                  Copilot
+                </DsButton>
+              </div>
             )}
             {/* Right half — chat-style agent-builder wizard (the whole tab, centred, in the
                 chat-first layout). Scrolls on its own. Hidden when collapsed. */}
@@ -1419,15 +1420,15 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
               >
                 {!copilotFocus && (
                   <div className="shrink-0 flex justify-end pb-2">
-                    <button
-                      type="button"
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
                       onClick={() => setIsCopilotCollapsed(true)}
                       title="Hide Copilot"
                       aria-label="Hide Copilot"
-                      className="flex items-center justify-center h-10 w-10 lg:h-[32px] lg:w-[32px] rounded text-typography-700 hover:bg-secondary-50 transition-colors"
-                    >
-                      <DoubleArrowRight size={18} />
-                    </button>
+                      icon={<DoubleArrowRight size={18} />}
+                    />
                   </div>
                 )}
                 <div className="flex-1 min-h-0">
@@ -1596,13 +1597,9 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
           put when navigating Roleplays → Edit. Breadcrumb + actions added. */}
       <div className="flex flex-wrap gap-y-2 justify-between items-center shrink-0">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="text-typography-800 cursor-pointer max-md:min-h-10"
-            onClick={handlePageBack}
-          >
+          <DsButton variant="ghost" size="sm" onClick={handlePageBack}>
             {en.simulation.rolePlays}
-          </button>
+          </DsButton>
           <span className="-rotate-90">
             <ArrowDown />
           </span>
@@ -1648,8 +1645,8 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
           )}
           {simulationId && !viewMode && (
             <div className="relative">
-              <button
-                type="button"
+              <DsButton
+                variant={isVersionPanelOpen ? "secondary" : "ghost"}
                 onClick={() => setIsVersionPanelOpen(o => !o)}
                 disabled={isMappingMemories}
                 title={
@@ -1657,9 +1654,6 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
                     ? en.memories.pausedWhileMapping
                     : en.simulation.versions.switchVersion
                 }
-                className={`flex items-center gap-1.5 h-[40px] px-3 rounded text-typography-900 transition-colors ${
-                  isVersionPanelOpen ? "bg-secondary-50" : "hover:bg-secondary-50"
-                }`}
               >
                 <span className="text-base max-w-[160px] md:max-w-[220px] truncate">
                   {currentVersion
@@ -1678,7 +1672,7 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
                 >
                   <ArrowDown />
                 </span>
-              </button>
+              </DsButton>
               <ScenarioVersionPanel
                 scenarioId={simulationId}
                 activeVersionId={activeVersionId}
@@ -1816,7 +1810,9 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
           data-testid="memories-mapping-banner"
           className="mt-4 flex items-start gap-2 rounded-md border border-primary-200 bg-primary-50 px-3 md:px-4 py-3 text-sm text-typography-900 shrink-0 font-primary"
         >
-          <InlineLoading className="!w-auto shrink-0" status="active" />
+          <span className="shrink-0">
+            <Spinner label="Loading" size="sm" />
+          </span>
           <span>{en.memories.mappingBanner}</span>
         </div>
       )}
@@ -1836,19 +1832,21 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
 
       {/* Tab bar — identical class set and full width to match the Roleplays
           page tabs exactly, so the tab strip is seamless across both pages. */}
-      <Tabs
-        items={[
-          {
-            id: stepIds.agentBuilderCopilot,
-            title: en.simulation.agentBuilder.tabTitle,
-          },
-          ...StepperList,
-        ].map(s => ({ id: s.id, label: s.title }))}
-        activeId={currentStep}
-        onChange={tab => !isReportGenerationInProgress && handleStepClick(tab)}
-        showCount={false}
-        className="mb-2 mt-4 md:mt-6 border-b border-border-light font-primary shrink-0"
-      />
+      <div data-testid="tabs" className="mb-ds-2 mt-ds-4 shrink-0 overflow-x-auto md:mt-ds-6">
+        <TabStrip
+          items={[
+            {
+              id: stepIds.agentBuilderCopilot,
+              title: en.simulation.agentBuilder.tabTitle,
+            },
+            ...StepperList,
+          ].map(s => ({ value: s.id, label: s.title }))}
+          value={currentStep}
+          onValueChange={tab => !isReportGenerationInProgress && handleStepClick(tab)}
+          label="Simulation steps"
+          idPrefix="create-simulation-tab"
+        />
+      </div>
 
       {/* Scrollable content in a centered, readable column. The full-width
           chrome above matches the parent; the editable form is bounded

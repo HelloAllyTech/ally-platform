@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickOption } from "@src/test-utils/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** MESH1: Assistants admin → Models & routing. */
@@ -183,7 +184,7 @@ describe("Models & routing", () => {
       overview.data.status.key = { ...overview.data.status.key, canStore: false };
       render(<ModelKeyPanel />);
       expect(screen.getByLabelText("OpenRouter key")).toBeDisabled();
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         /MODEL_ROUTER_CREDENTIALS_ENCRYPTION_KEY/,
       );
     });
@@ -197,6 +198,32 @@ describe("Models & routing", () => {
       );
       expect(screen.getByText("Answering a visitor")).toBeInTheDocument();
       expect(screen.getByText("Safety")).toBeInTheDocument();
+    });
+
+    it("shows the model each job runs on and its end date (FX20 H)", () => {
+      overview.data.jobs = [
+        job({
+          id: "output-screen",
+          stage: "safety",
+          safety: true,
+          editable: false,
+          runsOn: "openai/gpt-4o-mini",
+          retiresOn: "2027-01-14",
+        }),
+        job({
+          id: "whatsapp-agent-step",
+          stage: "answering",
+          runsOn: "openai/gpt-5.4-mini",
+          retiresOn: null,
+        }),
+      ];
+      render(<ModelMapPanel />);
+      const screenRow = screen.getByTestId("mr-job-output-screen");
+      expect(screenRow).toHaveTextContent("Runs on openai/gpt-4o-mini");
+      expect(screen.getByTestId("mr-retires-output-screen")).toHaveTextContent(
+        "Retires 14 Jan 2027",
+      );
+      expect(screen.queryByTestId("mr-retires-whatsapp-agent-step")).toBeNull();
     });
 
     it("never offers a change on a crisis job or an always-direct one", () => {
@@ -214,22 +241,24 @@ describe("Models & routing", () => {
       overview = { ...overview, data };
       render(<ModelMapPanel />);
       const crisis = screen.getByTestId("mr-job-whatsapp-crisis-classify");
-      expect(within(crisis).queryByRole("checkbox")).toBeNull();
+      expect(within(crisis).queryByRole("switch")).toBeNull();
       expect(crisis).toHaveTextContent("Always direct");
       const step = screen.getByTestId("mr-job-whatsapp-agent-step");
-      expect(within(step).getByRole("checkbox")).toBeInTheDocument();
+      expect(within(step).getByRole("switch")).toBeInTheDocument();
     });
 
     it("maps a job to a model and a fallback from the list", async () => {
       render(<ModelMapPanel />);
       const row = screen.getByTestId("mr-job-whatsapp-agent-step");
       fireEvent.click(within(row).getByRole("button", { name: "Change" }));
-      fireEvent.change(screen.getByLabelText("whatsapp-agent-step: Standard model"), {
-        target: { value: "openai/gpt-5.4" },
-      });
-      fireEvent.change(screen.getByLabelText("whatsapp-agent-step: Fallback model"), {
-        target: { value: "anthropic/claude-haiku-5.5" },
-      });
+      await pickOption(
+        screen.getByLabelText("whatsapp-agent-step: Standard model"),
+        "openai/gpt-5.4",
+      );
+      await pickOption(
+        screen.getByLabelText("whatsapp-agent-step: Fallback model"),
+        "anthropic/claude-haiku-5.5",
+      );
       fireEvent.click(within(row).getByRole("button", { name: "Save" }));
       await waitFor(() =>
         expect(m.setModels).toHaveBeenCalledWith({

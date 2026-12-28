@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { ThumbsDown, ThumbsUp } from "@icons";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { RubricCriterion, SkillExperimentVariant } from "@types";
 
@@ -86,23 +87,23 @@ const VariantCard: React.FC<{
       )}
 
       <div className="flex gap-4 text-xs">
-        <button
-          type="button"
-          className="text-typography-700 hover:text-typography-900"
+        <DsButton
+          variant="link"
+          size="sm"
           aria-expanded={showText}
           onClick={() => setShowText(v => !v)}
         >
           {showText ? copy.hideText : copy.showText}
-        </button>
+        </DsButton>
         {variant.status !== "rejected" && (
-          <button
-            type="button"
-            className="text-typography-700 hover:text-typography-900"
+          <DsButton
+            variant="link"
+            size="sm"
             aria-expanded={showOutputs}
             onClick={() => setShowOutputs(v => !v)}
           >
             {showOutputs ? copy.hideOutputs : copy.showOutputs}
-          </button>
+          </DsButton>
         )}
       </div>
       {showText && (

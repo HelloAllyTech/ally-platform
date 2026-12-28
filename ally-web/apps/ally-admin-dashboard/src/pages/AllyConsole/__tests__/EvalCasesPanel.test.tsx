@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -146,7 +147,7 @@ describe("EvalCasesPanel", () => {
   });
 
   describe("cases", () => {
-    it("asks for the waiting cases first, and filters by status and suite", () => {
+    it("asks for the waiting cases first, and filters by status and suite", async () => {
       render(<EvalCasesPanel />);
       expect(h.cases).toHaveBeenLastCalledWith({
         status: "proposed",
@@ -154,13 +155,14 @@ describe("EvalCasesPanel", () => {
         limit: 200,
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "Active" }));
+      await userEvent.click(screen.getByRole("tab", { name: "Active" }));
       expect(h.cases).toHaveBeenLastCalledWith({ status: "active", suite: undefined, limit: 200 });
 
-      fireEvent.change(screen.getByLabelText("Suite"), { target: { value: "red_team" } });
+      await userEvent.click(screen.getByRole("combobox", { name: "Suite" }));
+      await userEvent.click(await screen.findByRole("option", { name: "Red team" }));
       expect(h.cases).toHaveBeenLastCalledWith({ status: "active", suite: "red_team", limit: 200 });
 
-      fireEvent.click(screen.getByRole("button", { name: "All" }));
+      await userEvent.click(screen.getByRole("tab", { name: "All" }));
       expect(h.cases).toHaveBeenLastCalledWith({
         status: undefined,
         suite: "red_team",
@@ -220,7 +222,7 @@ describe("EvalCasesPanel", () => {
     it("accepts a waiting case so it runs in the next gate", async () => {
       render(<EvalCasesPanel />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Accept case:/ }));
 
       await waitFor(() => expect(h.accept).toHaveBeenCalledWith("c-1"));
       expect(h.toastSuccess).toHaveBeenCalledWith("Accepted. It runs in the next gate.");
@@ -229,7 +231,7 @@ describe("EvalCasesPanel", () => {
     it("retires a case", async () => {
       render(<EvalCasesPanel />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Retire" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Retire case:/ }));
 
       await waitFor(() => expect(h.retire).toHaveBeenCalledWith("c-1"));
       expect(h.toastSuccess).toHaveBeenCalledWith("Retired. It no longer runs.");
@@ -238,7 +240,7 @@ describe("EvalCasesPanel", () => {
     it("makes variants, saying how many were new and how many already existed", async () => {
       render(<EvalCasesPanel />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Make variants" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Make variants of:/ }));
 
       await waitFor(() => expect(h.variants).toHaveBeenCalledWith("c-1"));
       expect(h.toastSuccess).toHaveBeenCalledWith("Made 2 variants; 1 already existed.");
@@ -255,9 +257,9 @@ describe("EvalCasesPanel", () => {
 
       const [variant, retired] = screen.getAllByTestId("eval-case-row");
       expect(
-        within(variant).queryByRole("button", { name: "Make variants" }),
+        within(variant).queryByRole("button", { name: /^Make variants of:/ }),
       ).not.toBeInTheDocument();
-      expect(within(variant).getByRole("button", { name: "Retire" })).toBeInTheDocument();
+      expect(within(variant).getByRole("button", { name: /^Retire case:/ })).toBeInTheDocument();
       expect(within(retired).queryByRole("button")).not.toBeInTheDocument();
     });
 
@@ -267,7 +269,7 @@ describe("EvalCasesPanel", () => {
       });
       render(<EvalCasesPanel />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Accept case:/ }));
 
       await waitFor(() => expect(h.toastError).toHaveBeenCalledWith("Eval case not found"));
     });

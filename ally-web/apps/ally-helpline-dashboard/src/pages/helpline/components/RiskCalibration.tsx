@@ -3,6 +3,7 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { useGetHelplineRiskFlagsQuery } from "@api/helpline";
 import { buildHelplineChatRoute } from "@constants/routes";
 import type { RiskFlagOutcome, RiskFlagsParams } from "@types";
@@ -57,28 +58,16 @@ export const RiskCalibration: FC = () => {
             ariaLabel={t("helplineWorkspace.calibration.explainerLabel")}
           />
         </div>
-        <div
-          role="radiogroup"
-          aria-label={t("helplineWorkspace.calibration.windowLabel")}
-          className="inline-flex rounded-full border border-border-medium p-0.5"
-        >
-          {WINDOWS.map(window => (
-            <button
-              key={window}
-              type="button"
-              role="radio"
-              aria-checked={days === window}
-              onClick={() => setDays(window)}
-              className={`min-h-[40px] rounded-full px-3 font-primary text-sm focus-visible:outline-none md:min-h-[32px] focus-visible:ring-2 focus-visible:ring-primary-500 ${
-                days === window
-                  ? "bg-typography-900 text-white"
-                  : "text-typography-800 hover:bg-background-secondary"
-              }`}
-            >
-              {t("helplineWorkspace.calibration.window", { count: window })}
-            </button>
-          ))}
-        </div>
+        <RadioGroup
+          label={t("helplineWorkspace.calibration.windowLabel")}
+          display="cards"
+          value={String(days)}
+          onValueChange={value => setDays(Number(value) as RiskFlagsParams["days"])}
+          options={WINDOWS.map(window => ({
+            value: String(window),
+            label: t("helplineWorkspace.calibration.window", { count: window }),
+          }))}
+        />
       </div>
 
       {isLoading ? (

@@ -68,7 +68,7 @@ export const AgentAvatar: FC<AgentAvatarProps> = ({
         aria-label={label ?? "Agent avatar"}
         focusable="false"
       >
-        <circle cx="24" cy="24" r="24" fill="#EBF0FA" />
+        <circle cx="24" cy="24" r="24" className="fill-ds-accent-soft" />
         {/* Clipped to the disc so the shoulders meet its edge cleanly at every size. */}
         <defs>
           <clipPath id={clipId}>
@@ -76,18 +76,32 @@ export const AgentAvatar: FC<AgentAvatarProps> = ({
           </clipPath>
         </defs>
         <g clipPath={`url(#${clipId})`}>
-          <circle cx="22" cy="18.5" r="7.5" fill="#264D8E" />
-          <path d="M22 28.5c8.3 0 15 6 15 13.5v6H7v-6c0-7.5 6.7-13.5 15-13.5z" fill="#264D8E" />
+          <circle cx="22" cy="18.5" r="7.5" className="fill-ds-accent" />
+          <path
+            d="M22 28.5c8.3 0 15 6 15 13.5v6H7v-6c0-7.5 6.7-13.5 15-13.5z"
+            className="fill-ds-accent"
+          />
         </g>
         {/* The magnifier: what makes this a bug hunter rather than any avatar. */}
-        <circle cx="33" cy="30" r="8.5" fill="#FFFFFF" stroke="#1F3F75" strokeWidth="2.5" />
-        <path d="M39.2 36.2 43.5 40.5" stroke="#1F3F75" strokeWidth="3" strokeLinecap="round" />
+        <circle
+          cx="33"
+          cy="30"
+          r="8.5"
+          className="fill-ds-surface stroke-ds-accent"
+          strokeWidth="2.5"
+        />
+        <path
+          d="M39.2 36.2 43.5 40.5"
+          className="stroke-ds-accent"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
         {/* A bug in the lens. Body plus two legs a side — any more detail turns
             to mud once this is drawn at 20px in the sidebar. */}
-        <ellipse cx="33" cy="30" rx="2.6" ry="3.4" fill="#264D8E" />
+        <ellipse cx="33" cy="30" rx="2.6" ry="3.4" className="fill-ds-accent" />
         <path
           d="M30.4 27.6 28.6 26.2M30.4 32.4 28.6 33.8M35.6 27.6 37.4 26.2M35.6 32.4 37.4 33.8"
-          stroke="#264D8E"
+          className="stroke-ds-accent"
           strokeWidth="1.4"
           strokeLinecap="round"
         />

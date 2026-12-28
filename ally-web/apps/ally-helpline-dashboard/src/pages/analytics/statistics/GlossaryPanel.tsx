@@ -2,6 +2,8 @@ import { FunctionComponent, useEffect, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { GLOSSARY_TERM_ORDER } from "./GlossaryContext";
 
 interface GlossaryPanelProps {
@@ -38,14 +40,9 @@ export const GlossaryPanel: FunctionComponent<GlossaryPanelProps> = ({ focus, on
             {t("statisticsLibrary.glossary.intro")}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 shrink-0 rounded border border-primary-500 bg-white px-4 text-sm font-medium text-primary-500"
-          data-testid="statistics-glossary-close"
-        >
+        <Button variant="secondary" onClick={onClose} data-testid="statistics-glossary-close">
           {t("statisticsLibrary.glossary.close")}
-        </button>
+        </Button>
       </header>
       <div className="flex flex-col divide-y divide-badge-border">
         {GLOSSARY_TERM_ORDER.map(term => (

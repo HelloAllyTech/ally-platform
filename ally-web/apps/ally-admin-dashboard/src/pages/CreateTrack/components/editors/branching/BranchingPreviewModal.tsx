@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { BranchingOutcomeTone, BranchingScenarioContent } from "@types";
 
@@ -61,14 +62,14 @@ export const BranchingPreviewModal: FC<BranchingPreviewModalProps> = ({ content,
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-light">
           <span className="text-sm font-semibold text-typography-900">Preview</span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<Close className="w-4 h-4" />}
             onClick={onClose}
             aria-label="Close"
-            className="text-typography-500 hover:text-typography-700"
-          >
-            <Close className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         <div
@@ -137,28 +138,22 @@ export const BranchingPreviewModal: FC<BranchingPreviewModalProps> = ({ content,
                         {node.takeaway}
                       </p>
                     )}
-                    <button
-                      type="button"
-                      onClick={restart}
-                      className="w-fit rounded-md border border-border-light px-3 py-1.5 text-sm text-typography-800 hover:bg-secondary-50"
-                    >
-                      Start again
-                    </button>
+                    <div>
+                      <Button variant="secondary" size="sm" onClick={restart}>
+                        Start again
+                      </Button>
+                    </div>
                   </div>
                 ) : sceneMode(node) === "oneButton" ? (
                   (node.choices ?? []).slice(0, 1).map(choice => {
                     const target = content.nodes.some(n => n.id === choice.nextNodeId);
                     return (
-                      <button
-                        key={choice.id}
-                        type="button"
-                        disabled={!target}
-                        onClick={() => goTo(choice.nextNodeId)}
-                        className="w-full rounded-full bg-primary-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-600 disabled:opacity-50"
-                      >
-                        {choice.text || "(empty button)"}
-                        {!target && " — doesn't lead anywhere yet"}
-                      </button>
+                      <div key={choice.id} className="flex flex-col">
+                        <Button disabled={!target} onClick={() => goTo(choice.nextNodeId)}>
+                          {choice.text || "(empty button)"}
+                          {!target && " — doesn't lead anywhere yet"}
+                        </Button>
+                      </div>
                     );
                   })
                 ) : (
@@ -166,16 +161,14 @@ export const BranchingPreviewModal: FC<BranchingPreviewModalProps> = ({ content,
                     {(node.choices ?? []).map(choice => {
                       const target = content.nodes.some(n => n.id === choice.nextNodeId);
                       return (
-                        <button
-                          key={choice.id}
-                          type="button"
-                          disabled={!target}
-                          onClick={() => goTo(choice.nextNodeId)}
-                          className="text-left rounded-md border border-border-light px-3 py-2 text-sm text-typography-900 hover:bg-secondary-50 disabled:opacity-50"
-                        >
-                          {choice.text || "(empty choice)"}
-                          {!target && " — doesn't lead anywhere yet"}
-                        </button>
+                        <div key={choice.id} className="rounded-ds-control border border-ds-line">
+                          <RowButton disabled={!target} onClick={() => goTo(choice.nextNodeId)}>
+                            <span className="min-w-0 flex-1 text-sm">
+                              {choice.text || "(empty choice)"}
+                              {!target && " — doesn't lead anywhere yet"}
+                            </span>
+                          </RowButton>
+                        </div>
                       );
                     })}
                   </div>

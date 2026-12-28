@@ -3,15 +3,16 @@ import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  FilterableMultiSelect,
-  InlineNotification,
-  SkeletonText,
+  Button as DsButton,
+  MultiCombobox,
+  Skeleton,
+  InlineMessage,
+  Dialog,
   Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useListRoadmapRolesQuery, useSetRoadmapRoleForMutation } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapRoleEntry } from "@types";
 
@@ -99,37 +100,37 @@ export const RoadmapBuildersManager: React.FC = () => {
     else toast.warning(copy.savedPartly(join(failed)));
   };
 
-  if (isLoading) return <SkeletonText paragraph lineCount={3} />;
+  if (isLoading) return <Skeleton lines={3} />;
   if (isError) {
-    return <InlineNotification kind="error" lowContrast hideCloseButton title={copy.loadFailed} />;
+    return <InlineMessage tone="danger">{copy.loadFailed}</InlineMessage>;
   }
   if (!options.length) return <p className="m-0 text-sm text-typography-600">{copy.empty}</p>;
-
-  const selected = options.filter(option => picked.includes(option.id));
 
   return (
     <div className="flex flex-col gap-3" data-testid="roadmap-builders-manager">
       <div className="flex items-center gap-1.5">
         <span className="text-sm font-medium text-typography-900">{copy.label}</span>
-        <Tooltip label={copy.hint} align="top">
-          <button type="button" className="inline-flex cursor-pointer items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={copy.hint}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label={copy.hint}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
-      <FilterableMultiSelect
+      <MultiCombobox
         id="roadmap-builders"
-        titleText=""
+        aria-label={copy.label}
         placeholder={copy.placeholder}
-        items={options}
-        itemToString={(item: Option | null) => item?.label ?? ""}
-        initialSelectedItems={selected}
-        selectedItems={selected}
+        options={options.map(o => ({ value: String(o.id), label: o.label }))}
+        values={picked.map(String)}
+        onValuesChange={values => setPicked(values.map(Number))}
         disabled={saving}
-        onChange={({ selectedItems }: { selectedItems: Option[] | null }) =>
-          setPicked((selectedItems ?? []).map(item => item.id))
-        }
       />
 
       {owners.length > 0 && (
@@ -142,34 +143,33 @@ export const RoadmapBuildersManager: React.FC = () => {
       )}
 
       {notYet.length > 0 && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title={copy.notYet(join(notYet.map(user => user.name)))}
-        />
+        <InlineMessage tone="warning">
+          {copy.notYet(join(notYet.map(user => user.name)))}
+        </InlineMessage>
       )}
 
       <div className="flex items-center gap-3">
-        <Button
-          kind="primary"
-          size="md"
-          disabled={!dirty || saving}
-          onClick={() => setConfirming(true)}
-        >
+        <DsButton disabled={!dirty || saving} onClick={() => setConfirming(true)}>
           {saving ? copy.saving : copy.save}
-        </Button>
+        </DsButton>
         {dirty && !saving && <span className="text-sm text-typography-600">{copy.unsaved}</span>}
       </div>
 
-      <Modal
+      <Dialog
         open={confirming}
+        onOpenChange={open => {
+          if (!open) setConfirming(false);
+        }}
         size="sm"
-        modalHeading={copy.confirmTitle}
-        primaryButtonText={copy.confirmButton}
-        secondaryButtonText={copy.cancel}
-        onRequestClose={() => setConfirming(false)}
-        onRequestSubmit={() => void save()}
+        title={copy.confirmTitle}
+        footer={
+          <>
+            <DsButton variant="secondary" onClick={() => setConfirming(false)}>
+              {copy.cancel}
+            </DsButton>
+            <DsButton onClick={() => void save()}>{copy.confirmButton}</DsButton>
+          </>
+        }
       >
         <div className="flex flex-col gap-2 text-sm text-typography-800">
           {added.length > 0 && <p className="m-0">{copy.confirmAdd(join(added.map(nameOf)))}</p>}
@@ -177,7 +177,7 @@ export const RoadmapBuildersManager: React.FC = () => {
             <p className="m-0">{copy.confirmRemove(join(removed.map(nameOf)))}</p>
           )}
         </div>
-      </Modal>
+      </Dialog>
     </div>
   );
 };

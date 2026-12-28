@@ -17,6 +17,10 @@ import {
 } from 'class-validator';
 import {
   ASSESSMENT_MAX_LEARNER_TURNS,
+  COUNTED_ATTEMPT_DEFAULT_MIN_TURNS,
+  COUNTED_ATTEMPT_MAX_TURNS,
+  COUNTED_ATTEMPT_MIN_TURNS,
+  WAY_FORWARD_FAILED_ATTEMPTS,
   ASSESSMENT_MIN_LEARNER_TURNS,
   AssessmentPhase,
   TrackItemCompletionLogic,
@@ -73,6 +77,15 @@ export class UpsertTrackItemCompletionCriteriaDto {
   @Min(ASSESSMENT_MIN_LEARNER_TURNS)
   @Max(ASSESSMENT_MAX_LEARNER_TURNS)
   minLearnerTurns?: number;
+
+  @ApiPropertyOptional({
+    description: `Practice (ROLEPLAY): learner turns an attempt needs to count towards the way forward (after ${WAY_FORWARD_FAILED_ATTEMPTS} counted misses the learner may mark it incomplete and go on), ${COUNTED_ATTEMPT_MIN_TURNS}–${COUNTED_ATTEMPT_MAX_TURNS}. Absent = ${COUNTED_ATTEMPT_DEFAULT_MIN_TURNS}`,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(COUNTED_ATTEMPT_MIN_TURNS)
+  @Max(COUNTED_ATTEMPT_MAX_TURNS)
+  minTurnsToCountAttempt?: number;
 
   @ApiPropertyOptional({
     description:

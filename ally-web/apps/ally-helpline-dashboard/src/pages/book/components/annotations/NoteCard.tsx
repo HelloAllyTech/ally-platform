@@ -3,6 +3,8 @@ import { useState } from "react";
 import { History, Pencil, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { COPY } from "../../copy";
 
 import type { LocalNote } from "../../state/bookLocalState";
@@ -57,9 +59,9 @@ export const NoteCard = ({
       )}
       <div className="book-notecard__actions">
         {onGoTo && !orphaned && (
-          <button type="button" className="book-textbtn book-textbtn--small" onClick={onGoTo}>
+          <Button variant="link" size="sm" onClick={onGoTo}>
             {N.goTo}
-          </button>
+          </Button>
         )}
         {openTo && (
           <Link
@@ -70,37 +72,33 @@ export const NoteCard = ({
             {N.openChapter}
           </Link>
         )}
-        <button type="button" className="book-textbtn book-textbtn--small" onClick={onEdit}>
-          <Pencil aria-hidden="true" size={14} />
+        <Button
+          variant="link"
+          size="sm"
+          icon={<Pencil aria-hidden="true" size={14} />}
+          onClick={onEdit}
+        >
           {note.body ? N.editNote : N.addNote}
-        </button>
+        </Button>
         {confirming ? (
           <span className="book-notecard__confirm" role="group" aria-label={N.deleteConfirm}>
             <span>{N.deleteConfirm}</span>
-            <button
-              type="button"
-              className="book-textbtn book-textbtn--small book-textbtn--danger"
-              onClick={onDelete}
-            >
+            <Button variant="danger" size="sm" onClick={onDelete}>
               {N.deleteYes}
-            </button>
-            <button
-              type="button"
-              className="book-textbtn book-textbtn--small"
-              onClick={() => setConfirming(false)}
-            >
+            </Button>
+            <Button variant="link" size="sm" onClick={() => setConfirming(false)}>
               {N.deleteNo}
-            </button>
+            </Button>
           </span>
         ) : (
-          <button
-            type="button"
-            className="book-textbtn book-textbtn--small"
+          <Button
+            variant="link"
+            size="sm"
+            icon={<Trash2 aria-hidden="true" size={14} />}
             onClick={() => (note.body ? setConfirming(true) : onDelete())}
           >
-            <Trash2 aria-hidden="true" size={14} />
             {N.delete}
-          </button>
+          </Button>
         )}
       </div>
     </li>

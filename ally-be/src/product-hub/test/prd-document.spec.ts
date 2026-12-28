@@ -260,7 +260,7 @@ describe('PRD document (chunk 10p)', () => {
           sourceLabel: null,
         }),
       );
-      expect(s.label).toBe('Web · example.org');
+      expect(s.label).toBe('Outside Ally · example.org');
       expect(s.href).toBe('https://www.example.org/report');
     });
   });

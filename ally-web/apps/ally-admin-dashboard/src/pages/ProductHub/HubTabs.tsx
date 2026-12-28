@@ -2,14 +2,12 @@ import React from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { Tag, TabNav, type TabNavItem } from "@ally-ui-mono/design-system";
+import { Select, TabNav, Tag, type TabNavItem } from "@ally-ui-mono/design-system";
 import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
-import { HubUpdatesBell } from "./HubUpdatesBell";
 import {
   isNeedsShow,
   NEEDS_SHOW_PARAM,
@@ -17,10 +15,14 @@ import {
   type NeedsShow,
   needsShowHref,
 } from "./needs-you/NeedsWork";
+import { useSeesSettings } from "./settings/access";
 import { useLitTabInView } from "./useLitTabInView";
 import { usePhone } from "./usePhone";
 
 const p = hubCopy.panel;
+
+/** Radix Select cannot hold an empty value: the Questions list (no filter) is this stand-in. */
+const NEEDS_ALL = "__questions";
 
 /** The tools that are Settings tabs (12-15): their pages light Settings. */
 const SETTINGS_TOOLS: HubTab[] = ["interviews", "manual", "updates", "strategy", "pmAgent"];
@@ -36,7 +38,7 @@ const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string
     <span
       aria-label={label}
       data-testid={testId}
-      className={`ml-1.5 shrink-0 rounded-[10px] px-[7px] py-px text-xs font-semibold ${
+      className={`ml-1.5 shrink-0 rounded-ds-full px-ds-2 py-px text-xs font-semibold ${
         red ? "bg-destructive-500 text-white" : "bg-background-tertiary text-typography-900"
       }`}
     >
@@ -44,17 +46,10 @@ const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string
     </span>
   ) : null;
 
-const tabCls = (on: boolean) =>
-  `inline-flex h-11 shrink-0 items-center whitespace-nowrap border-0 border-b-2 border-solid px-4 text-sm no-underline ${
-    on
-      ? "border-primary-500 font-semibold text-typography-900"
-      : "border-transparent font-normal text-typography-700 hover:bg-gray-100 hover:text-typography-900"
-  }`;
-
 /**
  * The Hub's sections as a tab bar under the page title (12-15, owner: canvas "Layout ideas",
- * like the admin's Ally Learning tabs): Home · Roadmap · Needs you · Bugs, and Settings at the
- * right end with the missed-updates bell. It replaces the left panel, so the page gets the width.
+ * like the admin's Ally Learning tabs): Home · Notes (12-22) · Roadmap · Needs you · Bugs, and Settings at the
+ * right end. It replaces the left panel, so the page gets the width.
  * On a phone the tabs scroll sideways. On Needs you, its lists (Questions, Edits to review…) are
  * a second row, each only where this ally-be counts it.
  */
@@ -72,6 +67,8 @@ export const HubTabs: React.FC<{
   // Bugs (chunk 10l), for whoever could open the old Roadmap's Bugs tab.
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
+  const seesSettings = useSeesSettings();
+  // The unread updates are at the bottom of Home (12-23); a count on Home says so.
   const show = new URLSearchParams(search).get(NEEDS_SHOW_PARAM);
   const shown: NeedsShow | null = isNeedsShow(show) ? show : null;
   const split = needs?.edits !== undefined;
@@ -79,27 +76,6 @@ export const HubTabs: React.FC<{
   const row = React.useRef<HTMLElement>(null);
   useLitTabInView(row, lit);
   const phone = usePhone();
-  const v2 = useDesignSystemV2();
-
-  const tabLink = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
-    <Link
-      key={key}
-      to={to}
-      onClick={e => {
-        // Home always opens a clean Home, not the last conversation (owner, 12-10).
-        if (key === "home" && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-          e.preventDefault();
-          navigate(to, { state: { freshHome: Date.now() } });
-        }
-      }}
-      aria-current={lit === key ? "page" : undefined}
-      data-testid={`hub-nav-${key}`}
-      className={tabCls(lit === key)}
-    >
-      {label}
-      {extra}
-    </Link>
-  );
 
   const sub = (key: NeedsShow | null, label: string, to: string, n: number) => {
     const on = shown === key;
@@ -142,28 +118,27 @@ export const HubTabs: React.FC<{
       >
         <label className="flex items-center gap-3 text-sm text-typography-700">
           {p.show}
-          <select
-            value={shown ?? ""}
-            onChange={e => {
-              const key = e.target.value as NeedsShow | "";
-              navigate(key ? needsShowHref(key) : hubPath.needsYou());
-            }}
-            data-testid="hub-needs-select"
-            className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 text-typography-900"
-          >
-            {options.map(o => (
-              <option key={o.key ?? "questions"} value={o.key ?? ""}>
-                {o.n > 0 ? `${o.label} (${o.n})` : o.label}
-              </option>
-            ))}
-          </select>
+          <span className="min-w-0 flex-1" data-testid="hub-needs-select">
+            <Select
+              aria-label={p.show}
+              value={shown ?? NEEDS_ALL}
+              onValueChange={v => {
+                const key = (v === NEEDS_ALL ? "" : v) as NeedsShow | "";
+                navigate(key ? needsShowHref(key) : hubPath.needsYou());
+              }}
+              options={options.map(o => ({
+                value: o.key ?? NEEDS_ALL,
+                label: o.n > 0 ? `${o.label} (${o.n})` : o.label,
+              }))}
+            />
+          </span>
         </label>
       </div>
     );
   }
 
-  // The new design system's tab bar (toggle `design_system_v2`): the same sections, counts and
-  // bell as the old row below, drawn by the library. The Decisions sub-row is unchanged for now.
+  // The new design system's tab bar (toggle `design_system_v2`): the same sections and
+  // counts as the old row below, drawn by the library. The Decisions sub-row is unchanged for now.
   const v2Item = (key: HubTab, label: string, to: string, badge?: React.ReactNode): TabNavItem => ({
     id: key,
     label,
@@ -187,7 +162,6 @@ export const HubTabs: React.FC<{
       }}
       items={[
         v2Item("home", p.home, hubPath.home()),
-        v2Item("roadmap", p.roadmap, hubPath.roadmap()),
         v2Item(
           "needsYou",
           p.needsYou,
@@ -199,6 +173,7 @@ export const HubTabs: React.FC<{
             "hub-needs-count",
           ),
         ),
+        v2Item("roadmap", p.roadmap, hubPath.roadmap()),
         ...(bugs
           ? [
               v2Item(
@@ -210,51 +185,13 @@ export const HubTabs: React.FC<{
             ]
           : []),
       ]}
-      trailing={<HubUpdatesBell place="panel" />}
-      endItems={[v2Item("settings", p.settings, hubPath.settings())]}
+      endItems={seesSettings ? [v2Item("settings", p.settings, hubPath.settings())] : []}
     />
   );
 
   return (
-    <div data-testid="hub-tabs" className={`shrink-0 ${v2 ? "bg-ds-paper" : "bg-white"}`}>
-      {v2 && v2Row}
-      {!v2 && (
-        <nav
-          ref={row}
-          aria-label={p.label}
-          className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
-        >
-          {tabLink("home", p.home, hubPath.home())}
-          {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
-          {tabLink(
-            "needsYou",
-            p.needsYou,
-            hubPath.needsYou(),
-            <Count
-              n={needsYouCount}
-              red
-              label={hubCopy.header.needsYouCount(needsYouCount)}
-              testId="hub-needs-count"
-            />,
-          )}
-          {bugs &&
-            tabLink(
-              "bugs",
-              p.bugs,
-              hubPath.bugs(),
-              <Count
-                n={bugsWaiting}
-                label={p.bugsWaiting(bugsWaiting)}
-                testId="hub-bugs-waiting"
-              />,
-            )}
-          <span className="min-w-4 flex-1" />
-          <span className="flex shrink-0 items-center">
-            <HubUpdatesBell place="panel" />
-          </span>
-          {tabLink("settings", p.settings, hubPath.settings())}
-        </nav>
-      )}
+    <div data-testid="hub-tabs" className="shrink-0 bg-ds-paper">
+      {v2Row}
       {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}
       {lit === "needsYou" && shown && (
         <nav
@@ -292,12 +229,16 @@ export const HubSections: React.FC<{ needsYouCount: number; onNavigate?: () => v
   const lit: HubTab = SETTINGS_TOOLS.includes(tab) ? "settings" : tab;
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
+  const seesSettings = useSeesSettings();
   const rows: { key: HubTab; label: string; to: string; n?: number; red?: boolean }[] = [
     { key: "home", label: p.home, to: hubPath.home() },
-    { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
     { key: "needsYou", label: p.needsYou, to: hubPath.needsYou(), n: needsYouCount, red: true },
+    { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
     ...(bugs ? [{ key: "bugs" as HubTab, label: p.bugs, to: hubPath.bugs(), n: bugsWaiting }] : []),
-    { key: "settings", label: p.settings, to: hubPath.settings() },
+    // 12-25: not for someone who looks after no tab and can open no tool.
+    ...(seesSettings
+      ? [{ key: "settings" as HubTab, label: p.settings, to: hubPath.settings() }]
+      : []),
   ];
   return (
     <nav aria-label={p.sections} data-testid="hub-sections">

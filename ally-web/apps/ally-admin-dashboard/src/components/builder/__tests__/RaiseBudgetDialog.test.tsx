@@ -95,7 +95,9 @@ describe("RaiseBudgetDialog", () => {
   it("does not submit a zero-budget removal when the field is cleared", async () => {
     render(<RaiseBudgetDialog {...baseProps} />);
 
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "" } });
+    const field = screen.getByRole("spinbutton");
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.blur(field);
     fireEvent.click(screen.getByRole("button", { name: "Raise budget" }));
 
     await new Promise(resolve => setTimeout(resolve, 0));

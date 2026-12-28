@@ -149,7 +149,7 @@ const update = (over: Partial<HubUpdate>): HubUpdate => ({
   ...over,
 });
 
-describe("Needs you's fold (board B, the bell's rule)", () => {
+describe("Needs you's fold (board B, the toast's rule)", () => {
   it("keeps only real updates; what asks something of me is a card, not an update", () => {
     const out = splitNeeds({
       leaderDecisions: [

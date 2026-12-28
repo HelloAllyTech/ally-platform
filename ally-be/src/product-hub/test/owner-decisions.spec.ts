@@ -32,6 +32,8 @@ function world(
     owners?: number[];
     settled?: boolean;
     generated?: boolean;
+    /** 12-22: the interview's agent wrote part of it. */
+    agentWrote?: boolean;
   } = {},
 ) {
   const hub = new Set(
@@ -83,6 +85,16 @@ function world(
             !r.assigneeSeenAt,
         )
         .map(listRow),
+    setNotNow: async (id, _by, on) => {
+      const r = rows.find((x) => x.id === id && x.status === 'waiting');
+      if (r) r.notNowAt = on ? new Date() : null;
+      return !!r;
+    },
+    decidedBy: async (userId) =>
+      rows
+        .filter((r) => r.decidedBy === userId)
+        .map(listRow)
+        .reverse(),
     submit: async (ideaId, by, o) => {
       if (rows.some((r) => r.status === 'waiting')) return null;
       // As the SQL: automatic only when never sent, or the last round was withdrawn.
@@ -129,6 +141,7 @@ function world(
         assigneeUserId:
           claim.status === 'accepted' ? claim.assigneeUserId : null,
         feedback: claim.status === 'rejected' ? claim.feedback : null,
+        reason: claim.status === 'rejected' ? claim.reason : null,
       });
       const tx = {
         opportunity: () => ({
@@ -171,6 +184,7 @@ function world(
         assigneeUserId:
           claim.status === 'accepted' ? claim.assigneeUserId : null,
         feedback: claim.status === 'rejected' ? claim.feedback : null,
+        reason: claim.status === 'rejected' ? claim.reason : null,
       });
       try {
         return { row: r, out: await then({} as never) };
@@ -243,7 +257,44 @@ function world(
     },
   };
   const pieces = {
-    read: async (_id: string, fn: (tx: never) => unknown) => fn({} as never),
+    read: async (_id: string, fn: (tx: never) => unknown) =>
+      fn({
+        pieces: async () => [
+          {
+            id: 'p1',
+            pieceAgent: 'idea',
+            criteriaSetId: 's1',
+            state: 'locked',
+          },
+        ],
+        criteria: async () => [
+          {
+            setId: 's1',
+            criteriaSetId: 's1',
+            key: 'outcome',
+            label: 'Outcome',
+            required: true,
+            position: 0,
+          },
+        ],
+        evidence: async () =>
+          opts.agentWrote
+            ? [
+                {
+                  id: 'e1',
+                  ideaPieceId: 'p1',
+                  criterionKey: 'outcome',
+                  kind: 'answer',
+                  grade: 'met',
+                  counts: true,
+                  recordedBy: 'code_check',
+                  sourceRef: 'agent_written:answer',
+                  quote: 'Fewer give up.',
+                  withdrawnAt: null,
+                },
+              ]
+            : [],
+      } as never),
   };
   const toggles = { hasToggle: async (userId: number) => hub.has(userId) };
   const service = new OwnerDecisionsService(
@@ -253,6 +304,7 @@ function world(
     captures as never,
     {} as never,
     toggles as never,
+    { isEligiblePerson: async (id: number) => hub.has(id) } as never,
     undefined,
     opts.generated ? generatedPort : undefined,
   );
@@ -275,6 +327,7 @@ function world(
       feedback: null,
       opportunityId: null,
       title: null,
+      draftSummary: 'Setup takes too long for new counsellors.',
       ideaState: null,
       ownerUserId: null,
       ownerName: null,
@@ -309,6 +362,21 @@ describe('Product owner decisions (HP11)', () => {
   it('sends nothing while some of it is unsettled, or when its creator lacks the Hub', async () => {
     expect(await world({ settled: false }).service.autoSubmit(IDEA)).toBeNull();
     expect(await world({ hub: [OWNER] }).service.autoSubmit(IDEA)).toBeNull();
+  });
+
+  it('waits for its creator to send it when the agent wrote part of it (12-22)', async () => {
+    const w = world({ agentWrote: true });
+    expect(await w.service.autoSubmit(IDEA)).toBeNull();
+    // Opening the page doesn't send it either.
+    const mine = await w.service.forIdea(CREATOR, IDEA);
+    expect(mine).toMatchObject({ canSend: true });
+    expect(mine.parts).toEqual([
+      expect.objectContaining({ key: 'outcome', by: 'agent' }),
+    ]);
+    expect(w.rows).toHaveLength(0);
+    await w.service.sendAgain(CREATOR, IDEA);
+    expect(w.rows).toHaveLength(1);
+    expect((await w.service.forIdea(CREATOR, IDEA)).canSend).toBe(false);
   });
 
   it('lists a waiting idea for every product owner, and for nobody else', async () => {
@@ -400,6 +468,20 @@ describe('Product owner decisions (HP11)', () => {
     expect(w.rows[0].status).toBe('waiting');
   });
 
+  it('Decided lists what the caller decided, and only that (12-24)', async () => {
+    const w = world();
+    const d = await w.service.autoSubmit(IDEA);
+    expect(await w.service.decidedFor(OWNER)).toEqual([]);
+    await w.service.accept(OWNER, d!.id, {
+      assignee: 'person',
+      assigneeUserId: BUILDER_PERSON,
+    });
+    expect(await w.service.decidedFor(OWNER)).toEqual([
+      expect.objectContaining({ id: d!.id, status: 'accepted' }),
+    ]);
+    expect(await w.service.decidedFor(OTHER_OWNER)).toEqual([]);
+  });
+
   it('undoes the claim when the idea is no longer ready', async () => {
     const w = world();
     const d = await w.service.autoSubmit(IDEA);
@@ -455,6 +537,41 @@ describe('Product owner decisions (HP11)', () => {
     });
   });
 
+  it('12-28: one click is reason enough, except Other, and it is kept in words', async () => {
+    const w = world();
+    const d = await w.service.autoSubmit(IDEA);
+    await expect(
+      w.service.reject(OWNER, d!.id, { reason: 'other' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      w.service.reject(OWNER, d!.id, { reason: 'made_up', feedback: 'words' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await w.service.reject(OWNER, d!.id, {
+      reason: 'not_priority',
+      feedback: 'Maybe in spring.',
+    });
+    expect(w.rows[0]).toMatchObject({
+      status: 'rejected',
+      reason: 'not_priority',
+      feedback: 'Not a priority. Maybe in spring.',
+    });
+  });
+
+  it('12-28: Not now keeps it waiting, at the back, for product owners only', async () => {
+    const w = world();
+    const d = await w.service.autoSubmit(IDEA);
+    await expect(w.service.notNow(CREATOR, d!.id, true)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await w.service.notNow(OWNER, d!.id, true);
+    const { owner } = await w.service.decisionsFor(OWNER);
+    expect(owner).toMatchObject([{ id: d!.id, notNow: true, why: null }]);
+    await w.service.reject(OWNER, d!.id, { reason: 'unclear' });
+    await expect(w.service.notNow(OWNER, d!.id, true)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+  });
+
   it('a closed idea leaves the queue', async () => {
     const w = world();
     await w.service.autoSubmit(IDEA);
@@ -493,6 +610,9 @@ describe('Product owner decisions (HP11)', () => {
       w.service.reject(OWNER, 'd1', { feedback: 'Nope nope.' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(w.service.sendAgain(CREATOR, IDEA)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(w.service.decidedFor(OWNER)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
     expect(w.rows).toEqual([]);
@@ -619,7 +739,11 @@ describe('Product owner decisions (HP11)', () => {
       w.addAgentRow();
       const owner = (await w.service.decisionsFor(OWNER)).owner;
       expect(owner).toHaveLength(1);
-      expect(owner[0]).toMatchObject({ generatedDraftId: DRAFT, from: null });
+      expect(owner[0]).toMatchObject({
+        generatedDraftId: DRAFT,
+        from: null,
+        summary: 'Setup takes too long for new counsellors.',
+      });
     });
   });
 
@@ -661,6 +785,7 @@ describe('Product owner decisions (HP11)', () => {
       } as never,
       prd as never,
       { hasToggle: async () => true } as never,
+      { isEligiblePerson: async () => true } as never,
       suggester as never,
     );
     await service.askChange(CREATOR, IDEA, 'Scope: one cohort first.');

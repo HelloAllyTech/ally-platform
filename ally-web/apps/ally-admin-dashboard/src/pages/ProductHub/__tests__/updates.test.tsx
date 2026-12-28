@@ -78,8 +78,8 @@ vi.mock("@api/productHubRoadmap", () => ({
   }),
 }));
 vi.mock("sonner", () => ({ toast: s.toast }));
-// The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
-vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+// The update toast (board F §2) has its own suite (shellDeclutter.test.tsx).
+vi.mock("../HubUpdateToast", () => ({ HubUpdateToast: () => null }));
 vi.mock("../home/SinceAway", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/SinceAway")>()),
   useMissedUpdates: () => ({ missed: [] }),
@@ -389,7 +389,7 @@ describe("An update", () => {
     expect((screen.getByLabelText("Public summary") as HTMLTextAreaElement).value).toBe(
       "Summary a",
     );
-    expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("fixed");
+    expect(screen.getByRole("combobox", { name: "Kind" })).toHaveTextContent("Fixed");
     expect(screen.getByLabelText("Hide from the public changelog")).not.toBeChecked();
     const merges = screen.getByTestId("hub-update-merges");
     expect(merges.textContent).toContain("ally-be #2412");

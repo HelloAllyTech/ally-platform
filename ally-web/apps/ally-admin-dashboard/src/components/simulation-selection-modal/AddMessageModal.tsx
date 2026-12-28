@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { useForm } from "react-hook-form";
 
+import { Input, Textarea } from "@ally-ui-mono/design-system";
 import { PopupWrapper, Button } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { addMessageModalFields, en } from "@constants";
 import { MessageFields } from "@types";
@@ -43,22 +43,15 @@ export const AddMessageModal: FC<AddMessageModalProps> = ({
       </label>
 
       {field.multiline ? (
-        <TextArea
+        <Textarea
           id={field.id}
-          labelText={field.label}
-          hideLabel
+          aria-label={field.label}
           {...register(field.id)}
           placeholder={field.placeholder}
-          className="font-primary"
           rows={5}
         />
       ) : (
-        <input
-          id={field.id}
-          {...register(field.id)}
-          placeholder={field.placeholder}
-          className="border rounded-md px-2 py-2 outline-none text-base font-primary placeholder:text-typography-placeholder"
-        />
+        <Input id={field.id} {...register(field.id)} placeholder={field.placeholder} />
       )}
     </div>
   );

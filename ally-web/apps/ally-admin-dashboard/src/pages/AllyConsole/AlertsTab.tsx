@@ -4,15 +4,15 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
-  ContentSwitcher,
-  Switch,
-  Table,
+  Button,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+  TabStrip,
+} from "@ally-ui-mono/design-system";
 import {
   useAcknowledgeAllyGuideAlertMutation,
   useCheckAllyGuideAlertsMutation,
@@ -23,7 +23,6 @@ import { ALERTS_PAGE_LIMIT } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -56,7 +55,6 @@ const DeliveryCell: React.FC<{ alert: AllyGuideAlert }> = ({ alert }) => {
 };
 
 type AlertFilter = "open" | "all";
-const FILTERS: AlertFilter[] = ["open", "all"];
 
 /**
  * The alerts the health rules have raised, newest first, and the one thing a person does with them:
@@ -111,28 +109,25 @@ export const AlertsTab: React.FC = () => {
     <>
       <p className="max-w-3xl text-sm text-typography-700">{strings.intro}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ContentSwitcher
-          size="md"
-          selectedIndex={FILTERS.indexOf(filter)}
-          onChange={(event: { name?: string | number }) => setFilter(event.name as AlertFilter)}
-          className="max-w-xs"
-          aria-label={strings.filterLabel}
-        >
-          <Switch name="open" text={strings.openFilter(counts?.open ?? 0)} />
-          <Switch name="all" text={strings.allFilter} />
-        </ContentSwitcher>
+        <div className="max-w-xs">
+          <TabStrip
+            variant="pill"
+            label={strings.filterLabel}
+            value={filter}
+            onValueChange={value => setFilter(value as AlertFilter)}
+            items={[
+              { value: "open", label: strings.openFilter(counts?.open ?? 0) },
+              { value: "all", label: strings.allFilter },
+            ]}
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button kind="ghost" size="md" disabled={isFetching} onClick={() => void refetch()}>
+          <Button variant="ghost" disabled={isFetching} onClick={() => void refetch()}>
             {strings.refresh}
           </Button>
           {canEdit && (
             <span className="inline-flex items-center gap-1">
-              <Button
-                kind="tertiary"
-                size="md"
-                disabled={checking}
-                onClick={() => void handleCheck()}
-              >
+              <Button variant="secondary" disabled={checking} onClick={() => void handleCheck()}>
                 {checking ? strings.checking : strings.checkNow}
               </Button>
               <InfoTip label={strings.checkHelp} ariaLabel="About checking now" />
@@ -187,82 +182,70 @@ export const AlertsTab: React.FC = () => {
           <EmptyPanel title={strings.emptyTitle} message={strings.emptyMessage} />
         )
       ) : (
-        <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="ally-alerts-table">
-            <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">{strings.columns.when}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.severity}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{strings.columns.rule}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{strings.columns.what}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.status}
-                </TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.channel}
-                </TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {shown.map(alert => {
-                const rule = strings.rules[alert.rule];
-                const isOpen = alert.acknowledgedAt === null;
-                return (
-                  <TableRow
-                    key={alert.id}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="alert-row"
-                  >
-                    <TableCell className="whitespace-nowrap py-3 pr-4">
-                      {formatDateTime(alert.createdAt)}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      <Pill tone={alert.severity === "critical" ? "danger" : "warning"}>
-                        {strings.severities[alert.severity] ?? alert.severity}
-                      </Pill>
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      <span className="inline-flex items-center gap-1">
-                        {rule?.label ?? alert.rule}
-                        {rule && <InfoTip label={rule.help} ariaLabel={`About ${rule.label}`} />}
-                      </span>
-                    </TableCell>
-                    <TableCell className="max-w-md break-words py-3 pr-4">
-                      {alert.summary}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      {isOpen ? (
-                        <div className="flex flex-col items-start gap-2">
-                          <Pill tone="info">{strings.open}</Pill>
-                          {canEdit && (
-                            <Button
-                              kind="tertiary"
-                              size="sm"
-                              aria-label={strings.acknowledgeLabel(alert.summary)}
-                              disabled={acknowledgingId === alert.id}
-                              onClick={() => void handleAcknowledge(alert)}
-                            >
-                              {acknowledgingId === alert.id
-                                ? strings.acknowledging
-                                : strings.acknowledge}
-                            </Button>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-typography-700">{acknowledgedBy(alert)}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      <DeliveryCell alert={alert} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <TableFrame aria-label={"Alerts"} data-testid="ally-alerts-table">
+          <TableHead>
+            <TableRow header>
+              <TableHeader>{strings.columns.when}</TableHeader>
+              <TableHeader>{strings.columns.severity}</TableHeader>
+              <TableHeader>{strings.columns.rule}</TableHeader>
+              <TableHeader>{strings.columns.what}</TableHeader>
+              <TableHeader>{strings.columns.status}</TableHeader>
+              <TableHeader>{strings.columns.channel}</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {shown.map(alert => {
+              const rule = strings.rules[alert.rule];
+              const isOpen = alert.acknowledgedAt === null;
+              return (
+                <TableRow key={alert.id} data-testid="alert-row">
+                  <TableCell top width="shrink">
+                    {formatDateTime(alert.createdAt)}
+                  </TableCell>
+                  <TableCell top>
+                    <Pill tone={alert.severity === "critical" ? "danger" : "warning"}>
+                      {strings.severities[alert.severity] ?? alert.severity}
+                    </Pill>
+                  </TableCell>
+                  <TableCell top>
+                    <span className="inline-flex items-center gap-1">
+                      {rule?.label ?? alert.rule}
+                      {rule && <InfoTip label={rule.help} ariaLabel={`About ${rule.label}`} />}
+                    </span>
+                  </TableCell>
+                  <TableCell top>
+                    <div className="max-w-md break-words">{alert.summary}</div>
+                  </TableCell>
+                  <TableCell top>
+                    {isOpen ? (
+                      <div className="flex flex-col items-start gap-2">
+                        <Pill tone="info">{strings.open}</Pill>
+                        {canEdit && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            aria-label={strings.acknowledgeLabel(alert.summary)}
+                            disabled={acknowledgingId === alert.id}
+                            onClick={() => void handleAcknowledge(alert)}
+                          >
+                            {acknowledgingId === alert.id
+                              ? strings.acknowledging
+                              : strings.acknowledge}
+                          </Button>
+                        )}
+                      </div>
+                    ) : (
+                      acknowledgedBy(alert)
+                    )}
+                  </TableCell>
+                  <TableCell top>
+                    <DeliveryCell alert={alert} />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </TableFrame>
       )}
 
       {data.length >= ALERTS_PAGE_LIMIT && (

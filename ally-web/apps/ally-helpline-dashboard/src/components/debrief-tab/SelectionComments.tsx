@@ -14,6 +14,7 @@ import {
 import { Quote as QuoteIcon, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
 import { useAddDebriefCommentsMutation } from "@api";
 import { DebriefMyComment, DebriefSelectionComment } from "@types";
 
@@ -160,27 +161,24 @@ export const SelectionCommentPopup: FC<{ containerRef: RefObject<HTMLElement> }>
         “{draft.anchor.quotedText}”
       </p>
       <div className="flex items-center gap-2">
-        <input
-          autoFocus
-          aria-label={t("postSim.debriefCards.selectionComments.inputLabel")}
-          placeholder={t("postSim.debriefCards.selectionComments.placeholder")}
-          value={body}
-          onChange={e => {
-            setBody(e.target.value);
-            setNeedBody(false);
-          }}
-          onKeyDown={e => {
-            if (e.key === "Enter") add();
-          }}
-          className="h-9 min-w-0 flex-1 rounded-md border border-gray-200 px-2 font-primary text-sm text-typography-900 focus:border-primary-500 focus:outline-none"
-        />
-        <button
-          type="button"
-          onClick={add}
-          className="min-h-[36px] rounded-md bg-primary-600 px-3 font-primary text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
-        >
+        <div className="min-w-0 flex-1">
+          <Input
+            autoFocus
+            aria-label={t("postSim.debriefCards.selectionComments.inputLabel")}
+            placeholder={t("postSim.debriefCards.selectionComments.placeholder")}
+            value={body}
+            onChange={e => {
+              setBody(e.target.value);
+              setNeedBody(false);
+            }}
+            onKeyDown={e => {
+              if (e.key === "Enter") add();
+            }}
+          />
+        </div>
+        <Button size="sm" onClick={add}>
           {t("postSim.debriefCards.selectionComments.add")}
-        </button>
+        </Button>
       </div>
       {needBody && (
         <p role="alert" className="font-primary text-xs text-error-700">
@@ -274,14 +272,14 @@ const FeedbackComposer: FC<{ sessionId: string; ctx: SelectionCommentsValue }> =
             <p className="font-semibold text-typography-900">“{c.quotedText}”</p>
             <p className="text-typography-700">{c.body}</p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
+            iconOnly
             aria-label={t("postSim.debriefCards.selectionComments.remove")}
             onClick={() => ctx.remove(c.id)}
-            className="rounded p-1 text-typography-600 hover:bg-gray-100"
-          >
-            <X aria-hidden="true" className="h-4 w-4" />
-          </button>
+            icon={<X aria-hidden="true" />}
+          />
         </div>
       ))}
       {state === "sent" && count === 0 ? (
@@ -289,7 +287,7 @@ const FeedbackComposer: FC<{ sessionId: string; ctx: SelectionCommentsValue }> =
           {t("postSim.debrief.feedback.thankYou")}
         </p>
       ) : null}
-      <textarea
+      <Textarea
         aria-label={t("postSim.debriefCards.selectionComments.overallLabel")}
         placeholder={t("postSim.debrief.feedback.commentPlaceholder")}
         value={overall}
@@ -298,7 +296,6 @@ const FeedbackComposer: FC<{ sessionId: string; ctx: SelectionCommentsValue }> =
           if (state !== "idle") setState("idle");
         }}
         rows={2}
-        className="w-full rounded-md border border-gray-200 p-3 font-primary text-sm text-typography-800 placeholder:text-typography-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-primary text-xs text-typography-700">
@@ -306,15 +303,13 @@ const FeedbackComposer: FC<{ sessionId: string; ctx: SelectionCommentsValue }> =
             ? t("postSim.debriefCards.selectionComments.count", { count })
             : t("postSim.debriefCards.selectionComments.hint")}
         </span>
-        <button
-          type="button"
+        <Button
           data-testid="selection-feedback-send"
           disabled={!canSend}
           onClick={() => void submit()}
-          className="min-h-[44px] rounded-md bg-primary-600 px-4 font-primary text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50"
         >
           {t("postSim.debriefCards.selectionComments.send")}
-        </button>
+        </Button>
       </div>
       {state === "failed" && (
         <p role="alert" className="font-primary text-xs text-error-700">

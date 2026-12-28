@@ -3,10 +3,9 @@ import { FC, useMemo, useState } from "react";
 import { Delete } from "@icons";
 import { toast } from "sonner";
 
-import { Search } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import { CrmContactLog, useAddCrmLogMutation, useDeleteCrmLogMutation } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 
@@ -131,24 +130,22 @@ export const ContactLog: FC<ContactLogProps> = ({ contactId, logs }) => {
       </div>
       {logs.length > 0 && (
         <div className="mt-1">
-          <Search
+          <Input
             id="crm-log-search"
-            size={isMobile ? "lg" : "sm"}
-            labelText={t.searchLabel}
+            type="search"
+            aria-label={t.searchLabel}
             placeholder={t.searchPlaceholder}
             value={query}
-            onChange={(e: { target: { value: string } }) => setQuery(e.target.value)}
-            onClear={() => setQuery("")}
+            onChange={e => setQuery(e.target.value)}
           />
         </div>
       )}
 
       {adding && (
         <div className="mt-2 flex flex-col gap-2 rounded border border-border-light bg-background-secondary p-2">
-          <TextArea
+          <Textarea
             id="crm-log-summary"
-            labelText={t.summaryLabel}
-            hideLabel
+            aria-label={t.summaryLabel}
             rows={2}
             placeholder={t.summaryPlaceholder}
             value={summary}
@@ -206,24 +203,20 @@ export const ContactLog: FC<ContactLogProps> = ({ contactId, logs }) => {
                     {log.summary}
                   </p>
                   {long && (
-                    <button
-                      type="button"
-                      onClick={() => toggle(log.id)}
-                      className="text-xs text-primary-500 hover:underline py-1.5 md:py-0.5"
-                    >
+                    <DsButton variant="link" size="sm" onClick={() => toggle(log.id)}>
                       {open ? t.showLess : t.showMore}
-                    </button>
+                    </DsButton>
                   )}
                 </div>
-                <button
-                  type="button"
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   onClick={() => setRemoving(log)}
                   aria-label={t.remove}
                   title={t.remove}
-                  className="shrink-0 -m-1 p-3 md:m-0 md:p-1 text-typography-700 hover:text-destructive-500"
-                >
-                  <Delete size={16} />
-                </button>
+                  icon={<Delete size={16} />}
+                />
               </li>
             );
           })}

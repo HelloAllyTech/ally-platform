@@ -62,6 +62,10 @@ import {
 } from './opportunities.store';
 import { deciderFrom } from './opportunity-generator';
 import { checkViewEvidence } from '../prd-document/prd-document.rules';
+import {
+  OUTCOME_STORE,
+  type OutcomeStorePort,
+} from '../outcomes/outcomes.store';
 import type { StrategyStatement } from '../interview/interview.rules';
 import {
   STRATEGY_LINK,
@@ -128,6 +132,10 @@ export class OpportunitiesService {
     @Optional()
     @Inject(HUB_BUILDER)
     private readonly builder?: HubBuilderPort,
+    /** 12-25: whether it solved the problem (absent in older specs). */
+    @Optional()
+    @Inject(OUTCOME_STORE)
+    private readonly outcomes?: Pick<OutcomeStorePort, 'of'>,
   ) {}
 
   /** Linked sessions' build state; empty when Builder can't be read (the page still renders). */
@@ -156,23 +164,24 @@ export class OpportunitiesService {
     };
   }
 
+  /** People's names, for the Roadmap's order. */
+  names(userIds: number[]) {
+    return this.store.names(userIds);
+  }
+
   // ── The feed ─────────────────────────────────────────────────────────────────
 
   async feed(userId: number) {
     await this.assertHub(userId);
-    const [rows, leaderSettings, ideas] = await Promise.all([
+    const [rows, leaderSettings] = await Promise.all([
       this.store.feed(OPPORTUNITY_LIMITS.FEED_MAX),
       this.store.leaderSettings(),
-      this.store.boardIdeas?.(OPPORTUNITY_LIMITS.FEED_MAX) ??
-        Promise.resolve({ inInterview: [], notStarted: 0 }),
     ]);
     // Chunk 10d: an imported Opportunity reads its old Roadmap row (the one source of truth).
     const old = await this.oldLink.views(
       userId,
       rows.filter((r) => r.imported).map((r) => r.code),
     );
-    const now = new Date();
-    const effective = this.settings.effectiveHolder.bind(this.settings);
     const builds = await this.builds(
       rows.filter((r) => !r.imported).map((r) => r.builderSessionId),
     );
@@ -217,13 +226,10 @@ export class OpportunitiesService {
           r.status !== 'revisiting' &&
           mayChooseLeader(
             userId,
-            deciderFrom(
-              leaderSettings,
-              effective,
-              Number(r.ownerUserId),
-              new Date(r.becameAt),
-            ),
-            now,
+            deciderFrom(leaderSettings, {
+              ideaOwnerId: Number(r.ownerUserId),
+              leaderUserId: null,
+            }),
           ),
         pieces: { locked: Number(r.locked), needed: Number(r.needed) },
         plannedMonth: o ? o.plannedMonth : (r.plannedMonth ?? null),
@@ -250,16 +256,6 @@ export class OpportunitiesService {
     ) as Record<HubStage, number>;
     return {
       items,
-      /** Revamp R4b: the board's idea columns, team-wide (In interview, and how many Not started). */
-      ideas: {
-        inInterview: ideas.inInterview.map((i) => ({
-          id: i.id,
-          title: i.title,
-          owner: { userId: Number(i.ownerUserId), name: i.ownerName },
-          since: i.since,
-        })),
-        notStarted: ideas.notStarted,
-      },
       counts: {
         all: items.length,
         needsLeader: items.filter((i) => i.status === 'needs_leader').length,
@@ -351,8 +347,10 @@ export class OpportunitiesService {
       ? null
       : await this.store.generatedDraftOf(facts.id);
     const events = await this.store.events(facts.id);
+    const outcomeChecks = generatedDraftId
+      ? ((await this.outcomes?.of(facts.id)) ?? [])
+      : [];
     const leaderSettings = await this.store.leaderSettings();
-    const now = new Date();
     const old = facts.imported ? await this.oldItem(userId, facts.code) : null;
     const build = old
       ? undefined
@@ -390,7 +388,7 @@ export class OpportunitiesService {
       !old &&
       (userId === facts.ownerUserId ||
         userId === facts.leaderUserId ||
-        mayChooseLeader(userId, decider, now));
+        mayChooseLeader(userId, decider));
 
     return {
       code: facts.code,
@@ -429,6 +427,8 @@ export class OpportunitiesService {
             notPursuing: null,
             archivedAt: null,
             archivedBy: null,
+            stopReason: null,
+            stopNote: null,
           }
         : {
             plannedMonth: facts.plannedMonth ?? null,
@@ -451,9 +451,18 @@ export class OpportunitiesService {
               : null,
             archivedAt: facts.archivedAt ?? null,
             archivedBy: who(facts.archivedBy),
+            /** 12-25: why work stopped, and an archive's note; null on older rows. */
+            stopReason: facts.stopReason ?? null,
+            stopNote: facts.stopNote ?? null,
           },
-      /** What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders. */
-      can: { edit: mayAct },
+      /**
+       * What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders.
+       * Marking it released is its leader's alone (12-23).
+       */
+      can: {
+        edit: mayAct,
+        release: !old && !!facts.leaderUserId && userId === facts.leaderUserId,
+      },
       /** 12-15: its Builder session, once sent (null before, and for an imported one). */
       build: this.buildView(stage, build),
       becameAt: facts.becameAt,
@@ -503,18 +512,26 @@ export class OpportunitiesService {
           ? {
               userId: decider.userId,
               name: names.get(decider.userId) ?? null,
-              reason: decider.reason,
+              // Why the reader chooses, when they do: it's their idea, or Settings names them.
+              reason: !mayChooseLeader(userId, decider)
+                ? decider.reason
+                : userId === facts.ownerUserId
+                  ? ('idea_owner' as const)
+                  : ('person' as const),
             }
           : { userId: null, name: null, reason: decider.reason },
-        canChoose: !old && mayChooseLeader(userId, decider, now),
-        asBackup:
-          decider.userId !== userId && mayChooseLeader(userId, decider, now),
+        canChoose: !old && mayChooseLeader(userId, decider),
       },
       /** The agents that write a piece today: anything else is not shown or counted. */
       interviewAgents: [...INTERVIEW_AGENTS],
       // Chunk 13g: set when a product owner accepted it from the Hub agent's draft; its PRD is
       // that draft, written without an interview.
       generatedDraftId,
+      /** 12-25: the figure at its accept, and each time it was asked whether it solved the problem. */
+      outcome:
+        facts.figureBefore || outcomeChecks.length
+          ? { figureBefore: facts.figureBefore ?? null, checks: outcomeChecks }
+          : null,
       /** Each interviewed piece the idea needs, as before (an older admin build reads it). */
       documents: this.sections(loaded)
         .filter((s) => s.needed)
@@ -740,7 +757,7 @@ export class OpportunitiesService {
   // ── Choosing a leader ────────────────────────────────────────────────────────
 
   /**
-   * The people the decider may pick from: every platform admin Settings names (12-14: not only
+   * The people the decider may pick from: everyone the Hub's pickers offer (12-14: not only
    * those with the Product Hub on, so a leader can be chosen before their Hub is switched on; they
    * are told only once they have it). Two people with the same name are told apart by email.
    */
@@ -748,10 +765,10 @@ export class OpportunitiesService {
     await this.assertHub(userId);
     const loaded = await this.load(code);
     await this.assertChooser(userId, loaded.facts);
-    const [leadable, holders] = await Promise.all([
-      this.leadable(),
-      this.eligible(),
-    ]);
+    const leadable = await this.leadable();
+    const holders = new Set<number>();
+    for (const p of leadable)
+      if (await this.hasHub(p.userId)) holders.add(p.userId);
     const answers = await this.store.answers(loaded.facts.ideaId);
     const answeredBy = new Map<number, number>();
     for (const a of answers) {
@@ -778,7 +795,12 @@ export class OpportunitiesService {
       if (k) seen.set(k, (seen.get(k) ?? 0) + 1);
     }
     const twins = leadable
-      .filter((p) => (seen.get((p.name ?? '').trim().toLowerCase()) ?? 0) > 1)
+      // Two people sharing a name, and (12-24) an account with no name at all.
+      .filter(
+        (p) =>
+          !(p.name ?? '').trim() ||
+          (seen.get((p.name ?? '').trim().toLowerCase()) ?? 0) > 1,
+      )
       .map((p) => p.userId);
     const emails = twins.length
       ? await this.settings.emailsOf(twins).catch(() => new Map())
@@ -842,7 +864,7 @@ export class OpportunitiesService {
     if (facts.leaderUserId === leader) return this.detail(userId, code);
     if (!(await this.leadable()).some((p) => p.userId === leader)) {
       throw new BadRequestException(
-        "That person can't lead it: only Ally's platform admins can.",
+        "That person can't lead it. Choose someone from the list.",
       );
     }
     const applied = await this.store.setLeader({
@@ -917,7 +939,7 @@ export class OpportunitiesService {
       leader = Number(body.leaderUserId);
       if (!(await this.leadable()).some((p) => p.userId === leader))
         throw new BadRequestException(
-          "That person can't lead it: only Ally's platform admins can.",
+          "That person can't lead it. Choose someone from the list.",
         );
     }
     const made = await this.store.createManual({
@@ -957,28 +979,21 @@ export class OpportunitiesService {
     const { facts } = await this.load(code);
     if (facts.imported) throw new BadRequestException(OLD_OWNS);
     const decider = await this.decider(facts);
-    const now = new Date();
-    const chooses = mayChooseLeader(userId, decider, now);
+    const chooses = mayChooseLeader(userId, decider);
     const mayAct =
       userId === facts.ownerUserId || userId === facts.leaderUserId || chooses;
-    return { facts, mayAct, chooses };
+    const mayRelease = !!facts.leaderUserId && userId === facts.leaderUserId;
+    return { facts, mayAct, mayRelease, chooses };
   }
 
-  /** The people who may lead an Opportunity or be @mentioned: Hub-holding platform admins. */
-  async hubPeople() {
-    const ids = [...(await this.eligible())];
-    const names = await this.store.names(ids);
-    return ids
-      .map((userId) => ({ userId, name: names.get(userId) ?? null }))
-      .sort(
-        (a, b) =>
-          (a.name ?? '').localeCompare(b.name ?? '') || a.userId - b.userId,
-      );
+  /** The people it can be handed to or who can be @mentioned: the same list as every picker. */
+  hubPeople() {
+    return this.leadable();
   }
 
   /** Whether this person may lead an Opportunity: the same people Make leader offers. */
   async mayLead(userId: number) {
-    return (await this.eligible()).has(userId);
+    return (await this.leadable()).some((p) => p.userId === userId);
   }
 
   /** Whether this person holds PRODUCT_HUB (an @mention notifies only them). */
@@ -1029,47 +1044,27 @@ export class OpportunitiesService {
   }
 
   private async decider(facts: OpportunityFacts): Promise<LeaderDecider> {
-    return deciderFrom(
-      await this.store.leaderSettings(),
-      this.settings.effectiveHolder.bind(this.settings),
-      facts.ownerUserId,
-      new Date(facts.becameAt),
-    );
+    return deciderFrom(await this.store.leaderSettings(), {
+      ideaOwnerId: facts.ownerUserId,
+      leaderUserId: facts.leaderUserId,
+    });
   }
 
   private async assertChooser(userId: number, facts: OpportunityFacts) {
     const decider = await this.decider(facts);
-    if (mayChooseLeader(userId, decider, new Date())) return;
+    if (mayChooseLeader(userId, decider)) return;
     const who =
-      decider.reason === 'product_owner'
-        ? 'the product owner'
-        : decider.reason === 'idea_owner'
-          ? "the idea's owner"
-          : 'the person Settings names';
+      decider.reason === 'idea_owner'
+        ? "the idea's owner"
+        : 'whoever Settings names';
     throw new ForbiddenException(
-      `Only ${who} chooses this Opportunity's leader (Settings › Decisions).`,
+      `Only ${who} chooses this Opportunity's leader.`,
     );
   }
 
-  /** Platform admins who hold PRODUCT_HUB: the same people passing offers (chunk 07). */
-  /** Who may lead an Opportunity (12-14): every platform admin Settings names. */
+  /** Who may lead an Opportunity: everyone the Hub's pickers offer. */
   private leadable() {
     return this.settings.peopleOptions();
-  }
-
-  private async eligible(): Promise<Set<number>> {
-    const [holders, people] = await Promise.all([
-      this.toggles
-        .listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
-        .catch(() => [] as number[]),
-      this.settings.peopleOptions(),
-    ]);
-    const admins = new Set(people.map((p) => p.userId));
-    const out = new Set<number>();
-    for (const id of holders) {
-      if (admins.has(id) && (await this.hasHub(id))) out.add(id);
-    }
-    return out;
   }
 
   private hasHub(userId: number): Promise<boolean> {

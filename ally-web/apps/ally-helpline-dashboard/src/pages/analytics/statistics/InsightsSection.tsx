@@ -2,6 +2,7 @@ import { FunctionComponent } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetStatisticsInsightsQuery, useUpdateStatisticsInsightStateMutation } from "@api";
 import type { StatisticsInsight } from "@types";
 
@@ -48,13 +49,13 @@ export const InsightsSection: FunctionComponent<InsightsSectionProps> = ({ onOpe
     return (
       <li
         key={insight.fingerprint}
-        className="flex gap-4 border-t border-[#efebe0] py-4 first:border-t-0"
+        className="flex gap-4 border-t border-ds-line py-4 first:border-t-0"
         data-testid={`statistics-insight-${insight.ruleId}`}
       >
         <span
           aria-hidden="true"
           className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-semibold ${
-            tone ? "bg-[#f6e0d2] text-[#7a3205]" : "bg-[#dceee2] text-[#1e6b3a]"
+            tone ? "bg-ds-warning-bg text-ds-warning" : "bg-ds-success-bg text-ds-success"
           }`}
         >
           {tone ? "!" : "✓"}
@@ -76,37 +77,30 @@ export const InsightsSection: FunctionComponent<InsightsSectionProps> = ({ onOpe
             )}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant={tone ? "primary" : "secondary"}
               onClick={() => onOpen(insight)}
-              className={`min-h-11 rounded border px-4 text-sm font-medium ${
-                tone
-                  ? "border-[#264d8e] bg-[#264d8e] text-white"
-                  : "border-[#264d8e] bg-white text-[#264d8e]"
-              }`}
               data-testid={`statistics-insight-open-${insight.ruleId}`}
             >
               {insight.show
                 ? t("statisticsLibrary.insights.seeWho")
                 : t("statisticsLibrary.insights.seeChart")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => putAway({ fingerprint: insight.fingerprint, state: "done" })}
-              className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900"
               data-testid={`statistics-insight-done-${insight.ruleId}`}
             >
               {t("statisticsLibrary.insights.done")}
-            </button>
+            </Button>
             {tone && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 onClick={() => putAway({ fingerprint: insight.fingerprint, state: "snoozed" })}
-                className="min-h-11 px-3 text-sm font-medium text-typography-600"
                 data-testid={`statistics-insight-later-${insight.ruleId}`}
               >
                 {t("statisticsLibrary.insights.later")}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -116,7 +110,7 @@ export const InsightsSection: FunctionComponent<InsightsSectionProps> = ({ onOpe
 
   return (
     <section
-      className="flex flex-col gap-2 rounded-xl border border-[#e3ded2] bg-white px-6 py-5"
+      className="flex flex-col gap-2 rounded-xl border border-ds-line bg-white px-6 py-5"
       aria-label={t("statisticsLibrary.insights.heading")}
       data-testid="statistics-insights"
     >
@@ -130,7 +124,7 @@ export const InsightsSection: FunctionComponent<InsightsSectionProps> = ({ onOpe
       )}
       {attention.length > 0 && (
         <>
-          <h4 className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#7a3205]">
+          <h4 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ds-warning">
             {t("statisticsLibrary.insights.attention")}
           </h4>
           <ul>{attention.map(card)}</ul>
@@ -138,7 +132,7 @@ export const InsightsSection: FunctionComponent<InsightsSectionProps> = ({ onOpe
       )}
       {celebrate.length > 0 && (
         <>
-          <h4 className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#1e6b3a]">
+          <h4 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ds-success">
             {t("statisticsLibrary.insights.celebrate")}
           </h4>
           <ul>{celebrate.map(card)}</ul>

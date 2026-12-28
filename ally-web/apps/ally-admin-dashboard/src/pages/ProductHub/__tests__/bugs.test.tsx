@@ -3,7 +3,7 @@ import React from "react";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Permissions } from "@constants";
 import { type BugFinding, BugFindingSource, BugFindingStatus } from "@types";
@@ -33,6 +33,7 @@ const s = vi.hoisted(() => ({
 
 const ok = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 
+vi.mock("../settings/access", () => ({ useSeesSettings: () => true }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -82,8 +83,8 @@ vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-// The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
-vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+// The update toast (board F §2) has its own suite (shellDeclutter.test.tsx).
+vi.mock("../HubUpdateToast", () => ({ HubUpdateToast: () => null }));
 vi.mock("../home/SinceAway", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/SinceAway")>()),
   useMissedUpdates: () => ({ missed: [] }),
@@ -196,6 +197,37 @@ const listAt = (path = "/product-hub/bugs") =>
     </MemoryRouter>,
   );
 
+describe("Bugs with none picked (12-24)", () => {
+  const phone = window.matchMedia;
+  const desktop = () => {
+    window.matchMedia = ((query: string) => ({
+      ...phone(query),
+      matches: query === "(min-width: 1024px)",
+    })) as typeof window.matchMedia;
+  };
+  afterEach(() => {
+    window.matchMedia = phone;
+  });
+
+  it("opens the first bug in the list on a desktop, and stays on the list on a phone", () => {
+    s.detail = detail("v2-1");
+    const { unmount } = renderAt("/product-hub/bugs");
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/bugs");
+    unmount();
+    desktop();
+    renderAt("/product-hub/bugs");
+    expect(screen.getByTestId("where").textContent).toMatch(/^\/product-hub\/bugs\/v2-/);
+  });
+
+  it("says there are none when there are none", () => {
+    s.findings = [];
+    desktop();
+    renderAt("/product-hub/bugs");
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/bugs");
+    expect(screen.queryByText("Pick a bug to read it here.")).toBeNull();
+  });
+});
+
 describe("Hub tabs: Bugs", () => {
   const panelAt = (path: string) =>
     render(
@@ -209,7 +241,7 @@ describe("Hub tabs: Bugs", () => {
     const links = within(screen.getByTestId("hub-tabs"))
       .getAllByRole("link")
       .map(l => l.textContent?.replace(/\d+$/, ""));
-    expect(links).toEqual(["Home", "Roadmap", "Decisions", "Bugs", "Settings"]);
+    expect(links).toEqual(["Home", "Decisions", "Roadmap", "Bugs", "Settings"]);
     expect(screen.getByRole("link", { name: /^Bugs/ }).getAttribute("aria-current")).toBe("page");
     // The tabs hold no list: the bugs list sits beside the page (revamp R1).
     expect(within(screen.getByTestId("hub-tabs")).queryByTestId("hub-bugs-list")).toBeNull();
@@ -250,7 +282,13 @@ describe("Hub tabs: Bugs", () => {
   it("is gone from the Hub's Tools menu (the old Roadmap's Bugs moved into the panel)", () => {
     const keys = hubToolLinks([VIEW], ["product_roadmap", "product_hub"]).map(l => l.key);
     expect(keys).not.toContain("bugs");
-    expect(keys).toContain("roadmap");
+  });
+
+  it("links to the old Roadmap only for whoever runs the Hub's Settings (12-28)", () => {
+    const keys = (more: string[]) =>
+      hubToolLinks([VIEW], ["product_roadmap", "product_hub", ...more]).map(l => l.key);
+    expect(keys([])).toEqual([]);
+    expect(keys(["product_hub_settings"])).toEqual(["roadmap"]);
   });
 
   it("moves into the Hub only for Product Hub holders who pass the old tab's gate", () => {
@@ -358,15 +396,6 @@ describe("Bugs list", () => {
     const chips = screen.getAllByLabelText("2 look the same");
     expect(chips).toHaveLength(2);
     expect(chips[0].textContent).toBe("×2");
-  });
-
-  it("opens the existing Report a bug form from its button", () => {
-    listAt();
-    expect(screen.queryByRole("dialog", { name: "Report a bug" })).toBeNull();
-    fireEvent.click(screen.getByTestId("hub-report-bug"));
-    expect(screen.getByRole("dialog", { name: "Report a bug" })).toBeTruthy();
-    fireEvent.click(screen.getByText("close report"));
-    expect(screen.queryByRole("dialog", { name: "Report a bug" })).toBeNull();
   });
 });
 

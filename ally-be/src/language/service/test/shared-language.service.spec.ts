@@ -44,6 +44,7 @@ describe('SharedLanguageService', () => {
             getLanguagesById: jest.fn(),
             getActiveScenarioVoices: jest.fn(),
             findOneBy: jest.fn(),
+            getByTranslationCodes: jest.fn(),
           },
         },
       ],
@@ -55,6 +56,31 @@ describe('SharedLanguageService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('translation languages', () => {
+    it('translates prompts into the app languages plus Malayalam', async () => {
+      languagesRepository.getByTranslationCodes.mockResolvedValue([]);
+      await service.getPromptTranslationLanguages();
+      expect(languagesRepository.getByTranslationCodes).toHaveBeenCalledWith([
+        'hi',
+        'mr',
+        'ta',
+        'kn',
+        'ml',
+      ]);
+    });
+
+    it('keeps the app languages (catalog, badges, cases) without Malayalam', async () => {
+      languagesRepository.getByTranslationCodes.mockResolvedValue([]);
+      await service.getEligibleAppLanguages();
+      expect(languagesRepository.getByTranslationCodes).toHaveBeenCalledWith([
+        'hi',
+        'mr',
+        'ta',
+        'kn',
+      ]);
+    });
   });
 
   describe('getActiveScenarioVoices', () => {

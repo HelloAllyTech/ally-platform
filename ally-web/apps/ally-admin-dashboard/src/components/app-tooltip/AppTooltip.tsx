@@ -1,6 +1,6 @@
 import { ReactElement } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetActiveTooltipsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 
@@ -26,11 +26,11 @@ export const TooltipHint = ({ location }: { location?: string }) => {
   const title = useActiveTooltipTitle(location);
   if (!title) return null;
   return (
-    <Tooltip label={title} align="top">
-      <button type="button" className="cursor-pointer inline-flex items-center">
-        <TooltipIcon />
-      </button>
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip label={title}>
+        <Button variant="ghost" size="xs" iconOnly aria-label={title} icon={<TooltipIcon />} />
+      </Tooltip>
+    </TooltipProvider>
   );
 };
 
@@ -50,8 +50,10 @@ export const AppTooltip = ({
   const title = useActiveTooltipTitle(location);
   if (!title) return children;
   return (
-    <Tooltip label={title} align="top">
-      <span style={{ display: "inline-flex" }}>{children}</span>
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip label={title}>
+        <span style={{ display: "inline-flex" }}>{children}</span>
+      </Tooltip>
+    </TooltipProvider>
   );
 };

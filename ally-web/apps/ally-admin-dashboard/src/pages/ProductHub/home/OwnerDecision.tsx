@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useHubIdeaActionMutation } from "@api/productHubIdeas";
 import {
@@ -16,9 +17,9 @@ import {
 } from "@api/productHubOwnerDecisions";
 
 import { ownerDecisionCopy as o } from "../copy";
-import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import { DraftParts } from "./DraftParts";
 import { PrdDocumentView } from "../roadmap/PrdDocument";
 
 /**
@@ -40,9 +41,6 @@ const agentBubble =
   "max-w-[85%] self-start whitespace-pre-wrap border border-border-light bg-white px-4 py-3 text-md leading-normal text-typography-900";
 const ownBubble =
   "max-w-[85%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-md leading-normal text-white";
-const secondary =
-  "inline-flex min-h-10 cursor-pointer items-center border border-solid border-primary-500 bg-transparent px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50";
-
 /** The draft PRD of an idea still being interviewed (or waiting on a product owner). */
 export const IdeaDraftDocument: React.FC<{
   ideaId: string;
@@ -80,14 +78,16 @@ const names = (list: { name: string | null }[]) =>
     .join(" or ") || o.chat.someone;
 
 /**
- * Every section is settled: the idea goes to the product owners by itself (ally-be sends it the
- * first time); after a rejection and a reopen the creator sends it again. Anyone else reads that
- * it is with the product owner.
+ * Every section is settled. When the agent wrote part of it (12-22) its creator checks the parts,
+ * changes any of them, and sends it; else it goes to the product owners by itself. After a
+ * rejection and a reopen the creator sends it again. Anyone else reads that it is with the product
+ * owner. `onSent`: it is with the product owner.
  */
-export const OwnerDecisionNext: React.FC<{ ideaId: string; mine: boolean }> = ({
-  ideaId,
-  mine,
-}) => {
+export const OwnerDecisionNext: React.FC<{
+  ideaId: string;
+  mine: boolean;
+  onSent?: () => void;
+}> = ({ ideaId, mine, onSent }) => {
   const [watch, setWatch] = useState(true);
   const { data } = useGetHubIdeaOwnerDecisionQuery(ideaId, hubWatch(watch, 3_000));
   const [sendAgain, sending] = useSendHubIdeaAgainMutation();
@@ -95,11 +95,36 @@ export const OwnerDecisionNext: React.FC<{ ideaId: string; mine: boolean }> = ({
   // Watch until the automatic send lands, then while it waits (slowly) for the decision.
   const want = !latest || latest.status === "waiting";
   if (want !== watch) setWatch(want);
+  const sent = latest?.status === "waiting";
+  useEffect(() => {
+    if (sent) onSent?.();
+  }, [sent, onSent]);
   if (!mine)
     return (
       <div className={`${agentBubble} text-sm text-typography-700`}>
         <span data-testid="idea-ready-waiting">{o.chat.waitingOthers}</span>
       </div>
+    );
+  if (data?.canSend)
+    return (
+      <section className="flex flex-col gap-3 self-stretch" data-testid="owner-send">
+        <p className="m-0 text-md text-typography-900">{o.parts.ask}</p>
+        <DraftParts parts={data.parts ?? []} ideaId={ideaId} />
+        <div>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={sending.isLoading}
+            onClick={() =>
+              sendAgain(ideaId)
+                .unwrap()
+                .catch(e => toast.error(hubErrorMessage(e, o.chat.failed)))
+            }
+          >
+            {sending.isLoading ? o.chat.sendingAgain : o.parts.send}
+          </Button>
+        </div>
+      </section>
     );
   if (latest?.status === "rejected" && data?.canSendAgain)
     return (
@@ -107,7 +132,7 @@ export const OwnerDecisionNext: React.FC<{ ideaId: string; mine: boolean }> = ({
         <p className="m-0">{o.chat.sendAgainAsk}</p>
         <div>
           <Button
-            kind="primary"
+            variant="primary"
             size="sm"
             disabled={sending.isLoading}
             onClick={() =>
@@ -201,9 +226,9 @@ export const OwnerDecisionTrail: React.FC<{ ideaId: string; closed: boolean }> =
         <div className="flex flex-col gap-2 self-start" data-testid="owner-rejected-next">
           <p className="m-0 text-sm text-typography-700">{o.chat.rejectedNext}</p>
           <div>
-            <button
-              type="button"
-              className={secondary}
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={reopening.isLoading}
               onClick={() =>
                 act({ id: ideaId, action: "reopen" })
@@ -212,7 +237,7 @@ export const OwnerDecisionTrail: React.FC<{ ideaId: string; closed: boolean }> =
               }
             >
               {o.chat.reopen}
-            </button>
+            </Button>
           </div>
         </div>
       )}

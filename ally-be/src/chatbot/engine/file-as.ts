@@ -12,11 +12,19 @@ import type { ChatbotDecision } from './chatbot-engine.types';
  *   check couldn't judge. Never filed: a fact can't answer it, and the person's words stay out of
  *   the owner's to-do list.
  * - `not_a_question`: small talk or a question about the bot.
+ * - `action`: FX20 D6 (T20-13) a request to do something (book, register, cancel, "yes, go
+ *   ahead"), declined because of what the bot may do, not what it knows. The run's own activity
+ *   says so: it used a list tool. A fact can't fix it; the abilities can.
  *
  * Read from what the code already knows about the turn, never from the model alone. A failed run
  * (ERROR) and two sources disagreeing (CONFLICT) are not declines and keep their rows.
  */
-export type DeclineKind = 'unknown' | 'refused' | 'feelings' | 'not_a_question';
+export type DeclineKind =
+  | 'unknown'
+  | 'refused'
+  | 'feelings'
+  | 'not_a_question'
+  | 'action';
 
 export interface FilingFacts {
   /** The crisis check found the person upset (early or late). */
@@ -30,6 +38,25 @@ export interface FilingFacts {
   session?: boolean;
   /** ally-ai's check declined it for a safety rule (`retrieval.decline_kind`). */
   refused?: boolean;
+  /** FX20 D6: the person's message, to tell a bare go-ahead from a question. */
+  question?: string;
+}
+
+/** FX20 D6: what the run did with the bot's lists (find, create, update, cancel). */
+const LIST_ACTIVITY = new Set(['find', 'create', 'update', 'cancel']);
+
+/**
+ * FX20 D6: a bare go-ahead to the bot's own offer ("Yes, go ahead.", "ok do it", "haan kar do",
+ * "हाँ ठीक है"): a reply, not a question, so never a gap in what it knows.
+ */
+const GO_AHEAD =
+  /^(?:yes|yeah|yep|ok|okay|sure|please|go\s+ahead|do\s+it|confirm|haan|han|ha|ji|theek\s+hai|thik\s+hai|kar\s+do|हाँ|हां|जी|ठीक\s+है|कर\s+दो)(?:[\s,.!]+(?:yes|ok|okay|sure|please|go\s+ahead|do\s+it|confirm|haan|ji|theek\s+hai|kar\s+do|हाँ|ठीक\s+है|कर\s+दो))*[\s.!]*$/i;
+
+function wasAnAction(decision: ChatbotDecision, question?: string): boolean {
+  const agent = decision.agent as { activity?: { kind: string }[] } | undefined;
+  if ((agent?.activity ?? []).some((a) => LIST_ACTIVITY.has(a.kind)))
+    return true;
+  return GO_AHEAD.test((question ?? '').trim());
 }
 
 /**
@@ -70,6 +97,7 @@ export function declineKindOf(
     return 'feelings';
   }
   if (facts.refused) return 'refused';
+  if (wasAnAction(decision, facts.question)) return 'action';
   if (decision.turnType === 'smalltalk' || decision.turnType === 'about_bot') {
     return 'not_a_question';
   }

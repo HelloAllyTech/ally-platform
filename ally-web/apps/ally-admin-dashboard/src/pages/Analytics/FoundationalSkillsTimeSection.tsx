@@ -1,6 +1,6 @@
 import { ReactNode, useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import { Select } from "@ally-ui-mono/design-system";
 import {
   useGetFoundationalSkillsRetentionQuery,
   useGetFoundationalSkillsSegmentsQuery,
@@ -78,18 +78,14 @@ const InlinePicker = <T extends { id: string; label: string }>({
   selected: T["id"];
   onChange: (id: T["id"]) => void;
 }) => (
-  <Dropdown
+  <Select
     id={id}
-    size="sm"
-    type="inline"
-    label={label}
-    // Visually hidden, but it names the control for a screen reader.
-    titleText={label}
-    hideLabel
-    items={items}
-    itemToString={(i: T) => i?.label ?? ""}
-    selectedItem={items.find(i => i.id === selected)}
-    onChange={({ selectedItem }: { selectedItem: T }) => selectedItem && onChange(selectedItem.id)}
+    // Names the control for a screen reader.
+    aria-label={label}
+    placeholder={label}
+    options={items.map(i => ({ value: i.id, label: i.label }))}
+    value={selected}
+    onValueChange={value => onChange(value as T["id"])}
   />
 );
 

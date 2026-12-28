@@ -23,14 +23,23 @@ export type HubAgentSource =
   | "draft_answers"
   | "hub_questions"
   | "quality_judges"
-  | "org_usage";
+  | "org_usage"
+  | "analytics"
+  | "codebase";
 
 export interface HubAgentSettings {
   enabled: boolean;
   /** 0 = Sunday … 6 = Saturday, India time. */
   weekday: number;
   hourIst: number;
+  /** 12-23: on the other days, run when someone has written a note. */
+  dailyNotes?: boolean;
   maxDrafts: number;
+  /** 12-25: Opportunities a day, and questions per Opportunity (older ally-be: absent). */
+  minPerDay?: number;
+  maxPerDay?: number;
+  questionsMin?: number;
+  questionsMax?: number;
   queueMax: number;
   monthlyUsd: number;
   evidenceMinSignals: number;
@@ -43,6 +52,10 @@ export interface HubAgentSettings {
   runCapUsd?: number;
   /** Pieces 8-10 (12-18): weekly candidate cards; only 👍 ones are drafted. */
   candidateCards?: boolean;
+  /** 12-24: the agent writes up its strongest ideas; off, product owners pick from cards first. */
+  autoDraft?: boolean;
+  /** 12-25: lessons and accepted examples are read when it writes (older ally-be: absent). */
+  useLessons?: boolean;
   candidatesPerRun?: number;
   /** The split in percent; the three add up to 100. */
   bucketLane?: number;
@@ -93,11 +106,24 @@ export interface HubAgentProposal {
 }
 export type HubAgentProposalChoice = "apply" | "dismiss" | "make_bet" | "not_strategy" | "not_yet";
 
+/** 12-25: today against the daily least and most; `short` once the agent has done looking. */
+export interface HubAgentToday {
+  sent: number;
+  min: number;
+  max: number;
+  short: "evidence" | "waiting_full" | "budget_spent" | "failed" | null;
+  /** What it found and left out, the biggest group first. */
+  leftOut: { kind: string; count: number }[];
+  /** 12-25: ideas waiting for someone's answer, and ideas an answer ended (absent at zero). */
+  asking?: number;
+  stopped?: number;
+}
+
 export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
 
 export interface HubAgentRun {
   id: string;
-  trigger: "schedule" | "manual" | "candidate";
+  trigger: "schedule" | "manual" | "candidate" | "new_notes" | "daily_min";
   requestedBy: { userId: number; name: string | null } | null;
   status: HubAgentRunStatus;
   stopReason: string | null;
@@ -120,7 +146,71 @@ export type HubGeneratedDraftState =
   | "with_owner"
   | "accepted"
   | "rejected"
-  | "dropped";
+  | "dropped"
+  /** 12-25: held until a person answers its question. */
+  | "waiting";
+
+/** 12-25: what an idea in state `waiting` waits for. */
+export interface HubWaitingFor {
+  kind: "evidence" | "answer" | "source" | "goal" | "overlap";
+  since: string;
+  /** What the agent understood, shown when nothing is written yet. */
+  understood: string | null;
+  missing: string;
+  /** Answers (criterion keys) that are not sure yet. */
+  unsure: string[];
+}
+
+export type HubDoubtCheck = "overlap" | "non_goal" | "not_good" | "sources";
+
+/** 12-25: something the agent learned about writing proposals (Settings › Agent). */
+export interface HubAgentLesson {
+  id: string;
+  text: string;
+  from: "rejected" | "declined" | "edited" | "answered" | "check";
+  about: string | null;
+  createdAt: string;
+  /** How the proposals written with it did. Not from an older ally-be. */
+  results?: HubProposalCounts & { waiting: number };
+}
+
+/** What product owners made of some proposals; the three never overlap. */
+export interface HubProposalCounts {
+  accepted: number;
+  edited: number;
+  rejected: number;
+}
+
+/** By the month of the decision (YYYY-MM), the oldest first. */
+export interface HubProposalResults {
+  months: ({ month: string } & HubProposalCounts)[];
+  lessonsSince: string | null;
+}
+
+/** 12-25: a change the agent made to its lessons by itself. */
+export interface HubAgentLessonChange {
+  id: string;
+  kind: "against" | "again" | "same" | "clash" | "newer" | "full";
+  count: number;
+  of: number;
+  was: string[];
+  /** Null: nothing stands there now. */
+  now: string | null;
+  at: string;
+  canUndo: boolean;
+}
+
+export interface HubAgentLessons {
+  lessons: HubAgentLesson[];
+  changes?: HubAgentLessonChange[];
+}
+
+/** 12-25: how product owners decided proposals one check had doubted. */
+export interface HubOverrule {
+  check: HubDoubtCheck;
+  accepted: number;
+  rejected: number;
+}
 
 export interface HubAgentRunDetail extends HubAgentRun {
   report: {
@@ -128,6 +218,8 @@ export interface HubAgentRunDetail extends HubAgentRun {
     watching?: { themeKey?: string; summary?: string; missing?: string }[];
     written?: { themeKey: string; draftId: string; title: string | null }[];
     dropped?: { themeKey: string; title?: string | null; reason: string; by: "agent" | "gate" }[];
+    /** 12-25: ideas a person's answer ended. */
+    stopped?: { draftId: string; title?: string | null; kind: string; code?: string | null }[];
     error?: string;
   } | null;
   drafts: {
@@ -177,6 +269,22 @@ export interface HubGeneratedDraft {
   exploration: boolean;
   prd: Record<string, string>;
   claims: { section: string; text: string; signalRefs: string[] }[];
+  /** Checks the agent's own review found not met, and what is missing. */
+  notMet?: { key: string; why: string }[];
+  /** 12-23: `remark` says how it doesn't fit the definitions in Settings, when it doesn't. */
+  reviewer?: { remark?: string };
+  /** 12-25 (older ally-be: absent). */
+  waiting?: HubWaitingFor | null;
+  doubts?: { check: HubDoubtCheck; text: string }[];
+  /**
+   * 12-23: the parts the product owner reads before deciding: who will be able to do what, what
+   * Ally already has (each from the code or docs) and what is left out. Null on an older draft.
+   */
+  miniPrd?: {
+    userStories: string[];
+    existing: string[];
+    notIncluded: string[];
+  } | null;
   signalMix: Record<string, number> | null;
   code: string | null;
   opportunityId: string | null;
@@ -207,6 +315,8 @@ export interface HubGeneratedDraft {
     mine: boolean;
     /** Piece 12: the Opportunity case criterion its answer would settle. */
     criterionKey?: string | null;
+    /** 12-25: who had it before and did not know or answer, oldest first (older ally-be: absent). */
+    askedBefore?: { userId: number; name: string | null; at: string }[];
   }[];
 }
 
@@ -222,6 +332,11 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
     }),
     getHubAgentRuns: builder.query<HubAgentRuns, void>({
       query: () => ({ url: P.HUB_AGENT_RUNS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    /** Null for someone who is neither a product owner nor edits Hub Settings. */
+    getHubAgentToday: builder.query<HubAgentToday | null, void>({
+      query: () => ({ url: P.HUB_AGENT_TODAY, method: HttpMethod.GET }),
       providesTags: all,
     }),
     runHubAgentNow: builder.mutation<HubAgentRun | null, void>({
@@ -241,7 +356,14 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
       providesTags: all,
     }),
     reactToHubCandidate: builder.mutation<
-      { id: string; reaction: HubCandidateReaction; state: string; drafting: boolean },
+      {
+        id: string;
+        reaction: HubCandidateReaction;
+        state: string;
+        drafting: boolean;
+        /** The drafts waiting on a person are at their limit (older ally-be: absent). */
+        queueFull?: boolean;
+      },
       { id: string; reaction: HubCandidateReaction; reason?: string; note?: string }
     >({
       query: ({ id, ...body }) => ({
@@ -295,12 +417,44 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    /** "I don't know": the next person is asked; null when nobody is left. */
+    unsureHubDraftQuestion: builder.mutation<
+      { passedTo: { userId: number; name: string | null } | null },
+      { draftId: string; questionId: string }
+    >({
+      query: ({ draftId, questionId }) => ({
+        url: P.HUB_AGENT_DRAFT_QUESTION(draftId, questionId, "unsure"),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    getHubAgentLessons: builder.query<HubAgentLessons, void>({
+      query: () => ({ url: P.HUB_AGENT_LESSONS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    restoreHubAgentLesson: builder.mutation<HubAgentLessons, string>({
+      query: id => ({ url: P.HUB_AGENT_LESSON_RESTORE(id), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : [TAG_TYPES.PRODUCT_HUB_SETTINGS, tag]),
+    }),
+    removeHubAgentLesson: builder.mutation<HubAgentLessons, string>({
+      query: id => ({ url: P.HUB_AGENT_LESSON_REMOVE(id), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : [TAG_TYPES.PRODUCT_HUB_SETTINGS, tag]),
+    }),
+    getHubAgentResults: builder.query<HubProposalResults, void>({
+      query: () => ({ url: P.HUB_AGENT_RESULTS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubAgentOverrules: builder.query<{ overrules: HubOverrule[] }, void>({
+      query: () => ({ url: P.HUB_AGENT_OVERRULES, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
   }),
 });
 
 export const {
   useUpdateHubAgentSettingsMutation,
   useGetHubAgentRunsQuery,
+  useGetHubAgentTodayQuery,
   useRunHubAgentNowMutation,
   useGetHubAgentRunQuery,
   useGetHubDraftQuestionsQuery,
@@ -312,4 +466,10 @@ export const {
   useGetHubGeneratedDraftQuery,
   useAnswerHubDraftQuestionMutation,
   usePassHubDraftQuestionMutation,
+  useUnsureHubDraftQuestionMutation,
+  useGetHubAgentLessonsQuery,
+  useRemoveHubAgentLessonMutation,
+  useRestoreHubAgentLessonMutation,
+  useGetHubAgentResultsQuery,
+  useGetHubAgentOverrulesQuery,
 } = productHubGeneratorApi;

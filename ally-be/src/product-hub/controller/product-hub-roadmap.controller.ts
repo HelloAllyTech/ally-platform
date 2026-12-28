@@ -20,11 +20,13 @@ import {
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
+  ProductHubArchiveDto,
   ProductHubChooseLeaderDto,
   ProductHubCommentDto,
   ProductHubHandOverDto,
   ProductHubNotPursuingDto,
   ProductHubOpportunityPatchDto,
+  ProductHubOrderDto,
   ProductHubOpportunityStageDto,
   ProductHubPrdSectionEditDto,
   ProductHubPrdSectionReviewDto,
@@ -32,6 +34,7 @@ import {
 import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { OpportunityBuilderService } from '../opportunities/opportunity-builder.service';
 import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
+import { RoadmapOrderService } from '../roadmap-order/roadmap-order.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 
 type AuthedRequest = { user: { id: number } };
@@ -56,12 +59,13 @@ export class ProductHubRoadmapController {
     private readonly lifecycle: OpportunityLifecycleService,
     private readonly prdDocument: PrdDocumentService,
     private readonly builder: OpportunityBuilderService,
+    private readonly order: RoadmapOrderService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'The Roadmap feed: Opportunities, newest first' })
   feed(@Req() req: AuthedRequest) {
-    return this.opportunities.feed(req.user.id);
+    return this.order.feed(req.user.id);
   }
 
   @Get('goals')
@@ -255,7 +259,12 @@ export class ProductHubRoadmapController {
     @Param('code') code: string,
     @Body() body: ProductHubNotPursuingDto,
   ) {
-    return this.lifecycle.notPursuing(req.user.id, code, body.reason);
+    return this.lifecycle.notPursuing(
+      req.user.id,
+      code,
+      body.reason,
+      body.stopReason,
+    );
   }
 
   @Get(':code/builder')
@@ -286,9 +295,13 @@ export class ProductHubRoadmapController {
 
   @Post(':code/archive')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Archive it' })
-  archive(@Req() req: AuthedRequest, @Param('code') code: string) {
-    return this.lifecycle.archive(req.user.id, code);
+  @ApiOperation({ summary: 'Archive it, with why when work stopped' })
+  archive(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubArchiveDto,
+  ) {
+    return this.lifecycle.archive(req.user.id, code, body);
   }
 
   @Post(':code/unarchive')
@@ -309,6 +322,22 @@ export class ProductHubRoadmapController {
     @Body() body: ProductHubHandOverDto,
   ) {
     return this.lifecycle.handOver(req.user.id, code, body.toUserId);
+  }
+
+  @Post(':code/order')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Put it at a place in the Roadmap order, where it stays (product owners); null hands it back to the agent',
+  })
+  setOrder(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubOrderDto,
+  ) {
+    return body.position == null
+      ? this.order.release(req.user.id, code)
+      : this.order.move(req.user.id, code, body.position);
   }
 
   @Post(':code/leader/remove')

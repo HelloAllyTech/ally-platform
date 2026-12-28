@@ -291,6 +291,14 @@ class FakeHubGateway:
     async def aclose(self) -> None:
         return None
 
+    def t_hub_keep_looking(self, body):
+        return {"ok": True}
+
+    def t_hub_plan_web_search(self, body):
+        """ally-be's rules are its own (`web-need.rules.ts`); here every named fact
+        about something outside Ally passes, two at most."""
+        return {"ok": True, "facts": [f for f in body["facts"] if f.get("about")][:2]}
+
     def t_hub_interview_context(self, body):
         gaps = self.gaps()
         aside: Dict[str, float] = {}

@@ -2,7 +2,7 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { ContentSwitcher, SkeletonText, Switch } from "@ally-ui-mono/ui-shared";
+import { TabStrip, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStrategyAgentStateQuery } from "@api";
 
 import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
@@ -59,8 +59,10 @@ export const RoadmapStrategyPage: React.FC = () => {
   if (accessLoading) {
     body = (
       <div aria-busy="true" aria-label={copy.loading}>
-        <SkeletonText heading width="40%" />
-        <SkeletonText paragraph lineCount={6} />
+        <div className="w-2/5">
+          <Skeleton />
+        </div>
+        <Skeleton lines={6} />
       </div>
     );
   } else if (view === "questions") {
@@ -92,18 +94,14 @@ export const RoadmapStrategyPage: React.FC = () => {
             <p className="m-0 max-w-3xl text-sm text-typography-600">{copy.subtitle}</p>
           </header>
           {!accessLoading && isOwner && (
-            <div className="max-w-md" aria-label={copy.viewSwitcher}>
-              <ContentSwitcher
-                size="md"
-                selectedIndex={views.indexOf(view)}
-                onChange={(e: { name?: string | number }) =>
-                  setView(String(e.name) as StrategyPageView)
-                }
-              >
-                {views.map(v => (
-                  <Switch key={v} name={v} text={copy.views[v]} />
-                ))}
-              </ContentSwitcher>
+            <div className="max-w-md">
+              <TabStrip
+                variant="pill"
+                label={copy.viewSwitcher}
+                value={view}
+                onValueChange={value => setView(value as StrategyPageView)}
+                items={views.map(v => ({ value: v, label: copy.views[v] }))}
+              />
             </div>
           )}
           {body}

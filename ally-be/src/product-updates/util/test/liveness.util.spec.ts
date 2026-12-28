@@ -38,7 +38,7 @@ describe('deployablesFor', () => {
   it('waits on nothing for root tooling, infra or an unknown repo', () => {
     expect(deployablesFor('ally-web', ['package.json'])).toEqual([]);
     expect(deployablesFor('infra', ['terraform/main.tf'])).toEqual([]);
-    expect(deployablesFor('ally-changelog', ['CHANGELOG.md'])).toEqual([]);
+    expect(deployablesFor('ally-private', ['CHANGELOG.md'])).toEqual([]);
   });
 });
 

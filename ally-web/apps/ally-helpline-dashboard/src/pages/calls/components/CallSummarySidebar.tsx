@@ -6,7 +6,8 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { logger, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useLazyExportCallSummaryQuery,
   useArchiveCallLogMutation,
@@ -232,7 +233,7 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
     return (
       <>
         {callSummary?.details?.comments?.length > 0 && (
-          <div className="flex-1 p-4 bg-[#F0F4F8]">
+          <div className="flex-1 p-4 bg-ds-sunken">
             <h3 className="font-semibold text-sm mb-2">Comments</h3>
             <div className="space-y-4 font-primary">
               {callSummary?.details?.comments.map(({ comment, description }, index) => (
@@ -241,14 +242,14 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
                   className={`p-3 rounded-lg border
                           ${
                             comment === selectedComment
-                              ? "border-[#FECA04] bg-[#fff9E6]"
+                              ? "border-ds-warning bg-ds-warning-bg"
                               : "bg-white"
                           } `}
                 >
                   <>
                     <div
                       className={`text-sm font-medium
-                              ${comment === selectedComment ? "text-[#FF9E28]" : "text-typography-800"}`}
+                              ${comment === selectedComment ? "text-ds-warning" : "text-typography-800"}`}
                     >
                       ~ {comment}
                     </div>
@@ -328,27 +329,26 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
     },
   ];
 
-  const SidebarTitle = (
-    <div className="text-base flex flex-wrap items-center justify-between w-full gap-2">
-      <span className="font-semibold font-tertiary text-typography-800">
-        {t("common.summary", "Summary")}
-      </span>
+  const sidebarToolbar = (
+    <div className="text-base flex flex-wrap items-center justify-end w-full gap-2">
       <div className="flex items-center gap-3">
         {extraHeaderList
           .filter(button => button.show)
           .map(button => (
-            <Tooltip key={button.alt} label={button.text ?? ""} align="top">
-              <span style={{ display: "inline-flex" }}>
-                <Button
-                  data-testid={`drawer-header-button-${button.alt}`}
-                  variant={ButtonVariant.ICON}
-                  onClick={button.onClick}
-                  className="flex items-center gap-2 font-tertiary text-xs text-typography-900"
-                >
-                  {button.icon}
-                </Button>
-              </span>
-            </Tooltip>
+            <TooltipProvider key={button.alt}>
+              <Tooltip label={button.text ?? ""}>
+                <span style={{ display: "inline-flex" }}>
+                  <Button
+                    data-testid={`drawer-header-button-${button.alt}`}
+                    variant={ButtonVariant.ICON}
+                    onClick={button.onClick}
+                    className="flex items-center gap-2 font-tertiary text-xs text-typography-900"
+                  >
+                    {button.icon}
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           ))}
         {individualCallSummary?.details?.transcript?.length > 0 &&
           !callSummary?.archivedAt &&
@@ -378,23 +378,24 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
                 />
               </div>
               {individualCallSummary?.reviewId && (
-                <Tooltip label="Comments" align="top">
-                  <button
-                    onClick={() =>
-                      navigate(
-                        ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
-                          ":reviewId",
-                          individualCallSummary.reviewId,
-                        ),
-                      )
-                    }
-                    aria-label={t("postCallSummary.header.comments")}
-                    className="flex items-center justify-center h-10 w-10 md:h-auto md:w-auto"
-                  >
-                    <Comment className="w-6 h-6 shrink-0" />
-                    {/* <div className="absolute top-0 right-0 bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{TODO: Add count of unread messages}</div> */}
-                  </button>
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label="Comments">
+                    <DsButton
+                      variant="ghost"
+                      iconOnly
+                      icon={<Comment className="w-6 h-6 shrink-0" />}
+                      onClick={() =>
+                        navigate(
+                          ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
+                            ":reviewId",
+                            individualCallSummary.reviewId,
+                          ),
+                        )
+                      }
+                      aria-label={t("postCallSummary.header.comments")}
+                    />
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </div>
           )}
@@ -561,7 +562,8 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
     <SummarySidebarWrapper
       onSidebarClose={onSidebarClose}
       tabList={permittedTabList}
-      title={SidebarTitle}
+      title={t("common.summary", "Summary")}
+      toolbar={sidebarToolbar}
       onTabChange={onTabChange}
     >
       <FeedbackDialog

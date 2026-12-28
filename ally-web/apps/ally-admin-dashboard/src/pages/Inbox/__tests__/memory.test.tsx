@@ -233,6 +233,23 @@ describe("What your good bot remembers", () => {
     expect(screen.getByRole("heading", { name: t.titleNoName })).toBeTruthy();
   });
 
+  it("with memory off, a person with a name can still be forgotten (FX20 J)", async () => {
+    h.memory.current = {
+      on: false,
+      name: "Ramesh Patil",
+      beforeChat: [],
+      summary: null,
+      neverStore: [],
+      lines: [],
+    };
+    panel();
+    fireEvent.click(screen.getByRole("button", { name: t.forgetPerson }));
+    fireEvent.click(screen.getByRole("button", { name: t.confirm }));
+    await waitFor(() =>
+      expect(h.forgetPerson).toHaveBeenCalledWith({ chatbotId: "b1", contactId: "p1" }),
+    );
+  });
+
   it("with memory on and nothing yet, says notes appear as they chat", () => {
     h.memory.current = {
       on: true,

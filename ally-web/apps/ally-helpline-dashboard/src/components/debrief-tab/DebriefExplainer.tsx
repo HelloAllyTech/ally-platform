@@ -3,6 +3,8 @@ import { FC, KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Info, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 /** The explainer's paragraphs, in order (PRD §6.12 copy, plan §7.5). */
 const PARAGRAPHS = ["how", "quotes", "wrong", "supervisor"] as const;
 
@@ -42,18 +44,18 @@ export const DebriefExplainer: FC = () => {
 
   return (
     <>
-      <button
+      <Button
         ref={triggerRef}
-        type="button"
+        variant="secondary"
+        size="sm"
+        iconOnly
         data-testid="debrief-explainer-link"
         aria-haspopup="dialog"
         aria-label={t("postSim.debriefCards.explainer.link")}
         title={t("postSim.debriefCards.explainer.link")}
         onClick={() => setOpen(true)}
-        className="-ml-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-      >
-        <Info aria-hidden="true" className="h-5 w-5" />
-      </button>
+        icon={<Info aria-hidden="true" className="h-5 w-5" />}
+      />
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-typography-900/40 p-4 sm:items-center"
@@ -72,15 +74,15 @@ export const DebriefExplainer: FC = () => {
               <h2 id={titleId} className="font-primary text-base font-semibold text-typography-900">
                 {t("postSim.debriefCards.explainer.title")}
               </h2>
-              <button
+              <Button
                 ref={closeRef}
-                type="button"
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={() => setOpen(false)}
                 aria-label={t("postSim.debriefCards.explainer.close")}
-                className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-typography-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
-              >
-                <X aria-hidden="true" className="h-5 w-5" />
-              </button>
+                icon={<X aria-hidden="true" className="h-5 w-5" />}
+              />
             </div>
             {PARAGRAPHS.map(key => (
               <p key={key} className="font-primary text-sm leading-relaxed text-typography-800">

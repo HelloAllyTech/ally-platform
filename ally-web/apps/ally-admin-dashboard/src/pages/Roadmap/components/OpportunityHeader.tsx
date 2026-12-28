@@ -9,8 +9,7 @@ import { useRoadmapRole } from "../roadmapRoleContext";
 import { ideaStageOf } from "../utils/copy";
 
 /**
- * The banner's colour says where the idea is at a glance, in the same hues as the stage's Carbon
- * Tag (`STAGE_TAG`), keyed by the one stage (US-01): purple before building (Drafted, Planning,
+ * The banner's colour says where the idea is at a glance, keyed by the one stage (US-01): purple before building (Drafted, Planning,
  * Planned), blue Building, green Released, red Not pursuing, grey Rough idea. A 4px top edge
  * in the strong step, a tint behind. Written out in full so Tailwind keeps them; the tints and edges
  * re-theme in dark mode.
@@ -25,18 +24,6 @@ export const BANNER_TONE: Record<string, string> = {
   not_pursuing: "border-t-4 border-t-red-600 border-b-red-200 bg-red-50",
   rough_idea: "border-t-4 border-t-neutral-400 border-b-neutral-200 bg-neutral-50",
   archived: "border-t-4 border-t-neutral-500 border-b-neutral-200 bg-neutral-100",
-};
-
-/** The stage's Carbon Tag colour, matching its banner — used by the queue rows. */
-export const STAGE_TAG: Record<string, "purple" | "blue" | "green" | "red" | "gray"> = {
-  drafted: "purple",
-  planning: "purple",
-  planned: "purple",
-  building: "blue",
-  released: "green",
-  not_pursuing: "red",
-  rough_idea: "gray",
-  archived: "gray",
 };
 
 /**

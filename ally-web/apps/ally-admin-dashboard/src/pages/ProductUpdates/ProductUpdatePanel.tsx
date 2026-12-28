@@ -1,8 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -15,12 +23,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { EntitySidePanel } from "@components";
-import {
-  Checkbox,
-  Select,
-  TextArea,
-  TextInput,
-} from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDate, formatDateTime } from "@utils";
 
@@ -76,11 +78,11 @@ export const diffFormValues = (
 };
 
 const HelpTooltip: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center">
-      <TooltipIcon />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 const CountedField: React.FC<{
@@ -164,9 +166,11 @@ export const useProductUpdateForm = (update: ProductUpdate | null) => {
   const original = useMemo(() => (update ? toFormValues(update) : null), [update]);
   const [values, setValues] = useState<FormValues | null>(original);
 
-  useEffect(() => {
+  const [seenOriginal, setSeenOriginal] = useState(original);
+  if (original !== seenOriginal) {
+    setSeenOriginal(original);
     setValues(original);
-  }, [original]);
+  }
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues(prev => (prev ? { ...prev, [key]: value } : prev));
@@ -235,12 +239,11 @@ export const ProductUpdateFields: React.FC<{
         used={values.title.length}
         max={t.limits.title}
       >
-        <TextInput
+        <Input
           id="product-update-title"
-          labelText={t.panel.titleLabel}
-          hideLabel
+          aria-label={t.panel.titleLabel}
           value={values.title}
-          invalid={values.title.length > t.limits.title}
+          aria-invalid={values.title.length > t.limits.title || undefined}
           onChange={e => set("title", e.target.value)}
         />
       </CountedField>
@@ -251,13 +254,12 @@ export const ProductUpdateFields: React.FC<{
         used={values.summary.length}
         max={t.limits.summary}
       >
-        <TextArea
+        <Textarea
           id="product-update-summary"
-          labelText={t.panel.summaryLabel}
-          hideLabel
+          aria-label={t.panel.summaryLabel}
           rows={4}
           value={values.summary}
-          invalid={values.summary.length > t.limits.summary}
+          aria-invalid={values.summary.length > t.limits.summary || undefined}
           onChange={e => set("summary", e.target.value)}
         />
       </CountedField>
@@ -269,13 +271,12 @@ export const ProductUpdateFields: React.FC<{
         max={t.limits.teamNotes}
         help={t.panel.teamNotesHelp}
       >
-        <TextArea
+        <Textarea
           id="product-update-team-notes"
-          labelText={t.panel.teamNotesLabel}
-          hideLabel
+          aria-label={t.panel.teamNotesLabel}
           rows={6}
           value={values.teamNotes}
-          invalid={values.teamNotes.length > t.limits.teamNotes}
+          aria-invalid={values.teamNotes.length > t.limits.teamNotes || undefined}
           onChange={e => set("teamNotes", e.target.value)}
         />
       </CountedField>
@@ -287,15 +288,11 @@ export const ProductUpdateFields: React.FC<{
           </label>
           <Select
             id="product-update-kind"
-            labelText={t.panel.kindLabel}
-            hideLabel
+            aria-label={t.panel.kindLabel}
             value={values.kind}
-            onChange={e => set("kind", e.target.value as ProductUpdateKind)}
-          >
-            {getKindOptions().map(o => (
-              <SelectItem key={o.value} value={o.value} text={o.label} />
-            ))}
-          </Select>
+            onValueChange={value => set("kind", value as ProductUpdateKind)}
+            options={getKindOptions().map(o => ({ value: o.value, label: o.label }))}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5">
@@ -306,15 +303,11 @@ export const ProductUpdateFields: React.FC<{
           </div>
           <Select
             id="product-update-audience"
-            labelText={t.panel.audienceLabel}
-            hideLabel
+            aria-label={t.panel.audienceLabel}
             value={values.audience}
-            onChange={e => set("audience", e.target.value as ProductUpdateAudience)}
-          >
-            {getAudienceOptions().map(o => (
-              <SelectItem key={o.value} value={o.value} text={o.label} />
-            ))}
-          </Select>
+            onValueChange={value => set("audience", value as ProductUpdateAudience)}
+            options={getAudienceOptions().map(o => ({ value: o.value, label: o.label }))}
+          />
         </div>
       </div>
 
@@ -324,17 +317,15 @@ export const ProductUpdateFields: React.FC<{
         </label>
         <Select
           id="product-update-area"
-          labelText={t.panel.areaLabel}
-          hideLabel
+          aria-label={t.panel.areaLabel}
           value={values.area}
-          onChange={e => set("area", e.target.value)}
-        >
-          {/* The automation may have filed it under an area outside the fixed list. */}
-          {!t.areas.includes(values.area) && <SelectItem value={values.area} text={values.area} />}
-          {t.areas.map(area => (
-            <SelectItem key={area} value={area} text={area} />
-          ))}
-        </Select>
+          onValueChange={value => set("area", value)}
+          options={[
+            // The automation may have filed it under an area outside the fixed list.
+            ...(t.areas.includes(values.area) ? [] : [{ value: values.area, label: values.area }]),
+            ...t.areas.map(area => ({ value: area, label: area })),
+          ]}
+        />
       </div>
 
       <fieldset className="flex flex-col gap-1">
@@ -342,12 +333,9 @@ export const ProductUpdateFields: React.FC<{
         {surfaceOptions.map(o => (
           <Checkbox
             key={o.value}
-            id={`product-update-surface-${o.value}`}
-            labelText={o.label}
+            label={o.label}
             checked={values.surfaces.includes(o.value)}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-              toggleSurface(o.value, checked)
-            }
+            onCheckedChange={checked => toggleSurface(o.value, checked)}
           />
         ))}
         {values.surfaces.length === 0 && (
@@ -357,10 +345,9 @@ export const ProductUpdateFields: React.FC<{
 
       <div className="flex items-center gap-1.5">
         <Checkbox
-          id="product-update-hidden"
-          labelText={t.panel.hiddenLabel}
+          label={t.panel.hiddenLabel}
           checked={values.hidden}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) => set("hidden", checked)}
+          onCheckedChange={checked => set("hidden", checked)}
         />
         <HelpTooltip label={t.panel.hiddenHelp} />
       </div>

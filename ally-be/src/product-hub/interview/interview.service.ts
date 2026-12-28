@@ -1,3 +1,5 @@
+import { withDefinitions } from '../decision-rules/definitions.rules';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import {
   PRD_DOCUMENT_HOOK,
   type PrdDocumentHook,
@@ -58,6 +60,7 @@ import {
   HUB_RESEARCH_TOOL_DEFS,
   HUB_SOURCE_TOOL_DEFS,
   HUB_STRATEGY_TOOL_DEF,
+  HUB_OUTSIDE_FACTS_NOTE,
   HUB_WEB_RESEARCH_NOTE,
 } from './interview-gateway-tools.service';
 import {
@@ -73,7 +76,8 @@ import {
   HUB_WEB_RESEARCH,
   type HubWebResearchPort,
 } from './research-sources.service';
-import { WEB_SEARCH_USD, WEB_SEARCHES_PER_RUN } from './research-sources';
+import { WEB_SEARCH_USD } from './research-sources';
+import { askedForSearch, WEB_FACTS_PER_RUN } from './web-need.rules';
 import {
   HUB_MODEL_DEFAULTS,
   HubModelsService,
@@ -100,10 +104,13 @@ import {
   nextPiece,
   passedOut,
   stuckChecks,
+  foundSince,
+  wordsSinceLastRun,
   type PieceTurn,
   type TakeBackFacts,
 } from './interview.rules';
 import {
+  routeCard,
   INTERVIEW_STORE,
   type ConflictRow,
   type InterviewIdea,
@@ -118,6 +125,18 @@ import {
   type BetDecisionStorePort,
 } from './bet-decision.store';
 
+import type { DraftPart } from '../pieces/agent-written.rules';
+import { INTERVIEW_WRITER, type InterviewWriterPort } from './interview-writer';
+import {
+  agentKeysOf,
+  checksToWrite,
+  INTERVIEW_WRITER_LIMITS,
+  readWriter,
+  withConflicts,
+  writerPrompt,
+  writerSources,
+} from './short-interview.rules';
+import { buildSources } from './interview.rules';
 import { canReadIdea } from '../draft-notes/draft-notes.rules';
 
 const NOT_FOUND = "We couldn't find that idea.";
@@ -138,6 +157,8 @@ export interface PieceView {
       evidenceRule: string;
       verdict: 'met' | 'partly_met' | 'missing';
       shortfall: string | null;
+      /** 12-22: the interview's agent wrote it. */
+      written?: string | null;
       evidence?: {
         quote: string | null;
         grade: string;
@@ -146,6 +167,7 @@ export interface PieceView {
         /** Chunk 10q: for source chips and "Not quite". */
         id?: string;
         kind?: string;
+        recordedBy?: string;
         sourceLabel?: string | null;
         sourceRef?: string | null;
         linkedNote?: unknown;
@@ -240,6 +262,12 @@ export class InterviewService {
     private readonly prdDocument?: PrdDocumentHook,
     /** 12-17: Settings › Models (absent in older specs: today's models). */
     @Optional() private readonly models?: HubModelsService,
+    /** 12-22: writes what the person isn't asked (absent in older specs: every check is asked). */
+    @Optional()
+    @Inject(INTERVIEW_WRITER)
+    private readonly writer?: InterviewWriterPort,
+    /** 12-23: what makes an opportunity good (absent in older specs: the prompts alone). */
+    @Optional() private readonly definitions?: HubDefinitionsService,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -269,30 +297,47 @@ export class InterviewService {
     ] = await Promise.all([
       this.store.questions(ideaId),
       this.store.research(ideaId),
-      this.store.runs(ideaId, 1),
+      this.store.runs(ideaId, 5),
       this.store.conflicts(ideaId),
       this.decisions(ideaId),
       this.takeBacks(ideaId),
       this.opportunityPending(ideaId),
     ]);
     const last = runs[0] ?? null;
+    // 12-23: a run that asked its question and is still looking things up.
+    const looking = runs.find((r) => r.status === 'researching') ?? null;
     // Board I: the running run's steps live; else the latest run's trail that has any.
     const trailRun =
       last?.status === 'running'
         ? last
-        : ((await this.store.latestTrail?.(ideaId).catch(() => null)) ?? null);
+        : (looking ??
+          (await this.store.latestTrail?.(ideaId).catch(() => null)) ??
+          null);
     const waitingCard = questions.find((q) => q.status === 'asked');
     // Chunk 10q: the round waiting (up to BATCH_QUESTIONS questions plus confirms).
     const round = questions.filter((q) => q.status === 'asked');
+    // Looking things up behind a question keeps nobody waiting; with none, it is the work.
+    const working = last?.status === 'running' || (!!looking && !round.length);
     // The piece the page is about: the waiting card's, else the one running or next to run, else
     // the last one that ran, else the Opportunity case.
+    const agentKeys = await this.agentKeys(idea, pieces);
     const turns = this.turns(
       pieces,
       questions,
       conflicts,
       decisions,
       takeBacks,
+      agentKeys,
     );
+    // 12-22: the checks the person is asked, and how many are clear.
+    const asked = agentKeys
+      ? pieces.flatMap((p) =>
+          p.criteria.filter(
+            (c) => c.required && !agentKeys.get(p.id)?.includes(c.key),
+          ),
+        )
+      : null;
+    const parts = asked ? await this.pieces.draftParts(ideaId) : [];
     const upNext = nextPiece(turns);
     const byId = (id: string | null | undefined) =>
       id ? pieces.find((p) => p.id === id) : undefined;
@@ -315,6 +360,7 @@ export class InterviewService {
       text: q.text,
       why: q.why,
       researchNote: q.researchNote,
+      found: q.status === 'asked' ? foundSince(q, research) : null,
       format: q.format,
       options: q.options,
       /** Chunk 10q: pick several; a confirm card's source chips; why a card proposes nothing. */
@@ -351,7 +397,10 @@ export class InterviewService {
           name: sectionOf(p),
           state: p.state,
           needed: p.needed ?? (agentOf(p) === 'idea' ? true : null),
-          criteria: p.criteria,
+          // 12-22: only what the person is asked is counted; the agent writes the rest.
+          criteria: agentKeys
+            ? p.criteria.filter((c) => !agentKeys.get(p.id)?.includes(c.key))
+            : p.criteria,
         }),
       ),
       waiting: round.map((q) => ({
@@ -385,6 +434,18 @@ export class InterviewService {
        */
       opportunityReady,
       canAcceptOpportunity: opportunityReady && idea.ownerUserId === userId,
+      /**
+       * 12-22, the short interview: the person is asked only who, the pain or gain, and why
+       * (`clear` of `total`), then the agent writes the rest. `parts` is everything written, with
+       * who wrote it, once it has. Null: every check is asked (an Opportunity's added section).
+       */
+      short: asked
+        ? {
+            clear: asked.filter((c) => c.verdict === 'met').length,
+            total: asked.length,
+            parts,
+          }
+        : null,
       /** Revamp R6: the reader owns it and may answer; anyone else reads. */
       mine: idea.ownerUserId === userId,
       piece: piece
@@ -469,7 +530,9 @@ export class InterviewService {
           : !piece
             ? ('type' as const)
             : null,
-      working: last?.status === 'running',
+      working,
+      /** 12-23: a question waits and the Hub is still looking things up; answer any time. */
+      stillLooking: !!looking && !working,
       /**
        * Board I: what research looked at, one plain line per step. Live (`running`) while the
        * run works, with seconds since it started; else the latest finished run's trail. Null
@@ -478,24 +541,23 @@ export class InterviewService {
       researchSteps: trailRun
         ? {
             runId: trailRun.id,
-            running: trailRun.status === 'running',
+            running: working,
             elapsedSec: Math.max(
               0,
               Math.round(
                 (Date.now() - new Date(trailRun.createdAt).getTime()) / 1000,
               ),
             ),
-            lines: trailOf(
-              trailRun.researchSteps,
-              trailRun.status === 'running',
-            ),
+            lines: trailOf(trailRun.researchSteps, working),
           }
         : null,
       lastRun: last
         ? {
             pass: last.pass,
             status: last.status,
-            error: last.status === 'running' ? null : last.error,
+            error: ['running', 'researching'].includes(last.status)
+              ? null
+              : last.error,
             outcome: last.outcome,
             finishedAt: last.finishedAt,
           }
@@ -996,8 +1058,13 @@ export class InterviewService {
       this.decisions(idea.id),
       this.takeBacks(idea.id),
     ]);
+    const agentKeys = await this.agentKeys(idea, pieces);
+    if (agentKeys && this.personDone(pieces, agentKeys)) {
+      const run = await this.writeRest(userId, idea, pieces, trigger, refuse);
+      if (run !== undefined) return run;
+    }
     const turn = nextPiece(
-      this.turns(pieces, questions, conflicts, decisions, takeBacks),
+      this.turns(pieces, questions, conflicts, decisions, takeBacks, agentKeys),
       preferPieceId,
     );
     const piece = turn ? pieces.find((p) => p.id === turn.id) : undefined;
@@ -1044,7 +1111,17 @@ export class InterviewService {
 
     let body: InterviewRunRequest;
     try {
-      body = await this.request(runId, pass, cap, agent);
+      body = await this.request(runId, pass, cap, agent, idea, {
+        // 12-23: the short interview reads the person's words and asks first; research follows.
+        askFirst: agent === 'idea' && !!agentKeys?.get(piece.id),
+        researchUnderWay: await this.lookingUp(idea.id),
+        searchAsked: !!askedForSearch(
+          await wordsSinceLastRun(this.store, idea, {
+            id: runId,
+            createdAt: new Date(),
+          }),
+        ),
+      });
     } catch (e) {
       await this.finish(runId, null, (e as Error)?.message ?? 'failed');
       return refuse("The agent couldn't start. Try again in a minute.");
@@ -1057,7 +1134,7 @@ export class InterviewService {
         await this.askWhenSilent(userId, idea.id, piece.id, runId, res);
       })
       .catch((e) => this.finish(runId, null, (e as Error)?.message ?? 'failed'))
-      .then(() => this.carryOn(userId, idea.id, piece.id));
+      .then(() => this.carryOn(userId, idea.id, piece.id, runId));
     this.logger.info(
       `[PRODUCT_HUB_INTERVIEW] run=${runId} idea=${idea.id} piece=${piece.piece.key} pass=${pass} trigger=${trigger}`,
     );
@@ -1114,7 +1191,10 @@ export class InterviewService {
         (p) => p.id === pieceId,
       );
       if (!piece || piece.state !== 'open') return;
+      const idea = await this.ownIdea(userId, ideaId);
+      const agentKeys = await this.agentKeys(idea, [piece]);
       for (const key of keys) {
+        if (agentKeys?.get(pieceId)?.includes(key)) continue;
         const c = piece.criteria.find(
           (x) => x.key === key && x.required && x.verdict !== 'met',
         );
@@ -1130,6 +1210,11 @@ export class InterviewService {
           cardsOf(questions, pieceId),
         );
         if (!checked.ok) continue;
+        const { to } = await routeCard(this.store, (x) => this.hasToggle(x), {
+          ideaPieceId: pieceId,
+          ownerUserId: idea.ownerUserId,
+          keys: [key],
+        });
         const id = await this.store.insertQuestion({
           ideaId,
           ideaPieceId: pieceId,
@@ -1143,6 +1228,7 @@ export class InterviewService {
           multi: false,
           sources: [],
           noOptionsReason: DEMOTED_CONFIRM_REASON,
+          passTo: to,
         });
         if (!id) return;
         this.logger.info(
@@ -1166,6 +1252,7 @@ export class InterviewService {
     userId: number,
     ideaId: string,
     lastPieceId: string,
+    runId?: string,
   ): Promise<void> {
     try {
       const idea = await this.ownIdea(userId, ideaId);
@@ -1178,6 +1265,13 @@ export class InterviewService {
           this.decisions(ideaId),
           this.takeBacks(ideaId),
         ]);
+      const agentKeys = await this.agentKeys(idea, pieces);
+      if (agentKeys && this.personDone(pieces, agentKeys)) {
+        if (checksToWrite(pieces).length) {
+          await this.begin(userId, idea, 'fast', 'start', false);
+          return;
+        }
+      }
       if (questions.some((q) => q.status === 'asked')) return;
       const turns = this.turns(
         pieces,
@@ -1185,12 +1279,18 @@ export class InterviewService {
         conflicts,
         decisions,
         takeBacks,
+        agentKeys,
       );
       const last = turns.find((t) => t.id === lastPieceId);
       const lastStillAsks =
         last?.state === 'open' &&
         last.gaps.some((k) => !last.blocked.includes(k));
-      if (lastStillAsks) return;
+      if (lastStillAsks) {
+        // 12-25: what it asked went to someone Settings names, so the owner's own checks go on.
+        if (questions.some((q) => q.runId === runId && q.status === 'passed'))
+          await this.begin(userId, idea, 'fast', 'pass', false, lastPieceId);
+        return;
+      }
       const next = nextPiece(turns);
       if (!next) {
         await this.settleOpportunity(ideaId);
@@ -1204,6 +1304,274 @@ export class InterviewService {
         `[PRODUCT_HUB_INTERVIEW] no next piece idea=${ideaId}: ${(e as Error)?.message}`,
       );
     }
+  }
+
+  // ── 12-22: the short interview ───────────────────────────────────────────────
+
+  /**
+   * The checks the agent writes, by piece, when this idea gets the short interview; else null
+   * (no writer bound, an Opportunity's added section, or a case without the person's checks).
+   */
+  private async agentKeys(
+    idea: InterviewIdea,
+    pieces: ViewPiece[],
+  ): Promise<Map<string, string[]> | null> {
+    if (!this.writer) return null;
+    const [reopened, limits, questions, runs] = await Promise.all([
+      this.store.reopens?.(idea.id).catch(() => []) ?? [],
+      this.store.questionLimits?.() ?? null,
+      this.store.questions(idea.id),
+      this.store.runs(idea.id, 1),
+    ]);
+    return agentKeysOf(
+      idea.state,
+      pieces,
+      reopened,
+      limits && { limits, questions, lastRunAt: runs[0]?.createdAt ?? null },
+    );
+  }
+
+  /** Every check the person is asked is clear, on every open piece the idea needs. */
+  private personDone(
+    pieces: ViewPiece[],
+    agentKeys: Map<string, string[]>,
+  ): boolean {
+    return pieces
+      .filter(
+        (p) =>
+          p.state === 'open' && (agentOf(p) === 'idea' || p.needed === true),
+      )
+      .every((p) =>
+        p.criteria.every(
+          (c) =>
+            !c.required ||
+            c.verdict === 'met' ||
+            !!agentKeys.get(p.id)?.includes(c.key),
+        ),
+      );
+  }
+
+  /**
+   * The Hub's tick: an interview whose person's checks are clear but whose rest was never written
+   * (one under way before 12-22, or cut by a release). A failed one is `restartFailedRuns`' job.
+   */
+  private async writeRestIfDue(
+    ownerUserId: number,
+    ideaId: string,
+  ): Promise<boolean> {
+    if (!this.writer) return false;
+    try {
+      const idea = await this.ownIdea(ownerUserId, ideaId);
+      const [last] = await this.store.runs(ideaId, 1);
+      if (!last || last.status !== 'finished') return false;
+      const pieces = await this.interviewPieces(ownerUserId, ideaId);
+      const agentKeys = await this.agentKeys(idea, pieces);
+      if (
+        !agentKeys ||
+        !this.personDone(pieces, agentKeys) ||
+        !checksToWrite(pieces).length
+      )
+        return false;
+      return !!(await this.begin(ownerUserId, idea, 'fast', 'start', false));
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_INTERVIEW] rest not written idea=${ideaId}: ${(e as Error)?.message}`,
+      );
+      return false;
+    }
+  }
+
+  /**
+   * The person's checks are clear: the agent writes every other part, in the background. It holds
+   * the idea as any run does (one at a time, the day's budget, restarted when it fails). Undefined
+   * when there is nothing left to write.
+   */
+  private async writeRest(
+    userId: number,
+    idea: InterviewIdea,
+    pieces: ViewPiece[],
+    trigger: InterviewTrigger,
+    refuse: (message: string) => null,
+  ): Promise<string | null | undefined> {
+    if (!checksToWrite(pieces).length) return undefined;
+    await this.store.reapStale(
+      idea.id,
+      new Date(Date.now() - INTERVIEW_LIMITS.STALE_RUN_MS),
+    );
+    // 12-23: the parts are written from what research finds, so they wait for it. Its end starts
+    // them (`carryOn`), or the Hub's tick does.
+    if (await this.lookingUp(idea.id)) {
+      return refuse(
+        'The agent is still looking things up. It writes the rest when that is done.',
+      );
+    }
+    const cap = INTERVIEW_WRITER_LIMITS.CAP_USD;
+    const spent = await this.store.spentSince(userId, istDayStart(new Date()));
+    if (spent + cap > INTERVIEW_LIMITS.DAILY_CAP_USD) {
+      return refuse(
+        "Today's interview budget is spent. Your answers are kept; the agent carries on tomorrow.",
+      );
+    }
+    const runId = await this.store.insertRun({
+      ideaId: idea.id,
+      ideaPieceId: pieces.find((p) => p.piece.key === INTERVIEW_PIECE_KEY)!.id,
+      pass: 'fast',
+      trigger,
+      startedByUserId: userId,
+      capUsd: cap,
+    });
+    if (!runId) return refuse('The agent is already working on this idea.');
+    void this.runWriter(runId, idea, pieces)
+      .then((res) => this.finish(runId, res, null))
+      .catch((e) => this.finish(runId, null, (e as Error)?.message ?? 'failed'))
+      .then(() => this.settleOpportunity(idea.id))
+      .catch(() => undefined);
+    return runId;
+  }
+
+  /** Whether a run is still looking things up behind a question it asked. */
+  private async lookingUp(ideaId: string): Promise<boolean> {
+    return (await this.store.runs(ideaId, 5)).some(
+      (r) => r.status === 'researching',
+    );
+  }
+
+  private async runWriter(
+    runId: string,
+    idea: InterviewIdea,
+    pieces: ViewPiece[],
+  ): Promise<InterviewRunResult> {
+    const started = Date.now();
+    // Cards asked before 12-22 about what the agent now writes are put away.
+    await this.store.withdrawAsked(idea.id);
+    const checks = checksToWrite(pieces);
+    const [linked, questions, research, conflicts, composer, strategy, runs] =
+      await Promise.all([
+        this.store.linked(idea.id),
+        this.store.questions(idea.id),
+        this.store.research(idea.id),
+        this.store.conflicts(idea.id),
+        this.store.composerWords?.(idea.id, idea.ownerUserId).catch(() => []) ??
+          [],
+        // The strategy is what a conflict is found in: without it the pass fails and is retried.
+        this.strategy.statements(),
+        this.store.runs(idea.id, 10),
+      ]);
+    const looked = (
+      await Promise.all(
+        runs
+          .filter((r) => r.pass === 'deep')
+          .slice(0, 2)
+          .map((r) => this.store.seenSources(r.id).catch(() => [])),
+      )
+    ).flat();
+    const sources = writerSources(
+      buildSources({
+        idea,
+        composer,
+        linked,
+        questions,
+        research,
+        ownerUserId: idea.ownerUserId,
+        strategy: strategy.statements,
+        conflicts,
+      }),
+      looked,
+      strategy.statements,
+    );
+    const prompt = writerPrompt({ title: idea.title, checks, pieces, sources });
+    const definitions = await this.definitions?.forIdea(idea.id, 'opportunity');
+    let cost = 0;
+    let model: string | null = null;
+    let best: ReturnType<typeof readWriter> = null;
+    for (let n = 0; n < INTERVIEW_WRITER_LIMITS.MAX_CALLS; n++) {
+      // The retry only when what is left of the cap covers another call like the first.
+      if (n > 0 && cost * 2 > INTERVIEW_WRITER_LIMITS.CAP_USD) break;
+      const out = await this.writer!.write({
+        ...prompt,
+        ideaId: idea.id,
+        definitions: definitions?.text,
+        ...(n > 0
+          ? {
+              feedback:
+                best?.problems.join('\n') || 'The answer was not valid JSON.',
+            }
+          : {}),
+      });
+      cost += out.costUsd;
+      model = out.model;
+      const read = readWriter(out.text, checks, sources);
+      if (read && (!best || read.problems.length < best.problems.length))
+        best = read;
+      if (best && !best.problems.length) break;
+    }
+    if (!best) throw new Error('The writer did not answer in JSON.');
+    // Conflicts an earlier interview raised with the strategy owner, still undecided, are marked too.
+    const parts = withConflicts(
+      best.parts,
+      best.parts.some((p) => p.state === 'conflict')
+        ? []
+        : conflicts
+            .filter((c) =>
+              ['open', 'not_filed', 'not_sure', 'skipped'].includes(c.status),
+            )
+            .map((c) => ({ statement: c.statement, reason: c.reason })),
+      checks,
+    );
+    if (definitions) await this.store.setFitRemark?.(idea.id, best.remark);
+    const kept = await this.pieces.recordAgentWritten(idea.id, parts);
+    const count = (state: string) =>
+      parts.filter((p) => p.state === state).length;
+    this.logger.info(
+      `[PRODUCT_HUB_INTERVIEW] rest written run=${runId} idea=${idea.id} kept=${kept} open=${count('open')} conflicts=${count('conflict')} dropped=${best.problems.length} cost=${cost.toFixed(4)}`,
+    );
+    return {
+      status: 'finished',
+      estimated_cost_usd: cost,
+      steps: [
+        {
+          name: 'write_rest',
+          status: 'done',
+          ms: Date.now() - started,
+          cost_usd: cost,
+          model,
+          log: [
+            {
+              kept,
+              open: count('open'),
+              conflicts: count('conflict'),
+              dropped: best.problems.length,
+              definitions: definitions?.version ?? null,
+              fits: !best.remark,
+            },
+          ],
+        },
+      ],
+      outcome: { written: kept, open: count('open') },
+    } as InterviewRunResult;
+  }
+
+  /** The owner puts a part the agent wrote in their own words. */
+  async correctWritten(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    criterionKey: string,
+    words: unknown,
+  ): Promise<{ parts: DraftPart[] }> {
+    if (!(await this.hasToggle(userId))) {
+      throw new ForbiddenException('The Product Hub is not on for you.');
+    }
+    await this.ownIdea(userId, ideaId);
+    return {
+      parts: await this.pieces.correctAgentWritten(
+        userId,
+        ideaId,
+        ideaPieceId,
+        criterionKey,
+        words,
+      ),
+    };
   }
 
   // ── Chunk 09: conflicts with the strategy ────────────────────────────────────
@@ -1260,6 +1628,7 @@ export class InterviewService {
       ownerUserId,
     } of (await this.store.idleInterviewIdeas?.()) ?? []) {
       if (!(await this.hasToggle(ownerUserId))) continue;
+      if (await this.writeRestIfDue(ownerUserId, ideaId)) continue;
       if (await this.settleOpportunity(ideaId)) n += 1;
     }
     if (n) {
@@ -1297,10 +1666,25 @@ export class InterviewService {
             this.decisions(ideaId),
             this.takeBacks(ideaId),
           ]);
+        const agentKeys = await this.agentKeys(idea, pieces);
         const next = nextPiece(
-          this.turns(pieces, questions, conflicts, decisions, takeBacks),
+          this.turns(
+            pieces,
+            questions,
+            conflicts,
+            decisions,
+            takeBacks,
+            agentKeys,
+          ),
         );
-        if (!next || !next.gaps.some((k) => !next.blocked.includes(k)))
+        const writes =
+          !!agentKeys &&
+          this.personDone(pieces, agentKeys) &&
+          checksToWrite(pieces).length > 0;
+        if (
+          !next ||
+          (!writes && !next.gaps.some((k) => !next.blocked.includes(k)))
+        )
           continue;
         const runId = await this.begin(
           ownerUserId,
@@ -1365,8 +1749,12 @@ export class InterviewService {
     runId: string,
     pass: InterviewPass,
     capUsd: number,
-    agent: InterviewAgent = 'idea',
+    agent: InterviewAgent,
+    idea: InterviewIdea,
+    how: { askFirst: boolean; researchUnderWay: boolean; searchAsked: boolean },
   ): Promise<InterviewRunRequest> {
+    // 12-23: every role reads the definitions the idea started with.
+    const definitions = await this.definitions?.forIdea(idea.id, 'opportunity');
     const spec = INTERVIEW_AGENT_SPECS[agent];
     const prompts = AGENT_PROMPTS[agent];
     const questions = await this.role(
@@ -1394,6 +1782,8 @@ export class InterviewService {
     // Grading stays independent of writing by model (ally-ai's `critic_independence: model`):
     // when the critic resolved to the drafter's model (a prompt's own model can do that), it takes
     // the next Hub role model that differs, and gets no backup.
+    for (const role of [questions, researcher, critic])
+      role.system = withDefinitions(definitions?.text ?? null, role.system);
     if (sameModel(critic.model, questions.model)) {
       const roles = this.models
         ? await this.models.roles()
@@ -1404,11 +1794,12 @@ export class InterviewService {
         ) ?? critic.model;
       critic.backup_model = null;
     }
-    // Chunk 10o: a deep pass may search the web (at most WEB_SEARCHES_PER_RUN searches), on the
+    // Chunk 10o: a deep pass may search the web (one search per fact `web-need.rules` lets through;
+    // 12-23: so may any pass when the person asked for a search), on the
     // researcher's own prompt and answer schema, on the Gemini model the Strategy Agent's web
     // researcher uses. Off with the Hub setting, or where no Gemini key exists.
     const webTarget =
-      pass === 'deep' && this.web
+      (pass === 'deep' || how.searchAsked) && this.web
         ? await this.web.target().catch(() => null)
         : null;
     const webResearcher: InterviewRoleSpec | null = webTarget
@@ -1419,6 +1810,9 @@ export class InterviewService {
           backup_model: null,
         }
       : null;
+    // Only a run that can search is asked what to search for.
+    if (webResearcher)
+      researcher.system = `${researcher.system}\n\n${HUB_OUTSIDE_FACTS_NOTE}`;
     return {
       run_id: runId,
       pass,
@@ -1467,13 +1861,15 @@ export class InterviewService {
         // on a fast pass), every candidate with a lookup is prechecked, and one round asks up to
         // BATCH_QUESTIONS questions and BATCH_CONFIRMS confirms.
         research_every_pass: true,
+        ask_first: how.askFirst,
+        research_under_way: how.researchUnderWay,
         fast_researcher_max_steps: 4,
         precheck_owner_only_below: 1.01,
         batch_questions: ANSWER_FIRST.BATCH_QUESTIONS,
         batch_confirms: ANSWER_FIRST.BATCH_CONFIRMS,
         ...(webResearcher
           ? {
-              web_searches: WEB_SEARCHES_PER_RUN,
+              web_searches: WEB_FACTS_PER_RUN,
               web_search_usd: WEB_SEARCH_USD,
               web_note: HUB_WEB_RESEARCH_NOTE,
             }
@@ -1594,6 +1990,7 @@ export class InterviewService {
     conflicts: ConflictRow[],
     decisions: BetDecisionRow[] = [],
     takeBacks: TakeBackFacts[] = [],
+    agentKeys: Map<string, string[]> | null = null,
   ): PieceTurn[] {
     return pieces.map((p) => {
       const cards = cardsOf(questions, p.id);
@@ -1616,6 +2013,8 @@ export class InterviewService {
             ...passedOut(cards),
             ...heldByConflict(conflicts, p.id),
             ...heldByBetDecision(decisions, p.id),
+            // 12-22: never asked; the agent writes them once the person's are clear.
+            ...(agentKeys?.get(p.id) ?? []).filter((k) => gaps.includes(k)),
           ]),
         ],
       };

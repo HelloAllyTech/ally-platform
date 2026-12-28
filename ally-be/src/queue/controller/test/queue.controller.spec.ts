@@ -50,9 +50,15 @@ describe('QueueController', () => {
     expect(
       Reflect.getMetadata(PERMISSIONS_KEY, QueueController.prototype.getStats),
     ).toMatchObject({ permissions: [PERMISSIONS.SYSTEM_ACCESS] });
-    expect(
-      Reflect.getMetadata('__guards__', QueueController.prototype.getStats),
-    ).toHaveLength(2);
+    // FX21 H2: and Ally staff only (an organisation-pinned admin is refused).
+    const guards = (
+      Reflect.getMetadata('__guards__', QueueController.prototype.getStats) as {
+        name: string;
+      }[]
+    ).map((g) => g.name);
+    expect(guards).toEqual(
+      expect.arrayContaining(['PlatformAdminOnlyGuard', 'PermissionsGuard']),
+    );
   });
 
   describe('getStats', () => {

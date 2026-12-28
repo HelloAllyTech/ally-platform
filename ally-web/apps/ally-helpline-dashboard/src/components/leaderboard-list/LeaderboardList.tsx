@@ -80,11 +80,11 @@ export const TIME_FILTER_OPTIONS: { label: string; value: LeaderboardTimeFilter 
 const getRankBadgeStyle = (rank: number): string => {
   switch (rank) {
     case 1:
-      return "bg-[#FFD700] text-white"; // Gold
+      return "bg-ds-warning-bg text-ds-warning"; // Gold
     case 2:
-      return "bg-[#C0C0C0] text-white"; // Silver
+      return "bg-ds-sunken text-ds-ink-2"; // Silver
     case 3:
-      return "bg-[#CD7F32] text-white"; // Bronze
+      return "bg-ds-accent-soft text-ds-accent"; // Bronze
     default:
       return "bg-transparent text-typography-700";
   }

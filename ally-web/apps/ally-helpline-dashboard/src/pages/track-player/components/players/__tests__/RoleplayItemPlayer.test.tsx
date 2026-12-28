@@ -16,6 +16,10 @@ const { mockStartSimulation, mockNavigate } = vi.hoisted(() => ({
 
 const mockUseGetScenarioQuery = vi.fn();
 const mockUseGetScenariosQuery = vi.fn();
+const mockUseGetLatestDebriefPointsQuery = vi.fn((_scenarioId: number, _opts: any) => ({
+  data: undefined as unknown,
+}));
+const mockMoveOn = vi.fn();
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
@@ -24,6 +28,9 @@ vi.mock("react-router-dom", () => ({
 vi.mock("@api", () => ({
   useGetScenarioQuery: (args: any, opts: any) => mockUseGetScenarioQuery(args, opts),
   useGetScenarioCaseDetailsQuery: () => ({ data: undefined }),
+  useGetLatestDebriefPointsQuery: (scenarioId: number, opts: any) =>
+    mockUseGetLatestDebriefPointsQuery(scenarioId, opts),
+  useMoveOnFromRoleplayMutation: () => [mockMoveOn, { isLoading: false }],
   useGetScenariosQuery: (args: any, opts: any) => {
     const result = mockUseGetScenariosQuery(args);
     return opts?.selectFromResult ? opts.selectFromResult(result ?? {}) : result;
@@ -67,6 +74,11 @@ vi.mock("@utils", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
+  Button: ({ children, onClick, disabled, ...rest }: any) => (
+    <button type="button" onClick={onClick} disabled={disabled} data-testid={rest["data-testid"]}>
+      {children}
+    </button>
+  ),
   RichTextRenderer: ({ content }: any) => <div data-testid="rich-text">{content}</div>,
   DropdownField: ({ options, value, onChange, label }: any) => (
     <select
@@ -582,5 +594,112 @@ describe("RoleplayItemPlayer — turn-based assessment", () => {
     expect(screen.queryByTestId("session-log-panel")).not.toBeInTheDocument();
     expect(screen.queryByTestId("roleplay-assessment-submitted")).not.toBeInTheDocument();
     expect(screen.queryByTestId("play-icon")).not.toBeInTheDocument();
+  });
+});
+
+describe("RoleplayItemPlayer — way forward after repeated misses (OPP-1050)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockScenario();
+    mockCatalogLanguages(undefined);
+    mockUseGetLatestDebriefPointsQuery.mockReturnValue({
+      data: {
+        runId: "run-1",
+        workOnThis: [
+          {
+            lead: "Name her feelings before asking questions",
+            trySaying: "That sounds frightening.",
+          },
+        ],
+        practiseNext: null,
+      },
+    });
+  });
+
+  const missed = {
+    failureReasons: ["INSUFFICIENT_SCORE" as const],
+    score: 50,
+    durationSeconds: 300,
+    requiredScore: 69,
+    requiredDurationSeconds: null,
+    endedAt: "2026-12-20T10:00:00.000Z",
+  };
+  const wayForward = (extra: Record<string, unknown> = {}) => ({
+    countedFailedAttempts: 1,
+    attemptsNeeded: 3,
+    minTurnsToCount: 10,
+    canMoveOn: false,
+    movedOnAt: null,
+    lastScenarioSessionId: "sess-9",
+    ...extra,
+  });
+  const renderWith = (extra: Partial<StartRoleplayItemPayload>, onMovedOn = vi.fn()) => {
+    render(
+      <RoleplayItemPlayer
+        payload={{
+          ...payload,
+          roleplayGate: { completionLogic: "SCORE", minScore: 69, minDurationSeconds: null } as any,
+          ...extra,
+        }}
+        item={buildItem(null)}
+        trackId="track-1"
+        alreadyCompleted={false}
+        onMovedOn={onMovedOn}
+      />,
+    );
+    return onMovedOn;
+  };
+
+  it("shows what to work on from the last debrief, with the full debrief one click away", () => {
+    renderWith({ lastRoleplayAttempt: missed, wayForward: wayForward() });
+    const panel = screen.getByTestId("roleplay-work-on-this");
+    expect(panel).toHaveTextContent("Name her feelings before asking questions");
+    expect(panel).toHaveTextContent("That sounds frightening.");
+    fireEvent.click(screen.getByTestId("roleplay-full-debrief"));
+    expect(mockNavigate).toHaveBeenCalledWith("/simulation-summary/sess-9");
+  });
+
+  it("counts attempts and explains the turn rule, without offering to move on yet", () => {
+    renderWith({
+      lastRoleplayAttempt: missed,
+      wayForward: wayForward({ countedFailedAttempts: 2 }),
+    });
+    expect(screen.getByTestId("roleplay-attempts")).toHaveTextContent("2 of 3");
+    expect(screen.getByTestId("roleplay-attempts")).toHaveTextContent("at least 10 turns");
+    expect(screen.queryByTestId("roleplay-move-on")).not.toBeInTheDocument();
+  });
+
+  it("after 3 counted attempts, asks before marking it incomplete and then goes on", async () => {
+    mockMoveOn.mockReturnValue({
+      unwrap: () => Promise.resolve({ movedOnAt: "x", unlockedItemIds: ["n"] }),
+    });
+    const onMovedOn = renderWith({
+      lastRoleplayAttempt: missed,
+      wayForward: wayForward({ countedFailedAttempts: 3, canMoveOn: true }),
+    });
+    fireEvent.click(screen.getByTestId("roleplay-move-on"));
+    expect(mockMoveOn).not.toHaveBeenCalled();
+    expect(screen.getByTestId("roleplay-move-on-confirm")).toHaveTextContent("trainer will see");
+    fireEvent.click(screen.getByText("Yes, continue"));
+    await waitFor(() => expect(onMovedOn).toHaveBeenCalled());
+    expect(mockMoveOn).toHaveBeenCalledWith({ itemId: buildItem(null).id });
+  });
+
+  it("tells a learner who moved on that they can come back and pass it", () => {
+    renderWith({
+      lastRoleplayAttempt: missed,
+      wayForward: wayForward({ countedFailedAttempts: 3, movedOnAt: "2026-12-21T10:00:00.000Z" }),
+    });
+    expect(screen.getByTestId("roleplay-moved-on")).toBeInTheDocument();
+    expect(screen.queryByTestId("roleplay-move-on")).not.toBeInTheDocument();
+  });
+
+  it("shows nothing before the first miss", () => {
+    renderWith({ lastRoleplayAttempt: null, wayForward: wayForward({ countedFailedAttempts: 0 }) });
+    expect(screen.queryByTestId("roleplay-work-on-this")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("roleplay-attempts")).not.toBeInTheDocument();
+    expect(mockUseGetLatestDebriefPointsQuery).toHaveBeenCalledWith(expect.anything(), {
+      skip: true,
+    });
   });
 });

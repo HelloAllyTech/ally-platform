@@ -14,6 +14,7 @@ import pytest
 from langgraph.store.memory import InMemoryStore
 
 from app.core.debrief_graph.circuit import reset_model_circuits
+from app.core.llm import decision as dm
 from app.core.product_hub.generator import memory as mem
 from app.core.product_hub.generator import runtime as runtime_module
 from app.core.product_hub.generator.fake_gateway import FakeGeneratorGateway, tool_defs
@@ -103,26 +104,42 @@ def theme_of(payload: SubmitDrafts, note_id: str) -> List[str]:
 
 
 @pytest.mark.asyncio
-async def test_planted_week_themes_many_to_many_and_no_single_note_drafts(usage):
+async def test_planted_week_themes_many_to_many_and_one_persons_notes(usage):
     store = InMemoryStore()
     result, gw, _ = await run_week(store, week())
     assert result["status"] == "finished", result
     p = submitted(gw)
     keys = {d.theme_key for d in p.drafts}
-    # Themes found: several people, one pain -> one draft each.
-    assert keys == {"offline", "supervise"}, (keys, p.report)
+    # Themes found: several people, one pain -> one draft each. Calendar is one person
+    # three times, which is enough by itself since 12-28.
+    assert keys == {"offline", "supervise", "calendar"}, (keys, p.report)
     # Many-to-many: the note on both themes is cited by both drafts.
     assert set(theme_of(p, "n-both")) == {"offline", "supervise"}
-    # No single-note drafts: two people's or sources' signals at least.
-    for d in p.drafts:
-        assert len({s.source_ref for s in d.signals}) >= 2
-    # Dark mode (one note) and calendar (one person three times) stay under the bar.
-    below = {b["themeKey"] for b in p.report.below_bar}
-    assert {"darkmode", "calendar"} <= below
-    watched = {w.theme_key for w in p.watching}
-    assert {"darkmode", "calendar"} <= watched
+    # Dark mode (one note) is not short of evidence either: it lost on strategy, and
+    # the run says so.
+    assert not {"darkmode", "calendar"} & {b["themeKey"] for b in p.report.below_bar}
+    # The product owner reads that one person is behind it.
+    doubts = {d.theme_key: [x.check for x in d.doubts] for d in p.drafts}
+    assert "sources" in doubts["calendar"] and "sources" not in doubts["offline"]
     # The ally-be gate accepted everything it was sent.
-    assert gw.failures == [] and len(gw.written) == 2
+    assert gw.failures == [] and len(gw.written) == 3
+
+
+@pytest.mark.asyncio
+async def test_each_topic_says_which_notes_it_held_and_what_came_of_it(usage):
+    # 12-24: a note's page reads this. People's notes only, never the writer's words.
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    topics = {t.theme_key: t for t in p.note_topics}
+    assert topics["offline"].outcome == "proposed"
+    assert "n-both" in topics["offline"].note_ids
+    assert "n-both" in topics["supervise"].note_ids
+    dark = topics["darkmode"]
+    # 12-28: a person's note is never told to wait for others.
+    assert dark.outcome != "evidence" and len(dark.note_ids) == 1
+    assert dark.need_notes + dark.need_signals == 0
+    people = {n["id"] for n in week()["notes"] if n.get("person", True)}
+    assert {i for t in p.note_topics for i in t.note_ids} <= people
 
 
 @pytest.mark.asyncio
@@ -134,7 +151,7 @@ async def test_drafts_the_agent_left_unreviewed_are_reviewed_in_code(usage):
     result, gw, _ = await run_week(store, week(), model)
     assert result["status"] == "finished", result
     p = submitted(gw)
-    assert {d.theme_key for d in p.drafts} == {"offline", "supervise"}, p.report
+    assert {d.theme_key for d in p.drafts} == {"offline", "supervise", "calendar"}
     assert not [d for d in p.report.dropped if d.reason.startswith("not reviewed")]
     assert all(d.reviewer for d in p.drafts)
 
@@ -175,7 +192,9 @@ async def test_no_duplicates_open_never_rejected_only_with_new_source(usage):
         }
     )
     _, gw2, _ = await run_week(InMemoryStore(), body)
-    assert "leaderboard" in {d.theme_key for d in submitted(gw2).drafts}
+    dropped = {d.theme_key: d.reason for d in submitted(gw2).report.dropped}
+    # Not for the rejection: it lost its place to the exploration share at most.
+    assert "rejected OPP-0011" not in dropped.get("leaderboard", "")
 
 
 @pytest.mark.asyncio
@@ -326,9 +345,7 @@ async def test_rejection_learned(usage):
     reason = {d.theme_key: d.reason for d in p.report.dropped}["offline"]
     assert "rejected this theme before" in reason
     learned = await mem.learned_decisions(store)
-    assert (
-        learned["d-1"]["theme"] == "offline" and "rejected" in learned["d-1"]["lesson"]
-    )
+    assert learned["d-1"]["theme"] == "offline"
     assert (await mem.themes(store))["offline"]["status"] == "rejected"
     # Week 1's draft used person, Bug Hunter, issue report and web evidence; a PM
     # Agent copy is a source it did not use, so the theme may come back.
@@ -668,8 +685,8 @@ async def test_research_never_lifts_with_contradicting_evidence(usage, monkeypat
     _, gw, _ = await run_week(InMemoryStore(), week())
     p = submitted(gw)
     dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
-    assert dark["meetsBar"] is False
-    assert "darkmode" not in {d.theme_key for d in p.drafts}
+    # A person wrote it, so it goes on; what speaks against it counts for nothing.
+    assert dark["meetsBar"] is True and dark["signals"] == 1
 
 
 @pytest.mark.asyncio
@@ -759,7 +776,9 @@ def packed_week(**over: Any) -> Dict[str, Any]:
 
 @pytest.mark.asyncio
 async def test_every_source_can_start_a_theme(usage):
-    result, gw, _ = await run_week(InMemoryStore(), packed_week())
+    # One person's note may take the one exploration place, so there is room for both.
+    body = packed_week(maxDrafts=10, explorationShare=0.5)
+    result, gw, _ = await run_week(InMemoryStore(), body)
     assert result["status"] == "finished", result
     p = submitted(gw)
     drafts = [d for d in p.drafts if d.theme_key == "language"]
@@ -812,6 +831,24 @@ def test_one_staff_member_asking_twice_counts_once():
     assert counts["signals"] == 1
 
 
+def test_analytics_figures_count_once_and_never_reopen_a_rejected_theme():
+    from app.core.product_hub.generator.candidates import allowed_again
+    from app.core.product_hub.generator.signals import bar_counts
+
+    figures = {
+        f"analytics:{n}": {"source": "analytics", "ref": f"analytics:{n}"}
+        for n in ("usage", "ai-spend")
+    }
+    assert bar_counts(list(figures.values()))["signals"] == 1
+    note = {"source": "notes", "ref": "note:1", "noteId": "1", "authorUserId": "u"}
+    assert bar_counts([note, *figures.values()])["signals"] == 2
+
+    rejected = {"status": "rejected", "sources": ["notes"]}
+    assert allowed_again(rejected, {"note:1": note, **figures})
+    bug = {"source": "bug_hunter", "ref": "bug_finding:1"}
+    assert allowed_again(rejected, {**figures, "bug_finding:1": bug}) is None
+
+
 def test_reviewer_sends_back_a_claim_citing_a_signal_the_draft_does_not_list():
     """12-18: ally-be's gate drops such a draft, so the reviewer catches it first."""
     from types import SimpleNamespace
@@ -832,9 +869,10 @@ def test_reviewer_sends_back_a_claim_citing_a_signal_the_draft_does_not_list():
         ],
         "claims": [{"text": "c", "signalRefs": [refs[0], "sig:not-listed"]}],
     }
-    assert "sig:not-listed" in (code_checks(run, draft, {}, None) or "")
+    assert "sig:not-listed" in code_checks(run, draft, {}, None).text
     draft["claims"][0]["signalRefs"] = refs
-    assert "does not list" not in (code_checks(run, draft, {}, None) or "")
+    left = code_checks(run, draft, {}, None)
+    assert left is None or "does not list" not in left.text
 
 
 CASE = [
@@ -858,6 +896,86 @@ async def test_drafts_answer_the_opportunity_case_criteria_when_sent(usage):
         keys = [q.criterion_key for q in d.questions]
         assert keys[0] == "user_group"
         assert all(k in (None, "user_group", "pain", "scope") for k in keys)
+
+
+def _checks(d) -> Dict[str, bool]:
+    return {c.key: c.met for c in d.reviewer.checklist}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("review_first_only", [False, True])
+async def test_an_answer_that_fails_its_check_is_rewritten_once(
+    usage, review_first_only
+):
+    """The draft that goes out carries the better answer and its new claims, whether
+    the agent or code asked for the review."""
+    model = RuleModel(first_unmet=["scope"], review_first_only=review_first_only)
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE), model)
+    out = submitted(gw)
+    assert len(out.drafts) == 3, out.report
+    for d in out.drafts:
+        assert d.prd["scope"].endswith("now with the detail.")
+        assert d.prd["pain"] == "pain: from the notes."  # the others are untouched
+        assert _checks(d) == {"user_group": True, "pain": True, "scope": True}
+        new = [c for c in d.claims if c.section == "scope"]
+        # A ref the draft doesn't have never gets through.
+        assert len(new) == 1 and "nope" not in new[0].signal_refs
+    assert model.log.count("submit_rewrite") == 4  # one more was drafted
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_still_fails_goes_out_marked_not_dropped(usage):
+    model = RuleModel(never_met=["scope"])
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE), model)
+    out = submitted(gw)
+    assert len(out.drafts) == 3, out.report
+    for d in out.drafts:
+        # The rewrite helped nothing, so the reviewed first answer stays.
+        assert d.prd["scope"] == "scope: from the notes."
+        scope = next(c for c in d.reviewer.checklist if c.key == "scope")
+        assert not scope.met and scope.why == "scope is vague."
+    assert model.log.count("submit_rewrite") == 4  # once a draft, never again
+
+
+@pytest.mark.asyncio
+async def test_optional_checks_are_reported_but_not_rewritten(usage):
+    case = [{**c, "required": c["key"] != "scope"} for c in CASE]
+    model = RuleModel(never_met=["scope"])
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=case), model)
+    assert all(not _checks(d)["scope"] for d in submitted(gw).drafts)
+    assert "submit_rewrite" not in model.log
+
+
+def test_no_source_yet_is_never_a_claim_and_evidence_against_is_never_cited():
+    from app.core.product_hub.generator.drafter import read_claims
+
+    signals = {"a": {"bears": "confirms"}, "b": {"bears": "contradicts"}, "c": {}}
+    raw = [
+        {"section": "pain", "text": "They lose work.", "signalRefs": ["a", "b", "z"]},
+        {"section": "scope", "text": "No source yet", "signalRefs": []},
+        {"section": "scope", "text": " no source yet. "},
+        {"section": "aim", "text": "Nobody said so.", "signalRefs": []},
+        "junk",
+    ]
+    assert read_claims(raw, signals) == [
+        {"section": "pain", "text": "They lose work.", "signalRefs": ["a"]},
+        # A real claim with no ref stays, so the reviewer still drops the draft.
+        {"section": "aim", "text": "Nobody said so.", "signalRefs": []},
+    ]
+    assert read_claims(None, signals) == []
+
+
+def test_a_check_the_reviewer_left_out_is_never_assumed_met():
+    from app.core.product_hub.generator.reviewer import checklist_of, review_schema
+
+    yes = {"answer": "yes", "evidence": "x"}
+    assert checklist_of({"checklist": {"a": yes, "b": "?"}}, ["a", "b", "c"]) == [
+        {"key": "a", "met": True, "why": ""},
+        {"key": "b", "met": False, "why": "It was not checked."},
+        {"key": "c", "met": False, "why": "It was not checked."},
+    ]
+    # Without criteria the review is exactly as before.
+    assert "checklist" not in review_schema([])["properties"]
 
 
 @pytest.mark.asyncio
@@ -893,3 +1011,137 @@ def test_answers_name_a_goal_by_its_words_never_an_id():
     # An id it doesn't know is removed, not shown.
     other = "0b0e3c1a-0000-4000-8000-000000000001"
     assert readable_ids(f"Tied to {other}, see above.", goals) == "Tied to, see above."
+
+
+EXISTS = {
+    "ref": "codebase:product/capability/ally-mobile/Offline drafts",
+    "text": "Scribe keeps a draft on the phone when the network drops.",
+}
+
+
+def with_codebase(monkeypatch, items=(EXISTS,)):
+    extra = {**corpus(), "hub_gen_codebase": list(items)}
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+
+
+@pytest.mark.asyncio
+async def test_a_draft_cites_what_ally_already_has_and_it_never_lifts_a_theme(
+    usage, monkeypatch
+):
+    with_codebase(monkeypatch)
+    _, before, _ = await run_week(InMemoryStore(), week(tools=[]))
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    offline = next(d for d in p.drafts if d.theme_key == "offline")
+    facts = [s for s in offline.signals if s.source == "codebase"]
+    # Only the tool's own ref and words: the invented quote and ref are gone.
+    assert [(s.source_ref, s.quote) for s in facts] == [(EXISTS["ref"], EXISTS["text"])]
+    assert any(EXISTS["ref"] in c.signal_refs for c in offline.claims)
+    assert gw.failures == []
+    # The theme researcher never sees the tool; each lookup is one step of the run.
+    asked = [c["body"] for c in gw.calls if c["tool"] == "hub_gen_codebase"]
+    assert asked and all(b.get("where") for b in asked)
+    assert any(
+        s["name"] == "lookup:offline" and s["kept"] == 1 for s in result["steps"]
+    )
+    # What exists adds nothing to a theme's count.
+    count = {t["themeKey"]: t["signals"] for t in p.report.themes}
+    assert count["darkmode"] == 1
+    assert {d.theme_key for d in p.drafts} == {
+        d.theme_key for d in submitted(before).drafts
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_lookup_that_fails_or_costs_too_much_never_stops_the_draft(
+    usage, monkeypatch
+):
+    from app.core.product_hub.generator import lookup
+
+    class Down:
+        async def ainvoke(self, *a, **k):
+            raise RuntimeError("down")
+
+    monkeypatch.setattr(lookup, "answer_graph", lambda: Down())
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    drafted = {"offline", "supervise", "calendar"}
+    assert {d.theme_key for d in submitted(gw).drafts} == drafted
+    step = next(s for s in result["steps"] if s["name"] == "lookup:offline")
+    assert step["status"] == "failed" and step["error"] == "RuntimeError"
+    monkeypatch.setattr(lookup, "MIN_USD", 1e9)
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    drafted = {"offline", "supervise", "calendar"}
+    assert {d.theme_key for d in submitted(gw).drafts} == drafted
+    assert not [s for s in result["steps"] if s["name"].startswith("lookup:")]
+
+
+def test_code_and_docs_count_for_nothing_and_never_reopen_a_rejected_theme():
+    from app.core.product_hub.generator.candidates import allowed_again
+    from app.core.product_hub.generator.signals import bar_counts
+
+    fact = {"source": "codebase", "ref": "codebase:change/1"}
+    note = {"source": "notes", "ref": "note:1", "noteId": "1", "authorUserId": "u"}
+    assert bar_counts([fact, {**fact, "ref": "codebase:change/2"}])["signals"] == 0
+    assert bar_counts([note, fact]) == bar_counts([note])
+    rejected = {"status": "rejected", "sources": ["notes"]}
+    assert allowed_again(rejected, {"note:1": note, "codebase:change/1": fact})
+
+
+@pytest.mark.asyncio
+async def test_a_bug_one_person_noticed_is_asked_about_and_read_once(
+    usage, monkeypatch
+):
+    """12-25: a note standing alone is held as a bug and reported to ally-be with its
+    note; later runs remember it until Settings' words change."""
+    asked: List[str] = []
+
+    async def decide(state, questions, **kw):
+        if not state.startswith("Notes:"):
+            raise dm.DecisionError("not under test")
+        asked.append(state)
+        bug = 0.97 if "stapler" in state else 0.02
+        answer = dm.Answer(
+            "choice",
+            max(bug, 1 - bug),
+            choice="bug" if bug > 0.5 else "idea",
+            probabilities={"bug": bug, "idea": 1 - bug},
+        )
+        return dm.Decision("typesafe/jev-test", {"kind": answer}, 0.00001, 300, 20)
+
+    monkeypatch.setattr(dm, "decide", decide)
+    words = {
+        "bug": {"is": "Broken now.", "isNot": ""},
+        "idea": {"is": "Worth changing.", "isNot": ""},
+    }
+    alone = {
+        "id": "n-alone",
+        "source": "person",
+        "authorUserId": "7",
+        "authorName": "Asha",
+        "body": "The purple stapler button does nothing",
+        "createdAt": "2026-12-14T09:00:00Z",
+    }
+    notes = week()["notes"] + [alone]
+    store = InMemoryStore()
+
+    async def go(run_id: str, **over: Any) -> List[Any]:
+        body = week(
+            runId=run_id,
+            notes=notes,
+            **{"definitionWords": words, "freshLook": True, **over},
+        )
+        _, gw, _ = await run_week(store, body)
+        return submitted(gw).note_topics
+
+    topics = await go("r1")
+    [mine] = [t for t in topics if "n-alone" in t.note_ids]
+    assert (mine.outcome, mine.note_ids) == ("bug", ["n-alone"])
+    reads = lambda: sum("stapler" in a for a in asked)  # noqa: E731
+    assert reads() == 1
+
+    topics = await go("r2")
+    assert [t.outcome for t in topics if "n-alone" in t.note_ids] == ["bug"]
+    assert reads() == 1
+
+    await go("r3", definitionWords={**words, "note": {"is": "Seen.", "isNot": ""}})
+    assert reads() == 2

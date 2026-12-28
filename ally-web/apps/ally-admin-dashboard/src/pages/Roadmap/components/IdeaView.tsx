@@ -6,21 +6,17 @@ import { Link } from "react-router-dom";
 
 import {
   Accordion,
-  AccordionItem,
-  CarbonTabs,
-  SidePanel,
-  SkeletonText,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-} from "@ally-ui-mono/ui-shared";
+  Button as DsButton,
+  SidePanel as DsSidePanel,
+  Skeleton,
+  TabStrip,
+  Tabs,
+} from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSessionQuery,
   useGetRoadmapItemQuery,
   useMarkRoadmapItemReadMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapItemDetail } from "@types";
@@ -84,10 +80,14 @@ const notFound = (error: unknown) => (error as { status?: unknown })?.status ===
 /** Skeletons shaped like the page: header, tracker, three turns (§4.12). */
 const IdeaSkeleton: React.FC = () => (
   <div className="flex flex-col gap-4 p-4" aria-busy="true">
-    <SkeletonText heading width="60%" />
-    <SkeletonText width="80%" />
-    <SkeletonText paragraph lineCount={3} />
-    <SkeletonText paragraph lineCount={3} />
+    <div className="w-3/5">
+      <Skeleton />
+    </div>
+    <div className="w-4/5">
+      <Skeleton />
+    </div>
+    <Skeleton lines={3} />
+    <Skeleton lines={3} />
   </div>
 );
 
@@ -277,9 +277,9 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
           {notFound(error) ? copy.itemNotFound : copy.itemLoadError}
         </p>
         {!notFound(error) && (
-          <Button kind="tertiary" size="sm" onClick={() => refetch()} disabled={isFetching}>
+          <DsButton variant="secondary" size="sm" onClick={() => refetch()} disabled={isFetching}>
             {copy.retry}
-          </Button>
+          </DsButton>
         )}
       </div>
     );
@@ -289,35 +289,26 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
   const people = peopleLine(item);
 
   const tabbedPanel = (
-    <CarbonTabs
-      selectedIndex={Math.max(0, IDEA_PANEL_TABS.indexOf(tab))}
-      onChange={({ selectedIndex }: { selectedIndex: number }) =>
-        setTab(IDEA_PANEL_TABS[selectedIndex])
-      }
-    >
-      <TabList aria-label={copy.idea.panel}>
-        {tabs.map(t => (
-          <Tab key={t.key}>{t.label}</Tab>
-        ))}
-      </TabList>
-      <TabPanels>
-        {tabs.map(t => (
-          <TabPanel key={t.key} className="!px-0">
-            {/* Only the selected tab mounts: Build polls its runs, and nothing hidden should. */}
-            {t.key === tab && (
-              <motion.div
-                key={t.key}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={motionTransition("moderate", "productive", reduced)}
-              >
-                <IdeaPanelContent tab={t.key} item={item} session={session} />
-              </motion.div>
-            )}
-          </TabPanel>
-        ))}
-      </TabPanels>
-    </CarbonTabs>
+    <Tabs
+      label={copy.idea.panel}
+      value={tab}
+      onValueChange={key => setTab(key as typeof tab)}
+      items={tabs.map(t => ({
+        value: t.key,
+        label: t.label,
+        // Only the selected tab mounts: Build polls its runs, and nothing hidden should.
+        content: (
+          <motion.div
+            key={t.key}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={motionTransition("moderate", "productive", reduced)}
+          >
+            <IdeaPanelContent tab={t.key} item={item} session={session} />
+          </motion.div>
+        ),
+      }))}
+    />
   );
 
   // The feed scrolls and the boxes you type in are docked under it (Conversation lays that out).
@@ -386,9 +377,9 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
         <div className="flex items-center gap-2">
           {primary}
           {mode === "page" && panelMode !== "inline" && (
-            <Button kind="ghost" size="sm" onClick={() => openDetails()}>
+            <DsButton variant="ghost" size="sm" onClick={() => openDetails()}>
               {copy.idea.openDetails}
-            </Button>
+            </DsButton>
           )}
         </div>
       </div>
@@ -408,33 +399,19 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
         transition={motionTransition("moderate", "productive", reduced)}
       >
         {header}
-        <div
-          role="tablist"
-          aria-label={copy.idea.panel}
-          className="flex shrink-0 overflow-x-auto border-b border-border-light px-2"
-        >
-          {(["conversation", ...IDEA_PANEL_TABS] as const).map(key => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={shown === key}
-              onClick={() => {
-                setPaneView(key);
-                if (key !== "conversation") setTab(key);
-              }}
-              className={`relative min-h-10 shrink-0 px-4 text-sm ${
-                shown === key
-                  ? "font-semibold text-typography-primary"
-                  : "text-typography-secondary hover:bg-neutral-100 hover:text-typography-primary"
-              }`}
-            >
-              {key === "conversation" ? copy.idea.conversation : copy.idea.tabs[key]}
-              {shown === key && (
-                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-primary-500" aria-hidden />
-              )}
-            </button>
-          ))}
+        <div className="shrink-0 overflow-x-auto px-ds-2">
+          <TabStrip
+            label={copy.idea.panel}
+            value={shown}
+            onValueChange={key => {
+              setPaneView(key as typeof shown);
+              if (key !== "conversation") setTab(key as IdeaPanelTab);
+            }}
+            items={(["conversation", ...IDEA_PANEL_TABS] as const).map(key => ({
+              value: key,
+              label: key === "conversation" ? copy.idea.conversation : copy.idea.tabs[key],
+            }))}
+          />
         </div>
         {shown === "conversation" ? (
           <div className="flex min-h-0 flex-1 flex-col">{conversation}</div>
@@ -462,34 +439,16 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
           onScroll={event => setCollapsed((event.currentTarget as HTMLDivElement).scrollTop > 40)}
         >
           {header}
-          <div
-            role="tablist"
-            aria-label={copy.idea.panel}
-            className="sticky top-12 z-[2] flex border-b border-border-light bg-white"
-          >
-            {(["conversation", "details"] as const).map(key => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={phoneTab === key}
-                onClick={() => setPhoneTab(key)}
-                className={`relative min-h-11 flex-1 text-sm ${
-                  phoneTab === key
-                    ? "font-semibold text-typography-primary"
-                    : "text-typography-secondary"
-                }`}
-              >
-                {key === "conversation" ? copy.idea.conversation : copy.idea.details}
-                {phoneTab === key && (
-                  <motion.span
-                    layoutId={reduced ? undefined : "roadmap-phone-tab"}
-                    className="absolute inset-x-4 bottom-0 h-0.5 bg-primary-600"
-                    transition={motionTransition("moderate", "productive", reduced)}
-                  />
-                )}
-              </button>
-            ))}
+          <div className="sticky top-12 z-[2] bg-white">
+            <TabStrip
+              label={copy.idea.panel}
+              value={phoneTab}
+              onValueChange={key => setPhoneTab(key as typeof phoneTab)}
+              items={(["conversation", "details"] as const).map(key => ({
+                value: key,
+                label: key === "conversation" ? copy.idea.conversation : copy.idea.details,
+              }))}
+            />
           </div>
           <motion.div
             className="px-4 py-3"
@@ -502,13 +461,14 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
             {phoneTab === "conversation" ? (
               conversation
             ) : (
-              <Accordion>
-                {tabs.map(t => (
-                  <AccordionItem key={t.key} title={t.label} open={t.key === stageTab}>
-                    <IdeaPanelContent tab={t.key} item={item} session={session} />
-                  </AccordionItem>
-                ))}
-              </Accordion>
+              <Accordion
+                defaultValue={stageTab}
+                items={tabs.map(t => ({
+                  value: t.key,
+                  title: t.label,
+                  content: <IdeaPanelContent tab={t.key} item={item} session={session} />,
+                }))}
+              />
             )}
           </motion.div>
           {/* Room for the sticky bar. */}
@@ -582,15 +542,16 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
         )}
       </div>
       {panelMode === "overlay" && (
-        <SidePanel
+        <DsSidePanel
           open={overlayOpen}
-          onClose={() => setOverlayOpen(false)}
+          onOpenChange={next => {
+            if (!next) setOverlayOpen(false);
+          }}
           title={copy.idea.panel}
-          closeLabel={copy.idea.panelCollapse}
-          width={`${panelWidth}px`}
+          size={panelWidth <= 448 ? "sm" : "md"}
         >
           {tabbedPanel}
-        </SidePanel>
+        </DsSidePanel>
       )}
       {panelMode === "sheet" && (
         <BottomSheet
@@ -683,14 +644,14 @@ const PhoneCommentButton: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => 
   if (!session.enabled && item.sessionId) return null;
   return (
     <>
-      <button
-        type="button"
+      <DsButton
+        variant="secondary"
+        size="lg"
+        iconOnly
         onClick={() => setOpen(true)}
         aria-label={copy.commentOpen}
-        className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border-light"
-      >
-        <Chat size={20} aria-hidden />
-      </button>
+        icon={<Chat size={20} aria-hidden />}
+      />
       <BottomSheet
         open={open}
         onClose={() => setOpen(false)}

@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
+
 interface CollapsibleAsideProps {
   /** Shown on the collapsed rail, and on the control that collapses it. */
   label: string;
@@ -57,23 +59,21 @@ export const CollapsibleAside: React.FC<CollapsibleAsideProps> = ({
   if (!open) {
     return (
       <aside className="hidden w-10 shrink-0 flex-col border-l border-neutral-200 lg:flex">
-        <button
-          type="button"
-          onClick={() => toggle(true)}
-          aria-expanded={false}
-          title={`Show ${label}`}
-          className="flex h-full w-full cursor-pointer flex-col items-center gap-2 py-3 hover:bg-neutral-50"
-        >
-          <span aria-hidden className="text-typography-400">
-            ‹
-          </span>
-          <span
-            className="text-xs font-semibold tracking-wide text-typography-500"
-            style={{ writingMode: "vertical-rl" }}
-          >
-            {label}
-          </span>
-        </button>
+        <div className="flex flex-1">
+          <RowButton onClick={() => toggle(true)} aria-expanded={false} title={`Show ${label}`}>
+            <span className="flex w-full flex-col items-center gap-ds-2">
+              <span aria-hidden className="text-ds-muted">
+                ‹
+              </span>
+              <span
+                className="ds-type-caption font-semibold text-ds-muted"
+                style={{ writingMode: "vertical-rl" }}
+              >
+                {label}
+              </span>
+            </span>
+          </RowButton>
+        </div>
       </aside>
     );
   }
@@ -82,15 +82,16 @@ export const CollapsibleAside: React.FC<CollapsibleAsideProps> = ({
     <aside className={`hidden flex-col border-l border-neutral-200 lg:flex ${widthClassName}`}>
       <div className="flex items-center justify-between px-4 pt-3">
         <span className="text-xs font-semibold tracking-wide text-typography-500">{label}</span>
-        <button
-          type="button"
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={() => toggle(false)}
           aria-expanded
+          aria-label={`Hide ${label}`}
           title={`Hide ${label}`}
-          className="cursor-pointer px-1 text-typography-400 hover:text-typography-700"
-        >
-          ›
-        </button>
+          icon={<span aria-hidden>›</span>}
+        />
       </div>
       {children}
     </aside>

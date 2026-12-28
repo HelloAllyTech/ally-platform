@@ -2,7 +2,14 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonDropdown as Dropdown, CarbonToggle } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Combobox,
+  Field,
+  Input,
+  Select,
+  Switch,
+} from "@ally-ui-mono/design-system";
 import {
   useGetDebriefScheduleRunsQuery,
   useGetDebriefSchedulesQuery,
@@ -10,8 +17,6 @@ import {
 } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   DebriefScheduleChange,
@@ -140,40 +145,34 @@ const TimeDialog: React.FC<{
     >
       <div className="flex flex-col gap-3 pb-3">
         {weekly && (
-          <Dropdown
-            id="schedule-weekday"
-            titleText={s().weekdayLabel}
-            label={s().weekdayLabel}
-            items={days}
-            selectedItem={days[weekday]}
-            itemToString={(i: { id: number; label: string } | null) => i?.label ?? ""}
-            onChange={({ selectedItem }: { selectedItem: { id: number; label: string } | null }) =>
-              selectedItem && setWeekday(selectedItem.id)
-            }
-          />
+          <Field id="schedule-weekday" label={s().weekdayLabel}>
+            <Select
+              options={days.map(d => ({ value: String(d.id), label: d.label }))}
+              value={String(days[weekday]?.id ?? "")}
+              onValueChange={value => setWeekday(Number(value))}
+            />
+          </Field>
         )}
         {job.frequency === "monthly" && (
-          <Dropdown
-            id="schedule-month-day"
-            titleText={s().monthDayLabel}
-            label={s().monthDayLabel}
-            items={monthDays}
-            selectedItem={monthDays[monthDay - 1]}
-            itemToString={(i: { id: number; label: string } | null) => i?.label ?? ""}
-            onChange={({ selectedItem }: { selectedItem: { id: number; label: string } | null }) =>
-              selectedItem && setMonthDay(selectedItem.id)
-            }
-          />
+          <Field id="schedule-month-day" label={s().monthDayLabel}>
+            <Combobox
+              options={monthDays.map(d => ({ value: String(d.id), label: d.label }))}
+              value={String(monthDays[monthDay - 1]?.id ?? "")}
+              onValueChange={value => setMonthDay(Number(value))}
+            />
+          </Field>
         )}
-        <TextInput
+        <Field
           id="schedule-time"
-          labelText={s().timeLabel}
-          value={time}
-          maxLength={5}
-          invalid={time.length > 0 && !valid}
-          invalidText={s().timeInvalid}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTime(e.target.value)}
-        />
+          label={s().timeLabel}
+          error={time.length > 0 && !valid ? s().timeInvalid : undefined}
+        >
+          <Input
+            value={time}
+            maxLength={5}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTime(e.target.value)}
+          />
+        </Field>
       </div>
     </ConfirmDialog>
   );
@@ -192,7 +191,7 @@ const RunHistory: React.FC = () => {
       onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
       <summary className="cursor-pointer font-semibold">{s().history}</summary>
-      <p className="mt-2 text-[13px] text-neutral-700">{s().historyHelp}</p>
+      <p className="mt-2 text-ds-caption text-neutral-700">{s().historyHelp}</p>
       {open && data && data.runs.length === 0 && (
         <p className="mt-2 text-neutral-600">{s().historyEmpty}</p>
       )}
@@ -209,7 +208,7 @@ const RunHistory: React.FC = () => {
             <div
               key={r.id}
               data-testid="schedule-history-row"
-              className="grid min-w-[800px] grid-cols-[130px_minmax(180px,1fr)_80px_90px_minmax(240px,2fr)] gap-3 border-b border-neutral-100 py-2 text-[13px]"
+              className="grid min-w-[800px] grid-cols-[130px_minmax(180px,1fr)_80px_90px_minmax(240px,2fr)] gap-3 border-b border-neutral-100 py-2 text-ds-caption"
             >
               <span>{istWhen(r.startedAt)}</span>
               <span>{jobName(r.key)}</span>
@@ -228,18 +227,23 @@ const RunHistory: React.FC = () => {
           ))}
           {pages > 1 && (
             <div className="mt-2 flex items-center gap-3">
-              <Button kind="ghost" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
                 {s().previous}
-              </Button>
+              </DsButton>
               <span className="text-xs text-neutral-600">{s().page(page, pages)}</span>
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 disabled={page >= pages}
                 onClick={() => setPage(page + 1)}
               >
                 {s().next}
-              </Button>
+              </DsButton>
             </div>
           )}
         </div>
@@ -313,60 +317,48 @@ export const SchedulesSection: React.FC = () => {
             <div
               key={job.key}
               data-testid="schedule-row"
-              className={`${GRID} items-center border-b border-neutral-100 px-4 py-2.5 text-[13px]`}
+              className={`${GRID} items-center border-b border-neutral-100 px-4 py-2.5 text-ds-caption`}
             >
               <div>
                 <div className="text-sm font-medium">{name}</div>
                 <div className="text-xs text-neutral-600">{s().jobs[job.key]?.what ?? ""}</div>
               </div>
               <div data-testid={`schedule-often-${job.key}`}>
-                <Dropdown
+                <Select
                   id={`schedule-often-${job.key}`}
-                  size="sm"
-                  titleText={s().oftenLabel(name)}
-                  hideLabel
-                  label={s().oftenLabel(name)}
-                  items={items}
-                  selectedItem={items.find(i => i.id === job.frequency) ?? items[0]}
-                  itemToString={(i: { id: DebriefScheduleFrequency; label: string } | null) =>
-                    i?.label ?? ""
-                  }
-                  onChange={({
-                    selectedItem,
-                  }: {
-                    selectedItem: { id: DebriefScheduleFrequency; label: string } | null;
-                  }) =>
-                    selectedItem &&
-                    selectedItem.id !== job.frequency &&
-                    change(job, { frequency: selectedItem.id })
-                  }
+                  aria-label={s().oftenLabel(name)}
+                  placeholder={s().oftenLabel(name)}
+                  options={items.map(i => ({ value: i.id, label: i.label }))}
+                  value={(items.find(i => i.id === job.frequency) ?? items[0])?.id}
+                  onValueChange={value => {
+                    if (value !== job.frequency)
+                      change(job, { frequency: value as DebriefScheduleFrequency });
+                  }}
                 />
               </div>
               <span className="text-neutral-700">
                 {atLabel(job)}
                 {!INTERVALS.has(job.frequency) && (
-                  <button
-                    type="button"
-                    className="ml-2 text-xs text-primary-500 underline"
-                    onClick={() => setTimeJob(job)}
-                  >
-                    {s().changeTime}
-                  </button>
+                  <span className="ml-2">
+                    <DsButton variant="link" size="sm" onClick={() => setTimeJob(job)}>
+                      {s().changeTime}
+                    </DsButton>
+                  </span>
                 )}
               </span>
               <span>
                 {job.locked ? (
                   <ConsoleTag>{s().alwaysOn}</ConsoleTag>
                 ) : (
-                  <CarbonToggle
-                    id={`schedule-on-${job.key}`}
-                    size="sm"
-                    labelText={s().onLabel(name)}
-                    hideLabel
-                    labelA={s().off}
-                    labelB={s().on}
-                    toggled={job.enabled}
-                    onToggle={(on: boolean) => change(job, { enabled: on })}
+                  <Switch
+                    label={
+                      <>
+                        <span className="sr-only">{s().onLabel(name)}</span>
+                        <span aria-hidden>{job.enabled ? s().on : s().off}</span>
+                      </>
+                    }
+                    checked={job.enabled}
+                    onCheckedChange={(on: boolean) => change(job, { enabled: on })}
                   />
                 )}
               </span>

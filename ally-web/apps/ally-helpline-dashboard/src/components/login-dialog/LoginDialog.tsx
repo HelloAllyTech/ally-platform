@@ -5,14 +5,15 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { ComposedModal, GoogleSignInButton, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Dialog } from "@ally-ui-mono/design-system";
+import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
 import {
   useGenerateOTPMutation,
   useGoogleSignInMutation,
   usePutTermsAndAgreementMutation,
   useVerifyOTPMutation,
 } from "@api";
-import { BackCircle, CloseIcon } from "@assets";
+import { BackCircle } from "@assets";
 import {
   ALLY_PRIVACY_POLICY_URL,
   ALLY_TERMS_URL,
@@ -21,7 +22,7 @@ import {
 } from "@constants";
 import { useUser } from "@hooks";
 import { SignInResponse } from "@types";
-import { openLinkInNewTab, resolveSignIn, validateEmail } from "@utils";
+import { openLinkInNewTab, rememberPartnerOrg, resolveSignIn, validateEmail } from "@utils";
 
 import { LoginPopupProps } from "./types";
 import { Button } from "../button";
@@ -132,6 +133,8 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
   const signIn = async (accessToken: string, refreshToken: string) => {
     localStorage.setItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN, accessToken);
     localStorage.setItem(LOCAL_STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
+    // Signed in through Ally's own login: logouts here now go to Ally's login.
+    rememberPartnerOrg(null);
     await checkAuth();
     // function to be called when OTP is verified successfully
     onSuccess();
@@ -217,14 +220,7 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
           transition={{ duration: 0.4, ease: "easeInOut" }}
           className="flex flex-col gap-4"
         >
-          <div className="flex flex-col text-4xl font-secondary">
-            <span>{t("auth.login.greetingLine1")}</span>
-            <h1>
-              <span>{t("auth.login.greetingLine2", { app: "" }).replace("{{app}}", "")}</span>
-              <span className="font-bold italic">ally</span>
-            </h1>
-            <span className="text-2xl mt-[24px]">{t("auth.login.subtitle")}</span>
-          </div>
+          <span className="text-2xl font-secondary">{t("auth.login.subtitle")}</span>
           <TextField
             fieldSize="medium"
             type="email"
@@ -240,13 +236,13 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
           />
           <Button
             type="button"
-            className="w-full rounded-[5px] mt-2"
+            className="w-full rounded-ds-control mt-2"
             disabled={isLoading || isGoogleSigningIn || isSubmitDisabled}
             onClick={handleNext}
           >
             {isLoading ? (
               <div className="flex items-center justify-center">
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-[5px] animate-spin mr-2"></div>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-control animate-spin mr-2"></div>
                 {t("auth.login.generatingOtp")}
               </div>
             ) : (
@@ -297,7 +293,6 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
         className="flex flex-col justify-start gap-6"
       >
         <BackCircle className="self-start cursor-pointer" onClick={handleBack} />
-        <h1 className="text-4xl font-secondary">{t("auth.login.otp.title")}</h1>
         <div className="text-base mb-2 font-secondary flex flex-col">
           <span className="text-2xl">{t("auth.login.otp.enterCode")}</span>
           <span className="font-semibold text-2xl break-all">{email}</span>
@@ -318,13 +313,13 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
         </div>
         <Button
           type="button"
-          className="w-full rounded-[5px] mt-6"
+          className="w-full rounded-ds-control mt-6"
           disabled={isLoading || isSubmitDisabled}
           onClick={handleVerify}
         >
           {isLoading ? (
             <div className="flex items-center justify-center">
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-[5px] animate-spin mr-2"></div>
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-control animate-spin mr-2"></div>
               {t("auth.login.otp.signingIn")}
             </div>
           ) : (
@@ -338,35 +333,22 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
     return <TermsAndAgreement isOpen={isOpen} handleAgreeButtonClick={handleAgreeToTerms} />;
   }
 
+  const dialogTitle =
+    loginSection === LoginSection.EMAIL
+      ? `${t("auth.login.greetingLine1")} ${t("auth.login.greetingLine2", { app: "" }).replace("{{app}}", "")}ally`
+      : t("auth.login.otp.title");
+
   return (
-    <ComposedModal open={isOpen} onClose={onClose} size="sm" className="font-primary">
-      <ModalBody className="p-0">
-        <motion.div
-          className="max-w-[500px] min-w-[200px] flex flex-col gap-4 items-center p-4 sm:p-6 md:p-10 relative mx-4"
-          initial={{ opacity: 0, scale: 0.8, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{
-            duration: 0.3,
-            ease: "easeOut",
-            type: "spring",
-            stiffness: 300,
-            damping: 25,
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.1, duration: 0.2 }}
-            className="absolute top-3 right-3 max-md:right-1 max-md:top-1"
-          >
-            {/* On phones the svg's own padding makes the tap area 44px; the
-                offset above shrinks to match so the icon doesn't move. */}
-            <CloseIcon onClick={onClose} className="cursor-pointer max-md:box-content max-md:p-2" />
-          </motion.div>
-          {getLoginSection()}
-        </motion.div>
-      </ModalBody>
-    </ComposedModal>
+    <Dialog
+      open={isOpen}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      title={dialogTitle}
+      size="sm"
+    >
+      {getLoginSection()}
+    </Dialog>
   );
 };
 

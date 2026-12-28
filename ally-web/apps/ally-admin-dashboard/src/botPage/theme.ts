@@ -14,8 +14,9 @@ import type { BotPageBranding } from "./types";
 export function surfaceProps(
   branding: BotPageBranding,
   deviceDark = false,
+  visitorMode?: "light" | "dark",
 ): ReturnType<typeof lookProps> {
-  return lookProps(branding, deviceDark);
+  return lookProps(branding, deviceDark, visitorMode);
 }
 
 /** The look's font variables: the owner's choice of typeface, set inline by `lookProps`. */

@@ -3,13 +3,16 @@ import { FC, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Table,
-  TableHead,
+  Button as DsButton,
+  Input,
+  RowButton,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
-} from "@ally-ui-mono/ui-shared";
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   useCreateCompetencyMutation,
   useDeleteCompetencyMutation,
@@ -82,11 +85,8 @@ const CompetencyRow: FC<{
   };
 
   return (
-    <TableRow
-      onClick={onClick}
-      className="border-b border-border-light text-sm text-typography-900 cursor-pointer hover:bg-background-secondary transition-colors align-top"
-    >
-      <TableCell className="py-3 pr-4 font-medium">
+    <TableRow onClick={onClick}>
+      <TableCell>
         <span className="block">{competency.name}</span>
         {clusterNames.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1">
@@ -101,8 +101,8 @@ const CompetencyRow: FC<{
           </span>
         )}
       </TableCell>
-      <TableCell className="py-3 pr-4">{summary(data?.helpful, "helpful")}</TableCell>
-      <TableCell className="py-3 pr-4">{summary(data?.unhelpful, "unhelpful")}</TableCell>
+      <TableCell>{summary(data?.helpful, "helpful")}</TableCell>
+      <TableCell>{summary(data?.unhelpful, "unhelpful")}</TableCell>
     </TableRow>
   );
 };
@@ -119,21 +119,14 @@ const RailItem: FC<{
   isActive: boolean;
   onClick: () => void;
 }> = ({ label, count, isActive, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-current={isActive}
-    className={`flex items-center justify-between gap-2 rounded px-3 py-2.5 md:py-2 text-left text-sm transition-colors ${
-      isActive
-        ? "bg-primary-50 text-primary font-medium"
-        : "text-typography-900 hover:bg-background-secondary"
-    }`}
-  >
-    <span className="truncate">{label}</span>
-    <span className={`shrink-0 text-xs ${isActive ? "text-primary" : "text-typography-600"}`}>
-      {count}
+  <RowButton selected={isActive} onClick={onClick} aria-current={isActive}>
+    <span className="flex w-full items-center justify-between gap-2">
+      <span className="truncate">{label}</span>
+      <span className={`shrink-0 text-xs ${isActive ? "text-ds-accent" : "text-ds-muted"}`}>
+        {count}
+      </span>
     </span>
-  </button>
+  </RowButton>
 );
 
 /** Shown inside the Learning hub: no page title, the hub's section header stands in. */
@@ -446,14 +439,12 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
                     : "Every competency belongs to a cluster."}
               </p>
             ) : (
-              <Table className="w-full min-w-[540px] md:min-w-0 text-left border-collapse">
+              <TableFrame aria-label="Competencies" dense>
                 <TableHead>
-                  <TableRow className="border-b border-border-light text-sm text-typography-700">
-                    <TableHeader className="py-3 pr-4 font-medium w-2/5">Competency</TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">Helpful behaviours</TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      Unhelpful behaviours
-                    </TableHeader>
+                  <TableRow>
+                    <TableHeader>Competency</TableHeader>
+                    <TableHeader>Helpful behaviours</TableHeader>
+                    <TableHeader>Unhelpful behaviours</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -471,7 +462,7 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
                     />
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             )}
           </div>
         </section>
@@ -497,12 +488,11 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
 
             <div className="flex flex-col gap-2">
               <FormLabel isMandatory>Name</FormLabel>
-              <input
+              <Input
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 placeholder="e.g. Active Listening"
-                className="w-full rounded border border-border-light px-3 py-2 bg-white text-base focus-within:ring-1 focus-within:ring-primary"
               />
             </div>
 
@@ -543,12 +533,9 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
                 </p>
 
                 <div className="flex justify-between items-center mt-auto">
-                  <button
-                    className="text-destructive-500 hover:underline text-sm"
-                    onClick={() => setShowDeleteConfirm(true)}
-                  >
+                  <DsButton variant="danger" size="sm" onClick={() => setShowDeleteConfirm(true)}>
                     Delete
-                  </button>
+                  </DsButton>
                   <Button
                     variant={ButtonVariant.PRIMARY}
                     onClick={closePanel}

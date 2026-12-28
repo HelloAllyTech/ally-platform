@@ -3,6 +3,13 @@ group per day, grouped by error signature in code. A signature becomes a signal 
 it is **new** (not in the 7-day baseline) or **spiking** (today >= factor x its daily
 mean), and has a stack frame in the app's own code.
 
+Rejected credentials are the exception (user, 2026-12-22: a revoked changelog token
+stopped the daily product-updates email for a week unnoticed). An error saying that our
+own token, key or credential was refused usually has no frame, is no more frequent on
+the first day than on the tenth, and no code change repairs it. Those lines get their
+own query, become a ``human_only`` candidate (straight to Needs you, no model run) and
+come back once a week while they keep happening.
+
 Production logs can carry personal and health data: every message is scrubbed before
 it is kept, and only the normalised signature, counts and one scrubbed example are
 stored. Nothing is printed to any log.
@@ -24,6 +31,31 @@ QUERY = (
     "| stats count(*) as count by @message | sort count desc | limit 500"
 )
 BASELINE_DAYS = 7
+# A query of its own: the one above returns 500 arbitrary lines on a busy day (every
+# line carries a timestamp, so each counts once), which can leave these out.
+CREDENTIAL_QUERY = (
+    "fields @message | filter @message like /(?i)error/ "
+    "and @message like /(?i)(token|api.?key|credential|secret access key)/ "
+    "and @message like /(?i)(rejected|expired|revoked|invalid|incorrect|40[13])/ "
+    "| stats count(*) as count by @message | limit 500"
+)
+CREDENTIAL_MIN_COUNT = 3  # a one-off is a blip, not a broken integration
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_ERROR_LEVEL = re.compile(r"^\s*(?:error\b|\[[^\]]*\]\s*\[ERROR\])|\[ERROR\]")
+_SECRET = (
+    r"(?:(?:access |changelog |bot |auth |service )?token|api[ _-]?key|credentials?"
+    r"|secret access key)"
+)
+_REFUSED = r"(?:rejected|expired|revoked|invalid|incorrect|not valid)"
+CREDENTIAL_FAILURE = re.compile(
+    rf"(?i){_SECRET}\b.{{0,60}}\b{_REFUSED}\b|\b{_REFUSED}\b.{{0,20}}\b{_SECRET}"
+    rf"|\breturned 40[13]\b.{{0,200}}\b{_SECRET}"
+)
+# a person's own sign-in failing is ordinary traffic, not our integration
+_USER_SIGN_IN = re.compile(
+    r"(?i)\b(jwt|refresh token|id token|otp|password|log.?in|sign.?in|invite|"
+    r"reset token|verification)"
+)
 # frames in the app's own code (not node_modules / site-packages)
 APP_FRAME = {
     "ally-be": re.compile(r"\(?/?(?:app/)?(?:dist/)?src/[\w/.-]+\.(?:ts|js):\d+"),
@@ -63,6 +95,61 @@ def sig_key(app: str, sig: str) -> str:
     return f"log:{app}:" + hashlib.sha1(sig.encode()).hexdigest()[:12]
 
 
+def _credential_candidates(
+    client: LogsClient,
+    app: str,
+    groups: list[str],
+    start: datetime,
+    now: datetime,
+) -> list[Candidate]:
+    """Error lines saying one of our credentials was refused, frame or no frame."""
+    counts: dict[str, int] = {}
+    example: dict[str, str] = {}
+    for group in groups:
+        for row in client.query(group, CREDENTIAL_QUERY, start, now):
+            msg = _ANSI.sub("", str(row.get("@message", "")))
+            if not (_ERROR_LEVEL.search(msg) and CREDENTIAL_FAILURE.search(msg)):
+                continue
+            if _USER_SIGN_IN.search(msg):
+                continue
+            # group on the sentence itself: the leading [time][request id] differ
+            first = msg.splitlines()[0]
+            sentence = re.sub(r"^.*\]\s*(?:-\s*)?", "", first) or first
+            sig = signature(sentence)
+            counts[sig] = counts.get(sig, 0) + int(row.get("count", 1) or 1)
+            example.setdefault(sig, scrub(msg)[:1500])
+    year, week, _ = now.isocalendar()
+    out = []
+    for sig, today in counts.items():
+        if today < CREDENTIAL_MIN_COUNT:
+            continue
+        key = f"{sig_key(app, sig)}:{year}-w{week:02d}"
+        out.append(
+            Candidate(
+                source="error_log",
+                app=app,
+                key=key,
+                title=f"credential refused in {app}: {sig[:120]}",
+                summary=(
+                    f"Something in {app} is being refused because of a token, key or "
+                    f"credential: {today} time(s) in the last day. Whatever depends on "
+                    "it is probably not working. Check the credential and replace it "
+                    "if it has expired or been revoked.\n\n"
+                    f"One example (scrubbed):\n{example[sig]}"
+                ),
+                ref=sig_key(app, sig),
+                reported_by="monitoring",
+                severity_hint="high",
+                extra={
+                    "count": today,
+                    "human_only": True,
+                    "human_reason": "needs you: a credential was refused",
+                },
+            )
+        )
+    return out
+
+
 def collect(
     client: LogsClient,
     state: SignalState,
@@ -80,14 +167,20 @@ def collect(
     updates: dict[str, Any] = {}
     for app in apps:
         groups = log_groups.get(app) or []
+        if not groups:
+            continue
+        out += _credential_candidates(client, app, groups, start, now)
         frame = APP_FRAME.get(app)
-        if not groups or frame is None:
+        if frame is None:
             continue
         counts: dict[str, int] = {}
         example: dict[str, str] = {}
         for group in groups:
             for row in client.query(group, QUERY, start, now):
                 msg = str(row.get("@message", ""))
+                plain = _ANSI.sub("", msg)
+                if CREDENTIAL_FAILURE.search(plain) and not _USER_SIGN_IN.search(plain):
+                    continue  # reported above, to a person
                 if not frame.search(msg):
                     continue  # no frame in the app's code: library or infra noise
                 sig = signature(msg)

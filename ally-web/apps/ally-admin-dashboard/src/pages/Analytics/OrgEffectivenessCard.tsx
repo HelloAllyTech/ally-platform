@@ -1,14 +1,13 @@
 import { useState } from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
-  TableContainer,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetEffectivenessOrgsQuery } from "@api";
 
 import { asOfStamp } from "./analyticsFilters";
@@ -135,78 +134,76 @@ const ScorecardTable = ({
   data: EffectivenessOrgsResponse;
   rows: ScorecardRow[];
 }) => (
-  <TableContainer>
-    <Table size="sm">
-      <TableHead>
-        <TableRow>
-          <TableHeader>Organisation</TableHeader>
-          <TableHeader>Measurable learners</TableHeader>
-          <TableHeader>Composite change ± CI</TableHeader>
-          <TableHeader>Improving beyond noise</TableHeader>
-          <TableHeader>Unhelpful change</TableHeader>
-          <TableHeader>Course completion</TableHeader>
-          <TableHeader>
-            <span className="inline-flex items-center gap-1">
-              Self-harm follow-up
-              <span className="rounded border border-red-700 px-1 text-xs font-semibold tracking-wide text-red-700">
-                Internal
-              </span>
+  <TableFrame dense aria-label="Organisation effectiveness scorecard">
+    <TableHead>
+      <TableRow>
+        <TableHeader>Organisation</TableHeader>
+        <TableHeader>Measurable learners</TableHeader>
+        <TableHeader>Composite change ± CI</TableHeader>
+        <TableHeader>Improving beyond noise</TableHeader>
+        <TableHeader>Unhelpful change</TableHeader>
+        <TableHeader>Course completion</TableHeader>
+        <TableHeader>
+          <span className="inline-flex items-center gap-1">
+            Self-harm follow-up
+            <span className="rounded border border-red-700 px-1 text-xs font-semibold tracking-wide text-red-700">
+              Internal
             </span>
-          </TableHeader>
-          <TableHeader>Median composite, 6 months</TableHeader>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {rows.map(r => {
-          const m = r.metrics;
-          return (
-            <TableRow key={r.key}>
-              <TableCell>
-                <span className={r.platform ? "font-semibold" : "font-medium"}>{r.name}</span>
-                {r.code && <span className="text-typography-500"> · {r.code}</span>}
-                {m.belowFloor && (
-                  <span className="block text-xs text-typography-500">
-                    under {data.minSampleSize} measurable learners — rates withheld
-                  </span>
-                )}
-              </TableCell>
-              <TableCell>
-                <span className="flex flex-col leading-tight tabular-nums">
-                  <span>{m.measurableLearners.toLocaleString()}</span>
-                  <span className="text-xs text-typography-500">
-                    {m.scoredCuts.toLocaleString()} slices
-                  </span>
+          </span>
+        </TableHeader>
+        <TableHeader>Median composite, 6 months</TableHeader>
+      </TableRow>
+    </TableHead>
+    <TableBody>
+      {rows.map(r => {
+        const m = r.metrics;
+        return (
+          <TableRow key={r.key}>
+            <TableCell>
+              <span className={r.platform ? "font-semibold" : "font-medium"}>{r.name}</span>
+              {r.code && <span className="text-typography-500"> · {r.code}</span>}
+              {m.belowFloor && (
+                <span className="block text-xs text-typography-500">
+                  under {data.minSampleSize} measurable learners — rates withheld
                 </span>
-              </TableCell>
-              <TableCell>
-                <ScoreCell cell={compositeCell(m)} />
-              </TableCell>
-              <TableCell>
-                <ScoreCell cell={improvingCell(m)} />
-              </TableCell>
-              <TableCell>
-                <ScoreCell cell={unhelpfulCell(m)} />
-              </TableCell>
-              <TableCell>
-                <ScoreCell cell={completionCell(m)} />
-              </TableCell>
-              <TableCell>
-                <ScoreCell cell={selfHarmCell(m)} />
-              </TableCell>
-              <TableCell>
-                <ScaleSparkline
-                  values={m.belowFloor ? m.spark.map(() => null) : m.spark}
-                  domain={data.scoreDomain}
-                  color={r.platform ? CONTEXT.strong : PALETTE.blue}
-                  label={`${r.name} median helping-skills composite by month`}
-                />
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
-  </TableContainer>
+              )}
+            </TableCell>
+            <TableCell>
+              <span className="flex flex-col leading-tight tabular-nums">
+                <span>{m.measurableLearners.toLocaleString()}</span>
+                <span className="text-xs text-typography-500">
+                  {m.scoredCuts.toLocaleString()} slices
+                </span>
+              </span>
+            </TableCell>
+            <TableCell>
+              <ScoreCell cell={compositeCell(m)} />
+            </TableCell>
+            <TableCell>
+              <ScoreCell cell={improvingCell(m)} />
+            </TableCell>
+            <TableCell>
+              <ScoreCell cell={unhelpfulCell(m)} />
+            </TableCell>
+            <TableCell>
+              <ScoreCell cell={completionCell(m)} />
+            </TableCell>
+            <TableCell>
+              <ScoreCell cell={selfHarmCell(m)} />
+            </TableCell>
+            <TableCell>
+              <ScaleSparkline
+                values={m.belowFloor ? m.spark.map(() => null) : m.spark}
+                domain={data.scoreDomain}
+                color={r.platform ? CONTEXT.strong : PALETTE.blue}
+                label={`${r.name} median helping-skills composite by month`}
+              />
+            </TableCell>
+          </TableRow>
+        );
+      })}
+    </TableBody>
+  </TableFrame>
 );
 
 /**

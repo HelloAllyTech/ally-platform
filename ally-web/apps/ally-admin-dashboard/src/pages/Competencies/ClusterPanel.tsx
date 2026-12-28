@@ -2,6 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateCompetencyClusterMutation,
   useDeleteCompetencyClusterMutation,
@@ -108,12 +109,11 @@ export const ClusterPanel: FC<ClusterPanelProps> = ({ cluster, competencies, onC
 
         <div className="flex flex-col gap-2">
           <FormLabel isMandatory>Cluster name</FormLabel>
-          <input
+          <Input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="e.g. Core Communication"
-            className="w-full rounded border border-border-light px-3 py-2 bg-white text-base focus-within:ring-1 focus-within:ring-primary"
           />
           <p className="text-xs text-typography-600">
             Usually a framework — the name an author will see when they pick the whole set for a
@@ -126,30 +126,24 @@ export const ClusterPanel: FC<ClusterPanelProps> = ({ cluster, competencies, onC
             <FormLabel>Competencies in this cluster</FormLabel>
             <span className="text-xs text-typography-600">{memberIds.size} selected</span>
           </div>
-          <input
+          <Input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search competencies…"
-            className="w-full rounded border border-border-light px-3 py-2 bg-white text-sm focus-within:ring-1 focus-within:ring-primary"
           />
           <div className="flex-1 min-h-[200px] overflow-y-auto custom-scrollbar rounded border border-border-light">
             {visible.length === 0 ? (
               <p className="p-3 text-sm text-typography-600">No competencies match that search.</p>
             ) : (
               visible.map(competency => (
-                <label
-                  key={competency.id}
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-typography-900 hover:bg-background-secondary cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
+                <div key={competency.id} className="px-3 py-2 hover:bg-background-secondary">
+                  <Checkbox
                     checked={memberIds.has(competency.id)}
-                    onChange={() => toggle(competency.id)}
-                    className="accent-primary"
+                    onCheckedChange={() => toggle(competency.id)}
+                    label={competency.name}
                   />
-                  <span className="truncate">{competency.name}</span>
-                </label>
+                </div>
               ))
             )}
           </div>
@@ -161,12 +155,9 @@ export const ClusterPanel: FC<ClusterPanelProps> = ({ cluster, competencies, onC
 
         <div className="flex justify-between items-center">
           {isEditMode ? (
-            <button
-              className="text-destructive-500 hover:underline text-sm"
-              onClick={() => setShowDeleteConfirm(true)}
-            >
+            <DsButton variant="danger" size="sm" onClick={() => setShowDeleteConfirm(true)}>
               Delete cluster
-            </button>
+            </DsButton>
           ) : (
             <span />
           )}

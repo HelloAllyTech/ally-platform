@@ -1862,7 +1862,11 @@ def _open_pr_action(config):
         git = Git(config.repo_root)
         git._git(["fetch", "--quiet", "origin", "master"])
         client = github_client(
-            True, lambda name, text: Path(name), git=git, repo=config.limits.pr.repo
+            True,
+            lambda name, text: Path(name),
+            git=git,
+            repo=config.limits.pr.repo,
+            draft=config.limits.pr.draft,
         )
         if isinstance(client, UnavailableGitHub):
             raise ActionRefused(

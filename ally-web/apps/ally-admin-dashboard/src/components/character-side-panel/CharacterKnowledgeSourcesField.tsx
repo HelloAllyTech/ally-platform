@@ -1,7 +1,7 @@
 import React from "react";
 
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import { TrashRed } from "@assets";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { CharacterKnowledgeSource } from "@types";
 
@@ -40,26 +40,27 @@ export const CharacterKnowledgeSourcesField: React.FC<CharacterKnowledgeSourcesF
           className="flex flex-col gap-2 border border-border-light rounded-md p-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <input
-              type="text"
-              value={source.title}
-              onChange={e => handleTitleChange(source.id, e.target.value)}
-              placeholder={en.simulation.knowledgeSourceTitlePlaceholder}
-              className="flex-1 text-base font-medium bg-transparent border-none outline-none focus:ring-0 p-0"
-            />
-            <button
-              type="button"
+            <div className="min-w-0 flex-1">
+              <Input
+                type="text"
+                aria-label={en.simulation.knowledgeSourceTitlePlaceholder}
+                value={source.title}
+                onChange={e => handleTitleChange(source.id, e.target.value)}
+                placeholder={en.simulation.knowledgeSourceTitlePlaceholder}
+              />
+            </div>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
               onClick={() => handleRemove(source.id)}
-              className="p-1 hover:bg-surface-100 rounded transition-colors"
               aria-label={`Remove ${source.title || "knowledge source"}`}
-            >
-              <TrashRed className="w-4 h-4 text-destructive-500" />
-            </button>
+              icon={<TrashRed className="w-4 h-4 text-destructive-500" />}
+            />
           </div>
-          <TextArea
+          <Textarea
             id={`knowledge-source-text-${source.id}`}
-            labelText={source.title || "Knowledge source"}
-            hideLabel
+            aria-label={source.title || "Knowledge source"}
             value={source.text || ""}
             onChange={e => handleTextChange(source.id, e.target.value)}
             placeholder={en.simulation.knowledgeSourceTextPlaceholder}
@@ -69,13 +70,11 @@ export const CharacterKnowledgeSourcesField: React.FC<CharacterKnowledgeSourcesF
       ))}
 
       {sources.length < maxCount ? (
-        <button
-          type="button"
-          onClick={handleAdd}
-          className="self-start text-sm text-primary hover:text-primary-700"
-        >
-          + {en.simulation.addKnowledgeSource}
-        </button>
+        <div>
+          <DsButton variant="link" size="sm" onClick={handleAdd}>
+            + {en.simulation.addKnowledgeSource}
+          </DsButton>
+        </div>
       ) : (
         <span className="text-destructive-500 text-xs">* {en.simulation.knowledgeSourceLimit}</span>
       )}

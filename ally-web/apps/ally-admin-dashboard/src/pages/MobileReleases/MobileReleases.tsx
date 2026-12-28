@@ -4,14 +4,16 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
-  CarbonTabs as Tabs,
-  NumberInput,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
+  Button,
+  Field,
+  NumberField,
+  Tabs,
+  Input,
+  Textarea,
   Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  TooltipProvider,
+  Spinner,
+} from "@ally-ui-mono/design-system";
 import {
   useGetMinimumAndroidVersionQuery,
   useGetMinimumIosVersionQuery,
@@ -23,8 +25,6 @@ import {
   useUpdateMinimumAppVersionMutation,
 } from "@api";
 import { ActionConfirmationPopup } from "@components";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineLoading, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -496,8 +496,10 @@ export const MobileReleases: FC = () => {
         <div className="flex flex-col gap-3 pt-1">
           <div className="flex items-center gap-2 flex-wrap">
             {(isTriggering || isPromotingAndroid || isSubmittingAppStoreReview) && (
-              <InlineLoading
-                description={
+              <Spinner
+                size="sm"
+                showLabel
+                label={
                   isTriggering ? "Dispatching…" : isPromotingAndroid ? "Promoting…" : "Submitting…"
                 }
               />
@@ -506,58 +508,55 @@ export const MobileReleases: FC = () => {
           <div>
             <p className="text-xs tracking-wide text-typography-600 mb-1.5">Release actions</p>
             <div className="flex flex-wrap gap-2">
-              <Tooltip
-                label="Immediately dispatches the scheduled release pipeline — skips the 48h cadence wait, but tests still have to be green and there still have to be new commits to ship."
-                className="max-sm:w-full"
-              >
-                <Button
-                  kind="tertiary"
-                  size="md"
-                  className="max-sm:!w-full max-sm:!max-w-none"
-                  disabled={isTriggering}
-                  onClick={() => setIsConfirmingTrigger(true)}
-                >
-                  Trigger release now
-                </Button>
-              </Tooltip>
-              <Tooltip
-                label="Promotes the current internal-track Android build to the Play Store production track at a staged rollout percentage you choose. Real users start receiving it."
-                className="max-sm:w-full"
-              >
-                <Button
-                  kind="danger--tertiary"
-                  size="md"
-                  className="max-sm:!w-full max-sm:!max-w-none"
-                  disabled={
-                    isPromotingAndroid ||
-                    isVersionsLoading ||
-                    isVersionsError ||
-                    !versions?.android.versionName
-                  }
-                  onClick={handleOpenAndroidPromotionDialog}
-                >
-                  Promote Android to Production
-                </Button>
-              </Tooltip>
-              <Tooltip
-                label="Submits the current iOS build for Apple's full App Store review — real public distribution, not TestFlight. Assumes the App Store Connect listing is already ready."
-                className="max-sm:w-full"
-              >
-                <Button
-                  kind="danger--tertiary"
-                  size="md"
-                  className="max-sm:!w-full max-sm:!max-w-none"
-                  disabled={
-                    isSubmittingAppStoreReview ||
-                    isTestflightStatusLoading ||
-                    isTestflightStatusError ||
-                    !testflightStatus?.buildVersion
-                  }
-                  onClick={handleOpenAppStoreReviewDialog}
-                >
-                  Submit for Full App Store Review
-                </Button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Immediately dispatches the scheduled release pipeline — skips the 48h cadence wait, but tests still have to be green and there still have to be new commits to ship.">
+                  <span className="inline-flex max-sm:w-full max-sm:[&_button]:w-full">
+                    <Button
+                      variant="secondary"
+                      disabled={isTriggering}
+                      onClick={() => setIsConfirmingTrigger(true)}
+                    >
+                      Trigger release now
+                    </Button>
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
+              <TooltipProvider>
+                <Tooltip label="Promotes the current internal-track Android build to the Play Store production track at a staged rollout percentage you choose. Real users start receiving it.">
+                  <span className="inline-flex max-sm:w-full max-sm:[&_button]:w-full">
+                    <Button
+                      variant="danger"
+                      disabled={
+                        isPromotingAndroid ||
+                        isVersionsLoading ||
+                        isVersionsError ||
+                        !versions?.android.versionName
+                      }
+                      onClick={handleOpenAndroidPromotionDialog}
+                    >
+                      Promote Android to Production
+                    </Button>
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
+              <TooltipProvider>
+                <Tooltip label="Submits the current iOS build for Apple's full App Store review — real public distribution, not TestFlight. Assumes the App Store Connect listing is already ready.">
+                  <span className="inline-flex max-sm:w-full max-sm:[&_button]:w-full">
+                    <Button
+                      variant="danger"
+                      disabled={
+                        isSubmittingAppStoreReview ||
+                        isTestflightStatusLoading ||
+                        isTestflightStatusError ||
+                        !testflightStatus?.buildVersion
+                      }
+                      onClick={handleOpenAppStoreReviewDialog}
+                    >
+                      Submit for Full App Store Review
+                    </Button>
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
             </div>
           </div>
           <div>
@@ -565,19 +564,15 @@ export const MobileReleases: FC = () => {
               Force-update settings
             </p>
             <div className="flex flex-wrap gap-2">
-              <Tooltip
-                label="Raises the minimum app version users are allowed to run — anyone below it sees a non-dismissable force-update screen on next launch, effective immediately."
-                className="max-sm:w-full"
-              >
-                <Button
-                  kind="tertiary"
-                  size="md"
-                  className="max-sm:!w-full max-sm:!max-w-none"
-                  onClick={handleOpenMinVersionDialog}
-                >
-                  Update Minimum Version
-                </Button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Raises the minimum app version users are allowed to run — anyone below it sees a non-dismissable force-update screen on next launch, effective immediately.">
+                  <span className="inline-flex max-sm:w-full max-sm:[&_button]:w-full">
+                    <Button variant="secondary" onClick={handleOpenMinVersionDialog}>
+                      Update Minimum Version
+                    </Button>
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
             </div>
           </div>
         </div>
@@ -587,25 +582,27 @@ export const MobileReleases: FC = () => {
           fold on purpose, since none of it is needed to answer "what's live"
           or "what should I do next" above. */}
       <div className="mt-6 flex-1 min-h-0">
-        <Tabs selectedIndex={tabIndex} onChange={({ selectedIndex }) => setTabIndex(selectedIndex)}>
-          <TabList aria-label="Mobile release history sections">
-            {HISTORY_TABS.map(t => (
-              <Tab key={t.id}>{t.label}</Tab>
-            ))}
-          </TabList>
-          <TabPanels>
-            <TabPanel>
-              {tabIndex === 0 && (
+        <Tabs
+          label="Mobile release history sections"
+          value={HISTORY_TABS[tabIndex].id}
+          onValueChange={id => setTabIndex(HISTORY_TABS.findIndex(t => t.id === id))}
+          items={[
+            {
+              value: HISTORY_TABS[0].id,
+              label: HISTORY_TABS[0].label,
+              content: (
                 <AndroidReleasesTab
                   runs={runs}
                   isRunsLoading={isRunsLoading}
                   isRunsFetching={isRunsFetching}
                   isRunsError={isRunsError}
                 />
-              )}
-            </TabPanel>
-            <TabPanel>
-              {tabIndex === 1 && (
+              ),
+            },
+            {
+              value: HISTORY_TABS[1].id,
+              label: HISTORY_TABS[1].label,
+              content: (
                 <IosTestflightTab
                   currentBuildId={testflightStatus?.buildId}
                   testflightHistory={testflightHistory}
@@ -616,10 +613,12 @@ export const MobileReleases: FC = () => {
                   isRunsFetching={isRunsFetching}
                   isRunsError={isRunsError}
                 />
-              )}
-            </TabPanel>
-            <TabPanel>
-              {tabIndex === 2 && (
+              ),
+            },
+            {
+              value: HISTORY_TABS[2].id,
+              label: HISTORY_TABS[2].label,
+              content: (
                 <AppStoreSubmissionsTab
                   submissions={appStoreReviewHistory}
                   isLoading={isAppStoreReviewHistoryLoading}
@@ -630,20 +629,22 @@ export const MobileReleases: FC = () => {
                   isRunsFetching={isRunsFetching}
                   isRunsError={isRunsError}
                 />
-              )}
-            </TabPanel>
-            <TabPanel>
-              {tabIndex === 3 && (
+              ),
+            },
+            {
+              value: HISTORY_TABS[3].id,
+              label: HISTORY_TABS[3].label,
+              content: (
                 <ReleaseHistoryTab
                   runs={runs}
                   isRunsLoading={isRunsLoading}
                   isRunsFetching={isRunsFetching}
                   isRunsError={isRunsError}
                 />
-              )}
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {isConfirmingTrigger && (
@@ -704,41 +705,51 @@ export const MobileReleases: FC = () => {
                 rollout percentage.
               </p>
             )}
-            <NumberInput
+            <Field
               id="android-promotion-rollout-percentage"
               label="Rollout percentage"
-              hideSteppers
-              min={MIN_ROLLOUT_PERCENTAGE}
-              max={MAX_ROLLOUT_PERCENTAGE}
-              value={androidRolloutPercentage}
-              invalid={!isAndroidRolloutPercentageValid}
-              invalidText={`Enter a whole number between ${MIN_ROLLOUT_PERCENTAGE} and ${MAX_ROLLOUT_PERCENTAGE}.`}
-              disabled={isPromotingAndroid}
-              onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-                setAndroidRolloutPercentage(state?.value === undefined ? NaN : Number(state.value))
+              error={
+                isAndroidRolloutPercentageValid
+                  ? undefined
+                  : `Enter a whole number between ${MIN_ROLLOUT_PERCENTAGE} and ${MAX_ROLLOUT_PERCENTAGE}.`
               }
-            />
-            <TextArea
+            >
+              <NumberField
+                min={MIN_ROLLOUT_PERCENTAGE}
+                max={MAX_ROLLOUT_PERCENTAGE}
+                value={Number.isNaN(androidRolloutPercentage) ? null : androidRolloutPercentage}
+                disabled={isPromotingAndroid}
+                decrementLabel="Decrease rollout percentage"
+                incrementLabel="Increase rollout percentage"
+                onValueChange={value => setAndroidRolloutPercentage(value === null ? NaN : value)}
+              />
+            </Field>
+            <Field
               id="android-promotion-whats-new"
-              labelText="What's New (optional)"
-              helperText={
+              label="What's New (optional)"
+              hint={
                 androidWhatsNewText.length > WHATS_NEW_MAX_LENGTH
                   ? `${androidWhatsNewText.length}/${WHATS_NEW_MAX_LENGTH} characters — trim it before promoting.`
                   : androidWhatsNewSuggestionNote
                     ? `${androidWhatsNewSuggestionNote} Shown on the Play Store production listing.`
                     : "Shown on the Play Store production listing. Google Play doesn't carry release notes over from the internal track automatically, so leaving this blank promotes with none at all."
               }
-              invalid={androidWhatsNewText.length > WHATS_NEW_MAX_LENGTH}
-              placeholder={
-                isFetchingAndroidWhatsNewSuggestion
-                  ? "Generating a suggestion from recent commits…"
-                  : "e.g. Bug fixes and performance improvements"
+              error={
+                androidWhatsNewText.length > WHATS_NEW_MAX_LENGTH ? "Check this field" : undefined
               }
-              value={androidWhatsNewText}
-              onChange={e => setAndroidWhatsNewText(e.target.value)}
-              disabled={isPromotingAndroid || isFetchingAndroidWhatsNewSuggestion}
-              rows={4}
-            />
+            >
+              <Textarea
+                placeholder={
+                  isFetchingAndroidWhatsNewSuggestion
+                    ? "Generating a suggestion from recent commits…"
+                    : "e.g. Bug fixes and performance improvements"
+                }
+                value={androidWhatsNewText}
+                onChange={e => setAndroidWhatsNewText(e.target.value)}
+                disabled={isPromotingAndroid || isFetchingAndroidWhatsNewSuggestion}
+                rows={4}
+              />
+            </Field>
           </div>
         </ActionConfirmationPopup>
       )}
@@ -764,27 +775,30 @@ export const MobileReleases: FC = () => {
             {iosAlreadySubmittedWarning && (
               <p className="text-sm text-warning-text">{iosAlreadySubmittedWarning}</p>
             )}
-            <TextArea
+            <Field
               id="ios-app-store-review-whats-new"
-              labelText="What's New in This Version (optional)"
-              helperText={
+              label="What's New in This Version (optional)"
+              hint={
                 whatsNewText.length > WHATS_NEW_MAX_LENGTH
                   ? `${whatsNewText.length}/${WHATS_NEW_MAX_LENGTH} characters — trim it before submitting.`
                   : whatsNewSuggestionNote
                     ? `${whatsNewSuggestionNote} ${WHATS_NEW_HELPER_TEXT}`
                     : WHATS_NEW_HELPER_TEXT
               }
-              invalid={whatsNewText.length > WHATS_NEW_MAX_LENGTH}
-              placeholder={
-                isFetchingWhatsNewSuggestion
-                  ? "Generating a suggestion from recent commits…"
-                  : "e.g. Bug fixes and performance improvements"
-              }
-              value={whatsNewText}
-              onChange={e => setWhatsNewText(e.target.value)}
-              disabled={isSubmittingAppStoreReview || isFetchingWhatsNewSuggestion}
-              rows={4}
-            />
+              error={whatsNewText.length > WHATS_NEW_MAX_LENGTH ? "Check this field" : undefined}
+            >
+              <Textarea
+                placeholder={
+                  isFetchingWhatsNewSuggestion
+                    ? "Generating a suggestion from recent commits…"
+                    : "e.g. Bug fixes and performance improvements"
+                }
+                value={whatsNewText}
+                onChange={e => setWhatsNewText(e.target.value)}
+                disabled={isSubmittingAppStoreReview || isFetchingWhatsNewSuggestion}
+                rows={4}
+              />
+            </Field>
           </div>
         </ActionConfirmationPopup>
       )}
@@ -807,38 +821,42 @@ export const MobileReleases: FC = () => {
           }}
         >
           <div className="w-full mt-2 flex flex-col gap-4">
-            <TextInput
+            <Field
               id="min-ios-version"
-              labelText="Minimum iOS version"
-              helperText={
+              label="Minimum iOS version"
+              hint={
                 minIosVersionError
                   ? minIosVersionError
                   : currentMinIosVersion
                     ? `Current: ${currentMinIosVersion.minimumSupportedVersion}`
                     : "Loading current threshold…"
               }
-              invalid={!!minIosVersionError}
-              invalidText={minIosVersionError ?? ""}
-              value={minIosVersionInput}
-              onChange={e => setMinIosVersionInput(e.target.value)}
-              disabled={isUpdatingMinVersion}
-            />
-            <TextInput
+              error={minIosVersionError ? (minIosVersionError ?? "") : undefined}
+            >
+              <Input
+                value={minIosVersionInput}
+                onChange={e => setMinIosVersionInput(e.target.value)}
+                disabled={isUpdatingMinVersion}
+              />
+            </Field>
+            <Field
               id="min-android-version"
-              labelText="Minimum Android version"
-              helperText={
+              label="Minimum Android version"
+              hint={
                 minAndroidVersionError
                   ? minAndroidVersionError
                   : currentMinAndroidVersion
                     ? `Current: ${currentMinAndroidVersion.minimumSupportedVersion}`
                     : "Loading current threshold…"
               }
-              invalid={!!minAndroidVersionError}
-              invalidText={minAndroidVersionError ?? ""}
-              value={minAndroidVersionInput}
-              onChange={e => setMinAndroidVersionInput(e.target.value)}
-              disabled={isUpdatingMinVersion}
-            />
+              error={minAndroidVersionError ? (minAndroidVersionError ?? "") : undefined}
+            >
+              <Input
+                value={minAndroidVersionInput}
+                onChange={e => setMinAndroidVersionInput(e.target.value)}
+                disabled={isUpdatingMinVersion}
+              />
+            </Field>
           </div>
         </ActionConfirmationPopup>
       )}

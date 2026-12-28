@@ -1,7 +1,7 @@
 /**
  * The repos whose weekly churn adds up to "what Ally shipped".
  *
- * The six that feed `ally-changelog` (so this figure and the changelog describe
+ * The six that feed `ally-private` (so this figure and the changelog describe
  * the same population of work), plus the developer wiki, which is where a
  * decision gets written down and is real output even though it ships no code.
  *

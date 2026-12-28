@@ -3,9 +3,7 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Button, TabStrip, Field, Textarea, Checkbox } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { AllyGuideCrisisResponse, AllyGuideLanguage, AllyGuideSupportLine } from "@types";
@@ -148,24 +146,24 @@ const CrisisCopyCard: React.FC<CardProps> = ({
         </p>
       </div>
 
-      <TextArea
+      <Field
         id={textAreaId}
-        labelText={strings.bodyLabel(languageName)}
-        hideLabel
-        rows={5}
-        value={draft}
-        disabled={!canEdit}
-        invalid={showInvalid}
-        invalidText={invalidText}
-        helperText={helperText}
-        onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setDraft(event.target.value)}
-      />
+        label={strings.bodyLabel(languageName)}
+        hint={helperText}
+        error={showInvalid ? (invalidText ?? "Check this field") : undefined}
+      >
+        <Textarea
+          rows={5}
+          value={draft}
+          disabled={!canEdit}
+          onChange={event => setDraft(event.target.value)}
+        />
+      </Field>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {canEdit && (
           <>
             <Button
-              kind="primary"
               size="sm"
               disabled={!dirty || tooShort || tooLong || isWorking}
               onClick={() => setSaveOpen(true)}
@@ -173,19 +171,19 @@ const CrisisCopyCard: React.FC<CardProps> = ({
               {strings.save}
             </Button>
             {dirty && (
-              <Button kind="ghost" size="sm" onClick={() => setDraft(saved)}>
+              <Button variant="ghost" size="sm" onClick={() => setDraft(saved)}>
                 {strings.reset}
               </Button>
             )}
             {row && onWithdraw && (
-              <Button kind="danger--tertiary" size="sm" onClick={() => setWithdrawOpen(true)}>
+              <Button variant="danger" size="sm" onClick={() => setWithdrawOpen(true)}>
                 {strings.withdraw}
               </Button>
             )}
           </>
         )}
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           aria-expanded={previewOpen}
           onClick={() => setPreviewOpen(open => !open)}
@@ -219,10 +217,9 @@ const CrisisCopyCard: React.FC<CardProps> = ({
         </blockquote>
         <div>
           <Checkbox
-            id={`${textAreaId}-approved`}
-            labelText={strings.saveDialog.approvalLabel}
+            label={strings.saveDialog.approvalLabel}
             checked={approved}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) => setApproved(checked)}
+            onCheckedChange={setApproved}
           />
           <p className="mt-1 pl-7 text-xs text-typography-700">{strings.saveDialog.approvalHelp}</p>
         </div>
@@ -270,25 +267,21 @@ export const CrisisCopyEditor: React.FC<CrisisCopyEditorProps> = ({
     <div className="flex flex-col gap-4">
       {switcher && (
         <div data-testid="crisis-language-switcher">
-          <ContentSwitcher
-            size="md"
-            selectedIndex={ALLY_GUIDE_LANGUAGES.indexOf(shown)}
-            onChange={(event: { name?: string | number }) =>
-              setShown(String(event.name) as AllyGuideLanguage)
-            }
-            className="max-w-2xl"
-          >
-            {ALLY_GUIDE_LANGUAGES.map(language => (
-              <Switch
-                key={language}
-                name={language}
-                text={strings.switchLabel(
+          <div className="max-w-2xl">
+            <TabStrip
+              variant="pill"
+              label="Crisis message language"
+              value={shown}
+              onValueChange={value => setShown(value as AllyGuideLanguage)}
+              items={ALLY_GUIDE_LANGUAGES.map(language => ({
+                value: language,
+                label: strings.switchLabel(
                   en.allyConsole.languages[language],
                   byLanguage.get(language)?.version ?? null,
-                )}
-              />
-            ))}
-          </ContentSwitcher>
+                ),
+              }))}
+            />
+          </div>
         </div>
       )}
       {ALLY_GUIDE_LANGUAGES.map(language => {

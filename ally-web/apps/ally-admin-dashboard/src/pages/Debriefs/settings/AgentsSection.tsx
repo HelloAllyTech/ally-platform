@@ -1,10 +1,17 @@
 import React, { useState } from "react";
 
-import { CarbonToggle, NumberInput, SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Combobox,
+  Field,
+  Input,
+  NumberField,
+  Switch,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useCreateDebriefAgentsChangesMutation, useGetDebriefAgentsConfigQuery } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   DebriefAgentAuthor,
@@ -21,11 +28,11 @@ import { AgentDataAccess, enabledOptionalFields } from "./AgentDataAccess";
 const NONE = "";
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <button type="button" className="inline-flex cursor-pointer items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** Tool names arrive as codes; show the plain label, falling back by what the name says. */
@@ -221,7 +228,7 @@ export const AgentsSection: React.FC = () => {
         </p>
       )}
       {data.canary && (
-        <p className="text-[13px] text-neutral-600" data-testid="agents-canary">
+        <p className="text-ds-caption text-neutral-600" data-testid="agents-canary">
           {s.canary(data.canary.version, Math.round(data.canary.share * 100))}
         </p>
       )}
@@ -246,7 +253,7 @@ export const AgentsSection: React.FC = () => {
         {agents.length === 0 && <p className="text-sm text-neutral-600">{s.allAgents.none}</p>}
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="border-b border-neutral-100 text-left text-[13px] text-neutral-600">
+            <tr className="border-b border-neutral-100 text-left text-ds-caption text-neutral-600">
               <th className="w-[26%] py-2 font-normal">{s.allAgents.columns.agent}</th>
               <th className="w-[13%] py-2 font-normal">{s.allAgents.columns.runs}</th>
               <th className="w-[20%] py-2 font-normal">{s.allAgents.columns.model}</th>
@@ -281,42 +288,32 @@ export const AgentsSection: React.FC = () => {
                   );
                 }
                 return which === "model" ? (
-                  <Select
+                  <Combobox
                     id={`agents-model-${tag}`}
-                    labelText={s.modelLabel(u.st.label)}
-                    hideLabel
-                    size="sm"
+                    aria-label={s.modelLabel(u.st.label)}
+                    options={[
+                      ...(modelOptions.some(m => m.id === e.model)
+                        ? []
+                        : [{ value: e.model, label: e.model }]),
+                      ...modelOptions.map(m => ({ value: m.id, label: m.label })),
+                    ]}
                     value={e.model}
-                    onChange={(ev: React.ChangeEvent<HTMLSelectElement>) =>
-                      apply({ model: ev.target.value })
-                    }
-                  >
-                    {!modelOptions.some(m => m.id === e.model) && (
-                      <SelectItem value={e.model} text={e.model} />
-                    )}
-                    {modelOptions.map(m => (
-                      <SelectItem key={m.id} value={m.id} text={m.label} />
-                    ))}
-                  </Select>
+                    onValueChange={v => apply({ model: v })}
+                  />
                 ) : (
-                  <Select
+                  <Combobox
                     id={`agents-backup-${tag}`}
-                    labelText={s.backupLabel(u.st.label)}
-                    hideLabel
-                    size="sm"
+                    aria-label={s.backupLabel(u.st.label)}
+                    options={[
+                      { value: NONE, label: s.noBackup },
+                      ...(e.backupModel && !modelOptions.some(m => m.id === e.backupModel)
+                        ? [{ value: e.backupModel, label: e.backupModel }]
+                        : []),
+                      ...modelOptions.map(m => ({ value: m.id, label: m.label })),
+                    ]}
                     value={e.backupModel ?? NONE}
-                    onChange={(ev: React.ChangeEvent<HTMLSelectElement>) =>
-                      apply({ backupModel: ev.target.value || null })
-                    }
-                  >
-                    <SelectItem value={NONE} text={s.noBackup} />
-                    {e.backupModel && !modelOptions.some(m => m.id === e.backupModel) && (
-                      <SelectItem value={e.backupModel} text={e.backupModel} />
-                    )}
-                    {modelOptions.map(m => (
-                      <SelectItem key={m.id} value={m.id} text={m.label} />
-                    ))}
-                  </Select>
+                    onValueChange={v => apply({ backupModel: v || null })}
+                  />
                 );
               };
               const editEvery = (patch: Partial<ModelEdit>) => {
@@ -447,15 +444,10 @@ export const AgentsSection: React.FC = () => {
                   >
                     {a.plannerChoice ? (
                       canEdit ? (
-                        <CarbonToggle
-                          id={`agents-planner-toggle-${a.id}`}
-                          size="sm"
-                          labelText=""
-                          aria-label={s.planner.toggleLabel(a.name)}
-                          labelA=""
-                          labelB=""
-                          toggled={planned}
-                          onToggle={(v: boolean) => {
+                        <Switch
+                          label={<span className="sr-only">{s.planner.toggleLabel(a.name)}</span>}
+                          checked={planned}
+                          onCheckedChange={(v: boolean) => {
                             touched();
                             setPlanner(p => ({ ...p, [a.id]: v }));
                           }}
@@ -481,7 +473,7 @@ export const AgentsSection: React.FC = () => {
         </h3>
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="border-b border-neutral-100 text-left text-[13px] text-neutral-600">
+            <tr className="border-b border-neutral-100 text-left text-ds-caption text-neutral-600">
               <th className="w-[28%] py-2 font-normal">{s.byRecipe.agent}</th>
               {data.recipes.map(r => (
                 <th
@@ -520,7 +512,7 @@ export const AgentsSection: React.FC = () => {
                   })}
                 </tr>
               ))}
-            <tr className="text-[13px] text-neutral-600">
+            <tr className="text-ds-caption text-neutral-600">
               <td className="py-2 pr-2">{s.byRecipe.rounds}</td>
               {data.recipes.map(r => (
                 <td key={r.key} className="py-2 text-center" data-testid={`agents-rounds-${r.key}`}>
@@ -530,7 +522,7 @@ export const AgentsSection: React.FC = () => {
             </tr>
           </tbody>
         </table>
-        <p className="m-0 text-[13px] text-neutral-600">{s.byRecipe.plannerNote}</p>
+        <p className="m-0 text-ds-caption text-neutral-600">{s.byRecipe.plannerNote}</p>
       </section>
 
       {data.dataAccess && (
@@ -554,19 +546,17 @@ export const AgentsSection: React.FC = () => {
           <Help label={s.guidance.limitHelp} />
           {canEdit ? (
             <div className="w-32">
-              <NumberInput
+              <NumberField
                 id="agents-guidance-limit"
-                size="md"
-                label={s.guidance.limitLabel}
-                hideLabel
+                aria-label={s.guidance.limitLabel}
+                decrementLabel={`Decrease ${s.guidance.limitLabel}`}
+                incrementLabel={`Increase ${s.guidance.limitLabel}`}
                 min={data.limits.guidanceAgentMaxCalls.min}
                 max={data.limits.guidanceAgentMaxCalls.max}
                 step={1}
-                allowEmpty
                 value={limitValue}
-                onChange={(_e: unknown, { value }: { value: number | string }) => {
-                  const n = Number(value);
-                  if (String(value).trim() === "" || !Number.isFinite(n)) return;
+                onValueChange={n => {
+                  if (n === null) return;
                   touched();
                   setLimit(n);
                 }}
@@ -577,7 +567,7 @@ export const AgentsSection: React.FC = () => {
               {data.settings.guidanceAgentMaxCalls}
             </span>
           )}
-          <span className="truncate text-[13px] text-neutral-600">
+          <span className="truncate text-ds-caption text-neutral-600">
             {s.guidance.range(
               data.limits.guidanceAgentMaxCalls.min,
               data.limits.guidanceAgentMaxCalls.max,
@@ -586,7 +576,7 @@ export const AgentsSection: React.FC = () => {
         </div>
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="border-b border-neutral-100 text-left text-[13px] text-neutral-600">
+            <tr className="border-b border-neutral-100 text-left text-ds-caption text-neutral-600">
               <th className="w-[28%] py-2 font-normal" />
               {data.limits.guidanceToolNames.map(t => (
                 <th key={t} className="py-2 font-normal">
@@ -615,18 +605,14 @@ export const AgentsSection: React.FC = () => {
                   return (
                     <td key={t} className="py-2">
                       {canEdit ? (
-                        <CarbonToggle
-                          id={`agents-tool-${step}-${t}`}
-                          size="sm"
-                          labelText=""
-                          aria-label={s.guidance.toggleLabel(
-                            s.guidance.steps[step] ?? step,
-                            toolLabel(t),
-                          )}
-                          labelA=""
-                          labelB=""
-                          toggled={on}
-                          onToggle={(v: boolean) => toggleTool(step, t, v)}
+                        <Switch
+                          label={
+                            <span className="sr-only">
+                              {s.guidance.toggleLabel(s.guidance.steps[step] ?? step, toolLabel(t))}
+                            </span>
+                          }
+                          checked={on}
+                          onCheckedChange={(v: boolean) => toggleTool(step, t, v)}
                         />
                       ) : (
                         <span aria-label={on ? "On" : "Off"}>{on ? "On" : "Off"}</span>
@@ -658,7 +644,10 @@ export const AgentsSection: React.FC = () => {
                 <span className="w-44 shrink-0 truncate" title={s.recent.row(c.version, who)}>
                   {s.recent.row(c.version, who)}
                 </span>
-                <span className="w-40 shrink-0 truncate text-[13px] text-neutral-600" title={c.at}>
+                <span
+                  className="w-40 shrink-0 truncate text-ds-caption text-neutral-600"
+                  title={c.at}
+                >
                   {when(c.at)}
                 </span>
                 <span className="min-w-0 flex-1 truncate" title={text}>
@@ -688,7 +677,7 @@ export const AgentsSection: React.FC = () => {
                 </span>
                 {refusals[i] && (
                   <span
-                    className="block text-[13px] text-destructive-500"
+                    className="block text-ds-caption text-destructive-500"
                     role="alert"
                     data-testid={`agents-refusal-${i}`}
                   >
@@ -705,22 +694,22 @@ export const AgentsSection: React.FC = () => {
           )}
           {changes.length > 0 && (
             <>
-              <TextInput
-                id="agents-note"
-                labelText={s.bar.note}
-                value={note}
-                onChange={(ev: React.ChangeEvent<HTMLInputElement>) => setNote(ev.target.value)}
-              />
+              <Field id="agents-note" label={s.bar.note}>
+                <Input
+                  value={note}
+                  onChange={(ev: React.ChangeEvent<HTMLInputElement>) => setNote(ev.target.value)}
+                />
+              </Field>
               <div className="flex flex-nowrap items-center gap-2">
                 <Button
-                  kind="primary"
+                  variant="primary"
                   size="md"
                   disabled={creating.isLoading}
                   onClick={() => void submit()}
                 >
                   {creating.isLoading ? s.bar.creating : s.bar.create}
                 </Button>
-                <Button kind="ghost" size="md" disabled={creating.isLoading} onClick={discard}>
+                <Button variant="ghost" size="md" disabled={creating.isLoading} onClick={discard}>
                   {s.bar.discard}
                 </Button>
               </div>

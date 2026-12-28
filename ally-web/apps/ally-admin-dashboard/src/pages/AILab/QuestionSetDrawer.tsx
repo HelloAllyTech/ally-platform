@@ -3,7 +3,13 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Delete } from "@icons";
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Field,
+  Input,
+  Select as DsSelect,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useGetQuestionSetQuery,
   useCreateQuestionSetMutation,
@@ -11,7 +17,6 @@ import {
   usePublishQuestionSetMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabEvalQuestionType, QuestionSet, QuestionSetQuestionInput } from "@types";
@@ -192,31 +197,26 @@ export const QuestionSetDrawer: React.FC<QuestionSetDrawerProps> = ({
 
         <div className="flex-1 min-h-0 px-4 md:px-10 pt-2 overflow-y-auto custom-scrollbar space-y-4 pb-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm text-typography-900 font-primary">
-              {en.aiLab.questionSets.nameLabel}
-              <span className="text-destructive-500 ml-1">*</span>
-            </label>
-            <input
-              type="text"
-              value={name}
-              disabled={isReadOnly}
-              onChange={e => setName(e.target.value)}
-              placeholder={en.aiLab.questionSets.namePlaceholder}
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base bg-white disabled:bg-background-secondary disabled:text-typography-disabled"
-            />
+            <Field label={en.aiLab.questionSets.nameLabel} required>
+              <Input
+                type="text"
+                value={name}
+                disabled={isReadOnly}
+                onChange={e => setName(e.target.value)}
+                placeholder={en.aiLab.questionSets.namePlaceholder}
+              />
+            </Field>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm text-typography-900 font-primary">
-              {en.aiLab.questionSets.descriptionLabel}
-            </label>
-            <textarea
-              value={description}
-              disabled={isReadOnly}
-              onChange={e => setDescription(e.target.value)}
-              placeholder={en.aiLab.questionSets.descriptionPlaceholder}
-              rows={2}
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base bg-white disabled:bg-background-secondary disabled:text-typography-disabled"
-            />
+            <Field label={en.aiLab.questionSets.descriptionLabel}>
+              <Textarea
+                value={description}
+                disabled={isReadOnly}
+                onChange={e => setDescription(e.target.value)}
+                placeholder={en.aiLab.questionSets.descriptionPlaceholder}
+                rows={2}
+              />
+            </Field>
           </div>
 
           <div className="space-y-3 pt-2">
@@ -232,88 +232,80 @@ export const QuestionSetDrawer: React.FC<QuestionSetDrawerProps> = ({
                   </label>
                   {!isReadOnly && (
                     <div className="flex items-center gap-1 text-typography-500 md:gap-2">
-                      <button
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={<ArrowUp size={16} />}
                         onClick={() => moveQuestion(index, -1)}
                         disabled={index === 0}
-                        className="-my-2 inline-flex h-8 w-8 items-center justify-center md:my-0 md:block md:h-auto md:w-auto hover:text-primary-600 disabled:opacity-30 disabled:hover:text-typography-500"
                         aria-label={en.aiLab.questionSets.moveUp}
                         title={en.aiLab.questionSets.moveUp}
-                      >
-                        <ArrowUp size={16} />
-                      </button>
-                      <button
+                      />
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={<ArrowDown size={16} />}
                         onClick={() => moveQuestion(index, 1)}
                         disabled={index === questions.length - 1}
-                        className="-my-2 inline-flex h-8 w-8 items-center justify-center md:my-0 md:block md:h-auto md:w-auto hover:text-primary-600 disabled:opacity-30 disabled:hover:text-typography-500"
                         aria-label={en.aiLab.questionSets.moveDown}
                         title={en.aiLab.questionSets.moveDown}
-                      >
-                        <ArrowDown size={16} />
-                      </button>
-                      <button
+                      />
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={<Delete size={16} />}
                         onClick={() => removeQuestion(index)}
-                        className="-my-2 inline-flex h-8 w-8 items-center justify-center md:my-0 md:block md:h-auto md:w-auto hover:text-destructive-600"
                         aria-label={en.aiLab.questionSets.remove}
                         title={en.aiLab.questionSets.remove}
-                      >
-                        <Delete size={16} />
-                      </button>
+                      />
                     </div>
                   )}
                 </div>
-                <input
+                <Input
                   type="text"
                   value={question.question}
                   disabled={isReadOnly}
                   onChange={e => updateQuestion(index, { question: e.target.value })}
                   placeholder={en.aiLab.questionSets.questionPlaceholder}
-                  className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base bg-white disabled:bg-background-secondary disabled:text-typography-disabled"
                 />
                 <div className="flex gap-4">
                   <div className="flex flex-col gap-1 flex-1">
                     <label className="text-xs text-typography-500">
                       {en.aiLab.questionSets.typeLabel}
                     </label>
-                    <Select
+                    <DsSelect
                       id={`qset-question-type-${index}`}
-                      labelText={en.aiLab.questionSets.typeLabel}
-                      hideLabel
+                      aria-label={en.aiLab.questionSets.typeLabel}
+                      options={[
+                        { value: "RATING", label: en.aiLab.questionSets.typeRating },
+                        { value: "YES_NO", label: en.aiLab.questionSets.typeYesNo },
+                        { value: "TEXT", label: en.aiLab.questionSets.typeText },
+                        { value: "DESCRIPTION", label: en.aiLab.questionSets.typeDescription },
+                      ]}
                       value={question.type}
                       disabled={isReadOnly}
-                      onChange={e =>
-                        updateQuestion(index, { type: e.target.value as LabEvalQuestionType })
-                      }
-                    >
-                      <SelectItem value="RATING" text={en.aiLab.questionSets.typeRating} />
-                      <SelectItem value="YES_NO" text={en.aiLab.questionSets.typeYesNo} />
-                      <SelectItem value="TEXT" text={en.aiLab.questionSets.typeText} />
-                      <SelectItem
-                        value="DESCRIPTION"
-                        text={en.aiLab.questionSets.typeDescription}
-                      />
-                    </Select>
+                      onValueChange={v => updateQuestion(index, { type: v as LabEvalQuestionType })}
+                    />
                   </div>
                   {question.type === "RATING" && (
                     <div className="flex flex-col gap-1 w-[160px]">
                       <label className="text-xs text-typography-500">
                         {en.aiLab.questionSets.scaleLabel}
                       </label>
-                      <Select
+                      <DsSelect
                         id={`qset-question-scale-${index}`}
-                        labelText={en.aiLab.questionSets.scaleLabel}
-                        hideLabel
-                        value={question.scaleMax}
+                        aria-label={en.aiLab.questionSets.scaleLabel}
+                        options={SCALE_OPTIONS.map(max => ({
+                          value: String(max),
+                          label: en.aiLab.publish.scaleOption(max),
+                        }))}
+                        value={String(question.scaleMax)}
                         disabled={isReadOnly}
-                        onChange={e => updateQuestion(index, { scaleMax: Number(e.target.value) })}
-                      >
-                        {SCALE_OPTIONS.map(max => (
-                          <SelectItem
-                            key={max}
-                            value={max}
-                            text={en.aiLab.publish.scaleOption(max)}
-                          />
-                        ))}
-                      </Select>
+                        onValueChange={v => updateQuestion(index, { scaleMax: Number(v) })}
+                      />
                     </div>
                   )}
                 </div>
@@ -321,12 +313,12 @@ export const QuestionSetDrawer: React.FC<QuestionSetDrawerProps> = ({
             ))}
 
             {!isReadOnly && (
-              <button
+              <DsButton
+                variant="link"
                 onClick={() => setQuestions(prev => [...prev, { ...NEW_QUESTION }])}
-                className="text-primary-600 hover:underline text-sm font-medium"
               >
                 + {en.aiLab.questionSets.addQuestion}
-              </button>
+              </DsButton>
             )}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 
 import {
   useDecideShelfSuggestionMutation,
@@ -9,7 +9,7 @@ import {
   useSignOffShelfPartMutation,
 } from "@api";
 import type { StaffShelfPart } from "@api";
-import { Button, Input, Notice, PrimaryButton } from "@components/v2";
+import { Button, Input, Notice, PrimaryButton, Toast } from "@components/v2";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "../copy";
 
@@ -36,10 +36,15 @@ export const ShelfPartsPanel: React.FC = () => {
   const [seed, seeding] = useSeedStaffShelfMutation();
   const [signOff] = useSignOffShelfPartMutation();
   const [retire] = useRetireShelfPartMutation();
+  // FX21 TA-30: failures stay in an error notice; a finished seed is a confirmation (the ink toast),
+  // never the pink error box.
   const [message, setMessage] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const clearDone = useCallback(() => setDone(null), []);
 
   const run = async (fn: () => Promise<unknown>) => {
     setMessage(null);
+    setDone(null);
     try {
       await fn();
     } catch (e) {
@@ -58,7 +63,7 @@ export const ShelfPartsPanel: React.FC = () => {
         onClick={() =>
           run(async () => {
             const r = await seed().unwrap();
-            setMessage(`${T.seeded} ${r.added}`);
+            setDone(`${T.seeded} ${r.added}`);
           })
         }
       >
@@ -96,6 +101,7 @@ export const ShelfPartsPanel: React.FC = () => {
           ))}
         </tbody>
       </table>
+      {done && <Toast message={done} onDone={clearDone} />}
     </section>
   );
 };

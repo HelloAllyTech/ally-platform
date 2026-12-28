@@ -1,3 +1,4 @@
+import { SwitchStatesService } from './safety/switch-states.service';
 import { AwsModule } from '../aws/aws.module';
 import { ChatbotMedia } from './entity/chatbot-media.entity';
 import { MediaLibraryController } from './media/media-library.controller';
@@ -236,6 +237,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     CareTeamController,
   ],
   providers: [
+    // FX21 (TA-9): every switch and its state, for the Launch page.
+    SwitchStatesService,
     CrisisNumbersService,
     ChatbotExactAnswersService,
     CareTeamService,
@@ -347,6 +350,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     AgeCheckService,
   ],
   exports: [
+    ChatbotSharingService,
+    RulesOwnerService,
     ChatbotExactAnswersService,
     CostLockService,
     // MM1: the bot page and WhatsApp send a reply's library file; CP1's welcome reads an item.
@@ -355,6 +360,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // SS1: the Scorecard's session results and the copilot's session checks.
     SessionService,
     SessionResultsService,
+    // AF2 step 4: the copilot's run_test shows which passages a question finds.
+    KnowledgeTesterService,
     // The Checkup (chunk 20a-2) asks questions through Preview's path.
     ChatbotService,
     ConnectorRegistry,
@@ -378,6 +385,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // Lists (chunk 5a).
     ListRecordsService,
     ListDefinitionsService,
+    // AF3-R: the Copilot's "Needs you" reads the Inbox's own counts.
+    InboxService,
     PeopleService,
     SentencesService,
     SteeringService,

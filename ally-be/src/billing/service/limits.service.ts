@@ -97,6 +97,21 @@ export class LimitsService {
     @Optional() private readonly persons?: EndPersonService,
   ) {}
 
+  /**
+   * FX20 G2: the hold for one customer reply. Estimating never refuses a turn: on any error it
+   * holds the old flat estimate.
+   */
+  private async replyEstimate(
+    chatbotId: string,
+    kind: UsageKind | null | undefined,
+  ): Promise<number> {
+    try {
+      return await this.ledger!.replyEstimateMicros(chatbotId);
+    } catch {
+      return runEstimateMicros(kind);
+    }
+  }
+
   /** Credit enforcement is on (the kill switch), and the ledger is wired. */
   private async creditsOn(): Promise<boolean> {
     return Boolean(this.ledger && (await this.ledger.switches()).enforcement);
@@ -152,7 +167,10 @@ export class LimitsService {
       const result = await ledger.reserve({
         runId,
         funding: owner ? 'free' : 'budget',
-        estimateMicros: runEstimateMicros(context.runKind),
+        // FX20 G2: a customer reply holds the bot's measured cost per reply, not the flat worst case.
+        estimateMicros: owner
+          ? runEstimateMicros(context.runKind)
+          : await this.replyEstimate(input.chatbotId, context.runKind),
         chatbotId: input.chatbotId,
         draftId: context.draftId ?? null,
         creatorUserId: input.creatorUserId ?? null,

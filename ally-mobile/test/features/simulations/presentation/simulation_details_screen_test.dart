@@ -463,6 +463,15 @@ void main() {
     );
 
     expect(find.text('English'), findsOneWidget, reason: 'defaults to the first available language');
+    // OPP-0003: the picker sits in the Start area, labelled, not at the top.
+    final languageRow = find.byKey(const Key('simulation-details-language'));
+    expect(languageRow, findsOneWidget);
+    expect(find.descendant(of: languageRow, matching: find.text('English')), findsOneWidget);
+    expect(
+      tester.getTopLeft(languageRow).dy,
+      lessThan(tester.getTopLeft(find.byType(AppButton)).dy),
+      reason: 'right above Start',
+    );
 
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();

@@ -3,13 +3,13 @@ import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useBuildDebriefTestSetsMutation,
   useGetDebriefOverviewQuery,
   useGetDebriefMeQuery,
 } from "@api";
 import { LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { DebriefOverview } from "@types";
 import { getErrorMessage } from "@utils";
@@ -47,13 +47,9 @@ const TestSetsView: React.FC<{
       {overview.isError ? (
         <span className="text-sm text-neutral-700" data-testid="test-sets-error">
           {s.testSetsFailed}{" "}
-          <button
-            type="button"
-            className="text-primary-600 underline"
-            onClick={() => void overview.refetch()}
-          >
+          <Button variant="link" size="sm" onClick={() => void overview.refetch()}>
             {s.retry}
-          </button>
+          </Button>
         </span>
       ) : !o ? (
         <div data-testid="test-sets-loading">
@@ -67,8 +63,8 @@ const TestSetsView: React.FC<{
           {Object.entries(o.testSets).map(([k, n]) => (
             <Tile key={k} className="flex flex-col gap-1.5 px-5 py-4">
               <span className="text-sm font-semibold">{s.sets[k] ?? codeWords(k)}</span>
-              <span className="text-[26px] font-semibold">{n}</span>
-              <span className="text-[13px] text-neutral-600">
+              <span className="text-ds-h2 font-semibold">{n}</span>
+              <span className="text-ds-caption text-neutral-600">
                 {en.debriefs.pmPage.setHelp[k] ?? ""}
               </span>
             </Tile>
@@ -77,7 +73,7 @@ const TestSetsView: React.FC<{
       )}
       {canAct && (
         <div>
-          <Button kind="tertiary" size="md" disabled={isLoading} onClick={() => void add()}>
+          <Button variant="secondary" size="md" disabled={isLoading} onClick={() => void add()}>
             {s.buildSets}
           </Button>
         </div>
@@ -118,7 +114,7 @@ export const PmAgentPage: React.FC = () => {
             <TruncatedTitle
               as="h1"
               text={c.title}
-              className="font-secondary text-[28px] font-normal"
+              className="font-secondary text-ds-h2 font-normal"
             />
           </div>
         </div>

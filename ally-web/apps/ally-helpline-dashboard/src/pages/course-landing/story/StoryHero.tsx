@@ -87,7 +87,7 @@ export const StoryHero: FC<StoryHeroProps> = ({
         <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
           {t("courseLanding.story.eyebrow", { count: chapterCount })}
         </p>
-        <h1 className="mb-2 mt-2 break-words font-primary text-[26px] font-medium leading-[1.22] text-gray-900 sm:text-[32px]">
+        <h1 className="mb-2 mt-2 break-words ds-type-h2 text-gray-900 sm:ds-type-h1">
           {story.hook}
         </h1>
         {story.question && (

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button, Combobox, Switch } from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideSettingsQuery,
   useGetTenantsQuery,
@@ -12,8 +12,6 @@ import { AddItemInput, ChipList } from "@components/ally-guide/ChipList";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock, ViewOnlyNote } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideSwitches, UpdateAllyGuideSwitchesBody } from "@types";
@@ -104,24 +102,20 @@ const OrganisationAdder: React.FC<{
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
       <div className="min-w-0 flex-1">
-        <Select
+        <Combobox
           id="ally-settings-tenant-select"
-          labelText={strings.label}
-          hideLabel
-          size="md"
+          aria-label={strings.label}
           value={choice}
           disabled={disabled}
-          onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setChoice(event.target.value)}
-        >
-          <SelectItem value="" text={strings.selectPlaceholder} />
-          {available.map(option => (
-            <SelectItem key={option.id} value={option.id} text={option.name} />
-          ))}
-        </Select>
+          onValueChange={setChoice}
+          options={[
+            { value: "", label: strings.selectPlaceholder },
+            ...available.map(option => ({ value: option.id, label: option.name })),
+          ]}
+        />
       </div>
       <Button
-        kind="tertiary"
-        size="md"
+        variant="secondary"
         disabled={disabled || !choice}
         onClick={() => {
           onAdd(choice);
@@ -205,15 +199,11 @@ export const SettingsTab: React.FC = () => {
         </h3>
         {switches.map(({ key, label, help }) => (
           <div key={key} className="flex items-start gap-1" data-testid={`switch-${key}`}>
-            <CarbonToggle
-              id={`ally-switch-${key}`}
-              size="sm"
-              labelText={label}
-              labelA={strings.off}
-              labelB={strings.on}
-              toggled={current[key]}
+            <Switch
+              label={label}
+              checked={current[key]}
               disabled={!canEdit || isSaving}
-              onToggle={(checked: boolean) => handleToggle(key, checked)}
+              onCheckedChange={(checked: boolean) => handleToggle(key, checked)}
             />
             <InfoTip label={help} ariaLabel={`About ${label}`} />
           </div>

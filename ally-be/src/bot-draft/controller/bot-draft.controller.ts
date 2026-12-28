@@ -1,3 +1,4 @@
+import { OwnOrgRoute } from '../../auth/decorators/own-org-route.decorator';
 import {
   BadRequestException,
   Body,
@@ -19,7 +20,7 @@ import {
 import type { Response } from 'express';
 import { RequireFeatureToggle } from '../../auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from '../../authorization/constants/admin-feature-toggle.constants';
-import { PERMISSIONS } from '../../authorization/constants/permissions.constants';
+import { CREATE_BOT_PERMISSIONS } from '../../authorization/constants/builder-actions.constants';
 import { AiUpstreamError } from '../../ai/exception/ai-upstream.exception';
 import { LoggerService } from '../../logger/logger.service';
 import { ONBOARDING_COPY } from '../copy/onboarding-copy';
@@ -57,7 +58,7 @@ import { BlankChatbotService } from '../blank/blank-chatbot.service';
 import { WorkingCopyService } from '../working-copy/working-copy.service';
 import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
 
-const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
+const EDIT = { permissions: [...CREATE_BOT_PERMISSIONS] };
 
 /**
  * Agent-first onboarding (chunk 20a): an owner sets up an assistant by talking to the builder.
@@ -67,6 +68,8 @@ const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
 @ApiTags('Onboarding')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
+// FX20 C1: every route here acts in the caller's own organisation, on drafts they own.
+@OwnOrgRoute()
 @Controller('v1/bot-drafts')
 export class BotDraftController {
   private readonly logger = LoggerService.getInstance(BotDraftController.name);

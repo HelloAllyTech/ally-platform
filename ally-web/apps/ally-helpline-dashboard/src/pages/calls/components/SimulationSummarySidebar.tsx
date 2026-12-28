@@ -6,7 +6,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useCreateReviewMutation,
   useGetAvailableLanguagesQuery,
@@ -23,6 +23,7 @@ import { resolveFeedbackTabs } from "@utils";
 
 import { SummarySidebarWrapper, SimulationTranscriptTab } from ".";
 import { SimulationSummarySidebarProps } from "./types";
+import { sessionResultsRoute } from "../../lab-roleplay/labRoleplay";
 
 // The learner's own screen puts the transcript beside the debrief from 1024 px;
 // JS rather than CSS so only one transcript is ever mounted.
@@ -74,7 +75,16 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
     { sessionId: summaryId, languageCode: i18n.language },
     { skip: !summaryId },
   );
-  const { summaryData, isShortSession } = useSimulationSummaryPolling(summaryId, i18n.language);
+  // A Roleplay Lab call has no summary here: open its Lab results instead (and don't poll).
+  useEffect(() => {
+    if (summary?.isLabRoleplay && summaryId) {
+      navigate(sessionResultsRoute(summaryId, true));
+    }
+  }, [summary?.isLabRoleplay, summaryId, navigate]);
+  const { summaryData, isShortSession } = useSimulationSummaryPolling(
+    summary?.isLabRoleplay ? undefined : summaryId,
+    i18n.language,
+  );
   const [createReview, { isLoading: isCreateReviewLoading }] = useCreateReviewMutation();
   const [updateReview, { isLoading: isUpdateReviewLoading }] = useUpdateReviewMutation();
 
@@ -146,16 +156,11 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
     setShowFeedbackDialog(true);
   };
 
-  const SidebarTitle = (
+  const sidebarToolbar = (
     <div className="text-base flex flex-wrap items-center justify-between w-full gap-2">
-      <div className="flex items-center gap-2">
-        <span className="font-semibold font-tertiary text-typography-800">
-          {t("postSim.tabs.debrief", "Debrief")}
-        </span>
-        {!isShortSession && (
-          <SessionRatingTrigger value={displayRating} onSelect={handleStarSelect} size="sm" />
-        )}
-      </div>
+      {!isShortSession && (
+        <SessionRatingTrigger value={displayRating} onSelect={handleStarSelect} size="sm" />
+      )}
 
       {!isShortSession && summary?.counselorId === user?.id && (
         <div
@@ -182,20 +187,21 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
           {summary?.reviewId && (
             <>
               <div className="border-l border-border h-5" />
-              <Tooltip label="Comments" align="top">
-                <button
-                  onClick={() =>
-                    navigate(
-                      ROUTES.SIMULATION_REVIEW_DETAILS?.replace(":reviewId", summary.reviewId),
-                    )
-                  }
-                  aria-label={t("postCallSummary.header.comments")}
-                  className="flex items-center justify-center h-[40px] w-[40px] p-0 relative"
-                >
-                  <Comment className="w-6 h-6 shrink-0" />
-                  {/* <div className="absolute top-0 right-0 bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{TODO: Add count of unread messages}</div> */}
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Comments">
+                  <Button
+                    variant="ghost"
+                    iconOnly
+                    icon={<Comment className="w-6 h-6 shrink-0" />}
+                    onClick={() =>
+                      navigate(
+                        ROUTES.SIMULATION_REVIEW_DETAILS?.replace(":reviewId", summary.reviewId),
+                      )
+                    }
+                    aria-label={t("postCallSummary.header.comments")}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </>
           )}
         </div>
@@ -319,7 +325,8 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
       tabList={tabList}
       sideBySide={sideBySide}
       onSidebarClose={onSidebarClose}
-      title={SidebarTitle}
+      title={t("postSim.tabs.debrief", "Debrief")}
+      toolbar={sidebarToolbar}
     >
       <FeedbackDialog
         open={showFeedbackDialog}

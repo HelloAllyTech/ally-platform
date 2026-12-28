@@ -1,6 +1,6 @@
 import { FC } from "react";
 
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { Field, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BUG_FINDING_DECISION_NOTE_MAX_LENGTH, BugFindingDecisionReason } from "@types";
 
@@ -78,64 +78,40 @@ export const DeclineReasonPicker: FC<DeclineReasonPickerProps> = ({
             : en.bugHunter.declineReasonHelp}
         </p>
 
-        <div className="mt-2 flex flex-col gap-1.5">
-          {BUG_FINDING_DECISION_REASON_ORDER.map(value => {
-            const id = `${idPrefix}-decline-${value}`;
-            const isSelected = reason === value;
-            return (
-              <label
-                key={value}
-                htmlFor={id}
-                className={`flex items-start gap-2 rounded-md border px-3 py-2 cursor-pointer transition-colors ${
-                  isSelected
-                    ? "border-primary-500 bg-primary-50"
-                    : "border-border-light bg-white hover:bg-neutral-50"
-                }`}
-              >
-                <input
-                  id={id}
-                  type="radio"
-                  name={`${idPrefix}-decline-reason`}
-                  value={value}
-                  checked={isSelected}
-                  onChange={() => onReasonChange(value)}
-                  // Named explicitly rather than left to the wrapping label.
-                  // The label holds the option AND its one-line explanation,
-                  // so the derived accessible name would be both sentences run
-                  // together — the hint belongs in the reading order, not in
-                  // the control's name.
-                  aria-label={BUG_FINDING_DECISION_REASON_LABELS[value]}
-                  aria-describedby={`${id}-hint`}
-                  className="mt-0.5 cursor-pointer"
-                />
-                <span className="min-w-0">
-                  <span className="block text-sm text-typography-900">
-                    {BUG_FINDING_DECISION_REASON_LABELS[value]}
-                  </span>
-                  <span id={`${id}-hint`} className="block text-xs text-typography-600 mt-0.5">
-                    {BUG_FINDING_DECISION_REASON_HINTS[value]}
-                  </span>
-                </span>
-              </label>
-            );
-          })}
+        <div className="mt-2">
+          <RadioGroup
+            label={en.bugHunter.declineReasonLabel}
+            value={reason ?? ""}
+            onValueChange={value => onReasonChange(value as BugFindingDecisionReason)}
+            options={BUG_FINDING_DECISION_REASON_ORDER.map(value => ({
+              value,
+              label: BUG_FINDING_DECISION_REASON_LABELS[value],
+              description: BUG_FINDING_DECISION_REASON_HINTS[value],
+            }))}
+          />
         </div>
       </fieldset>
 
       <div>
-        <TextArea
+        <Field
           id={`${idPrefix}-decline-note`}
-          labelText={en.bugHunter.declineNoteLabel}
-          placeholder={en.bugHunter.declineNotePlaceholder}
-          rows={2}
-          value={note}
-          invalid={noteTooLong}
-          invalidText={en.bugHunter.declineNoteTooLong.replace(
-            "{max}",
-            String(BUG_FINDING_DECISION_NOTE_MAX_LENGTH),
-          )}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onNoteChange(e.target.value)}
-        />
+          label={en.bugHunter.declineNoteLabel}
+          error={
+            noteTooLong
+              ? en.bugHunter.declineNoteTooLong.replace(
+                  "{max}",
+                  String(BUG_FINDING_DECISION_NOTE_MAX_LENGTH),
+                )
+              : undefined
+          }
+        >
+          <Textarea
+            placeholder={en.bugHunter.declineNotePlaceholder}
+            rows={2}
+            value={note}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onNoteChange(e.target.value)}
+          />
+        </Field>
       </div>
     </div>
   );

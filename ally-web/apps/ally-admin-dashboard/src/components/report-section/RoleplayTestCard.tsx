@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetRoleplayTestQuery, useStartRoleplayTestMutation } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -93,24 +93,26 @@ export const RoleplayTestCard = ({
           <h3 className="font-medium text-base text-typography-900">{M.TITLE}</h3>
           <p className="text-xs text-typography-600">{M.INTRO}</p>
         </div>
-        <Tooltip label={disabledReason ?? M.INTRO} align="top">
-          <span className="shrink-0">
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              onClick={handleStart}
-              disabled={disabled}
-              className="px-6 py-2.5 h-[36px]"
-              data-testid="roleplay-test-button"
-            >
-              {test ? M.RETEST : M.BUTTON}
-            </Button>
-          </span>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={disabledReason ?? M.INTRO}>
+            <span className="shrink-0">
+              <Button
+                variant={ButtonVariant.PRIMARY}
+                onClick={handleStart}
+                disabled={disabled}
+                className="px-6 py-2.5 h-[36px]"
+                data-testid="roleplay-test-button"
+              >
+                {test ? M.RETEST : M.BUTTON}
+              </Button>
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {busy && (
         <div className="flex items-center gap-3" data-testid="roleplay-test-running">
-          <Loading small withOverlay={false} description={M.RUNNING} />
+          <Spinner size="sm" label={M.RUNNING} />
           <span className="text-sm text-typography-900">{M.RUNNING}</span>
         </div>
       )}

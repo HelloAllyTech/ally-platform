@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { CustomImage, SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
 import {
   useAddReactionMutation,
@@ -419,7 +420,7 @@ export const ReviewDetails = () => {
               className="flex items-center gap-2 min-w-fit"
               style={{ opacity: isUpdateReviewLoading ? 0.5 : 1 }}
             >
-              <span className="ml-1 font-primary font-regular text-base leading-[1.3] text-[#29261f]">
+              <span className="ml-1 font-primary font-regular text-base leading-[1.3] text-ds-ink">
                 {t("review.privacy.share")}
               </span>
               <ToggleSwitch
@@ -438,33 +439,33 @@ export const ReviewDetails = () => {
               <div className="border-l border-border h-5" />
             </div>
           )}
-          <button
-            type="button"
-            aria-expanded={showCommentsSidepanel}
-            onClick={() => setShowCommentsSidepanel(!showCommentsSidepanel)}
-            className="group flex items-center h-full w-fit cursor-pointer hover:border-[#264d8e] gap-2.5 rounded-full border justify-center px-3 shrink-0"
-          >
-            <ChatBubble className="w-5 h-5 text-neutral-600 group-hover:text-[#264d8e] shrink-0" />
-            <div className="text-typography-900 font-primary group-hover:text-[#264d8e] text-sm whitespace-nowrap">
+          <div className="shrink-0">
+            <Button
+              variant="secondary"
+              aria-expanded={showCommentsSidepanel}
+              onClick={() => setShowCommentsSidepanel(!showCommentsSidepanel)}
+              icon={<ChatBubble className="w-5 h-5 shrink-0" />}
+            >
               {t("review.details.comments")}
-            </div>
-          </button>
+            </Button>
+          </div>
           <div className="relative w-fit">
-            <button
-              type="button"
+            <Button
+              variant={selectedEmoji ? "secondary" : "ghost"}
+              iconOnly
               aria-label={t("review.feedCard.reactions")}
               onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-              className={`flex relative items-center h-10 min-w-10 md:h-9 md:min-w-9 rounded-full border cursor-pointer justify-center ${selectedEmoji ? "border-primary-400" : "border-neutral-300"}`}
               ref={selectEmojiRef}
-            >
-              {selectedEmoji ? (
-                <div className="pb-0.5">
-                  <NativeEmoji unified={selectedEmoji} size={16} />
-                </div>
-              ) : (
-                <Smiley className="w-6 h-6 text-neutral-600 hover:text-[#264d8e]" />
-              )}
-            </button>
+              icon={
+                selectedEmoji ? (
+                  <div className="pb-0.5">
+                    <NativeEmoji unified={selectedEmoji} size={16} />
+                  </div>
+                ) : (
+                  <Smiley className="w-6 h-6" />
+                )
+              }
+            />
             {showEmojiPicker && (
               <ReactionSelector
                 anchorElement={selectEmojiRef.current}
@@ -475,10 +476,7 @@ export const ReviewDetails = () => {
           </div>
           {reviewReactions?.length > 0 && (
             <div className="flex items-center gap-3 justify-between w-full">
-              <button
-                onClick={handleReactionsClick}
-                className="flex items-center gap-2 min-w-0 hover:opacity-80 transition-opacity"
-              >
+              <Button variant="ghost" size="sm" onClick={handleReactionsClick}>
                 <EmojiStack unicodeCodes={reviewReactions} />
                 <span className="font-primary text-xs sm:text-sm leading-[1.5] text-typography-800 truncate">
                   {displayTotalReactionCount}{" "}
@@ -486,7 +484,7 @@ export const ReviewDetails = () => {
                     ? t("review.feedCard.reactions_plural")
                     : t("review.feedCard.reactions")}
                 </span>
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -499,36 +497,37 @@ export const ReviewDetails = () => {
     // the body takes what is left (desktop keeps its fixed 103px header maths).
     <div className="h-full overflow-y-hidden max-lg:flex max-lg:flex-col">
       <div className="flex px-4 md:px-6 items-center gap-2 md:gap-4 py-3 md:py-4 border-b-[0.5px] border-border-light max-lg:shrink-0">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          iconOnly
           aria-label={t("achievements.backAria")}
-          className="w-10 h-10 md:w-9 md:h-9 shrink-0 flex items-center justify-center cursor-pointer hover:bg-neutral-100 rounded-full"
           onClick={handleGoBack}
-        >
-          <LeftArrow className=" w-5 h-5" />
-        </button>
+          icon={<LeftArrow className=" w-5 h-5" />}
+        />
         {isGetReviewDetailsLoading ? (
           <Loader />
         ) : (
           <div className="flex flex-col justify-center gap-1.5 font-primary min-w-0">
             <div className="font-medium text-typography-900 flex flex-row items-center min-w-0">
-              <div
-                className={`text-xs md:text-[10px] shrink-0 font-normal ${isScribeReview ? "bg-[#f3e6c9] text-[#E65100]" : "bg-[#ede4e8] text-[#5a3f50]"} px-1 py-[1.5px] rounded-[2px] mr-1.5`}
-              >
-                {isScribeReview ? t("common.scribe") : t("common.simulation")}
-              </div>
+              <span className="shrink-0 mr-1.5">
+                <Tag tone={isScribeReview ? "warning" : "neutral"}>
+                  {isScribeReview ? t("common.scribe") : t("common.simulation")}
+                </Tag>
+              </span>
               <span className="text-lg md:text-xl line-clamp-1 min-w-0">
                 {reviewDetails?.scenario?.title || reviewDetails?.scribeSession?.summaryName}
               </span>
               {!isScribeReview && (
-                <button
-                  type="button"
-                  aria-label={t("learn.details.modal.headerTitle")}
-                  onClick={() => setShowSimulationDetailsModal(true)}
-                  className="text-xs cursor-pointer text-neutral-500 ml-[4px] shrink-0 inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-0 md:min-w-0"
-                >
-                  <InfoIcon />
-                </button>
+                <span className="ml-[4px] shrink-0">
+                  <Button
+                    variant="ghost"
+                    iconOnly
+                    size="sm"
+                    aria-label={t("learn.details.modal.headerTitle")}
+                    onClick={() => setShowSimulationDetailsModal(true)}
+                    icon={<InfoIcon />}
+                  />
+                </span>
               )}
             </div>
             <div className="flex flex-wrap gap-x-2 gap-y-1 items-center text-gray-500 text-sm md:text-base">
@@ -590,7 +589,7 @@ export const ReviewDetails = () => {
             </div>
           )}
           {!isScribeReview && reviewDetails?.scenarioSession?.audioUrl && (
-            <div className="pb-6 rounded-[12px] border-[0.5px] px-4 py-3">
+            <div className="pb-6 rounded-ds-card border-[0.5px] px-4 py-3">
               <AudioTranscriptPlayer
                 audioUrl={reviewDetails.scenarioSession.audioUrl}
                 onPlayStateChange={handleRecordingPlayStateChange}

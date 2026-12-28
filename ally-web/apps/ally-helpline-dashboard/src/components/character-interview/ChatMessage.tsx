@@ -1,6 +1,6 @@
 import React from "react";
 
-import { InlineLoading, InlineNotification, Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { Card, InlineMessage, Spinner, Tag } from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
 import { CharacterInterviewChatMessage } from "@types";
 
@@ -53,34 +53,28 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         {message.toolNotes && message.toolNotes.length > 0 && (
           <div className="flex flex-col items-start gap-1 mb-1.5">
             {message.toolNotes.map((note, index) => (
-              <Tag key={`${message.id}-tool-${index}`} type="cool-gray" size="sm">
-                {note}
-              </Tag>
+              <Tag key={`${message.id}-tool-${index}`}>{note}</Tag>
             ))}
           </div>
         )}
         {message.content ? (
-          <Tile className="rounded-2xl rounded-bl-sm">
+          <Card>
             <p className="text-sm text-typography-900 whitespace-pre-wrap break-words">
               {message.content}
             </p>
             {message.interrupted && (
               <span className="text-xs italic text-typography-500">{strings.interrupted}</span>
             )}
-          </Tile>
+          </Card>
         ) : message.streaming ? (
-          <Tile className="rounded-2xl rounded-bl-sm">
-            <InlineLoading description={strings.thinking} />
-          </Tile>
+          <Card>
+            <Spinner size="sm" label={strings.thinking} showLabel />
+          </Card>
         ) : null}
         {message.error && (
-          <InlineNotification
-            className="mt-1"
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={message.error}
-          />
+          <div className="mt-1">
+            <InlineMessage tone="danger">{message.error}</InlineMessage>
+          </div>
         )}
       </div>
     </div>

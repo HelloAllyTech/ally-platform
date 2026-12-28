@@ -190,7 +190,7 @@ const GeneralCommentsToShow = ({
         <div className="flex-1">
           {!showCommentBox ? (
             <div
-              className="w-full min-h-[36px] cursor-pointer rounded-[8px]"
+              className="w-full min-h-[36px] cursor-pointer rounded-ds-card"
               onClick={() => setShowCommentBox(true)}
             >
               <div className="text-md font-medium px-2 mt-2 text-typography-600 font-normal">

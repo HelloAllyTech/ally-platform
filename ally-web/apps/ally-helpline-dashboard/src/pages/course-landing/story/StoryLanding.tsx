@@ -2,6 +2,7 @@ import { FC, ReactNode, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { PublicTrackOutline, PublicTrackStory, TrackItemType } from "@types";
 
 import { FirstMove } from "./FirstMove";
@@ -73,28 +74,30 @@ export const StoryLanding: FC<StoryLandingProps> = ({
   const showStickyBar = Boolean(onStart) && !heroActionOnScreen && !closingOnScreen;
 
   const startButton = onStart && (
-    <button
-      type="button"
-      onClick={onStart}
-      disabled={isBusy}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary-500 px-6 py-2 font-tertiary text-base font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-60 max-md:min-h-11 sm:w-auto"
-    >
-      {isBusy ? t("common.starting") : startLabel}
-      {!isBusy && (
-        <svg
-          viewBox="0 0 24 24"
-          className="h-4 w-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      )}
-    </button>
+    <div className="w-full sm:w-auto">
+      <Button
+        onClick={onStart}
+        disabled={isBusy}
+        icon={
+          isBusy ? undefined : (
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          )
+        }
+      >
+        {isBusy ? t("common.starting") : startLabel}
+      </Button>
+    </div>
   );
 
   const heroAction = onStart ? (
@@ -173,14 +176,9 @@ export const StoryLanding: FC<StoryLandingProps> = ({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onStart!}
-            disabled={isBusy}
-            className="flex-shrink-0 rounded-full bg-primary-500 px-5 py-2 text-sm font-medium text-white disabled:opacity-60 max-md:min-h-11"
-          >
+          <Button size="sm" onClick={onStart!} disabled={isBusy}>
             {isBusy ? t("common.starting") : startLabel}
-          </button>
+          </Button>
         </div>
       )}
     </main>

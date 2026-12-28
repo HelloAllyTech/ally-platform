@@ -17,12 +17,27 @@ import { appCorsDelegate } from './common/cors/app-cors';
 import { TRUSTED_PROXY_HOPS } from './common/constants/network.constants';
 import { PostHog } from 'posthog-node';
 import { PostHogInterceptor } from 'posthog-node/nestjs';
+import {
+  installShutdownBackstop,
+  resolveShutdownTimeoutMs,
+} from './common/shutdown/shutdown-backstop';
+import { assertRedisIsolation } from './redis/redis-isolation';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   try {
+    // Dev on a laptop only: stop before anything connects if this .env would
+    // send the main Redis client into the main stack's Redis (FX21). The .env
+    // is already loaded: ConfigModule.forRoot runs when AppModule is imported.
+    assertRedisIsolation(process.env);
+
     const app = await NestFactory.create<NestExpressApplication>(AppModule, {
       bufferLogs: true,
+      // On shutdown, drop open connections instead of waiting for them. Live
+      // SSE streams (bot draft events, inbox, Copilot) never end on their own,
+      // so server.close() waited forever and the old process kept running its
+      // schedules beside the new one (FX21 TA-21).
+      forceCloseConnections: true,
     });
     const appConfigService = app.get(AppConfigService);
     // Resolve req.ip to the client rather than the load balancer in front of every
@@ -150,6 +165,12 @@ async function bootstrap() {
     // (short sessions have no completed multipart part to salvage). The
     // microphone gateway drains active recordings in its shutdown hook.
     app.enableShutdownHooks();
+    // Backstop: if the hooks above still haven't finished 10 s after the
+    // signal (SHUTDOWN_TIMEOUT_MS overrides), exit anyway (FX21 TA-21).
+    installShutdownBackstop({
+      timeoutMs: resolveShutdownTimeoutMs(process.env.SHUTDOWN_TIMEOUT_MS),
+      log: (message) => logger.error(message),
+    });
 
     await app.listen(port);
     logger.log(`Application is running on: http://localhost:${port}`);

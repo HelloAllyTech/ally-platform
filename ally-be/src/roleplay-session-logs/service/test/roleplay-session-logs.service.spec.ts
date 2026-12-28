@@ -64,6 +64,7 @@ describe('RoleplaySessionLogsService', () => {
       findInternalMonologue: jest.fn().mockResolvedValue([]),
       // null: most sessions have no integrity report (text chat, pre-monitor).
       findIntegrity: jest.fn().mockResolvedValue(null),
+      findIntegrityReview: jest.fn().mockResolvedValue(null),
       findScoringV2: jest.fn().mockResolvedValue(null),
       getGlossaryActivity: jest.fn().mockResolvedValue({
         glossaryMeta: null,

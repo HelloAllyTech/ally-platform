@@ -1,4 +1,3 @@
-import "@carbon/charts/styles.css";
 import React, { useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
@@ -10,7 +9,7 @@ import { Button, Textarea } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { CREDITS_COPY as C } from "./copy";
-import { money, shortDay } from "./format";
+import { groupDecimals, money, moneyAt, shortDay } from "./format";
 import { WalletCards } from "./WalletCards";
 import { PALETTE, hBarOpts, timeBarOpts } from "../Analytics/chartKit";
 import { fill } from "../WhatsAppBot/shared";
@@ -299,13 +298,17 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
   return (
     <div className="ally-plan" data-testid="my-credits">
       {!hasAccount && (
-        <div className="ally-plan__note" data-testid="credits-none">
+        <div className="ally-plan__note ds-type-body-compact" data-testid="credits-none">
           <p style={{ margin: "0 0 8px" }}>{C.noAccount}</p>
           <RequestCredits />
         </div>
       )}
       {(empty || low) && (
-        <div className="ally-plan__note" role="status" data-testid="credits-low">
+        <div
+          className="ally-plan__note ds-type-body-compact"
+          role="status"
+          data-testid="credits-low"
+        >
           <p style={{ margin: "0 0 8px" }}>
             <strong>{C.low.title}.</strong> {empty ? C.low.empty : C.low.body}
           </p>
@@ -409,9 +412,12 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
                       </span>
                     )}
                   </td>
-                  <td align="right">{money(b.setAsideUsd)}</td>
-                  <td align="right">{money(b.spentUsd)}</td>
-                  <td align="right">{money(b.remainingUsd)}</td>
+                  {/* FX21 TA-28: a row's figures share their decimals ($0.0200 · $0.0145 · $0.0043). */}
+                  {[b.setAsideUsd, b.spentUsd, b.remainingUsd].map((n, i, row) => (
+                    <td key={i} align="right">
+                      {moneyAt(n, groupDecimals(row))}
+                    </td>
+                  ))}
                   <td>
                     {!b.archived && (
                       <Link

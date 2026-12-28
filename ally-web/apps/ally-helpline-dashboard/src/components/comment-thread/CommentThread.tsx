@@ -166,7 +166,7 @@ const CommentThread = ({
           />
         </div>
         <div
-          className="flex-1 w-full h-full justify-center min-h-[36px] cursor-pointer border-[1px] rounded-[8px] border-gray-200"
+          className="flex-1 w-full h-full justify-center min-h-[36px] cursor-pointer border-[1px] rounded-ds-control border-gray-200"
           onClick={() => setShowCommentBox(true)}
         >
           <div className="text-sm font-medium px-2 mt-2 text-typography-600">

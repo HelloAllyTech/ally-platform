@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -115,10 +116,11 @@ describe("LandingPages", () => {
     });
   });
 
-  it("filters by status", () => {
+  it("filters by status", async () => {
     api.list.mockReturnValue(loaded([row()]));
     renderList();
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "PUBLISHED" } });
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
+    await userEvent.click(screen.getByRole("option", { name: "Live" }));
     expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: "PUBLISHED" }));
   });
 
@@ -137,7 +139,7 @@ describe("LandingPages", () => {
       api.remove.mockReturnValue({ unwrap: () => Promise.resolve() });
       renderList();
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-      const dialog = document.querySelector(".cds--modal.is-visible") as HTMLElement;
+      const dialog = screen.getByRole("dialog", { name: "Delete this landing page?" });
       expect(within(dialog).getByText("Baat Se Baat Banegi")).toBeTruthy();
       expect(within(dialog).getByText(/anyone with the link will see an error/)).toBeTruthy();
       expect(api.remove).not.toHaveBeenCalled();
@@ -146,13 +148,14 @@ describe("LandingPages", () => {
       expect(toast.success).toHaveBeenCalledWith("Deleted");
     });
 
-    it("leaves the page alone when cancelled", () => {
+    it("leaves the page alone when cancelled", async () => {
       api.list.mockReturnValue(loaded([row()]));
       renderList();
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-      const dialog = document.querySelector(".cds--modal.is-visible") as HTMLElement;
+      const dialog = screen.getByRole("dialog", { name: "Delete this landing page?" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
       expect(api.remove).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
     it("tells you when the delete fails", async () => {
@@ -162,7 +165,7 @@ describe("LandingPages", () => {
       });
       renderList();
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-      const dialog = document.querySelector(".cds--modal.is-visible") as HTMLElement;
+      const dialog = screen.getByRole("dialog", { name: "Delete this landing page?" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete page" }));
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not allowed"));
     });
@@ -171,8 +174,8 @@ describe("LandingPages", () => {
   it("opens the create form from the New landing page button", () => {
     api.list.mockReturnValue(loaded([]));
     renderList();
-    expect(document.querySelector(".cds--modal.is-visible")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "New landing page" }));
-    expect(document.querySelector(".cds--modal.is-visible")).not.toBeNull();
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 });

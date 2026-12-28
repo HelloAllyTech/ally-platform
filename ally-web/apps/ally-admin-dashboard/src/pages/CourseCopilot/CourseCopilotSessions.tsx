@@ -3,7 +3,13 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineNotification, SkeletonText, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Tooltip,
+  TooltipProvider,
+  InlineMessage,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
 import {
   useArchiveCourseCopilotSessionMutation,
   useCreateCourseCopilotSessionMutation,
@@ -11,7 +17,6 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { formatElapsed } from "@components/course-copilot/courseCopilotFormat";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ButtonVariant } from "@components/types";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 import { useIsPlatformAdmin } from "@hooks";
@@ -148,11 +153,13 @@ const SessionCard: React.FC<{
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         <div className="flex min-w-0 items-baseline gap-2 sm:col-span-2">
           <dt className="shrink-0 text-typography-500">
-            <Tooltip label={list.buildTimeTooltip} align="top">
-              <span className="cursor-help border-b border-dotted border-typography-400">
-                {list.buildTime}
-              </span>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={list.buildTimeTooltip}>
+                <span className="cursor-help border-b border-dotted border-typography-400">
+                  {list.buildTime}
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           </dt>
           <dd className="flex min-w-0 flex-1">
             <BuildLine session={session} now={now} />
@@ -187,7 +194,7 @@ const SessionCard: React.FC<{
       <div className="mt-3 flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
         {onArchive && (
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             onClick={(event: React.MouseEvent) => {
               // The card itself opens the session; this must not.
@@ -199,7 +206,6 @@ const SessionCard: React.FC<{
           </Button>
         )}
         <Button
-          kind="primary"
           size="sm"
           onClick={(event: React.MouseEvent) => {
             event.stopPropagation();
@@ -310,12 +316,7 @@ export const CourseCopilotSessions: React.FC<EmbeddedProps> = ({ embedded = fals
             </Link>
           )}
         </div>
-        <Button
-          kind="primary"
-          size="md"
-          disabled={isCreating}
-          onClick={() => void handleNewCourse()}
-        >
+        <Button disabled={isCreating} onClick={() => void handleNewCourse()}>
           {strings.newCourse}
         </Button>
       </div>
@@ -337,20 +338,15 @@ export const CourseCopilotSessions: React.FC<EmbeddedProps> = ({ embedded = fals
 
       <div className="mt-6">
         {isLoading ? (
-          <SkeletonText paragraph lineCount={4} />
+          <Skeleton lines={4} />
         ) : isError ? (
-          <InlineNotification kind="error" lowContrast hideCloseButton title={list.loadFailed} />
+          <InlineMessage tone="danger">{list.loadFailed}</InlineMessage>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-neutral-300 p-6">
             <h2 className="text-base font-semibold text-typography-900">{list.emptyTitle}</h2>
             <p className="max-w-xl text-sm text-typography-600">{list.emptyBody}</p>
             <p className="max-w-xl text-sm text-typography-600">{list.empty}</p>
-            <Button
-              kind="primary"
-              size="sm"
-              disabled={isCreating}
-              onClick={() => void handleNewCourse()}
-            >
+            <Button size="sm" disabled={isCreating} onClick={() => void handleNewCourse()}>
               {strings.newCourse}
             </Button>
           </div>

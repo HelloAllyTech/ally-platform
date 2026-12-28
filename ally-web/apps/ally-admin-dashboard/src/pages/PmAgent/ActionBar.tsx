@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import type { PmCard, PmRecommendationPayload } from "@types";
 
 import { copy } from "./copy";
@@ -44,10 +44,10 @@ export const ActionBar: React.FC<ActionBarProps> = ({
         <span className="rounded bg-neutral-100 px-2 py-1 text-xs text-typography-700">
           {fileable ? copy.filesToRoadmap : copy.notFileable}
         </span>
-        <Button kind="tertiary" size="md" disabled={disabled} onClick={onReject}>
+        <Button variant="secondary" size="md" disabled={disabled} onClick={onReject}>
           {copy.reject} <kbd className="ml-2 text-xs opacity-80">R</kbd>
         </Button>
-        <Button kind="ghost" size="md" disabled={disabled} onClick={onFeedback}>
+        <Button variant="ghost" size="md" disabled={disabled} onClick={onFeedback}>
           {copy.feedback} <kbd className="ml-2 text-xs opacity-80">F</kbd>
         </Button>
       </div>

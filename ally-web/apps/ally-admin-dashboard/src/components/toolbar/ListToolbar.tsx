@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Search as CarbonSearch, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Search } from "lucide-react";
+
+import { Button as DsButton, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Add, Close, Plus } from "@assets";
 import { Button } from "@components";
 import { ListToolbarProps, FilterChipProps } from "@components/types";
@@ -59,31 +61,35 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
   };
 
   /**
-   * Carbon's Search, replacing a hand-rolled input that reimplemented what Carbon already
-   * ships: the magnifier, the conditional clear button, and the focus treatment. Those three
-   * are gone from this file rather than restyled — the point of the swap is to stop maintaining
-   * a parallel search field.
+   * The design-system search input, with a magnifier and a clear button laid out around it.
    *
-   * `size="md"` is 40px, the height the old input worked out to, so none of the 32 toolbars
-   * that render this shift vertically.
+   * `aria-label` carries the placeholder rather than a generic "Search", so a screen reader
+   * announces which list is being searched.
    *
-   * `labelText` is REQUIRED by Carbon and visually hidden. It carries the placeholder rather
-   * than a generic "Search", so a screen reader announces which list is being searched — the
-   * old input had no label at all.
-   *
-   * `onClear` does not clear a controlled value by itself; it only reports the click, so the
-   * write still goes through onSearchChange like every other keystroke.
+   * The clear button only mounts while there is text, and reports through onSearchChange like
+   * every other keystroke.
    */
   const searchInput = (
-    <div className="w-full max-w-xl">
-      <CarbonSearch
-        size="md"
-        labelText={placeholder}
+    <div className="flex h-ds-control w-full max-w-xl items-center gap-ds-2 rounded-ds-control border border-ds-line-strong bg-ds-surface px-ds-3">
+      <Search aria-hidden className="h-4 w-4 shrink-0 text-ds-muted" />
+      <Input
+        bare
+        type="search"
+        aria-label={placeholder}
         placeholder={placeholder}
         value={localValue}
         onChange={event => handleSearchChange(event.target.value)}
-        onClear={() => handleSearchChange("")}
       />
+      {localValue !== "" && (
+        <DsButton
+          variant="ghost"
+          size="xs"
+          iconOnly
+          aria-label={en.common.clearSearch}
+          onClick={() => handleSearchChange("")}
+          icon={<Close />}
+        />
+      )}
     </div>
   );
 
@@ -95,33 +101,34 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
       >
         <span className="mr-1 text-xs">{chip.label}:</span>
         <div className="flex">
-          <Tooltip label={formatCapitalizedEnum(chip.allValue.join(", "))} align="top">
-            <span className="font-medium mr-1 text-xs">{formatCapitalizedEnum(chip.value)}</span>
-          </Tooltip>
-          <button
-            type="button"
+          <TooltipProvider>
+            <Tooltip label={formatCapitalizedEnum(chip.allValue.join(", "))}>
+              <span className="font-medium mr-1 text-xs">{formatCapitalizedEnum(chip.value)}</span>
+            </Tooltip>
+          </TooltipProvider>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={`Clear ${chip.label}`}
             onClick={chip.onClear}
-            className="inline-flex h-8 w-8 -mr-2 items-center justify-center md:h-auto md:w-auto md:mr-0 text-typography-800 hover:text-typography-900"
-          >
-            <Close />
-          </button>
+            icon={<Close />}
+          />
         </div>
       </div>
     );
   };
 
   const addFilterButton = addFilterCta ? (
-    <button
+    <DsButton
       ref={addFilterButtonRef}
+      variant="ghost"
+      size="sm"
       onClick={addFilterCta.onClick}
-      type="button"
-      className="inline-flex min-h-[40px] md:min-h-0 items-center text-typography-800 hover:text-typography-900 text-xs"
+      icon={<Plus />}
     >
-      <span className="mr-1 text-base p-[1px]">
-        <Plus />
-      </span>
       {addFilterCta.label}
-    </button>
+    </DsButton>
   ) : null;
 
   const renderActionButton = (actionProps: typeof action) =>

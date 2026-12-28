@@ -2,14 +2,25 @@ import { FunctionComponent, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { ActionableNotification, GenericTable, Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  InlineMessage,
+  Spinner,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
+import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
-import { useGetCourseUsageTableQuery } from "@api";
+import { useGetCourseRemindersQuery, useGetCourseUsageTableQuery } from "@api";
 import { Download, NoResults } from "@assets";
 import { Button, Chip, ChipConfig, FallbackUI } from "@components";
+import { Permissions } from "@constants";
+import { useUser } from "@hooks";
 import { CourseUsageRow, CourseUsageSortField, GetCourseUsageTableRequest } from "@types";
+import { hasPermissions } from "@utils";
 
 import { CourseAssessmentDrawer } from "./CourseAssessmentDrawer";
+import { CourseRemindersDrawer, reminderStatusLabel } from "./CourseRemindersDrawer";
 
 const PAGE_SIZE = 25;
 
@@ -24,15 +35,15 @@ const getCourseStatusChipConfig = (
     case "ACTIVE":
       return {
         label: t("organizationMetrics.courseUsage.status.active"),
-        dotClassName: "bg-[#4e6b54]", // Green
-        outerDivClassName: "bg-[#dfe7dd]",
+        dotClassName: "bg-ds-success", // Green
+        outerDivClassName: "bg-ds-success-bg",
       };
     case "ARCHIVED":
     default:
       return {
         label: t("organizationMetrics.courseUsage.status.archived"),
-        dotClassName: "bg-[#6e6656]", // Gray
-        outerDivClassName: "bg-[#f0eee7]",
+        dotClassName: "bg-ds-muted", // Gray
+        outerDivClassName: "bg-ds-sunken",
       };
   }
 };
@@ -70,6 +81,12 @@ export const CourseUsageTable: FunctionComponent = () => {
   const [search, setSearch] = useState<string | undefined>(undefined);
   const [sortBy, setSortBy] = useState<CourseUsageSortField>("learnersStarted");
   const [order, setOrder] = useState<"ASC" | "DESC">("ASC");
+  const { permissions } = useUser();
+  // Same gate the backend enforces for changing them; viewers see them read-only.
+  const canEditReminders = hasPermissions(permissions, Permissions.EDIT_LEARNER_PROGRESS);
+  const { data: reminderSettings } = useGetCourseRemindersQuery();
+  const reminderFor = (trackId: string) => reminderSettings?.find(r => r.trackId === trackId);
+  const [reminderCourse, setReminderCourse] = useState<{ id: string; title: string } | null>(null);
   const [assessmentCourse, setAssessmentCourse] = useState<{ id: string; title: string } | null>(
     null,
   );
@@ -240,44 +257,60 @@ export const CourseUsageTable: FunctionComponent = () => {
       sortable: true,
       render: (value: string | null) => formatDate(value),
     },
+    {
+      key: "reminders",
+      header: t("organizationMetrics.courseReminders.column"),
+      render: (_value: unknown, row: CourseUsageRow) => {
+        const label = reminderStatusLabel(t, reminderFor(row.id));
+        return (
+          <Button
+            variant="text"
+            onClick={() => setReminderCourse({ id: row.id, title: row.title })}
+            data-testid={`course-reminders-action-${row.id}`}
+          >
+            {label}
+          </Button>
+        );
+      },
+    },
     // The row doesn't say whether the course has pre/post assessments, so the
     // action is on every row and the drawer's empty state covers the rest.
     {
       key: "assessment",
       header: "",
       render: (_value: unknown, row: CourseUsageRow) => (
-        <Tooltip label={t("organizationMetrics.courseAssessment.actionTooltip")} align="top">
-          <Button
-            variant="text"
-            onClick={() => setAssessmentCourse({ id: row.id, title: row.title })}
-            data-testid={`course-assessment-action-${row.id}`}
-          >
-            {t("organizationMetrics.courseAssessment.action")}
-          </Button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={t("organizationMetrics.courseAssessment.actionTooltip")}>
+            <Button
+              variant="text"
+              onClick={() => setAssessmentCourse({ id: row.id, title: row.title })}
+              data-testid={`course-assessment-action-${row.id}`}
+            >
+              {t("organizationMetrics.courseAssessment.action")}
+            </Button>
+          </Tooltip>
+        </TooltipProvider>
       ),
     },
   ];
 
   if (isError) {
     return (
-      <ActionableNotification
-        kind="error"
-        lowContrast
-        hideCloseButton
-        inline
-        title={t("organizationMetrics.courseUsage.errorTitle")}
-        subtitle={t("organizationMetrics.courseUsage.errorSubtitle")}
-        actionButtonLabel={t("organizationMetrics.states.retry")}
-        onActionButtonClick={() => refetch()}
-      />
+      <InlineMessage tone="danger" title={t("organizationMetrics.courseUsage.errorTitle")}>
+        <div className="flex flex-col items-start gap-2">
+          <span>{t("organizationMetrics.courseUsage.errorSubtitle")}</span>
+          <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
+            {t("organizationMetrics.states.retry")}
+          </DsButton>
+        </div>
+      </InlineMessage>
     );
   }
 
   if (isFetching && offset === 0 && rows.length === 0) {
     return (
       <div className="flex justify-center items-center py-12" data-testid="course-usage-loading">
-        <Loading withOverlay={false} />
+        <Spinner label="Loading" size="lg" />
       </div>
     );
   }
@@ -321,6 +354,16 @@ export const CourseUsageTable: FunctionComponent = () => {
           handleLoadMore={hasMore ? handleLoadMore : undefined}
           loadMoreLabel={t("common.loadMore", "Load more")}
           className="min-w-full font-secondary text-sm text-typography-800"
+        />
+      )}
+      {reminderCourse && (
+        <CourseRemindersDrawer
+          open
+          onClose={() => setReminderCourse(null)}
+          trackId={reminderCourse.id}
+          courseTitle={reminderCourse.title}
+          setting={reminderFor(reminderCourse.id)}
+          canEdit={canEditReminders}
         />
       )}
       {assessmentCourse && (

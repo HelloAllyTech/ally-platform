@@ -42,48 +42,6 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-// 3. Mock custom Button component. The path is relative to this test file
-// (__test__/), so it must be "../../button" to resolve to components/button —
-// the same module the component imports as "../button".
-vi.mock("../../button", () => {
-  const MockButton: FC<any> = ({ children, onClick, variant, fullWidth, ...props }) => (
-    <button
-      data-testid="mock-button" // This is the ID the original tests failed to find
-      onClick={onClick}
-      data-variant={variant} // Allows testing for correct variant
-      data-fullwidth={fullWidth}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-
-  return {
-    Button: MockButton,
-    // Source imports ButtonVariant from "../button" too; provide it so the
-    // component can resolve its default secondary variant.
-    ButtonVariant: {
-      PRIMARY: "primary",
-      DESTRUCTIVE: "destructive",
-      SECONDARY: "secondary",
-      ICON: "icon",
-      TEXT: "text",
-    },
-  };
-});
-
-// 4. Mock custom CloseIcon
-vi.mock("@assets/icons", () => {
-  // Define MockCloseIcon INSIDE the factory to avoid hoisting issues
-  const MockCloseIcon: FC<any> = ({ onClick, ...props }) => (
-    <svg data-testid="mock-close-icon" onClick={onClick} {...props} />
-  );
-
-  return {
-    CloseIcon: MockCloseIcon,
-  };
-});
-
 // Mock Icon component that fits the new FC<SVGProps<SVGSVGElement>> signature
 const MockIcon: FC<SVGProps<SVGSVGElement>> = props => (
   <svg data-testid="mock-icon" {...props}>
@@ -121,8 +79,7 @@ describe("ConfirmationDialog", () => {
     render(<ConfirmationDialog {...defaultProps} />);
 
     // Check title rendering (combining normal and italic parts)
-    expect(screen.getByText("Are you")).toBeInTheDocument();
-    expect(screen.getByText("Sure?")).toHaveClass("italic font-bold");
+    expect(screen.getByRole("heading", { name: "Are you Sure?" })).toBeInTheDocument();
 
     // Check content rendering
     expect(screen.getByText(defaultProps.content)).toBeInTheDocument();
@@ -131,7 +88,7 @@ describe("ConfirmationDialog", () => {
   it("should render inside an accessible modal dialog with a described-by body", () => {
     render(<ConfirmationDialog {...defaultProps} />);
 
-    // Carbon ComposedModal renders a role="dialog" element when open.
+    // The dialog renders a role="dialog" element when open.
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     // The description paragraph keeps its id for aria wiring.
     expect(document.getElementById("confirmation-dialog-description")).toHaveTextContent(
@@ -167,20 +124,14 @@ describe("ConfirmationDialog", () => {
     const secondaryText = "Go Back";
     render(<ConfirmationDialog {...defaultProps} secondaryButtonText={secondaryText} />);
 
-    // Scope to the mocked Button (data-testid) to avoid Carbon's focus-sentinel buttons.
-    const buttons = screen.getAllByTestId("mock-button");
-    expect(buttons).toHaveLength(2);
     expect(screen.getByText(secondaryText)).toBeInTheDocument();
-    // Secondary button defaults to the SECONDARY variant.
-    expect(screen.getByText(secondaryText).closest("button")).toHaveAttribute(
-      "data-variant",
-      "secondary",
-    );
+    expect(screen.getByRole("button", { name: defaultProps.buttonText })).toBeInTheDocument();
   });
 
   it("should NOT render secondary button when secondaryButtonText is undefined", () => {
     render(<ConfirmationDialog {...defaultProps} secondaryButtonText={undefined} />);
-    expect(screen.getAllByTestId("mock-button")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Go Back" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: defaultProps.buttonText })).toBeInTheDocument();
   });
 
   // --- Interaction Tests ---
@@ -210,17 +161,7 @@ describe("ConfirmationDialog", () => {
 
   it("should call onClose when the CloseIcon is clicked", () => {
     render(<ConfirmationDialog {...defaultProps} />);
-    const closeIcon = screen.getByTestId("mock-close-icon");
-
-    fireEvent.click(closeIcon);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(mockOnClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("should pass the correct variant to the primary Button component", () => {
-    render(<ConfirmationDialog {...defaultProps} buttonVariant={ButtonVariant.TEXT} />);
-    const primaryButton = screen.getByText(defaultProps.buttonText).closest("button");
-
-    expect(primaryButton).toBeInTheDocument();
-    expect(primaryButton).toHaveAttribute("data-variant", "text");
   });
 });

@@ -3,6 +3,8 @@ import { FC, RefObject, useEffect, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
+
 import { ArticleOutlineEntry } from "../articleHtml";
 
 interface ArticleOutlineProps {
@@ -56,7 +58,7 @@ export const ArticleOutline: FC<ArticleOutlineProps> = ({ entries, scrollRef }) 
       data-testid="article-outline"
       className="sticky top-6 hidden self-start lg:block"
     >
-      <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-typography-600">
+      <p className="ds-type-caption mb-3 font-semibold uppercase tracking-[0.08em] text-typography-600">
         {t("tracks2.article.inThisArticle")}
       </p>
       <ul className="flex flex-col border-l border-border-light">
@@ -64,18 +66,18 @@ export const ArticleOutline: FC<ArticleOutlineProps> = ({ entries, scrollRef }) 
           const active = entry.id === activeId;
           return (
             <li key={entry.id}>
-              <button
-                type="button"
+              <RowButton
                 onClick={() => jumpTo(entry.id)}
                 aria-current={active ? "location" : undefined}
-                className={`-ml-px block w-full border-l-2 py-1.5 pl-3 pr-2 text-left text-[13px] leading-snug transition-colors ${
-                  active
-                    ? "border-primary-500 font-semibold text-primary-500"
-                    : "border-transparent text-typography-700 hover:text-typography-900"
-                }`}
               >
-                {entry.text}
-              </button>
+                <span
+                  className={`ds-type-body-compact block ${
+                    active ? "font-semibold text-ds-accent" : "text-ds-muted"
+                  }`}
+                >
+                  {entry.text}
+                </span>
+              </RowButton>
             </li>
           );
         })}

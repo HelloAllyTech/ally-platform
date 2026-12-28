@@ -1,3 +1,5 @@
+import type { CheckAsk } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
@@ -105,9 +107,10 @@ export interface NeedsYouStorePort {
   emails(
     userIds: number[],
   ): Promise<Map<number, { email: string | null; name: string | null }>>;
-  tagsOf(userId: number): Promise<Set<string>>;
-  tagNames(): Promise<Map<string, string>>;
-  pieceTags(ideaPieceId: string): Promise<string[]>;
+  /** Who Settings lists to answer for this card's piece, in the order they are asked. */
+  answererIds(card: HeldCard): Promise<number[]>;
+  /** Passed cards on ideas their holder doesn't own, whoever holds them, longest held first. */
+  waiting(): Promise<HeldCard[]>;
   /** Passed cards held by these people on ideas they don't own, not yet reminded. */
   unreminded(holderIds: number[]): Promise<HeldCard[]>;
   /** True for the one caller that marks it (the reminder goes once). */
@@ -364,32 +367,47 @@ export class NeedsYouStore implements NeedsYouStorePort {
     );
   }
 
-  async tagsOf(userId: number): Promise<Set<string>> {
-    const rows: { tagId: string }[] = await this.db.query(
-      `SELECT pe."tagId" FROM "product_hub_person_expertise" pe
-         JOIN "product_hub_expertise_tags" t ON t."id" = pe."tagId" AND t."archivedAt" IS NULL
-        WHERE pe."userId" = $1`,
-      [userId],
+  async answererIds(card: HeldCard): Promise<number[]> {
+    const [row] = await this.db.query(
+      `SELECT p."key", i."ownerUserId",
+              (SELECT o."leaderUserId" FROM "product_hub_opportunities" o
+                WHERE o."ideaId" = i."id" LIMIT 1) AS "leaderUserId"
+         FROM "product_hub_idea_pieces" ip
+         JOIN "product_hub_pieces" p ON p."id" = ip."pieceId"
+         JOIN "product_hub_ideas" i ON i."id" = ip."ideaId"
+        WHERE ip."id" = $1`,
+      [card.ideaPieceId],
     );
-    return new Set(rows.map((r) => r.tagId));
+    if (!row) return [];
+    const jobs = await loadHubJobs(this.db);
+    // Whoever one of its checks names comes before the piece's list (12-25).
+    const asks: CheckAsk[] = await this.db.query(
+      `SELECT c."askRoleId", c."askUserId"
+         FROM "product_hub_idea_pieces" ip
+         JOIN "product_hub_criteria" c ON c."criteriaSetId" = ip."criteriaSetId"
+        WHERE ip."id" = $1 AND c."key" = ANY($2::text[]) ORDER BY c."position"`,
+      [card.ideaPieceId, card.criterionKeys],
+    );
+    return [
+      ...new Set([
+        ...asks.flatMap((c) => jobs.asked(c)),
+        ...jobs.answerers(row.key, {
+          ideaOwnerId: row.ownerUserId,
+          leaderUserId: row.leaderUserId,
+        }),
+      ]),
+    ];
   }
 
-  async tagNames(): Promise<Map<string, string>> {
-    const rows: { id: string; name: string }[] = await this.db.query(
-      `SELECT "id", "name" FROM "product_hub_expertise_tags"`,
+  async waiting(): Promise<HeldCard[]> {
+    return this.db.query(
+      `${CARD_SELECT}
+        WHERE q."status" = 'passed' AND q."holderUserId" IS NOT NULL
+          AND i."ownerUserId" <> q."holderUserId"
+          AND i."state" IN ('in_interview', 'opportunity')
+          ${ON_OPEN_PIECE}
+        ORDER BY q."heldSince" ASC`,
     );
-    return new Map(rows.map((r) => [r.id, r.name]));
-  }
-
-  async pieceTags(ideaPieceId: string): Promise<string[]> {
-    const rows: { tagId: string }[] = await this.db.query(
-      `SELECT pe."tagId" FROM "product_hub_idea_pieces" ip
-         JOIN "product_hub_piece_expertise" pe ON pe."pieceId" = ip."pieceId"
-        WHERE ip."id" = $1
-        ORDER BY pe."position"`,
-      [ideaPieceId],
-    );
-    return rows.map((r) => r.tagId);
   }
 
   async unreminded(holderIds: number[]): Promise<HeldCard[]> {

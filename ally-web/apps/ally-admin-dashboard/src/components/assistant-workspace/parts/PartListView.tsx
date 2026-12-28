@@ -22,7 +22,7 @@ export interface PartListProps {
   left: number;
   selected: PartRowId | BotWidePlace | null;
   onSelect: (id: PartRowId | BotWidePlace) => void;
-  /** Phone: the list starts folded under its count. */
+  /** Phone: the list can be folded under its count (it starts open). */
   foldable?: boolean;
   /** Preview (Try it) is offered: editors only. */
   preview?: boolean;
@@ -43,6 +43,15 @@ const rowLabel = (row: PartRow): string => {
   // Lists and Sessions count their parts: one per list, one per session.
   return row.id === "lists" || row.id === "sessions" ? fill(name, { n: row.parts.length }) : name;
 };
+
+/**
+ * FX21 TA-27: a row's name, said in full: its label, then its state. Set as the button's
+ * `aria-label` (and its label as `title`), so a row keeps its name however narrow the column.
+ */
+export const rowName = (label: string, mark: PartMark, locked = false): string =>
+  [label, mark === "done" ? C.list.done : mark ? C.list.needs : null, locked ? C.list.locked : null]
+    .filter(Boolean)
+    .join(", ");
 
 const Mark: React.FC<{ mark: PartMark; locked?: boolean }> = ({ mark, locked }) => (
   <span className="ally-parts__mark" data-mark={mark ?? "none"}>
@@ -71,7 +80,9 @@ export const PartList: React.FC<PartListProps> = ({
   preview = true,
   shelf,
 }) => {
-  const [open, setOpen] = useState(!foldable);
+  // FX20 I (T20-8): open on the phone too. Folded, its only way in was the "N left to do" count,
+  // which reads as text, so every part looked unreachable behind the old Section picker.
+  const [open, setOpen] = useState(true);
   const shown = !foldable || open;
 
   const item = (
@@ -86,6 +97,8 @@ export const PartList: React.FC<PartListProps> = ({
         variant="bare"
         type="button"
         className={`ally-parts__row${extra}`}
+        aria-label={rowName(label, mark, locked)}
+        title={label}
         aria-current={selected === id ? "page" : undefined}
         data-testid={`part-row-${id}`}
         data-mark={mark ?? "none"}

@@ -1,5 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
+import { withDefinitions } from '../decision-rules/definitions.rules';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
@@ -64,6 +66,8 @@ export class LlmHubClassifier implements HubClassifier {
     @Optional() private readonly privacy?: HubPrivacyFence,
     /** 12-17: Settings › Models (absent in older specs: today's models). */
     @Optional() private readonly models?: HubModelsService,
+    /** 12-23: what the Hub's words mean (absent in older specs: the prompt alone). */
+    @Optional() private readonly definitions?: HubDefinitionsService,
   ) {}
 
   async classify(
@@ -84,13 +88,15 @@ export class LlmHubClassifier implements HubClassifier {
     const template =
       (await this.prompts.getPromptByCode(PRODUCT_HUB_COMPOSER_INTENT.code)) ??
       '';
-    const system = renderPrompt(PRODUCT_HUB_COMPOSER_INTENT, template, {
+    const definitions = await this.definitions?.current('words');
+    const rendered = renderPrompt(PRODUCT_HUB_COMPOSER_INTENT, template, {
       words: (this.privacy
         ? (await this.privacy.ready(), this.privacy.scrub(input))
         : fenceScrub(input)
       ).slice(0, FRONT_DOOR_LIMITS.CLASSIFY_INPUT_CHARS),
       labels: labelsForPrompt(labels),
     });
+    const system = withDefinitions(definitions?.text ?? null, rendered);
     let lastError: string | null = null;
     // 12-17: the prompt's model, else Settings › Models' drafter; then the backup.
     const pick = this.models
@@ -114,6 +120,7 @@ export class LlmHubClassifier implements HubClassifier {
           maxTokens: FRONT_DOOR_LIMITS.CLASSIFY_MAX_TOKENS,
           jsonMode: true,
           timeoutMs: FRONT_DOOR_LIMITS.CLASSIFY_TIMEOUT_MS,
+          usageMetadata: { definitions: definitions?.version ?? null },
         });
         const reading = readClassifier(result.text, labels);
         // Chunk 10q: a reply with no readable label (cut short, or not JSON) is a failed call, not

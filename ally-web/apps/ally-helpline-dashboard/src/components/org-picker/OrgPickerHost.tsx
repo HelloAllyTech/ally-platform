@@ -4,7 +4,7 @@ import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Button, Dialog, RowButton } from "@ally-ui-mono/design-system";
 import { useSelectOrganisationMutation } from "@api";
 
 import { PendingOrgSelection, registerOrgPicker } from "../../utils/orgSelection";
@@ -42,50 +42,42 @@ export const OrgPickerHost = () => {
   };
 
   return (
-    <ComposedModal
+    <Dialog
       open={!!pending}
-      onClose={() => finish(null)}
-      preventCloseOnClickOutside
+      onOpenChange={next => {
+        if (!next) finish(null);
+      }}
+      title={t("auth.orgPicker.title")}
+      description={t("auth.orgPicker.subtitle")}
       size="sm"
-      className="font-primary !fixed !inset-0 !flex !items-center !justify-center"
+      footer={
+        <Button variant="link" size="sm" onClick={() => finish(null)} disabled={!!choosing}>
+          {t("auth.orgPicker.cancel")}
+        </Button>
+      }
     >
-      <ModalBody className="p-6">
-        <div className="flex flex-col gap-4" data-testid="org-picker">
-          <div className="flex flex-col gap-1 text-center">
-            <h2 className="text-2xl font-secondary text-typography-900">
-              {t("auth.orgPicker.title")}
-            </h2>
-            <p className="text-sm text-typography-600">{t("auth.orgPicker.subtitle")}</p>
-          </div>
-          <ul className="flex flex-col gap-2">
-            {pending?.organisations.map(org => (
-              <li key={org.tenantId}>
-                <button
-                  type="button"
-                  onClick={() => pick(org.tenantId)}
-                  disabled={!!choosing}
-                  className="w-full rounded-lg border border-border-light px-4 py-3 text-left text-base font-medium text-typography-900 hover:border-primary-500 hover:bg-primary-50 disabled:opacity-60"
-                >
+      <div data-testid="org-picker">
+        <ul className="flex flex-col gap-2">
+          {pending?.organisations.map(org => (
+            <li key={org.tenantId}>
+              <RowButton
+                onClick={() => pick(org.tenantId)}
+                disabled={!!choosing}
+                selected={choosing === org.tenantId}
+              >
+                <span className="ds-type-label">
                   {org.name}
                   {choosing === org.tenantId && (
-                    <span className="ml-2 text-sm text-typography-600">
+                    <span className="ml-2 ds-type-caption text-ds-muted">
                       {t("auth.orgPicker.signingIn")}
                     </span>
                   )}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={() => finish(null)}
-            disabled={!!choosing}
-            className="self-center text-sm text-typography-600 underline"
-          >
-            {t("auth.orgPicker.cancel")}
-          </button>
-        </div>
-      </ModalBody>
-    </ComposedModal>
+                </span>
+              </RowButton>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Dialog>
   );
 };

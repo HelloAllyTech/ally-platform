@@ -1,18 +1,21 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
-  CarbonToggle,
-  InlineNotification,
-  NumberInput,
-  RadioButton,
-  RadioButtonGroup,
-  SelectItem,
-  SkeletonText,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
+  Button as DsButton,
+  Combobox,
+  Field as DsField,
+  NumberField,
+  RadioGroup,
+  Select,
+  Tooltip as DsTooltip,
+  TooltipProvider,
+  InlineMessage,
+  Skeleton,
+  Switch,
+} from "@ally-ui-mono/design-system";
 import {
   useGetBuilderRepoMapsQuery,
   useGetBuilderSettingsQuery,
@@ -21,8 +24,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { BuilderAutonomyLevel, BuilderSettings as BuilderSettingsType } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";
@@ -106,6 +107,15 @@ const levelOf = (draft: AutonomySwitches): BuilderAutonomyLevel =>
   LEVELS.find(level => SWITCH_KEYS.every(key => LEVEL_SWITCHES[level][key] === draft[key])) ??
   "custom";
 
+/** The "?" beside a label: a bare icon button that shows the hint on hover or focus. */
+const HintIcon: React.FC<{ hint: string }> = ({ hint }) => (
+  <TooltipProvider>
+    <DsTooltip label={hint}>
+      <DsButton variant="ghost" size="xs" iconOnly icon={<TooltipIcon />} aria-label={hint} />
+    </DsTooltip>
+  </TooltipProvider>
+);
+
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({
   label,
   hint,
@@ -114,16 +124,7 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
   <div className="flex flex-col gap-1">
     <div className="flex items-center gap-1.5">
       <span className="text-sm font-medium text-typography-900">{label}</span>
-      {hint && (
-        <Tooltip label={hint} align="top">
-          <button
-            type="button"
-            className="-m-1 inline-flex cursor-pointer items-center p-1 md:m-0 md:p-0"
-          >
-            <TooltipIcon />
-          </button>
-        </Tooltip>
-      )}
+      {hint && <HintIcon hint={hint} />}
     </div>
     {children}
   </div>
@@ -164,11 +165,13 @@ export const BuilderSettings: React.FC = () => {
   const [confirmEnable, setConfirmEnable] = useState(false);
   // Set while an instant switch is saving: the refetch that follows then
   // updates the switches only, so edits still waiting on Save survive it.
-  const syncSwitchesOnly = useRef(false);
+  const [syncSwitchesOnly, setSyncSwitchesOnly] = useState(false);
+  const [seenData, setSeenData] = useState<typeof data>(undefined);
 
-  useEffect(() => {
-    if (data && syncSwitchesOnly.current) {
-      syncSwitchesOnly.current = false;
+  if (data !== seenData) {
+    setSeenData(data);
+    if (data && syncSwitchesOnly) {
+      setSyncSwitchesOnly(false);
       setDraft(current =>
         current
           ? {
@@ -179,9 +182,7 @@ export const BuilderSettings: React.FC = () => {
             }
           : current,
       );
-      return;
-    }
-    if (data) {
+    } else if (data) {
       setLevel(
         data.autonomyLevel ??
           levelOf({
@@ -211,7 +212,7 @@ export const BuilderSettings: React.FC = () => {
         verifierModel: data.verifierModel,
       });
     }
-  }, [data]);
+  }
 
   const set = <K extends keyof SettingsDraft>(key: K, value: SettingsDraft[K]) =>
     setDraft(current => (current ? { ...current, [key]: value } : current));
@@ -256,12 +257,12 @@ export const BuilderSettings: React.FC = () => {
     if (!draft) return;
     const previous = Boolean(draft[key]);
     set(key, value);
-    syncSwitchesOnly.current = true;
+    setSyncSwitchesOnly(true);
     try {
       await updateSettings({ [key]: value }).unwrap();
       toast.success(strings.switchApplied(label, value));
     } catch {
-      syncSwitchesOnly.current = false;
+      setSyncSwitchesOnly(false);
       set(key, previous);
       toast.error(strings.switchFailed(label, previous));
     }
@@ -314,20 +315,18 @@ export const BuilderSettings: React.FC = () => {
           this kill switch) stand in for these. */}
       {!embedded && (
         <header>
-          <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+          <DsButton variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
             ← {strings.backToBuilder}
-          </Button>
+          </DsButton>
           <h1 className="mt-2 text-xl font-semibold text-typography-900">{strings.title}</h1>
           <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
         </header>
       )}
 
-      {isError && (
-        <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
-      )}
+      {isError && <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>}
 
       {isLoading || !draft ? (
-        <SkeletonText paragraph lineCount={10} />
+        <Skeleton lines={10} />
       ) : (
         <>
           {/* The kill switch sits first and alone, same as WhatsApp's settings
@@ -335,13 +334,11 @@ export const BuilderSettings: React.FC = () => {
               shouldn't be buried under thresholds. */}
           {!embedded && (
             <section className="rounded-md border border-border-light p-4">
-              <CarbonToggle
-                id="builder-settings-enabled"
-                labelText={strings.enabledLabel}
-                size="sm"
-                toggled={draft.enabled}
+              <Switch
+                label={strings.enabledLabel}
+                checked={draft.enabled}
                 disabled={isSaving}
-                onToggle={(checked: boolean) =>
+                onCheckedChange={(checked: boolean) =>
                   checked
                     ? setConfirmEnable(true)
                     : void applySwitch("enabled", strings.enabledLabel, false)
@@ -359,13 +356,11 @@ export const BuilderSettings: React.FC = () => {
               the server reports the field. */}
           {draft.validatedTurns !== undefined && (
             <section className="rounded-md border border-border-light p-4">
-              <CarbonToggle
-                id="builder-settings-validated-turns"
-                labelText={strings.validatedTurnsLabel}
-                size="sm"
-                toggled={draft.validatedTurns}
+              <Switch
+                label={strings.validatedTurnsLabel}
+                checked={draft.validatedTurns}
                 disabled={isSaving}
-                onToggle={(checked: boolean) =>
+                onCheckedChange={(checked: boolean) =>
                   void applySwitch("validatedTurns", strings.validatedTurnsLabel, checked)
                 }
               />
@@ -374,13 +369,11 @@ export const BuilderSettings: React.FC = () => {
                   when they are off rather than pretending to do something. */}
               {draft.situationBrief !== undefined && (
                 <div className="mt-3 border-t border-border-light pt-3">
-                  <CarbonToggle
-                    id="builder-settings-situation-brief"
-                    labelText={strings.situationBriefLabel}
-                    size="sm"
-                    toggled={draft.situationBrief}
+                  <Switch
+                    label={strings.situationBriefLabel}
+                    checked={draft.situationBrief}
                     disabled={!draft.validatedTurns || isSaving}
-                    onToggle={(checked: boolean) =>
+                    onCheckedChange={(checked: boolean) =>
                       void applySwitch("situationBrief", strings.situationBriefLabel, checked)
                     }
                   />
@@ -399,57 +392,38 @@ export const BuilderSettings: React.FC = () => {
               stay, under Advanced, for a mix no level describes. */}
           <section className="rounded-md border border-border-light p-4">
             <h2 className="text-sm font-medium text-typography-900">{autonomy.heading}</h2>
-            <RadioButtonGroup
-              name="builder-autonomy-level"
-              legendText=""
-              orientation="vertical"
-              className="mt-2"
-              valueSelected={level}
-              onChange={(value: unknown) => {
-                const next = value as SelectableLevel;
-                if (next === "auto") setConfirmAuto("pick");
-                else pickLevel(next);
-              }}
-            >
-              {[
-                ...LEVELS.map(option => (
-                  <RadioButton
-                    key={option}
-                    id={`builder-autonomy-${option}`}
-                    value={option}
-                    labelText={
+            <div className="mt-2">
+              <RadioGroup
+                label={autonomy.heading}
+                value={level}
+                onValueChange={value => {
+                  const next = value as SelectableLevel;
+                  if (next === "auto") setConfirmAuto("pick");
+                  else pickLevel(next);
+                }}
+                options={[
+                  ...LEVELS.map(option => ({
+                    value: option,
+                    label: `${autonomy.levels[option].name}${
+                      option === "assist" ? ` · ${autonomy.recommended}` : ""
+                    }`,
+                    description: (
                       <span className="flex flex-col">
-                        <span className="font-medium">
-                          {autonomy.levels[option].name}
-                          {option === "assist" ? ` · ${autonomy.recommended}` : ""}
-                        </span>
-                        <span className="text-xs text-typography-600">
-                          {autonomy.levels[option].description}
-                        </span>
+                        <span>{autonomy.levels[option].description}</span>
                         {autonomy.levels[option].risk && (
-                          <span className="text-xs text-typography-500">
-                            {autonomy.levels[option].risk}
-                          </span>
+                          <span>{autonomy.levels[option].risk}</span>
                         )}
                       </span>
-                    }
-                  />
-                )),
-                // Only offered when it is the truth: custom is what the
-                // switches add up to, not something to pick.
-                ...(level === "custom"
-                  ? [
-                      <RadioButton
-                        key="custom"
-                        id="builder-autonomy-custom"
-                        value="custom"
-                        disabled
-                        labelText={autonomy.custom}
-                      />,
-                    ]
-                  : []),
-              ]}
-            </RadioButtonGroup>
+                    ),
+                  })),
+                  // Only offered when it is the truth: custom is what the
+                  // switches add up to, not something to pick.
+                  ...(level === "custom"
+                    ? [{ value: "custom", label: autonomy.custom, disabled: true }]
+                    : []),
+                ]}
+              />
+            </div>
             {level === "custom" && (
               <p className="pt-1 text-xs text-typography-500">{autonomy.customHint}</p>
             )}
@@ -458,21 +432,18 @@ export const BuilderSettings: React.FC = () => {
                 does on its own: it is the other half of how far it may go. */}
             <div className="mt-3 border-t border-border-light pt-3">
               <Field label={autonomy.maxPrSpendLabel}>
-                <NumberInput
+                <NumberField
                   id="builder-settings-max-pr-spend"
-                  label={autonomy.maxPrSpendLabel}
-                  hideLabel
-                  hideSteppers
+                  aria-label={autonomy.maxPrSpendLabel}
+                  decrementLabel={`Decrease ${autonomy.maxPrSpendLabel}`}
+                  incrementLabel={`Increase ${autonomy.maxPrSpendLabel}`}
                   min={0}
                   placeholder={autonomy.maxPrSpendPlaceholder}
                   value={
-                    Number(draft.maxPrAutomationUsd) > 0 ? Number(draft.maxPrAutomationUsd) : ""
+                    Number(draft.maxPrAutomationUsd) > 0 ? Number(draft.maxPrAutomationUsd) : null
                   }
-                  onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-                    set(
-                      "maxPrAutomationUsd",
-                      state?.value === undefined || state.value === "" ? null : String(state.value),
-                    )
+                  onValueChange={next =>
+                    set("maxPrAutomationUsd", next === null ? null : String(next))
                   }
                 />
               </Field>
@@ -496,8 +467,8 @@ export const BuilderSettings: React.FC = () => {
             {data?.suggestedLevel && data.suggestedLevel !== level && (
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-typography-600">
                 <span>{autonomy.suggestion(autonomy.levels[data.suggestedLevel].name)}</span>
-                <Button
-                  kind="tertiary"
+                <DsButton
+                  variant="secondary"
                   size="sm"
                   disabled={isSaving}
                   onClick={() => {
@@ -507,7 +478,7 @@ export const BuilderSettings: React.FC = () => {
                   }}
                 >
                   {autonomy.switchTo(autonomy.levels[data.suggestedLevel].name)}
-                </Button>
+                </DsButton>
               </div>
             )}
           </section>
@@ -527,22 +498,20 @@ export const BuilderSettings: React.FC = () => {
                   a branch someone may be reading. Each is independent, so the
                   middle setting — findings land, nothing pushes — is reachable. */}
               <section className="rounded-md border border-border-light p-4">
-                <CarbonToggle
-                  id="builder-settings-auto-review"
-                  labelText={strings.autoReviewLabel}
-                  size="sm"
-                  toggled={draft.autoReviewEnabled}
-                  onToggle={(checked: boolean) => setSwitch("autoReviewEnabled", checked)}
+                <Switch
+                  label={strings.autoReviewLabel}
+                  checked={draft.autoReviewEnabled}
+                  onCheckedChange={(checked: boolean) => setSwitch("autoReviewEnabled", checked)}
                 />
                 <p className="pt-1 text-xs text-typography-500">{strings.autoReviewHelp}</p>
                 {draft.autoReviewEnabled && (
                   <div className="mt-3 border-t border-border-light pt-3">
-                    <CarbonToggle
-                      id="builder-settings-auto-approve"
-                      labelText={strings.autoApproveLabel}
-                      size="sm"
-                      toggled={draft.autoApproveEnabled}
-                      onToggle={(checked: boolean) => setSwitch("autoApproveEnabled", checked)}
+                    <Switch
+                      label={strings.autoApproveLabel}
+                      checked={draft.autoApproveEnabled}
+                      onCheckedChange={(checked: boolean) =>
+                        setSwitch("autoApproveEnabled", checked)
+                      }
                     />
                     <p className="pt-1 text-xs text-typography-500">{strings.autoApproveHelp}</p>
 
@@ -558,22 +527,20 @@ export const BuilderSettings: React.FC = () => {
                         not true. */}
                     {draft.autoApproveEnabled && (
                       <div className="mt-3 border-t border-border-light pt-3">
-                        <CarbonToggle
-                          id="builder-settings-auto-merge"
-                          labelText={strings.autoMergeLabel}
-                          size="sm"
-                          toggled={draft.autoMergeEnabled}
-                          onToggle={(checked: boolean) => setSwitch("autoMergeEnabled", checked)}
+                        <Switch
+                          label={strings.autoMergeLabel}
+                          checked={draft.autoMergeEnabled}
+                          onCheckedChange={(checked: boolean) =>
+                            setSwitch("autoMergeEnabled", checked)
+                          }
                         />
                         <p className="pt-1 text-xs text-typography-500">{strings.autoMergeHelp}</p>
 
                         <div className="mt-3 border-t border-border-light pt-3">
-                          <CarbonToggle
-                            id="builder-settings-auto-release"
-                            labelText={strings.autoReleaseLabel}
-                            size="sm"
-                            toggled={draft.autoReleaseEnabled}
-                            onToggle={(checked: boolean) =>
+                          <Switch
+                            label={strings.autoReleaseLabel}
+                            checked={draft.autoReleaseEnabled}
+                            onCheckedChange={(checked: boolean) =>
                               setSwitch("autoReleaseEnabled", checked)
                             }
                           />
@@ -594,31 +561,25 @@ export const BuilderSettings: React.FC = () => {
                   now: the field existed, the API accepted it, and the only way to
                   change it was a hand-written PATCH. */}
               <section className="rounded-md border border-border-light p-4">
-                <CarbonToggle
-                  id="builder-settings-auto-fix"
-                  labelText={strings.autoFixLabel}
-                  size="sm"
-                  toggled={draft.autoFixEnabled}
-                  onToggle={(checked: boolean) => setSwitch("autoFixEnabled", checked)}
+                <Switch
+                  label={strings.autoFixLabel}
+                  checked={draft.autoFixEnabled}
+                  onCheckedChange={(checked: boolean) => setSwitch("autoFixEnabled", checked)}
                 />
                 <p className="pt-1 text-xs text-typography-500">{strings.autoFixHelp}</p>
                 {draft.autoFixEnabled && (
                   <div className="pt-3">
                     <Field label={strings.maxFixRunsPerPrLabel} hint={strings.maxFixRunsPerPrHelp}>
-                      <NumberInput
+                      <NumberField
                         id="builder-settings-max-fix-runs"
-                        label={strings.maxFixRunsPerPrLabel}
-                        hideLabel
-                        hideSteppers
+                        aria-label={strings.maxFixRunsPerPrLabel}
+                        decrementLabel={`Decrease ${strings.maxFixRunsPerPrLabel}`}
+                        incrementLabel={`Increase ${strings.maxFixRunsPerPrLabel}`}
                         min={0}
                         max={10}
                         value={draft.maxFixRunsPerPr}
-                        onChange={(
-                          _event: unknown,
-                          state: { value: number | string } | undefined,
-                        ) => {
-                          const next = Number(state?.value);
-                          if (!Number.isNaN(next)) set("maxFixRunsPerPr", next);
+                        onValueChange={next => {
+                          if (next !== null) set("maxFixRunsPerPr", next);
                         }}
                       />
                     </Field>
@@ -634,33 +595,29 @@ export const BuilderSettings: React.FC = () => {
                 label={strings.maxConcurrentBuildsLabel}
                 hint={strings.maxConcurrentBuildsHelp}
               >
-                <NumberInput
+                <NumberField
                   id="builder-settings-max-concurrent"
-                  label={strings.maxConcurrentBuildsLabel}
-                  hideLabel
-                  hideSteppers
+                  aria-label={strings.maxConcurrentBuildsLabel}
+                  decrementLabel={`Decrease ${strings.maxConcurrentBuildsLabel}`}
+                  incrementLabel={`Increase ${strings.maxConcurrentBuildsLabel}`}
                   min={1}
                   max={20}
                   value={draft.maxConcurrentBuilds}
-                  onChange={(_event: unknown, state: { value: number | string } | undefined) => {
-                    const next = Number(state?.value);
-                    if (!Number.isNaN(next)) set("maxConcurrentBuilds", next);
+                  onValueChange={next => {
+                    if (next !== null) set("maxConcurrentBuilds", next);
                   }}
                 />
               </Field>
               <Field label={strings.defaultBudgetLabel} hint={strings.defaultBudgetHelp}>
-                <NumberInput
+                <NumberField
                   id="builder-settings-default-budget"
-                  label={strings.defaultBudgetLabel}
-                  hideLabel
-                  hideSteppers
+                  aria-label={strings.defaultBudgetLabel}
+                  decrementLabel={`Decrease ${strings.defaultBudgetLabel}`}
+                  incrementLabel={`Increase ${strings.defaultBudgetLabel}`}
                   min={0}
-                  value={draft.defaultBudgetUsd ?? ""}
-                  onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-                    set(
-                      "defaultBudgetUsd",
-                      state?.value === undefined || state.value === "" ? null : String(state.value),
-                    )
+                  value={draft.defaultBudgetUsd === null ? null : Number(draft.defaultBudgetUsd)}
+                  onValueChange={next =>
+                    set("defaultBudgetUsd", next === null ? null : String(next))
                   }
                 />
               </Field>
@@ -672,14 +629,7 @@ export const BuilderSettings: React.FC = () => {
               <h3 className="text-base font-secondary text-typography-900">
                 {strings.modelsHeading}
               </h3>
-              <Tooltip label={strings.modelsHelp} align="top">
-                <button
-                  type="button"
-                  className="-m-1 inline-flex cursor-pointer items-center p-1 md:m-0 md:p-0"
-                >
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <HintIcon hint={strings.modelsHelp} />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {/* Picked from the catalog rather than typed. A tier is a model
@@ -694,31 +644,38 @@ export const BuilderSettings: React.FC = () => {
                   ["coderModel", "builder-settings-coder-model", strings.coderModelLabel],
                   ["verifierModel", "builder-settings-verifier-model", strings.verifierModelLabel],
                 ] as const
-              ).map(([field, id, label]) => (
-                <Select
-                  key={field}
-                  id={id}
-                  labelText={label}
-                  value={draft[field] ?? ""}
-                  onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                    set(field, event.target.value || null)
-                  }
-                >
-                  <SelectItem value="" text={strings.modelPlaceholder} />
-                  {/* A tier already pointing at something the catalog no longer
-                      offers keeps its own row, so opening this page cannot
-                      silently reset a deliberate choice. */}
-                  {draft[field] && !models.some(model => model.model === draft[field]) ? (
-                    <SelectItem value={draft[field] as string} text={draft[field] as string} />
-                  ) : null}
-                  {models.map(model => (
-                    <SelectItem
-                      key={model.model}
-                      value={model.model}
-                      text={model.label ? `${model.label} (${model.model})` : model.model}
-                    />
-                  ))}
-                </Select>
+              ).map(([field, , label]) => (
+                <DsField key={field} label={label}>
+                  {(() => {
+                    const current = draft[field];
+                    const modelOptions = [
+                      { value: "", label: strings.modelPlaceholder },
+                      // A tier already pointing at something the catalog no longer
+                      // offers keeps its own row, so opening this page cannot
+                      // silently reset a deliberate choice.
+                      ...(current && !models.some(model => model.model === current)
+                        ? [{ value: current, label: current }]
+                        : []),
+                      ...models.map(model => ({
+                        value: model.model,
+                        label: model.label ? `${model.label} (${model.model})` : model.model,
+                      })),
+                    ];
+                    return modelOptions.length >= 8 ? (
+                      <Combobox
+                        options={modelOptions}
+                        value={current ?? ""}
+                        onValueChange={v => set(field, v || null)}
+                      />
+                    ) : (
+                      <Select
+                        options={modelOptions}
+                        value={current ?? ""}
+                        onValueChange={v => set(field, v || null)}
+                      />
+                    );
+                  })()}
+                </DsField>
               ))}
             </div>
           </section>
@@ -728,14 +685,7 @@ export const BuilderSettings: React.FC = () => {
               <h3 className="text-base font-secondary text-typography-900">
                 {strings.repoMapsHeading}
               </h3>
-              <Tooltip label={strings.repoMapsHelp} align="top">
-                <button
-                  type="button"
-                  className="-m-1 inline-flex cursor-pointer items-center p-1 md:m-0 md:p-0"
-                >
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <HintIcon hint={strings.repoMapsHelp} />
             </div>
             {repoMaps.length === 0 ? (
               <p className="text-sm text-typography-500">{strings.repoMapNeverGenerated}</p>
@@ -766,15 +716,10 @@ export const BuilderSettings: React.FC = () => {
             )}
           </section>
 
-          <div>
-            <Button
-              kind="primary"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={isSaving}
-              onClick={() => void handleSave()}
-            >
+          <div className="max-sm:[&>button]:w-full">
+            <DsButton variant="primary" disabled={isSaving} onClick={() => void handleSave()}>
               {strings.save}
-            </Button>
+            </DsButton>
           </div>
         </>
       )}

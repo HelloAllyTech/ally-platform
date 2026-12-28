@@ -86,6 +86,8 @@ export const en = {
       aiLab: "AI Lab",
       // COPY: needs approval
       roleplayLab: "Roleplay Lab",
+      // COPY: needs approval
+      courseLab: "Course Lab",
       roadmapV2: "Roadmap",
       userInterviews: "User Interviews",
       bugHunter: "Bug Hunter",
@@ -713,6 +715,11 @@ export const en = {
     atLeastOneLanguageMustHaveVoiceSelected: "At least one language must have a voice selected",
     unarchiveDescription:
       "Are you sure you want to unarchive this simulation? This will make it visible to active simulations.",
+    // OPP-0675: retiring an old version of a course without deleting it.
+    archiveCourseDescription:
+      "Learners can no longer find or start this course. Anyone already enrolled can still finish it, and their progress and results stay. You can unarchive it later.",
+    unarchiveCourseDescription:
+      "This moves the course back to Draft. Publish it again when it is ready for learners.",
     voice: "Voice",
     selectVoice: "Select voice",
     removeVoiceDisableLanguage: "Remove voice (disable language)",
@@ -6494,6 +6501,17 @@ export const en = {
   // differs passes its own through the components' `strings` prop (see `characterInterview`).
   // The assistant copilot (book plan P4). Copy is a first draft for the P0 design sessions.
   assistantCopilot: {
+    // AF3: an answer's chart or table, worked out from the bot's records.
+    analysis: {
+      yourBots: "Your bots",
+      open: "Open",
+      firstRows: "The first {shown} of {total} rows",
+      chartAlt: "Chart: {title}",
+      // SC-6 (TEXTS-AF3, approved)
+      scheduled: "Scheduled",
+      // NY-1 without its count (TEXTS-AF3, approved)
+      needsYou: "Needs you",
+    },
     title: "Copilot",
     region: "Copilot conversation",
     // The box is always there. Its hint names what can be done from here: while a question is
@@ -6576,7 +6594,17 @@ export const en = {
       answer: "Your answer",
     },
     confirm: {
-      heading: (label: string) => `Change ${label.toLowerCase()}?`,
+      // S-169: a setting's name reads "Change instructions?"; a screen tool's label is already an
+      // action or a sentence ("Make a list …", "Here's how I'll build …") and is shown as it is,
+      // never "Change make a list …?".
+      heading: (label: string) =>
+        /^(add|answer|bring|change|delete|dismiss|here['’]s|it|make|move|remove|rename|save|take|turn|upgrade|use)\b/i.test(
+          label,
+        )
+          ? /[.?!]$/.test(label)
+            ? label
+            : `${label}?`
+          : `Change ${label.toLowerCase()}?`,
       // COPY: needs approval (K10: "Delete 2 passages?", "Change a passage?")
       knowledgeHeading: (label: string) => `${label}?`,
       // COPY: needs approval (Good Bots phase 2: a batch card, e.g. "First draft: 6 changes")
@@ -7096,6 +7124,87 @@ export const en = {
   // about itself ("Couldn't load your sessions"). Copy marked "decided" was fixed in the product
   // plan and is repeated verbatim — change the plan first.
   // Platform admins: the Course Copilot success page (/course-copilot/metrics).
+  courseLab: {
+    title: "Course Lab",
+    subtitle:
+      "Courses written as files, by the builder in the Build tab or by hand, and loaded as drafts. Each one's checks run again on the course as it is now, so edits in the course builder show up.",
+    caption: "Courses loaded from course files",
+    columns: {
+      course: "Course",
+      status: "Status",
+      checks: "Checks",
+      length: "Length",
+      loaded: "Loaded",
+    },
+    ready: "Ready for review",
+    notReady: (failing: number) => `${failing} ${failing === 1 ? "check" : "checks"} to fix`,
+    passed: (passed: number, run: number) => `${passed} of ${run} passed`,
+    minutes: (minutes: number | null) => (minutes === null ? "—" : `about ${minutes} min`),
+    open: "Open in builder",
+    detailsTitle: "Checks",
+    notRunYet: "Not run yet",
+    reportOnly: "report only",
+    pass: "Pass",
+    fail: "Fail",
+    emptyTitle: "No courses from files yet",
+    emptyBody:
+      "Start a build in the Build tab, or load a course file with the course-lab CLI. Loaded courses appear here as drafts.",
+    loadError: "Could not load Course Lab courses. Try again.",
+    retry: "Try again",
+    status: {
+      DRAFT: "Draft",
+      IN_REVIEW: "In review",
+      ACTIVE: "Published",
+      ARCHIVED: "Archived",
+    } as Record<string, string>,
+    tabs: { courses: "Courses", build: "Build" },
+    tabsLabel: "Course Lab views",
+    build: {
+      listTitle: "Builds",
+      newBuild: "New build",
+      noBuilds: "No builds yet. Start one with a brief.",
+      untitled: "Untitled course",
+      listError: "Could not load builds. Try again.",
+      briefTitle: "Start a build",
+      briefLabel: "Brief",
+      briefHint:
+        "Who the course is for, what they should be able to do after it, how long it should take, and any roleplays or sources to use. The builder works to the end without stopping to ask, then loads a draft for review.",
+      briefPlaceholder:
+        "A 20-minute course for new helpline volunteers on reflecting feelings, ending in a short roleplay…",
+      briefTooShort: (min: number) => `Write at least ${min} characters.`,
+      start: "Start building",
+      starting: "Starting…",
+      startFailed: "Could not start the build. Try again.",
+      yourBrief: "Your brief",
+      you: "You",
+      builder: "Builder",
+      working: "The builder is working. This page updates on its own.",
+      waiting: "The builder is waiting for you.",
+      loaded: "The draft is loaded. Review it in the course builder before it goes anywhere.",
+      stopped: "Stopped. Send a message to carry on.",
+      failed: "Send a message to carry on from where it stopped.",
+      openDraft: "Open the draft",
+      checksTitle: "Checks on the course file",
+      noChecksYet: "No checks yet. The builder runs them after it writes the course file.",
+      messagePlaceholder: "Reply to the builder (Ctrl+Enter to send)",
+      send: "Send",
+      sending: "Sending…",
+      sendFailed: "Could not send. Try again.",
+      stop: "Stop",
+      stopping: "Stopping…",
+      usage: (passes: number, max: number, tokens: number) =>
+        `${passes} of ${max} model steps used · ${Math.round(tokens / 1000)}k tokens`,
+      allowanceUsed: "This build has used all its model steps. Start a new build to keep going.",
+      loadError: "Could not load this build. Try again.",
+      statusLabel: {
+        working: "Working",
+        waiting: "Waiting for you",
+        loaded: "Draft loaded",
+        failed: "Stopped by an error",
+        stopped: "Stopped",
+      } as Record<string, string>,
+    },
+  },
   courseCopilotMetrics: {
     title: "Course Copilot success",
     subtitle:
@@ -7166,6 +7275,15 @@ export const en = {
       trainers: "Trainers using Copilot",
       repeat: "Trainers with 2+ courses built",
     },
+  },
+  // OPP-0818: play an unpublished course as a learner would.
+  coursePreview: {
+    button: "Preview as learner",
+    hint: "Opens the saved course in the learner app, just for you. Nothing is published, real learners can't see it, and you can keep editing. Changing the outline starts your preview over.",
+    unsavedHint: "Save your changes first: the preview plays the saved course.",
+    startOver: "Start preview over",
+    startOverDone: "Your preview starts from the beginning again.",
+    failed: "Could not open the preview. Please try again.",
   },
   courseCopilot: {
     tabLabel: "Course Copilot",
@@ -18911,6 +19029,9 @@ export const en = {
       start: "Start a build",
       starting: "Starting…",
       startFailed: "Couldn't start a build. Try again.",
+      search: "Search builds",
+      searchPlaceholder: "Search by title, code or person",
+      noMatch: (search: string) => `No builds match "${search}".`,
       suggestions: {
         label: "Suggested replies",
       },
@@ -19406,6 +19527,10 @@ export const en = {
       "The roleplays didn't load. The roleplay service may be restarting. Try again in a minute.",
     retry: "Try again",
     empty: "No roleplays yet. Engineers add them in code.",
+    search: "Search roleplays",
+    searchPlaceholder: "Search by name, code or story",
+    noMatch: (search: string) => `No roleplays match "${search}".`,
+    matchCount: (shown: number, total: number) => `${shown} of ${total} roleplays`,
     version: (version: string) => `Version ${version}`,
     focus: "Focus skills",
     focusHelp:

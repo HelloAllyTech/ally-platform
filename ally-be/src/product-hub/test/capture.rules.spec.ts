@@ -124,6 +124,30 @@ describe('capture rules', () => {
       expect(ranked.map((r) => r.id)).toEqual(['close']);
     });
 
+    it('finds the same idea in other words, before ones that only share common words', () => {
+      const ranked = rankSimilar(
+        '[TEST] Learners doing a roleplay inside a course stop before the minimum time and only find out afterwards that it did not count. Show a countdown.',
+        [
+          {
+            id: 'test-only',
+            title: '[TEST] Course dashboard for learners',
+            text: '[TEST] A learner in a course wants a dashboard of progress in the course',
+          },
+          {
+            id: 'same',
+            title: 'Courses: show roleplay minimum-duration countdown',
+            text: 'Goal: reduce unnecessary reattempts by making course roleplay time rules visible. Who: learners attempting roleplays with a minimum duration. Today the rule is hidden, attempts end early and are repeated, supervisors get asked, and completion reports show failures nobody can explain.',
+          },
+          {
+            id: 'course',
+            title: 'Course articles are long',
+            text: 'Learners skip articles in a course',
+          },
+        ],
+      );
+      expect(ranked[0].id).toBe('same');
+    });
+
     it('returns at most three', () => {
       const text = 'funder report quiz score export';
       const ranked = rankSimilar(

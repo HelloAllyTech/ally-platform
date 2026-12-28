@@ -26,6 +26,7 @@ import {
 } from '../service/bot-draft-publish.service';
 import { BotDraftService } from '../service/bot-draft.service';
 import { memoryDrafts } from './memory-drafts';
+import { LIBRARY_TEMPLATES } from '../templates/library-templates';
 
 jest.mock('src/common/execution/execution-manager', () => ({
   ExecutionManager: {
@@ -444,6 +445,32 @@ describe('BotDraftPublishService', () => {
       expect(input.changes.map((c) => c.field)).not.toContain('languages');
     });
 
+    it('a template’s own instructions, rules and decline line are not sent; the builder’s words are', async () => {
+      const safety = {
+        check: jest.fn(async () => ({ ok: true, warnings: [] })),
+      };
+      const h = harness({ safety, ownerTextCheck: true });
+      const template = LIBRARY_TEMPLATES[0];
+      const row = h.store.row();
+      row.draftConfig.instructions = template.persona.instructions.replace(
+        /\{name\}/g,
+        'Sunrise Mind',
+      );
+      row.draftConfig.declineText = template.declineText;
+      row.draftConfig.extraNever = [...template.rules, 'Never mention prices'];
+      await h.service.publish(row, { access: 'organisation' } as never);
+      const input = (
+        safety.check.mock.calls as unknown as unknown[][]
+      )[0][0] as { changes: { field: string; working: unknown }[] };
+      const sent = Object.fromEntries(
+        input.changes.map((c) => [c.field, c.working]),
+      );
+      expect(sent.instructions).toBeUndefined();
+      expect(sent.declineText).toBeUndefined();
+      expect(sent.extraNever).toEqual(['Never mention prices']);
+      expect(sent.ownerNotes).toBe('Your fees: ₹2,000 a session.');
+    });
+
     it('checks the exact answers it starts with: they are sent word for word', async () => {
       const safety = {
         check: jest.fn(async () => ({ ok: true, warnings: [] })),
@@ -760,6 +787,8 @@ describe('BotDraftPublishService', () => {
       // UX2: and every language it will reply in, as ticked in the working copy.
       expect(goLive.assertCanGoLive).toHaveBeenCalledWith('bot-1', {
         purpose: expect.anything(),
+        // FX21 TA-14: and the purpose in the builder's own words it will write (none here).
+        purposeNote: null,
         languages: ['en', 'hi'],
       });
       expect(result).toMatchObject({ chatbotId: 'bot-1', access: 'invite' });

@@ -29,6 +29,8 @@ export class DraftAnswersConnector implements SignalConnector {
          FROM "product_hub_generated_drafts" d,
               jsonb_array_elements(d."questions") q
         WHERE q->>'status' = 'answered'
+          -- 12-25: an answer about an idea not written up yet belongs to that idea.
+          AND d."state" NOT IN ('waiting', 'candidate', 'lapsed', 'dropped')
           AND COALESCE(q->'answer'->>'text', '') <> ''
           AND (q->'answer'->>'at')::timestamptz >= $1
         ORDER BY (q->'answer'->>'at')::timestamptz DESC

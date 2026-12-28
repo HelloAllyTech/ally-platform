@@ -55,17 +55,9 @@ describe("AutofillButton", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("compact variant uses smaller padding classes", () => {
-    render(<AutofillButton onClick={vi.fn()} isLoading={false} label="Generate" compact />);
-    expect(screen.getByRole("button").className).toContain("px-2");
-    expect(screen.getByRole("button").className).toContain("py-1");
-  });
-
-  it("compact variant fades color when disabled instead of opacity", () => {
-    render(
-      <AutofillButton onClick={vi.fn()} isLoading={false} label="Generate" compact disabled />,
-    );
-    expect(screen.getByRole("button").className).toContain("text-primary-300");
-    expect(screen.getByRole("button").className).toContain("border-primary-300");
+  it("marks the button busy while loading and keeps the label", () => {
+    render(<AutofillButton onClick={vi.fn()} isLoading={true} label="Generating" />);
+    expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Generating")).toBeInTheDocument();
   });
 });

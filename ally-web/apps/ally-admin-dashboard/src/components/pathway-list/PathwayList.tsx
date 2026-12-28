@@ -1,6 +1,7 @@
 import React from "react";
 
-import { Add, Edit, Eye, Delete, Unpublish, Copy, BookWhite } from "@assets";
+import { Button } from "@ally-ui-mono/design-system";
+import { Add, Edit, Eye, Delete, Unpublish, Copy, BookWhite, Archive, Unarchive } from "@assets";
 import {
   DataList,
   ActionButton,
@@ -22,6 +23,9 @@ export interface PathwayListProps {
   onDelete?: (pathway: ScenarioPath) => void;
   onDuplicate?: (pathway: ScenarioPath) => void;
   onUnpublishPathway?: (pathway: ScenarioPath) => void;
+  /** Courses only (OPP-0675): retire an old version without deleting it. */
+  onArchive?: (pathway: ScenarioPath) => void;
+  onUnarchive?: (pathway: ScenarioPath) => void;
   onCreatePathway?: () => void;
   /**
    * The admin may not change this type (Create Cases / Create Courses off):
@@ -40,6 +44,8 @@ export const PathwayList: React.FC<PathwayListProps> = ({
   onDelete,
   onDuplicate,
   onUnpublishPathway,
+  onArchive,
+  onUnarchive,
   onCreatePathway,
   readOnly,
 }) => {
@@ -73,13 +79,11 @@ export const PathwayList: React.FC<PathwayListProps> = ({
             {en.simulation.newPathwayDescription}
           </p>
           {onCreatePathway && (
-            <button
-              onClick={onCreatePathway}
-              className="bg-primary-500 hover:bg-primary-600 text-base text-white px-6 py-3 rounded-none flex items-center gap-2 mx-auto font-primary transition-colors"
-            >
-              <Add />
-              {en.simulation.createPathway}
-            </button>
+            <div className="flex justify-center">
+              <Button onClick={onCreatePathway} icon={<Add />}>
+                {en.simulation.createPathway}
+              </Button>
+            </div>
           )}
         </div>
       </div>
@@ -144,6 +148,26 @@ export const PathwayList: React.FC<PathwayListProps> = ({
         simulation.status !== SimulationStatus.DRAFT &&
         simulation.status !== SimulationStatus.ARCHIVED,
     },
+    ...(onArchive
+      ? [
+          {
+            icon: <Archive />,
+            tooltip: en.simulation.archive,
+            onClick: (pathway: ScenarioPath) => onArchive(pathway),
+            show: (pathway: ScenarioPath) => pathway.status !== SimulationStatus.ARCHIVED,
+          },
+        ]
+      : []),
+    ...(onUnarchive
+      ? [
+          {
+            icon: <Unarchive />,
+            tooltip: en.simulation.unarchive,
+            onClick: (pathway: ScenarioPath) => onUnarchive(pathway),
+            show: (pathway: ScenarioPath) => pathway.status === SimulationStatus.ARCHIVED,
+          },
+        ]
+      : []),
     {
       icon: <Copy />,
       tooltip: en.simulation.duplicate,

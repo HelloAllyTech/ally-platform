@@ -3,10 +3,21 @@ import { FC, lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Combobox,
+  Field,
+  FileInput,
+  type FileInputHandle,
+  Input,
+  RadioGroup,
+  RowButton,
+  Tooltip,
+  TooltipProvider,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon, Trash } from "@assets";
 import { Button } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ImageSourceField, useCourseImage, useImageStudioEnabled } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
 import {
@@ -64,8 +75,6 @@ interface BranchingScenarioItemEditorProps {
 const headingClass = "text-sm font-semibold text-typography-900";
 const subClass = "text-xs text-typography-500";
 const labelClass = "text-xs font-medium text-typography-700";
-const inputClass =
-  "border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400 disabled:opacity-60";
 
 const NEW_SCENE = "__new__";
 
@@ -85,11 +94,19 @@ const SCENE_MODE_OPTIONS: { value: BranchingSceneMode; label: string }[] = [
 ];
 
 const HelpTip: FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center">
-      <TooltipIcon />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <span className="inline-flex items-center">
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={<TooltipIcon />}
+          aria-label="More information"
+        />
+      </span>
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /**
@@ -293,27 +310,24 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
   const photoWarning = story ? storyPhotoWarning(content) : null;
 
   const renderDestination = (choice: BranchingChoice) => (
-    <label className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <span className={labelClass}>Leads to</span>
-      <select
+      <Combobox
+        aria-label="Leads to"
+        placeholder="Choose a scene…"
         value={choice.nextNodeId}
-        onChange={event => setDestination(choice.id, event.target.value)}
-        className={`${inputClass} w-full bg-white`}
-      >
-        <option value="" disabled>
-          Choose a scene…
-        </option>
-        {content.nodes
-          .filter(node => node.id !== selected.id)
-          .map(node => (
-            <option key={node.id} value={node.id}>
-              {sceneLabel(node)}
-              {isEnding(node) ? " (ending)" : ""}
-            </option>
-          ))}
-        {canAddScene && <option value={NEW_SCENE}>+ New scene</option>}
-      </select>
-    </label>
+        onValueChange={value => setDestination(choice.id, value)}
+        options={[
+          ...content.nodes
+            .filter(node => node.id !== selected.id)
+            .map(node => ({
+              value: node.id,
+              label: `${sceneLabel(node)}${isEnding(node) ? " (ending)" : ""}`,
+            })),
+          ...(canAddScene ? [{ value: NEW_SCENE, label: "+ New scene" }] : []),
+        ]}
+      />
+    </div>
   );
 
   return (
@@ -336,21 +350,18 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
               : "No pass mark — any ending completes it."}
           </span>
         </div>
-        <label className="flex flex-col gap-1">
-          <span className={labelClass}>Pass mark (0–100)</span>
-          <input
+        <Field label="Pass mark (0–100)">
+          <Input
             type="number"
             min={0}
             max={100}
             value={content.settings?.passScore ?? 0}
             onChange={event => setSettings({ passScore: Number(event.target.value) })}
             onWheel={event => event.currentTarget.blur()}
-            className={`${inputClass} w-24`}
           />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className={labelClass}>Attempts (blank = unlimited)</span>
-          <input
+        </Field>
+        <Field label="Attempts (blank = unlimited)">
+          <Input
             type="number"
             min={1}
             value={content.settings?.maxAttempts ?? ""}
@@ -360,9 +371,8 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
               })
             }
             onWheel={event => event.currentTarget.blur()}
-            className={`${inputClass} w-24`}
           />
-        </label>
+        </Field>
         <Button
           variant={ButtonVariant.SECONDARY}
           className="!h-9 w-fit text-sm"
@@ -375,10 +385,7 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
       {/* ---- Experience ---- */}
       <div className="rounded-md border border-border-light bg-secondary-50 px-4 py-3 flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
-          <span
-            id={`${base}.experience-label`}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-typography-900"
-          >
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-typography-900">
             Experience
             <HelpTip label="How learners see this scenario. Classic shows text first in a card. Story makes each scene's photo fill the screen, with the text and buttons beside it. Switching doesn't change the story." />
           </span>
@@ -387,40 +394,22 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
             doesn&apos;t change.
           </span>
         </div>
-        <div
-          role="radiogroup"
-          aria-labelledby={`${base}.experience-label`}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        >
-          {EXPERIENCE_OPTIONS.map(option => {
-            // An unrecognised stored value checks neither, so either card can fix it.
-            const checked = (content.experience ?? BranchingExperience.CLASSIC) === option.value;
-            return (
-              <label
-                key={option.value}
-                className={`flex cursor-pointer items-start gap-3 rounded-md border bg-white p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-400 ${
-                  checked
-                    ? "border-primary-500 ring-1 ring-primary-500"
-                    : "border-border-light hover:bg-secondary-50"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`${base}.experience`}
-                  value={option.value}
-                  checked={checked}
-                  onChange={() => setExperience(option.value)}
-                  className="sr-only"
-                />
+        <RadioGroup
+          label="Experience"
+          display="cards"
+          value={content.experience ?? BranchingExperience.CLASSIC}
+          onValueChange={value => setExperience(value as BranchingExperience)}
+          options={EXPERIENCE_OPTIONS.map(option => ({
+            value: option.value,
+            label: (
+              <span className="flex items-start gap-3">
                 <ExperienceThumbnail experience={option.value} />
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-sm font-semibold text-typography-900">{option.label}</span>
-                  <span className={subClass}>{option.description}</span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
+                <span>{option.label}</span>
+              </span>
+            ),
+            description: option.description,
+          }))}
+        />
         {photoWarning && (
           <p
             role="status"
@@ -450,15 +439,14 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
         </Suspense>
       )}
 
-      <TextArea
-        id={`${base}.intro`}
-        labelText="Introduction (optional) — shown above the first scene"
-        value={content.intro ?? ""}
-        onChange={event => patch({ intro: event.target.value })}
-        rows={2}
-        placeholder="e.g. A caller has just told you she hasn't slept in days."
-        className="w-full"
-      />
+      <Field label="Introduction (optional) — shown above the first scene" id={`${base}.intro`}>
+        <Textarea
+          value={content.intro ?? ""}
+          onChange={event => patch({ intro: event.target.value })}
+          rows={2}
+          placeholder="e.g. A caller has just told you she hasn't slept in days."
+        />
+      </Field>
 
       {generalProblems.length > 0 && (
         <ul className="rounded-md bg-red-50 px-3 py-2 text-xs text-destructive-500 list-disc pl-6">
@@ -506,26 +494,28 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
               Add scene
             </Button>
             {selectedEdgeId && (
-              <button
-                type="button"
+              <DsButton
+                variant="danger"
+                size="sm"
+                icon={<Trash className="w-3.5 h-3.5" />}
                 onClick={() => {
                   const [nodeId, choiceId] = selectedEdgeId.split("|");
                   handleDeleteEdge(nodeId, choiceId);
                 }}
-                className="inline-flex items-center gap-1 text-xs text-destructive-500 hover:text-destructive-600"
               >
-                <Trash className="w-3.5 h-3.5" />
                 Remove selected choice
-              </button>
+              </DsButton>
             )}
-            <button
-              type="button"
-              aria-expanded={showList}
-              onClick={() => setShowList(open => !open)}
-              className="ml-auto text-xs text-primary-600 hover:underline"
-            >
-              {showList ? "Hide list view" : "List view"}
-            </button>
+            <div className="ml-auto">
+              <DsButton
+                variant="link"
+                size="sm"
+                aria-expanded={showList}
+                onClick={() => setShowList(open => !open)}
+              >
+                {showList ? "Hide list view" : "List view"}
+              </DsButton>
+            </div>
           </div>
 
           {/* ---- Scene list: the keyboard / screen-reader alternative to the chart ---- */}
@@ -535,42 +525,46 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
                 const isStart = node.id === content.startNodeId;
                 const nodeEnding = isEnding(node);
                 return (
-                  <button
+                  <div
                     key={node.id}
-                    type="button"
-                    onClick={() => setSelectedId(node.id)}
-                    aria-current={node.id === selected.id}
-                    className={`text-left rounded-md border px-3 py-2 transition-colors ${
+                    className={`rounded-ds-control border ${
                       node.id === selected.id
-                        ? "border-primary-400 bg-primary-50"
-                        : "border-border-light hover:bg-secondary-50"
+                        ? "border-ds-accent bg-ds-accent-soft"
+                        : "border-ds-line"
                     }`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium text-typography-900">
-                        {sceneLabel(node)}
+                    <RowButton
+                      onClick={() => setSelectedId(node.id)}
+                      aria-current={node.id === selected.id}
+                    >
+                      <span className="block min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-ds-ink">
+                            {sceneLabel(node)}
+                          </span>
+                          {problemNodeIds.has(node.id) && (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full bg-destructive-500"
+                              role="img"
+                              aria-label="Needs attention"
+                            />
+                          )}
+                        </span>
+                        <span className="block text-xs text-ds-muted">
+                          {isStart ? "Start · " : ""}
+                          {nodeEnding
+                            ? `Ending · ${
+                                node.outcome
+                                  ? OUTCOME_OPTIONS.find(o => o.value === node.outcome)?.label
+                                  : "No outcome"
+                              } · ${endingScore(node)}`
+                            : node.choices?.length === 1
+                              ? "Scene · 1 button"
+                              : `Scene · ${node.choices?.length ?? 0} choices`}
+                        </span>
                       </span>
-                      {problemNodeIds.has(node.id) && (
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full bg-destructive-500"
-                          role="img"
-                          aria-label="Needs attention"
-                        />
-                      )}
-                    </span>
-                    <span className="block text-xs text-typography-500">
-                      {isStart ? "Start · " : ""}
-                      {nodeEnding
-                        ? `Ending · ${
-                            node.outcome
-                              ? OUTCOME_OPTIONS.find(o => o.value === node.outcome)?.label
-                              : "No outcome"
-                          } · ${endingScore(node)}`
-                        : node.choices?.length === 1
-                          ? "Scene · 1 button"
-                          : `Scene · ${node.choices?.length ?? 0} choices`}
-                    </span>
-                  </button>
+                    </RowButton>
+                  </div>
                 );
               })}
             </div>
@@ -583,23 +577,23 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
             <p className={headingClass}>{sceneLabel(selected)}</p>
             <div className="flex items-center gap-3">
               {selected.id !== content.startNodeId && (
-                <button
-                  type="button"
+                <DsButton
+                  variant="link"
+                  size="sm"
                   onClick={() => patch({ startNodeId: selected.id })}
-                  className="text-xs text-primary-600 hover:underline"
                 >
                   Make this the first scene
-                </button>
+                </DsButton>
               )}
               {selected.id !== content.startNodeId && (
-                <button
-                  type="button"
+                <DsButton
+                  variant="danger"
+                  size="sm"
+                  icon={<Trash className="w-3.5 h-3.5" />}
                   onClick={() => removeScene(selected.id)}
-                  className="inline-flex items-center gap-1 text-xs text-destructive-500 hover:text-destructive-600"
                 >
-                  <Trash className="w-3.5 h-3.5" />
                   Delete scene
-                </button>
+                </DsButton>
               )}
             </div>
           </div>
@@ -612,28 +606,25 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
             </ul>
           )}
 
-          <label className="flex flex-col gap-1">
-            <span className={labelClass}>Title (optional)</span>
-            <input
+          <Field label="Title (optional)">
+            <Input
               type="text"
               maxLength={MAX_BRANCHING_TITLE}
               value={selected.title ?? ""}
               onChange={event => updateNode(selected.id, { title: event.target.value })}
               placeholder="e.g. The caller goes quiet"
-              className={`${inputClass} w-full`}
             />
-          </label>
+          </Field>
 
           <div className="flex flex-col gap-1">
-            <TextArea
-              id={`${base}.${selected.id}.text`}
-              labelText="What the learner sees and hears"
-              value={selected.text}
-              onChange={event => updateNode(selected.id, { text: event.target.value })}
-              rows={5}
-              placeholder="Describe the moment. Write what the caller says, in their words."
-              className="w-full"
-            />
+            <Field label="What the learner sees and hears" id={`${base}.${selected.id}.text`}>
+              <Textarea
+                value={selected.text}
+                onChange={event => updateNode(selected.id, { text: event.target.value })}
+                rows={5}
+                placeholder="Describe the moment. Write what the caller says, in their words."
+              />
+            </Field>
             <span
               className={
                 selected.text.length > MAX_BRANCHING_NODE_TEXT
@@ -664,19 +655,15 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
                 <HelpTip label="Choose: the learner picks one of 2 to 6 choices. One button: the learner taps a single button to carry on, to move the story along. Ending: the run finishes here with a score. Switching to one button keeps the first choice and removes the others." />
               </span>
               {SCENE_MODE_OPTIONS.map(option => (
-                <button
+                <DsButton
                   key={option.value}
-                  type="button"
+                  size="sm"
+                  variant={mode === option.value ? "primary" : "secondary"}
                   aria-pressed={mode === option.value}
                   onClick={() => changeMode(option.value)}
-                  className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-                    mode === option.value
-                      ? "border-primary-500 bg-primary-50 text-primary-700"
-                      : "border-border-light text-typography-700 hover:bg-secondary-50"
-                  }`}
                 >
                   {option.label}
-                </button>
+                </DsButton>
               ))}
             </div>
 
@@ -689,26 +676,21 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {OUTCOME_OPTIONS.map(option => (
-                      <button
+                      <DsButton
                         key={option.value}
-                        type="button"
+                        size="sm"
+                        variant={selected.outcome === option.value ? "primary" : "secondary"}
                         aria-pressed={selected.outcome === option.value}
                         onClick={() => setOutcome(option.value)}
-                        className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-                          selected.outcome === option.value
-                            ? "border-primary-500 bg-primary-50 text-primary-700"
-                            : "border-border-light text-typography-700 hover:bg-secondary-50"
-                        }`}
                       >
                         {option.label}
-                      </button>
+                      </DsButton>
                     ))}
                   </div>
                 </div>
 
-                <label className="flex flex-col gap-1">
-                  <span className={labelClass}>Score (0–100)</span>
-                  <input
+                <Field label="Score (0–100)">
+                  <Input
                     type="number"
                     min={0}
                     max={100}
@@ -717,20 +699,21 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
                       updateNode(selected.id, { score: Number(event.target.value) })
                     }
                     onWheel={event => event.currentTarget.blur()}
-                    className={`${inputClass} w-24`}
                   />
-                </label>
+                </Field>
 
                 <div className="flex flex-col gap-1">
-                  <TextArea
+                  <Field
+                    label="Takeaway (optional) — why it went this way"
                     id={`${base}.${selected.id}.takeaway`}
-                    labelText="Takeaway (optional) — why it went this way"
-                    value={selected.takeaway ?? ""}
-                    onChange={event => updateNode(selected.id, { takeaway: event.target.value })}
-                    rows={3}
-                    placeholder="Reflecting her feeling back gave her room to keep talking."
-                    className="w-full"
-                  />
+                  >
+                    <Textarea
+                      value={selected.takeaway ?? ""}
+                      onChange={event => updateNode(selected.id, { takeaway: event.target.value })}
+                      rows={3}
+                      placeholder="Reflecting her feeling back gave her room to keep talking."
+                    />
+                  </Field>
                   <span
                     className={
                       (selected.takeaway ?? "").length > MAX_BRANCHING_TAKEAWAY
@@ -745,20 +728,18 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
             ) : mode === "oneButton" ? (
               (selected.choices ?? []).slice(0, 1).map(choice => (
                 <div key={choice.id} className="flex flex-col gap-3">
-                  <label className="flex flex-col gap-1">
-                    <span className={labelClass}>Button text</span>
-                    <input
+                  <Field
+                    label="Button text"
+                    hint="Short and in the learner's voice, e.g. “Keep listening”."
+                  >
+                    <Input
                       type="text"
                       maxLength={MAX_BRANCHING_CHOICE_TEXT}
                       value={choice.text}
                       onChange={event => setChoice(choice.id, { text: event.target.value })}
                       placeholder="Continue"
-                      className={`${inputClass} w-full`}
                     />
-                    <span className={subClass}>
-                      Short and in the learner&apos;s voice, e.g. &ldquo;Keep listening&rdquo;.
-                    </span>
-                  </label>
+                  </Field>
                   {renderDestination(choice)}
                 </div>
               ))
@@ -777,24 +758,23 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
                     <div className="flex items-center justify-between">
                       <span className={labelClass}>Choice {choiceIndex + 1}</span>
                       {(selected.choices?.length ?? 0) > MIN_BRANCHING_DECISION_CHOICES && (
-                        <button
-                          type="button"
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          icon={<Trash className="w-3.5 h-3.5" />}
                           onClick={() => removeChoice(choice.id)}
                           aria-label={`Remove choice ${choiceIndex + 1}`}
-                          className="text-destructive-500 hover:text-destructive-600"
-                        >
-                          <Trash className="w-3.5 h-3.5" />
-                        </button>
+                        />
                       )}
                     </div>
-                    <input
+                    <Input
                       type="text"
                       aria-label={`Choice ${choiceIndex + 1} text`}
                       maxLength={MAX_BRANCHING_CHOICE_TEXT}
                       value={choice.text}
                       onChange={event => setChoice(choice.id, { text: event.target.value })}
                       placeholder="What the learner says or does"
-                      className={`${inputClass} w-full`}
                     />
                     {renderDestination(choice)}
                   </div>
@@ -879,12 +859,11 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
   castOptions,
 }) => {
   const { upload, isUploading } = useTrackMediaUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
   const image = node.image;
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  const handleFileChange = async (files: File[]) => {
+    const file = files[0];
     if (!file) return;
     if (!QUESTION_IMAGE_CONTENT_TYPES.includes(file.type)) {
       toast.error("Choose a JPG, PNG, WebP or GIF image.");
@@ -908,12 +887,10 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
         <span className={labelClass}>Image (optional)</span>
         <HelpTip label="A picture shown with the scene — a face, a room, a screen. JPG, PNG, WebP or GIF up to 5 MB. Keep it small: the learner has to load it before they can read on." />
       </span>
-      <input
+      <FileInput
         ref={fileInputRef}
-        type="file"
         accept="image/*"
-        className="hidden"
-        onChange={handleFileChange}
+        onFiles={handleFileChange}
         data-testid="branching-image-file-input"
       />
       <ImageSourceField
@@ -937,41 +914,39 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
               alt={image.alt || "Scene image preview"}
               className="max-h-[200px] w-auto self-start rounded-md object-contain"
             />
-            <label className="flex flex-col gap-1">
-              <span className={labelClass}>Describe the image (for screen readers)</span>
-              <input
+            <Field label="Describe the image (for screen readers)">
+              <Input
                 type="text"
                 maxLength={MAX_QUESTION_MEDIA_ALT_LENGTH}
                 value={image.alt ?? ""}
                 onChange={event => onChange({ ...image, alt: event.target.value })}
                 placeholder="e.g. A woman sitting alone at a kitchen table"
-                className={`${inputClass} w-full`}
               />
-            </label>
+            </Field>
             <div className="flex items-center gap-2">
               <Button
                 variant={ButtonVariant.SECONDARY}
                 className="!h-8 w-fit text-xs"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => fileInputRef.current?.open()}
                 disabled={isUploading}
               >
                 {isUploading ? "Uploading…" : "Replace"}
               </Button>
-              <button
-                type="button"
+              <DsButton
+                variant="danger"
+                size="sm"
+                icon={<Trash className="w-3.5 h-3.5" />}
                 onClick={() => onChange(undefined)}
-                className="inline-flex items-center gap-1 text-xs text-destructive-500 hover:text-destructive-600"
               >
-                <Trash className="w-3.5 h-3.5" />
                 Remove
-              </button>
+              </DsButton>
             </div>
           </div>
         ) : (
           <Button
             variant={ButtonVariant.SECONDARY}
             className="!h-9 w-fit text-sm"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => fileInputRef.current?.open()}
             disabled={isUploading}
           >
             {isUploading ? "Uploading…" : "Upload image"}

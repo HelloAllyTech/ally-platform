@@ -53,6 +53,29 @@ const request = (
 });
 
 describe('OpenAiAgentProvider', () => {
+  it('forces the named tool when forcedTool is set', async () => {
+    const captured: any[] = [];
+    const provider = new OpenAiAgentProvider(
+      'key',
+      fakeClient(
+        [{ choices: [{ delta: {}, finish_reason: 'stop' }] }],
+        captured,
+      ),
+    );
+    await drain(
+      provider,
+      request({
+        tools: [{ name: 'submit', description: 'd', input_schema: {} }] as any,
+        toolChoice: 'auto',
+        forcedTool: 'submit',
+      }),
+    );
+    expect(captured[0].tool_choice).toEqual({
+      type: 'function',
+      function: { name: 'submit' },
+    });
+  });
+
   it('assembles a tool call that arrives in argument fragments', async () => {
     // OpenAI streams a tool call's `arguments` as a JSON string in pieces, with
     // `id` and `name` only on the first fragment; `index` is the only thing

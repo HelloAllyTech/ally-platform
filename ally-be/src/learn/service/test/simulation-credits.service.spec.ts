@@ -343,6 +343,77 @@ describe('SimulationCreditsService', () => {
     });
   });
 
+  describe('topUpForCourseRoleplay (OPP-1052)', () => {
+    let tenantSettings: Record<string, unknown> | undefined;
+
+    beforeEach(() => {
+      tenantSettings = undefined;
+      mockConfigService.simulationCredits.courseTopUpCap = 300;
+      mockSimulationCreditsRepository.manager = {
+        getRepository: () => ({
+          findOne: jest.fn(async () => ({
+            id: 't1',
+            settings: tenantSettings,
+          })),
+        }),
+      };
+    });
+
+    it('raises the limit just enough to start the roleplay', async () => {
+      mockSimulationCreditsRepository.findByUserId.mockResolvedValue({
+        creditLimit: 60,
+        consumedCredits: 55,
+      });
+      await expect(service.topUpForCourseRoleplay(7, 't1', 20)).resolves.toBe(
+        true,
+      );
+      expect(
+        mockSimulationCreditsRepository.createOrUpdate,
+      ).toHaveBeenCalledWith(7, 75);
+    });
+
+    it('gives a learner with no credits row enough to start', async () => {
+      mockSimulationCreditsRepository.findByUserId.mockResolvedValue(null);
+      await expect(service.topUpForCourseRoleplay(7, 't1', 20)).resolves.toBe(
+        true,
+      );
+      expect(
+        mockSimulationCreditsRepository.createOrUpdate,
+      ).toHaveBeenCalledWith(7, 20);
+    });
+
+    it('refuses past the cap and leaves the limit alone', async () => {
+      mockSimulationCreditsRepository.findByUserId.mockResolvedValue({
+        creditLimit: 290,
+        consumedCredits: 285,
+      });
+      await expect(service.topUpForCourseRoleplay(7, 't1', 20)).resolves.toBe(
+        false,
+      );
+      expect(
+        mockSimulationCreditsRepository.createOrUpdate,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("follows the organization's own cap, where 0 turns top-ups off", async () => {
+      mockSimulationCreditsRepository.findByUserId.mockResolvedValue({
+        creditLimit: 0,
+        consumedCredits: 0,
+      });
+      tenantSettings = { courseRoleplayCreditCap: 0 };
+      await expect(service.topUpForCourseRoleplay(7, 't1', 20)).resolves.toBe(
+        false,
+      );
+      tenantSettings = { courseRoleplayCreditCap: '40' };
+      await expect(service.topUpForCourseRoleplay(7, 't1', 20)).resolves.toBe(
+        true,
+      );
+      expect(
+        mockSimulationCreditsRepository.createOrUpdate,
+      ).toHaveBeenCalledWith(7, 20);
+    });
+  });
+
   describe('consumeCredits', () => {
     it('should consume credits successfully when enough credits available', async () => {
       mockSimulationCreditsRepository.consumeCredits.mockResolvedValue({

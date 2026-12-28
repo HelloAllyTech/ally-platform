@@ -8,5 +8,11 @@
     "Specs are still type-checked: `npm run typecheck` (CI's Typecheck job) and ts-jest use",
     "tsconfig.json. Keep `include` limited to src/ (see the note in tsconfig.json)."
   ],
-  "exclude": ["node_modules", "dist", "**/*.spec.ts", "**/*.e2e-spec.ts"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/*.spec.ts",
+    "**/*.e2e-spec.ts",
+    "src/jest.*.setup.ts"
+  ]
 }

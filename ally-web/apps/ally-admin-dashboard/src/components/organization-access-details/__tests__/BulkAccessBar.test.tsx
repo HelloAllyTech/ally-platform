@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const toastInfo = vi.fn();
@@ -65,7 +66,8 @@ describe("BulkAccessBar", () => {
         onDone={onDone}
       />,
     );
-    fireEvent.change(screen.getByLabelText("Copy access from…"), { target: { value: "t2" } });
+    await userEvent.click(screen.getByLabelText("Copy access from…"));
+    await userEvent.click(await screen.findByRole("option", { name: "Other org" }));
     fireEvent.click(screen.getByText("Copy"));
     fireEvent.click(await screen.findByText("Enable 2"));
     await waitFor(() => expect(enable).toHaveBeenCalledWith([1, 3]));

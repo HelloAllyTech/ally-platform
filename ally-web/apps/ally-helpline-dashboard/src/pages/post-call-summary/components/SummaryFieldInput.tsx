@@ -1,6 +1,7 @@
 import { FC, ReactNode } from "react";
 
-import { DropdownField, Select, SelectItem, TextArea } from "@ally-ui-mono/ui-shared";
+import { Combobox, Input, Select, Textarea } from "@ally-ui-mono/design-system";
+import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { TextField } from "@components";
 import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
@@ -57,22 +58,32 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
     const labelEl = <label className={carbonField.label}>{field.label}</label>;
 
     if (field.type === FieldType.Dropdown) {
+      const dropdownOptions = [
+        { value: "", label: field.placeholder ?? "--" },
+        ...(options ?? []).map(opt => ({ value: opt, label: opt })),
+      ];
       return (
         <div className={carbonField.group}>
           {labelEl}
-          <Select
-            id={`summary-field-${field.key}`}
-            labelText={field.label}
-            hideLabel
-            disabled={disabled}
-            value={value ?? ""}
-            onChange={e => onChange(field.key, e.target.value)}
-          >
-            <SelectItem value="" text={field.placeholder ?? "--"} />
-            {(options ?? []).map(opt => (
-              <SelectItem key={opt} value={opt} text={opt} />
-            ))}
-          </Select>
+          {dropdownOptions.length >= 8 ? (
+            <Combobox
+              id={`summary-field-${field.key}`}
+              aria-label={field.label}
+              disabled={disabled}
+              value={value ?? ""}
+              onValueChange={next => onChange(field.key, next)}
+              options={dropdownOptions}
+            />
+          ) : (
+            <Select
+              id={`summary-field-${field.key}`}
+              aria-label={field.label}
+              disabled={disabled}
+              value={value ?? ""}
+              onValueChange={next => onChange(field.key, next)}
+              options={dropdownOptions}
+            />
+          )}
         </div>
       );
     }
@@ -81,10 +92,9 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
       return (
         <div className={carbonField.group}>
           {labelEl}
-          <TextArea
+          <Textarea
             id={`summary-field-${field.key}`}
-            labelText={field.label}
-            hideLabel
+            aria-label={field.label}
             disabled={disabled}
             rows={field.key === SummaryFieldKey.SessionSummary ? 8 : 4}
             placeholder={field.placeholder}
@@ -99,8 +109,7 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
     return (
       <div className={carbonField.group}>
         {labelEl}
-        <input
-          className={carbonField.input}
+        <Input
           type={field.type === FieldType.Number ? "number" : "text"}
           disabled={disabled}
           placeholder={field.placeholder}
@@ -150,12 +159,10 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
             // "Plans for Next Call". Match the Text/Number case below and
             // render plain wrapping text instead.
             <span
-              className="font-primary whitespace-pre-wrap break-words"
-              style={{
-                color: field.isEditable ? "#29261f" : "#928b7c",
-                fontSize: "16px",
-                fontFamily: "IBM_Plex_Serif",
-              }}
+              className={`font-primary whitespace-pre-wrap break-words ${
+                field.isEditable ? "text-ds-ink" : "text-ds-muted"
+              }`}
+              style={{ fontSize: "16px" }}
             >
               {value || "--"}
             </span>
@@ -167,9 +174,8 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
               rows={field.key === SummaryFieldKey.SessionSummary ? 10 : 4}
               className="w-full"
               inputStyles={{
-                color: field.isEditable ? "#29261f" : "#928b7c",
+                color: field.isEditable ? "var(--ds-ink)" : "var(--ds-muted)",
                 fontSize: "16px",
-                fontFamily: "IBM_Plex_Serif",
                 cursor: isEnhancing ? "not-allowed" : "auto",
               }}
               placeholder={isEnhancing ? "" : field.placeholder}
@@ -200,13 +206,10 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
                 // instead of the smaller value riding high; pl-1 restores the
                 // gap the label's trailing space loses inside a flex row.
                 <span
-                  className="block pl-1 font-primary whitespace-pre-wrap break-words"
-                  style={{
-                    color: field.isEditable ? "#29261f" : "#928b7c",
-                    fontSize: "16px",
-                    lineHeight: "28px",
-                    fontFamily: "IBM_Plex_Serif",
-                  }}
+                  className={`block pl-1 font-primary whitespace-pre-wrap break-words ${
+                    field.isEditable ? "text-ds-ink" : "text-ds-muted"
+                  }`}
+                  style={{ fontSize: "16px", lineHeight: "28px" }}
                 >
                   {value ?? "--"}
                 </span>
@@ -216,9 +219,8 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
                   onChange={e => onChange(field.key, e.target.value)}
                   placeholder={field.placeholder}
                   inputStyles={{
-                    color: field.isEditable ? "#29261f" : "#928b7c",
+                    color: field.isEditable ? "var(--ds-ink)" : "var(--ds-muted)",
                     fontSize: "16px",
-                    fontFamily: "IBM_Plex_Serif",
                   }}
                   InputProps={{ readOnly: disabled }}
                   showBorder={false}

@@ -1,7 +1,6 @@
 import React from "react";
 
-import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -39,25 +38,28 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onClose,
 }) => (
-  <ComposedModal open={isOpen} onClose={onClose} size="sm" aria-label={title}>
-    <ModalBody>
-      <div className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold text-typography-900">{title}</h2>
-        <div className="flex flex-col gap-3 text-sm text-typography-800">{children}</div>
-        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-          <Button kind="tertiary" className="max-sm:!w-full max-sm:!max-w-none" onClick={onClose}>
-            {cancelLabel}
-          </Button>
-          <Button
-            kind={danger ? "danger" : "primary"}
-            className="max-sm:!w-full max-sm:!max-w-none"
-            disabled={confirmDisabled || isWorking}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </Button>
-        </div>
-      </div>
-    </ModalBody>
-  </ComposedModal>
+  <Dialog
+    open={isOpen}
+    onOpenChange={open => {
+      if (!open) onClose();
+    }}
+    title={title}
+    size="sm"
+    footer={
+      <>
+        <DsButton variant="ghost" onClick={onClose}>
+          {cancelLabel}
+        </DsButton>
+        <DsButton
+          variant={danger ? "danger" : "primary"}
+          disabled={confirmDisabled || isWorking}
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </DsButton>
+      </>
+    }
+  >
+    <div className="flex flex-col gap-ds-3">{children}</div>
+  </Dialog>
 );

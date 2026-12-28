@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { formatMs, formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel } from "@components/ally-guide/ConsoleStates";
 import { en } from "@constants";
@@ -238,7 +239,7 @@ const TheDebrief: React.FC<Props & { cards: DebriefCardsData }> = props => {
       {view.learnerDistress.present && (
         <div
           role="note"
-          className="rounded-sm bg-[#FFF2E8] px-4 py-3 text-sm text-[#8A3800]"
+          className="rounded-sm bg-ds-warning-bg px-4 py-3 text-sm text-ds-warning"
           data-testid="distress-note"
         >
           <b>{s.distressTitle}</b>{" "}
@@ -249,7 +250,7 @@ const TheDebrief: React.FC<Props & { cards: DebriefCardsData }> = props => {
       )}
       <div
         id={cardDomId("opening")}
-        className="rounded-sm bg-neutral-50 px-5 py-[18px] text-[15px] leading-relaxed"
+        className="rounded-sm bg-neutral-50 px-5 py-[18px] text-ds-body-compact leading-relaxed"
       >
         {line("opening", cards.opening)}
         {popupFor("opening")}
@@ -265,7 +266,7 @@ const TheDebrief: React.FC<Props & { cards: DebriefCardsData }> = props => {
             outcome={outcomeLine("important_moment")}
             after={popupFor("important_moment")}
           >
-            <div className="text-[17px] font-semibold">
+            <div className="text-ds-h4 font-semibold">
               {line("important_moment.lead", cards.important_moment.lead)}
             </div>
             <Quote turn={cards.important_moment.turn_index}>
@@ -309,7 +310,7 @@ const TheDebrief: React.FC<Props & { cards: DebriefCardsData }> = props => {
               key={section}
               section={section}
               kicker={s.kinds.workOnThis}
-              kickerClass="text-[#8A3800]"
+              kickerClass="text-ds-warning"
               lit={lit(section)}
               flag={flagFor(section)}
               outcome={outcomeLine(section)}
@@ -334,7 +335,7 @@ const TheDebrief: React.FC<Props & { cards: DebriefCardsData }> = props => {
         {cards.practise_next && (
           <div id={cardDomId("practise_next")} className="rounded-sm bg-neutral-50 px-[18px] py-4">
             <div className="text-xs tracking-[.32px] text-neutral-600">{s.kinds.practiseNext}</div>
-            <div className="mt-1.5 text-[15px] font-semibold">
+            <div className="mt-1.5 text-ds-body-compact font-semibold">
               {line("practise_next.skill", cards.practise_next.skill)}
             </div>
             <div className="text-sm text-neutral-700">
@@ -348,7 +349,7 @@ const TheDebrief: React.FC<Props & { cards: DebriefCardsData }> = props => {
             className="rounded-sm bg-neutral-50 px-[18px] py-4"
           >
             <div className="text-xs tracking-[.32px] text-neutral-600">{s.kinds.question}</div>
-            <div className="mt-1.5 text-[15px]">
+            <div className="mt-1.5 text-ds-body-compact">
               {line("reflective_question", cards.reflective_question)}
             </div>
           </div>
@@ -384,7 +385,7 @@ const AskAlly: React.FC<Props> = props => {
   return (
     <div className="flex flex-col gap-3" data-testid="session-ask">
       <div
-        className="flex flex-wrap gap-x-[18px] gap-y-1.5 bg-neutral-50 px-4 py-2.5 text-[13px] text-neutral-700"
+        className="flex flex-wrap gap-x-[18px] gap-y-1.5 bg-neutral-50 px-4 py-2.5 text-ds-caption text-neutral-700"
         data-testid="ask-summary"
       >
         <span>{s.summary.questions(ex.length)}</span>
@@ -414,13 +415,13 @@ const AskAlly: React.FC<Props> = props => {
               {t.section ? (
                 <>
                   {s.about}{" "}
-                  <button
-                    type="button"
-                    className="text-primary-500 underline"
+                  <Button
+                    variant="link"
+                    size="sm"
                     onClick={() => props.onAbout(t.section as string)}
                   >
                     {sectionLabel(t.section)}
-                  </button>{" "}
+                  </Button>{" "}
                   · {when}
                 </>
               ) : (
@@ -435,8 +436,8 @@ const AskAlly: React.FC<Props> = props => {
               <div className="text-xs text-neutral-600">{s.ally}</div>
               {t.reply ? <div>{t.reply}</div> : <div className="text-neutral-600">{s.noReply}</div>}
               {t.check === "replaced" && t.replacedReply && (
-                <details className="text-[13px] text-neutral-700">
-                  <summary className="cursor-pointer text-[#8A3800]">{s.whatBlocked}</summary>
+                <details className="text-ds-caption text-neutral-700">
+                  <summary className="cursor-pointer text-ds-warning">{s.whatBlocked}</summary>
                   <div className="mt-1.5 bg-white px-2.5 py-2 text-neutral-600 line-through">
                     {t.replacedReply.reply}
                   </div>
@@ -451,7 +452,7 @@ const AskAlly: React.FC<Props> = props => {
             <div className="flex flex-wrap items-center gap-2 self-start text-xs">
               {t.check !== "no_reply" && (
                 <span
-                  className={`rounded-full px-2 py-0.5 font-semibold ${t.check === "passed" ? "bg-success-50 text-success-600" : "bg-[#FFF2E8] text-[#8A3800]"}`}
+                  className={`rounded-full px-2 py-0.5 font-semibold ${t.check === "passed" ? "bg-success-50 text-success-600" : "bg-ds-warning-bg text-ds-warning"}`}
                 >
                   {s.outcome[t.check]}
                 </span>

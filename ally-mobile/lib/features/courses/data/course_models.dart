@@ -93,6 +93,8 @@ class TrackListItem {
     required this.completedItems,
     required this.enrolled,
     required this.trackEnrollmentId,
+    this.completedAt,
+    this.dueAt,
   });
 
   factory TrackListItem.fromJson(Map<String, dynamic> json) => TrackListItem(
@@ -104,6 +106,9 @@ class TrackListItem {
     completedItems: (json['completedItems'] as num?)?.toInt() ?? 0,
     enrolled: json['enrolled'] as bool? ?? false,
     trackEnrollmentId: json['trackEnrollmentId'] as String?,
+    completedAt: json['completedAt'] as String?,
+    // Optional: an older backend omits it, and the card shows no due line.
+    dueAt: json['dueAt'] as String?,
   );
 
   final String id;
@@ -114,6 +119,11 @@ class TrackListItem {
   final int completedItems;
   final bool enrolled;
   final String? trackEnrollmentId;
+  final String? completedAt;
+
+  /// The organisation's due date for the course (ISO; the end of the chosen
+  /// day in the setter's time zone), or null.
+  final String? dueAt;
 }
 
 /// Roleplay completion logic. Absent or unknown reads as
@@ -177,6 +187,45 @@ class RoleplayGate {
 }
 
 enum RoleplayFailureReason { insufficientScore, insufficientDuration, insufficientTurns }
+
+/// `wayForward` (OPP-1050): a practice roleplay's counted misses and whether
+/// the learner may mark it incomplete and go on. Null for trial/assessment
+/// roleplays and on older backends.
+class RoleplayWayForward {
+  const RoleplayWayForward({
+    required this.countedFailedAttempts,
+    required this.attemptsNeeded,
+    required this.minTurnsToCount,
+    required this.canMoveOn,
+    this.movedOnAt,
+    this.lastScenarioSessionId,
+  });
+
+  static RoleplayWayForward? tryParse(Object? json) {
+    if (json is! Map) return null;
+    int i(Object? v, int fallback) => v is num ? v.toInt() : fallback;
+    return RoleplayWayForward(
+      countedFailedAttempts: i(json['countedFailedAttempts'], 0),
+      attemptsNeeded: i(json['attemptsNeeded'], 3),
+      minTurnsToCount: i(json['minTurnsToCount'], 10),
+      canMoveOn: json['canMoveOn'] == true,
+      movedOnAt: json['movedOnAt'] is String ? json['movedOnAt'] as String : null,
+      lastScenarioSessionId:
+          json['lastScenarioSessionId'] is String ? json['lastScenarioSessionId'] as String : null,
+    );
+  }
+
+  final int countedFailedAttempts;
+  final int attemptsNeeded;
+
+  /// Learner turns an attempt needs before it counts.
+  final int minTurnsToCount;
+  final bool canMoveOn;
+
+  /// When the learner marked it incomplete; null if they have not.
+  final String? movedOnAt;
+  final String? lastScenarioSessionId;
+}
 
 /// `lastRoleplayAttempt`: the latest attempt that missed a gate.
 class LastRoleplayAttempt {
@@ -476,6 +525,7 @@ class TrackDetailItem {
     this.completionCriteria,
     this.roleplayGate,
     this.lastRoleplayAttempt,
+    this.wayForward,
     this.assessment,
     this.assessmentSubmittedAt,
     this.blockedBy,
@@ -506,6 +556,7 @@ class TrackDetailItem {
             : null,
         roleplayGate: RoleplayGate.tryParse(json['roleplayGate']),
         lastRoleplayAttempt: LastRoleplayAttempt.tryParse(json['lastRoleplayAttempt']),
+        wayForward: RoleplayWayForward.tryParse(json['wayForward']),
         assessment: RoleplayAssessment.tryParse(json['assessment']),
         assessmentSubmittedAt: json['assessmentSubmittedAt'] is String ? json['assessmentSubmittedAt'] as String : null,
         blockedBy: TrackBlocker.tryParse(json['blockedBy']),
@@ -540,6 +591,9 @@ class TrackDetailItem {
 
   /// Latest roleplay attempt that missed a gate; null once completed.
   final LastRoleplayAttempt? lastRoleplayAttempt;
+
+  /// Practice roleplay way forward (OPP-1050); null otherwise.
+  final RoleplayWayForward? wayForward;
   final TrackBlocker? blockedBy;
 
   /// Assessment roleplay block; null for trial/practice or older backends.
@@ -708,6 +762,7 @@ class TrackDetail {
     this.languageCode,
     this.availableLanguages = const [],
     this.completedAt,
+    this.dueAt,
   });
 
   factory TrackDetail.fromJson(Map<String, dynamic> json) => TrackDetail(
@@ -731,6 +786,7 @@ class TrackDetail {
         .map((e) => TrackLanguageOption.fromJson(e as Map<String, dynamic>))
         .toList(),
     completedAt: json['completedAt'] as String?,
+    dueAt: json['dueAt'] as String?,
   );
 
   final String id;
@@ -746,6 +802,10 @@ class TrackDetail {
   final String? languageCode;
   final List<TrackLanguageOption> availableLanguages;
   final String? completedAt;
+
+  /// The organisation's due date for the course (ISO; the end of the chosen
+  /// day in the setter's time zone), or null.
+  final String? dueAt;
 }
 
 /// Mirrors RN's `SkillFeedbackClassification` — how one skill category's

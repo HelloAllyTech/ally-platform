@@ -48,7 +48,7 @@ const StreakPill: FC<StreakPillProps> = ({
     aria-label={ariaLabel}
     className={cn(
       "inline-flex shrink-0 items-center gap-1 rounded-full font-medium tabular-nums",
-      size === "sm" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1 text-[13px]",
+      size === "sm" ? "ds-type-caption px-1.5 py-0.5" : "ds-type-body-compact px-2 py-1",
       atRisk ? "bg-warning-50 text-warning-700" : "bg-primary-50 text-primary-700",
       className,
     )}

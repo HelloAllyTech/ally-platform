@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 
-import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { MoreVertical } from "lucide-react";
+
+import { Button, Menu, Dialog, Field, Input } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapSavedView } from "@types";
 
@@ -31,13 +31,13 @@ export const SavedViewControls: React.FC<{
   return (
     <div className="flex items-center gap-1">
       {active && isDirty && (
-        <Button kind="ghost" size="sm" onClick={onUpdate} disabled={isSaving}>
+        <Button variant="ghost" size="sm" onClick={onUpdate} disabled={isSaving}>
           {copy.update(active.name)}
         </Button>
       )}
       {(canSaveAsView || (active && isDirty)) && (
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           onClick={() => {
             setName("");
@@ -49,69 +49,109 @@ export const SavedViewControls: React.FC<{
         </Button>
       )}
       {active && (
-        <OverflowMenu
-          aria-label={copy.menu(active.name)}
-          iconDescription={copy.menu(active.name)}
-          flipped
-          size="sm"
-        >
-          <OverflowMenuItem
-            itemText={copy.rename}
-            onClick={() => {
-              setName(active.name);
-              setDialog("rename");
-            }}
-          />
-          <OverflowMenuItem itemText={copy.delete} isDelete onClick={() => setDialog("delete")} />
-        </OverflowMenu>
+        <Menu
+          trigger={
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={copy.menu(active.name)}
+              icon={<MoreVertical aria-hidden />}
+            />
+          }
+          items={[
+            {
+              id: "rename",
+              label: copy.rename,
+              onSelect: () => {
+                setName(active.name);
+                setDialog("rename");
+              },
+            },
+            { id: "delete", label: copy.delete, danger: true, onSelect: () => setDialog("delete") },
+          ]}
+        />
       )}
 
-      <Modal
+      <Dialog
         open={dialog === "save"}
-        size="xs"
-        modalHeading={copy.saveTitle}
-        primaryButtonText={copy.saveConfirm}
-        secondaryButtonText={copy.cancel}
-        primaryButtonDisabled={!name.trim() || isSaving}
-        onRequestClose={close}
-        onRequestSubmit={() => {
-          if (!name.trim()) return;
-          onSave(name.trim());
-          close();
+        onOpenChange={open => {
+          if (!open) close();
         }}
+        size="sm"
+        title={copy.saveTitle}
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>
+              {copy.cancel}
+            </Button>
+            <Button
+              disabled={!name.trim() || isSaving}
+              onClick={() => {
+                if (!name.trim()) return;
+                onSave(name.trim());
+                close();
+              }}
+            >
+              {copy.saveConfirm}
+            </Button>
+          </>
+        }
       >
         <NameField id="roadmap-view-name-save" value={name} onChange={setName} />
-      </Modal>
-      <Modal
+      </Dialog>
+      <Dialog
         open={dialog === "rename" && !!active}
-        size="xs"
-        modalHeading={copy.renameTitle}
-        primaryButtonText={copy.renameConfirm}
-        secondaryButtonText={copy.cancel}
-        primaryButtonDisabled={!name.trim() || isSaving}
-        onRequestClose={close}
-        onRequestSubmit={async () => {
-          if (!active || !name.trim()) return;
-          if (await onRename(active, name.trim())) close();
+        onOpenChange={open => {
+          if (!open) close();
         }}
+        size="sm"
+        title={copy.renameTitle}
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>
+              {copy.cancel}
+            </Button>
+            <Button
+              disabled={!name.trim() || isSaving}
+              onClick={async () => {
+                if (!active || !name.trim()) return;
+                if (await onRename(active, name.trim())) close();
+              }}
+            >
+              {copy.renameConfirm}
+            </Button>
+          </>
+        }
       >
         <NameField id="roadmap-view-name-rename" value={name} onChange={setName} />
-      </Modal>
-      <Modal
+      </Dialog>
+      <Dialog
         open={dialog === "delete" && !!active}
-        size="xs"
-        danger
-        modalHeading={active ? copy.deleteTitle(active.name) : ""}
-        primaryButtonText={copy.deleteConfirm}
-        secondaryButtonText={copy.cancel}
-        primaryButtonDisabled={isSaving}
-        onRequestClose={close}
-        onRequestSubmit={async () => {
-          if (active && (await onDelete(active))) close();
+        onOpenChange={open => {
+          if (!open) close();
         }}
+        size="sm"
+        title={active ? copy.deleteTitle(active.name) : ""}
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>
+              {copy.cancel}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={isSaving}
+              onClick={async () => {
+                if (active && (await onDelete(active))) close();
+              }}
+            >
+              {copy.deleteConfirm}
+            </Button>
+          </>
+        }
       >
         <p className="m-0 text-sm text-typography-primary">{copy.deleteBody}</p>
-      </Modal>
+      </Dialog>
     </div>
   );
 };
@@ -123,13 +163,13 @@ const NameField: React.FC<{ id: string; value: string; onChange: (value: string)
 }) => {
   const copy = en.roadmapV2.savedViews;
   return (
-    <TextInput
-      id={id}
-      labelText={copy.nameLabel}
-      placeholder={copy.namePlaceholder}
-      value={value}
-      maxLength={60}
-      onChange={(event: React.ChangeEvent<HTMLInputElement>) => onChange(event.target.value)}
-    />
+    <Field id={id} label={copy.nameLabel}>
+      <Input
+        placeholder={copy.namePlaceholder}
+        value={value}
+        maxLength={60}
+        onChange={event => onChange(event.target.value)}
+      />
+    </Field>
   );
 };

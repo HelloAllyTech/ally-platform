@@ -206,6 +206,13 @@ class _SimulationFeedbackScreenState extends ConsumerState<SimulationFeedbackScr
     try {
       final summary = await ref.read(simulationsRepositoryProvider).getSimulationDetails(widget.scenarioSessionId);
       if (generation != _retryGeneration || !mounted) return;
+      // A Lab roleplay call keeps its results on the Lab results screen:
+      // every link to a session summary (history, notifications, course
+      // progress, case and pathway pages) lands here, so hand it over.
+      if (summary.isLabRoleplay) {
+        context.pushReplacement('/lab-roleplay-results/${widget.scenarioSessionId}');
+        return;
+      }
       setState(() => _summary = summary);
       // A withheld assessment has no feedback to wait for or rate.
       if (summary.resultsHidden) return;
@@ -747,6 +754,14 @@ class _SimulationFeedbackScreenState extends ConsumerState<SimulationFeedbackScr
                         onContinue: _onContinuePressed,
                       ),
                     ),
+                  if (canSeeMessages && summary?.autoTerminationKey != null)
+                    Padding(
+                      padding: EdgeInsets.only(left: 20, right: 20, bottom: rn.vs(8)),
+                      child: _AutoTerminationNotice(
+                        title: ref.t('postSim.autoTerminated.title'),
+                        message: ref.t(summary!.autoTerminationKey!),
+                      ),
+                    ),
                   if (showChecklist)
                     Padding(
                       padding: EdgeInsets.only(left: 10, right: 10, bottom: rn.vs(8)),
@@ -1098,6 +1113,52 @@ class _CollapsingHeader extends StatelessWidget {
           heightFactor: 1 - collapse,
           child: Opacity(opacity: (1 - collapse).clamp(0.0, 1.0), child: child),
         ),
+      ),
+    );
+  }
+}
+
+/// Why the call ended, when one of the roleplay's ending rules ended it
+/// (OPP-1051) — so a learner doesn't read a sudden hang-up as a fault.
+class _AutoTerminationNotice extends StatelessWidget {
+  const _AutoTerminationNotice({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('simulation-feedback-auto-termination'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.strokePrimary),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: AppFonts.ibmPlexSerifMedium,
+              fontSize: 14,
+              height: 20 / 14,
+              color: AppColors.highEmphasis,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            message,
+            style: const TextStyle(
+              fontFamily: AppFonts.ibmPlexSerifRegular,
+              fontSize: 13,
+              height: 18 / 13,
+              color: AppColors.mediumEmphasis,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -4,7 +4,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useGetSessionEventsQuery,
   useMapScenarioEventsMutation,
@@ -777,16 +777,18 @@ export const SimulationEventMapTable: FC<SimulationEventMapTableProps> = ({
         <div className="flex flex-row flex-wrap items-center gap-2 text-lg font-semibold text-typography-900 font-primary">
           {/* Opens downward: this row is the top of a scrolling panel, and the
               tooltip has no auto-flip. */}
-          <Tooltip label={en.simulation.reloadEvents} align="bottom">
-            <button
-              type="button"
-              aria-label={en.simulation.reloadEvents}
-              className="cursor-pointer inline-flex items-center max-md:h-10 max-md:w-10 max-md:justify-center"
-              onClick={onReloadMappedEvents}
-            >
-              <Refresh className="w-4 h-4" />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={en.simulation.reloadEvents}>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={en.simulation.reloadEvents}
+                onClick={onReloadMappedEvents}
+                icon={<Refresh className="w-4 h-4" />}
+              />
+            </Tooltip>
+          </TooltipProvider>
           <SegmentedToggle
             label="Advanced settings view"
             value={viewMode}
@@ -800,13 +802,9 @@ export const SimulationEventMapTable: FC<SimulationEventMapTableProps> = ({
           {isSessionEventsError && (
             <span className="flex items-center gap-2 text-sm font-normal text-destructive-500">
               {en.simulation.eventCatalogLoadFailed}
-              <button
-                type="button"
-                className="underline text-primary-600"
-                onClick={() => refetchSessionEvents?.()}
-              >
+              <DsButton variant="link" size="sm" onClick={() => refetchSessionEvents?.()}>
                 {en.common.retry}
-              </button>
+              </DsButton>
             </span>
           )}
         </div>

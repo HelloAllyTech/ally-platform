@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
-import { day, secondaryClass } from "./fields";
+import { day } from "./fields";
 import { useRestoreTemplateVersionMutation } from "./templatesAdminApi";
 
 import type { TemplateDetail } from "./templatesAdminApi";
@@ -56,15 +58,16 @@ export const HistoryPanel: React.FC<{
               {v.note && <p className="text-xs">{v.note}</p>}
             </div>
             {v.status !== "draft" && (
-              <button
+              <Button
                 type="button"
-                className={secondaryClass}
+                variant="secondary"
+                size="sm"
                 disabled={hasDraft || isLoading}
                 title={hasDraft ? H.needsNoDraft : undefined}
                 onClick={() => open(v.version)}
               >
                 {H.restore}
-              </button>
+              </Button>
             )}
           </li>
         ))}

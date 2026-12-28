@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Permissions } from "@constants";
+import { pickOption } from "@src/test-utils/dsPick";
 
 /**
  * User interviews in the Hub (chunk 10e, Part 1): the old Roadmap's notes and API, shown in the
@@ -61,8 +62,8 @@ const { InterviewNotePage, InterviewsHome, NewInterviewNotePage, EditInterviewNo
 const { ToolColumn } = await import("../ToolColumn");
 const { useToolLinks } = await import("../HubHeader");
 
-// The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
-vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+// The update toast (board F §2) has its own suite (shellDeclutter.test.tsx).
+vi.mock("../HubUpdateToast", () => ({ HubUpdateToast: () => null }));
 vi.mock("../home/SinceAway", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/SinceAway")>()),
   useMissedUpdates: () => ({ missed: [] }),
@@ -147,7 +148,7 @@ describe("Tools: Interviews", () => {
   };
 
   it("is in the Tools menu, with the notes beside its pages", () => {
-    expect(toolKeys()).toBe("interviews,roadmap");
+    expect(toolKeys()).toBe("interviews");
     cleanup();
     render(
       <MemoryRouter initialEntries={["/product-hub/interviews/a"]}>
@@ -182,25 +183,17 @@ describe("Interviews list", () => {
     expect(s.listArgs.at(-1)).toEqual({ limit: 500 });
   });
 
-  it("Mine shows only my notes, with its own empty line", () => {
+  it("Mine shows only my notes, with its own empty line", async () => {
     renderAt("/product-hub/interviews");
-    fireEvent.change(screen.getAllByTestId("hub-interviews-view")[0], {
-      target: { value: "mine" },
-    });
+    await pickOption(screen.getAllByRole("combobox", { name: "Which notes" })[0], "Mine");
     expect(screen.getAllByTestId("hub-interview-row").map(r => r.textContent)).toEqual([
       "Trainer b8 Dec · Gopi",
     ]);
     s.me = 1;
-    fireEvent.change(screen.getAllByTestId("hub-interviews-view")[0], {
-      target: { value: "all" },
-    });
-    fireEvent.change(screen.getAllByTestId("hub-interviews-view")[0], {
-      target: { value: "mine" },
-    });
+    await pickOption(screen.getAllByRole("combobox", { name: "Which notes" })[0], "All notes");
+    await pickOption(screen.getAllByRole("combobox", { name: "Which notes" })[0], "Mine");
     expect(screen.getByText("You haven't written an interview note yet.")).toBeTruthy();
-    fireEvent.change(screen.getAllByTestId("hub-interviews-view")[0], {
-      target: { value: "all" },
-    });
+    await pickOption(screen.getAllByRole("combobox", { name: "Which notes" })[0], "All notes");
   });
 
   it("offers + New note only to someone who may write one", () => {

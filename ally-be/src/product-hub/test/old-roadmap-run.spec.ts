@@ -156,7 +156,7 @@ function fakeDb(fixtures: Fixture[], previous?: Previous) {
     // ── Hub Settings ──
     if (has(sql, 'FROM "product_hub_criteria_sets"')) return PIECES;
     if (has(sql, 'FROM "product_hub_criteria" c')) return CRITERIA;
-    if (has(sql, 'FROM "product_hub_piece_expertise"'))
+    if (has(sql, 'FROM "product_hub_job_holders"'))
       return [{ pieceId: 'p-sf', name: 'Strategy' }];
     if (has(sql, 'FROM "product_hub_matrix_cells"')) return CELLS;
     if (has(sql, 'FROM "product_hub_matrix_versions"')) return [{ version: 1 }];

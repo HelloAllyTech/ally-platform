@@ -31,12 +31,20 @@ export const FOLLOW_UPS_LIMITS = {
   templateNameChars: 512,
 } as const;
 
-/** The languages a check-in's text is written in: the fixed replies' own three. */
-export const FOLLOW_UP_LANGUAGES = [
-  'en',
-  'hi',
-  'hi-latn',
-] as const satisfies readonly ReplyLanguage[];
+/**
+ * The languages a check-in's text is written in: the fixed replies' own three, and Marathi
+ * (FX21 TA-18). A check-in is not a safety message, so Marathi needs no safety review here.
+ */
+export const FOLLOW_UP_LANGUAGES = ['en', 'hi', 'hi-latn', 'mr'] as const;
+export type FollowUpLanguage = (typeof FOLLOW_UP_LANGUAGES)[number];
+
+/** The check-in's language: Marathi when the person last wrote Marathi, else the reply language. */
+export function followUpLanguageOf(
+  language: ReplyLanguage,
+  marathi: boolean,
+): FollowUpLanguage {
+  return marathi ? 'mr' : language;
+}
 
 /** What a check-in follows. Only a session today. */
 export const FOLLOW_UP_AFTER = ['session'] as const;
@@ -61,7 +69,7 @@ export interface FollowUpCheckIn {
   /** Hours after the session ends, 1 to 72. */
   delayHours: number;
   /** What it says inside the 24-hour window, per language; at least one. */
-  text: Partial<Record<ReplyLanguage, string>>;
+  text: Partial<Record<FollowUpLanguage, string>>;
   /** A Meta-approved template (no variables) for outside the window; without one it is skipped there. */
   templateName?: string;
   /** The template's language code at Meta; `en` when not given. */
@@ -77,11 +85,13 @@ export interface FollowUps {
 }
 
 // COPY: needs approval (all three)
-export const DEFAULT_CHECK_IN_TEXT: Record<ReplyLanguage, string> = {
+export const DEFAULT_CHECK_IN_TEXT: Record<FollowUpLanguage, string> = {
   en: 'Hi, checking in after our last session. How are you doing, and how did your plan go? Reply any time. To stop these messages, reply STOP.',
   hi: 'नमस्ते, पिछले सेशन के बाद आपका हाल जानना चाहते थे। आप कैसे हैं, और आपकी योजना कैसी रही? जब चाहें जवाब दें। ये संदेश बंद करने के लिए STOP लिखें।',
   'hi-latn':
     'Namaste, pichhle session ke baad aapka haal jaanna chahte the. Aap kaise hain, aur aapka plan kaisa raha? Jab chahein reply karein. Ye messages band karne ke liye STOP likhein.',
+  // COPY: TEXTS-FX21 B2.4, approved by Shehbaz 23 Dec.
+  mr: 'नमस्कार, आपल्या मागच्या सत्रानंतर तुमची चौकशी करत आहोत. तुम्ही कसे आहात, आणि तुमची योजना कशी पार पडली? कधीही उत्तर द्या. हे संदेश थांबवण्यासाठी STOP असं उत्तर द्या.',
 };
 
 /** WhatsApp's customer-service window, in hours: free text only this soon after their last message. */
@@ -148,14 +158,14 @@ function checkInProblem(value: unknown, n: number): string | null {
     return `${which} is sent a whole number of hours after the session, from ${min} to ${max}.`;
   }
   if (!isRecord(value.text)) {
-    return `${which} needs its text, per language: { en, hi, hi-latn }.`;
+    return `${which} needs its text, per language: { en, hi, hi-latn, mr }.`;
   }
   const languages = Object.keys(value.text);
   const unknown = languages.find(
     (k) => !(FOLLOW_UP_LANGUAGES as readonly string[]).includes(k),
   );
   if (unknown) {
-    return `${which}'s text is in en, hi or hi-latn, not ${unknown}.`;
+    return `${which}'s text is in en, hi, hi-latn or mr, not ${unknown}.`;
   }
   const texts = Object.values(value.text);
   if (texts.some((t) => typeof t !== 'string' || !t.trim())) {
@@ -290,7 +300,7 @@ export function followUpsOf(
 /** A check-in's text in the person's language: theirs, else English, else the first written. */
 export function followUpText(
   checkIn: Pick<FollowUpCheckIn, 'text'>,
-  language: ReplyLanguage,
+  language: FollowUpLanguage,
 ): string {
   const text = checkIn.text;
   const picked =
@@ -366,7 +376,7 @@ export interface FollowUpPreview {
 export function followUpsPreview(
   settings: { followUps?: unknown } | null | undefined,
   decision: Parameters<typeof endsASessionForFollowUp>[0],
-  language: ReplyLanguage,
+  language: FollowUpLanguage,
 ): FollowUpPreview[] {
   const followUps = followUpsOf(settings);
   if (!followUps || !endsASessionForFollowUp(decision)) return [];

@@ -188,8 +188,11 @@ export type GoLiveWarning = "session_review";
 
 export interface GoLiveLanguageRow {
   language: string;
-  /** pass: customers get it; off: failed, turned off; unchecked; no_suite: can't pass yet. */
-  status: "pass" | "off" | "unchecked" | "no_suite";
+  /**
+   * pass: customers get it; off: failed, turned off; unchecked; no_suite: can't pass yet;
+   * no_texts (FX21): passed, but its safety texts aren't approved yet, so it stays off.
+   */
+  status: "pass" | "off" | "unchecked" | "no_suite" | "no_texts";
   checkedAt: string | null;
   passed: number | null;
   total: number | null;

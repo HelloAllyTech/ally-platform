@@ -2,6 +2,8 @@ import { FC, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
+
 interface PostInputProps {
   maxLength: number;
   placeholder: string;
@@ -49,7 +51,7 @@ export const PostInput: FC<PostInputProps> = ({
 
   return (
     <div className="flex flex-col gap-2">
-      <textarea
+      <Textarea
         aria-label={ariaLabel}
         aria-describedby={counterId}
         value={value}
@@ -57,7 +59,6 @@ export const PostInput: FC<PostInputProps> = ({
         placeholder={placeholder}
         rows={rows}
         autoFocus={autoFocus}
-        className="w-full resize-y rounded-[12px] border border-border-light bg-white px-3 py-2 text-sm text-typography-800 outline-none focus:border-primary-400"
       />
       <div className="flex items-center justify-between gap-3">
         <span
@@ -69,22 +70,13 @@ export const PostInput: FC<PostInputProps> = ({
         </span>
         <div className="flex items-center gap-2">
           {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="rounded-full px-4 py-1.5 text-sm font-medium text-typography-700 hover:bg-neutral-100 max-md:min-h-10"
-            >
+            <Button variant="ghost" size="sm" onClick={onCancel}>
               {t("tracks2.discussion.cancel")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-            className="rounded-full bg-primary-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10"
-          >
+          <Button size="sm" onClick={handleSubmit} disabled={!canSubmit}>
             {submitLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

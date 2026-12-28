@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useGetCastSheetsQuery, useGetImageStylesQuery } from "@api";
 import { useSlotImageJobs } from "@hooks/useImageStudioJobs";
@@ -40,11 +41,7 @@ const CastSheetRow: FC<{
         <StyleThumbnail style={style} className="h-12 w-20 shrink-0 rounded-md opacity-60" />
       )}
       <span className="min-w-0 flex-1 truncate text-sm text-typography-800">{style.name}</span>
-      <button
-        type="button"
-        onClick={onCreate}
-        className="shrink-0 text-xs font-medium text-primary-500 hover:text-primary-600"
-      >
+      <Button variant="link" size="sm" onClick={onCreate}>
         {pendingCount > 0
           ? copy.castSheetGenerating
           : readyCount > 0
@@ -52,7 +49,7 @@ const CastSheetRow: FC<{
             : sheetUrl
               ? copy.castSheetReplace
               : copy.castSheetCreate}
-      </button>
+      </Button>
     </li>
   );
 };

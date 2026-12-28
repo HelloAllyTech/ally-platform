@@ -2,24 +2,27 @@ import { FC, useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
-  CarbonDropdown as Dropdown,
-  Table,
+  Button as DsButton,
+  Card,
+  Combobox,
+  Select,
+  Tag,
+  type TagTone,
+  Tooltip,
+  TooltipProvider,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetWeakPerformingMetricsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { LineChart, SimpleBarChart } from "@components/charts";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import {
   AnalyticsRange,
@@ -77,13 +80,40 @@ const BUCKET_NOUN: Record<WeakMetricBucket, { singular: string; plural: string; 
   quarter: { singular: "quarter", plural: "quarters", title: "Quarter" },
 };
 
-type TagType = "green" | "warm-gray" | "red";
-
-const STATE_TAG: Record<WeakMetricState, { type: TagType; label: string }> = {
-  measured: { type: "green", label: "Measured" },
-  partial: { type: "warm-gray", label: "Partial" },
-  none: { type: "red", label: "Not measured" },
+const STATE_TAG: Record<WeakMetricState, { tone: TagTone; label: string }> = {
+  measured: { tone: "success", label: "Measured" },
+  partial: { tone: "warning", label: "Partial" },
+  none: { tone: "danger", label: "Not measured" },
 };
+
+/** A short list is a plain select; eight or more options need the searchable combobox. */
+const Pick: FC<{
+  id: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}> = ({ id, label, placeholder, value, options, onChange }) =>
+  options.length >= 8 ? (
+    <Combobox
+      id={id}
+      aria-label={label}
+      placeholder={placeholder}
+      options={options}
+      value={value}
+      onValueChange={onChange}
+    />
+  ) : (
+    <Select
+      id={id}
+      aria-label={label}
+      placeholder={placeholder}
+      options={options}
+      value={value}
+      onValueChange={onChange}
+    />
+  );
 
 const UNIT_SUFFIX: Record<string, string> = {
   percent: "%",
@@ -281,24 +311,26 @@ const SeriesCard: FC<{
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}>
           {series.label}
           {series.caveat && (
-            <Tooltip label={series.caveat} align="top">
-              <button
-                type="button"
-                className="cursor-pointer inline-flex items-center"
-                aria-label={`How ${series.label} is measured`}
-              >
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={series.caveat}>
+                <span className="inline-flex">
+                  <DsButton
+                    variant="ghost"
+                    size="xs"
+                    iconOnly
+                    aria-label={`How ${series.label} is measured`}
+                    icon={<TooltipIcon />}
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           )}
         </span>
       }
       caption={caption}
       takeaway={
         <span style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-          <Tag type={tag.type} size="sm">
-            {tag.label}
-          </Tag>
+          <Tag tone={tag.tone}>{tag.label}</Tag>
           <strong>{series.state === "none" ? "—" : formatValue(series.latest, series.unit)}</strong>
           {headlineIsAccruing && (
             <span style={{ opacity: 0.75 }}>this {BUCKET_NOUN[bucket].singular} so far</span>
@@ -388,9 +420,7 @@ const GroupSection: FC<{
         }}
       >
         <h3 style={{ margin: 0 }}>{group.label}</h3>
-        <Tag type={tag.type} size="sm">
-          {tag.label}
-        </Tag>
+        <Tag tone={tag.tone}>{tag.label}</Tag>
       </div>
       <p style={{ margin: "0 0 1rem", opacity: 0.75 }}>{group.description}</p>
       <div
@@ -471,12 +501,12 @@ const TurnConditionsSection: FC<{ data: WeakMetricTurnConditions }> = ({ data })
       </p>
 
       {data.factors.length === 0 ? (
-        <Tile>
+        <Card>
           <p style={{ margin: 0, opacity: 0.75 }}>
             No condition has enough judged turns behind it in this window. Turn metrics start on 10
             June 2026; sessions judged from before then join to nothing.
           </p>
-        </Tile>
+        </Card>
       ) : (
         <>
           <p style={{ margin: "0 0 1rem", fontSize: "0.875rem", opacity: 0.75 }}>
@@ -487,56 +517,61 @@ const TurnConditionsSection: FC<{ data: WeakMetricTurnConditions }> = ({ data })
           {data.factors.map(factor => {
             const worst = Math.max(...factor.bands.map(b => b.rate), 0);
             return (
-              <Tile key={factor.id} style={{ marginBottom: "1rem" }}>
-                <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
-                  <strong>{factor.label}</strong>
-                  <Tooltip label={factor.description} align="top">
-                    <button
-                      type="button"
-                      className="cursor-pointer inline-flex items-center"
-                      aria-label={`About ${factor.label}`}
-                    >
-                      <TooltipIcon />
-                    </button>
-                  </Tooltip>
-                </div>
-                <p style={{ margin: "0.125rem 0 0.75rem", fontSize: "0.875rem", opacity: 0.75 }}>
-                  {spreadLabel(factor)}
-                </p>
+              <div key={factor.id} className="mb-4">
+                <Card>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
+                    <strong>{factor.label}</strong>
+                    <TooltipProvider>
+                      <Tooltip label={factor.description}>
+                        <span className="inline-flex">
+                          <DsButton
+                            variant="ghost"
+                            size="xs"
+                            iconOnly
+                            aria-label={`About ${factor.label}`}
+                            icon={<TooltipIcon />}
+                          />
+                        </span>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                  <p style={{ margin: "0.125rem 0 0.75rem", fontSize: "0.875rem", opacity: 0.75 }}>
+                    {spreadLabel(factor)}
+                  </p>
 
-                {factor.bands.map(band => (
-                  // On a phone the bar moves under its label and numbers,
-                  // full width: four columns do not fit beside each other.
-                  <div
-                    key={band.band}
-                    className="grid grid-cols-[minmax(0,1fr)_4rem_5rem] items-center gap-x-3 gap-y-1 py-1 sm:grid-cols-[9rem_1fr_4rem_5rem] sm:gap-3"
-                  >
-                    <span style={{ fontSize: "0.875rem" }}>{bandLabel(band, factor.unit)}</span>
-                    {/* Bars are scaled to the worst band rather than to 100%:
+                  {factor.bands.map(band => (
+                    // On a phone the bar moves under its label and numbers,
+                    // full width: four columns do not fit beside each other.
+                    <div
+                      key={band.band}
+                      className="grid grid-cols-[minmax(0,1fr)_4rem_5rem] items-center gap-x-3 gap-y-1 py-1 sm:grid-cols-[9rem_1fr_4rem_5rem] sm:gap-3"
+                    >
+                      <span style={{ fontSize: "0.875rem" }}>{bandLabel(band, factor.unit)}</span>
+                      {/* Bars are scaled to the worst band rather than to 100%:
                         at these rates a full-width scale would render every bar
                         as a stub and the comparison the panel exists for would
                         be invisible. */}
-                    <span
-                      aria-hidden
-                      className="order-last col-span-3 sm:order-none sm:col-span-1"
-                      style={{
-                        display: "block",
-                        height: "0.5rem",
-                        borderRadius: 0,
-                        background: PALETTE.blue,
-                        opacity: 0.85,
-                        width: worst > 0 ? `${Math.max((band.rate / worst) * 100, 1)}%` : "1%",
-                      }}
-                    />
-                    <strong style={{ fontSize: "0.875rem", textAlign: "right" }}>
-                      {(band.rate * 100).toFixed(1)}%
-                    </strong>
-                    <span style={{ fontSize: "0.75rem", opacity: 0.7, textAlign: "right" }}>
-                      {band.turns.toLocaleString()} turns
-                    </span>
-                  </div>
-                ))}
-              </Tile>
+                      <span
+                        aria-hidden
+                        className="order-last col-span-3 sm:order-none sm:col-span-1"
+                        style={{
+                          display: "block",
+                          height: "0.5rem",
+                          background: PALETTE.blue,
+                          opacity: 0.85,
+                          width: worst > 0 ? `${Math.max((band.rate / worst) * 100, 1)}%` : "1%",
+                        }}
+                      />
+                      <strong style={{ fontSize: "0.875rem", textAlign: "right" }}>
+                        {(band.rate * 100).toFixed(1)}%
+                      </strong>
+                      <span style={{ fontSize: "0.75rem", opacity: 0.7, textAlign: "right" }}>
+                        {band.turns.toLocaleString()} turns
+                      </span>
+                    </div>
+                  ))}
+                </Card>
+              </div>
             );
           })}
         </>
@@ -696,33 +731,23 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
           month" rather than "Month". */}
       <TabControls>
         <div className="w-full sm:w-40">
-          <Dropdown
+          <Pick
             id="weak-metrics-model"
-            size="md"
-            titleText="Model"
-            hideLabel
-            label="All models"
-            items={modelItems}
-            selectedItem={llmModel}
-            itemToString={(i: string) => i || "All models"}
-            onChange={({ selectedItem }: { selectedItem: string }) =>
-              setLlmModel(selectedItem ?? "")
-            }
+            label="Model"
+            placeholder="All models"
+            options={modelItems.map(i => ({ value: i, label: i || "All models" }))}
+            value={llmModel}
+            onChange={setLlmModel}
           />
         </div>
         <div className="w-full sm:w-56">
-          <Dropdown
+          <Pick
             id="weak-metrics-scenario"
-            size="md"
-            titleText="Scenario"
-            hideLabel
-            label="All scenarios"
-            items={scenarioItems}
-            selectedItem={scenarioId === undefined ? "" : String(scenarioId)}
-            itemToString={(i: string) => scenarioLabels.get(i) ?? i}
-            onChange={({ selectedItem }: { selectedItem: string }) =>
-              setScenarioId(selectedItem ? Number(selectedItem) : undefined)
-            }
+            label="Scenario"
+            placeholder="All scenarios"
+            options={scenarioItems.map(i => ({ value: i, label: scenarioLabels.get(i) ?? i }))}
+            value={scenarioId === undefined ? "" : String(scenarioId)}
+            onChange={v => setScenarioId(v ? Number(v) : undefined)}
           />
         </div>
         {/* The hypothesis slice: comparing two prompt versions over the SAME
@@ -731,35 +756,29 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
             behind it would empty the tab and read as "this prompt fixed
             everything". */}
         <div className="w-full sm:w-40">
-          <Dropdown
+          <Pick
             id="weak-metrics-prompt-version"
-            size="md"
-            titleText="Prompt version"
-            hideLabel
-            label="All prompt versions"
-            items={promptVersionItems}
-            selectedItem={promptVersion}
-            itemToString={(i: string) => (i ? `Prompt v${i}` : "All prompt versions")}
-            onChange={({ selectedItem }: { selectedItem: string }) =>
-              setPromptVersion(selectedItem ?? "")
-            }
+            label="Prompt version"
+            placeholder="All prompt versions"
+            options={promptVersionItems.map(i => ({
+              value: i,
+              label: i ? `Prompt v${i}` : "All prompt versions",
+            }))}
+            value={promptVersion}
+            onChange={setPromptVersion}
           />
         </div>
         <div className="w-full sm:w-36">
-          <Dropdown
+          <Pick
             id="weak-metrics-bucket"
-            size="md"
-            titleText="Granularity"
-            hideLabel
-            label="By month"
-            items={bucketItems}
-            selectedItem={bucket}
-            itemToString={(i: string) =>
-              `By ${BUCKET_NOUN[i as WeakMetricBucket]?.singular ?? "month"}`
-            }
-            onChange={({ selectedItem }: { selectedItem: WeakMetricBucket }) =>
-              setBucketPreference(selectedItem ?? null)
-            }
+            label="Granularity"
+            placeholder="By month"
+            options={bucketItems.map(i => ({
+              value: i,
+              label: `By ${BUCKET_NOUN[i]?.singular ?? "month"}`,
+            }))}
+            value={bucket}
+            onChange={v => setBucketPreference(v as WeakMetricBucket)}
           />
         </div>
       </TabControls>
@@ -800,8 +819,8 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
               gradient is largely a composition artefact of which scenarios ran in which language,
               so the brief is the thing to fix.
             </p>
-            <Tile>
-              <Table size="sm">
+            <Card>
+              <TableFrame aria-label="Worst scenarios by role-slip rate" dense bare>
                 <TableHead>
                   <TableRow>
                     <TableHeader>Scenario</TableHeader>
@@ -837,8 +856,8 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
                     </TableRow>
                   )}
                 </TableBody>
-              </Table>
-            </Tile>
+              </TableFrame>
+            </Card>
           </section>
 
           {/* Not a trend: one number that says whether the learner-facing score
@@ -884,15 +903,19 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
         }}
       >
         Parameters {data?.metricsVersion ?? "—"}
-        <Tooltip label={provenance} align="top">
-          <button
-            type="button"
-            className="cursor-pointer inline-flex items-center"
-            aria-label="Data provenance"
-          >
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={provenance}>
+            <span className="inline-flex">
+              <DsButton
+                variant="ghost"
+                size="xs"
+                iconOnly
+                aria-label="Data provenance"
+                icon={<TooltipIcon />}
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </p>
     </div>
   );

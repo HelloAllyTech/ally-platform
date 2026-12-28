@@ -1,13 +1,16 @@
 import { FC, useEffect, useMemo, useState } from "react";
 
 import {
-  Table,
+  Button as DsButton,
+  Input,
+  RowButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetCrmContactsQuery, useGetCrmManagersQuery } from "@api";
 import { Button, EmptyState } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -79,24 +82,21 @@ export const Contacts: FC = () => {
   const sortableHeader = (key: SortKey) => {
     const active = sort.key === key;
     return (
-      <TableHeader
-        className="py-3 pr-4 font-medium"
-        aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
-      >
-        <button
-          type="button"
+      <TableHeader sort={active ? sort.direction : "none"}>
+        <DsButton
+          variant="ghost"
+          size="sm"
           onClick={() => setSort(prev => nextSort(prev, key))}
           title={active ? t.filters.sortedBy(columnLabel[key], sort.direction) : undefined}
-          className={`inline-flex items-center gap-1 font-medium hover:text-typography-900 ${
-            active ? "text-typography-900" : ""
-          }`}
           data-testid={`sort-${key}`}
+          icon={
+            active ? (
+              <span aria-hidden="true">{sort.direction === "asc" ? "▲" : "▼"}</span>
+            ) : undefined
+          }
         >
           {columnLabel[key]}
-          <span aria-hidden="true" className="w-3 text-xs">
-            {active ? (sort.direction === "asc" ? "▲" : "▼") : ""}
-          </span>
-        </button>
+        </DsButton>
       </TableHeader>
     );
   };
@@ -153,21 +153,21 @@ export const Contacts: FC = () => {
           >
             {t.searchLabel}
           </label>
-          <input
-            id="crm-search"
-            type="search"
-            enterKeyHint="search"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder={t.searchPlaceholder}
-            className="w-full md:w-[320px] h-11 md:h-auto rounded border border-border-light px-3 py-2 bg-white text-base md:text-sm outline-none focus:border-primary-500"
-          />
+          <div className="w-full md:w-[320px]">
+            <Input
+              id="crm-search"
+              type="search"
+              enterKeyHint="search"
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              placeholder={t.searchPlaceholder}
+            />
+          </div>
         </div>
         <div className="min-w-0 md:w-52">
           <ChoiceDropdown
             id="crm-filter-manager"
             label={t.filters.manager}
-            size={isMobile ? "md" : "sm"}
             choices={managerChoices}
             value={filters.manager}
             onChange={manager => setFilters(prev => ({ ...prev, manager }))}
@@ -177,7 +177,6 @@ export const Contacts: FC = () => {
           <ChoiceDropdown
             id="crm-filter-logged"
             label={t.filters.logged}
-            size={isMobile ? "md" : "sm"}
             choices={loggedChoices}
             value={filters.logged}
             onChange={logged => setFilters(prev => ({ ...prev, logged: logged as LoggedFilter }))}
@@ -229,38 +228,38 @@ export const Contacts: FC = () => {
           <ul className="flex flex-col divide-y divide-border-light border-y border-border-light">
             {contacts.map(contact => (
               <li key={contact.id}>
-                <button
-                  type="button"
+                <RowButton
                   onClick={() => setTarget({ id: contact.id })}
                   aria-label={t.filters.openContact(contact.fullName)}
-                  className="flex w-full min-h-[64px] flex-col gap-0.5 px-1 py-3 text-left active:bg-background-secondary"
                   data-testid="contact-card"
                 >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-base font-medium text-typography-900">
-                      {contact.fullName}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-base font-medium text-typography-900">
+                        {contact.fullName}
+                      </span>
+                      <span className="shrink-0 text-xs text-typography-700">
+                        {contact.lastLoggedOn ? formatDay(contact.lastLoggedOn) : t.table.never}
+                      </span>
                     </span>
-                    <span className="shrink-0 text-xs text-typography-700">
-                      {contact.lastLoggedOn ? formatDay(contact.lastLoggedOn) : t.table.never}
+                    <span className="truncate text-sm text-typography-700">
+                      {[contact.organization, contact.jobTitle].filter(Boolean).join(" · ") || "—"}
+                    </span>
+                    <span className="truncate text-xs text-typography-700">
+                      {t.columns.manager}:{" "}
+                      <span className="text-typography-900">
+                        {contact.relationshipManagerName ?? t.table.unassigned}
+                      </span>
                     </span>
                   </span>
-                  <span className="truncate text-sm text-typography-700">
-                    {[contact.organization, contact.jobTitle].filter(Boolean).join(" · ") || "—"}
-                  </span>
-                  <span className="truncate text-xs text-typography-700">
-                    {t.columns.manager}:{" "}
-                    <span className="text-typography-900">
-                      {contact.relationshipManagerName ?? t.table.unassigned}
-                    </span>
-                  </span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>
         ) : (
-          <Table className="w-full text-left border-collapse">
+          <TableFrame aria-label={t.title} bare>
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
+              <TableRow header>
                 {sortableHeader("name")}
                 {sortableHeader("organization")}
                 {sortableHeader("jobTitle")}
@@ -270,24 +269,16 @@ export const Contacts: FC = () => {
             </TableHead>
             <TableBody>
               {contacts.map(contact => (
-                <TableRow
-                  key={contact.id}
-                  tabIndex={0}
-                  onClick={() => setTarget({ id: contact.id })}
-                  onKeyDown={e => {
-                    if (e.key === "Enter") setTarget({ id: contact.id });
-                  }}
-                  className="border-b border-border-light text-sm text-typography-900 align-top cursor-pointer hover:bg-background-secondary"
-                >
-                  <TableCell className="py-3 pr-4 font-medium">{contact.fullName}</TableCell>
-                  <TableCell className="py-3 pr-4">{contact.organization || "—"}</TableCell>
-                  <TableCell className="py-3 pr-4">{contact.jobTitle || "—"}</TableCell>
-                  <TableCell className="py-3 pr-4">
+                <TableRow key={contact.id} onClick={() => setTarget({ id: contact.id })}>
+                  <TableCell top>{contact.fullName}</TableCell>
+                  <TableCell top>{contact.organization || "—"}</TableCell>
+                  <TableCell top>{contact.jobTitle || "—"}</TableCell>
+                  <TableCell top>
                     {contact.relationshipManagerName ?? (
                       <span className="text-typography-700">{t.table.unassigned}</span>
                     )}
                   </TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
+                  <TableCell top width="shrink">
                     {contact.lastLoggedOn ? (
                       formatDay(contact.lastLoggedOn)
                     ) : (
@@ -297,7 +288,7 @@ export const Contacts: FC = () => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         )}
       </div>
 

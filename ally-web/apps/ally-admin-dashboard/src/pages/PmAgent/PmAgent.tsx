@@ -2,9 +2,8 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { TabStrip, Button } from "@ally-ui-mono/design-system";
 import { useGetPmAgentFeedStateQuery, useGetPmAgentMemoryQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { usePmAgentAccess } from "./access";
 import { AgentView } from "./AgentView";
@@ -62,8 +61,7 @@ export const PmAgentFeed: React.FC = () => {
           )}
           {canConfigure && (
             <Button
-              kind="tertiary"
-              size="md"
+              variant="secondary"
               disabled={controls.running || state?.agentState === "running"}
               onClick={controls.runNow}
             >
@@ -73,29 +71,25 @@ export const PmAgentFeed: React.FC = () => {
         </div>
       </header>
 
-      <div className="max-w-md" aria-label={copy.viewSwitcher}>
-        <ContentSwitcher
-          size="md"
-          selectedIndex={VIEWS.indexOf(view)}
-          onChange={(e: { name?: string | number }) => setView(String(e.name) as View)}
-        >
-          {VIEWS.map(v => (
-            <Switch
-              key={v}
-              name={v}
-              text={
-                v === "agent" && proposedLessons > 0
-                  ? copy.agentBadge(proposedLessons)
-                  : copy.views[v]
-              }
-              aria-label={
-                v === "agent" && proposedLessons > 0
-                  ? copy.agentBadgeLabel(proposedLessons)
-                  : undefined
-              }
-            />
-          ))}
-        </ContentSwitcher>
+      <div className="max-w-md">
+        <TabStrip
+          variant="pill"
+          label={copy.viewSwitcher}
+          value={view}
+          onValueChange={v => setView(v as View)}
+          items={VIEWS.map(v => ({
+            value: v,
+            label:
+              v === "agent" && proposedLessons > 0 ? (
+                <>
+                  <span aria-hidden="true">{copy.agentBadge(proposedLessons)}</span>
+                  <span className="sr-only">{copy.agentBadgeLabel(proposedLessons)}</span>
+                </>
+              ) : (
+                copy.views[v]
+              ),
+          }))}
+        />
       </div>
 
       {view === "review" && (

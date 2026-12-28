@@ -15,13 +15,11 @@ const BADGE_CLASSES: Record<TrackSkillCategoryFeedback["classification"], string
   insufficient_data: "bg-neutral-100 text-typography-700",
 };
 
-// success/warning are static hex in tailwind.config.ts (unlike primary/neutral,
-// which are CSS custom properties for theming) — matched literally here since
-// CustomCircularProgress takes a raw color, not a Tailwind class.
+// CustomCircularProgress takes a raw stroke colour, so pass the semantic token variables.
 const RING_COLOR: Record<TrackSkillCategoryFeedback["classification"], string> = {
-  demonstrated: "#4CAF50",
-  needs_practice: "#c4901f",
-  insufficient_data: "rgb(var(--color-neutral-400))",
+  demonstrated: "var(--ds-success)",
+  needs_practice: "var(--ds-warning)",
+  insufficient_data: "var(--ds-line-strong)",
 };
 
 /** One skill category's rollup: label, ring, and a classification badge. */
@@ -39,7 +37,7 @@ export const SkillCategoryCard: FC<SkillCategoryCardProps> = ({ skill }) => {
           />
         </div>
         {!isInsufficient && (
-          <span className="text-[11px] font-semibold text-typography-900">
+          <span className="ds-type-caption font-semibold text-typography-900">
             {skill.averagePercentage}%
           </span>
         )}

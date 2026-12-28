@@ -1,6 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Select,
+  TableBody,
+  TableCell,
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   useGetCompetencyMapQuery,
   useGetSkillGrowthLearnersQuery,
@@ -122,6 +131,10 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
   const [offset, setOffset] = useState(0);
   const [openLearner, setOpenLearner] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOffset(0);
+  }, [tenantId]);
 
   const growth = useGetSkillGrowthQuery(tenantOnly);
   // All-time like the curve, and for the same reason: a competency total is a
@@ -302,21 +315,12 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
           onRetry={growth.refetch}
           onExpand={() => setExpanded("curve")}
           controls={
-            <Dropdown
+            <Select
               id="skill-growth-variant"
-              size="sm"
-              type="inline"
-              label="Population"
-              titleText=""
-              hideLabel
-              items={SKILL_GROWTH_VARIANTS}
-              itemToString={(i: (typeof SKILL_GROWTH_VARIANTS)[number]) => i?.label ?? ""}
-              selectedItem={variantDef}
-              onChange={({
-                selectedItem,
-              }: {
-                selectedItem: (typeof SKILL_GROWTH_VARIANTS)[number];
-              }) => selectedItem && setVariant(selectedItem.key)}
+              aria-label="Population"
+              options={SKILL_GROWTH_VARIANTS.map(v => ({ value: v.key, label: v.label }))}
+              value={variantDef.key}
+              onValueChange={v => setVariant(v as SkillGrowthVariant)}
             />
           }
           chartId="AAQ-046"
@@ -401,19 +405,13 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
         onRetry={learners.refetch}
         onExpand={() => setExpanded("learners")}
         controls={
-          <Dropdown
+          <Select
             id="skill-growth-sort"
-            size="sm"
-            type="inline"
-            label="Sort"
-            titleText=""
-            hideLabel
-            items={SORT_ITEMS}
-            itemToString={(i: (typeof SORT_ITEMS)[number]) => i?.label ?? ""}
-            selectedItem={SORT_ITEMS.find(s => s.id === sort)}
-            onChange={({ selectedItem }: { selectedItem: (typeof SORT_ITEMS)[number] }) => {
-              if (!selectedItem) return;
-              setSort(selectedItem.id);
+            aria-label="Sort"
+            options={SORT_ITEMS.map(i => ({ value: i.id, label: i.label }))}
+            value={sort}
+            onValueChange={v => {
+              setSort(v as (typeof SORT_ITEMS)[number]["id"]);
               // A re-sort with a stale offset shows page 3 of a different
               // ordering, which reads as missing rows.
               setOffset(0);
@@ -422,52 +420,42 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
         }
         chartId="AAQ-049"
       >
-        <div className="overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-typography-500">
-              <tr>
-                <th className="py-2 pr-3 font-medium">Learner</th>
-                <th className="py-2 pr-3 font-medium">Slices</th>
-                <th className="py-2 pr-3 font-medium">First half → last half</th>
-                <th className="py-2 pr-3 font-medium">Change</th>
-                <th className="py-2 pr-3 font-medium">Band</th>
-                <th className="py-2 pr-3 font-medium">Trend</th>
-                <th className="py-2 font-medium">Last slice</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => (
-                <tr key={r.learnerId} className="border-t border-border-light">
-                  <td className="py-2 pr-3">
-                    {/* The named control is the button in the cell, not the row:
-                        a role="button" on a <TableRow> yields unnamed buttons. */}
-                    <button
-                      type="button"
-                      className="cursor-pointer text-left text-primary-500 underline-offset-2 hover:underline max-sm:min-h-8"
-                      onClick={() => setOpenLearner(r.learnerId)}
-                    >
-                      {learnerName(r)}
-                    </button>
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums">{r.evaluatedSessions}</td>
-                  <td className="py-2 pr-3 tabular-nums text-typography-500">
-                    {r.firstWindowMean === null
-                      ? "—"
-                      : `${formatLevel(r.firstWindowMean)} → ${formatLevel(r.lastWindowMean)}`}
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums">{formatDelta(r.delta)}</td>
-                  <td className="py-2 pr-3 tabular-nums text-typography-500">
-                    {formatBand(r.band)}
-                  </td>
-                  <td className="py-2 pr-3">{TREND_LABELS[r.trend]}</td>
-                  <td className="py-2 text-typography-500">
-                    {r.lastSessionAt ? r.lastSessionAt.slice(0, 10) : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TableFrame aria-label="Learner skill growth" bare dense>
+          <TableHead>
+            <TableRow header>
+              <TableHeader>Learner</TableHeader>
+              <TableHeader>Slices</TableHeader>
+              <TableHeader>First half → last half</TableHeader>
+              <TableHeader>Change</TableHeader>
+              <TableHeader>Band</TableHeader>
+              <TableHeader>Trend</TableHeader>
+              <TableHeader>Last slice</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map(r => (
+              <TableRow key={r.learnerId}>
+                <TableCell>
+                  {/* The named control is the button in the cell, not the row:
+                      a role="button" on a <TableRow> yields unnamed buttons. */}
+                  <DsButton variant="link" size="sm" onClick={() => setOpenLearner(r.learnerId)}>
+                    {learnerName(r)}
+                  </DsButton>
+                </TableCell>
+                <TableCell>{r.evaluatedSessions}</TableCell>
+                <TableCell muted>
+                  {r.firstWindowMean === null
+                    ? "—"
+                    : `${formatLevel(r.firstWindowMean)} → ${formatLevel(r.lastWindowMean)}`}
+                </TableCell>
+                <TableCell>{formatDelta(r.delta)}</TableCell>
+                <TableCell muted>{formatBand(r.band)}</TableCell>
+                <TableCell>{TREND_LABELS[r.trend]}</TableCell>
+                <TableCell muted>{r.lastSessionAt ? r.lastSessionAt.slice(0, 10) : "—"}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </TableFrame>
 
         {total > PAGE_SIZE && (
           <div className="mt-3 flex items-center justify-between text-xs text-typography-500">
@@ -475,22 +463,22 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
               {offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {total}
             </span>
             <span className="flex gap-2">
-              <button
-                type="button"
-                className="cursor-pointer disabled:cursor-default disabled:opacity-40 max-sm:min-h-10 max-sm:px-2"
+              <DsButton
+                variant="ghost"
+                size="sm"
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
               >
                 Previous
-              </button>
-              <button
-                type="button"
-                className="cursor-pointer disabled:cursor-default disabled:opacity-40 max-sm:min-h-10 max-sm:px-2"
+              </DsButton>
+              <DsButton
+                variant="ghost"
+                size="sm"
                 disabled={offset + PAGE_SIZE >= total}
                 onClick={() => setOffset(offset + PAGE_SIZE)}
               >
                 Next
-              </button>
+              </DsButton>
             </span>
           </div>
         )}

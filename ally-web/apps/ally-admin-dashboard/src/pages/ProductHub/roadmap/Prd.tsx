@@ -3,7 +3,12 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  RowButton,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDocEvidence,
@@ -17,8 +22,7 @@ import { TooltipIcon } from "@assets";
 
 import { checkHeading, listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { useInterview } from "../home/IdeaInterview";
-import { Button } from "../HubButton";
-import { hubPath } from "../hubRoutes";
+import { HubQueryState } from "../hubLive";
 
 export const Lock: React.FC<{ locked: boolean; size?: number }> = ({ locked, size = 16 }) => (
   <svg
@@ -79,23 +83,15 @@ const copyForClaude = async (prd: HubPrd) => {
   }
 };
 
-/** Copy for Claude Code, Download and (inline) Open full page: the whole PRD, every section. */
-export const PrdActions: React.FC<{ prd: HubPrd; full?: boolean }> = ({ prd, full }) => (
+/** Copy for Claude Code, Download: the whole PRD, every section. */
+export const PrdActions: React.FC<{ prd: HubPrd }> = ({ prd }) => (
   <div className="flex flex-wrap items-center gap-2">
-    <Button kind="tertiary" size="sm" onClick={() => void copyForClaude(prd)}>
+    <DsButton variant="secondary" size="sm" onClick={() => void copyForClaude(prd)}>
       {c.doc.copyForClaude}
-    </Button>
-    <Button kind="tertiary" size="sm" onClick={() => download(prd.fileName, prd.markdown)}>
+    </DsButton>
+    <DsButton variant="secondary" size="sm" onClick={() => download(prd.fileName, prd.markdown)}>
       {c.doc.download}
-    </Button>
-    {!full && (
-      <Link
-        to={hubPath.opportunityPrd(prd.code)}
-        className="flex min-h-10 items-center px-2 text-base text-primary-500 no-underline hover:underline"
-      >
-        {c.prd.openFull}
-      </Link>
-    )}
+    </DsButton>
   </div>
 );
 
@@ -276,6 +272,23 @@ export const PrdBody: React.FC<{
   );
 };
 
+/**
+ * 12-24: the PRD's checks, one by one, inside "How it was decided" (it was a page of its own).
+ * Shows nothing for a PRD written without an interview.
+ */
+export const PrdChecks: React.FC<{ code: string }> = ({ code }) => {
+  const query = useGetHubOpportunityPrdQuery(code, { skip: !code });
+  return (
+    <HubQueryState query={query} loading={c.prd.loading} failed={c.prd.failed}>
+      {!!query.data?.sections.length && (
+        <div className="flex flex-col gap-6 pb-4 text-base" data-testid="opportunity-checks">
+          <PrdBody prd={query.data} />
+        </div>
+      )}
+    </HubQueryState>
+  );
+};
+
 /** "Add requirements & scope": makes the section needed and starts its interview. */
 export const AddSection: React.FC<{ ideaId: string; section: HubPrdSection }> = ({
   ideaId,
@@ -292,14 +305,22 @@ export const AddSection: React.FC<{ ideaId: string; section: HubPrdSection }> = 
   };
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Button kind="ghost" size="sm" disabled={adding.isLoading} onClick={() => void run()}>
+      <DsButton variant="ghost" size="sm" disabled={adding.isLoading} onClick={() => void run()}>
         {adding.isLoading ? c.prd.adding : s.addLabel}
-      </Button>
-      <Tooltip label={c.prd.addHint} align="top">
-        <button type="button" className="inline-flex cursor-pointer items-center">
-          <TooltipIcon />
-        </button>
-      </Tooltip>
+      </DsButton>
+      <TooltipProvider>
+        <Tooltip label={c.prd.addHint}>
+          <span className="inline-flex">
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={c.prd.addHint}
+              icon={<TooltipIcon />}
+            />
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     </span>
   );
 };
@@ -308,7 +329,7 @@ const card = "border border-solid border-border-light bg-white";
 
 /**
  * The PRD on the Opportunity page: one row that opens in place (the section texts, then Copy for
- * Claude Code, Download and Open full page). Under the row, one line per section with its lock and
+ * Claude Code and Download). Under the row, one line per section with its lock and
  * "n of m"; a section the type leaves optional shows "Add …" for who may add it.
  */
 export const PrdRow: React.FC<{
@@ -337,32 +358,32 @@ export const PrdRow: React.FC<{
   });
   return (
     <section className={card} data-testid="opportunity-documents">
-      <button
-        type="button"
+      <RowButton
         aria-expanded={open}
         aria-controls={`prd-${o.code}`}
         onClick={() => setOpen(v => !v)}
-        className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-5 py-4 text-left hover:bg-background-secondary"
       >
-        <Lock locked={needed.length > 0 && locked === needed.length} />
-        <span className="text-lg font-medium text-typography-900">{c.prd.title}</span>
-        <span className="flex-1 text-sm text-typography-700">
-          {c.prd.sections(locked, needed.length)}
+        <span className="flex w-full items-center gap-3">
+          <Lock locked={needed.length > 0 && locked === needed.length} />
+          <span className="text-lg font-medium text-typography-900">{c.prd.title}</span>
+          <span className="flex-1 text-sm text-typography-700">
+            {c.prd.sections(locked, needed.length)}
+          </span>
+          <span className="text-sm text-primary-500">{open ? c.prd.hide : c.prd.show}</span>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden
+            className={`shrink-0 text-typography-700 transition-transform ${open ? "rotate-180" : ""}`}
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </span>
-        <span className="text-sm text-primary-500">{open ? c.prd.hide : c.prd.show}</span>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden
-          className={`shrink-0 text-typography-700 transition-transform ${open ? "rotate-180" : ""}`}
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
+      </RowButton>
       <ul className="m-0 list-none p-0">
         {needed.map(s => (
           <li
@@ -416,9 +437,9 @@ export const PrdRow: React.FC<{
           {isError && (
             <div className="flex items-center gap-3 font-sans text-base" role="alert">
               <span>{c.prd.failed}</span>
-              <Button kind="ghost" size="sm" onClick={() => refetch()}>
+              <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
                 {c.retry}
-              </Button>
+              </DsButton>
             </div>
           )}
           {prd && (

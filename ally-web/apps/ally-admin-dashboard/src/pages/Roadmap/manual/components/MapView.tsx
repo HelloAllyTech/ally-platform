@@ -211,7 +211,7 @@ const MapCanvas: React.FC<MapViewProps> = ({ graph, currentSlug, onOpen }) => {
           }
         }}
       >
-        <Background gap={24} size={1} color="#e0e0e0" />
+        <Background gap={24} size={1} color={LINE} />
         <Controls showInteractive={false} />
       </ReactFlow>
       <div

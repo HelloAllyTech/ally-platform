@@ -52,6 +52,12 @@ describe("FirstWinCard (story B10)", () => {
     expect(screen.getByText(F.stillReading(12, 40))).toBeInTheDocument();
   });
 
+  it("counts passages, not pages (FX21 TA-15: a 3-page PDF said 0 of 9 pages)", () => {
+    renderCard();
+    expect(screen.getByText(/Still reading: 12 of 40 passages\./)).toBeInTheDocument();
+    expect(screen.queryByText(/of 40 pages/)).toBeNull();
+  });
+
   it("nothing ready yet: it waits, and offers no questions", () => {
     h.status = { ...(h.status as object), progress: { ready: 0, total: 40 } };
     renderCard();

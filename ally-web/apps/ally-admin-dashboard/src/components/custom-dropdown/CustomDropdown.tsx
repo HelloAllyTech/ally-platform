@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 
 import { createPortal } from "react-dom";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { ArrowSolid } from "@assets";
 import { en } from "@constants";
 import { useCreatePortal } from "@hooks";
@@ -16,6 +17,11 @@ interface CustomDropdownProps {
   placeholder?: string;
   required?: boolean;
   searchable?: boolean;
+  /**
+   * S-151: options are names (an organisation's), shown exactly as typed. Without it an option is
+   * read as a code ("SUPER_ADMIN" → "Super admin"), which lower-cases a name after its first letter.
+   */
+  verbatim?: boolean;
 }
 
 export const CustomDropdown: React.FC<CustomDropdownProps> = ({
@@ -26,6 +32,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   placeholder = en.userManagement.selectOrg,
   required = false,
   searchable = false,
+  verbatim = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -86,21 +93,21 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
 
   return (
     <div className="flex flex-col gap-2" ref={dropdownRef}>
-      <label className="text-sm text-typography-900 cursor-pointer font-primary">
+      <label className="ds-type-body-compact text-ds-ink cursor-pointer">
         {label}
-        {required && <span className="text-destructive-500">*</span>}
+        {required && <span className="text-ds-danger">*</span>}
       </label>
       <div className="relative" ref={triggerRef}>
         <div
-          className="border rounded-md px-3 py-2 bg-white w-full outline-none font-primary text-base cursor-pointer flex items-center justify-between hover:border-border-dark transition-colors"
+          className="border border-ds-line-strong rounded-ds-control px-3 py-2 bg-ds-surface w-full outline-none ds-type-body cursor-pointer flex items-center justify-between hover:border-ds-muted transition-colors"
           onClick={() => setIsOpen(!isOpen)}
         >
-          <span className={selectedOption ? "text-typography-900" : "text-typography-600"}>
+          <span className={selectedOption ? "text-ds-ink" : "text-ds-muted"}>
             {selectedOption ? getOptionValue(selectedOption) : placeholder}
           </span>
 
           <div
-            className={`text-typography-700 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+            className={`text-ds-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
           >
             <ArrowSolid />
           </div>
@@ -111,7 +118,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
           createPortal(
             <div
               ref={portalRef}
-              className="fixed bg-white border rounded-md shadow-lg z-[9999] animate-fadeIn flex flex-col"
+              className="fixed bg-ds-surface border border-ds-line rounded-ds-control shadow-ds-float z-[9999] animate-fadeIn flex flex-col"
               style={{
                 top: dropdownPosition.top,
                 left: dropdownPosition.left,
@@ -120,21 +127,20 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
               }}
             >
               {searchable && (
-                <div className="px-2 pt-2 pb-1 border-b sticky top-0 bg-white">
-                  <input
+                <div className="px-2 pt-2 pb-1 border-b border-ds-line sticky top-0 bg-ds-surface">
+                  <Input
                     ref={searchInputRef}
                     type="text"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     placeholder="Search..."
-                    className="w-full px-2 py-1 text-sm border rounded outline-none font-primary text-typography-900 placeholder:text-typography-placeholder focus:border-primary"
                     onClick={e => e.stopPropagation()}
                   />
                 </div>
               )}
               <div className="overflow-auto custom-scrollbar flex-1">
                 {filteredOptions.length === 0 ? (
-                  <div className="px-3 py-2 text-sm text-typography-900">
+                  <div className="ds-type-body-compact px-3 py-2 text-ds-ink">
                     {en.common.noOptionsAvailable}
                   </div>
                 ) : (
@@ -146,15 +152,15 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                     return (
                       <div
                         key={optionId}
-                        className={`px-3 py-2 text-sm cursor-pointer transition-colors ${
+                        className={`ds-type-body-compact px-3 py-2 cursor-pointer transition-colors ${
                           isSelected
-                            ? "bg-primary-50 text-primary font-medium"
-                            : "text-typography-900 hover:bg-background-secondary"
+                            ? "bg-ds-accent-soft text-ds-accent font-semibold"
+                            : "text-ds-ink hover:bg-ds-sunken"
                         }`}
                         onClick={() => handleSelect(optionId)}
                       >
-                        <div className="flex items-center justify-between text-sm font-primary">
-                          <span>{formatCapitalizedEnum(optionValue)}</span>
+                        <div className="ds-type-body-compact flex items-center justify-between">
+                          <span>{verbatim ? optionValue : formatCapitalizedEnum(optionValue)}</span>
                         </div>
                       </div>
                     );

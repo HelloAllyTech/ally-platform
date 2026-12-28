@@ -2,6 +2,7 @@ import { CSSProperties, FC, useEffect, useId, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import { useGetGuideAdviceQuery, useSubmitGuideAdviceMutation } from "@api";
 
 import { useBackToClose, useFocusTrap } from "../../layout/Panels";
@@ -29,11 +30,7 @@ export const finalePayloadOf = (card: GuideCard): GuideFinalePayload | null => {
 const step = (n: number): CSSProperties => ({ ["--step" as string]: n }) as CSSProperties;
 
 const quote =
-  "border-l-2 border-[var(--g-quote-rule)] pl-4 font-secondary text-[19px] italic leading-7 text-[var(--g-ink)]";
-const action =
-  "inline-flex min-h-11 items-center rounded-[10px] bg-[var(--g-action)] px-4 font-primary text-[15px] font-semibold text-[var(--g-on-action)] disabled:opacity-50";
-const quiet =
-  "inline-flex min-h-11 items-center rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-4 font-primary text-[15px] text-[var(--g-ink)] hover:border-[var(--g-ink-faint)] disabled:opacity-50";
+  "ds-type-body border-l-2 border-[var(--g-quote-rule)] pl-4 italic text-[var(--g-ink)]";
 
 /**
  * The finale in the conversation: one card that opens the reveal (and
@@ -130,7 +127,7 @@ export const FinaleReveal: FC<FinaleRevealProps> = ({
             id={titleId}
             ref={headingRef}
             tabIndex={-1}
-            className="font-primary text-[28px] font-semibold leading-[34px] text-[var(--g-ink)] outline-none [text-wrap:balance] md:text-[40px] md:leading-[46px]"
+            className="text-ds-h1 text-[var(--g-ink)] outline-none [text-wrap:balance] md:text-ds-display"
           >
             {card.title || t("guide.finale.title")}
           </h1>
@@ -205,9 +202,9 @@ export const FinaleReveal: FC<FinaleRevealProps> = ({
         <AdviceFromOthers trackId={trackId} style={step(n++)} />
 
         <footer className="mt-auto flex justify-start pb-[env(safe-area-inset-bottom)]">
-          <button type="button" onClick={onClose} className={quiet}>
+          <Button variant="secondary" onClick={onClose}>
             {t("guide.panel.backToAlly")}
-          </button>
+          </Button>
         </footer>
       </div>
     </div>
@@ -220,7 +217,6 @@ const FirstMove: FC<{
   style: CSSProperties;
 }> = ({ firstMove, onReply, style }) => {
   const { t } = useTranslation();
-  const id = useId();
   const [text, setText] = useState("");
   const [sent, setSent] = useState(false);
   return (
@@ -234,9 +230,6 @@ const FirstMove: FC<{
         <p className="g-caption">{t("guide.finale.allyAsked", { question: firstMove.question })}</p>
       )}
       <blockquote className={quote}>{firstMove.text}</blockquote>
-      <label htmlFor={id} className="g-prose text-[var(--g-ink-soft)]">
-        {firstMove.invitation}
-      </label>
       {sent ? (
         <p className="g-caption" role="status">
           {t("guide.finale.sent")}
@@ -251,19 +244,19 @@ const FirstMove: FC<{
             setSent(true);
           }}
         >
-          <textarea
-            id={id}
-            rows={3}
-            value={text}
-            maxLength={2000}
-            onChange={event => setText(event.target.value)}
-            placeholder={t("guide.finale.nowPlaceholder")}
-            className="min-h-24 w-full resize-y rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-3 py-2 font-secondary text-[17px] leading-6 text-[var(--g-ink)] outline-none placeholder:text-[var(--g-ink-faint)] focus:border-[var(--g-ink-faint)]"
-          />
+          <Field label={firstMove.invitation}>
+            <Textarea
+              rows={3}
+              value={text}
+              maxLength={2000}
+              onChange={event => setText(event.target.value)}
+              placeholder={t("guide.finale.nowPlaceholder")}
+            />
+          </Field>
           <div>
-            <button type="submit" className={action} disabled={!text.trim()}>
+            <Button type="submit" disabled={!text.trim()}>
               {t("guide.finale.sendNow")}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -287,17 +280,16 @@ const ReplyChips: FC<{ options: string[]; onReply: (text: string) => void }> = (
   return (
     <div className="flex flex-wrap gap-2">
       {options.map(option => (
-        <button
+        <Button
           key={option}
-          type="button"
-          className={quiet}
+          variant="secondary"
           onClick={() => {
             setChosen(option);
             onReply(option);
           }}
         >
           {option}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -334,7 +326,7 @@ const Door: FC<{
   onDoor: (door: GuideFinaleDoor["kind"]) => void;
 }> = ({ door, trackId, onReply, onScheduleRecall, onDoor }) => (
   <article
-    className="rounded-2xl border border-[var(--g-line)] bg-[var(--g-card)] p-4 sm:p-5"
+    className="rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] p-4 sm:p-5"
     data-testid={`door-${door.kind}`}
     aria-label={door.title}
   >
@@ -366,9 +358,7 @@ const FieldDoor: FC<{
     );
   }
   return (
-    <button
-      type="button"
-      className={action}
+    <Button
       onClick={() => {
         setTaken(true);
         onReply(t("guide.finale.fieldReply"));
@@ -376,7 +366,7 @@ const FieldDoor: FC<{
       }}
     >
       {t("guide.finale.fieldTake")}
-    </button>
+    </Button>
   );
 };
 
@@ -385,7 +375,6 @@ const RecallDoor: FC<{
   onScheduleRecall: (at: Date, timezone: string) => Promise<void>;
 }> = ({ door, onScheduleRecall }) => {
   const { t, i18n } = useTranslation();
-  const id = useId();
   const suggested = door.suggestedAt ? new Date(door.suggestedAt) : null;
   const [picking, setPicking] = useState(!suggested || Number.isNaN(suggested.getTime()));
   const [custom, setCustom] = useState(() =>
@@ -421,21 +410,12 @@ const RecallDoor: FC<{
     <div className="flex flex-col gap-2">
       {!picking && suggested ? (
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className={action}
-            disabled={state === "saving"}
-            onClick={() => void book(suggested)}
-          >
+          <Button disabled={state === "saving"} onClick={() => void book(suggested)}>
             {t("guide.finale.remindOn", { when: whenLabel(suggested, i18n.language) })}
-          </button>
-          <button
-            type="button"
-            className="min-h-11 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2"
-            onClick={() => setPicking(true)}
-          >
+          </Button>
+          <Button variant="link" size="sm" onClick={() => setPicking(true)}>
             {t("guide.finale.anotherDay")}
-          </button>
+          </Button>
         </div>
       ) : (
         <form
@@ -447,23 +427,17 @@ const RecallDoor: FC<{
             void book(at);
           }}
         >
-          <label
-            htmlFor={id}
-            className="flex flex-col gap-1 font-primary text-sm text-[var(--g-ink-soft)]"
-          >
-            {t("guide.closing.pickTime")}
-            <input
-              id={id}
+          <Field label={t("guide.closing.pickTime")}>
+            <Input
               type="datetime-local"
               value={custom}
               min={localInputValue(new Date())}
               onChange={event => setCustom(event.target.value)}
-              className="min-h-11 rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-3 text-[var(--g-ink)]"
             />
-          </label>
-          <button type="submit" className={action} disabled={state === "saving"}>
+          </Field>
+          <Button type="submit" disabled={state === "saving"}>
             {t("guide.closing.save")}
-          </button>
+          </Button>
         </form>
       )}
       {state === "failed" && (
@@ -492,7 +466,6 @@ const AdviceDoor: FC<{
   onDoor: (door: GuideFinaleDoor["kind"]) => void;
 }> = ({ door, trackId, onDoor }) => {
   const { t } = useTranslation();
-  const id = useId();
   const { data, isLoading } = useGetGuideAdviceQuery({ trackId });
   const [submit, { isLoading: saving }] = useSubmitGuideAdviceMutation();
   const [text, setText] = useState<string | null>(null);
@@ -533,22 +506,18 @@ const AdviceDoor: FC<{
             void send();
           }}
         >
-          <label htmlFor={id} className="sr-only">
-            {door.title}
-          </label>
-          <textarea
-            id={id}
+          <Textarea
+            aria-label={door.title}
             rows={2}
             value={value}
             onChange={event => setText(event.target.value)}
             placeholder={t("guide.advice.placeholder")}
             aria-invalid={over}
-            className="min-h-20 w-full resize-y rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-3 py-2 font-secondary text-[17px] leading-6 text-[var(--g-ink)] outline-none placeholder:text-[var(--g-ink-faint)] focus:border-[var(--g-ink-faint)]"
           />
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" className={action} disabled={!value.trim() || over || saving}>
+            <Button type="submit" disabled={!value.trim() || over || saving}>
               {mine ? t("guide.advice.update") : t("guide.advice.send")}
-            </button>
+            </Button>
             <span className="g-caption" aria-live="polite">
               {t("guide.advice.count", { count: value.length, max })}
             </span>

@@ -117,14 +117,15 @@ describe('the copilot knows the whole builder (SS1)', () => {
     expect(availableConfigFields(ON).map((f) => f.name)).toEqual(
       expect.arrayContaining(['session', 'alwaysRead']),
     );
-    // The session switches default on; the practice step is opt-in, off until it is set.
-    expect(builderFeatures({})).toEqual({ ...ON, practiceStep: false });
+    // The session switches default on, and since FX21 the practice step does too.
+    expect(builderFeatures({})).toEqual(ON);
     expect(
       builderFeatures({
         ASSISTANT_SESSIONS_ENABLED: 'false',
         ASSISTANT_SESSION_CRISIS_ENABLED: 'false',
         ASSISTANT_SESSION_RESULTS_ENABLED: 'false',
         ASSISTANT_SESSION_CHECKIN_ENABLED: 'false',
+        GOOD_BOTS_PRACTICE_STEP_ENABLED: 'false',
       }),
     ).toEqual(OFF);
   });
@@ -182,7 +183,8 @@ describe('the practice step topic (Good Bots phase 5)', () => {
     expect(builderFeatures(env('true', 'true')).practiceStep).toBe(true);
     expect(builderFeatures(env('true', 'false')).practiceStep).toBe(false);
     expect(builderFeatures(env('false', 'true')).practiceStep).toBe(false);
-    expect(builderFeatures({}).practiceStep).toBe(false);
+    // FX21: both switches are on by default.
+    expect(builderFeatures({}).practiceStep).toBe(true);
   });
 
   it('names the step’s real limits and the tool that checks it', () => {

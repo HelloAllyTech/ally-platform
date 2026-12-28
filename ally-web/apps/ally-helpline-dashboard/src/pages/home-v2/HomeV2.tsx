@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TermsAndAgreement } from "@components";
 import { ROUTES } from "@constants";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS, HOME_V2_SOURCE } from "@constants/analyticsEvents";
@@ -311,13 +312,9 @@ export const HomeV2: FunctionComponent = () => {
           {signedIn ? (
             <div className="ml-12 flex flex-wrap items-center gap-4">
               <p className="m-0 text-xl text-gray-800">{t("homeV2.greeting.signedInBody")}</p>
-              <button
-                type="button"
-                onClick={() => navigate(ROUTES.HOME)}
-                className="min-h-12 rounded-xl bg-primary-500 px-5 text-lg font-semibold text-white hover:bg-primary-600"
-              >
+              <Button size="lg" onClick={() => navigate(ROUTES.HOME)}>
                 {t("homeV2.signedIn.open")}
-              </button>
+              </Button>
             </div>
           ) : remembered ? (
             <>
@@ -329,21 +326,16 @@ export const HomeV2: FunctionComponent = () => {
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    size="lg"
                     onClick={handleRememberedSend}
                     disabled={signIn.isSending || mode === "code"}
-                    className="min-h-12 rounded-xl bg-primary-500 px-5 text-lg font-semibold text-white hover:bg-primary-600 disabled:opacity-40"
                   >
                     {t("homeV2.remembered.send")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNotYou}
-                    className="min-h-12 rounded-xl border border-gray-300 px-4 text-lg text-gray-900 hover:border-gray-500"
-                  >
+                  </Button>
+                  <Button variant="secondary" size="lg" onClick={handleNotYou}>
                     {t("homeV2.remembered.notYou")}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <p className="m-0 ml-12 text-lg text-gray-600">
@@ -392,19 +384,11 @@ export const HomeV2: FunctionComponent = () => {
             className="-mr-5 ml-12 flex gap-2 overflow-x-auto pb-1 pr-5 sm:mr-0 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pr-0"
           >
             {suggestions.map(topic => (
-              <button
-                key={topic}
-                type="button"
-                onClick={() => handleSuggestion(topic)}
-                className={cn(
-                  "min-h-11 flex-none whitespace-nowrap rounded-full border px-4 text-md",
-                  topic === "support"
-                    ? "border-status-sageDot/40 bg-status-sageBg text-status-sageFg hover:border-status-sageDot"
-                    : "border-gray-300 bg-white text-gray-900 hover:border-gray-500",
-                )}
-              >
-                {t(`homeV2.suggestions.${topic}`)}
-              </button>
+              <span key={topic} className="flex-none">
+                <Button variant="secondary" onClick={() => handleSuggestion(topic)}>
+                  {t(`homeV2.suggestions.${topic}`)}
+                </Button>
+              </span>
             ))}
           </div>
         )}

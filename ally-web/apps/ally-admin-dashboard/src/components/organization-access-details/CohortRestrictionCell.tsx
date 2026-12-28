@@ -2,10 +2,9 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Checkbox } from "@ally-ui-mono/design-system";
 import { useSetCohortRestrictionsMutation } from "@api";
 import { Close } from "@assets";
-import { Button } from "@components";
-import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { Cohort, CohortContentType, UNASSIGNED_COHORT_ID } from "@types";
 
@@ -111,18 +110,14 @@ export const CohortRestrictionCell: FC<CohortRestrictionCellProps> = ({
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        size="sm"
+        variant={isRestricted ? "secondary" : "ghost"}
         onClick={() => setIsOpen(true)}
         aria-label={en.userManagement.cohortRestrictionAria(contentTitle)}
-        className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-          isRestricted
-            ? "border-primary-500 bg-primary-50 text-primary-600"
-            : "border-border-light text-typography-600 hover:border-border"
-        }`}
       >
         {label}
-      </button>
+      </Button>
 
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -131,13 +126,16 @@ export const CohortRestrictionCell: FC<CohortRestrictionCellProps> = ({
             onClick={() => setIsOpen(false)}
           />
           <div className="relative mx-4 w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white px-4 sm:px-[32px] py-[24px] font-primary text-typography-900 shadow-xl">
-            <button
-              onClick={() => setIsOpen(false)}
-              aria-label={en.common.close}
-              className="absolute top-[8px] right-[8px] inline-flex h-10 w-10 items-center justify-center md:h-auto md:w-auto text-typography-600 transition-colors hover:text-typography-800"
-            >
-              <Close width={24} height={24} />
-            </button>
+            <div className="absolute top-[8px] right-[8px]">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Close width={24} height={24} />}
+                onClick={() => setIsOpen(false)}
+                aria-label={en.common.close}
+              />
+            </div>
 
             <h2 className="mb-2 pr-8 md:pr-0 text-lg font-medium">
               {en.userManagement.cohortRestrictionTitle(contentTitle)}
@@ -150,28 +148,24 @@ export const CohortRestrictionCell: FC<CohortRestrictionCellProps> = ({
 
               <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
                 {cohorts.map(cohort => (
-                  <label
+                  <Checkbox
                     key={cohort.id}
-                    className="flex cursor-pointer items-center gap-3 rounded p-2 hover:bg-neutral-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(cohort.id)}
-                      onChange={() => toggle(cohort.id)}
-                      className="h-4 w-4"
-                    />
-                    <span className="flex-1 text-sm text-typography-900">
-                      {cohort.name}
-                      {cohort.id === UNASSIGNED_COHORT_ID && (
-                        <span className="ml-2 text-xs text-typography-500">
-                          {en.userManagement.cohortRestrictionUnassignedHint}
+                    checked={selected.includes(cohort.id)}
+                    onCheckedChange={() => toggle(cohort.id)}
+                    label={
+                      <>
+                        {cohort.name}
+                        {cohort.id === UNASSIGNED_COHORT_ID && (
+                          <span className="ds-type-caption ml-2 text-ds-muted">
+                            {en.userManagement.cohortRestrictionUnassignedHint}
+                          </span>
+                        )}
+                        <span className="ds-type-caption ml-2 text-ds-muted">
+                          {en.userManagement.peopleCount(cohort.memberCount)}
                         </span>
-                      )}
-                    </span>
-                    <span className="text-xs text-typography-500">
-                      {en.userManagement.peopleCount(cohort.memberCount)}
-                    </span>
-                  </label>
+                      </>
+                    }
+                  />
                 ))}
               </div>
 
@@ -194,10 +188,10 @@ export const CohortRestrictionCell: FC<CohortRestrictionCellProps> = ({
               )}
 
               <div className="flex justify-end gap-3">
-                <Button variant={ButtonVariant.SECONDARY} onClick={() => setIsOpen(false)}>
+                <Button variant="secondary" onClick={() => setIsOpen(false)}>
                   {en.common.cancel}
                 </Button>
-                <Button variant={ButtonVariant.PRIMARY} onClick={handleSave} disabled={isLoading}>
+                <Button onClick={handleSave} disabled={isLoading}>
                   {isLoading ? en.common.saving : en.common.save}
                 </Button>
               </div>

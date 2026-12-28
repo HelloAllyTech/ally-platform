@@ -2,6 +2,8 @@ import { FC, ReactNode, Ref, useId } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { CardGlyph, CheckGlyph } from "./CardGlyph";
 
 import type { ItemGlyph } from "./itemTypes";
@@ -91,7 +93,7 @@ export const CardFrame: FC<CardFrameProps> = ({
         aria-labelledby={typeId}
         data-testid={testId}
         data-state="announced"
-        className={`rounded-2xl border p-4 sm:p-5 ${surfaceClass}`}
+        className={`rounded-ds-card border p-4 sm:p-5 ${surfaceClass}`}
       >
         <TypeRow id={typeId} glyph={glyph} typeWord={typeWord} meta={meta} isAlly={isAlly} />
         <div className="g-skeleton mt-3 h-5 w-2/3" />
@@ -109,21 +111,19 @@ export const CardFrame: FC<CardFrameProps> = ({
         data-testid={testId}
         data-state={state}
         data-celebration={celebration}
-        className="g-rise flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-[var(--g-line)] bg-[var(--g-card)] px-4 py-3"
+        className="g-rise flex flex-wrap items-center gap-x-3 gap-y-1 rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] px-4 py-3"
       >
         {state !== "dismissed" && <CheckGlyph className="text-[var(--g-progress)]" />}
-        <span id={titleId} className="font-primary text-[15px] font-semibold text-[var(--g-ink)]">
+        <span id={titleId} className="ds-type-label text-[var(--g-ink)]">
           {title}
         </span>
         <span className="g-caption">{receipt ?? word}</span>
         {secondary && (
-          <button
-            type="button"
-            onClick={secondary.onClick}
-            className="ml-auto min-h-6 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 max-md:min-h-11"
-          >
-            {secondary.label}
-          </button>
+          <span className="ml-auto">
+            <Button variant="link" size="sm" onClick={secondary.onClick}>
+              {secondary.label}
+            </Button>
+          </span>
         )}
         {children}
       </article>
@@ -136,7 +136,7 @@ export const CardFrame: FC<CardFrameProps> = ({
       aria-describedby={typeId}
       data-testid={testId}
       data-state={state}
-      className={`g-rise rounded-2xl border p-4 sm:p-5 ${surfaceClass}`}
+      className={`g-rise rounded-ds-card border p-4 sm:p-5 ${surfaceClass}`}
     >
       <div className="flex items-start justify-between gap-3">
         <TypeRow id={typeId} glyph={glyph} typeWord={typeWord} meta={meta} isAlly={isAlly} />
@@ -160,13 +160,7 @@ export const CardFrame: FC<CardFrameProps> = ({
           <p className="g-prose text-base">{failure.message}</p>
           <div className="flex flex-wrap items-center gap-3">
             {failure.onRetry && (
-              <button
-                type="button"
-                onClick={failure.onRetry}
-                className="min-h-10 rounded-[10px] bg-[var(--g-action)] px-4 font-primary text-[15px] font-semibold text-[var(--g-on-action)] max-md:min-h-11"
-              >
-                {t("guide.common.retry")}
-              </button>
+              <Button onClick={failure.onRetry}>{t("guide.common.retry")}</Button>
             )}
             {failure.classicHref && (
               <a
@@ -185,25 +179,15 @@ export const CardFrame: FC<CardFrameProps> = ({
       {state !== "failed" && (primary || secondary) && (
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           {primary && (
-            <button
-              ref={primaryRef}
-              type="button"
-              onClick={primary.onClick}
-              disabled={primary.disabled}
-              className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-[var(--g-action)] px-4 font-primary text-[15px] font-semibold text-[var(--g-on-action)] transition-opacity disabled:opacity-50 max-md:min-h-11"
-            >
+            <Button ref={primaryRef} onClick={primary.onClick} disabled={primary.disabled}>
               {primary.label}
               <span aria-hidden="true">→</span>
-            </button>
+            </Button>
           )}
           {secondary && (
-            <button
-              type="button"
-              onClick={secondary.onClick}
-              className="min-h-6 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 max-md:min-h-11"
-            >
+            <Button variant="link" size="sm" onClick={secondary.onClick}>
               {secondary.label}
-            </button>
+            </Button>
           )}
           {primary?.hint && <span className="g-caption ml-auto">{primary.hint}</span>}
         </div>

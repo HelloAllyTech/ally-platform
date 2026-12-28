@@ -256,11 +256,14 @@ describe('FIX-14DEC P16: an Urdu message gets the crisis reply in Urdu', () => {
     );
   });
 
-  it('Marathi in Devanagari keeps the Hindi text, as before', () => {
+  // FX20 A1 (T20-2): Marathi is not Hindi. Until the Marathi texts are reviewed (TEXTS-FX20 A2),
+  // a Marathi writer gets English with the numbers, never the Hindi text.
+  it('Marathi in Devanagari gets English with the numbers, not Hindi', () => {
     const text = crisisTextFor({
       ...(turn('standard', undefined, '', 'Asia/Kolkata') as object),
       text: 'मला आता जगायचं नाही',
     } as never);
-    expect(text).toContain('यह बॉट संकट में मदद नहीं कर सकता');
+    expect(text).not.toContain('यह बॉट संकट में मदद नहीं कर सकता');
+    expect(text).toMatch(/14416|112/);
   });
 });

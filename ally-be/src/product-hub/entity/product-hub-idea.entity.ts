@@ -64,4 +64,12 @@ export class ProductHubIdea extends BaseWithoutTenantEntity {
   /** Copied from the old Roadmap (chunk 10a): its old `OPP-` code. Null for ideas made in the Hub. */
   @Column({ type: 'varchar', length: 20, nullable: true })
   oldRoadmapCode?: string | null;
+
+  /** The version of How things get decided its interview started with (12-23). Null before then. */
+  @Column({ type: 'int', nullable: true })
+  rulesVersion?: number | null;
+
+  /** How it doesn't fit the definitions, for its product owner (12-23). It never holds the idea. */
+  @Column({ type: 'text', nullable: true })
+  fitRemark?: string | null;
 }

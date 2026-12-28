@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BuilderSession } from "@types";
@@ -84,12 +85,22 @@ describe("FromSessionDialog", () => {
   };
   const picker = () => screen.getByLabelText(strings.fromSession.sessionLabel);
   const submit = () => screen.getByRole("button", { name: strings.fromSession.submit });
+  // The design-system combobox picks on mouse down: open it, then click the option by its title.
+  const choose = async (title: RegExp) => {
+    await userEvent.click(picker());
+    // Already focused after an earlier pick: the list only reopens on a key press.
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.click(await screen.findByRole("option", { name: title }));
+  };
 
-  it("lists the recent sessions, newest first", () => {
+  it("lists the recent sessions, newest first", async () => {
     renderDialog();
 
-    const options = Array.from(picker().querySelectorAll("option")).map(option => option.value);
-    expect(options).toEqual(["", "new", "old"]);
+    await userEvent.click(picker());
+    const options = (await screen.findAllByRole("option")).map(option => option.textContent ?? "");
+    expect(options).toHaveLength(3);
+    expect(options[1]).toContain("Newest session");
+    expect(options[2]).toContain("Older session");
   });
 
   it("will not save until a session is chosen", () => {
@@ -97,16 +108,16 @@ describe("FromSessionDialog", () => {
     expect(submit()).toBeDisabled();
   });
 
-  it("names the fixture after the session until the person names it", () => {
+  it("names the fixture after the session until the person names it", async () => {
     renderDialog();
 
-    fireEvent.change(picker(), { target: { value: "new" } });
+    await choose(/Newest session/);
     expect(screen.getByLabelText(strings.fromSession.nameLabel)).toHaveValue("Newest session");
 
     fireEvent.change(screen.getByLabelText(strings.fromSession.nameLabel), {
       target: { value: "Asked before reading" },
     });
-    fireEvent.change(picker(), { target: { value: "old" } });
+    await choose(/Older session/);
     expect(screen.getByLabelText(strings.fromSession.nameLabel)).toHaveValue(
       "Asked before reading",
     );
@@ -115,7 +126,7 @@ describe("FromSessionDialog", () => {
   it("saves the session as a fixture and hands it back to be opened", async () => {
     const { onClose, onCreated } = renderDialog();
 
-    fireEvent.change(picker(), { target: { value: "new" } });
+    await choose(/Newest session/);
     fireEvent.change(screen.getByLabelText(strings.fromSession.notesLabel, { exact: false }), {
       target: { value: "  Asked six questions it never read  " },
     });
@@ -134,7 +145,7 @@ describe("FromSessionDialog", () => {
 
   it("leaves the note out when there is none", async () => {
     renderDialog();
-    fireEvent.change(picker(), { target: { value: "new" } });
+    await choose(/Newest session/);
     fireEvent.click(submit());
 
     await waitFor(() => expect(createFromSession).toHaveBeenCalled());
@@ -147,7 +158,7 @@ describe("FromSessionDialog", () => {
     );
     const { onClose, onCreated } = renderDialog();
 
-    fireEvent.change(picker(), { target: { value: "new" } });
+    await choose(/Newest session/);
     fireEvent.click(submit());
 
     await waitFor(() =>

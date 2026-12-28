@@ -82,6 +82,8 @@ const confirm = card({
   sources: ["Skills Store analytics"],
   checks: [{ key: "success_signal", label: "the success signal" }],
 });
+/** The same, resting on what the person said themselves: that one is picked for them. */
+const confirmOwn = { ...confirm, sources: ["Your words, 10 Dec"] };
 const open = card({
   id: "q3",
   format: "open",
@@ -137,14 +139,19 @@ describe("answer-first cards (chunk 10q)", () => {
     );
   });
 
-  it("a confirm is the same card: the finding picked and Recommended, Confirm sends it", () => {
+  it("a confirm is the same card: the finding is Recommended but theirs to pick (12-23)", () => {
     render(<RoundOneByOne ideaId="i-1" batch={[confirm]} />);
     const c = screen.getByTestId("confirm-card");
     expect(within(c).getByTestId("decision-kind").textContent).toBe("Confirm");
     expect(screen.getByText("Skills Store analytics")).toBeTruthy();
     const found = screen.getByRole("radio", { name: /Time to edit a prompt/ });
-    expect(found.getAttribute("aria-checked")).toBe("true");
+    expect(found.getAttribute("aria-checked")).toBe("false");
     expect(within(found).getByText("Recommended")).toBeTruthy();
+    // One tap on Confirm can't settle what nobody said.
+    expect((screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.click(found);
     // No "Yes, that's right / Correct it" pair any more (board A).
     expect(screen.queryByRole("button", { name: "Yes, that's right" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
@@ -204,6 +211,38 @@ describe("answer-first cards (chunk 10q)", () => {
   });
 });
 
+describe("research behind the question (12-23)", () => {
+  const plain = card({
+    options: card().options.map(o => ({ ...o, recommended: false })),
+  });
+  const found = { text: "Two of five trainers ask for it.", sourceLabel: "User interviews" };
+
+  it("says it is still looking, and says nothing once it is done", () => {
+    const { rerender } = render(<RoundOneByOne ideaId="i-1" batch={[plain]} looking />);
+    expect(screen.getByTestId("still-looking")).toBeTruthy();
+    // Nothing is picked, so the hint doesn't claim it is.
+    expect(screen.queryByText(/already picked/)).toBeNull();
+    rerender(<RoundOneByOne ideaId="i-1" batch={[plain]} />);
+    expect(screen.queryByTestId("still-looking")).toBeNull();
+  });
+
+  it("a finding that arrives while they type is offered, and never touches their words", () => {
+    const { rerender } = render(<RoundOneByOne ideaId="i-1" batch={[plain]} looking />);
+    const box = screen.getByRole("textbox") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "Trainers in Pune." } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Platform admins/ }));
+    rerender(<RoundOneByOne ideaId="i-1" batch={[{ ...plain, found }]} />);
+    expect(box.value).toBe("Trainers in Pune.");
+    expect(
+      screen.getByRole("checkbox", { name: /Platform admins/ }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(within(screen.getByTestId("found-since")).getByText("User interviews")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add to my answer" }));
+    expect(box.value).toBe("Trainers in Pune. Two of five trainers ask for it.");
+    expect(screen.queryByRole("button", { name: "Add to my answer" })).toBeNull();
+  });
+});
+
 describe("what was looked up (board F §3)", () => {
   it('is one line, "Looked at N sources · See", that opens the sources and steps', () => {
     const data = {
@@ -225,7 +264,7 @@ describe("what was looked up (board F §3)", () => {
 describe("the round on one screen", () => {
   it('"Send N answers" sends every ready card with how it was answered', () => {
     const one = vi.fn();
-    render(<RoundAllAtOnce ideaId="i-1" batch={[card(), confirm, open]} onOneByOne={one} />);
+    render(<RoundAllAtOnce ideaId="i-1" batch={[card(), confirmOwn, open]} onOneByOne={one} />);
     // Two questions and the confirm card: the title counts what is on screen (12-10 check).
     expect(
       screen.getByText("2 questions and 1 to confirm left · answer them in one go"),
@@ -345,7 +384,7 @@ describe("what was worked out, and the checks", () => {
 describe("prod test 12-11", () => {
   it("a. the round's header and its Send button count the same cards", () => {
     const q = (id: string) => card({ id, multi: false, format: "pick_one" });
-    const c = (id: string) => ({ ...confirm, id });
+    const c = (id: string) => ({ ...confirmOwn, id });
     render(
       <RoundAllAtOnce
         ideaId="i-1"
@@ -359,7 +398,7 @@ describe("prod test 12-11", () => {
     expect(screen.queryByText(/send all 2/)).toBeNull();
   });
 
-  it("b. a re-asked confirm card starts on its answer, and a click on it keeps it", () => {
+  it("b. a re-asked confirm card starts on an answer in their words, and a click on it keeps it", () => {
     // Asked again after "Not quite": no finding of its own, only alternatives.
     const reasked = card({
       id: "q9",
@@ -367,7 +406,7 @@ describe("prod test 12-11", () => {
       multi: false,
       researchNote: null,
       options: [
-        { label: "Supervisors in the pilot", recommended: true },
+        { label: "Supervisors in the pilot", recommended: true, sources: ["Your words, 10 Dec"] },
         { label: "Every supervisor" },
       ],
     });
@@ -387,7 +426,7 @@ describe("prod test 12-11", () => {
     );
   });
 
-  it("b. with no recommended alternative, a confirm card still starts on one", () => {
+  it("b. a confirm card starts on nothing unless its answer is in their own words", () => {
     const reasked = card({
       id: "q8",
       format: "confirm",
@@ -395,9 +434,12 @@ describe("prod test 12-11", () => {
       researchNote: null,
       options: [{ label: "Hindi pilot only" }, { label: "Everyone" }],
     });
-    expect(firstDraft(reasked).picked).toEqual(["Hindi pilot only"]);
-    // A confirm with its finding keeps the finding picked, as before.
-    expect(answerOf(confirm, firstDraft(confirm))).toEqual({
+    expect(firstDraft(reasked).picked).toEqual([]);
+    expect(firstDraft(confirm).picked).toEqual([]);
+    // Partly theirs, partly found: still theirs to pick.
+    const mixed = { ...confirm, sources: ["Your idea", "Roadmap search"] };
+    expect(firstDraft(mixed).picked).toEqual([]);
+    expect(answerOf(confirmOwn, firstDraft(confirmOwn))).toEqual({
       answer: confirm.researchNote,
       via: "confirm",
     });

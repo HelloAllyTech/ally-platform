@@ -134,6 +134,7 @@ describe('Follow-ups, through the registry (Good Bots phase 5)', () => {
       'text',
       'textHi',
       'textHiLatn',
+      'textMr',
       'templateName',
       'quietStart',
       'quietEnd',

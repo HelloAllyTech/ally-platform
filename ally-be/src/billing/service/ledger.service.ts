@@ -17,6 +17,7 @@ import {
   CreditsSwitches,
   DEFAULT_CREDITS_SWITCHES,
 } from '../constants/credits.constants';
+import { replyEstimateMicros } from './reply-estimate';
 import type { CreditFunding } from '../entity/credit-reservation.entity';
 import type { SpendPeriodKind } from '../entity/end-person-spend.entity';
 import { UsageEvent } from '../entity/usage-event.entity';
@@ -144,6 +145,16 @@ export interface LedgerWatcher {
     budgetId?: string;
     /** MESH2: the bot the spend was on, for its monthly cap's alerts. */
     chatbotId?: string | null;
+  }): void;
+  /**
+   * FX20 G1 (T20-9): a run was refused at a monthly or quarterly limit. The refusal and the 100%
+   * alert are one event: the watcher sends the alert, the bell and the card's "Paused" from here,
+   * whatever the recorded spend reads (a reservation can be refused below 100%).
+   */
+  atLimit?(subject: {
+    accountId: string;
+    chatbotId: string | null;
+    reason: 'account_cap' | 'bot_cap';
   }): void;
 }
 
@@ -773,10 +784,34 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       });
     } catch (error) {
       if (error instanceof Refused) {
+        if (
+          accountId &&
+          (error.reason === 'bot_cap' || error.reason === 'account_cap')
+        ) {
+          for (const watcher of this.watchers)
+            watcher.atLimit?.({
+              accountId,
+              chatbotId: input.chatbotId ?? null,
+              reason: error.reason,
+            });
+        }
         return { ok: false, reason: error.reason, accountId };
       }
       throw error;
     }
+  }
+
+  /**
+   * FX20 G2 (T20-9, M12-12): what to hold for one customer reply on this bot. The bot's real
+   * recent cost per reply (its last 20 runs in 30 days, every event of each run: the agent, the
+   * crisis check, memory and summary), with half again for a longer reply, between a floor and the
+   * old flat estimate as a ceiling. Before, every reply held the flat $0.02, so a $0.05
+   * conversation limit refused at $0.024 spent. A new bot, with no runs yet, holds the ceiling.
+   */
+  async replyEstimateMicros(
+    chatbotId: string | null | undefined,
+  ): Promise<number> {
+    return replyEstimateMicros(this.dataSource, chatbotId);
   }
 
   /** Give back what a reservation holds now (a run that never started its model calls). */

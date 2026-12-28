@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,6 +33,35 @@ vi.mock("@api", async importOriginal => ({
   useGetUnknownBillingModelsQuery: (_: unknown, o?: { skip?: boolean }) => ({
     data: o?.skip ? undefined : h.unpriced,
     isLoading: false,
+  }),
+  useGetSwitchStatesQuery: () => ({
+    data: [
+      {
+        group: "good-bots",
+        title: "Good Bots",
+        switches: [
+          {
+            name: "GOOD_BOTS_OUTPUT_SCREEN_ENABLED",
+            group: "good-bots",
+            off: "Replies go out unscreened.",
+            how: "server",
+            defaultOn: true,
+            on: true,
+          },
+          {
+            name: "MANAGER_ENABLED",
+            group: "good-bots",
+            off: "No Copilot.",
+            how: "server",
+            defaultOn: false,
+            whyOff: "still being built.",
+            on: false,
+          },
+        ],
+      },
+    ],
+    isLoading: false,
+    isError: false,
   }),
   useGetCostOverviewQuery: (_: unknown, o?: { skip?: boolean }) => ({
     data: o?.skip ? undefined : { alerts: h.alerts, monthWithFixed: 12.5, today: 1.25 },
@@ -94,7 +124,12 @@ const ALL = {
   features: [FeatureToggleKey.MANAGE_COSTS],
 };
 
-const tabLabels = () => screen.getAllByTestId(/^tab-/).map(t => t.textContent?.trim());
+// Section tabs are the tabs outside the views row.
+const tabLabels = () =>
+  screen
+    .getAllByRole("tab")
+    .filter(t => !t.closest('[data-testid$="-views-row"]'))
+    .map(t => t.textContent?.trim());
 
 describe("AssistantsAdmin", () => {
   beforeEach(() => {
@@ -160,7 +195,7 @@ describe("AssistantsAdmin", () => {
   it("opens a section on its first view and switches views in the address", async () => {
     renderAt("/assistants-admin/pricing");
     expect(await screen.findByText("costs panel")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Model prices"));
+    await userEvent.click(screen.getByRole("tab", { name: "Model prices" }));
     expect(await screen.findByText("models panel")).toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent("/assistants-admin/pricing?view=models");
   });
@@ -201,7 +236,12 @@ describe("AssistantsAdmin", () => {
     renderAt("/assistants-admin/launch");
     expect(await screen.findByTestId("aa-switches")).toBeInTheDocument();
     expect(screen.getByText(/These run outside this screen/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Data clean-up"));
+    // FX21 (TA-9): rows come from the server, with each switch's state here.
+    const goodBots = screen.getByRole("region", { name: "Good Bots" });
+    expect(goodBots).toHaveTextContent("GOOD_BOTS_OUTPUT_SCREEN_ENABLED");
+    expect(goodBots).toHaveTextContent("On");
+    expect(goodBots).toHaveTextContent("Off unless set to true: still being built.");
+    await userEvent.click(screen.getByRole("tab", { name: "Data clean-up" }));
     expect(await screen.findByTestId("aa-data")).toBeInTheDocument();
     expect(screen.getAllByText("Cannot be undone")).toHaveLength(2);
   });

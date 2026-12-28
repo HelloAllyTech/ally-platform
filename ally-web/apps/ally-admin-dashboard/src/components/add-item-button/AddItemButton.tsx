@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Plus } from "@assets";
 
 interface AddItemButtonProps {
@@ -15,13 +16,9 @@ export const AddItemButton: FC<AddItemButtonProps> = ({
   disabled = false,
   className = "",
 }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className={`w-fit border border-dashed px-4 py-2 flex text-typography-700 gap-3 items-center text-xs disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
-  >
-    <Plus />
-    {label}
-  </button>
+  <div className={`w-fit ${className}`}>
+    <Button variant="secondary" size="sm" onClick={onClick} disabled={disabled} icon={<Plus />}>
+      {label}
+    </Button>
+  </div>
 );

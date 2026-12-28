@@ -124,6 +124,11 @@ export interface AvailableBotPage {
     /** CP1: the welcome's picture or sound, when it is live in "What it can send". */
     welcomeMedia?: WelcomeMedia | null;
   };
+  /**
+   * FX21 TA-24: the name of the organisation the bot was built in (its working copy's tenant), for
+   * "people at {organisation} may read this chat". Null when there is none.
+   */
+  organisation?: string | null;
 }
 
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -651,7 +656,27 @@ export class BotPageService {
       chatbot.id,
       settings,
     );
-    return { page, chatbot, botSettings, settings, brandImages };
+    const organisation = await this.organisationOf(chatbot.id);
+    return { page, chatbot, botSettings, settings, brandImages, organisation };
+  }
+
+  /**
+   * FX21 TA-24: the organisation's name, from the working copy's tenant (the builder's organisation
+   * when it was made). The page said "people at <the bot's name>" after a rename; the bot's name is
+   * not the organisation. Null when there is no working copy or tenant, or the read fails.
+   */
+  private async organisationOf(chatbotId: string): Promise<string | null> {
+    try {
+      const rows = (await this.chatbotRepository.query(
+        `SELECT t.name FROM bot_drafts d JOIN tenants t ON t.id = d.tenant_id
+          WHERE d.chatbot_id = $1 AND d.status <> 'abandoned'
+          ORDER BY d."updatedAt" DESC LIMIT 1`,
+        [chatbotId],
+      )) as { name: string | null }[] | undefined;
+      return rows?.[0]?.name?.trim() || null;
+    } catch {
+      return null;
+    }
   }
 
   /**

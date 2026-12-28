@@ -1,12 +1,18 @@
+import { lessonIdsOf } from './agent-lessons.rules';
 import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
+import { parseMiniPrd, type MiniPrd } from './mini-prd.rules';
 import {
+  CONTEXT_SOURCES,
   GENERATOR_LIMITS as L,
   GENERATOR_PRD_SECTIONS,
+  LANE_SECTIONS,
+  NON_GOAL_SECTION,
   HUB_AGENT_BOUNDS,
   HUB_AGENT_DEFAULTS,
   HUB_AGENT_SOURCES,
   RECIPIENT_REASONS,
   SIGNAL_SOURCES,
+  SIZING_SOURCES,
   SOURCE_REF_PREFIX,
   SOURCE_WEIGHT_BOUNDS,
   THEME_BUCKET_MOVES,
@@ -18,6 +24,7 @@ import {
   type RecipientReason,
   type SignalSource,
 } from './generator.constants';
+import { DOUBT_CHECKS, type Doubt } from './ask.constants';
 
 /**
  * Chunk 13g: the generator's pure rules: Settings › Hub agent, the weekly schedule in IST, the
@@ -101,10 +108,19 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
         };
   return {
     enabled: r.enabled === true,
+    autoDraft:
+      r.autoDraft === undefined
+        ? HUB_AGENT_DEFAULTS.autoDraft
+        : r.autoDraft === true,
     candidateCards:
       r.candidateCards === undefined
         ? HUB_AGENT_DEFAULTS.candidateCards
         : r.candidateCards === true,
+    useLessons: r.useLessons !== false,
+    dailyNotes:
+      r.dailyNotes === undefined
+        ? HUB_AGENT_DEFAULTS.dailyNotes
+        : r.dailyNotes === true,
     candidatesPerRun: num('candidatesPerRun'),
     ...split,
     laneHypotheses:
@@ -120,7 +136,15 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
     weekday: num('weekday'),
     hourIst: num('hourIst'),
     maxDrafts: num('maxDrafts'),
-    queueMax: num('queueMax'),
+    minPerDay: num('minPerDay'),
+    maxPerDay: num('maxPerDay'),
+    questionsMin: num('questionsMin'),
+    questionsMax: num('questionsMax'),
+    // Settings saved before the daily maximum existed held 5 waiting, which would stop the day at 5.
+    queueMax:
+      r.maxPerDay === undefined
+        ? Math.max(num('queueMax'), num('maxPerDay'))
+        : num('queueMax'),
     monthlyUsd: num('monthlyUsd', false),
     evidenceMinSignals: num('evidenceMinSignals'),
     evidenceMinPersonNotes: num('evidenceMinPersonNotes'),
@@ -149,6 +173,10 @@ export function patchHubAgentSettings(
     weekday: 'The day',
     hourIst: 'The hour',
     maxDrafts: 'Drafts a week',
+    minPerDay: 'Opportunities a day, at least',
+    maxPerDay: 'Opportunities a day, at most',
+    questionsMin: 'Questions per opportunity, at least',
+    questionsMax: 'Questions per opportunity, at most',
     queueMax: 'Drafts waiting at once',
     monthlyUsd: 'The monthly budget',
     evidenceMinSignals: 'Signals needed',
@@ -168,7 +196,13 @@ export function patchHubAgentSettings(
     if (value === undefined) continue;
     if (key === 'enabled') {
       next.enabled = value === true;
-    } else if (key === 'candidateCards' || key === 'laneHypotheses') {
+    } else if (
+      key === 'autoDraft' ||
+      key === 'candidateCards' ||
+      key === 'laneHypotheses' ||
+      key === 'dailyNotes' ||
+      key === 'useLessons'
+    ) {
       if (typeof value !== 'boolean') fail('That switch must be on or off.');
       next[key] = value as boolean;
     } else if (key === 'sourceWeights') {
@@ -223,6 +257,13 @@ export function patchHubAgentSettings(
       fail(`There is no Hub agent setting called "${key}".`);
     }
   }
+  if (next.minPerDay > next.maxPerDay)
+    fail("Opportunities a day: the least can't be more than the most.");
+  if (next.questionsMin > next.questionsMax)
+    fail("Questions per opportunity: the least can't be more than the most.");
+  // A day's most is no use when fewer may wait: raising it raises that too.
+  if (next.maxPerDay > current.maxPerDay && patch.queueMax === undefined)
+    next.queueMax = Math.max(next.queueMax, next.maxPerDay);
   if (next.evidenceMinPersonNotes > next.evidenceMinSignals)
     fail("People's notes needed can't be more than the signals needed.");
   if (next.bucketLane + next.bucketEmerging + next.bucketWildcard !== 100)
@@ -233,6 +274,10 @@ export function patchHubAgentSettings(
 /** A run's cap: the monthly budget ÷ 4 (owner, 12-15). */
 export const runCapUsd = (s: HubAgentSettings): number =>
   Math.round((s.monthlyUsd / 4) * 1e4) / 1e4;
+
+/** A daily new-notes run's cap: a fifth of a weekly run's, so a month of them leaves room for it. */
+export const dailyRunCapUsd = (s: HubAgentSettings): number =>
+  Math.round((runCapUsd(s) / 5) * 1e4) / 1e4;
 
 /** The sources a run may read, in order. */
 export const enabledSources = (s: HubAgentSettings): HubAgentSource[] =>
@@ -278,14 +323,227 @@ export function scheduledRunDue(at: Date, s: HubAgentSettings): string | null {
   return p.weekday === s.weekday && p.hour >= s.hourIst ? p.date : null;
 }
 
+/**
+ * 12-23: the IST date of the daily check for new notes, on every day but the weekly run's, from the
+ * same hour. Null when it isn't due, is switched off, or people's notes are not a source.
+ */
+export function dailyNotesDue(at: Date, s: HubAgentSettings): string | null {
+  if (!s.dailyNotes || !s.sources.notes) return null;
+  const p = istParts(at);
+  return p.weekday !== s.weekday && p.hour >= s.hourIst ? p.date : null;
+}
+
+/**
+ * 12-28 (owner): ideas from the old Roadmap are read a batch at a time, in the order they were
+ * given, so the team's own new notes are never behind a hundred old ones. The lowest batch not read
+ * yet joins a run that looks at notes; on a day with many new notes it waits. Everything else goes
+ * as it is, new notes first.
+ */
+export function withOldIdeasInTurn<
+  T extends { waitsForTurn?: number; unread?: true },
+>(notes: T[], perRun: number, open: boolean): T[] {
+  const old = notes.filter((n) => n.waitsForTurn != null);
+  const rest = notes.filter((n) => n.waitsForTurn == null);
+  const busy = rest.filter((n) => n.unread).length > perRun / 2;
+  if (!open || busy || !old.length) return rest;
+  const turn = Math.min(...old.map((n) => n.waitsForTurn!));
+  return [...rest, ...old.filter((n) => n.waitsForTurn === turn)];
+}
+
+/** The UTC instant the IST day of `at` began (the daily minimum's and maximum's window). */
+export function istDayStartOf(at: Date): Date {
+  return new Date(
+    Date.parse(`${istParts(at).date}T00:00:00.000Z`) - IST_OFFSET_MS,
+  );
+}
+
+/**
+ * 12-25: the IST date the agent may look again for, from the same hour as its other runs, when the
+ * day is short of its minimum. Null when it isn't, or when cards wait on people first (then the
+ * agent doesn't choose what is proposed, so it can't owe a number).
+ */
+export function dailyMinimumDue(
+  at: Date,
+  s: HubAgentSettings,
+  sentToday: number,
+): string | null {
+  if (!s.autoDraft || sentToday >= s.minPerDay) return null;
+  const p = istParts(at);
+  return p.hour >= s.hourIst ? p.date : null;
+}
+
+/** Why a theme the agent found today wasn't proposed, in the groups people read. */
+export const LEFT_OUT_KINDS = [
+  'shipped',
+  'strategy_question',
+  'bug',
+  'already_proposed',
+  'not_good_enough',
+  'too_little_evidence',
+  'other',
+] as const;
+export type LeftOutKind = (typeof LEFT_OUT_KINDS)[number];
+
+export function leftOutKind(reason: string): LeftOutKind {
+  const r = reason.toLowerCase();
+  if (/already shipped|^already released/.test(r)) return 'shipped';
+  if (/strategy question/.test(r)) return 'strategy_question';
+  if (/reads as a bug|bug hunter/.test(r)) return 'bug';
+  if (/^already |^duplicate of|same subject|was rejected/.test(r))
+    return 'already_proposed';
+  if (/not a good opportunity|non-goal/.test(r)) return 'not_good_enough';
+  if (/signal|evidence|below the bar/.test(r)) return 'too_little_evidence';
+  return 'other';
+}
+
+/** The words for a picked candidate a run said nothing about. */
+export const NOT_WRITTEN = 'The Hub agent did not write a draft for it.';
+
+/** 12-25: a write-up no check refused: its call failed, or the run's money was spent. */
+export const neverJudged = (reason: string): boolean =>
+  reason === NOT_WRITTEN || /^not reviewed/.test(reason);
+
+/** The words ally-ai gives an idea it couldn't ask about: the run had asked enough already. */
+export const asksLater = (reason: string): boolean =>
+  /^waits to ask/.test(reason);
+
+/** Today's themes left out, each counted once however many runs met it, the biggest group first. */
+export function leftOutToday(
+  reports: (Record<string, unknown> | null | undefined)[],
+): { kind: LeftOutKind; count: number }[] {
+  const kinds = new Map<string, LeftOutKind>();
+  let nameless = 0;
+  for (const report of reports)
+    for (const x of Array.isArray(report?.dropped)
+      ? (report.dropped as Record<string, unknown>[])
+      : []) {
+      // 12-25: one that only waits its turn to ask a person isn't left out.
+      if (asksLater(String(x?.reason ?? ''))) continue;
+      const key = str(x?.themeKey, L.THEME_KEY_MAX) ?? `-${nameless++}`;
+      kinds.set(key, leftOutKind(String(x?.reason ?? '')));
+    }
+  const count = (kind: LeftOutKind) =>
+    [...kinds.values()].filter((k) => k === kind).length;
+  return LEFT_OUT_KINDS.map((kind) => ({ kind, count: count(kind) }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
+
+/** 12-25: how many ideas today's runs asked a person about, and how many an answer ended. */
+export function askedToday(
+  reports: (Record<string, unknown> | null | undefined)[],
+): { asking: number; stopped: number } {
+  const ideas = (key: 'held' | 'stopped') =>
+    new Set(
+      reports.flatMap((r) =>
+        Array.isArray(r?.[key])
+          ? (r[key] as { draftId?: string }[]).map((x) => x?.draftId)
+          : [],
+      ),
+    ).size;
+  return { asking: ideas('held'), stopped: ideas('stopped') };
+}
+
 /** What this run may spend: the cap, or what is left this month, whichever is less. */
 export function runBudget(
   s: HubAgentSettings,
   spentThisMonth: number,
+  capUsd: number = runCapUsd(s),
 ): { budgetUsd: number } | { skip: 'budget_spent' } {
   const left = Math.max(0, s.monthlyUsd - Math.max(0, spentThisMonth));
-  const budgetUsd = Math.round(Math.min(runCapUsd(s), left) * 1e4) / 1e4;
+  const budgetUsd = Math.round(Math.min(capUsd, left) * 1e4) / 1e4;
   return budgetUsd < L.MIN_RUN_USD ? { skip: 'budget_spent' } : { budgetUsd };
+}
+
+// ── What happened to a note ───────────────────────────────────────────────────
+
+export const NOTE_TOPIC_OUTCOMES = [
+  'evidence',
+  'bug',
+  'proposed',
+  'other',
+] as const;
+export type NoteTopicOutcome = (typeof NOTE_TOPIC_OUTCOMES)[number];
+
+export interface NoteTopic {
+  themeKey: string;
+  title: string;
+  outcome: NoteTopicOutcome;
+  needNotes: number;
+  needSignals: number;
+  noteIds: string[];
+}
+
+/**
+ * 12-24: the run's topics that held a person's note, checked. Only notes the run was given, by a
+ * person, are kept, and "proposed" stands only where something was really written.
+ */
+export function noteTopicsOf(
+  raw: unknown,
+  notes: GateContext['notes'],
+  written: Set<string>,
+): NoteTopic[] {
+  if (!Array.isArray(raw)) return [];
+  const need = (v: unknown) =>
+    Number.isInteger(v) ? Math.min(99, Math.max(0, v as number)) : 0;
+  const out = new Map<string, NoteTopic>();
+  for (const t of raw.slice(0, L.NOTE_TOPICS_MAX) as Record<
+    string,
+    unknown
+  >[]) {
+    const themeKey = String(t?.themeKey ?? '')
+      .trim()
+      .slice(0, L.THEME_KEY_MAX);
+    const title = String(t?.title ?? '')
+      .trim()
+      .slice(0, L.TITLE_MAX);
+    const noteIds = [
+      ...new Set(Array.isArray(t?.noteIds) ? t.noteIds.map(String) : []),
+    ].filter((id) => notes.get(id)?.person && !notes.get(id)?.idea);
+    if (!themeKey || !title || !noteIds.length || out.has(themeKey)) continue;
+    const said = NOTE_TOPIC_OUTCOMES.find((o) => o === t.outcome) ?? 'other';
+    const outcome = written.has(themeKey)
+      ? 'proposed'
+      : said === 'proposed'
+        ? 'other'
+        : said;
+    const short = outcome === 'evidence';
+    out.set(themeKey, {
+      themeKey,
+      title,
+      outcome,
+      needNotes: short ? need(t.needNotes) : 0,
+      needSignals: short ? need(t.needSignals) : 0,
+      noteIds,
+    });
+  }
+  return [...out.values()];
+}
+
+/**
+ * 12-25: the problems the run held as a bug, with every note about them. An agent's note counts here
+ * (someone is asked about it too); a Roadmap idea is not a note.
+ */
+export function bugGroupsOf(
+  raw: unknown,
+  notes: GateContext['notes'],
+  written: Set<string>,
+): { title: string; noteIds: string[] }[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as Record<string, unknown>[])
+    .filter(
+      (t) =>
+        t?.outcome === 'bug' && !written.has(String(t.themeKey ?? '').trim()),
+    )
+    .map((t) => ({
+      title: String(t.title ?? '')
+        .trim()
+        .slice(0, L.TITLE_MAX),
+      noteIds: [
+        ...new Set(Array.isArray(t.noteIds) ? t.noteIds.map(String) : []),
+      ].filter((id) => notes.has(id) && !notes.get(id)!.idea),
+    }))
+    .filter((g) => g.title && g.noteIds.length);
 }
 
 // ── The gate ──────────────────────────────────────────────────────────────────
@@ -305,11 +563,20 @@ export interface GateQuestion {
   /** Piece 12: the Opportunity case criterion this question would settle. */
   criterionKey?: string;
 }
+export interface ChecklistItem {
+  key: string;
+  met: boolean;
+  /** One sentence on what is missing, when it is not met. */
+  why: string;
+}
+
 export interface GateDraft {
   themeKey: string;
   title: string;
   summary: string;
   prd: Record<string, string>;
+  /** User stories, what exists and what is left out (absent from an older ally-ai). */
+  miniPrd?: MiniPrd | null;
   signals: GateSignal[];
   claims: { section: string; text: string; signalRefs: string[] }[];
   questions: GateQuestion[];
@@ -318,7 +585,15 @@ export interface GateDraft {
     notDuplicate: boolean;
     fitsStrategy: boolean;
     notes: string;
+    /** The agent's own check of each answer against Settings' checklist, when it sent one. */
+    checklist?: ChecklistItem[];
+    /** 12-23: how a proposal the product owner asked for doesn't fit the definitions. */
+    remark?: string;
   };
+  /** 12-25: what the product owner is warned about, by the check that raised it. */
+  doubts?: Doubt[];
+  /** 12-25: the lessons its writing steps read. */
+  lessonIds?: string[];
   exploration: boolean;
   /** Piece 12: the idea type the draft picked, when the run sent types. */
   typeId?: string | null;
@@ -357,10 +632,15 @@ export interface GateContext {
   runId: string;
   settings: HubAgentSettings;
   maxDrafts: number;
-  /** Packed notes: id → whether a person wrote it. */
+  /** Packed notes: id → whether a person wrote it, and (12-23) whether it is a saved plan. */
   notes: Map<
     string,
-    { person: boolean; authorUserId: number | null; idea?: boolean }
+    {
+      person: boolean;
+      authorUserId: number | null;
+      idea?: boolean;
+      plan?: boolean;
+    }
   >;
   decisionIds: Set<string>;
   /** Hub Opportunity codes, and the drafts open, accepted or rejected (for duplicates). */
@@ -370,6 +650,11 @@ export interface GateContext {
   seenRefs: Set<string>;
   /** Piece 7: source refs of the signals packed into this run's inputs. */
   packedRefs?: Set<string>;
+  /**
+   * 12-25: what people answered about the ideas this run drafts, by source ref: who it counts for in
+   * the evidence bar, or null when it is about their own note (never a second source).
+   */
+  answers?: Map<string, number | null>;
   /** Piece 12: the Opportunity case the run sent; drafts answer it in place of PRD sections. */
   case?: GateCase | null;
   /** Piece 12: the idea types the run sent, key → id. */
@@ -379,9 +664,9 @@ export interface GateContext {
   /**
    * Piece 9: a run that drafts 👍 candidates: candidate id → its theme. The owner chose them, so
    * the evidence bar, the exploration share and the reviewer's strategy fit don't apply; every
-   * other check does.
+   * other check does. 12-25: the bar still holds for one the agent picked (`byAgent`), as in ally-ai.
    */
-  candidates?: Map<string, { themeKey: string }>;
+  candidates?: Map<string, { themeKey: string; byAgent?: boolean }>;
   /** Piece 8: the lanes the run sent (a candidate may name only these). */
   laneIds?: Set<string>;
 }
@@ -421,7 +706,7 @@ export function titleOverlap(a: string, b: string): number {
 }
 
 /** A submit's signals: shape only (whether each was in the run is `signalProblem`'s job). */
-function parseSignals(raw: unknown): GateSignal[] | string {
+export function parseSignals(raw: unknown): GateSignal[] | string {
   if (!Array.isArray(raw) || !raw.length) return 'no signals';
   if (raw.length > L.SIGNALS_MAX) return 'too many signals';
   const signals: GateSignal[] = [];
@@ -453,7 +738,120 @@ function parseSignals(raw: unknown): GateSignal[] | string {
   return signals;
 }
 
+/**
+ * The agent's own checklist results: only criteria this run sent, each once. An older ally-ai
+ * sends none, and the draft reads as before (undefined, never "all met").
+ */
+export function parseChecklist(
+  raw: unknown,
+  kase?: GateCase | null,
+): ChecklistItem[] | undefined {
+  if (!kase || !Array.isArray(raw)) return undefined;
+  const known = new Set(kase.criteria.map((c) => c.key));
+  const out = new Map<string, ChecklistItem>();
+  for (const x of raw as Record<string, unknown>[]) {
+    const key = typeof x?.key === 'string' ? x.key : '';
+    if (!known.has(key) || out.has(key)) continue;
+    out.set(key, {
+      key,
+      met: x.met === true,
+      why:
+        x.met !== true && typeof x.why === 'string'
+          ? x.why.trim().slice(0, L.CHECKLIST_WHY_MAX)
+          : '',
+    });
+  }
+  return out.size ? [...out.values()] : undefined;
+}
+
+/**
+ * What the product owner should look at: the criteria the agent's own check found not met, except
+ * one a person has since answered (their answer settles it).
+ */
+export function checksNotMet(d: {
+  reviewer: { checklist?: ChecklistItem[] };
+  questions: { criterionKey?: string; status?: string }[];
+}): { key: string; why: string }[] {
+  const answered = new Set(
+    d.questions
+      .filter((q) => q.status === 'answered' && q.criterionKey)
+      .map((q) => q.criterionKey),
+  );
+  return (d.reviewer?.checklist ?? [])
+    .filter((c) => !c.met && !answered.has(c.key))
+    .map(({ key, why }) => ({ key, why }));
+}
+
 /** One draft's shape, or why it isn't one. */
+/**
+ * 12-25: a draft asks people at most `max` questions, the drafter's order kept (most important
+ * first). The rest aren't lost: each stands as an open question where its answer would go.
+ */
+export function withinQuestions(d: GateDraft, max: number): GateDraft {
+  if (d.questions.length <= max) return d;
+  const prd = { ...d.prd };
+  for (const q of d.questions.slice(max)) {
+    const at =
+      q.criterionKey ?? ('openQuestions' in prd ? 'openQuestions' : null);
+    if (at)
+      prd[at] = `${prd[at] ?? ''}\n\nStill open: ${q.text}`
+        .trim()
+        .slice(0, L.PRD_SECTION_MAX);
+  }
+  return { ...d, prd, questions: d.questions.slice(0, max) };
+}
+
+/** One question's shape, or why it isn't one. `knows`: whether an answer may settle that check. */
+export function parseQuestion(
+  q: Record<string, unknown>,
+  knows: (criterionKey: string) => boolean,
+): GateQuestion | string {
+  const text = str(q?.text, L.QUESTION_MAX);
+  if (!text) return 'a question without text';
+  const answers = Array.isArray(q.proposedAnswers)
+    ? (q.proposedAnswers as unknown[])
+        .map((a) => str(a, L.ANSWER_OPTION_MAX))
+        .filter((a): a is string => !!a)
+    : [];
+  if (answers.length < L.ANSWERS_MIN || answers.length > L.ANSWERS_MAX)
+    return `a question needs ${L.ANSWERS_MIN} to ${L.ANSWERS_MAX} proposed answers`;
+  const recipients = Array.isArray(q.recipients)
+    ? (q.recipients as Record<string, unknown>[]).map((r) => ({
+        userId: Number(r?.userId),
+        why: r?.why as RecipientReason,
+      }))
+    : [];
+  // 12-25: with nobody named it goes to whoever Settings lists, then the owners (`questionsOf`).
+  if (
+    recipients.length > L.RECIPIENTS_MAX ||
+    recipients.some(
+      (r) =>
+        !Number.isInteger(r.userId) ||
+        r.userId <= 0 ||
+        !RECIPIENT_REASONS.includes(r.why),
+    )
+  )
+    return "a question for someone who can't be asked";
+  return {
+    text,
+    proposedAnswers: answers,
+    recipients,
+    ...(typeof q?.criterionKey === 'string' && knows(q.criterionKey)
+      ? { criterionKey: q.criterionKey }
+      : {}),
+  };
+}
+
+function parseDoubts(raw: unknown): Doubt[] {
+  return (Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [])
+    .flatMap((x) => {
+      const check = DOUBT_CHECKS.find((k) => k === x?.check);
+      const text = typeof x?.text === 'string' ? x.text.trim() : '';
+      return check && text ? [{ check, text: text.slice(0, 600) }] : [];
+    })
+    .slice(0, DOUBT_CHECKS.length);
+}
+
 export function parseDraft(
   raw: unknown,
   kase?: GateCase | null,
@@ -520,50 +918,19 @@ export function parseDraft(
   if (d.questions.length > L.QUESTIONS_MAX) return 'too many questions';
   const questions: GateQuestion[] = [];
   for (const q of d.questions as Record<string, unknown>[]) {
-    const text = str(q?.text, L.QUESTION_MAX);
-    if (!text) return 'a question without text';
-    const answers = Array.isArray(q.proposedAnswers)
-      ? (q.proposedAnswers as unknown[])
-          .map((a) => str(a, L.ANSWER_OPTION_MAX))
-          .filter((a): a is string => !!a)
-      : [];
-    if (answers.length < L.ANSWERS_MIN || answers.length > L.ANSWERS_MAX)
-      return `a question needs ${L.ANSWERS_MIN} to ${L.ANSWERS_MAX} proposed answers`;
-    const recipients = Array.isArray(q.recipients)
-      ? (q.recipients as Record<string, unknown>[]).map((r) => ({
-          userId: Number(r?.userId),
-          why: r?.why as RecipientReason,
-        }))
-      : [];
-    if (
-      !recipients.length ||
-      recipients.length > L.RECIPIENTS_MAX ||
-      recipients.some(
-        (r) =>
-          !Number.isInteger(r.userId) ||
-          r.userId <= 0 ||
-          !RECIPIENT_REASONS.includes(r.why),
-      )
-    )
-      return 'a question without a named person to ask';
-    const criterionKey =
-      kase && typeof q?.criterionKey === 'string' && prd[q.criterionKey]
-        ? q.criterionKey
-        : undefined;
-    questions.push({
-      text,
-      proposedAnswers: answers,
-      recipients,
-      ...(criterionKey ? { criterionKey } : {}),
-    });
+    const read = parseQuestion(q, (key) => !!kase && !!prd[key]);
+    if (typeof read === 'string') return read;
+    questions.push(read);
   }
 
   const rv = (d.reviewer ?? {}) as Record<string, unknown>;
+  const checklist = parseChecklist(rv.checklist, kase);
   return {
     themeKey,
     title,
     summary,
     prd,
+    miniPrd: parseMiniPrd(d.miniPrd),
     signals,
     claims,
     questions,
@@ -572,7 +939,13 @@ export function parseDraft(
       notDuplicate: rv.notDuplicate === true,
       fitsStrategy: rv.fitsStrategy === true,
       notes: typeof rv.notes === 'string' ? rv.notes.slice(0, 600) : '',
+      ...(checklist ? { checklist } : {}),
+      ...(typeof rv.remark === 'string' && rv.remark.trim()
+        ? { remark: rv.remark.trim().slice(0, 600) }
+        : {}),
     },
+    doubts: parseDoubts(d.doubts),
+    lessonIds: lessonIdsOf(d.lessonIds),
     exploration: d.exploration === true,
     typeId:
       typeof d.typeKey === 'string' ? (typeIds?.get(d.typeKey) ?? null) : null,
@@ -589,8 +962,10 @@ export function parseDraft(
 }
 
 /** Why a signal can't be cited in this run, or null when it can. */
-function signalProblem(s: GateSignal, ctx: GateContext): string | null {
+export function signalProblem(s: GateSignal, ctx: GateContext): string | null {
   const enabled = new Set<string>(enabledSources(ctx.settings));
+  if (ctx.answers?.has(s.sourceRef))
+    return s.source === 'draft_answers' ? null : 'an answer cited as a note';
   if (
     s.source !== 'feedback' &&
     s.source !== 'opportunity' &&
@@ -654,14 +1029,31 @@ function draftProblem(
     const p = signalProblem(s, ctx);
     if (p) return p;
   }
-  const distinct = new Set(d.signals.map((s) => s.sourceRef));
+  const distinct = new Set(
+    d.signals
+      .filter(
+        (s) =>
+          !CONTEXT_SOURCES.has(s.source) &&
+          ctx.answers?.get(s.sourceRef) !== null,
+      )
+      .map((s) => {
+        const by = ctx.answers?.get(s.sourceRef);
+        if (by) return `answer:${by}`;
+        return SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef;
+      }),
+  );
   const personNotes = new Set(
     d.signals
       .filter((s) => s.noteId && ctx.notes.get(s.noteId)?.person)
       .map((s) => s.noteId),
   );
+  // 12-28 (owner): a person's note meets the bar by itself (a saved plan did since 12-23): that
+  // nobody else noticed doesn't make it less useful. The bar holds for what no person wrote. Every
+  // other check still applies, and a product owner still decides on it.
+  const picked = chosen && !chosen.get(d.candidateDraftId as string)?.byAgent;
   if (
-    !chosen &&
+    !picked &&
+    !personNotes.size &&
     (distinct.size < ctx.settings.evidenceMinSignals ||
       personNotes.size < ctx.settings.evidenceMinPersonNotes)
   )
@@ -673,7 +1065,11 @@ function draftProblem(
   for (const o of ctx.open)
     if (titleOverlap(d.title, o.title) >= L.DUPLICATE_OVERLAP)
       return `a duplicate of "${o.title.slice(0, 80)}", which is open or accepted`;
-  const sources = new Set<string>(d.signals.map((s) => s.source));
+  const sources = new Set<string>(
+    d.signals
+      .map((s) => s.source)
+      .filter((s) => !SIZING_SOURCES.has(s) && !CONTEXT_SOURCES.has(s)),
+  );
   for (const r of ctx.rejected) {
     if (titleOverlap(d.title, r.title) < L.NEAR_DUPLICATE_OVERLAP) continue;
     if (![...sources].some((s) => !r.sources.has(s)))
@@ -697,7 +1093,11 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
   const exploreMax = explorationMax(ctx.settings, ctx.maxDrafts);
   let explored = 0;
   for (const raw of list) {
-    const parsed = parseDraft(raw, ctx.case, ctx.typeIds);
+    const read = parseDraft(raw, ctx.case, ctx.typeIds);
+    const parsed =
+      typeof read === 'string'
+        ? read
+        : withinQuestions(read, ctx.settings.questionsMax);
     const themeKey =
       typeof (raw as { themeKey?: unknown })?.themeKey === 'string'
         ? String((raw as { themeKey: string }).themeKey).slice(
@@ -756,6 +1156,42 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
  * evidence bar: a wildcard is weak on purpose, and the product owner's 👍 decides. Duplicates of
  * an open or accepted Opportunity are dropped, as for drafts; at most `max`.
  */
+/**
+ * 12-22 (Gopi): cards stay until someone answers them. `cap` is only a safety limit (12-28).
+ * A new card on a theme that already waits replaces the old one (fresher evidence). Otherwise
+ * waiting and new cards compete on score for the places; an old card goes only when a stronger
+ * new one takes its place, and a new card that can't beat the waiting ones isn't written.
+ */
+export function fitWaitingCards<
+  W extends { id: string; themeKey: string; score: number },
+  F extends { themeKey: string; score: number },
+>(
+  waiting: W[],
+  fresh: F[],
+  cap: number,
+): { write: F[]; retire: W[]; replaced: W[] } {
+  const freshThemes = new Set(fresh.map((f) => f.themeKey));
+  const replaced = waiting.filter((w) => freshThemes.has(w.themeKey));
+  const still = waiting.filter((w) => !freshThemes.has(w.themeKey));
+  const pool = [
+    ...still.map((w) => ({ kind: 'old' as const, score: w.score, w })),
+    ...fresh.map((f) => ({ kind: 'new' as const, score: f.score, f })),
+  ].sort(
+    // Higher score first; on a tie the waiting card keeps its place (no churn).
+    (a, b) => b.score - a.score || (a.kind === 'old' ? -1 : 1),
+  );
+  const kept = pool.slice(0, Math.max(0, cap));
+  const out = pool.slice(Math.max(0, cap));
+  return {
+    write: kept.flatMap((x) => (x.kind === 'new' ? [x.f] : [])),
+    retire: [
+      ...replaced,
+      ...out.flatMap((x) => (x.kind === 'old' ? [x.w] : [])),
+    ],
+    replaced,
+  };
+}
+
 export function gateCandidates(
   raw: unknown,
   ctx: GateContext,
@@ -876,4 +1312,42 @@ export function pmFilingNote(card: {
     .filter(Boolean)
     .join('\n\n')
     .slice(0, L.NOTE_BODY_MAX);
+}
+
+/**
+ * Piece 8: the goal spec from the Strategy model. Lanes: the decided aspiration, bets and
+ * measures, plus hypothesis bets while Settings counts them (as Strategy fit does until Sandeep
+ * decides). Non-goals: the decided "What we won't do" statements.
+ */
+export function goalSpecOf(
+  statements: {
+    id: string;
+    section: string;
+    sectionKey?: string;
+    status: string;
+    statement: string;
+  }[],
+  s: Pick<HubAgentSettings, 'laneHypotheses'>,
+) {
+  const key = (x: { section: string; sectionKey?: string }) =>
+    x.sectionKey ?? x.section;
+  const lanes = statements
+    .filter(
+      (x) =>
+        (LANE_SECTIONS as readonly string[]).includes(key(x)) &&
+        (x.status === 'decided' ||
+          (s.laneHypotheses && x.status === 'hypothesis' && key(x) === 'bets')),
+    )
+    .slice(0, L.LANES_MAX)
+    .map((x) => ({
+      id: x.id,
+      statement: x.statement,
+      kind: key(x),
+      status: x.status,
+    }));
+  const nonGoals = statements
+    .filter((x) => key(x) === NON_GOAL_SECTION && x.status === 'decided')
+    .slice(0, L.NON_GOALS_MAX)
+    .map((x) => ({ id: x.id, statement: x.statement }));
+  return { lanes, nonGoals };
 }

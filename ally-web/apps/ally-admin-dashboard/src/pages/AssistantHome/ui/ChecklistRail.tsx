@@ -130,6 +130,13 @@ export const itemLine = (item: AssistantChecklist["items"][number]): string | nu
       return first ? `${of} · ${first}` : of;
     }
     case "lists": {
+      // FX20 D4: a list the bot can't use comes first: it is why the item is still open.
+      const unusable = list(c.unusable);
+      if (unusable.length)
+        return fill(unusable.length === 1 ? L.listUnusableOne : L.listsUnusable, {
+          list: unusable[0],
+          n: unusable.length,
+        });
       const n = num(c.samples);
       // One list holds them: say which, so it reads as a leftover to remove.
       const where = list(c.in);
@@ -513,6 +520,10 @@ export const NextStepCard: React.FC<{
           {C.nextCard.action[next]}
         </Button>
       )}
+      {/* FX20 D4 (T20-12): the server says it can go live; the optional items left don't hide it. */}
+      {next !== "turn_on" && checklist.canTurnOn && turnOn ? (
+        <div data-testid="next-step-turn-on">{turnOn}</div>
+      ) : null}
     </section>
   );
 };

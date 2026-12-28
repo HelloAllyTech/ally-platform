@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BugFixPostmortem, BugFixStudy } from "@types";
 import { formatDateTime } from "@utils";
@@ -150,14 +151,16 @@ export const PostmortemDetails: FC<{ postmortem: BugFixPostmortem }> = ({ postmo
         />
       )}
       {hasMore && (
-        <button
-          type="button"
-          className="text-xs text-primary-600 underline cursor-pointer self-start"
-          aria-expanded={showAll}
-          onClick={() => setShowAll(open => !open)}
-        >
-          {showAll ? en.bugHunter.drawerPostmortemHideAll : en.bugHunter.drawerPostmortemShowAll}
-        </button>
+        <div className="self-start">
+          <Button
+            variant="link"
+            size="sm"
+            aria-expanded={showAll}
+            onClick={() => setShowAll(open => !open)}
+          >
+            {showAll ? en.bugHunter.drawerPostmortemHideAll : en.bugHunter.drawerPostmortemShowAll}
+          </Button>
+        </div>
       )}
       {showAll && (
         <>

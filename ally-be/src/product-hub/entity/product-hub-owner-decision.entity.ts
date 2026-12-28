@@ -58,4 +58,19 @@ export class ProductHubOwnerDecision extends BaseWithoutTenantEntity {
 
   @Column({ type: 'uuid', nullable: true })
   opportunityId?: string | null;
+
+  /** 12-28: the quick reason it was turned down for; `feedback` has it in words. */
+  @Column({ type: 'varchar', length: 24, nullable: true })
+  reason?: string | null;
+
+  /** 12-28: "Not now": at the back until something new backs it. */
+  @Column({ type: 'timestamptz', nullable: true })
+  notNowAt?: Date | null;
+
+  @Column({ type: 'int', nullable: true })
+  notNowBy?: number | null;
+
+  /** 12-28: what a person's proposal was placed by (an agent's is on its draft). */
+  @Column({ type: 'jsonb', nullable: true })
+  rank?: Record<string, unknown> | null;
 }

@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Card, Input, TabStrip, Tag, Field, Select } from "@ally-ui-mono/design-system";
 
 import { LANDING } from "./heroCopy";
 import { CardIcon } from "../Onboarding/flow/CardIcon";
@@ -112,34 +110,11 @@ export const TemplateGallery: React.FC<{
     setTab(next);
     setShown(initialCount);
   };
-  const onTabKeys = (event: React.KeyboardEvent) => {
-    const step =
-      event.key === "ArrowRight"
-        ? 1
-        : event.key === "ArrowLeft"
-          ? -1
-          : event.key === "Home"
-            ? 0
-            : null;
-    if (step === null && event.key !== "End") return;
-    event.preventDefault();
-    const index = TABS.indexOf(tab);
-    const next =
-      event.key === "Home"
-        ? TABS[0]
-        : event.key === "End"
-          ? TABS[TABS.length - 1]
-          : TABS[(index + (step ?? 0) + TABS.length) % TABS.length];
-    openTab(next);
-    document.getElementById(`${TAB_ID}-${next}`)?.focus();
-  };
-
   return (
     <div className="ally-landing__browse" data-testid="flow-start">
       <div className="ally-landing__find">
-        <input
+        <Input
           type="search"
-          className="ally-flow__search ally-landing__search"
           aria-label={C.search}
           placeholder={C.search}
           value={query}
@@ -150,77 +125,57 @@ export const TemplateGallery: React.FC<{
           }}
         />
         <div className="ally-landing__sort" data-testid="landing-sort">
-          <Dropdown
-            id="landing-sort"
-            type="inline"
-            size="md"
-            titleText={C.sortLabel}
-            label={C.sortLabel}
-            items={sortChoices}
-            selectedItem={selectedSort}
-            itemToString={(item: SortChoice | null) => item?.label ?? ""}
-            onChange={({ selectedItem }: { selectedItem: SortChoice | null }) => {
-              if (!selectedItem) return;
-              setSort(selectedItem.value);
-              setShown(initialCount);
-            }}
-          />
+          <Field label={C.sortLabel}>
+            <Select
+              id="landing-sort"
+              options={sortChoices}
+              value={selectedSort.value}
+              onValueChange={value => {
+                setSort(value as SortChoice["value"]);
+                setShown(initialCount);
+              }}
+            />
+          </Field>
         </div>
       </div>
       <div className="ally-landing__bar">
-        <div
-          className="ally-landing__tabs"
-          role="tablist"
-          aria-label={C.tabsLabel}
-          onKeyDown={onTabKeys}
-        >
-          {TABS.map(id => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`${TAB_ID}-${id}`}
-              aria-selected={tab === id}
-              aria-controls={PANEL_ID}
-              tabIndex={tab === id ? 0 : -1}
-              className="ally-landing__tab"
-              data-testid={`${TAB_ID}-${id}`}
-              onClick={() => openTab(id)}
-            >
-              {C.tabs[id]}
-              <span className="ally-landing__count">{counts[id]}</span>
-            </button>
-          ))}
-        </div>
+        <TabStrip
+          label={C.tabsLabel}
+          idPrefix={TAB_ID}
+          value={tab}
+          onValueChange={id => openTab(id as TabId)}
+          items={TABS.map(id => ({
+            value: id,
+            label: C.tabs[id],
+            "aria-controls": PANEL_ID,
+            badge: <Tag>{counts[id]}</Tag>,
+          }))}
+        />
       </div>
       <div id={PANEL_ID} role="tabpanel" aria-labelledby={`${TAB_ID}-${tab}`}>
         <div className="ally-landing__cards" role="group" aria-label={C.tabs[tab]}>
-          <Button
-            variant={ButtonVariant.TERTIARY}
-            type="button"
-            className="ally-flow__card ally-landing__scratch"
-            data-testid="flow-scratch"
-            onClick={() => onChoose(SCRATCH)}
-          >
-            <CardIcon id={SCRATCH} />
-            <span className="ally-flow__card-title">{C.scratchTitle}</span>
-            <span className="ally-flow__card-line">{C.scratchLine}</span>
-            <UseLabel icon="plus">{C.startBlank}</UseLabel>
-          </Button>
+          <Card interactive data-testid="flow-scratch" onClick={() => onChoose(SCRATCH)}>
+            <div className="ally-landing__card-body ally-landing__card-body--scratch">
+              <CardIcon id={SCRATCH} />
+              <span className="ally-flow__card-title">{C.scratchTitle}</span>
+              <span className="ally-flow__card-line">{C.scratchLine}</span>
+              <UseLabel icon="plus">{C.startBlank}</UseLabel>
+            </div>
+          </Card>
           {visible.map(t => (
-            <Button
+            <Card
               key={t.id}
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              className="ally-flow__card"
+              interactive
               data-testid={`flow-template-${t.id}`}
               onClick={() => onChoose(t.id)}
             >
-              <CardIcon id={iconOf(t.id)} />
-              <span className="ally-flow__card-title">{t.name}</span>
-              <span className="ally-flow__card-line">{t.line}</span>
-              <UseLabel icon="arrow">{C.use}</UseLabel>
-            </Button>
+              <div className="ally-landing__card-body">
+                <CardIcon id={iconOf(t.id)} />
+                <span className="ally-flow__card-title">{t.name}</span>
+                <span className="ally-flow__card-line">{t.line}</span>
+                <UseLabel icon="arrow">{C.use}</UseLabel>
+              </div>
+            </Card>
           ))}
         </div>
         {inTab.length === 0 && (
@@ -236,9 +191,8 @@ export const TemplateGallery: React.FC<{
                 .replace("{total}", String(inTab.length))}
             </p>
             <div className="ally-landing__more-buttons">
-              <button
-                type="button"
-                className="ally-landing__more-btn"
+              <Button
+                variant="secondary"
                 data-testid="flow-more"
                 onClick={() => setShown(shown + PAGE)}
               >
@@ -252,16 +206,15 @@ export const TemplateGallery: React.FC<{
                   <path d="M6 1.5v9M1.5 6h9" stroke="currentColor" strokeWidth="1.5" fill="none" />
                 </svg>
                 {C.more.replace("{n}", String(Math.min(PAGE, left)))}
-              </button>
+              </Button>
               {left > PAGE && (
-                <button
-                  type="button"
-                  className="ally-landing__more-btn ally-landing__more-btn--quiet"
+                <Button
+                  variant="ghost"
                   data-testid="flow-more-large"
                   onClick={() => setShown(shown + PAGE_LARGE)}
                 >
                   {C.more.replace("{n}", String(Math.min(PAGE_LARGE, left)))}
-                </button>
+                </Button>
               )}
             </div>
           </div>

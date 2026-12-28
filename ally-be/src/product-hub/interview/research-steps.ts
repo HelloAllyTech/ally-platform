@@ -4,8 +4,10 @@ import {
   HUB_RECENT_CHANGES_TOOL,
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_STRATEGY_READ_TOOL,
+  HUB_WEB_PLAN_TOOL,
   HUB_WEB_RESULTS_TOOL,
 } from './interview.constants';
+import { factsLine } from './web-need.rules';
 
 /**
  * Board I, research you can watch: one plain line per tool step a run takes, written by code from
@@ -37,13 +39,13 @@ interface StepWords {
   /** While it runs: "Searching the Roadmap". */
   doing: string;
   /** Once done: "Searched the Roadmap". */
-  done: string;
+  done: string | ((out: Record<string, unknown>) => string);
   /** "Couldn't reach <what>". */
   what: string;
   /** Counted as a source ("Looked at N sources"). */
   source?: boolean;
   /** The found part, from the answer's shape. */
-  found(out: Record<string, unknown>): string;
+  found(out: Record<string, unknown>): string | null;
 }
 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -280,9 +282,22 @@ const STEP_WORDS: Record<string, StepWords> = {
       return codes.length ? `${n} (${codes.join(', ')})` : n;
     },
   },
+  // 12-23: the outside fact it looks for is the one part of a line a model writes, kept by code to
+  // something outside Ally (`web-need.rules`), so a person sees why the web was searched.
+  [HUB_WEB_PLAN_TOOL]: {
+    doing: 'Checking whether the web is needed',
+    done: (o) =>
+      arr(o.facts).length ? 'Needs a web search' : 'No web search needed',
+    what: 'the web',
+    source: false,
+    found: (o) => factsLine(o.facts) || null,
+  },
   [HUB_WEB_RESULTS_TOOL]: {
     doing: 'Searching the web',
-    done: 'Searched the web',
+    done: (o) =>
+      typeof o.searchedFor === 'string'
+        ? `Searched the web for ${o.searchedFor}`
+        : 'Searched the web',
     what: 'the web',
     found: (o) => countOr(num(o.recorded) ?? 0, 'page kept', 'pages kept'),
   },
@@ -333,7 +348,7 @@ export function endStep(
       endedAt: at.toISOString(),
     };
   }
-  let detail: string;
+  let detail: string | null;
   try {
     detail = w.found(answer);
   } catch {
@@ -341,7 +356,7 @@ export function endStep(
   }
   return {
     status: 'done',
-    label: w.done,
+    label: typeof w.done === 'function' ? w.done(answer) : w.done,
     detail,
     endedAt: at.toISOString(),
   };

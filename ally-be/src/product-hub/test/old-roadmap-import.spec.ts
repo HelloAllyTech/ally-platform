@@ -15,6 +15,7 @@ import type {
   OldRoadmapRow,
   ReadQuery,
 } from '../old-roadmap/old-roadmap.reader';
+import type { OldPrdSections } from '../old-roadmap/old-roadmap-prd.rules';
 import type { OldItemMaterial } from '../old-roadmap/old-roadmap.rules';
 import type { IdeaState } from '../capture/capture.constants';
 import { MemoryTx, ME, World } from './piece-world';
@@ -43,6 +44,8 @@ interface Old {
   touched?: Date;
   description: string;
   evidenceClaim?: string;
+  stageOverride?: string | null;
+  prd?: string;
 }
 
 const ITEMS = (): Old[] => [
@@ -107,9 +110,10 @@ class FakeReader {
       facts: {
         stage: o.stage ?? 'drafted',
         planStage: o.planStage ?? null,
+        stageOverride: o.stageOverride ?? null,
         reviewState: o.reviewState ?? null,
         hasBrief: !!o.evidenceClaim,
-        hasPrd: false,
+        hasPrd: !!o.prd,
         hasInterviewTranscript: false,
         hasInterviewNotes: false,
         lastTouchedAt: o.touched ?? ago(3),
@@ -135,7 +139,7 @@ class FakeReader {
           }
         : null,
       interviewNotes: [],
-      prd: null,
+      prd: o.prd ?? null,
       planPrd: null,
       successMeasure: null,
       planChecks: [],
@@ -205,7 +209,6 @@ const HUB: HubModel = {
           label: 'who',
           check: 'who',
           answeredBy: 'idea_owner',
-          expertiseTagName: null,
           evidenceRule: 'answer',
           required: true,
         },
@@ -214,7 +217,6 @@ const HUB: HubModel = {
           label: 'how',
           check: 'how',
           answeredBy: 'idea_owner',
-          expertiseTagName: null,
           evidenceRule: 'source',
           required: true,
         },
@@ -223,7 +225,6 @@ const HUB: HubModel = {
           label: 'nice',
           check: 'nice',
           answeredBy: 'idea_owner',
-          expertiseTagName: null,
           evidenceRule: 'answer',
           required: false,
         },
@@ -250,6 +251,8 @@ class MemoryImportStore implements ImportStorePort {
   refreshes: RefreshRow[] = [];
   review: ReviewRun | null = null;
   interviews = new Set<string>();
+  /** The latest PRD document by idea: `mine` while it is the copy's own. */
+  prds = new Map<string, { sections: OldPrdSections; mine: boolean }>();
   writes = 0;
   constructor(private readonly w: World) {}
 
@@ -271,6 +274,7 @@ class MemoryImportStore implements ImportStorePort {
             ),
         ),
         hasInterview: this.interviews.has(r.ideaId),
+        hasPrdDocument: this.prds.has(r.ideaId),
       } as ImportRow;
     });
   }
@@ -307,6 +311,7 @@ class MemoryImportStore implements ImportStorePort {
         Object.assign(store.ideas.get(id)!, patch);
         if (patch.state) store.w.ideas.get(id)!.state = patch.state;
       },
+      codeTaken: async () => false,
       pieces(ideaId) {
         return new MemoryTx(store.w, ideaId);
       },
@@ -317,6 +322,14 @@ class MemoryImportStore implements ImportStorePort {
           costUsd: (prev?.costUsd ?? 0) + row.costUsd,
           goneAt: null,
         });
+      },
+      async savePrd(ideaId, sections) {
+        const was = store.prds.get(ideaId);
+        if (!Object.keys(sections).length || (was && !was.mine)) return false;
+        if (JSON.stringify(was?.sections) === JSON.stringify(sections))
+          return false;
+        store.prds.set(ideaId, { sections, mine: true });
+        return true;
       },
       async touchImport(oldItemId, patch) {
         const r = store.rows.get(oldItemId)!;
@@ -710,6 +723,51 @@ describe('Old Roadmap copy into the Hub (chunk 10a)', () => {
     ]);
   });
 
+  it('a stage set by hand decides where an item lands, on the first copy and on a refresh', async () => {
+    const t = setup();
+    const item = (code: string) => t.reader.items.find((o) => o.code === code)!;
+    item('OPP-0003').stageOverride = 'released';
+    await t.run();
+    expect(t.byCode('OPP-0003').facts!.state).toBe('opportunity');
+    // Nobody edited these since; only the hand-set stage is new.
+    item('OPP-0006').stageOverride = 'released';
+    item('OPP-0004').stageOverride = 'not_pursuing';
+    await t.run();
+    expect(t.byCode('OPP-0006').facts!.state).toBe('opportunity');
+    expect(t.byCode('OPP-0004').facts!.state).toBe('closed');
+    expect(t.w.opps.map((o) => o.code).sort()).toEqual([
+      'OPP-0002',
+      'OPP-0003',
+      'OPP-0006',
+    ]);
+    expect(t.w.notifications).toEqual([]);
+  });
+
+  it('brings PRDs and briefs, also for items copied before it did, and never over a newer one', async () => {
+    const t = setup();
+    const two = t.reader.items.find((o) => o.code === 'OPP-0002')!;
+    const five = t.reader.items.find((o) => o.code === 'OPP-0005')!;
+    two.prd = 'What we built';
+    five.prd = 'An app user wrote this';
+    await t.run();
+    const doc = (code: string) => t.store.prds.get(t.byCode(code).row.ideaId);
+    expect(doc('OPP-0002')!.sections).toEqual({ summary: 'What we built' });
+    expect(Object.keys(doc('OPP-0003')!.sections)).toEqual(['evidence']);
+    expect(doc('OPP-0005')).toBeUndefined();
+
+    // As the December copy left it: no document, and nothing changed since.
+    t.store.prds.clear();
+    await t.run();
+    expect(doc('OPP-0002')!.sections).toEqual({ summary: 'What we built' });
+
+    // Someone edits it in the Hub, then the old one changes: theirs stays.
+    doc('OPP-0002')!.mine = false;
+    two.prd = 'Changed on the old Roadmap';
+    two.touched = new Date(NOW + DAY);
+    await t.run();
+    expect(doc('OPP-0002')!.sections).toEqual({ summary: 'What we built' });
+  });
+
   it("honours the dry run's review and reuses its grades", async () => {
     const t = setup();
     const verdicts = [
@@ -863,6 +921,8 @@ describe('Old Roadmap copy: what its SQL may write', () => {
       'product_hub_ideas',
       'product_hub_old_roadmap_imports',
       'product_hub_old_roadmap_refreshes',
+      // An old item's PRD, as its idea's document; never over one the Hub or a person wrote.
+      'product_hub_prd_versions',
     ]);
     // Pieces, evidence, lock events and Opportunities go through chunk 05/08's transactions,
     // whose writes are their own tables (pieces.store.ts, opportunities.store.ts). Never a

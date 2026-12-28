@@ -16,9 +16,21 @@ import {
   strictProvidersFrom,
 } from './model-router-check.util';
 import { FAILED_CALL_SQL, LIVE_CALL_SQL } from './model-call-sql';
+import { RETIREMENT_ALERT_DAYS } from '../constants/model-retirement.constants';
+import {
+  assessRetirements,
+  codeModelUses,
+  describeRetirement,
+  ModelUse,
+  RetirementFinding,
+} from './model-retirement.util';
 import { ModelRouterConfigService } from './model-router-config.service';
 import { ModelRouterSettingsService } from './model-router-settings.service';
-import { BUILDER_MODEL_ALLOWLIST, toOpenRouterModel } from './openrouter-model';
+import {
+  bareModelId,
+  BUILDER_MODEL_ALLOWLIST,
+  toOpenRouterModel,
+} from './openrouter-model';
 import { asPrivacyLevel } from './privacy';
 import { ROUTER_TABLE } from './router-table.constants';
 import { PrivacyLevel } from './router.types';
@@ -30,6 +42,7 @@ const ALL_LEVELS = [
 ];
 /** The same alert is not posted again within this long. */
 const REALERT_AFTER_MS = 6 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * MESH1: the model check for the router, on CM1's pattern (`ModelShutdownService`): it alerts
@@ -68,6 +81,10 @@ export class ModelRouterCheckService implements OnModuleInit {
     );
     scheduledTaskRegistry.register('hourly', 'model-call-unpriced', () =>
       this.checkUnpriced().then(() => undefined),
+    );
+    // FX20 H: end dates from the code's catalogue. Needs no key and runs with the router off.
+    scheduledTaskRegistry.register('hourly', 'model-retirement', () =>
+      this.checkRetirements().then(() => undefined),
     );
     scheduledTaskRegistry.register(
       'hourly',
@@ -120,6 +137,76 @@ export class ModelRouterCheckService implements OnModuleInit {
       this.logger.info('Model router check: every router model is current');
     }
     return findings;
+  }
+
+  /**
+   * FX20 H (T20-22): every model Good Bots runs (job defaults, safety models, the allowlist, staff
+   * mappings, bots' recipes, and what the call log saw in 7 days) against the code's end dates. 60
+   * days before a date it alerts, once a day per model. Unlike `checkModels` it needs no OpenRouter
+   * key, so a direct job on a retiring default is seen with the router off.
+   */
+  async checkRetirements(now = new Date()): Promise<RetirementFinding[]> {
+    const uses = [...codeModelUses(), ...(await this.storedModelUses())];
+    const findings = assessRetirements(uses, now, RETIREMENT_ALERT_DAYS);
+    for (const f of findings) {
+      this.alert(
+        `model-retirement:${f.model}`,
+        'Model retiring soon',
+        describeRetirement(f),
+        now,
+        DAY_MS,
+      );
+    }
+    return findings;
+  }
+
+  /** The models only the database knows: staff mappings, bots' recipes, the call log. */
+  async storedModelUses(): Promise<ModelUse[]> {
+    const out: ModelUse[] = [];
+    const table = await this.routerConfig?.table().catch(() => null);
+    for (const job of table ?? []) {
+      if (job.model)
+        out.push({
+          model: job.model,
+          where: `job ${job.id} (mapped)`,
+          kind: 'job_default',
+        });
+    }
+    const recipes: Array<{ id: string; model: string; part: string }> =
+      await this.dataSource
+        .query(
+          `SELECT c.id, p.value->>'model' AS model, 'part ' || p.key AS part
+             FROM chatbots c, jsonb_each(coalesce(c.recipe->'parts', '{}'::jsonb)) p
+            WHERE p.value->>'model' IS NOT NULL
+           UNION ALL
+           SELECT c.id, s.value->>'model', 'safety ' || s.key
+             FROM chatbots c, jsonb_each(coalesce(c.recipe->'safety', '{}'::jsonb)) s
+            WHERE s.value->>'model' IS NOT NULL`,
+        )
+        .catch(() => []);
+    for (const row of recipes) {
+      out.push({
+        model: row.model,
+        where: `bot ${row.id} ${row.part}`,
+        kind: 'recipe',
+      });
+    }
+    const seen: Array<{ model: string; job: string }> = await this.dataSource
+      .query(
+        `SELECT DISTINCT coalesce(model_served, model_requested) AS model, job
+           FROM model_calls
+          WHERE occurred_at > now() - interval '7 days'
+            AND coalesce(model_served, model_requested) IS NOT NULL`,
+      )
+      .catch(() => []);
+    for (const row of seen) {
+      out.push({
+        model: row.model,
+        where: `job ${row.job} (seen)`,
+        kind: 'seen',
+      });
+    }
+    return out.map((u) => ({ ...u, model: bareModelId(u.model) }));
   }
 
   async checkFailures(now = new Date()) {
@@ -302,10 +389,16 @@ export class ModelRouterCheckService implements OnModuleInit {
     };
   }
 
-  private alert(key: string, type: string, message: string, now: Date) {
+  private alert(
+    key: string,
+    type: string,
+    message: string,
+    now: Date,
+    realertAfterMs = REALERT_AFTER_MS,
+  ) {
     this.logger.error(`${type}: ${message}`);
     const last = this.lastAlert.get(key);
-    if (last !== undefined && now.getTime() - last < REALERT_AFTER_MS) return;
+    if (last !== undefined && now.getTime() - last < realertAfterMs) return;
     this.lastAlert.set(key, now.getTime());
     this.events.emit('exception', {
       statusCode: 500,

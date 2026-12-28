@@ -3,13 +3,16 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Table,
+  Button,
+  Field,
+  Input,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideEvaluatorSummaryQuery,
   useGetAllyGuideKappaQuery,
@@ -21,8 +24,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideCriterionAgreement } from "@types";
@@ -84,7 +85,7 @@ export const EvaluatorPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Heading id="evaluator-nights-heading" text={strings.heading} help={strings.help} />
           {canEdit && (
-            <Button kind="tertiary" size="md" onClick={() => setRunOpen(true)}>
+            <Button variant="secondary" size="md" onClick={() => setRunOpen(true)}>
               {strings.run}
             </Button>
           )}
@@ -106,49 +107,29 @@ export const EvaluatorPanel: React.FC = () => {
               <EmptyPanel title={strings.nightsEmpty} />
             ) : (
               <div className="overflow-x-auto">
-                <Table className="w-full border-collapse text-left" data-testid="evaluator-nights">
+                <TableFrame aria-label={strings.columns.night} dense data-testid="evaluator-nights">
                   <TableHead>
-                    <TableRow className="border-b border-border-light text-sm text-typography-700">
+                    <TableRow>
                       {Object.entries(strings.columns).map(([key, label]) => (
-                        <TableHeader key={key} className="py-3 pr-4 font-medium">
-                          {label}
-                        </TableHeader>
+                        <TableHeader key={key}>{label}</TableHeader>
                       ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {summary.data.nights.map(night => (
-                      <TableRow
-                        key={night.night}
-                        className="border-b border-border-light text-sm text-typography-900"
-                        data-testid="evaluator-night-row"
-                      >
-                        <TableCell className="whitespace-nowrap py-3 pr-4">{night.night}</TableCell>
-                        <TableCell className="py-3 pr-4 tabular-nums">
-                          {formatCount(night.windows)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4 tabular-nums">
-                          {formatCount(night.judged)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4 tabular-nums">
-                          {formatCount(night.flagged)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4 tabular-nums">
-                          {formatCount(night.safetyFlags)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4 tabular-nums">
-                          {formatCount(night.disagreements)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4 tabular-nums">
-                          {formatCount(night.errors)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4 tabular-nums">
-                          {formatUsd(night.costUsd)}
-                        </TableCell>
+                      <TableRow key={night.night} data-testid="evaluator-night-row">
+                        <TableCell width="shrink">{night.night}</TableCell>
+                        <TableCell>{formatCount(night.windows)}</TableCell>
+                        <TableCell>{formatCount(night.judged)}</TableCell>
+                        <TableCell>{formatCount(night.flagged)}</TableCell>
+                        <TableCell>{formatCount(night.safetyFlags)}</TableCell>
+                        <TableCell>{formatCount(night.disagreements)}</TableCell>
+                        <TableCell>{formatCount(night.errors)}</TableCell>
+                        <TableCell>{formatUsd(night.costUsd)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </TableFrame>
               </div>
             )}
 
@@ -196,21 +177,17 @@ export const EvaluatorPanel: React.FC = () => {
               )}
             </p>
             <div className="overflow-x-auto">
-              <Table className="w-full border-collapse text-left" data-testid="kappa-table">
+              <TableFrame
+                aria-label={strings.kappaColumns.criterion}
+                dense
+                data-testid="kappa-table"
+              >
                 <TableHead>
-                  <TableRow className="border-b border-border-light text-sm text-typography-700">
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.kappaColumns.criterion}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.kappaColumns.critic}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.kappaColumns.verifier}
-                    </TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      {strings.kappaColumns.trusted}
-                    </TableHeader>
+                  <TableRow>
+                    <TableHeader>{strings.kappaColumns.criterion}</TableHeader>
+                    <TableHeader>{strings.kappaColumns.critic}</TableHeader>
+                    <TableHeader>{strings.kappaColumns.verifier}</TableHeader>
+                    <TableHeader>{strings.kappaColumns.trusted}</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -221,15 +198,12 @@ export const EvaluatorPanel: React.FC = () => {
                     return (
                       <TableRow
                         key={critic.criterion}
-                        className="border-b border-border-light align-top text-sm text-typography-900"
                         data-testid={`kappa-row-${critic.criterion}`}
                       >
-                        <TableCell className="py-3 pr-4">
-                          {criterionName(critic.criterion)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">{agreementCell(critic)}</TableCell>
-                        <TableCell className="py-3 pr-4">{agreementCell(verifier)}</TableCell>
-                        <TableCell className="py-3 pr-4">
+                        <TableCell>{criterionName(critic.criterion)}</TableCell>
+                        <TableCell>{agreementCell(critic)}</TableCell>
+                        <TableCell>{agreementCell(verifier)}</TableCell>
+                        <TableCell>
                           <Pill tone={critic.trusted ? "success" : "neutral"} title={critic.reason}>
                             {critic.trusted ? strings.trusted : strings.excluded}
                           </Pill>
@@ -243,7 +217,7 @@ export const EvaluatorPanel: React.FC = () => {
                     );
                   })}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           </>
         )}
@@ -302,16 +276,18 @@ export const EvaluatorPanel: React.FC = () => {
         onClose={closeRun}
       >
         <p>{strings.runDialog.body}</p>
-        <TextInput
+        <Field
           id="evaluator-run-night"
-          labelText={strings.runDialog.nightLabel}
-          helperText={strings.runDialog.nightHelp}
-          placeholder="2026-10-23"
-          invalid={nightInvalid}
-          invalidText={strings.runDialog.nightInvalid}
-          value={night}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setNight(event.target.value)}
-        />
+          label={strings.runDialog.nightLabel}
+          hint={strings.runDialog.nightHelp}
+          error={nightInvalid ? strings.runDialog.nightInvalid : undefined}
+        >
+          <Input
+            placeholder="2026-10-23"
+            value={night}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => setNight(event.target.value)}
+          />
+        </Field>
       </ConfirmDialog>
     </div>
   );
@@ -331,21 +307,16 @@ const FailureTable: React.FC<{
       {rows.length === 0 ? (
         <p className="text-sm text-typography-700">{empty}</p>
       ) : (
-        <Table className="w-full border-collapse text-left" data-testid={testId}>
+        <TableFrame aria-label={heading} dense data-testid={testId}>
           <TableBody>
             {rows.map(row => (
-              <TableRow
-                key={row.id}
-                className="border-b border-border-light text-sm text-typography-900"
-              >
-                <TableCell className="py-2 pr-4">{nameOf(row.id)}</TableCell>
-                <TableCell className="py-2 pr-4 tabular-nums">
-                  {strings.failedOf(row.failed, row.applicable)}
-                </TableCell>
+              <TableRow key={row.id}>
+                <TableCell>{nameOf(row.id)}</TableCell>
+                <TableCell>{strings.failedOf(row.failed, row.applicable)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </TableFrame>
       )}
     </div>
   );

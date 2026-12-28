@@ -398,4 +398,26 @@ void main() {
       });
     });
   });
+
+  group('SimulationSummary.autoTerminationKey (OPP-1051)', () {
+    Map<String, dynamic> json(Map<String, dynamic> extra) => {'id': 's1', 'startedAt': '2026-01-01T10:00:00.000Z', ...extra};
+
+    test('reads endReason and metadata.terminationOutcome', () {
+      final s = SimulationSummary.fromJson(json({
+        'endReason': 'AUTO_TERMINATED',
+        'metadata': {'terminationOutcome': 'GOAL'},
+      }));
+      expect(s.autoTerminationKey, 'postSim.autoTerminated.GOAL');
+    });
+
+    test('an unknown outcome reads as a general ending rule', () {
+      final s = SimulationSummary.fromJson(json({'endReason': 'AUTO_TERMINATED'}));
+      expect(s.autoTerminationKey, 'postSim.autoTerminated.RULE');
+    });
+
+    test('any other end has none', () {
+      expect(SimulationSummary.fromJson(json({'endReason': 'TECHNICAL_INTERRUPTION'})).autoTerminationKey, isNull);
+      expect(SimulationSummary.fromJson(json({})).autoTerminationKey, isNull);
+    });
+  });
 }

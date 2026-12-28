@@ -21,7 +21,7 @@ to this service.
 ## Deployment
 
 The release workflow tests and tags, then dispatches the build and deploy to the private
-repository (`HelloAllyTech/ally-private`, named `ally-changelog` until its rename; see
+repository (`HelloAllyTech/ally-private`; see
 [`docs/roleplay-lab-hook.md`](../docs/roleplay-lab-hook.md)). There, the deploy job runs the
 `ally_learn.yml` playbook from the private infra repo through this repo's
 `.github/actions/deploy-metal01`, then polls the service's health endpoint until it answers.

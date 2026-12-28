@@ -1,6 +1,6 @@
 import React from "react";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
+import { Button, InlineMessage } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { ManualState } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";
@@ -23,16 +23,7 @@ export const lastCheckedAt = (state: ManualState | undefined): string | null => 
  */
 export const StateBanner: React.FC<{ state: ManualState | undefined }> = ({ state }) => {
   if (!state?.banner) return null;
-  return (
-    <InlineNotification
-      kind="info"
-      lowContrast
-      hideCloseButton
-      title=""
-      subtitle={state.banner}
-      className="!m-0 !max-w-none"
-    />
-  );
+  return <InlineMessage tone="info">{state.banner}</InlineMessage>;
 };
 
 /** The rail's footer: "Checked against the code …" and, for those who run the manual, the gaps. */
@@ -50,13 +41,11 @@ export const StateFooter: React.FC<{
         </p>
       )}
       {state?.canAdminister && state.openGaps > 0 && onOpenGaps && (
-        <button
-          type="button"
-          onClick={onOpenGaps}
-          className="self-start text-left text-xs text-primary-700 hover:underline"
-        >
-          {copy.gaps(state.openGaps)}
-        </button>
+        <span className="self-start">
+          <Button variant="link" size="sm" onClick={onOpenGaps}>
+            {copy.gaps(state.openGaps)}
+          </Button>
+        </span>
       )}
     </>
   );

@@ -321,6 +321,7 @@ fallbacks:
 | Commit sweep | New commits on `master` (daily batch) | Multi-lens review of the diff neighbourhood (below) |
 | CI failure | A `test-*.yml` run fails on `master` | Failing test names + scrubbed output; the failing test is the repro |
 | Error logs | Daily CloudWatch query per service | New or spiking error signatures with stack frames in app code |
+| Refused credentials (2026-12-22) | Same daily run, its own query | An error line saying a token, key or credential was rejected, expired or revoked, 3+ in a day; no stack frame needed; straight to Needs you, no model run, again each week while it lasts |
 | Issues | Issue opened or labelled `bug` by staff or users | Issue title/body (scrubbed) + any steps to reproduce |
 
 Staff and user reports are first-class: an issue labelled `bug` goes through the same graph, and the agent comments on the issue with its result (PR link or findings).

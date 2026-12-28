@@ -1,5 +1,6 @@
 import { FC, ReactNode, useEffect, useRef } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { Button } from "@components";
 import { ButtonVariant, PopupButtonProps } from "@components/types";
@@ -61,14 +62,16 @@ export const ActionConfirmationPopup: FC<ActionConfirmationPopupProps> = ({
 
   const popupHeader = (
     <div className="flex flex-col items-center justify-between p-5">
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={en.common.close}
-        className="absolute top-[5px] right-[5px] inline-flex h-10 w-10 items-center justify-center md:h-auto md:w-auto text-typography-600 hover:text-typography-800 transition-colors"
-      >
-        <Close width={15} height={20} />
-      </button>
+      <div className="absolute right-1 top-1">
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          onClick={onClose}
+          aria-label={en.common.close}
+          icon={<Close width={15} height={20} />}
+        />
+      </div>
 
       <div className="flex flex-wrap justify-center items-center relative text-xl md:text-2xl font-medium text-center w-full font-primary break-words">
         {title}{" "}

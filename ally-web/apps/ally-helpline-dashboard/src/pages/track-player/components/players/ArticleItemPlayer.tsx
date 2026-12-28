@@ -3,6 +3,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetArticleResourceEmbeddabilityQuery, useMarkArticleReadMutation } from "@api";
 import { TickGreenBackground } from "@assets";
 import {
@@ -316,24 +317,24 @@ export const ArticleItemPlayer: FC<ArticleItemPlayerProps> = ({
 
   const fontButtons = (
     <div className="mb-3 flex items-center justify-end gap-1">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
         onClick={() => changeFontScale(-1)}
         disabled={fontScaleIndex === 0}
         aria-label={t("tracks2.article.decreaseFontSize")}
-        className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold text-typography-700 transition-colors hover:bg-neutral-100 disabled:pointer-events-none disabled:opacity-40 max-md:h-10 max-md:w-10"
-      >
-        A-
-      </button>
-      <button
-        type="button"
+        icon={<span aria-hidden>A-</span>}
+      />
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
         onClick={() => changeFontScale(1)}
         disabled={fontScaleIndex === FONT_SCALE_STEPS.length - 1}
         aria-label={t("tracks2.article.increaseFontSize")}
-        className="flex h-7 w-7 items-center justify-center rounded-full text-base font-semibold text-typography-700 transition-colors hover:bg-neutral-100 disabled:pointer-events-none disabled:opacity-40 max-md:h-10 max-md:w-10"
-      >
-        A+
-      </button>
+        icon={<span aria-hidden>A+</span>}
+      />
     </div>
   );
 
@@ -425,13 +426,11 @@ export const ArticleItemPlayer: FC<ArticleItemPlayerProps> = ({
             {t("tracks2.article.read")}
           </span>
         ) : (
-          <button
-            onClick={handleMarkRead}
-            disabled={!canMark || isLoading}
-            className="w-full rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 max-md:min-h-11 sm:w-auto"
-          >
-            {markLabel}
-          </button>
+          <div className="w-full sm:w-auto max-sm:[&>button]:w-full">
+            <Button onClick={handleMarkRead} disabled={!canMark || isLoading}>
+              {markLabel}
+            </Button>
+          </div>
         )}
       </div>
     </div>

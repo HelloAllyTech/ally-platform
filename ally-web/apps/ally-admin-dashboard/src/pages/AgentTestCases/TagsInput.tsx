@@ -1,5 +1,6 @@
 import { FC, useRef, useState } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { Plus } from "@assets";
 import { TagList } from "@components";
 import { useClickOutside } from "@hooks";
@@ -67,22 +68,21 @@ export const TagsInput: FC<TagsInputProps> = ({
       >
         <div className="relative" ref={dropdownRef}>
           {tags.length < maxTags && (
-            <button
-              type="button"
-              className="flex items-center gap-1 border border-border-light rounded-full px-3 py-0.5 text-sm text-typography-700 hover:text-typography-900"
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Plus />}
               onClick={() => setOpen(prev => !prev)}
             >
-              <Plus />
               Add
-            </button>
+            </Button>
           )}
           {open && (
             <div className="absolute left-0 top-full mt-1 bg-white border rounded-md shadow-lg z-50 w-[280px] max-w-[calc(100vw-3rem)]">
               <div className="p-2">
-                <input
+                <Input
                   type="text"
                   placeholder="Search or create"
-                  className="w-full !outline-none border rounded-md py-1 px-3 text-base"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   onKeyDown={e => {

@@ -1,10 +1,9 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, FilePicker, Spinner } from "@ally-ui-mono/design-system";
 import { useImportStrategyTargetsMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyTargetsImportResult } from "@types";
 import { getErrorMessage } from "@utils";
 
@@ -26,7 +25,6 @@ const ColumnLine: React.FC<{ label: string; value: string | null }> = ({ label, 
  * columns about people are dropped, before anything is saved.
  */
 export const TargetsUpload: React.FC<{ primary?: boolean }> = ({ primary = false }) => {
-  const input = useRef<HTMLInputElement>(null);
   const [importTargets] = useImportStrategyTargetsMutation();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<StrategyTargetsImportResult | null>(null);
@@ -37,7 +35,6 @@ export const TargetsUpload: React.FC<{ primary?: boolean }> = ({ primary = false
     setFile(null);
     setPreview(null);
     setBusy(null);
-    if (input.current) input.current.value = "";
   };
 
   const pick = async (picked: File | undefined) => {
@@ -46,7 +43,6 @@ export const TargetsUpload: React.FC<{ primary?: boolean }> = ({ primary = false
     const problem = csvFileProblem(picked);
     if (problem) {
       setError(problem);
-      if (input.current) input.current.value = "";
       return;
     }
     setError(null);
@@ -57,7 +53,6 @@ export const TargetsUpload: React.FC<{ primary?: boolean }> = ({ primary = false
     } catch (err) {
       setError(getErrorMessage(err, t.uploadFailed));
       setFile(null);
-      if (input.current) input.current.value = "";
     } finally {
       setBusy(null);
     }
@@ -83,25 +78,17 @@ export const TargetsUpload: React.FC<{ primary?: boolean }> = ({ primary = false
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-1">
-        <input
-          ref={input}
-          type="file"
+        <FilePicker
+          label={primary ? t.upload : t.uploadAnother}
+          variant={primary ? "primary" : "ghost"}
           accept=".csv,text/csv"
-          aria-label={t.fileLabel}
-          className="sr-only"
-          onChange={e => void pick(e.target.files?.[0])}
-        />
-        <Button
-          kind={primary ? "primary" : "tertiary"}
-          size="md"
           disabled={busy !== null}
-          onClick={() => input.current?.click()}
-        >
-          {primary ? t.upload : t.uploadAnother}
-        </Button>
+          data-testid="targets-upload-file"
+          onFiles={files => void pick(files[0])}
+        />
         <InfoTip label={t.uploadTip} ariaLabel="About uploading a list" />
       </div>
-      {busy === "checking" && <InlineLoading description={t.checking} />}
+      {busy === "checking" && <Spinner size="sm" showLabel label={t.checking} />}
       {error && (
         <p role="alert" className="m-0 text-sm text-support-error">
           {error}
@@ -149,7 +136,7 @@ export const TargetsUpload: React.FC<{ primary?: boolean }> = ({ primary = false
             >
               {busy === "adding" ? t.adding : t.confirm}
             </Button>
-            <Button kind="ghost" size="sm" disabled={busy === "adding"} onClick={reset}>
+            <Button variant="ghost" size="sm" disabled={busy === "adding"} onClick={reset}>
               {t.cancel}
             </Button>
           </div>

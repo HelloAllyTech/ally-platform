@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from "react";
 
-import { SelectItem, SkeletonText } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Checkbox,
+  Combobox,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import { useGetStrategyTargetsQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select, Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyTargetOrg, StrategyTargetsQuery } from "@types";
 
 import { InfoTip } from "../../../../../components/ally-guide/InfoTip";
@@ -26,6 +33,24 @@ const hrefOf = (website: string | null): string | null => {
   if (isWebLink(website)) return website;
   return /^[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(website) ? `https://${website}` : null;
 };
+
+const toOptions = (record: Record<string, string>) =>
+  Object.entries(record).map(([value, label]) => ({ value, label }));
+
+const FilterSelect: React.FC<{
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}> = ({ label, value, options, onChange }) => (
+  <Field label={label}>
+    {options.length >= 8 ? (
+      <Combobox options={options} value={value} onValueChange={onChange} />
+    ) : (
+      <Select options={options} value={value} onValueChange={onChange} />
+    )}
+  </Field>
+);
 
 const FitCell: React.FC<{ org: StrategyTargetOrg }> = ({ org }) => {
   if (org.fitScore !== null && org.fitScore !== undefined) return <>{t.fitScore(org.fitScore)}</>;
@@ -62,9 +87,7 @@ const Row: React.FC<{ org: StrategyTargetOrg; showContacts: boolean; columns: nu
             )}
             {org.inFocus && (
               <span>
-                <Tag type="blue" size="sm">
-                  {t.inFocusTag}
-                </Tag>
+                <Tag tone="accent">{t.inFocusTag}</Tag>
               </span>
             )}
           </div>
@@ -84,7 +107,7 @@ const Row: React.FC<{ org: StrategyTargetOrg; showContacts: boolean; columns: nu
         )}
         <td className="py-2 text-right">
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             aria-expanded={open}
             aria-label={open ? t.hideDetailsLabel(org.name) : t.detailsLabel(org.name)}
@@ -184,92 +207,64 @@ export const TargetsTable: React.FC<{ showContacts: boolean; hasFocus: boolean }
         {t.table}
       </h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <TextInput
-          id="strategy-targets-search"
-          labelText={t.search}
-          value={search}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
-        />
-        <Select
-          id="strategy-targets-filter-type"
-          labelText={t.typeLabel}
+        <Field id="strategy-targets-search" label={t.search}>
+          <Input
+            value={search}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
+          />
+        </Field>
+        <FilterSelect
+          label={t.typeLabel}
           value={filters.orgType ?? ""}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setFilter("orgType", e.target.value as Filters["orgType"])
-          }
-        >
-          <SelectItem value="" text={t.any} />
-          {Object.entries(t.orgType).map(([key, label]) => (
-            <SelectItem key={key} value={key} text={label} />
-          ))}
-        </Select>
-        <Select
-          id="strategy-targets-filter-region"
-          labelText={t.regionLabel}
+          options={[{ value: "", label: t.any }, ...toOptions(t.orgType)]}
+          onChange={v => setFilter("orgType", v as Filters["orgType"])}
+        />
+        <FilterSelect
+          label={t.regionLabel}
           value={filters.region ?? ""}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setFilter("region", e.target.value as Filters["region"])
-          }
-        >
-          <SelectItem value="" text={t.any} />
-          {Object.entries(t.region).map(([key, label]) => (
-            <SelectItem key={key} value={key} text={label} />
-          ))}
-        </Select>
-        <Select
-          id="strategy-targets-filter-trains"
-          labelText={t.trainsLabel}
+          options={[{ value: "", label: t.any }, ...toOptions(t.region)]}
+          onChange={v => setFilter("region", v as Filters["region"])}
+        />
+        <FilterSelect
+          label={t.trainsLabel}
           value={filters.trainsCounsellors ?? ""}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setFilter("trainsCounsellors", e.target.value as Filters["trainsCounsellors"])
-          }
-        >
-          <SelectItem value="" text={t.any} />
-          {Object.entries(t.trains).map(([key, label]) => (
-            <SelectItem key={key} value={key} text={label} />
-          ))}
-        </Select>
-        <Select
-          id="strategy-targets-filter-researched"
-          labelText={t.researchedLabel}
+          options={[{ value: "", label: t.any }, ...toOptions(t.trains)]}
+          onChange={v => setFilter("trainsCounsellors", v as Filters["trainsCounsellors"])}
+        />
+        <FilterSelect
+          label={t.researchedLabel}
           value={filters.researched ?? ""}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setFilter("researched", e.target.value as Filters["researched"])
-          }
-        >
-          <SelectItem value="" text={t.any} />
-          <SelectItem value="yes" text={t.researchedYes} />
-          <SelectItem value="no" text={t.researchedNo} />
-        </Select>
-        <Select
-          id="strategy-targets-sort"
-          labelText={t.sortLabel}
+          options={[
+            { value: "", label: t.any },
+            { value: "yes", label: t.researchedYes },
+            { value: "no", label: t.researchedNo },
+          ]}
+          onChange={v => setFilter("researched", v as Filters["researched"])}
+        />
+        <FilterSelect
+          label={t.sortLabel}
           value={filters.sort ?? "fit"}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setFilter("sort", e.target.value as Filters["sort"])
-          }
-        >
-          <SelectItem value="fit" text={t.sortFit} />
-          <SelectItem value="name" text={t.sortName} />
-        </Select>
+          options={[
+            { value: "fit", label: t.sortFit },
+            { value: "name", label: t.sortName },
+          ]}
+          onChange={v => setFilter("sort", v as Filters["sort"])}
+        />
       </div>
       {hasFocus && (
         <Checkbox
-          id="strategy-targets-in-focus"
-          labelText={t.inFocusOnly}
+          label={t.inFocusOnly}
           checked={Boolean(filters.inFocus)}
-          onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-            setFilter("inFocus", checked || "")
-          }
+          onCheckedChange={checked => setFilter("inFocus", checked || "")}
         />
       )}
 
       {isLoading ? (
-        <SkeletonText paragraph lineCount={6} />
+        <Skeleton lines={6} />
       ) : isError || !data ? (
         <div className="flex items-center gap-3" role="alert">
           <p className="m-0 text-sm text-typography-900">{t.listFailed}</p>
-          <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
             {t.retry}
           </Button>
         </div>
@@ -324,7 +319,7 @@ export const TargetsTable: React.FC<{ showContacts: boolean; hasFocus: boolean }
             <span>{t.showing(from, to, total)}</span>
             <div className="flex gap-2">
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage(p => Math.max(1, p - 1))}
@@ -332,7 +327,7 @@ export const TargetsTable: React.FC<{ showContacts: boolean; hasFocus: boolean }
                 {t.prev}
               </Button>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 disabled={page >= pages}
                 onClick={() => setPage(p => Math.min(pages, p + 1))}

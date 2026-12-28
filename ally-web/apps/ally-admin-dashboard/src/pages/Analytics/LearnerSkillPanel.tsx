@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { InlineNotification, SidePanel, SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, SidePanel, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetSkillGrowthLearnerSeriesQuery } from "@api/analytics";
 import { LineChart } from "@components/charts";
 
@@ -120,20 +120,18 @@ export const LearnerSkillPanel = ({
   return (
     <SidePanel
       open={learnerId !== null}
-      onClose={onClose}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       title={title}
-      className="w-[46vw] min-w-[560px]"
+      size="lg"
     >
       {isFetching ? (
-        <SkeletonPlaceholder className="analytics-chart-skeleton" />
+        <Skeleton block />
       ) : isError || !data ? (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title="Couldn't load this learner"
-          subtitle="There was a problem fetching their practice history."
-        />
+        <InlineMessage tone="danger" title="Couldn't load this learner">
+          There was a problem fetching their practice history.
+        </InlineMessage>
       ) : (
         <div className="flex flex-col gap-6">
           <header className="flex flex-col gap-1">
@@ -149,13 +147,9 @@ export const LearnerSkillPanel = ({
           </header>
 
           {data.truncated && (
-            <InlineNotification
-              kind="warning"
-              lowContrast
-              hideCloseButton
-              title="History truncated"
-              subtitle="This learner has more slices than the panel loads; the earliest are shown."
-            />
+            <InlineMessage tone="warning" title="History truncated">
+              This learner has more slices than the panel loads; the earliest are shown.
+            </InlineMessage>
           )}
 
           <section className="flex flex-col gap-1">

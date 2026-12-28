@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 import "@components/admin-hub/adminHub.css";
 import { en } from "@constants";
@@ -11,7 +12,6 @@ import type { Crumb } from "@routes/routeMeta";
 import { hubCopy, workCopy } from "./copy";
 import { hubPath } from "./hubRoutes";
 import { hubToolLinks, useToolLinks } from "./HubTools";
-import { HubUpdatesBell } from "./HubUpdatesBell";
 import { usePhone } from "./usePhone";
 
 const c = hubCopy.header;
@@ -59,6 +59,9 @@ export const useHubPageHead = (): HubPageHead => {
     about,
   });
   switch (first) {
+    case "notes":
+      // 12-24: notes are on Home, so a note sits straight under the Hub.
+      return page(pg.note);
     case "roadmap":
       return second
         ? page(decodeURIComponent(second), [{ label: pg.roadmap, to: hubPath.roadmap() }])
@@ -131,32 +134,36 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
       </div>
       {onMenu && (
         <div className="flex shrink-0 items-center border-0 border-b border-solid border-border-light pr-3 md:hidden">
-          <button
-            type="button"
-            aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
-            onClick={onMenu}
-            data-testid="hub-menu-button"
-            className="relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 border border-solid border-border-medium bg-white px-2.5 text-sm text-typography-900"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
+          <span className="relative inline-flex shrink-0">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
+              onClick={onMenu}
+              data-testid="hub-menu-button"
+              icon={
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden
+                >
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              }
             >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-            {c.menu}
+              {c.menu}
+            </Button>
             {needsYouCount > 0 && (
               <span
                 aria-hidden
                 className="absolute -right-1 -top-1 size-2 rounded-full bg-destructive-500 ring-2 ring-white"
               />
             )}
-          </button>
+          </span>
         </div>
       )}
     </header>
@@ -181,7 +188,7 @@ const Icon: React.FC<{ d: string }> = ({ d }) => (
 /**
  * The Hub's top on a phone (12-18, owner: "it still looks like the web version trimmed"). One app
  * bar instead of the trail and a tab row that scrolled sideways: a back arrow to the page above
- * (when there is one), the page's name, the missed-updates bell and Menu (a word, not a second
+ * (when there is one), the page's name and Menu (a word, not a second
  * ≡ under the admin's own), which opens the Hub's sections and Recent chats as a drawer, with how
  * many decisions wait on you. Nothing in it scrolls sideways.
  */
@@ -229,25 +236,23 @@ const PhoneBar: React.FC<{ head: HubPageHead; needsYouCount: number; onMenu?: ()
       >
         {head.title}
       </span>
-      <HubUpdatesBell place="panel" />
       {onMenu && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
           onClick={onMenu}
           data-testid="hub-menu-button"
-          className="mr-1 flex h-11 shrink-0 cursor-pointer items-center gap-2 border border-solid border-border-medium bg-white px-3 text-base text-typography-900"
         >
           {c.menu}
           {needsYouCount > 0 && (
             <span
               aria-hidden
-              className="rounded-[10px] bg-destructive-500 px-[7px] text-xs font-semibold text-white"
+              className="rounded-ds-full bg-destructive-500 px-ds-2 text-xs font-semibold text-white"
             >
               {needsYouCount}
             </span>
           )}
-        </button>
+        </Button>
       )}
     </header>
   );

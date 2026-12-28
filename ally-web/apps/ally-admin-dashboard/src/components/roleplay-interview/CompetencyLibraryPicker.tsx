@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useGetCompetenciesQuery, useGetCompetencyBehavioursQuery } from "@api";
 import { en } from "@constants";
 import type { Competency } from "@types";
@@ -114,17 +115,16 @@ export const CompetencyLibraryPicker: React.FC<CompetencyLibraryPickerProps> = (
           <h3 className="font-medium text-typography-900">{strings.title}</h3>
           <p className="text-xs text-typography-600">{strings.help}</p>
         </div>
-        <button type="button" onClick={onClose} className="text-primary-700 hover:underline">
+        <Button variant="link" size="sm" onClick={onClose}>
           {strings.close}
-        </button>
+        </Button>
       </div>
-      <input
+      <Input
         type="search"
         value={draft}
         onChange={event => setDraft(event.target.value)}
         placeholder={strings.search}
         aria-label={strings.search}
-        className="w-full rounded border border-border-light px-3 py-2"
         autoFocus
       />
       {isError ? (
@@ -153,16 +153,17 @@ export const CompetencyLibraryPicker: React.FC<CompetencyLibraryPickerProps> = (
                           )}
                         </p>
                         <span className="flex shrink-0 items-center gap-3">
-                          <button
-                            type="button"
+                          <Button
+                            variant="link"
+                            size="sm"
                             onClick={() => setOpen(open === key ? null : key)}
                             aria-expanded={open === key}
-                            className="text-primary-700 hover:underline"
                           >
                             {open === key ? strings.hideBehaviours : strings.showBehaviours}
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <Button
+                            variant={isPicked(competency.id) ? "secondary" : "primary"}
+                            size="sm"
                             onClick={() => toggle({ id: competency.id, name: competency.name })}
                             aria-pressed={isPicked(competency.id)}
                             disabled={!isPicked(competency.id) && picked.length >= limit}
@@ -171,14 +172,9 @@ export const CompetencyLibraryPicker: React.FC<CompetencyLibraryPickerProps> = (
                                 ? strings.limitReached(limit)
                                 : undefined
                             }
-                            className={
-                              isPicked(competency.id)
-                                ? "rounded border border-primary bg-primary-50 px-3 py-1.5 text-primary-700"
-                                : "rounded bg-primary px-3 py-1.5 text-white disabled:cursor-not-allowed disabled:opacity-50"
-                            }
                           >
                             {isPicked(competency.id) ? strings.picked : strings.pick}
-                          </button>
+                          </Button>
                         </span>
                       </div>
                       {open === key && <Behaviours id={competency.id} />}
@@ -194,14 +190,9 @@ export const CompetencyLibraryPicker: React.FC<CompetencyLibraryPickerProps> = (
         <p className="text-xs text-typography-600" aria-live="polite">
           {picked.length ? strings.pickedSummary(picked.length, limit) : strings.pickHint(limit)}
         </p>
-        <button
-          type="button"
-          onClick={() => onPick(picked)}
-          disabled={!picked.length}
-          className="rounded bg-primary px-3 py-1.5 text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button size="sm" onClick={() => onPick(picked)} disabled={!picked.length}>
           {strings.useSelected(picked.length)}
-        </button>
+        </Button>
       </div>
     </section>
   );

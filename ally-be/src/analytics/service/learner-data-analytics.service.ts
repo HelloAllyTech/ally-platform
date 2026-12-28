@@ -3,20 +3,30 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { QuizContent } from '../../track/type/quiz.type';
+import {
+  renderRespondents,
+  summariseQuizResponses,
+} from '../util/quiz-responses.util';
 import {
   ChatbotUsageQueryDto,
   ChatbotUsageResponseDto,
+  CourseItemResponseDto,
   CourseSubmissionsQueryDto,
   CourseSubmissionsResponseDto,
   LearnerActivityQueryDto,
   LearnerActivityResponseDto,
   LearnerExportQueryDto,
   LearnerExportResponseDto,
+  QuizResponsesQueryDto,
+  QuizResponsesResponseDto,
 } from '../dto/learner-data-analytics.dto';
 import { LearnerDataAnalyticsRepository } from '../repository/learner-data-analytics.repository';
 
 export const LEARNER_DATA_DEFAULT_LIMIT = 50;
 export const LEARNER_ACTIVITY_DEFAULT_LIMIT = 200;
+/** Learners counted in one quiz-responses summary; the newest are kept. */
+export const QUIZ_RESPONSES_MAX_RESPONDENTS = 5000;
 export const CHATBOT_USAGE_DEFAULT_DAYS = 30;
 export const CHATBOT_USAGE_MAX_DAYS = 366;
 
@@ -159,6 +169,82 @@ export class LearnerDataAnalyticsService {
       limit,
       offset,
       hasMore: rows.length > 0 && offset + rows.length < total,
+      tenantId: tenantId ?? null,
+      computedAt: new Date().toISOString(),
+    };
+  }
+
+  async getCourseItem(
+    trackId: string,
+    itemId: string,
+  ): Promise<CourseItemResponseDto> {
+    const item = await this.repository.getCourseItem(trackId, itemId);
+    if (!item) {
+      throw new NotFoundException(
+        `Item ${itemId} not found in course ${trackId}`,
+      );
+    }
+    return item;
+  }
+
+  async getQuizResponses(
+    trackId: string,
+    itemId: string,
+    query: QuizResponsesQueryDto,
+  ): Promise<QuizResponsesResponseDto> {
+    const item = await this.repository.getCourseItem(trackId, itemId);
+    if (!item) {
+      throw new NotFoundException(
+        `Item ${itemId} not found in course ${trackId}`,
+      );
+    }
+    if (item.itemType !== 'QUIZ') {
+      throw new BadRequestException(
+        `Item ${itemId} is a ${item.itemType}, not a quiz. Journals and annotations are in ` +
+          `the course submissions route.`,
+      );
+    }
+    const tenantId = clean(query.tenantId);
+    const attempt = query.attempt ?? 'latest';
+    const limit = query.limit ?? LEARNER_DATA_DEFAULT_LIMIT;
+    const offset = query.offset ?? 0;
+    const questions = (item.content as QuizContent | null)?.questions ?? [];
+
+    const fetched = await this.repository.getQuizItemRespondents(
+      trackId,
+      itemId,
+      {
+        tenantId,
+        since: query.since,
+        attempt,
+        limit: QUIZ_RESPONSES_MAX_RESPONDENTS,
+      },
+    );
+    const truncated = fetched.length > QUIZ_RESPONSES_MAX_RESPONDENTS;
+    const counted = truncated
+      ? fetched.slice(0, QUIZ_RESPONSES_MAX_RESPONDENTS)
+      : fetched;
+    const page = renderRespondents(
+      questions,
+      counted.slice(offset, offset + limit),
+    );
+
+    return {
+      trackId,
+      courseTitle: item.courseTitle,
+      itemId,
+      itemTitle: item.itemTitle,
+      attempt,
+      respondents: counted.length,
+      truncated,
+      questions: summariseQuizResponses(questions, counted),
+      responses: page.map((r) => ({
+        ...r,
+        submittedAt: iso(r.submittedAt),
+      })),
+      limit,
+      offset,
+      hasMore: offset + page.length < counted.length,
       tenantId: tenantId ?? null,
       computedAt: new Date().toISOString(),
     };

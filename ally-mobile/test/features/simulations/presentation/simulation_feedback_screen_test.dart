@@ -609,4 +609,31 @@ void main() {
       verifyNever(() => h.courses.getLearnTrackDetail(any()));
     });
   });
+  group('why the call ended (OPP-1051)', () {
+    testWidgets('an ending rule that ended the call says why', (tester) async {
+      h.stubSummary(summaryJson(note: _note, hasFeedback: true, rating: 4)
+        ..['endReason'] = 'AUTO_TERMINATED'
+        ..['metadata'] = {'sessionName': 'S-1', 'terminationOutcome': 'CLIENT'});
+      await h.pump(tester);
+
+      expect(find.byKey(const Key('simulation-feedback-auto-termination')), findsOneWidget);
+      expect(find.text('Why the call ended'), findsOneWidget);
+      expect(find.textContaining("wasn't helping them"), findsOneWidget);
+    });
+
+    testWidgets('a call that ended normally shows nothing extra', (tester) async {
+      h.stubSummary(summaryJson(note: _note, hasFeedback: true, rating: 4));
+      await h.pump(tester);
+      expect(find.byKey(const Key('simulation-feedback-auto-termination')), findsNothing);
+    });
+  });
+  // Every link to a session summary (history, notifications, course
+  // progress, case and pathway pages) lands here: a Lab call goes on to the
+  // Lab results screen.
+  testWidgets('a Lab roleplay session opens the Lab results instead', (tester) async {
+    h.stubSummary({...summaryJson(), 'isLabRoleplay': true});
+    await h.pump(tester, fromLogs: true);
+    expect(find.text('LAB_RESULTS:session-1'), findsOneWidget);
+    expect(find.byKey(const Key('simulation-feedback-assessment-submitted')), findsNothing);
+  });
 }

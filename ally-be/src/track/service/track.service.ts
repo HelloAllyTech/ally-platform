@@ -1,5 +1,6 @@
 import { lastStateStart } from '../util/roleplay-pass-score.util';
 import { BranchingScenarioContent } from '../type/branching.type';
+import { BucketSortContent } from '../type/bucket-sort.type';
 import {
   BadRequestException,
   ConflictException,
@@ -62,6 +63,7 @@ import {
   validateTrackStructure,
 } from './track-structure.validator';
 import { sanitizeDeep } from '../util/sanitize-structure.util';
+import { placeholderOrders } from '../util/structure-placeholder-orders.util';
 import {
   normaliseTrackCompetencyIds,
   resolveTrackCompetencyIds,
@@ -445,6 +447,15 @@ export class TrackService {
 
     await this.trackRepository.update(id, updatePayload);
 
+    // Publishing ends builders' previews (OPP-0818): from here learners enrol
+    // for real, and a preview must not mix with them.
+    if (
+      targetStatus === TrackStatus.ACTIVE &&
+      track.status !== TrackStatus.ACTIVE
+    ) {
+      await this.trackEnrollmentRepository.clearPreviews(id);
+    }
+
     if (
       updateTrackDto.isGlobal !== undefined &&
       updateTrackDto.isGlobal !== track.isGlobal
@@ -571,12 +582,11 @@ export class TrackService {
 
     const hasEnrollments =
       await this.trackEnrollmentRepository.existsForTrack(id);
+    const structureChanged =
+      computeStructuralSignature(this.toUpsertShape(existing)) !==
+      computeStructuralSignature(dto.sections);
     if (hasEnrollments) {
-      const existingSignature = computeStructuralSignature(
-        this.toUpsertShape(existing),
-      );
-      const incomingSignature = computeStructuralSignature(dto.sections);
-      if (existingSignature !== incomingSignature) {
+      if (structureChanged) {
         throw new ConflictException(
           'Learners are enrolled in this track, so its structure is locked. Duplicate the track to restructure it, then publish the copy.',
         );
@@ -622,15 +632,12 @@ export class TrackService {
         // collide with another row that still holds its old value. Detach existing
         // rows to negative placeholder orders first so no intermediate state can
         // clash, then apply the real target orders below.
-        const existingSectionUpdates = dto.sections.filter((s) => s.id);
-        for (const [idx, section] of existingSectionUpdates.entries()) {
-          await sectionRepo.update(section.id!, { order: -(idx + 1) });
+        const placeholders = placeholderOrders(dto.sections);
+        for (const section of placeholders.sections) {
+          await sectionRepo.update(section.id, { order: section.order });
         }
-        for (const section of dto.sections) {
-          const existingItemUpdates = section.items.filter((i) => i.id);
-          for (const [idx, item] of existingItemUpdates.entries()) {
-            await itemRepo.update(item.id!, { order: -(idx + 1) });
-          }
+        for (const item of placeholders.items) {
+          await itemRepo.update(item.id, { order: item.order });
         }
 
         for (const section of dto.sections) {
@@ -684,6 +691,11 @@ export class TrackService {
     // Structure edits are the big source change: a reworded question, a new
     // option, a deleted section all move or orphan translations.
     await this.syncTranslationsToSource(id);
+
+    // A builder's preview (OPP-0818) follows the old structure: start it over.
+    if (structureChanged) {
+      await this.trackEnrollmentRepository.clearPreviews(id);
+    }
 
     this.logger.info(`Track ${id} structure saved (${totalItems} items)`);
     return { success: true };
@@ -1081,6 +1093,14 @@ export class TrackService {
             passScore: annotation.settings.passScore,
           };
         }
+        if (item.type === TrackItemType.BUCKET_SORT && item.content) {
+          const sort = item.content as BucketSortContent;
+          const passScore = sort.settings?.passScore ?? 0;
+          item.completionCriteria = {
+            ...item.completionCriteria,
+            passScore: passScore || undefined,
+          };
+        }
         if (item.type === TrackItemType.BRANCHING_SCENARIO && item.content) {
           const scenario = item.content as BranchingScenarioContent;
           const passScore = scenario.settings?.passScore ?? 0;
@@ -1108,6 +1128,14 @@ export class TrackService {
           delete item.completionCriteria.showResultsToLearner;
           delete item.completionCriteria.assessmentPhase;
           delete item.completionCriteria.assessmentPairKey;
+        }
+        if (
+          item.completionCriteria &&
+          (item.type !== TrackItemType.ROLEPLAY ||
+            item.completionCriteria.assessmentMode)
+        ) {
+          // The way forward is for practice roleplays only.
+          delete item.completionCriteria.minTurnsToCountAttempt;
         }
         if (
           item.type !== TrackItemType.ROLEPLAY &&

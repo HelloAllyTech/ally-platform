@@ -155,8 +155,8 @@ const SimulationReview: FC<SimulationReviewProps> = ({
             onReviewTranscript={() => onReviewTranscript(item)}
             duration={item.scenarioSession?.duration}
             dateTime={item.scenarioSession?.createdAt}
-            badgeBgColor="#ede4e8"
-            badgeTextColor="#5a3f50"
+            badgeBgColor="var(--ds-sunken)"
+            badgeTextColor="var(--ds-ink-2)"
             badgeText={t("common.simulation", "Simulation")}
             isEdited={item.isEdited}
             isReviewed={item.isReviewed}

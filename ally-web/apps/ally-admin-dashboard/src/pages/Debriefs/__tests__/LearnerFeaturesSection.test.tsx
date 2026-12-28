@@ -59,7 +59,10 @@ describe("Settings › Learner features", () => {
     expect(screen.getByTestId("learner-feature-person-9")).toHaveTextContent(
       "tanuja.babre+internal@helloally.ai",
     );
-    expect(screen.getByTestId("learner-feature-everyone")).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("switch", { name: /Everyone/ })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
   });
 
   it("gives access by email and asks for one first", async () => {
@@ -101,7 +104,7 @@ describe("Settings › Learner features", () => {
     await waitFor(() =>
       expect(mockRevoke).toHaveBeenCalledWith({ feature: "selection_comments", userId: 9 }),
     );
-    fireEvent.click(screen.getByTestId("learner-feature-everyone"));
+    fireEvent.click(screen.getByRole("switch", { name: /Everyone/ }));
     await waitFor(() =>
       expect(mockEveryone).toHaveBeenCalledWith({ feature: "selection_comments", on: true }),
     );
@@ -111,6 +114,6 @@ describe("Settings › Learner features", () => {
     render(<LearnerFeaturesSection canEdit={false} />);
     expect(screen.queryByTestId("learner-feature-email")).not.toBeInTheDocument();
     expect(screen.queryByTestId("learner-feature-remove-9")).not.toBeInTheDocument();
-    expect(screen.getByTestId("learner-feature-everyone")).toBeDisabled();
+    expect(screen.getByRole("switch", { name: /Everyone/ })).toBeDisabled();
   });
 });

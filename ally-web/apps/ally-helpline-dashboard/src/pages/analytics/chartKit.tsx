@@ -1,8 +1,7 @@
 import { ReactNode } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
-import { Button, InlineNotification, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { registerChartColours } from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/translate";
 
 /**
  * Analytics chart kit for the Organization Metrics dashboard — adapted from
@@ -30,6 +29,21 @@ export const PALETTE = {
   gray: "#928b7c",
 };
 
+// Each named colour in design-system terms, so charts drawn from these keep their meaning.
+registerChartColours({
+  [PALETTE.blue]: "accent",
+  [PALETTE.cyan]: 5,
+  [PALETTE.teal]: 5,
+  [PALETTE.green]: "success",
+  [PALETTE.purple]: 4,
+  [PALETTE.indigo]: 4,
+  [PALETTE.magenta]: 7,
+  [PALETTE.red]: "danger",
+  [PALETTE.orange]: 2,
+  [PALETTE.gold]: "warning",
+  [PALETTE.gray]: "muted",
+});
+
 type ColorScale = Record<string, string>;
 
 interface AxisOptsBase {
@@ -55,8 +69,8 @@ export const lineOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   curve: "curveMonotoneX",
   ...withColor(colorScale),
@@ -76,8 +90,8 @@ export const barOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "group", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "group", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },
@@ -96,8 +110,8 @@ export const timeBarOpts = ({
 }: AxisOptsBase = {}) => ({
   height,
   axes: {
-    left: { mapsTo: "value", scaleType: ScaleTypes.LINEAR, title: leftTitle },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    left: { mapsTo: "value", scaleType: "linear", title: leftTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },
@@ -118,11 +132,11 @@ export const stackedBarOpts = ({
   axes: {
     left: {
       mapsTo: "value",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       stacked: true,
       title: leftTitle,
     },
-    bottom: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: bottomTitle },
+    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
   },
   ...withColor(colorScale),
   legend: { enabled: legend },
@@ -182,36 +196,36 @@ export const ChartCard = ({
   height = CHART_HEIGHT,
   children,
 }: ChartCardProps) => (
-  <Tile className={wide ? "xl:col-span-2" : undefined}>
-    {title && <p className="text-sm font-medium text-typography-900">{title}</p>}
-    {caption && <p className="text-xs text-typography-500 mb-2">{caption}</p>}
-    {title && !caption && <div className="mb-2" />}
-    {loading ? (
-      <SkeletonPlaceholder className="analytics-chart-skeleton" />
-    ) : error ? (
-      <div className="flex flex-col items-start gap-4">
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          title={errorTitle}
-          subtitle={errorSubtitle}
-        />
-        {onRetry && (
-          <Button kind="tertiary" size="sm" onClick={onRetry}>
-            {retryLabel}
-          </Button>
-        )}
-      </div>
-    ) : empty ? (
-      <div
-        className="flex items-center justify-center rounded border border-dashed border-[#e3dbce] text-sm text-typography-500"
-        style={{ height }}
-      >
-        {emptyText}
-      </div>
-    ) : (
-      children
-    )}
-  </Tile>
+  <div className={wide ? "xl:col-span-2" : undefined}>
+    <Card>
+      {title && <p className="text-sm font-medium text-typography-900">{title}</p>}
+      {caption && <p className="text-xs text-typography-500 mb-2">{caption}</p>}
+      {title && !caption && <div className="mb-2" />}
+      {loading ? (
+        <div className="analytics-chart-skeleton">
+          <Skeleton block />
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-start gap-4">
+          <InlineMessage tone="danger" title={errorTitle}>
+            {errorSubtitle}
+          </InlineMessage>
+          {onRetry && (
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              {retryLabel}
+            </Button>
+          )}
+        </div>
+      ) : empty ? (
+        <div
+          className="flex items-center justify-center rounded border border-dashed border-ds-line text-sm text-typography-500"
+          style={{ height }}
+        >
+          {emptyText}
+        </div>
+      ) : (
+        children
+      )}
+    </Card>
+  </div>
 );

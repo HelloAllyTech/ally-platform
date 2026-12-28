@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo, useRef } from "react";
 
-import { ArrowLeft, ArrowRight } from "@carbon/icons-react";
 import { motion } from "framer-motion";
+import { ArrowLeft, ArrowRight, MoreVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { OverflowMenu, OverflowMenuItem, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Menu, Skeleton, Tag } from "@ally-ui-mono/design-system";
 import { useGetManualPageQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { ManualPageDetail } from "@types";
 import { formatRelativeTime } from "@utils";
@@ -30,11 +28,17 @@ const t = () => en.productManual;
 
 export const PageSkeleton: React.FC = () => (
   <div className="flex flex-col gap-4 py-2" aria-busy="true" aria-label={t().loading}>
-    <SkeletonText width="40%" />
-    <SkeletonText heading width="70%" />
-    <SkeletonText width="85%" />
+    <div className="w-2/5">
+      <Skeleton />
+    </div>
+    <div className="w-2/3">
+      <Skeleton />
+    </div>
+    <div className="w-5/6">
+      <Skeleton />
+    </div>
     <div className="mt-6">
-      <SkeletonText paragraph lineCount={8} />
+      <Skeleton lines={8} />
     </div>
   </div>
 );
@@ -50,13 +54,9 @@ export const PageMeta: React.FC<{ page: ManualPageDetail }> = ({ page }) => {
       <span title={page.verifiedAt ?? undefined}>
         {page.verifiedAt ? copy.checked(formatRelativeTime(page.verifiedAt)) : copy.notChecked}
       </span>
-      {page.releaseState === "next" && (
-        <Tag type="blue" size="sm" className="!m-0">
-          {copy.shipsNext}
-        </Tag>
-      )}
+      {page.releaseState === "next" && <Tag tone="accent">{copy.shipsNext}</Tag>}
       {tags.map(tag => (
-        <Tag key={tag} type="gray" size="sm" className="!m-0">
+        <Tag key={tag} tone="neutral">
           {tag}
         </Tag>
       ))}
@@ -210,7 +210,7 @@ export const PageView: React.FC<PageViewProps> = ({
           <div className="min-w-0 flex-1">
             <h1
               id="manual-page-title"
-              className="m-0 text-[2rem] font-semibold leading-tight text-typography-900"
+              className="m-0 ds-type-h1 font-semibold leading-tight text-typography-900"
             >
               {page.title}
             </h1>
@@ -219,32 +219,40 @@ export const PageView: React.FC<PageViewProps> = ({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1 pt-1">
-            <Button kind="ghost" size="sm" onClick={() => onOpenChanges(page.slug)}>
+            <DsButton variant="ghost" size="sm" onClick={() => onOpenChanges(page.slug)}>
               {copy.whatChanged}
-            </Button>
-            <OverflowMenu
-              aria-label={copy.moreActions}
-              iconDescription={copy.moreActions}
-              flipped
-              size="sm"
-            >
-              <OverflowMenuItem
-                itemText={copy.askAboutSelection}
-                disabled={!last}
-                onClick={() => act("ask", last)}
-              />
-              <OverflowMenuItem
-                itemText={copy.draftFromSelection}
-                disabled={!last}
-                onClick={() => act("draft", last)}
-              />
-            </OverflowMenu>
+            </DsButton>
+            <Menu
+              trigger={
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label={copy.moreActions}
+                  icon={<MoreVertical aria-hidden />}
+                />
+              }
+              items={[
+                {
+                  id: "ask",
+                  label: copy.askAboutSelection,
+                  disabled: !last,
+                  onSelect: () => act("ask", last),
+                },
+                {
+                  id: "draft",
+                  label: copy.draftFromSelection,
+                  disabled: !last,
+                  onSelect: () => act("draft", last),
+                },
+              ]}
+            />
           </div>
         </motion.header>
         <motion.div className="mt-4" {...stagger(2)}>
           <PageMeta page={page} />
         </motion.div>
-        <motion.div ref={bodyRef} className="manual-prose mt-8" {...stagger(3)}>
+        <motion.div ref={bodyRef} className="manual-prose ds-type-body mt-8" {...stagger(3)}>
           <MarkdownBody body={page.body} />
         </motion.div>
         <SelectionMenu

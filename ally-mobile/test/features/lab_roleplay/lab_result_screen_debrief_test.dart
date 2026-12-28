@@ -92,4 +92,18 @@ void main() {
     expect(find.byKey(const Key('lab-debrief')), findsNothing);
     verifyNever(() => debrief.getDebrief(any()));
   });
+  testWidgets('a withheld assessment shows only that it was submitted', (tester) async {
+    when(() => lab.getResult('ss-1')).thenAnswer((_) async => LabResult.fromJson({
+          ...ready(debriefOn: true),
+          'resultsHidden': true,
+          'score': null,
+          'skills': [],
+          'coachNotes': [],
+        }));
+    await pump(tester);
+    expect(find.byKey(const Key('lab-result-assessment-submitted')), findsOneWidget);
+    expect(find.text('Reflecting'), findsNothing);
+    expect(find.byKey(const Key('lab-debrief'), skipOffstage: false), findsNothing);
+    verifyNever(() => debrief.getDebrief(any()));
+  });
 }

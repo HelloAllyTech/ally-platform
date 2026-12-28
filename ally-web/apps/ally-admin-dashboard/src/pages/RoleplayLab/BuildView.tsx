@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Field,
+  Input,
+  RowButton,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
@@ -21,10 +29,10 @@ import {
   type RoleplayLabBuildSummary,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
+import { buildMatches } from "./labSearch";
 import { RoleplaySoFar } from "./RoleplaySoFar";
 
 /** How often an open build is re-read while its agent works or its check runs. */
@@ -32,15 +40,12 @@ export const BUILD_POLL_MS = 2500;
 /** Reads in a row that must miss the builder before the view says so. */
 export const OFFLINE_READS = 2;
 
-const fieldClass =
-  "w-full rounded-lg border border-border-light bg-white p-2 text-sm text-typography-900 focus:outline-none focus:ring-2 focus:ring-primary-300";
-
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /** The builder writes markdown; show its bold and line breaks, nothing else. */
@@ -444,15 +449,15 @@ export const SuggestedReplies: React.FC<{
       <span className="text-xs font-semibold text-typography-500">{t.label}</span>
       <div className="flex flex-wrap gap-2">
         {data.replies.map(reply => (
-          <button
+          <Button
             key={reply}
-            type="button"
+            variant="secondary"
+            size="sm"
             disabled={disabled}
             onClick={() => onSend(reply)}
-            className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-left text-sm text-primary-800 hover:bg-primary-100 disabled:opacity-50"
           >
             {reply}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -521,7 +526,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         <p role="alert" className="text-sm text-destructive-700">
           {t.loadFailed}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -558,7 +563,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         <h2 className="text-base font-semibold text-typography-900">{data.title}</h2>
         <BuildProgressCard build={data} />
         <div className="flex items-center gap-1">
-          <Button kind="tertiary" size="sm" onClick={() => setShowTools(on => !on)}>
+          <Button variant="secondary" size="sm" onClick={() => setShowTools(on => !on)}>
             {showTools ? t.hideDetails : t.showDetails}
           </Button>
           <Help label={t.detailsHelp} />
@@ -590,7 +595,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
           >
             <span>{t.inReviewBuild}</span>
             {data.review && onOpenReview && (
-              <Button kind="tertiary" size="sm" onClick={() => onOpenReview(data.review!.id)}>
+              <Button variant="secondary" size="sm" onClick={() => onOpenReview(data.review!.id)}>
                 {t.openReview}
               </Button>
             )}
@@ -612,7 +617,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         {data.busy ? (
           <div className="flex items-center gap-3 text-sm text-typography-500" aria-live="polite">
             <span>{t.working}</span>
-            <Button kind="tertiary" size="sm" onClick={() => void abort(id)}>
+            <Button variant="secondary" size="sm" onClick={() => void abort(id)}>
               {t.stop}
             </Button>
           </div>
@@ -620,7 +625,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
           <div role="alert" className="flex items-center gap-3 text-sm text-destructive-700">
             <span>{t.interrupted}</span>
             <Button
-              kind="tertiary"
+              variant="secondary"
               size="sm"
               disabled={sending}
               onClick={() => void send(t.carryOnMessage)}
@@ -644,8 +649,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
           />
         )}
         <div className="flex flex-col gap-2">
-          <textarea
-            className={fieldClass}
+          <Textarea
             disabled={frozen}
             rows={3}
             value={draft}
@@ -659,7 +663,6 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
           />
           <div className="flex items-center gap-3">
             <Button
-              kind="primary"
               size="sm"
               disabled={!draft.trim() || sending || data.busy || frozen}
               onClick={() => void send()}
@@ -711,7 +714,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         <div className="flex flex-col items-start gap-2">
           <div className="flex items-center gap-1">
             <Button
-              kind="secondary"
+              variant="secondary"
               size="sm"
               disabled={!data.roleplay || data.busy || checking || verifying || frozen}
               onClick={() => {
@@ -739,7 +742,6 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
         <div className="flex flex-col items-start gap-2">
           <div className="flex items-center gap-1">
             <Button
-              kind="primary"
               size="sm"
               disabled={
                 !(data.verify?.status === "done" && data.verify.ok) ||
@@ -802,25 +804,22 @@ export const BriefWriter: React.FC<{
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-typography-900">{t.heading}</h3>
-        <Button kind="tertiary" size="sm" onClick={onClose}>
+        <Button variant="secondary" size="sm" onClick={onClose}>
           {t.close}
         </Button>
       </div>
-      <label className="text-xs font-semibold text-typography-500" htmlFor="brief-idea">
-        {t.ideaLabel}
-      </label>
-      <textarea
-        id="brief-idea"
-        className={fieldClass}
-        rows={3}
-        maxLength={4000}
-        value={idea}
-        placeholder={t.ideaPlaceholder}
-        onChange={event => setIdea(event.target.value)}
-      />
+      <Field label={t.ideaLabel}>
+        <Textarea
+          rows={3}
+          maxLength={4000}
+          value={idea}
+          placeholder={t.ideaPlaceholder}
+          onChange={event => setIdea(event.target.value)}
+        />
+      </Field>
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          kind={brief ? "secondary" : "primary"}
+          variant={brief ? "secondary" : "primary"}
           size="sm"
           disabled={writing || idea.trim().length < 3}
           onClick={() => void draft()}
@@ -836,31 +835,19 @@ export const BriefWriter: React.FC<{
       )}
       {brief && (
         <>
-          <label className="text-xs font-semibold text-typography-500" htmlFor="brief-title">
-            {en.roleplayLab.build.newTitle}
-          </label>
-          <input
-            id="brief-title"
-            className={fieldClass}
-            maxLength={120}
-            value={title}
-            onChange={event => setTitle(event.target.value)}
-          />
-          <label className="text-xs font-semibold text-typography-500" htmlFor="brief-text">
-            {t.briefLabel}
-          </label>
-          <p className="text-xs text-typography-500">{t.briefHint}</p>
-          <textarea
-            id="brief-text"
-            className={`${fieldClass} font-normal leading-relaxed`}
-            rows={16}
-            maxLength={8000}
-            value={brief}
-            onChange={event => setBrief(event.target.value)}
-          />
+          <Field label={en.roleplayLab.build.newTitle}>
+            <Input maxLength={120} value={title} onChange={event => setTitle(event.target.value)} />
+          </Field>
+          <Field label={t.briefLabel} hint={t.briefHint}>
+            <Textarea
+              rows={16}
+              maxLength={8000}
+              value={brief}
+              onChange={event => setBrief(event.target.value)}
+            />
+          </Field>
           <div>
             <Button
-              kind="primary"
               size="sm"
               disabled={starting || writing || !brief.trim()}
               onClick={() => onStart(title.trim(), brief.trim())}
@@ -925,6 +912,7 @@ export const BuildView: React.FC<{
   const [say] = useSayToRoleplayLabBuildMutation();
   const [writingBrief, setWritingBrief] = useState(false);
   const [briefLost, setBriefLost] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const off = (error as { status?: number } | undefined)?.status === 404;
   if (isLoading) return <p className="text-sm text-typography-500">…</p>;
@@ -935,12 +923,14 @@ export const BuildView: React.FC<{
         <p role="alert" className="text-sm text-destructive-700">
           {t.loadFailed}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>
     );
   }
+
+  const shownBuilds = data.builds.filter(build => buildMatches(build, search));
 
   const start = async (name: string = title.trim(), brief?: string) => {
     try {
@@ -992,22 +982,19 @@ export const BuildView: React.FC<{
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold text-typography-500" htmlFor="new-build">
-                {t.newTitle}
-              </label>
-              <input
-                id="new-build"
-                className={fieldClass}
-                value={title}
-                maxLength={120}
-                placeholder={t.newPlaceholder}
-                onChange={event => setTitle(event.target.value)}
-              />
-              <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
+              <Field label={t.newTitle}>
+                <Input
+                  value={title}
+                  maxLength={120}
+                  placeholder={t.newPlaceholder}
+                  onChange={event => setTitle(event.target.value)}
+                />
+              </Field>
+              <Button size="sm" disabled={creating} onClick={() => void start()}>
                 {creating ? t.starting : t.start}
               </Button>
               {!writingBrief && (
-                <Button kind="tertiary" size="sm" onClick={() => setWritingBrief(true)}>
+                <Button variant="secondary" size="sm" onClick={() => setWritingBrief(true)}>
                   {t.briefWriter.open}
                 </Button>
               )}
@@ -1018,31 +1005,41 @@ export const BuildView: React.FC<{
               )}
             </div>
           )}
+          {data.builds.length > 0 && (
+            <Input
+              id="roleplay-lab-build-search"
+              aria-label={t.search}
+              placeholder={t.searchPlaceholder}
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+            />
+          )}
           {data.builds.length === 0 ? (
             data.builderOn === false ? null : (
               <p className="text-sm text-typography-500">{t.empty}</p>
             )
+          ) : shownBuilds.length === 0 ? (
+            <p className="text-sm text-typography-500">{t.noMatch(search.trim())}</p>
           ) : (
             <ul className="flex flex-col gap-1">
-              {data.builds.map(build => (
+              {shownBuilds.map(build => (
                 <li key={build.id}>
-                  <button
-                    type="button"
-                    aria-current={open === build.id}
-                    onClick={() => onOpen(build.id)}
-                    className={`w-full rounded-lg px-3 py-2 text-left text-sm ${
-                      open === build.id ? "bg-primary-50" : "hover:bg-neutral-50"
-                    }`}
+                  <div
+                    className={`rounded-ds-control ${open === build.id ? "bg-ds-accent-soft" : ""}`}
                   >
-                    <span className="block text-typography-900">
-                      {build.title}
-                      <BuildLabelTag build={build} />
-                    </span>
-                    <span className="block text-xs text-typography-500">
-                      {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
-                      {t.by(build.createdBy.split("@")[0], formatDateTime(build.createdAt))}
-                    </span>
-                  </button>
+                    <RowButton aria-current={open === build.id} onClick={() => onOpen(build.id)}>
+                      <span className="block min-w-0 flex-1 text-sm">
+                        <span className="block text-typography-900">
+                          {build.title}
+                          <BuildLabelTag build={build} />
+                        </span>
+                        <span className="block text-xs text-typography-500">
+                          {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
+                          {t.by(build.createdBy.split("@")[0], formatDateTime(build.createdAt))}
+                        </span>
+                      </span>
+                    </RowButton>
+                  </div>
                 </li>
               ))}
             </ul>

@@ -6,7 +6,7 @@
  * only shows it.
  */
 
-export const FOLLOW_UP_LANGUAGES = ["en", "hi", "hi-latn"] as const;
+export const FOLLOW_UP_LANGUAGES = ["en", "hi", "hi-latn", "mr"] as const;
 export type FollowUpLanguage = (typeof FOLLOW_UP_LANGUAGES)[number];
 
 export interface QuietWindow {

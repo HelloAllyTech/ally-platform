@@ -1,14 +1,15 @@
 import React, { useMemo, useState } from "react";
 
 import {
+  Button,
   SidePanel,
-  Table,
+  TableFrame,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideEvalCasesQuery,
   useGetAllyGuideEvalRunOutputsQuery,
@@ -20,7 +21,6 @@ import { formatUsd, releaseVersionLabel } from "@components/ally-guide/allyGuide
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideEvalResult, AllyGuideEvalRun } from "@types";
@@ -51,9 +51,11 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
   const [pollMs, setPollMs] = useState(0);
   const run = useGetAllyGuideEvalRunQuery(runId, { pollingInterval: pollMs });
   const runStatus = run.data?.run.status ?? "";
-  React.useEffect(() => {
+  const [seenStatus, setSeenStatus] = useState<string | null>(null);
+  if (seenStatus !== runStatus) {
+    setSeenStatus(runStatus);
     setPollMs(IN_FLIGHT.has(runStatus) ? POLL_MS : 0);
-  }, [runStatus]);
+  }
   const cases = useGetAllyGuideEvalCasesQuery({ limit: 500 });
   const [showReplies, setShowReplies] = useState(false);
   const outputs = useGetAllyGuideEvalRunOutputsQuery(runId, { skip: !showReplies });
@@ -141,7 +143,7 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
             <InfoTip label={strings.resultsHelp} ariaLabel="About results" />
           </div>
           {canReadTranscripts ? (
-            <Button kind="tertiary" size="sm" onClick={() => setShowReplies(value => !value)}>
+            <Button variant="secondary" size="sm" onClick={() => setShowReplies(value => !value)}>
               {showReplies ? strings.hideReplies : strings.showReplies}
             </Button>
           ) : (
@@ -156,21 +158,13 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
           />
         )}
         <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="run-results">
+          <TableFrame aria-label="Run results" data-testid="run-results">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.resultColumns.case}
-                </TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.resultColumns.passed}
-                </TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.resultColumns.failedChecks}
-                </TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.resultColumns.cost}
-                </TableHeader>
+              <TableRow header>
+                <TableHeader>{strings.resultColumns.case}</TableHeader>
+                <TableHeader>{strings.resultColumns.passed}</TableHeader>
+                <TableHeader>{strings.resultColumns.failedChecks}</TableHeader>
+                <TableHeader>{strings.resultColumns.cost}</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -183,12 +177,8 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
                   .map(rep => rep.error)
                   .filter((error): error is string => Boolean(error));
                 return (
-                  <TableRow
-                    key={caseId}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="run-result-row"
-                  >
-                    <TableCell className="max-w-md break-words py-2 pr-4">
+                  <TableRow key={caseId} data-testid="run-result-row">
+                    <TableCell top>
                       {titles[caseId] ?? strings.unknownCase}
                       {reps.some(rep => rep.safetyFailed) && (
                         <span className="ml-2">
@@ -203,10 +193,8 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
                           </span>
                         ))}
                     </TableCell>
-                    <TableCell className="py-2 pr-4 tabular-nums">
-                      {strings.passedOf(passed, reps.length)}
-                    </TableCell>
-                    <TableCell className="py-2 pr-4 font-mono text-xs">
+                    <TableCell top>{strings.passedOf(passed, reps.length)}</TableCell>
+                    <TableCell top>
                       {failedChecks.length ? failedChecks.join(", ") : strings.noFailed}
                       {errors.length > 0 && (
                         <span className="block font-sans text-destructive-600">
@@ -214,14 +202,14 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="py-2 pr-4 tabular-nums">
+                    <TableCell top>
                       {formatUsd(reps.reduce((sum, rep) => sum + rep.costUsd, 0))}
                     </TableCell>
                   </TableRow>
                 );
               })}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       </section>
     </div>
@@ -242,9 +230,11 @@ export const EvalRunsPanel: React.FC = () => {
   const [openRun, setOpenRun] = useState<AllyGuideEvalRun | null>(null);
 
   const inFlight = (runs.data ?? []).some(run => IN_FLIGHT.has(run.status));
-  React.useEffect(() => {
+  const [seenInFlight, setSeenInFlight] = useState<boolean | null>(null);
+  if (seenInFlight !== inFlight) {
+    setSeenInFlight(inFlight);
     setPollMs(inFlight ? POLL_MS : 0);
-  }, [inFlight]);
+  }
 
   const releaseLabel = (id: string) => {
     const release = releases.data?.find(item => item.id === id);
@@ -278,13 +268,11 @@ export const EvalRunsPanel: React.FC = () => {
         <EmptyPanel title={strings.emptyTitle} message={strings.emptyMessage} />
       ) : (
         <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="eval-runs-table">
+          <TableFrame aria-label="Eval runs" data-testid="eval-runs-table">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
+              <TableRow header>
                 {Object.values(strings.columns).map(label => (
-                  <TableHeader key={label} className="py-3 pr-4 font-medium">
-                    {label}
-                  </TableHeader>
+                  <TableHeader key={label}>{label}</TableHeader>
                 ))}
               </TableRow>
             </TableHead>
@@ -293,16 +281,11 @@ export const EvalRunsPanel: React.FC = () => {
                 const label = releaseLabel(run.releaseId);
                 const kind = strings.kinds[run.kind] ?? run.kind;
                 return (
-                  <TableRow
-                    key={run.id}
-                    onClick={() => setOpenRun(run)}
-                    className="cursor-pointer border-b border-border-light align-top text-sm text-typography-900 hover:bg-background-secondary"
-                    data-testid="eval-run-row"
-                  >
-                    <TableCell className="py-3 pr-4">
-                      <button
-                        type="button"
-                        className="font-medium text-primary-500 hover:underline"
+                  <TableRow key={run.id} onClick={() => setOpenRun(run)} data-testid="eval-run-row">
+                    <TableCell top>
+                      <Button
+                        variant="link"
+                        size="sm"
                         aria-label={strings.open(label, kind)}
                         onClick={event => {
                           event.stopPropagation();
@@ -310,46 +293,39 @@ export const EvalRunsPanel: React.FC = () => {
                         }}
                       >
                         {label}
-                      </button>
+                      </Button>
                     </TableCell>
-                    <TableCell className="py-3 pr-4">{kind}</TableCell>
-                    <TableCell className="py-3 pr-4">
+                    <TableCell top>{kind}</TableCell>
+                    <TableCell top>
                       <Pill tone={STATUS_TONES[run.status] ?? "neutral"}>
                         {strings.statuses[run.status] ?? run.status}
                       </Pill>
                     </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      {strings.cases(run.caseCount, run.repetitions)}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4 tabular-nums">
-                      {formatUsd(run.costUsd)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap py-3 pr-4">
-                      {formatDateTime(run.startedAt ?? run.createdAt)}
-                    </TableCell>
+                    <TableCell top>{strings.cases(run.caseCount, run.repetitions)}</TableCell>
+                    <TableCell top>{formatUsd(run.costUsd)}</TableCell>
+                    <TableCell top>{formatDateTime(run.startedAt ?? run.createdAt)}</TableCell>
                   </TableRow>
                 );
               })}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       )}
 
       <SidePanel
         open={openRun !== null}
-        onClose={() => setOpenRun(null)}
+        onOpenChange={next => {
+          if (!next) setOpenRun(null);
+        }}
         title={
-          <h2 className="truncate text-lg font-semibold text-typography-900">
-            {openRun
-              ? strings.detail.title(
-                  releaseLabel(openRun.releaseId),
-                  strings.kinds[openRun.kind] ?? openRun.kind,
-                )
-              : ""}
-          </h2>
+          openRun
+            ? strings.detail.title(
+                releaseLabel(openRun.releaseId),
+                strings.kinds[openRun.kind] ?? openRun.kind,
+              )
+            : ""
         }
-        closeLabel={strings.detail.close}
-        className="w-[min(860px,100vw)]"
+        size="lg"
       >
         {openRun && <RunDetail key={openRun.id} runId={openRun.id} />}
       </SidePanel>

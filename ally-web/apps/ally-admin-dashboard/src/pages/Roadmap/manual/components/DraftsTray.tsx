@@ -1,12 +1,11 @@
 import React, { useState } from "react";
 
-import { ChevronUp } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ChevronUp } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { Button, RowButton, Input, Textarea, Field } from "@ally-ui-mono/design-system";
 import { useDismissManualDraftMutation, useSaveManualDraftMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 import type { ManualDraftCard } from "@types";
 
@@ -85,22 +84,23 @@ const DraftCardView: React.FC<{
     >
       {editing ? (
         <div className="flex flex-col gap-2">
-          <TextInput
-            id={`manual-draft-title-${draft.id}`}
-            labelText={copy.titleField}
-            size="sm"
-            value={title}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) => setTitle(event.target.value)}
-          />
-          <TextArea
-            id={`manual-draft-text-${draft.id}`}
-            labelText={copy.textField}
-            rows={4}
-            value={text}
-            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setText(event.target.value)
-            }
-          />
+          <Field label={copy.titleField} id={`manual-draft-title-${draft.id}`}>
+            <Input
+              value={title}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setTitle(event.target.value)
+              }
+            />
+          </Field>
+          <Field label={copy.textField} id={`manual-draft-text-${draft.id}`}>
+            <Textarea
+              rows={4}
+              value={text}
+              onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setText(event.target.value)
+              }
+            />
+          </Field>
         </div>
       ) : (
         <>
@@ -140,14 +140,14 @@ const DraftCardView: React.FC<{
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-1">
-          <Button kind="primary" size="sm" onClick={onSave} disabled={saving || !conversationId}>
+          <Button size="sm" onClick={onSave} disabled={saving || !conversationId}>
             {saving ? copy.saving : copy.save}
           </Button>
-          <Button kind="ghost" size="sm" onClick={() => setEditing(value => !value)}>
+          <Button variant="ghost" size="sm" onClick={() => setEditing(value => !value)}>
             {editing ? copy.done : copy.edit}
           </Button>
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             onClick={onDismiss}
             disabled={dismissing || !conversationId}
@@ -176,27 +176,27 @@ export const DraftsTray: React.FC<{
   if (shown.length === 0) return null;
   return (
     <section aria-label={copy.label} className="flex min-h-0 flex-col border-t border-border-light">
-      <button
-        type="button"
+      <RowButton
         onClick={() => setOpen(value => !value)}
         aria-expanded={open}
         aria-label={open ? copy.hide : copy.show}
-        className="flex h-10 shrink-0 items-center gap-2 px-4 text-sm font-semibold text-typography-900 hover:bg-neutral-50"
       >
-        {copy.title}
-        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1.5 text-xs font-normal text-white">
-          {shown.length}
+        <span className="ds-type-label flex w-full items-center gap-ds-2">
+          {copy.title}
+          <span className="ds-type-caption inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ds-accent px-ds-2 text-ds-on-accent">
+            {shown.length}
+          </span>
+          <span className="sr-only">{copy.count(shown.length)}</span>
+          <motion.span
+            className="ml-auto flex"
+            initial={false}
+            animate={{ rotate: open ? 180 : 0 }}
+            transition={motionTransition("fast", "productive", reduced)}
+          >
+            <ChevronUp size={16} aria-hidden />
+          </motion.span>
         </span>
-        <span className="sr-only">{copy.count(shown.length)}</span>
-        <motion.span
-          className="ml-auto flex"
-          initial={false}
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={motionTransition("fast", "productive", reduced)}
-        >
-          <ChevronUp size={16} aria-hidden />
-        </motion.span>
-      </button>
+      </RowButton>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div

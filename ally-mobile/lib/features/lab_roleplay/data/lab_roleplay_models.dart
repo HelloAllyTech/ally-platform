@@ -19,6 +19,63 @@ List<Map<String, dynamic>> _maps(Object? value) => value is List
     ? value.whereType<Map>().map((e) => e.cast<String, dynamic>()).toList()
     : const [];
 
+/// The course item, case step or pathway step a Lab roleplay is played as.
+/// Sent with the brief, the portrait and the start: inside one of these the
+/// roleplay plays for everyone it reaches, even an organization the Lab never
+/// sent it to. Empty for a standalone roleplay from Learn → Simulations.
+class LabContainer {
+  const LabContainer({
+    this.trackItemProgressId,
+    this.caseSessionItemId,
+    this.scenarioPathSessionItemId,
+  });
+
+  /// The ids a route or result carries; blanks are dropped.
+  factory LabContainer.fromMap(Map<String, Object?> map) {
+    String? id(String key) {
+      final value = map[key];
+      return value is String && value.isNotEmpty ? value : null;
+    }
+
+    return LabContainer(
+      trackItemProgressId: id('trackItemProgressId'),
+      caseSessionItemId: id('caseSessionItemId'),
+      scenarioPathSessionItemId: id('scenarioPathSessionItemId'),
+    );
+  }
+
+  final String? trackItemProgressId;
+  final String? caseSessionItemId;
+  final String? scenarioPathSessionItemId;
+
+  bool get isEmpty =>
+      trackItemProgressId == null && caseSessionItemId == null && scenarioPathSessionItemId == null;
+
+  /// The set ids, as query parameters (and the start body's fields).
+  Map<String, String> toQuery() => {
+    'trackItemProgressId': ?trackItemProgressId,
+    'caseSessionItemId': ?caseSessionItemId,
+    'scenarioPathSessionItemId': ?scenarioPathSessionItemId,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is LabContainer &&
+      other.trackItemProgressId == trackItemProgressId &&
+      other.caseSessionItemId == caseSessionItemId &&
+      other.scenarioPathSessionItemId == scenarioPathSessionItemId;
+
+  @override
+  int get hashCode => Object.hash(trackItemProgressId, caseSessionItemId, scenarioPathSessionItemId);
+}
+
+/// The Lab call screen's route, carrying the item it is played as.
+String labRoleplayLocation(int scenarioId, [LabContainer container = const LabContainer()]) {
+  final query = container.toQuery();
+  return Uri(path: '/lab-roleplay/$scenarioId', queryParameters: query.isEmpty ? null : query)
+      .toString();
+}
+
 /// `available`: it can be started. `updating`: paused while its tests are
 /// fixed (listed, but can't start). `unavailable`: couldn't be checked.
 enum LabPlayState { available, updating, unavailable }
@@ -225,6 +282,9 @@ class LabResult {
     this.coachNotes = const [],
     this.durationS,
     this.debrief = true,
+    this.scenarioId,
+    this.resultsHidden = false,
+    this.container = const LabContainer(),
   });
 
   factory LabResult.fromJson(Map<String, dynamic> json) {
@@ -250,6 +310,9 @@ class LabResult {
       durationS: (json['durationS'] as num?)?.toDouble(),
       // Absent from an older server: read as on.
       debrief: json['debrief'] != false,
+      scenarioId: _int(json['scenarioId']),
+      resultsHidden: json['resultsHidden'] == true,
+      container: LabContainer.fromMap(json),
     );
   }
 
@@ -270,4 +333,14 @@ class LabResult {
   /// Whether this roleplay gives a debrief (staff switch it at release). The
   /// debrief itself comes from the debrief engine's own learner view.
   final bool debrief;
+
+  final int? scenarioId;
+
+  /// An assessment whose course hides results from the learner: no score,
+  /// levels or coach notes, only that it was submitted.
+  final bool resultsHidden;
+
+  /// The course item, case or pathway step the call was played as, so
+  /// Play again replays as the same one.
+  final LabContainer container;
 }

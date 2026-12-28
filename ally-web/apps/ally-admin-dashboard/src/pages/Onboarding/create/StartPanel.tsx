@@ -1,13 +1,6 @@
 import React, { useRef, useState } from "react";
 
-import {
-  ArrowLeft,
-  ArrowRight,
-  Chat,
-  DocumentMultiple_01,
-  Earth,
-  Template,
-} from "@carbon/icons-react";
+import { ArrowLeft, ArrowRight, Files, Globe, LayoutTemplate, MessageSquare } from "lucide-react";
 
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { BotTemplateCard } from "@api";
@@ -17,12 +10,12 @@ import type { TemplateAnswers, TemplateCard } from "@types";
 import { BUILD_COPY } from "./copy";
 import { useReportStage } from "./CreateProgress";
 import { TemplateCatalog } from "./TemplateCatalog";
-import { SOURCE_ACCEPT, filesOk } from "./useSources";
+import { SOURCE_ACCEPT, filesOk, readableFiles } from "./useSources";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
 import { TemplateSetup } from "../../Templates/TemplateSetup";
 import { fill } from "../copy";
 
-import type { CarbonIconType } from "@carbon/icons-react";
+import type { LucideIcon } from "lucide-react";
 
 const S = BUILD_COPY.start;
 
@@ -101,13 +94,14 @@ export const StartPanel: React.FC<{
     </p>
   );
 
-  const addFiles = (picked: File[]) => {
+  const addFiles = (chosen: File[]) => {
+    const { files: picked, leftOut } = readableFiles(chosen);
     const next = [...files, ...picked];
     if (!filesOk(next)) {
       setFileProblem(S.fileLimits);
       return;
     }
-    setFileProblem(null);
+    setFileProblem(leftOut.length ? fill(S.leftOut, { names: leftOut.join(", ") }) : null);
     setFiles(next);
   };
 
@@ -200,7 +194,7 @@ export const StartPanel: React.FC<{
             if (dropped.length && !busy) addFiles(dropped);
           }}
         >
-          <DocumentMultiple_01 size={32} aria-hidden="true" className="ally-create__drop-icon" />
+          <Files size={32} aria-hidden="true" className="ally-create__drop-icon" />
           <p className="ally-readfirst__label">{S.dropHere}</p>
           <p className="ally-small">{S.fileLimits}</p>
           <Input
@@ -247,22 +241,28 @@ export const StartPanel: React.FC<{
     );
   }
 
-  const own: { id: string; title: string; hint: string; icon: CarbonIconType; go: () => void }[] = [
+  const own: { id: string; title: string; hint: string; icon: LucideIcon; go: () => void }[] = [
     {
       id: "website",
       title: S.website,
       hint: S.websiteHint,
-      icon: Earth,
+      icon: Globe,
       go: () => setView("website"),
     },
     {
       id: "documents",
       title: S.documents,
       hint: S.documentsHint,
-      icon: DocumentMultiple_01,
+      icon: Files,
       go: () => setView("documents"),
     },
-    { id: "interview", title: S.interview, hint: S.interviewHint, icon: Chat, go: onInterview },
+    {
+      id: "interview",
+      title: S.interview,
+      hint: S.interviewHint,
+      icon: MessageSquare,
+      go: onInterview,
+    },
   ];
 
   return (
@@ -278,7 +278,7 @@ export const StartPanel: React.FC<{
           onClick={() => setView("template")}
         >
           <span className="ally-create__hero-icon" aria-hidden="true">
-            <Template size={24} />
+            <LayoutTemplate size={24} />
           </span>
           <span className="ally-create__hero-body">
             <span className="ally-create__hero-title">

@@ -2,6 +2,7 @@ import { FC, useRef } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Trash } from "@assets";
 import { Button } from "@components";
@@ -29,30 +30,25 @@ export const PersonaImageField: FC<PersonaImageFieldProps> = ({ imageUrl, onChan
   const copy = en.courseLanding.hero.personaImage;
   const course = useCourseImage();
   const { upload, isUploading } = useTrackMediaUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
 
-  const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
       toast.error(copy.notAnImage);
       return;
     }
     const publicUrl = await upload(file, "image");
     if (publicUrl && publicUrl.length <= LANDING_LIMITS.personaImageUrlMax) onChange(publicUrl);
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   return (
     <div className="flex flex-col gap-2">
       <span className={labelClass}>{copy.label}</span>
-      <input
+      <FileInput
         ref={fileInputRef}
-        type="file"
         accept="image/*"
-        className="hidden"
         aria-label={copy.label}
-        onChange={event => void handleFile(event)}
+        onFiles={files => void handleFile(files[0])}
       />
       <ImageSourceField
         slotKind="persona_portrait"
@@ -76,30 +72,31 @@ export const PersonaImageField: FC<PersonaImageFieldProps> = ({ imageUrl, onChan
               <Button
                 variant={ButtonVariant.SECONDARY}
                 className="!h-9 text-sm"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => fileInputRef.current?.open()}
                 disabled={isUploading}
               >
                 {isUploading ? copy.uploading : copy.replace}
               </Button>
-              <button
-                type="button"
+              <DsButton
+                variant="danger"
+                size="sm"
+                icon={<Trash className="w-3.5 h-3.5" />}
                 onClick={() => onChange(null)}
-                className="inline-flex items-center gap-1 text-xs text-destructive-500 hover:text-destructive-600"
               >
-                <Trash className="w-3.5 h-3.5" />
                 {copy.remove}
-              </button>
+              </DsButton>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            className="w-full border border-dashed border-border-dark rounded-md py-6 text-sm text-typography-600 hover:bg-secondary-50 disabled:opacity-50"
-          >
-            {isUploading ? copy.uploading : copy.upload}
-          </button>
+          <div className="flex flex-col">
+            <DsButton
+              variant="secondary"
+              onClick={() => fileInputRef.current?.open()}
+              disabled={isUploading}
+            >
+              {isUploading ? copy.uploading : copy.upload}
+            </DsButton>
+          </div>
         )}
       </ImageSourceField>
     </div>

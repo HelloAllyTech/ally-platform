@@ -2,12 +2,12 @@ import React, { useMemo, useState } from "react";
 
 import {
   Button,
+  Card,
   Checkbox,
-  FilterableMultiSelect,
-  TextArea,
-  TextInput,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+  Input,
+  MultiCombobox,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
 import {
   CharacterInterviewQuestionEvent,
@@ -167,24 +167,24 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const renderCustomEntry = (onAdd: () => void) => (
     <div className="mt-2 flex items-end gap-2">
-      <TextInput
-        id={`interview-custom-${question.id}`}
-        labelText={strings.addCustom}
-        hideLabel
-        size="sm"
-        placeholder={strings.addCustomPlaceholder}
-        value={customDraft}
-        disabled={disabled || answered}
-        onChange={event => setCustomDraft(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            onAdd();
-          }
-        }}
-      />
+      <div className="min-w-0 flex-1">
+        <Input
+          id={`interview-custom-${question.id}`}
+          placeholder={strings.addCustomPlaceholder}
+          value={customDraft}
+          disabled={disabled || answered}
+          onChange={event => setCustomDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onAdd();
+            }
+          }}
+          aria-label={strings.addCustom}
+        />
+      </div>
       <Button
-        kind="tertiary"
+        variant="secondary"
         size="sm"
         disabled={disabled || answered || !customDraft.trim()}
         onClick={onAdd}
@@ -203,10 +203,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     if (!isSelect) {
       return (
         <div className="mt-3 flex flex-col gap-2">
-          <TextArea
+          <Textarea
             id={`interview-question-${question.id}`}
-            labelText={strings.freeTextPlaceholder}
-            hideLabel
             value={freeText}
             onChange={event => setFreeText(event.target.value)}
             placeholder={strings.freeTextPlaceholder}
@@ -218,10 +216,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 submitFreeText();
               }
             }}
+            aria-label={strings.freeTextPlaceholder}
           />
           <div className="flex justify-end">
             <Button
-              kind="primary"
+              variant="primary"
               size="sm"
               disabled={disabled || !freeText.trim()}
               onClick={submitFreeText}
@@ -241,7 +240,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {options.map(option => (
               <Button
                 key={option.id}
-                kind="tertiary"
+                variant="secondary"
                 size="sm"
                 disabled={disabled}
                 onClick={() => submitSingle(option)}
@@ -250,7 +249,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               </Button>
             ))}
             {question.allowNone && (
-              <Button kind="ghost" size="sm" disabled={disabled} onClick={submitNone}>
+              <Button variant="ghost" size="sm" disabled={disabled} onClick={submitNone}>
                 {strings.noneOfThese}
               </Button>
             )}
@@ -265,21 +264,16 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       const selectedItems = options.filter(o => selected.includes(o.id));
       return (
         <div className="mt-3 flex flex-col gap-2">
-          <FilterableMultiSelect
+          <MultiCombobox
             id={`interview-dropdown-${question.id}`}
-            titleText=""
+            aria-label={question.prompt}
             placeholder={strings.selectPlaceholder}
-            items={options}
-            itemToString={(item: CharacterInterviewQuestionOption | null) => item?.label ?? ""}
-            selectedItems={selectedItems}
+            options={options.map(o => ({ value: o.id, label: o.label }))}
+            values={selectedItems.map(o => o.id)}
             disabled={disabled}
-            onChange={({
-              selectedItems: next,
-            }: {
-              selectedItems: CharacterInterviewQuestionOption[] | null;
-            }) => {
+            onValuesChange={ids => {
               setNoneSelected(false);
-              setSelected((next ?? []).map(item => item.id));
+              setSelected(ids);
             }}
           />
           {question.allowCustom && renderCustomEntry(addCustomValue)}
@@ -297,36 +291,29 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         {options.map(option => (
           <Checkbox
             key={option.id}
-            id={`interview-opt-${question.id}-${option.id}`}
-            labelText={
-              option.description ? `${option.label} — ${option.description}` : option.label
-            }
+            label={option.description ? `${option.label} — ${option.description}` : option.label}
             checked={selected.includes(option.id)}
             disabled={disabled}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-              toggleOption(option.id, checked)
-            }
+            onCheckedChange={checked => toggleOption(option.id, checked)}
           />
         ))}
         {customValues.map(value => (
           <Checkbox
             key={`custom-${value}`}
-            id={`interview-custom-opt-${question.id}-${value}`}
-            labelText={value}
+            label={value}
             checked
             disabled={disabled}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+            onCheckedChange={checked => {
               if (!checked) setCustomValues(prev => prev.filter(v => v !== value));
             }}
           />
         ))}
         {question.allowNone && (
           <Checkbox
-            id={`interview-none-${question.id}`}
-            labelText={strings.noneOfThese}
+            label={strings.noneOfThese}
             checked={noneSelected}
             disabled={disabled}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+            onCheckedChange={checked => {
               setNoneSelected(checked);
               if (checked) {
                 setSelected([]);
@@ -351,7 +338,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             : ""}
         </span>
         <Button
-          kind="primary"
+          variant="primary"
           size="sm"
           disabled={disabled || !canConfirmMulti}
           onClick={confirmMulti}
@@ -364,10 +351,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   return (
     <div className="flex justify-start">
-      <Tile className="max-w-[92%] w-full">
-        <p className="text-sm font-medium text-typography-900">{question.prompt}</p>
-        {renderBody()}
-      </Tile>
+      <div className="w-full max-w-[92%]">
+        <Card>
+          <p className="text-sm font-medium text-typography-900">{question.prompt}</p>
+          {renderBody()}
+        </Card>
+      </div>
     </div>
   );
 };

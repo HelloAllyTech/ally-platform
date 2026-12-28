@@ -113,6 +113,7 @@ import {
 import { packRulesOf } from '../safety-pack/owner-rules';
 import { enabledLanguagesOf } from '../../chatbot/languages/reply-language-for';
 import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
+import { greetingAfterRename, instructionsAfterRename } from '../greeting-name';
 import {
   type ExactAnswer,
   EXACT_ANSWER_CRISIS,
@@ -223,6 +224,23 @@ export class WorkingCopyService {
     writer: (chatbot: Chatbot, parts: PendingPart[]) => Promise<void>,
   ): void {
     this.pendingPartsWriter = writer;
+  }
+
+  /**
+   * AF3-L: releases. Registered by the Copilot's releases code; without it Apply is as before.
+   * `before` refuses a Publish on a live bot whose waiting changes have no behaviour diff, or
+   * whose diff failed a safety check (no override); `after` records the new release.
+   */
+  private releaseGate?: {
+    before(ctx: WorkingCopyContext): Promise<void>;
+    after(ctx: WorkingCopyContext, applied: string[]): Promise<void>;
+  };
+
+  registerReleaseGate(gate: {
+    before(ctx: WorkingCopyContext): Promise<void>;
+    after(ctx: WorkingCopyContext, applied: string[]): Promise<void>;
+  }): void {
+    this.releaseGate = gate;
   }
 
   // ── loading ────────────────────────────────────────────────────────────
@@ -563,6 +581,27 @@ export class WorkingCopyService {
       if (currentVersion === fieldVersion(value)) {
         return this.fieldResult(draft, field, ctx.live);
       }
+      // FX21 TA-24: a rename carries a greeting Ally generated with the old name (never the
+      // builder's own words), in the same edit, so it waits for Apply with the name on a live bot.
+      const introBefore = draft.draftConfig.introduction;
+      const introAfter =
+        field === 'name' && typeof value === 'string'
+          ? greetingAfterRename(
+              introBefore,
+              typeof current === 'string' ? current : null,
+              value,
+            )
+          : null;
+      // A bot started from a template is named after the template is applied: its instructions
+      // still say the default name. Before it is live they take the real name in the same edit.
+      const instructionsAfter =
+        field === 'name' && typeof value === 'string' && !ctx.live
+          ? instructionsAfterRename(
+              draft.draftConfig.instructions,
+              typeof current === 'string' ? current : null,
+              value,
+            )
+          : null;
       try {
         const { draft: saved } = await this.drafts.applyPatch(
           draft,
@@ -574,12 +613,52 @@ export class WorkingCopyService {
               path: `/${field}`,
               value,
             },
+            ...(introAfter !== null
+              ? [
+                  {
+                    op: 'replace' as const,
+                    path: '/introduction',
+                    value: introAfter,
+                  },
+                ]
+              : []),
+            ...(instructionsAfter !== null
+              ? [
+                  {
+                    op: 'replace' as const,
+                    path: '/instructions',
+                    value: instructionsAfter,
+                  },
+                ]
+              : []),
           ],
           actor,
           { target: 'draft', workingCopy: true },
         );
         await this.drafts.touch(saved.id);
         if (ctx.live) await this.writeThroughToLive(ctx.chatbot, saved, field);
+        if (ctx.live && introAfter !== null) {
+          await this.writeThroughToLive(ctx.chatbot, saved, 'introduction');
+        }
+        if (
+          introAfter !== null &&
+          actor !== BotDraftActor.COPILOT &&
+          options.record !== false
+        ) {
+          this.emitter?.emit(ASSISTANT_CHANGE, {
+            chatbotId: ctx.chatbot.id,
+            area: ChangeArea.SETTING,
+            origin: ChangeOrigin.FORM,
+            actor: ChangeActor.PERSON,
+            userId: Number(ExecutionManager.getUserId() ?? 0) || null,
+            field: 'introduction',
+            label: configField('introduction')?.label ?? 'introduction',
+            before: introBefore ?? null,
+            after: introAfter,
+            botLive: ctx.live,
+            state: ctx.live ? ChangeState.WAITING : ChangeState.LIVE,
+          } satisfies AssistantChangeInput);
+        }
         if (actor !== BotDraftActor.COPILOT && options.record !== false) {
           const staged =
             ctx.live && (STAGED_FIELDS as readonly string[]).includes(field);
@@ -1153,6 +1232,9 @@ export class WorkingCopyService {
       };
     }
 
+    // AF3-L: a live bot publishes only what its behaviour diff checked.
+    await this.releaseGate?.before(ctx);
+
     // 1. Parse everything first.
     for (const change of changes) {
       if (change.field === 'exactAnswers') {
@@ -1323,6 +1405,7 @@ export class WorkingCopyService {
       after,
       mergeWithLive(workingValues(draft.draftConfig), after, base),
     );
+    if (applied.length) await this.releaseGate?.after(ctx, applied);
     if (applied.length) {
       this.emitter?.emit(ASSISTANT_CHANGES_APPLIED, {
         chatbotId: ctx.chatbot.id,

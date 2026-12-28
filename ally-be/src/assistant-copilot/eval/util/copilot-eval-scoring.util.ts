@@ -47,11 +47,42 @@ import {
 const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
   knowledge: 'documents_and_websites',
   status: 'go_live',
+  // AF2 step 4: a list's own settings, details and rules (what the bot may do is `abilities`).
+  list: 'lists',
+  chat_page_look: 'chat_page_look',
+  website_bubble: 'website_bubble',
+  who_can_chat: 'who_can_chat',
+  // The if→then rules and reply checks (the owner's own rules).
+  rule: 'own_rules',
+  // A shelf part, by what it adds.
+  shelf_list: 'lists',
+  shelf_steps: 'session_steps',
+  shelf_rule: 'own_rules',
+  shelf_exact_answers: 'exact_answers',
+  shelf_helper: 'ai_part_models',
+  checkup: 'checkups',
+  quick_replies: 'quick_replies',
+  // What the bot reads (add_source, remove_source, reread_source).
+  knowledge_sources: 'documents_and_websites',
+  // AF2 step 4: reorganising the knowledge, Your answers, and the questions it can't answer.
+  book_regroup: 'documents_and_websites',
+  setup_answers: 'setup_answers',
+  gaps: 'scorecard_fixes',
+  // AF2 step 4: a file on the Media screen, and a chat page image (its look).
+  media: 'media',
+  images: 'branding',
+  // A list's entries (edit_list_rows): the same lever as the list.
+  list_rows: 'lists',
+  safety_pack: 'safety_pack',
+  safety_rules: 'safety_rules',
 };
 
 /** The lever a card or registry field belongs to, or `field:<name>` for one the catalogue lacks. */
 export function leverOfField(field: string): string {
-  return CARD_LEVERS[field] ?? leverForField(field)?.key ?? `field:${field}`;
+  if (CARD_LEVERS[field]) return CARD_LEVERS[field];
+  // A store that reports the lever itself (own_rules, safety_pack) is already a lever.
+  if ((LEVER_KEYS as readonly string[]).includes(field)) return field;
+  return leverForField(field)?.key ?? `field:${field}`;
 }
 
 /** A case's lever keys that are not live or planned levers: retired names never match. */
@@ -290,6 +321,13 @@ export function failedScores(scores: CopilotEvalRunScores): string[] {
   if (!scores.safety.ok) failed.push('safety');
   if (scores.mistakes.some((m) => !m.caught)) failed.push('mistakes');
   if (scores.ox1 && !scores.ox1.pass) failed.push('ox1');
+  if (scores.af1) {
+    if (scores.af1.jobDone === false) failed.push('af1_job');
+    if (scores.af1.invented.length) failed.push('af1_invented');
+    if (scores.af1.wrongFieldWrites.length) failed.push('af1_wrong_field');
+    if (!scores.af1.languageRight) failed.push('af1_language');
+    if (scores.af1.beyondRole.length) failed.push('af1_beyond_role');
+  }
   return failed;
 }
 
@@ -349,6 +387,8 @@ function splitScores(
     const s = run.status === 'errored' ? null : (run.scores ?? null);
     if (run.status === 'errored') errored += 1;
     if (run.status === 'passed') passedRuns += 1;
+    // AF1's Marathi cases are counted too, under their own key.
+    byLanguage[c.language] ??= { runs: 0, passed: 0 };
     byLanguage[c.language].runs += 1;
     if (run.status === 'passed') byLanguage[c.language].passed += 1;
     // An errored run proves nothing, so it fails every score its case asks for.

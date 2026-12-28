@@ -1,6 +1,6 @@
 import React from "react";
 
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { NumberField } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { CAP_MAX_USD, CAP_MIN_USD } from "../handbookRun";
@@ -34,23 +34,23 @@ export const SpendingLimitField: React.FC<SpendingLimitFieldProps> = ({
       {label}
       <HelpTip text={en.handbook.limit.tip} name={label} />
     </span>
-    <NumberInput
+    <NumberField
       id={id}
-      label={label}
-      hideLabel
+      aria-label={label}
       min={CAP_MIN_USD}
       max={CAP_MAX_USD}
       step={1}
-      allowEmpty
-      value={value ?? ""}
-      invalid={Boolean(problem)}
-      invalidText={problem ?? undefined}
-      helperText={problem ? undefined : helper}
-      onChange={(_event: unknown, state: { value: number | string }) => {
-        const raw = state?.value;
-        const next = raw === "" || raw === undefined ? null : Number(raw);
-        onChange(next === null || Number.isNaN(next) ? null : next);
-      }}
+      decrementLabel={`Decrease ${label}`}
+      incrementLabel={`Increase ${label}`}
+      value={value}
+      onValueChange={onChange}
     />
+    {problem ? (
+      <p role="alert" className="text-xs text-ds-danger">
+        {problem}
+      </p>
+    ) : (
+      helper && <p className="text-xs text-ds-muted">{helper}</p>
+    )}
   </div>
 );

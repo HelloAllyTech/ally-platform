@@ -3,7 +3,7 @@ import { FC, useMemo } from "react";
 import ReactMarkdown, { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import {
   REPORT_GENERATION_MESSAGES,
   REPORT_METRIC_CONFIG,
@@ -94,9 +94,9 @@ const ReportContent: FC<ReportContentProps> = ({
   }, [reportData.metrics]);
 
   const getColorFromRange = (value: number) => {
-    if (value < 33) return "#FE6F64";
-    if (value < 66) return "#FFB74D";
-    return "#81C784";
+    if (value < 33) return "var(--ds-danger)";
+    if (value < 66) return "var(--ds-warning)";
+    return "var(--ds-success)";
   };
 
   const hasMetrics = reportData.metrics && Object.keys(reportData.metrics).length > 0;
@@ -104,12 +104,11 @@ const ReportContent: FC<ReportContentProps> = ({
   return (
     <>
       {showTabs && (
-        <Tabs
-          items={items}
-          activeId={activeTab}
-          onChange={id => onTabChange(id)}
-          showCount={false}
-          className="w-full [&_nav]:flex [&_nav]:w-full [&_button]:flex-1 [&_button]:!min-w-0 [&_button]:text-center"
+        <TabStrip
+          items={items.map(t => ({ value: t.id, label: t.label }))}
+          value={activeTab}
+          onValueChange={onTabChange}
+          label="Report sections"
         />
       )}
       {activeTab === "report" ? (

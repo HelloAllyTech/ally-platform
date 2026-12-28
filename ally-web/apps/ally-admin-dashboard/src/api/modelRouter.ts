@@ -46,6 +46,10 @@ export interface ModelRouterJob {
   fallbackModel: string | null;
   codeModel: string | null;
   codeFallbackModel: string | null;
+  /** FX20 H: the model Ally runs the job on today (null: no single model). */
+  runsOn?: string | null;
+  /** FX20 H: that model's end date (YYYY-MM-DD), or null with none announced. */
+  retiresOn?: string | null;
   changedBy: number | null;
   changedAt: string | null;
 }

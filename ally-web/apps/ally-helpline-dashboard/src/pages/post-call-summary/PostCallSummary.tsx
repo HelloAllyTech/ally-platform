@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams, useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { FEATURE_FLAGS_MAP, Tabs, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, TabStrip, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/ui-shared";
 import {
   useCreateScribeReviewMutation,
   useGetCallSummaryQuery,
@@ -153,13 +154,13 @@ export const PostCallSummary = () => {
   const header = (
     <div className="flex flex-wrap items-center gap-2 font-secondary justify-between">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          iconOnly
           aria-label={t("summaryLoading.backToSessionLogs")}
           onClick={() => navigate(ROUTES.SCRIBE_LOGS)}
-        >
-          <BackCircle />
-        </button>
+          icon={<BackCircle />}
+        />
         <span className="text-2xl md:text-4xl">{t("postCallSummary.header.session")}</span>
         <span className="text-2xl md:text-4xl font-semibold italic">
           {t("postCallSummary.header.summary")}
@@ -189,23 +190,26 @@ export const PostCallSummary = () => {
         {individualCallSummary?.reviewId && (
           <>
             <div className="border-l border-border h-5" />
-            <Tooltip label={t("postCallSummary.header.comments")} align="top">
-              <button
-                aria-label={t("postCallSummary.header.comments")}
-                onClick={() =>
-                  navigate(
-                    ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
-                      ":reviewId",
-                      individualCallSummary.reviewId,
-                    ),
-                  )
-                }
-                className="flex items-center justify-center h-[40px] w-[40px]"
-              >
-                <Comment className="w-6 h-6 shrink-0" />
-                {/* <div className="absolute top-0 right-0 bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{TODO: Add count of unread messages}</div> */}
-              </button>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label={t("postCallSummary.header.comments")}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    iconOnly
+                    aria-label={t("postCallSummary.header.comments")}
+                    onClick={() =>
+                      navigate(
+                        ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
+                          ":reviewId",
+                          individualCallSummary.reviewId,
+                        ),
+                      )
+                    }
+                    icon={<Comment className="w-6 h-6 shrink-0" />}
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           </>
         )}
       </div>
@@ -296,14 +300,13 @@ export const PostCallSummary = () => {
         content
       ) : (
         <>
-          <div className="w-full border-b border-[#e3dbce]">
+          <div className="w-full border-b border-ds-line">
             {header}
-            <Tabs
-              items={summaryTabs.map(tab => ({ id: tab.value, label: tab.label }))}
-              activeId={selectedTab}
-              onChange={newId => onTabChange(null, newId as SectionType)}
-              className="border-none w-full text-base font-primary"
-              showCount={false}
+            <TabStrip
+              label="Summary sections"
+              items={summaryTabs.map(tab => ({ value: tab.value, label: tab.label }))}
+              value={selectedTab}
+              onValueChange={newId => onTabChange(null, newId as SectionType)}
             />
           </div>
           {content}

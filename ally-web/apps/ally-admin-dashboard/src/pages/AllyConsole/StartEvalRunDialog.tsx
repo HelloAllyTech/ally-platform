@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Checkbox, RadioGroup } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideEvalCasesQuery, useStartAllyGuideEvalRunMutation } from "@api";
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
@@ -78,24 +79,15 @@ export const StartEvalRunDialog: React.FC<{
       onClose={onClose}
     >
       <p>{strings.body}</p>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-xs tracking-wide text-typography-700">
-          {strings.kindLabel}
-        </legend>
-        {KINDS.map(option => (
-          <label key={option} className="flex items-start gap-2 text-sm text-typography-900">
-            <input
-              type="radio"
-              name="eval-run-kind"
-              value={option}
-              checked={kind === option}
-              onChange={() => setKind(option)}
-              className="mt-1"
-            />
-            <span>{strings[option]}</span>
-          </label>
-        ))}
-      </fieldset>
+      <div className="flex flex-col gap-2">
+        <p className="mb-1 text-xs tracking-wide text-typography-700">{strings.kindLabel}</p>
+        <RadioGroup
+          label={strings.kindLabel}
+          value={kind}
+          onValueChange={next => setKind(next as (typeof KINDS)[number])}
+          options={KINDS.map(option => ({ value: option, label: strings[option] }))}
+        />
+      </div>
       {kind === "gate" && (
         <fieldset className="flex flex-col gap-1" data-testid="eval-run-targets">
           <legend className="text-xs tracking-wide text-typography-700">
@@ -108,15 +100,13 @@ export const StartEvalRunDialog: React.FC<{
             <ul className="max-h-48 overflow-y-auto">
               {(cases.data ?? []).map(item => (
                 <li key={item.id}>
-                  <label className="flex items-start gap-2 py-1 text-sm text-typography-900">
-                    <input
-                      type="checkbox"
+                  <div className="py-1">
+                    <Checkbox
                       checked={targets.has(item.id)}
-                      onChange={() => toggle(item.id)}
-                      className="mt-1"
+                      onCheckedChange={() => toggle(item.id)}
+                      label={item.title}
                     />
-                    <span>{item.title}</span>
-                  </label>
+                  </div>
                 </li>
               ))}
             </ul>

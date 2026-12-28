@@ -124,6 +124,7 @@ export class RoleplaySessionLogsService {
       scoringV2Raw,
       internalMonologue,
       integrityRaw,
+      integrityReview,
     ] = await Promise.all([
       withReportingQuerySlot(() =>
         this.roleplaySessionLogsRepository.findSummary(id),
@@ -185,6 +186,9 @@ export class RoleplaySessionLogsService {
       withReportingQuerySlot(() =>
         this.roleplaySessionLogsRepository.findIntegrity(id),
       ),
+      withReportingQuerySlot(() =>
+        this.roleplaySessionLogsRepository.findIntegrityReview(id),
+      ),
     ]);
 
     // Suspected mid-session freeze: had a conversation and either the agent
@@ -224,6 +228,8 @@ export class RoleplaySessionLogsService {
       actorEvaluation: this.buildActorEvaluation(row),
       runConfig,
       integrity: this.buildIntegrity(integrityRaw),
+      integrityReview: (integrityReview ??
+        null) as RoleplaySessionLogDetailDto['integrityReview'],
       drift,
       weakMetrics: this.buildWeakMetrics(weakMetricsRaw),
       // The client's per-turn reasoning, so an admin can reopen a finished
@@ -380,6 +386,12 @@ export class RoleplaySessionLogsService {
       ...(r.v2Percent !== undefined
         ? { v2Percent: this.toNumberOrNull(r.v2Percent) }
         : {}),
+      ...(r.integrityFlag !== undefined
+        ? {
+            integrityFlag:
+              r.integrityFlag as RoleplaySessionLogRowDto['integrityFlag'],
+          }
+        : {}),
       ...(r.integrityLevel !== undefined
         ? {
             integrityLevel:
@@ -395,6 +407,7 @@ export class RoleplaySessionLogsService {
       estimatedCostUsd: usage ? usage.estimatedCostUsd : null,
       costPriced: usage ? usage.priced : true,
       isV2VTest: r.isV2VTest === true,
+      isLabRoleplay: r.isLabRoleplay === true,
     };
   }
 

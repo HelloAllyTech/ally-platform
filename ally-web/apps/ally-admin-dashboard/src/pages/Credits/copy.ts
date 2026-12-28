@@ -240,6 +240,20 @@ export const STAFF_CREDITS_COPY = {
     budgets: "Budgets",
     grants: "Grants and adjustments",
     none: "Nothing here yet.",
+    /**
+     * FX21 TA-28: labels for the account's figures, which showed as four bare amounts. Granted −
+     * set aside − used for building − held = free balance, as on the builder's own Credits page.
+     */
+    // COPY: TEXTS-FX21 F-1, needs approval
+    figures: {
+      granted: "Granted",
+      setAside: "Set aside",
+      builder: "Used for building",
+      held: "Held",
+      free: "Free balance",
+    },
+    // COPY: TEXTS-FX21 F-2, needs approval
+    budgetColumns: { chatbot: "Good bot", setAside: "Set aside", used: "Used", left: "Left" },
   },
   grant: {
     title: "Grant or adjust credits",

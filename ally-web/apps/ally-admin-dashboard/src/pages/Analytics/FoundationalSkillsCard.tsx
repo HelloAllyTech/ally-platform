@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetFoundationalSkillsQuery } from "@api";
 import { LineChart } from "@components/charts";
 
@@ -144,20 +144,18 @@ export const FoundationalSkillsCard = () => {
         emptyText={foundationalSkillsEmptyText(data)}
         onExpand={() => setExpanded(true)}
         controls={
-          <Dropdown
-            id="fhs-baseline-cut"
-            size="sm"
-            type="inline"
-            label="Baseline"
-            titleText=""
-            hideLabel
-            items={BASELINE_ITEMS}
-            itemToString={(i: (typeof BASELINE_ITEMS)[number]) => i?.label ?? ""}
-            selectedItem={BASELINE_ITEMS.find(i => i.id === baselineCut)}
-            onChange={({ selectedItem }: { selectedItem: (typeof BASELINE_ITEMS)[number] }) =>
-              selectedItem && setBaselineCut(selectedItem.id)
-            }
-          />
+          <div className="w-44">
+            <Select
+              id="fhs-baseline-cut"
+              aria-label="Baseline"
+              options={BASELINE_ITEMS.map(i => ({ value: String(i.id), label: i.label }))}
+              value={String(baselineCut)}
+              onValueChange={v => {
+                const picked = BASELINE_ITEMS.find(i => String(i.id) === v);
+                if (picked) setBaselineCut(picked.id);
+              }}
+            />
+          </div>
         }
         chartId="AAQ-166"
       >

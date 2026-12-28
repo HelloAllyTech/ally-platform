@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Checkbox, Field, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateSkillsStoreKeyMutation,
   useGetSkillsStoreKeysQuery,
@@ -13,9 +14,6 @@ import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { IssuedSkillsStoreKey, SkillsStoreKey, SkillsStoreKeyScope } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
-
-const FIELD =
-  "w-full h-10 rounded-none border-0 border-b border-border-dark bg-secondary-50 px-3 text-base text-neutral-800 placeholder:text-typography-placeholder focus:outline-none focus:border-b-2 focus:border-primary-500 transition-colors";
 
 const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "");
 
@@ -104,35 +102,26 @@ export const SkillsStoreKeysTab: React.FC = () => {
         </div>
       ) : (
         <div className="flex flex-col gap-3 border border-border-light p-4">
-          <label className="text-xs tracking-[0.32px] text-neutral-600" htmlFor="ssk-name">
-            {strings.name}
-          </label>
-          <input
-            id="ssk-name"
-            type="text"
-            value={name}
-            onChange={event => setName(event.target.value)}
-            placeholder={strings.namePlaceholder}
-            className={FIELD}
-            maxLength={120}
-          />
+          <Field label={strings.name}>
+            <Input
+              type="text"
+              value={name}
+              onChange={event => setName(event.target.value)}
+              placeholder={strings.namePlaceholder}
+              maxLength={120}
+            />
+          </Field>
           <span className="text-xs tracking-[0.32px] text-neutral-600">{strings.scopes}</span>
-          <label className="flex items-center gap-2 text-base text-typography-900 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={scopes.has("pull")}
-              onChange={event => toggleScope("pull", event.target.checked)}
-            />
-            {strings.scopePull}
-          </label>
-          <label className="flex items-center gap-2 text-base text-typography-900 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={scopes.has("push")}
-              onChange={event => toggleScope("push", event.target.checked)}
-            />
-            {strings.scopePush}
-          </label>
+          <Checkbox
+            label={strings.scopePull}
+            checked={scopes.has("pull")}
+            onCheckedChange={checked => toggleScope("pull", checked)}
+          />
+          <Checkbox
+            label={strings.scopePush}
+            checked={scopes.has("push")}
+            onCheckedChange={checked => toggleScope("push", checked)}
+          />
           <div>
             <Button
               variant={ButtonVariant.PRIMARY}

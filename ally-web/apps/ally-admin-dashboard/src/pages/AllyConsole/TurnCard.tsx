@@ -1,5 +1,6 @@
 import React from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideTurnTraceQuery } from "@api";
 import { formatMs, formatCount, formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
@@ -105,29 +106,29 @@ export const TurnCard: React.FC<TurnCardProps> = ({
       className={`border ${highlighted ? "border-primary-500" : "border-border-light"} bg-white`}
       data-testid="turn-card"
     >
-      <button
-        type="button"
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left hover:bg-background-secondary"
+      <RowButton
         aria-expanded={expanded}
         aria-controls={`${regionId}-body`}
         aria-label={strings.turnLabel(time)}
         onClick={onToggle}
       >
-        <span className="text-sm font-semibold text-typography-900">{time}</span>
-        <Pill tone={summary.outcome === "failed" ? "danger" : "success"}>
-          {strings.outcomes[summary.outcome] ?? summary.outcome}
-        </Pill>
-        {summary.replyKind && summary.replyKind !== "chat" && (
-          <Pill tone={replyTone(summary.replyKind)}>
-            {strings.replyKinds[summary.replyKind] ?? summary.replyKind}
+        <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-sm font-semibold text-typography-900">{time}</span>
+          <Pill tone={summary.outcome === "failed" ? "danger" : "success"}>
+            {strings.outcomes[summary.outcome] ?? summary.outcome}
           </Pill>
-        )}
-        {summary.restarted && <Pill tone="warning">{strings.facts.restarted}</Pill>}
-        <span className="ml-auto flex gap-4 text-xs tabular-nums text-typography-700">
-          <span>{formatMs(summary.durationMs)}</span>
-          <span>{formatUsd(summary.costUsd)}</span>
+          {summary.replyKind && summary.replyKind !== "chat" && (
+            <Pill tone={replyTone(summary.replyKind)}>
+              {strings.replyKinds[summary.replyKind] ?? summary.replyKind}
+            </Pill>
+          )}
+          {summary.restarted && <Pill tone="warning">{strings.facts.restarted}</Pill>}
+          <span className="ml-auto flex gap-4 text-xs tabular-nums text-typography-700">
+            <span>{formatMs(summary.durationMs)}</span>
+            <span>{formatUsd(summary.costUsd)}</span>
+          </span>
         </span>
-      </button>
+      </RowButton>
 
       {expanded && (
         <div

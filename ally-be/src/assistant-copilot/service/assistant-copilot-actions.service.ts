@@ -534,10 +534,17 @@ export class AssistantCopilotActionsService {
     userId: number,
     /** Everything the person wrote in this thread: helpline numbers must come from it. */
     personWords?: string,
+    /** FX20 L: the message this turn answers; what a design asks for is judged on it alone. */
+    latestWords?: string,
   ): Promise<ActionProposal> {
     try {
       if (tool === 'design_part')
-        return await this.proposeDesign(input, chatbotId, userId, personWords);
+        return await this.proposeDesign(
+          input,
+          chatbotId,
+          userId,
+          latestWords ?? personWords,
+        );
       if (tool === 'set_list')
         return await this.proposeList(input, chatbotId, userId);
       if (tool === 'set_test_questions')
@@ -710,7 +717,8 @@ export class AssistantCopilotActionsService {
     }
     await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
     const ctx = await this.workingCopy.forChatbot(chatbotId);
-    // The latest of what they wrote decides the language and what was asked.
+    // The latest message decides the language and what was asked (FX20 L, TR-4): before, the
+    // last 600 characters of the whole chat, so one earlier "self-harm" refused every request.
     const request = String(personWords ?? '').slice(-600);
     const verdict = judgeDesign(
       {

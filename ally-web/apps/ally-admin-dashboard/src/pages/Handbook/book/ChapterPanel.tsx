@@ -2,20 +2,13 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  CarbonDropdown,
-  ContentSwitcher,
-  SidePanel,
-  SkeletonText,
-  Switch,
-} from "@ally-ui-mono/ui-shared";
+import { Select, SidePanel, Skeleton, TabStrip, Button } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookChapterQuery,
   useSetHandbookChangeGradeMutation,
   useSetHandbookChapterHiddenMutation,
   type HandbookChapter,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { shortDate } from "../handbookRun";
@@ -46,18 +39,19 @@ export const ChapterPanel: React.FC<ChapterPanelProps> = ({ slug, nodeId, onClos
   return (
     <SidePanel
       open={nodeId !== null}
-      onClose={onClose}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       title={chapter?.title ?? ""}
-      className="w-full sm:w-[44rem]"
-      closeLabel={copy.close}
+      size="lg"
     >
       <div className="flex flex-col gap-6 p-4" data-testid="handbook-chapter-panel">
         {query.isFetching && !chapter ? (
-          <SkeletonText paragraph lineCount={8} />
+          <Skeleton lines={8} />
         ) : query.isError || !chapter ? (
           <div role="alert" className="flex flex-col items-start gap-2">
             <p className="text-sm text-typography-900">{copy.loadFailed}</p>
-            <Button kind="tertiary" size="sm" onClick={() => void query.refetch()}>
+            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
               {copy.retry}
             </Button>
           </div>
@@ -109,7 +103,7 @@ const ChapterDetail: React.FC<{ slug: string; chapter: HandbookChapter }> = ({ s
         )}
         <div className="flex items-center gap-2">
           <Button
-            kind={chapter.hidden ? "primary" : "danger--tertiary"}
+            variant={chapter.hidden ? "primary" : "danger"}
             size="sm"
             disabled={hiddenState.isLoading}
             onClick={toggleHidden}
@@ -147,19 +141,16 @@ const ChapterDetail: React.FC<{ slug: string; chapter: HandbookChapter }> = ({ s
                 <p className="text-sm text-typography-700">{copy.gradeFirst}</p>
               ) : (
                 <div className="max-w-[16rem]">
-                  <CarbonDropdown
+                  <Select
                     id={`handbook-grade-${chapter.id}`}
-                    titleText={copy.gradeLabel(newest.revision)}
-                    hideLabel
-                    label={copy.gradeLabel(newest.revision)}
-                    items={[...OVERRIDES]}
-                    itemToString={(item: Override | null) =>
-                      item ? (en.handbook.grades[item] ?? item) : ""
-                    }
-                    selectedItem={newest.grade as Override}
+                    aria-label={copy.gradeLabel(newest.revision)}
+                    placeholder={copy.gradeLabel(newest.revision)}
+                    options={OVERRIDES.map(o => ({ value: o, label: en.handbook.grades[o] ?? o }))}
+                    value={newest.grade}
                     disabled={gradeState.isLoading}
-                    onChange={({ selectedItem }: { selectedItem: Override | null }) => {
-                      if (!selectedItem || selectedItem === newest.grade) return;
+                    onValueChange={value => {
+                      const selectedItem = value as Override;
+                      if (selectedItem === newest.grade) return;
                       setGradeFailed(false);
                       setGradeNote(null);
                       setGrade({
@@ -198,19 +189,17 @@ const ChapterDetail: React.FC<{ slug: string; chapter: HandbookChapter }> = ({ s
                 <span className="text-sm text-typography-900">{copy.previewHeading}</span>
                 <span className="text-xs text-typography-600">{copy.previewNote}</span>
               </span>
-              <div className="w-[12rem]">
-                <ContentSwitcher
-                  size="sm"
-                  selectedIndex={theme === "dark" ? 1 : 0}
-                  onChange={({ name }: { name?: string | number }) =>
-                    setTheme(name === "dark" ? "dark" : "light")
-                  }
-                  aria-label={copy.themeLabel}
-                >
-                  <Switch name="light" text={copy.light} />
-                  <Switch name="dark" text={copy.dark} />
-                </ContentSwitcher>
-              </div>
+              <TabStrip
+                variant="pill"
+                size="sm"
+                label={copy.themeLabel}
+                value={theme}
+                onValueChange={v => setTheme(v === "dark" ? "dark" : "light")}
+                items={[
+                  { value: "light", label: copy.light },
+                  { value: "dark", label: copy.dark },
+                ]}
+              />
             </div>
             <div className="border border-neutral-200">
               <ChapterPreview chapter={chapter} theme={theme} />

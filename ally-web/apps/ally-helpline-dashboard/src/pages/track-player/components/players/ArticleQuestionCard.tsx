@@ -3,6 +3,7 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { useSubmitArticleQuestionAnswerMutation } from "@api";
 import { ArticleQuestion, SubmitArticleQuestionAnswerResponse } from "@types";
@@ -81,6 +82,13 @@ export const ArticleQuestionCard: FC<ArticleQuestionCardProps> = ({
     }
   };
 
+  const optionState = (optionId: string): "idle" | "selected" | "correct" | "wrong" | "dimmed" => {
+    if (!resolution) return selectedOptionId === optionId ? "selected" : "idle";
+    if (resolution.correctOptionId === optionId) return "correct";
+    if (resolution.selectedOptionId === optionId) return "wrong";
+    return "dimmed";
+  };
+
   const optionStateClasses = (optionId: string) => {
     if (!resolution) {
       return selectedOptionId === optionId
@@ -103,13 +111,13 @@ export const ArticleQuestionCard: FC<ArticleQuestionCardProps> = ({
       className={
         bare
           ? "text-base"
-          : "my-6 rounded-[16px] border border-border-light bg-neutral-50/60 p-4 text-base sm:p-5"
+          : "my-6 rounded-ds-card border border-border-light bg-neutral-50/60 p-4 text-base sm:p-5"
       }
     >
       <p
         className={
           bare
-            ? "mb-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-primary-500"
+            ? "ds-type-caption mb-2 font-semibold uppercase tracking-[0.1em] text-primary-500"
             : "mb-2 text-xs font-medium uppercase tracking-wide text-typography-600"
         }
       >
@@ -133,24 +141,27 @@ export const ArticleQuestionCard: FC<ArticleQuestionCardProps> = ({
             ? resolution.selectedOptionId === option.id
             : selectedOptionId === option.id;
           return (
-            <button
+            <RowButton
               key={option.id}
-              type="button"
               role="radio"
               aria-checked={isChecked}
+              data-option-state={optionState(option.id)}
               disabled={!!resolution || isLoading}
               onClick={() => setSelectedOptionId(option.id)}
-              className={`flex items-center gap-3 rounded-[12px] border p-3 text-left transition-colors disabled:cursor-default ${optionStateClasses(option.id)}`}
             >
               <span
-                className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 ${
-                  isChecked ? "border-primary-500 bg-primary-500" : "border-neutral-300"
-                }`}
+                className={`flex w-full items-center gap-3 rounded-ds-control border p-3 text-left transition-colors ${optionStateClasses(option.id)}`}
               >
-                {isChecked && <span className="h-2 w-2 rounded-full bg-white" />}
+                <span
+                  className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 ${
+                    isChecked ? "border-primary-500 bg-primary-500" : "border-neutral-300"
+                  }`}
+                >
+                  {isChecked && <span className="h-2 w-2 rounded-full bg-white" />}
+                </span>
+                <span className="text-[0.95em] text-typography-900">{option.text}</span>
               </span>
-              <span className="text-[0.95em] text-typography-900">{option.text}</span>
-            </button>
+            </RowButton>
           );
         })}
       </div>
@@ -158,7 +169,7 @@ export const ArticleQuestionCard: FC<ArticleQuestionCardProps> = ({
       {resolution ? (
         <div className="mt-4 flex flex-col gap-2">
           <p
-            className={`rounded-[12px] px-4 py-2 text-[0.9em] font-medium ${
+            className={`rounded-ds-control px-4 py-2 text-[0.9em] font-medium ${
               resolution.correct
                 ? "bg-success-50 text-success-800"
                 : "bg-destructive-50 text-destructive-500"
@@ -176,14 +187,11 @@ export const ArticleQuestionCard: FC<ArticleQuestionCardProps> = ({
           </p>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={!selectedOptionId || isLoading}
-          className="mt-4 w-full rounded-full bg-primary-500 px-6 py-2 text-[0.9em] font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 max-md:min-h-11 sm:w-auto"
-        >
-          {t("tracks2.article.question.submit")}
-        </button>
+        <div className="mt-4 w-full sm:w-auto max-sm:[&>button]:w-full">
+          <Button size="sm" onClick={handleSubmit} disabled={!selectedOptionId || isLoading}>
+            {t("tracks2.article.question.submit")}
+          </Button>
+        </div>
       )}
     </section>
   );

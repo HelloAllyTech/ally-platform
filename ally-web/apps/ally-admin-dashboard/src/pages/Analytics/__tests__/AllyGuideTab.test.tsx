@@ -1,5 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { pickOption } from "@src/test-utils/dsPick";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
@@ -17,7 +20,7 @@ const h = vi.hoisted(() => ({
   }[],
 }));
 
-vi.mock("@carbon/charts-react", () => {
+vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => {
   const chart =
     (kind: string) =>
     ({ data }: { data: { group: string; key: string; value: number | null }[] }) => {
@@ -228,7 +231,7 @@ describe("AllyGuideTab", () => {
     expect(screen.getByTestId("ally-paired-none")).toBeInTheDocument();
   });
 
-  it("plots a withheld rate as a gap, and says why the gap is there", () => {
+  it("plots a withheld rate as a gap, and says why the gap is there", async () => {
     h.weekly.mockReturnValue(
       ok({
         ...base,
@@ -246,9 +249,21 @@ describe("AllyGuideTab", () => {
       call => call.data.length === 2 && call.data.every(point => point.group === "Spoke to Ally"),
     );
     expect(voice?.data.map(point => point.value)).toEqual([10, null]);
-    expect(
-      screen.getByText("Fewer than 5 learners, so the rate is withheld.", { selector: "*" }),
-    ).toBeInTheDocument();
+    // The note rides in a card's help tooltip, which opens on hover (one open at a time).
+    const user = userEvent.setup();
+    const note = "Fewer than 5 learners, so the rate is withheld.";
+    let shown = false;
+    for (const btn of screen.getAllByRole("button", { name: /^About / })) {
+      await user.hover(btn);
+      shown = await waitFor(() => expect(screen.getAllByText(note).length).toBeGreaterThan(0), {
+        timeout: 700,
+      }).then(
+        () => true,
+        () => false,
+      );
+      if (shown) break;
+    }
+    expect(shown).toBe(true);
   });
 
   it("says a chart is withheld, not empty, when every rate was withheld", () => {
@@ -305,30 +320,34 @@ describe("AllyGuideTab", () => {
     expect(screen.getAllByTestId("ally-course-row")).toHaveLength(2);
   });
 
-  it("offers an organisation picker, real organisations only and alphabetical, and sends the choice", () => {
+  it("offers an organisation picker, real organisations only and alphabetical, and sends the choice", async () => {
     render(<AllyGuideTab {...filters} />);
 
-    const picker = screen.getByLabelText("Organisation") as HTMLSelectElement;
-    expect(Array.from(picker.options).map(option => option.textContent)).toEqual([
+    // The design-system combobox: an input whose options show once it is opened.
+    const picker = screen.getByRole("combobox", { name: "Organisation" });
+    expect(picker).toHaveValue("All organisations");
+    const user = userEvent.setup();
+    await user.click(picker);
+    expect((await screen.findAllByRole("option")).map(option => option.textContent)).toEqual([
       "All organisations",
       "Alpha",
       "Zeta",
     ]);
     expect(h.summaryArgs).toHaveBeenLastCalledWith({ ...QUERY, tenantId: undefined });
 
-    fireEvent.change(picker, { target: { value: "t-1" } });
+    await user.click(screen.getByRole("option", { name: "Alpha" }));
 
     expect(h.summaryArgs).toHaveBeenLastCalledWith({ ...QUERY, tenantId: "t-1" });
   });
 
-  it("notes the sections that stay platform-wide once an organisation is chosen", () => {
+  it("notes the sections that stay platform-wide once an organisation is chosen", async () => {
     h.summary.mockReturnValue(
       ok({ ...SUMMARY, scoping: { unscopedSections: ["courses", "cost"] } }),
     );
     render(<AllyGuideTab {...filters} />);
 
     expect(screen.queryByTestId("ally-analytics-scope-note")).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Organisation"), { target: { value: "t-1" } });
+    await pickOption(screen.getByRole("combobox", { name: "Organisation" }), "Alpha");
 
     expect(screen.getByTestId("ally-analytics-scope-note")).toHaveTextContent(
       "Platform-wide whatever organisation is chosen: courses, cost.",

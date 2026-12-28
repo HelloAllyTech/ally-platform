@@ -108,6 +108,21 @@ describe('CopilotEvalService', () => {
     expect(queued.every((run) => run.status === 'queued')).toBe(true);
   });
 
+  it('picks named holdout cases even though the holdout is loaded afresh each time', async () => {
+    const t = setup();
+    const holdoutRepo = (t.service as any).holdout;
+    holdoutRepo.cases.mockImplementation(async () => [
+      { ...DEV_CASES[0], id: 'held-2', split: 'holdout' },
+    ]);
+    const suite = await t.service.startSuite({
+      trigger: 'manual',
+      split: 'holdout',
+      caseIds: ['held-2'],
+      userId: 1,
+    } as never);
+    expect(suite.caseIds).toEqual(['held-2']);
+  });
+
   it('says "no holdout" while none is loaded, and will not run one', async () => {
     const t = setup();
     await expect(

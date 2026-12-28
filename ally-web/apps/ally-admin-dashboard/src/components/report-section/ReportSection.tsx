@@ -11,7 +11,7 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Loading } from "@ally-ui-mono/ui-shared";
+import { Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetReportsQuery,
   useLazyGetReportsQuery,
@@ -695,7 +695,7 @@ export const ReportSection = forwardRef<ReportSectionHandle, ReportSectionProps>
 
     const renderGeneratingPlaceholder = () => (
       <div className="flex items-center gap-3 border border-gray-200 rounded-lg px-4 py-3">
-        <Loading small withOverlay={false} description="Generating report" />
+        <Spinner size="sm" label="Generating report" />
         <span className="font-medium text-base text-typography-900">
           {REPORT_GENERATION_MESSAGES.GENERATING_REPORT}
         </span>
@@ -957,7 +957,9 @@ export const ReportSection = forwardRef<ReportSectionHandle, ReportSectionProps>
               <Plus className="w-4 h-4" />
               <span className="font-primary text-base ml-[5px]">Load More</span>
               {isHistoryLoadingMore && (
-                <Loading small withOverlay={false} description="Loading more" className="mx-2" />
+                <span className="mx-2 inline-flex">
+                  <Spinner size="sm" label="Loading more" />
+                </span>
               )}
             </div>
           )}

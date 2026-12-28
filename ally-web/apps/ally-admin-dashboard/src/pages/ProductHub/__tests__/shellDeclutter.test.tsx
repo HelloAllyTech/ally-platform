@@ -1,14 +1,6 @@
 import React from "react";
 
-import {
-  act,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,13 +8,11 @@ import type { HubChecksRail } from "@api/productHubInterview";
 import type { HubUpdate } from "@api/productHubNeedsYou";
 
 /**
- * Board F (10 Dec): updates come to you (a toast while you're in the Hub, a bell with a dot for
- * what you missed) and never include anything that asks you to act; hints show the first times
+ * Board F (10 Dec): updates come to you (a toast while you're in the Hub) and never include anything that asks you to act; hints show the first times
  * only; the idea page's checks are a chip.
  */
 const api = vi.hoisted(() => ({
   updates: { current: [] as unknown[] },
-  readAll: vi.fn(),
 }));
 
 vi.mock("@api/productHubNeedsYou", () => ({
@@ -30,7 +20,7 @@ vi.mock("@api/productHubNeedsYou", () => ({
     data: { items: [], updates: api.updates.current, unread: 0, secondsPerCard: 30 },
   }),
   useGetHubNeedsYouCountQuery: () => ({ data: { count: 0 } }),
-  useReadHubUpdatesMutation: () => [api.readAll, { isLoading: false }],
+  useReadHubUpdatesMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@constants", async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -39,7 +29,7 @@ vi.mock("@constants", async importOriginal => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const { asksYou, missedUpdates } = await import("../home/SinceAway");
-const { HubUpdatesBell, HubUpdateToast } = await import("../HubUpdatesBell");
+const { HubUpdateToast } = await import("../HubUpdateToast");
 const { useHintOnce } = await import("../home/useHintOnce");
 const { ChecksChip } = await import("../home/ChecksChip");
 
@@ -57,27 +47,9 @@ const u = (id: string, kind: HubUpdate["kind"], over: Partial<HubUpdate> = {}): 
 
 const Where: React.FC = () => <p data-testid="where">{useLocation().pathname}</p>;
 
-const renderIn = (ui: React.ReactNode) =>
-  render(
-    <MemoryRouter initialEntries={["/product-hub"]}>
-      <Routes>
-        <Route
-          path="*"
-          element={
-            <>
-              {ui}
-              <Where />
-            </>
-          }
-        />
-      </Routes>
-    </MemoryRouter>,
-  );
-
 beforeEach(() => {
   vi.clearAllMocks();
   api.updates.current = [];
-  api.readAll.mockReturnValue({ unwrap: () => Promise.resolve({ ok: true }) });
   window.localStorage.clear();
 });
 
@@ -112,65 +84,6 @@ describe("which updates are news (board F §2)", () => {
     ];
     expect(missedUpdates(list, new Set(["ticked"])).map(x => x.id)).toEqual(["new", "old"]);
     expect(missedUpdates(undefined)).toEqual([]);
-  });
-});
-
-describe("the updates bell", () => {
-  it("has no dot and says nothing is new when nothing was missed", () => {
-    api.updates.current = [u("q", "passed_to_you"), u("l", "choose_leader")];
-    renderIn(<HubUpdatesBell place="rail" />);
-    const bell = screen.getByRole("button", { name: "Updates about your ideas" });
-    expect(screen.queryByTestId("hub-bell-dot")).toBeNull();
-    fireEvent.click(bell);
-    const list = screen.getByRole("dialog", { name: "Updates" });
-    expect(list.textContent).toContain("Nothing new on your ideas.");
-    expect(within(list).queryByRole("button", { name: "Mark all read" })).toBeNull();
-  });
-
-  it("shows a dot and lists only news, each opening its idea or Opportunity", () => {
-    api.updates.current = [
-      u("a", "answered", { text: 'Sandeep answered your passed question on "Skill store"' }),
-      u("o", "leading", { opportunityCode: "OPP-0999", text: "OPP-0999 is led by Sandeep" }),
-      u("x", "choose_leader", { text: "Pick a leader for OPP-0038" }),
-      u("y", "opportunity", { text: "… is an Opportunity: OPP-0038. Choose its leader." }),
-    ];
-    renderIn(<HubUpdatesBell place="rail" />);
-    expect(screen.getByTestId("hub-bell-dot")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Updates you missed: 2" }));
-    const list = screen.getByRole("dialog", { name: "Updates · 2 you missed" });
-    const links = within(list)
-      .getAllByRole("link")
-      .map(a => [a.textContent, a.getAttribute("href")]);
-    expect(links[0][1]).toBe("/product-hub/ideas/i-1");
-    expect(links[0][0]).toContain("Skill store");
-    expect(links[1]).toEqual([
-      expect.stringContaining("OPP-0999 is led by"),
-      "/product-hub/roadmap/OPP-0999",
-    ]);
-    expect(list.textContent).not.toMatch(/Pick a leader|Choose its leader/);
-  });
-
-  it("✓ hides one here and keeps it hidden; Mark all read marks every update read", async () => {
-    api.updates.current = [u("a", "answered"), u("b", "withdrawn")];
-    const { unmount } = renderIn(<HubUpdatesBell place="panel" />);
-    fireEvent.click(screen.getByRole("button", { name: "Updates you missed: 2" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Mark as read" })[0]);
-    expect(screen.getByRole("dialog", { name: "Updates · 1 you missed" })).toBeTruthy();
-    expect(api.readAll).not.toHaveBeenCalled();
-    unmount();
-
-    renderIn(<HubUpdatesBell place="panel" />);
-    fireEvent.click(screen.getByRole("button", { name: "Updates you missed: 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
-    await waitFor(() => expect(api.readAll).toHaveBeenCalledTimes(1));
-  });
-
-  it("closes on Escape", () => {
-    renderIn(<HubUpdatesBell place="rail" />);
-    fireEvent.click(screen.getByRole("button", { name: "Updates about your ideas" }));
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

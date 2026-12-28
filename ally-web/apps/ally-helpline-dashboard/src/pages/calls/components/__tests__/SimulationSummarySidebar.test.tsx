@@ -78,9 +78,10 @@ vi.mock("@hooks", () => ({
 
 // Mock child components
 vi.mock("../SummarySidebarWrapper", () => ({
-  SummarySidebarWrapper: ({ onSidebarClose, tabList, title, children }: any) => (
+  SummarySidebarWrapper: ({ onSidebarClose, tabList, title, toolbar, children }: any) => (
     <div data-testid="summary-sidebar-wrapper">
       <div data-testid="sidebar-title">{title}</div>
+      <div data-testid="sidebar-toolbar">{toolbar}</div>
       <button onClick={onSidebarClose} data-testid="close-sidebar">
         Close Sidebar
       </button>
@@ -93,9 +94,10 @@ vi.mock("../SummarySidebarWrapper", () => ({
       {children}
     </div>
   ),
-  default: ({ onSidebarClose, tabList, title, children }: any) => (
+  default: ({ onSidebarClose, tabList, title, toolbar, children }: any) => (
     <div data-testid="summary-sidebar-wrapper">
       <div data-testid="sidebar-title">{title}</div>
+      <div data-testid="sidebar-toolbar">{toolbar}</div>
       <button onClick={onSidebarClose} data-testid="close-sidebar">
         Close Sidebar
       </button>
@@ -168,7 +170,7 @@ describe("SimulationSummarySidebar Component", () => {
       renderComponent();
 
       expect(screen.getByTestId("summary-sidebar-wrapper")).toBeInTheDocument();
-      expect(screen.getByTestId("sidebar-title")).toBeInTheDocument();
+      expect(screen.getByTestId("sidebar-title")).toHaveTextContent("Debrief");
     });
 
     it("should render exactly two tabs: Debrief then Transcript", () => {

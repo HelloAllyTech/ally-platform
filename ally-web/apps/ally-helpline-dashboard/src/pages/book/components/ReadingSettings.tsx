@@ -1,5 +1,7 @@
 import { Minus, Plus, RotateCcw } from "lucide-react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { OptionGroup } from "./OptionGroup";
 import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
 import { COPY } from "../copy";
@@ -79,18 +81,18 @@ export const ReadingSettings = ({
           {S.textSize}
         </div>
         <div className="book-stepper" role="group" aria-labelledby="book-size-label">
-          <button
-            type="button"
-            className="book-stepper__btn"
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Minus aria-hidden="true" size={16} />}
             onClick={() => setPrefs({ size: stepSize(prefs.size, -1) }, "size")}
             disabled={sizeStep === 1}
             aria-label={S.smaller}
           >
-            <Minus aria-hidden="true" size={16} />
             <span aria-hidden="true" className="book-stepper__a book-stepper__a--small">
               A
             </span>
-          </button>
+          </Button>
           <div className="book-stepper__dots" aria-live="polite">
             <span className="book-visually-hidden">{S.sizeValue(sizeStep)}</span>
             {SIZES.map((s, i) => (
@@ -102,9 +104,10 @@ export const ReadingSettings = ({
               />
             ))}
           </div>
-          <button
-            type="button"
-            className="book-stepper__btn"
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Plus aria-hidden="true" size={16} />}
             onClick={() => setPrefs({ size: stepSize(prefs.size, 1) }, "size")}
             disabled={sizeStep === SIZES.length}
             aria-label={S.larger}
@@ -112,8 +115,7 @@ export const ReadingSettings = ({
             <span aria-hidden="true" className="book-stepper__a book-stepper__a--large">
               A
             </span>
-            <Plus aria-hidden="true" size={16} />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -182,18 +184,18 @@ export const ReadingSettings = ({
       />
 
       <div className="book-settings__foot">
-        <button
-          type="button"
-          className="book-textbtn"
+        <Button
+          variant="link"
+          size="sm"
+          icon={<RotateCcw aria-hidden="true" size={16} />}
           onClick={() => setPrefs({ theme: "system", ...PRESETS.comfortable }, "reset")}
         >
-          <RotateCcw aria-hidden="true" size={16} />
           {S.reset}
-        </button>
+        </Button>
         {onShowLegend && (
-          <button type="button" className="book-textbtn" onClick={onShowLegend}>
+          <Button variant="link" size="sm" onClick={onShowLegend}>
             {S.help}
-          </button>
+          </Button>
         )}
       </div>
     </div>

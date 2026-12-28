@@ -64,6 +64,17 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+/* FX21 TA-27: in a narrow column a row's words wrap instead of being squeezed out of sight
+   (the bare button's nowrap left only the ✓ / ! marks showing). */
+.ally-parts .ally-parts__row {
+  white-space: normal;
+}
+.ally-parts__label {
+  overflow-wrap: anywhere;
+}
+.ally-parts__mark {
+  flex: none;
+}
 .ally-parts__mark {
   display: inline-flex;
   align-items: center;

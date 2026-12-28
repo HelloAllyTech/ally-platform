@@ -722,9 +722,9 @@ describe("PromptSidePanel Component", () => {
       // Enable a temperature override on a temp-capable model first.
       const tempCheckbox = screen.getByRole("checkbox", {
         name: /Override temperature/i,
-      }) as HTMLInputElement;
+      });
       fireEvent.click(tempCheckbox);
-      expect(tempCheckbox.checked).toBe(true);
+      expect(tempCheckbox).toBeChecked();
 
       // Switch to gpt-5 (supportsTemperature=false): control disables + note shows.
       openPicker();

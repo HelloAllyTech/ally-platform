@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useEnrollTrackMutation,
   useGetLearnTrackDetailQuery,
@@ -65,12 +66,19 @@ export const TrackOverview: FC = () => {
   const findNextItemId = (): string | null => {
     if (!track) return null;
     const sections = [...track.sections].sort((a, b) => a.order - b.order);
+    // A roleplay the learner marked incomplete (OPP-1050) is not where
+    // "continue" takes them, unless nothing else is open.
+    const isOpen = (item: TrackDetailItem) =>
+      item.status === TrackItemStatus.UNLOCKED && !item.wayForward?.movedOnAt;
     for (const section of sections) {
       const items = [...section.items].sort((a, b) => a.order - b.order);
-      const inProgress = items.find(
-        item => item.status === TrackItemStatus.UNLOCKED && item.startedAt,
-      );
+      const inProgress = items.find(item => isOpen(item) && item.startedAt);
       if (inProgress) return inProgress.id;
+    }
+    for (const section of sections) {
+      const items = [...section.items].sort((a, b) => a.order - b.order);
+      const unlocked = items.find(isOpen);
+      if (unlocked) return unlocked.id;
     }
     for (const section of sections) {
       const items = [...section.items].sort((a, b) => a.order - b.order);
@@ -122,12 +130,9 @@ export const TrackOverview: FC = () => {
     return (
       <div className="flex min-h-full flex-col items-center justify-center bg-white px-6 text-center">
         <div className="mb-4 text-lg text-typography-700">{t("tracks2.notFound")}</div>
-        <button
-          onClick={() => navigate(`${ROUTES.LEARN}?tab=courses`)}
-          className="rounded-md bg-primary-500 px-4 py-2 text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-        >
+        <Button onClick={() => navigate(`${ROUTES.LEARN}?tab=courses`)}>
           {t("common.backToLearn")}
-        </button>
+        </Button>
       </div>
     );
   }

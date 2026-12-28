@@ -15,6 +15,8 @@ import {
 } from "@types";
 import { logger } from "@utils";
 
+import { highlightChangedField } from "../components/assistant-copilot/changedFieldHighlight";
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 /** Errors a Retry can fix (the model or the network), as opposed to credits or the switch. */
@@ -133,6 +135,8 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
           return;
         case "change":
           dispatch(actions.addChange({ chatbotId, change: event.data }));
+          // Never a silent change: the matching field on the screen is marked too.
+          highlightChangedField((event.data as { field?: unknown }).field);
           return;
         case "confirm":
           dispatch(actions.addConfirmation({ chatbotId, confirmation: event.data }));
@@ -149,6 +153,9 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
           return;
         case "heads_up":
           dispatch(actions.addHeadsUp({ chatbotId, headsUp: event.data }));
+          return;
+        case "analysis":
+          dispatch(actions.addAnalysis({ chatbotId, analysis: event.data }));
           return;
         case "ai_cost":
           dispatch(actions.addAiCard({ chatbotId, card: event.data }));

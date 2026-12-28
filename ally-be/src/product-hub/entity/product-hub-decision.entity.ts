@@ -7,9 +7,8 @@ import type {
 } from '../constants/product-hub.constants';
 
 /**
- * Who makes one decision (PRD §7.3): a role or a person, with an optional backup who gets it
- * once the reminder delay passes. `assign_leader` is overridden by the settings switch
- * `ownerAssignsLeaders` (see ProductHubSettingsService.effectiveHolder).
+ * Who made one decision, before roles (12-25): `product_hub_job_holders` replaced it. Kept, and
+ * read only by the migration that carried it over.
  */
 @Entity('product_hub_decisions')
 export class ProductHubDecisionRow extends BaseWithoutTenantEntity {

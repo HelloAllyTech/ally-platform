@@ -2,7 +2,14 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { ContentSwitcher, SkeletonText, Switch, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  TabStrip,
+  Tooltip,
+  TooltipProvider,
+  Tag,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
 import {
   useGetHandbookFlagsQuery,
   useSetHandbookChapterHiddenMutation,
@@ -11,8 +18,6 @@ import {
   type HandbookFlagStatus,
   type HandbookNode,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { shortDate } from "../handbookRun";
@@ -60,20 +65,18 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
   return (
     <div className="flex flex-col gap-4" data-testid="handbook-flags">
       <div className="max-w-[24rem]">
-        <ContentSwitcher
+        <TabStrip
+          variant="pill"
           size="sm"
-          selectedIndex={FILTERS.indexOf(status)}
-          onChange={({ name }: { name?: string | number }) =>
+          label={copy.filterLabel}
+          value={status}
+          onValueChange={value =>
             setStatus(
-              FILTERS.includes(name as HandbookFlagStatus) ? (name as HandbookFlagStatus) : "new",
+              FILTERS.includes(value as HandbookFlagStatus) ? (value as HandbookFlagStatus) : "new",
             )
           }
-          aria-label={copy.filterLabel}
-        >
-          {FILTERS.map(f => (
-            <Switch key={f} name={f} text={copy.filters[f]} />
-          ))}
-        </ContentSwitcher>
+          items={FILTERS.map(f => ({ value: f, label: copy.filters[f] }))}
+        />
       </div>
       <p className="text-xs text-typography-600">{copy.privacy}</p>
 
@@ -84,11 +87,11 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
       )}
 
       {query.isLoading ? (
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       ) : query.isError ? (
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="text-sm text-typography-900">{copy.loadFailed}</p>
-          <Button kind="tertiary" size="sm" onClick={() => void query.refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
             {en.handbook.chapter.retry}
           </Button>
         </div>
@@ -106,16 +109,12 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
               data-status={flag.status}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <Tag type={flag.kind === "wrong" ? "red" : "cool-gray"} size="sm">
+                <Tag tone={flag.kind === "wrong" ? "danger" : "neutral"}>
                   {copy.kinds[flag.kind] ?? copy.kinds.other}
                 </Tag>
-                <button
-                  type="button"
-                  className="text-left text-sm text-typography-900 underline"
-                  onClick={() => onOpenChapter(flag.nodeId)}
-                >
+                <Button variant="link" size="sm" onClick={() => onOpenChapter(flag.nodeId)}>
                   {flag.chapterTitle}
-                </button>
+                </Button>
                 <span className="text-xs text-typography-600">
                   {copy.meta(flag.revision, shortDate(flag.at))}
                 </span>
@@ -131,7 +130,7 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
               <div className="flex flex-wrap gap-2">
                 {flag.status === "new" && (
                   <Button
-                    kind="ghost"
+                    variant="ghost"
                     size="sm"
                     disabled={flagState.isLoading}
                     onClick={() => mark(flag, "seen")}
@@ -141,7 +140,7 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
                 )}
                 {flag.status !== "resolved" && (
                   <Button
-                    kind="tertiary"
+                    variant="secondary"
                     size="sm"
                     disabled={flagState.isLoading}
                     onClick={() => mark(flag, "resolved")}
@@ -154,18 +153,20 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
                     {copy.chapterHidden}
                   </span>
                 ) : (
-                  <Tooltip description={en.handbook.chapter.hideTip} align="top">
-                    <span className="inline-flex">
-                      <Button
-                        kind="danger--ghost"
-                        size="sm"
-                        disabled={hiddenState.isLoading}
-                        onClick={() => hide(flag)}
-                      >
-                        {copy.hideChapter}
-                      </Button>
-                    </span>
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={en.handbook.chapter.hideTip}>
+                      <span className="inline-flex">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={hiddenState.isLoading}
+                          onClick={() => hide(flag)}
+                        >
+                          {copy.hideChapter}
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  </TooltipProvider>
                 )}
               </div>
             </li>

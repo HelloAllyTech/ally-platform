@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { NumberInput, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, Input, NumberField, Select } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefAutonomyQuery,
   useGetDebriefSettingsQuery,
@@ -11,8 +11,6 @@ import {
   useUpdateDebriefSettingsMutation,
 } from "@api";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
 import { getErrorMessage } from "@utils";
@@ -120,30 +118,24 @@ const SettingFields: React.FC<{
                     : settingValueLabel(spec, v as number | boolean)}
                 </span>
               ) : spec.kind === "text" ? (
-                <TextInput
+                <Input
                   id={id}
-                  labelText={labels[k] ?? settingName(k)}
-                  hideLabel
-                  size="md"
+                  aria-label={labels[k] ?? settingName(k)}
                   value={String(v)}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setDraft(d => ({ ...d, [k]: e.target.value }))
-                  }
+                  onChange={e => setDraft(d => ({ ...d, [k]: e.target.value }))}
                 />
               ) : (
                 <div className="w-40">
-                  <NumberInput
+                  <NumberField
                     id={id}
-                    size="md"
-                    label={labels[k] ?? settingName(k)}
-                    hideLabel
+                    aria-label={labels[k] ?? settingName(k)}
+                    decrementLabel={`Decrease ${labels[k] ?? settingName(k)}`}
+                    incrementLabel={`Increase ${labels[k] ?? settingName(k)}`}
                     min={0}
                     step={spec.kind === "number" ? 0.1 : 1}
-                    allowEmpty
-                    value={toInput(spec, v)}
-                    onChange={(_e: unknown, { value }: { value: number | string }) => {
-                      const n = Number(value);
-                      if (String(value).trim() === "" || !Number.isFinite(n)) return;
+                    value={Number(toInput(spec, v))}
+                    onValueChange={n => {
+                      if (n === null || !Number.isFinite(n)) return;
                       setDraft(d => ({ ...d, [k]: spec.kind === "share" ? n / 100 : n }));
                     }}
                   />
@@ -157,8 +149,7 @@ const SettingFields: React.FC<{
       {canEdit && (
         <div>
           <Button
-            kind="primary"
-            size="md"
+            variant="primary"
             disabled={isLoading || Object.keys(changes).length === 0}
             onClick={() => void save()}
           >
@@ -172,14 +163,13 @@ const SettingFields: React.FC<{
 
 /** One "Always asks a person" row: a checkbox, its name and why. */
 const AskRow: React.FC<{
-  id: string;
   name: string;
   why: string;
   checked: boolean;
   locked?: boolean;
   disabled?: boolean;
   onChange?: (on: boolean) => void;
-}> = ({ id, name, why, checked, locked, disabled, onChange }) => (
+}> = ({ name, why, checked, locked, disabled, onChange }) => (
   <div
     className="flex flex-nowrap items-start gap-3 border-b border-neutral-100 px-4 py-2.5"
     data-testid="always-asks-row"
@@ -188,12 +178,10 @@ const AskRow: React.FC<{
   >
     <span className="w-8 shrink-0 grow-0">
       <Checkbox
-        id={id}
-        labelText={name}
-        hideLabel
+        aria-label={name}
         checked={checked}
         disabled={locked || disabled}
-        onChange={(_e: unknown, { checked: on }: { checked: boolean }) => onChange?.(on)}
+        onCheckedChange={on => onChange?.(on)}
       />
     </span>
     <span className="flex min-w-0 flex-1 flex-col text-left">
@@ -233,18 +221,10 @@ export const AutonomyV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       <section className="flex flex-col gap-2" data-testid="always-asks">
         <h3 className="m-0 text-base font-semibold">{a.alwaysAsks}</h3>
         <div className="rounded-sm bg-neutral-50">
-          {a.locked.map((k, i) => (
-            <AskRow
-              key={k.name}
-              id={`always-asks-locked-${i}`}
-              name={k.name}
-              why={k.why}
-              checked
-              locked
-            />
+          {a.locked.map(k => (
+            <AskRow key={k.name} name={k.name} why={k.why} checked locked />
           ))}
           <AskRow
-            id="always-asks-askLowConfidence"
             name={a.askLowConfidence.name}
             why={a.askLowConfidence.why}
             checked={Boolean(valueOf(q.data, "askLowConfidence"))}
@@ -252,7 +232,6 @@ export const AutonomyV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
             onChange={on => void flip("askLowConfidence", on)}
           />
           <AskRow
-            id="always-asks-askModels"
             name={a.askModels.name}
             why={askModels ? a.askModels.whyOn : a.askModels.whyOff}
             checked={askModels}
@@ -304,14 +283,16 @@ export const AutonomyV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
                   {canEdit && orgs.data!.can.change ? (
                     <Select
                       id={`org-tryout-${o.tenantId}`}
-                      labelText={`${o.tenantName}, ${a.tryColumn}`}
-                      hideLabel
-                      size="sm"
+                      aria-label={`${o.tenantName}, ${a.tryColumn}`}
                       value={tries ? "default" : "never"}
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                      options={[
+                        { value: "default", label: a.tryYes },
+                        { value: "never", label: a.tryNo },
+                      ]}
+                      onValueChange={value =>
                         void setOrg({
                           tenantId: o.tenantId,
-                          changes: { canary: e.target.value as "default" | "never" },
+                          changes: { canary: value as "default" | "never" },
                         })
                           .unwrap()
                           .then(() => toast.success(en.debriefs.settings.saved))
@@ -319,10 +300,7 @@ export const AutonomyV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
                             toast.error(getErrorMessage(err, en.debriefs.settings.saveFailed)),
                           )
                       }
-                    >
-                      <SelectItem value="default" text={a.tryYes} />
-                      <SelectItem value="never" text={a.tryNo} />
-                    </Select>
+                    />
                   ) : (
                     <span>{tries ? a.tryYes : a.tryNo}</span>
                   )}
@@ -360,7 +338,7 @@ export const ScoreSettingsV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
             WEIGHTS.reduce((sum, k) => sum + Number(values[k] ?? 0), 0) * 100,
           );
           return total === 100 ? null : (
-            <p className="m-0 text-sm text-[#8A3800]" data-testid="score-weights-off">
+            <p className="m-0 text-sm text-ds-warning" data-testid="score-weights-off">
               {t.weightsOff(total)}
             </p>
           );

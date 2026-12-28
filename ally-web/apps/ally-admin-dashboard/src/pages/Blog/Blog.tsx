@@ -3,13 +3,14 @@ import React, { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Table,
-  TableHead,
+  Button as DsButton,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
-} from "@ally-ui-mono/ui-shared";
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   BlogPost,
   BlogStatus,
@@ -179,43 +180,33 @@ export const BlogManagement: React.FC = () => {
 
       <div className="flex flex-wrap items-center gap-2 mt-4">
         {STATUS_FILTERS.map(filter => (
-          <button
-            type="button"
+          <DsButton
             key={filter.id}
+            size="sm"
+            variant={statusFilter === filter.id ? "primary" : "secondary"}
             onClick={() => handleStatusChange(filter.id)}
-            className={`text-sm px-3 py-2 md:py-1 rounded-full border transition-colors ${
-              statusFilter === filter.id
-                ? "bg-primary-500 text-white border-primary-500"
-                : "bg-transparent text-typography-700 border-border-light hover:border-primary-300"
-            }`}
           >
             {filter.label}
-          </button>
+          </DsButton>
         ))}
       </div>
 
-      <div className="mt-5 border border-border-light rounded-md overflow-hidden">
-        <Table className="w-full text-left text-sm">
-          <TableHead className="bg-background-secondary text-typography-600">
-            <TableRow>
-              <TableHeader className="px-4 py-3 font-medium">Title</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium">Tags</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium">Status</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium">Published</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium">Updated</TableHeader>
-              <TableHeader className="px-4 py-3 font-medium text-right">Actions</TableHeader>
+      <div className="mt-5">
+        <TableFrame aria-label="Blog posts">
+          <TableHead>
+            <TableRow header>
+              <TableHeader>Title</TableHeader>
+              <TableHeader>Tags</TableHeader>
+              <TableHeader>Status</TableHeader>
+              <TableHeader>Published</TableHeader>
+              <TableHeader>Updated</TableHeader>
+              <TableHeader align="right">Actions</TableHeader>
             </TableRow>
           </TableHead>
           <TableBody>
             {blogs.map(blog => (
-              <TableRow
-                key={blog.id}
-                className="border-t border-border-light hover:bg-background-secondary/50"
-              >
-                <TableCell
-                  className="px-4 py-3 text-typography-900 cursor-pointer"
-                  onClick={() => openEdit(blog)}
-                >
+              <TableRow key={blog.id}>
+                <TableCell onClick={() => openEdit(blog)}>
                   <div className="font-medium">{blog.title}</div>
                   {blog.tldr && (
                     <div className="text-xs text-typography-500 line-clamp-1 max-w-md">
@@ -223,10 +214,10 @@ export const BlogManagement: React.FC = () => {
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-typography-700">
+                <TableCell muted>
                   <div className="line-clamp-1 max-w-xs">{blog.tags?.join(", ") || "—"}</div>
                 </TableCell>
-                <TableCell className="px-4 py-3">
+                <TableCell>
                   <span
                     className={`text-xs px-2 py-1 rounded-full ${
                       blog.status === "PUBLISHED"
@@ -237,64 +228,45 @@ export const BlogManagement: React.FC = () => {
                     {blog.status === "PUBLISHED" ? "Published" : "Draft"}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3 text-typography-600">
-                  {formatDate(blog.publishedAt)}
-                </TableCell>
-                <TableCell className="px-4 py-3 text-typography-600">
-                  {formatDate(blog.updatedAt)}
-                </TableCell>
-                <TableCell className="px-4 py-3">
+                <TableCell muted>{formatDate(blog.publishedAt)}</TableCell>
+                <TableCell muted>{formatDate(blog.updatedAt)}</TableCell>
+                <TableCell>
                   <div className="flex items-center justify-end gap-3 whitespace-nowrap">
-                    <button
-                      onClick={() => openEdit(blog)}
-                      className="text-primary-600 hover:underline py-2 md:py-0"
-                    >
+                    <DsButton variant="link" size="sm" onClick={() => openEdit(blog)}>
                       Edit
-                    </button>
-                    <button
-                      onClick={() => setPreviewBlog(blog)}
-                      className="text-typography-700 hover:underline py-2 md:py-0"
-                    >
+                    </DsButton>
+                    <DsButton variant="ghost" size="sm" onClick={() => setPreviewBlog(blog)}>
                       {en.blogPostPreview.button}
-                    </button>
-                    <button
-                      onClick={() => setShareBlog(blog)}
-                      className="text-typography-700 hover:underline py-2 md:py-0"
-                    >
+                    </DsButton>
+                    <DsButton variant="ghost" size="sm" onClick={() => setShareBlog(blog)}>
                       {en.blogShareReview.rowAction}
-                    </button>
-                    <button
-                      onClick={() => handleTogglePublish(blog)}
-                      className="text-typography-700 hover:underline py-2 md:py-0"
-                    >
+                    </DsButton>
+                    <DsButton variant="ghost" size="sm" onClick={() => handleTogglePublish(blog)}>
                       {blog.status === "PUBLISHED" ? "Unpublish" : "Publish"}
-                    </button>
-                    <button
-                      onClick={() => setPendingDelete(blog)}
-                      className="text-red-600 hover:underline py-2 md:py-0"
-                    >
+                    </DsButton>
+                    <DsButton variant="danger" size="sm" onClick={() => setPendingDelete(blog)}>
                       Delete
-                    </button>
+                    </DsButton>
                   </div>
                 </TableCell>
               </TableRow>
             ))}
             {!isFetching && blogs.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-typography-500">
+                <TableCell colSpan={6} align="center" muted>
                   No posts yet. Create your first post to get started.
                 </TableCell>
               </TableRow>
             )}
             {isFetching && blogs.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-typography-500">
+                <TableCell colSpan={6} align="center" muted>
                   Loading...
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
-        </Table>
+        </TableFrame>
       </div>
 
       {data && data.count > blogs.length && limit < 100 && (

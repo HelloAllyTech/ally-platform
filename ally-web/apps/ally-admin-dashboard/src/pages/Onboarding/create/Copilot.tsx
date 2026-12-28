@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Attachment } from "@carbon/icons-react";
+import { Paperclip } from "lucide-react";
 
 import { useApplyBotDraftChangeMutation, useProposeBotDraftChangeMutation } from "@api";
 import type { DraftChangeProposal, ProposedChange } from "@api";
@@ -15,7 +15,7 @@ import {
   looksLikeAddress,
   messageOf,
 } from "./logic";
-import { SOURCE_ACCEPT, filesOk } from "./useSources";
+import { SOURCE_ACCEPT, filesOk, readableFiles } from "./useSources";
 import { COPY, fill } from "../copy";
 
 import type { SuggestionId } from "./logic";
@@ -292,11 +292,14 @@ export const Copilot: React.FC<{
     }
   };
 
-  const attach = async (files: File[]) => {
+  const attach = async (chosen: File[]) => {
+    const { files, leftOut } = readableFiles(chosen);
     if (!filesOk(files)) {
       say({ text: BUILD_COPY.start.fileLimits, error: true });
       return;
     }
+    if (leftOut.length)
+      say({ text: fill(BUILD_COPY.start.leftOut, { names: leftOut.join(", ") }), error: true });
     setBusy(true);
     try {
       const result = await addFiles(files);
@@ -537,7 +540,7 @@ export const Copilot: React.FC<{
           disabled={off || busy}
           onClick={() => fileRef.current?.click()}
         >
-          <Attachment size={20} aria-hidden="true" />
+          <Paperclip size={20} aria-hidden="true" />
         </Button>
         <Input
           aria-label={C.inputLabel}

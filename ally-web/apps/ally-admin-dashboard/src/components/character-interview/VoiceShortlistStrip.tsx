@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetAvailableLanguageVoicesQuery } from "@api";
 import { ArrowDown } from "@assets";
 import { VoiceOptionRow } from "@components/voice-option";
@@ -43,19 +44,22 @@ export const VoiceShortlistStrip = ({ messages }: VoiceShortlistStripProps) => {
       className="mb-2 rounded border border-border-light bg-neutral-50"
       data-testid="voice-shortlist-strip"
     >
-      <button
-        type="button"
-        onClick={() => setIsOpen(open => !open)}
-        className="w-full flex items-center justify-between px-3 py-2 text-sm font-medium text-typography-800"
-      >
-        <span>
+      <div className="flex flex-col">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setIsOpen(open => !open)}
+          aria-expanded={isOpen}
+          icon={
+            <span className={`transition-transform ${isOpen ? "" : "-rotate-90"}`}>
+              <ArrowDown />
+            </span>
+          }
+        >
           Voices shortlisted
           {shortlists.length > 1 ? ` · ${shortlists.length} languages` : ""}
-        </span>
-        <span className={`transition-transform ${isOpen ? "" : "-rotate-90"}`}>
-          <ArrowDown />
-        </span>
-      </button>
+        </Button>
+      </div>
 
       {isOpen && (
         <div className="max-h-56 overflow-y-auto custom-scrollbar border-t border-border-light">

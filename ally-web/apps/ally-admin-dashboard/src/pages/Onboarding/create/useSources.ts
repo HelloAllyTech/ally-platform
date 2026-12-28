@@ -25,6 +25,15 @@ export const SOURCE_ACCEPT = ".pdf,.docx";
 
 const extension = (name: string) => name.toLowerCase().split(".").pop() ?? "";
 
+/**
+ * S-67: the files this screen can read, and the names of the ones it can't. A `.txt` FAQ picked
+ * with two PDFs no longer refuses all three: the PDFs go in and the FAQ is named.
+ */
+export const readableFiles = (files: File[]): { files: File[]; leftOut: string[] } => ({
+  files: files.filter(f => Boolean(FORMATS[extension(f.name)])),
+  leftOut: files.filter(f => !FORMATS[extension(f.name)]).map(f => f.name),
+});
+
 /** True when these files can be added (count, size, format). */
 export const filesOk = (files: File[]): boolean =>
   files.length > 0 &&

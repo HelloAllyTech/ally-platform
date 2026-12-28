@@ -2,7 +2,14 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Checkbox,
+  Input,
+  RadioGroup,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { MAX_MCQ_OPTIONS, MIN_MCQ_OPTIONS } from "@constants";
 import { TrackFormValues } from "@types";
@@ -62,62 +69,73 @@ export const McqEditor: FC<McqEditorProps> = ({ questionPath, multi, graded = tr
           {multi ? "check all correct answers" : "select the one correct answer"}
           {graded ? "" : " (optional)"}
         </label>
-        <Tooltip
-          label="Whether learners can pick one answer or several is set when you add the question and can't be changed afterward — delete and re-add it to switch."
-          align="top"
-        >
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label="Whether learners can pick one answer or several is set when you add the question and can't be changed afterward — delete and re-add it to switch.">
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
+          </Tooltip>
+        </TooltipProvider>
       </span>
       {fields.map((field, optionIndex) => {
         const optionId = options?.[optionIndex]?.id;
         const isCorrect = optionId ? correctOptionIds.includes(optionId) : false;
         return (
           <div key={field.fieldId} className="flex items-center gap-2">
-            <input
-              type={multi ? "checkbox" : "radio"}
-              checked={isCorrect}
-              onChange={() => optionId && toggleCorrect(optionId)}
-              className="cursor-pointer accent-primary-500"
-              aria-label="Mark correct"
-            />
+            {multi ? (
+              <Checkbox
+                label={<span className="sr-only">Mark correct</span>}
+                checked={isCorrect}
+                onCheckedChange={() => optionId && toggleCorrect(optionId)}
+              />
+            ) : (
+              <RadioGroup
+                label="Mark correct"
+                value={isCorrect ? "correct" : ""}
+                onValueChange={() => optionId && toggleCorrect(optionId)}
+                options={[
+                  { value: "correct", label: <span className="sr-only">Mark correct</span> },
+                ]}
+              />
+            )}
             <Controller
               control={control}
               name={
                 `${questionPath}.options.${optionIndex}.text` as `sections.0.items.0.quiz.questions.0.options.0.text`
               }
               render={({ field: textField }) => (
-                <input
-                  {...textField}
-                  placeholder={`Option ${optionIndex + 1}`}
-                  className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
-                />
+                <Input {...textField} placeholder={`Option ${optionIndex + 1}`} />
               )}
             />
             {canRemove && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Trash className="w-4 h-4" />}
                 onClick={() => remove(optionIndex)}
-                className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                 aria-label="Remove"
-              >
-                <Trash className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
         );
       })}
-      <button
-        type="button"
-        onClick={() => append({ id: newOptionId(), text: "" })}
-        disabled={!canAdd}
-        className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-40 w-fit"
-      >
-        <Plus className="w-4 h-4" />
-        Add option
-      </button>
+      <div>
+        <Button
+          variant="link"
+          onClick={() => append({ id: newOptionId(), text: "" })}
+          disabled={!canAdd}
+          icon={<Plus className="w-4 h-4" />}
+        >
+          Add option
+        </Button>
+      </div>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from "react";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { ArrowDownFilled, DoubleArrowRight, Trash } from "@assets";
 import {
@@ -84,22 +85,29 @@ const PanelHeader: React.FC<{
   hasEvent: boolean;
 }> = ({ eventId, onClose, onDelete, hasEvent }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
+    <DsButton
+      variant="ghost"
       onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-800 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <span className="inline-flex w-[14px] h-[14px]">
-        <DoubleArrowRight />
-      </span>
-      <span className="text-sm">{en.simulation.editEvent}</span>
-    </button>
-    {hasEvent && (
-      <button onClick={() => onDelete(eventId)} className="flex items-center gap-2 max-md:min-h-10">
+      icon={
         <span className="inline-flex w-[14px] h-[14px]">
-          <Trash />
+          <DoubleArrowRight />
         </span>
-        <span className="text-sm">{en.simulation.deleteEvent}</span>
-      </button>
+      }
+    >
+      {en.simulation.editEvent}
+    </DsButton>
+    {hasEvent && (
+      <DsButton
+        variant="ghost"
+        onClick={() => onDelete(eventId)}
+        icon={
+          <span className="inline-flex w-[14px] h-[14px]">
+            <Trash />
+          </span>
+        }
+      >
+        {en.simulation.deleteEvent}
+      </DsButton>
     )}
   </div>
 );
@@ -162,28 +170,26 @@ const EventDropdown: React.FC<{
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <button
-        type="button"
+      <DsButton
+        variant="secondary"
         onClick={onToggle}
-        className="text-2xl font-light w-full text-left flex items-center justify-start hover:text-typography-800 transition-colors"
+        icon={
+          <span className="inline-flex w-[12px] h-[12px]">
+            <ArrowDownFilled />
+          </span>
+        }
       >
-        <span className={selectedEventName === "Select an event" ? "text-typography-600" : ""}>
-          {selectedEventName}
-        </span>
-        <span className="ml-2 inline-flex w-[12px] h-[12px]">
-          <ArrowDownFilled />
-        </span>
-      </button>
+        {selectedEventName}
+      </DsButton>
 
       {isOpen && (
         <div className="absolute z-10 bg-white border border-border-light min-w-[300px] max-md:min-w-0 max-md:w-full max-h-[300px] overflow-y-auto rounded-none left-0 top-[40px] shadow-lg custom-scrollbar">
           <div className="sticky top-0 bg-white p-2 border-b">
-            <input
+            <Input
               ref={inputRef}
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search events"
-              className="w-full px-3 py-2 border border-border-light rounded focus:outline-none focus:ring-2 focus:ring-primary-100 text-sm"
               type="text"
             />
           </div>
@@ -204,13 +210,9 @@ const EventDropdown: React.FC<{
             <div className="px-4 py-3 text-sm text-typography-800 flex items-center gap-2">
               {en.simulation.eventCatalogLoadFailed}
               {onRetryCatalog && (
-                <button
-                  type="button"
-                  className="underline text-primary-600"
-                  onClick={onRetryCatalog}
-                >
+                <DsButton variant="link" size="sm" onClick={onRetryCatalog}>
                   {en.common.retry}
-                </button>
+                </DsButton>
               )}
             </div>
           ) : (

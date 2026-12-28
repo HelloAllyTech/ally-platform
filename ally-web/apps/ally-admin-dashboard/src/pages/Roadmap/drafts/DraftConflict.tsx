@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 interface DraftConflictProps {
@@ -41,10 +41,10 @@ export const DraftConflict: React.FC<DraftConflictProps> = ({ mine, other, onCho
         {version(copy.conflictOther, other)}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button kind="primary" size="sm" onClick={() => onChoose("mine")}>
+        <Button variant="primary" size="sm" onClick={() => onChoose("mine")}>
           {copy.conflictKeepMine}
         </Button>
-        <Button kind="tertiary" size="sm" onClick={() => onChoose("theirs")}>
+        <Button variant="secondary" size="sm" onClick={() => onChoose("theirs")}>
           {copy.conflictUseOther}
         </Button>
       </div>

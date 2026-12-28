@@ -9,7 +9,7 @@ vi.mock("@components", () => ({ cellTypes: {} }));
 const carbonCharts = vi.hoisted(() => ({
   ComboChart: vi.fn(() => null),
 }));
-vi.mock("@carbon/charts-react", () => carbonCharts);
+vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => carbonCharts);
 
 import { CourseUnitsCard } from "../CourseUnitsCard";
 

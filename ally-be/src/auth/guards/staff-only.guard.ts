@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
-import { PERMISSIONS } from '../../authorization/constants/permissions.constants';
 import { PermissionsService } from '../../authorization/service/permissions.service';
 import { SWITCHES, switchOn } from '../../chatbot/safety/switches';
 
@@ -23,7 +22,7 @@ export interface StaffOnlyOptions {
 }
 
 /**
- * Ally staff (platform admins, `system:access`) only; everyone else gets 404, as if the route did
+ * Ally staff (`PermissionsService.isAllyStaff`: `system:access` and no organisation restriction) only; everyone else gets 404, as if the route did
  * not exist (assistants build, stage 1b). Unlike `PlatformAdminOnlyGuard` (403) this does not
  * reveal that the route is there. Switch off with `STAFF_DENY_GUARD_ENABLED=false`.
  */
@@ -46,8 +45,8 @@ export class StaffOnlyGuard implements CanActivate {
     if (options?.unlessQuery && request.query?.[options.unlessQuery]) {
       return true;
     }
-    const granted = await this.permissions.getUserPermissions(Number(user.id));
-    if (!granted.includes(PERMISSIONS.SYSTEM_ACCESS)) {
+    // FX21 H2: staff, not `system:access` alone (an organisation-restricted admin holds it too).
+    if (!(await this.permissions.isAllyStaff(Number(user.id)))) {
       throw new NotFoundException();
     }
     return true;

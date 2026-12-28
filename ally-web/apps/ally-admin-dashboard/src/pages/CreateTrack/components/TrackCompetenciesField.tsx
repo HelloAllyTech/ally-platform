@@ -2,7 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { FilterableMultiSelect, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, MultiCombobox, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetCompetenciesQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { TRACK_MAX_COMPETENCIES } from "@constants";
@@ -59,48 +59,56 @@ export const TrackCompetenciesField: FC = () => {
     <div className="flex flex-col gap-1.5">
       <span className="inline-flex items-center gap-1">
         <span className={labelClass}>{TRACK_COMPETENCIES_LABEL}</span>
-        <Tooltip label={TRACK_COMPETENCIES_TOOLTIP} align="top">
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={TRACK_COMPETENCIES_TOOLTIP}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label="About competencies"
+            />
+          </Tooltip>
+        </TooltipProvider>
       </span>
       <span className="text-xs text-typography-500">{TRACK_COMPETENCIES_HELP}</span>
       <Controller
         control={control}
         name="competencyIds"
         render={({ field }) => {
-          const selected = (field.value ?? [])
-            .map(id => byId.get(id))
-            .filter((competency): competency is Competency => Boolean(competency));
+          const values = (field.value ?? []).filter(id => byId.has(id));
           return (
-            <FilterableMultiSelect
-              id="track-competencies"
-              titleText={TRACK_COMPETENCIES_LABEL}
-              hideLabel
-              placeholder={isLoading ? "Loading…" : "Search competencies"}
-              items={options}
-              itemToString={(item: Competency | null) => item?.name ?? ""}
-              selectedItems={selected}
-              selectionFeedback="top-after-reopen"
-              disabled={isLoading || isError}
-              invalid={tooMany}
-              invalidText={TRACK_COMPETENCIES_TOO_MANY}
-              onChange={({ selectedItems }: { selectedItems: Competency[] | null }) => {
-                const next = (selectedItems ?? []).map(competency => competency.id);
-                if (next.length > TRACK_MAX_COMPETENCIES) {
-                  setTooMany(true);
-                  return;
-                }
-                setTooMany(false);
-                field.onChange(next);
-              }}
-            />
+            <>
+              <MultiCombobox
+                id="track-competencies"
+                aria-label={TRACK_COMPETENCIES_LABEL}
+                placeholder={isLoading ? "Loading…" : "Search competencies"}
+                options={options.map(competency => ({
+                  value: competency.id,
+                  label: competency.name,
+                }))}
+                values={values}
+                disabled={isLoading || isError}
+                removeLabel="Remove"
+                onValuesChange={next => {
+                  if (next.length > TRACK_MAX_COMPETENCIES) {
+                    setTooMany(true);
+                    return;
+                  }
+                  setTooMany(false);
+                  field.onChange(next);
+                }}
+              />
+              {tooMany && (
+                <span role="alert" className="ds-type-caption text-ds-danger">
+                  {TRACK_COMPETENCIES_TOO_MANY}
+                </span>
+              )}
+            </>
           );
         }}
       />
-      {/* Carbon suppresses warnText on a disabled field, so the reason it is
-          locked is said here instead. */}
+      {/* A disabled field shows no hint of its own, so the reason it is locked is said here. */}
       {isError && (
         <span role="status" className="text-xs text-destructive-500">
           {TRACK_COMPETENCIES_LOAD_ERROR}

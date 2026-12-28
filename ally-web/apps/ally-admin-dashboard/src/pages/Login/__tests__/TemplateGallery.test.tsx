@@ -10,6 +10,12 @@ import { INITIAL, PAGE, PAGE_LARGE, sortTiles, TemplateGallery } from "../Templa
 import type { LandingTile } from "../../Onboarding/flow/staticTiles";
 
 /** The landing page's templates: tabs, sort, search and ten at a time, Start from scratch always first. */
+const tabEl = (id: string): HTMLElement => {
+  const el = document.getElementById(`landing-tab-${id}`);
+  if (!el) throw new Error(`no tab ${id}`);
+  return el;
+};
+
 const cards = () =>
   screen
     .getAllByRole("button")
@@ -67,6 +73,21 @@ describe("TemplateGallery", () => {
     expect(scratch).not.toHaveTextContent(/decide everything/i);
   });
 
+  // S-152: the cards were the shared Button, which (with the new design system on for everyone)
+  // drops its className, so every card collapsed to one cut-off 40px line. Each card is now the
+  // design system's interactive Card, with its layout on an inner body the Card can't strip.
+  it("each card is one interactive card whose layout body survives, and Enter chooses it", () => {
+    const onChoose = renderGallery();
+    for (const id of ["flow-scratch", "flow-template-helpline"]) {
+      const card = screen.getByTestId(id);
+      expect(card).toHaveAttribute("role", "button");
+      expect(card).toHaveAttribute("tabindex", "0");
+      expect(card.querySelector(":scope > .ally-landing__card-body")).not.toBeNull();
+    }
+    fireEvent.keyDown(screen.getByTestId("flow-template-helpline"), { key: "Enter" });
+    expect(onChoose).toHaveBeenCalledWith("helpline");
+  });
+
   it("shows up to fifty templates at first, with no button when they all fit", () => {
     renderGallery();
     const first = cards();
@@ -104,35 +125,35 @@ describe("TemplateGallery", () => {
 
   it("a tab shows only its use case, with Start from scratch still first", () => {
     renderGallery();
-    fireEvent.click(screen.getByTestId("landing-tab-sessions"));
-    expect(screen.getByTestId("landing-tab-sessions")).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(tabEl("sessions"));
+    expect(tabEl("sessions")).toHaveAttribute("aria-selected", "true");
     const shown = cards();
     expect(shown[0]).toBe("flow-scratch");
     expect(shown.slice(1).every(id => id.startsWith("ssi_"))).toBe(true);
     expect(shown).toHaveLength(9);
     expect(screen.queryByTestId("flow-more")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("landing-tab-supporters"));
+    fireEvent.click(tabEl("supporters"));
     expect(cards()).toEqual(["flow-scratch", "supporters", "partners"]);
   });
 
   it("every tab has its count, and the arrow keys move between tabs", () => {
     renderGallery();
-    expect(screen.getByTestId("landing-tab-all")).toHaveTextContent(`All${STATIC_TILES.length}`);
-    expect(screen.getByTestId("landing-tab-team")).toHaveTextContent("For your team2");
-    fireEvent.keyDown(screen.getByTestId("landing-tab-all"), { key: "ArrowRight" });
-    expect(screen.getByTestId("landing-tab-support")).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByTestId("landing-tab-support")).toHaveFocus();
-    fireEvent.keyDown(screen.getByTestId("landing-tab-support"), { key: "End" });
-    expect(screen.getByTestId("landing-tab-team")).toHaveAttribute("aria-selected", "true");
+    expect(tabEl("all")).toHaveTextContent(`All${STATIC_TILES.length}`);
+    expect(tabEl("team")).toHaveTextContent("For your team2");
+    fireEvent.keyDown(tabEl("all"), { key: "ArrowRight" });
+    expect(tabEl("support")).toHaveAttribute("aria-selected", "true");
+    expect(tabEl("support")).toHaveFocus();
+    fireEvent.keyDown(tabEl("support"), { key: "End" });
+    expect(tabEl("team")).toHaveAttribute("aria-selected", "true");
   });
 
   it("search narrows every tab's count; with no match, Start from scratch stays and says so", () => {
     renderGallery();
     fireEvent.change(screen.getByTestId("flow-search"), { target: { value: "student" } });
     expect(cards()).toEqual(["flow-scratch", "ssi_you_can_change", "ssi_stress_can_help"]);
-    expect(screen.getByTestId("landing-tab-sessions")).toHaveTextContent("Guided sessions2");
-    expect(screen.getByTestId("landing-tab-support")).toHaveTextContent("Mental health support0");
+    expect(tabEl("sessions")).toHaveTextContent("Guided sessions2");
+    expect(tabEl("support")).toHaveTextContent("Mental health support0");
 
     fireEvent.change(screen.getByTestId("flow-search"), { target: { value: "zebra" } });
     expect(cards()).toEqual(["flow-scratch"]);

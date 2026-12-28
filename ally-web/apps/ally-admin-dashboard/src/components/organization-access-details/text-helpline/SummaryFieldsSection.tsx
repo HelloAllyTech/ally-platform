@@ -1,15 +1,10 @@
 import { FC } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { en } from "@src/constants";
 import { HelplineSummaryField } from "@src/types";
 
-import {
-  FieldError,
-  Section,
-  inputClass,
-  linkButtonClass,
-  secondaryButtonClass,
-} from "./formControls";
+import { FieldError, Section } from "./formControls";
 import { SectionProps } from "./sectionProps";
 
 export const SummaryFieldsSection: FC<SectionProps> = ({ form, errors, onChange }) => {
@@ -33,40 +28,41 @@ export const SummaryFieldsSection: FC<SectionProps> = ({ form, errors, onChange 
           return (
             <li key={index} className="flex flex-col gap-1">
               <div className="grid grid-cols-1 md:grid-cols-[12rem_14rem_1fr_auto] gap-2 items-start">
-                <input
+                <Input
                   type="text"
                   value={field.key}
                   placeholder={text.key}
                   aria-label={text.keyFor(position)}
                   aria-invalid={Boolean(keyError)}
                   onChange={event => setField(index, { key: event.target.value })}
-                  className={`${inputClass} font-mono ${keyError ? "!border-destructive-500" : ""}`}
                 />
-                <input
+                <Input
                   type="text"
                   value={field.label}
                   placeholder={text.label}
                   aria-label={text.labelFor(position)}
                   aria-invalid={Boolean(labelError)}
                   onChange={event => setField(index, { label: event.target.value })}
-                  className={`${inputClass} ${labelError ? "!border-destructive-500" : ""}`}
                 />
-                <input
+                <Input
                   type="text"
                   value={field.description}
                   placeholder={text.description}
                   aria-label={text.descriptionFor(position)}
                   onChange={event => setField(index, { description: event.target.value })}
-                  className={inputClass}
                 />
-                <button
-                  type="button"
-                  className={`${linkButtonClass} h-10`}
-                  aria-label={text.removeField(position)}
-                  onClick={() => onChange({ summaryFields: fields.filter((_, i) => i !== index) })}
-                >
-                  {text.remove}
-                </button>
+                <div className="flex h-ds-control items-center">
+                  <Button
+                    variant="link"
+                    size="sm"
+                    aria-label={text.removeField(position)}
+                    onClick={() =>
+                      onChange({ summaryFields: fields.filter((_, i) => i !== index) })
+                    }
+                  >
+                    {text.remove}
+                  </Button>
+                </div>
               </div>
               <FieldError id={`text-helpline-summary-${index}-key-error`} message={keyError} />
               <FieldError id={`text-helpline-summary-${index}-label-error`} message={labelError} />
@@ -76,15 +72,14 @@ export const SummaryFieldsSection: FC<SectionProps> = ({ form, errors, onChange 
       </ul>
 
       <div>
-        <button
-          type="button"
-          className={secondaryButtonClass}
+        <Button
+          variant="secondary"
           onClick={() =>
             onChange({ summaryFields: [...fields, { key: "", label: "", description: "" }] })
           }
         >
           {text.add}
-        </button>
+        </Button>
       </div>
     </Section>
   );

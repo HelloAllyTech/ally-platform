@@ -65,6 +65,37 @@ describe("Sites it has loaded on (stage 7)", () => {
     expect(screen.getByText(/About 42 loads/)).toBeInTheDocument();
   });
 
+  // FX20 T20-21: "About 1 loads". A count of one is singular, from the formatter, not one string.
+  it("says a count of one in the singular", () => {
+    api.sites = {
+      data: {
+        sites: [
+          { host: "one.example", lastSeen: "2026-11-20T00:00:00Z", loadCount: 1 },
+          { host: "two.example", lastSeen: "2026-11-20T00:00:00Z", loadCount: 2 },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    };
+    render(<WidgetSites botId="bot-1" canEdit />);
+    expect(screen.getByText(/About 1 load$/)).toBeInTheDocument();
+    expect(screen.getByText(/About 2 loads$/)).toBeInTheDocument();
+    expect(screen.queryByText(/\b1 loads\b/)).toBeNull();
+  });
+
+  it("gives every count in the Channels words a form for one (no bare {n} string)", () => {
+    const bare: string[] = [];
+    const walk = (value: unknown, path: string) => {
+      if (typeof value === "string") {
+        if (value.includes("{n}")) bare.push(path);
+      } else if (value && typeof value === "object" && !("one" in value && "other" in value)) {
+        for (const [k, v] of Object.entries(value)) walk(v, `${path}.${k}`);
+      }
+    };
+    walk(t, "CHANNELS_COPY");
+    expect(bare).toEqual([]);
+  });
+
   it("says when it hasn't appeared anywhere, and when the list can't load", () => {
     api.sites = { data: { sites: [] }, isLoading: false, isError: false };
     const { unmount } = render(<WidgetSites botId="bot-1" canEdit />);

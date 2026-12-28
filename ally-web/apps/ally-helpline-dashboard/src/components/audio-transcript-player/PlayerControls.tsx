@@ -2,6 +2,8 @@ import { useCallback, useRef, useState } from "react";
 
 import { Pause, Play } from "lucide-react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { PLAYBACK_RATES, PlaybackRate } from "./useAudioPlayer";
 
 interface PlayerControlsProps {
@@ -104,21 +106,20 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 mb-4 sticky top-6 z-10 w-full min-w-0">
       <div className="flex items-center gap-4">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="lg"
+          iconOnly
           onClick={onTogglePlay}
-          className="w-12 h-12 bg-brand-100 rounded-full flex items-center justify-center text-brand-600 hover:bg-brand-200 transition-colors"
-        >
-          {isPlaying ? (
-            <div className="bg-primary-50 p-3 rounded-full">
-              <Pause className="w-5 h-5 text-primary-500 fill-primary-500" strokeWidth={3} />
-            </div>
-          ) : (
-            <div className="bg-neutral-100 p-3 rounded-full">
-              <Play className="w-5 h-5 ml-0.5 text-neutral-700 fill-neutral-700" strokeWidth={3} />
-            </div>
-          )}
-        </button>
+          aria-label={isPlaying ? "Pause" : "Play"}
+          icon={
+            isPlaying ? (
+              <Pause className="w-5 h-5 fill-current" strokeWidth={3} />
+            ) : (
+              <Play className="w-5 h-5 ml-0.5 fill-current" strokeWidth={3} />
+            )
+          }
+        />
 
         <span className="text-sm font-mono text-gray-500 min-w-[48px] text-right">
           {formatTime(currentTime)}
@@ -175,15 +176,15 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
 
         <span className="text-sm font-mono text-gray-500 min-w-[48px]">{formatTime(duration)}</span>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="xs"
           onClick={handleCyclePlaybackRate}
           title="Playback speed"
           aria-label={`Playback speed, currently ${playbackRate}x. Click to change.`}
-          className="shrink-0 min-w-[44px] px-2 py-1 rounded-full text-xs font-semibold font-mono text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
         >
-          {playbackRate}x
-        </button>
+          <span className="font-ds-mono">{playbackRate}x</span>
+        </Button>
       </div>
     </div>
   );

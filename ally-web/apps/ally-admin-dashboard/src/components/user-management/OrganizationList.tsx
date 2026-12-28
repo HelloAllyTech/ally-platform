@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Edit } from "@assets";
 import { ActionConfirmationPopup } from "@components";
@@ -70,15 +71,15 @@ export const OrganizationList: React.FC<OrganizationListProps> = ({
               <div className="col-span-2 text-typography-900">{formatDate(tenant.createdAt)}</div>
               <div className="col-span-2 flex items-center justify-between text-typography-900 pl-1">
                 <span>{tenant.userCount}</span>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   aria-label={en.common.edit}
-                  className="inline-flex h-10 w-10 items-center justify-center md:h-auto md:w-auto text-typography-600 hover:text-typography-900 px-2"
                   title={en.common.edit}
                   onClick={e => handleEditPress(tenant, e)}
-                >
-                  <Edit />
-                </button>
+                  icon={<Edit />}
+                />
                 <ActionConfirmationPopup
                   isOpen={deleteModalOpen}
                   onClose={() => setDeleteModalOpen(false)}

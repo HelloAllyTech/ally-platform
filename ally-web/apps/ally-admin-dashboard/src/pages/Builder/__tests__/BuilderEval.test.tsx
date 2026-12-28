@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,7 +92,7 @@ const renderPage = () =>
     </MemoryRouter>,
   );
 
-const openFixturesTab = () => fireEvent.click(screen.getByTestId("tab-fixtures"));
+const openFixturesTab = () => fireEvent.click(screen.getByRole("tab", { name: /^Fixtures/ }));
 
 const fixtures = [
   interviewFixture({ id: "fix-1", name: "Digest email" }),
@@ -253,7 +254,7 @@ describe("BuilderEval page", () => {
       expect(within(digest).getByText(strings.kind.interview)).toBeInTheDocument();
       expect(within(digest).getByText("2")).toBeInTheDocument();
       expect(
-        within(digest).getByRole("button", { name: strings.fixtures.activeLabel("Digest email") }),
+        within(digest).getByRole("switch", { name: strings.fixtures.activeLabel("Digest email") }),
       ).toBeInTheDocument();
       expect(
         within(digest).getByText("Session 2bc3a5cf asked six questions it never read."),
@@ -284,7 +285,7 @@ describe("BuilderEval page", () => {
       openFixturesTab();
 
       fireEvent.click(
-        screen.getByRole("button", { name: strings.fixtures.activeLabel("Digest email") }),
+        screen.getByRole("switch", { name: strings.fixtures.activeLabel("Digest email") }),
       );
 
       await waitFor(() =>
@@ -298,7 +299,7 @@ describe("BuilderEval page", () => {
       openFixturesTab();
 
       fireEvent.click(
-        screen.getByRole("button", { name: strings.fixtures.activeLabel("Digest email") }),
+        screen.getByRole("switch", { name: strings.fixtures.activeLabel("Digest email") }),
       );
 
       await waitFor(() => expect(toastError).toHaveBeenCalledWith(strings.fixtures.toggleFailed));
@@ -468,7 +469,9 @@ describe("BuilderEval page", () => {
       expect(screen.getByLabelText(/^Digest email/)).toBeChecked();
       expect(screen.getByLabelText(/^Clean control/)).toBeChecked();
       expect(screen.getByLabelText(/^No checklist yet/)).not.toBeChecked();
-      expect(screen.getByLabelText(strings.run.repetitionsLabel)).toHaveValue("3");
+      expect(
+        screen.getByRole("combobox", { name: strings.run.repetitionsLabel }),
+      ).toHaveTextContent("3");
 
       submit(6);
 
@@ -490,9 +493,8 @@ describe("BuilderEval page", () => {
 
       fireEvent.click(screen.getByLabelText(/^Clean control/));
       fireEvent.click(screen.getByLabelText(/^No checklist yet/));
-      fireEvent.change(screen.getByLabelText(strings.run.repetitionsLabel), {
-        target: { value: "5" },
-      });
+      await userEvent.click(screen.getByRole("combobox", { name: strings.run.repetitionsLabel }));
+      await userEvent.click(await screen.findByRole("option", { name: "5" }));
       submit(10);
 
       await waitFor(() => expect(startSuite).toHaveBeenCalled());

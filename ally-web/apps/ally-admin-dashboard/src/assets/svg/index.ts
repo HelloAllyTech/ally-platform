@@ -2,7 +2,7 @@
  * Icon barrel.
  *
  * Icons now come from the central icon library at `@icons`
- * (`src/components/icons`), which is backed by IBM Carbon (`@carbon/icons-react`)
+ * (`src/components/icons`), which is backed by lucide-react
  * for generic UI icons and by the original custom SVGs for brand/domain icons.
  *
  * The original per-icon `*.svg` files in this directory are intentionally kept

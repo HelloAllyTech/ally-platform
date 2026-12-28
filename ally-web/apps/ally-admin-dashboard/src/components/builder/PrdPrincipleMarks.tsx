@@ -1,8 +1,7 @@
 import React from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Tag, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderPrdDocument, BuilderPrdPrincipleMark, BuilderPrdReadiness } from "@types";
 import { asAgentText } from "@utils";
@@ -38,11 +37,17 @@ export const PrdPrincipleMarks: React.FC<{
     <section className="mb-4 rounded p-1" data-testid="prd-principles">
       <div className="flex items-center gap-1.5">
         <h3 className="text-sm font-semibold text-typography-900">{strings.heading}</h3>
-        <Tooltip label={strings.tooltip} align="bottom">
-          <button type="button" className="inline-flex cursor-pointer items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={strings.tooltip}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={strings.tooltip}
+              icon={<TooltipIcon />}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </div>
       {summary && !summary.enabled ? (
         <p className="mt-1 text-sm text-typography-600">{strings.off}</p>
@@ -65,8 +70,7 @@ export const PrdPrincipleMarks: React.FC<{
                 </span>
                 <span className="shrink-0">
                   <Tag
-                    type={counted ? (mark.mark === "applied" ? "green" : "cool-gray") : "warm-gray"}
-                    size="sm"
+                    tone={counted ? (mark.mark === "applied" ? "success" : "neutral") : "warning"}
                   >
                     {counted
                       ? mark.mark === "applied"

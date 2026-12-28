@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import type { RoleplayLabRoleplay } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
@@ -70,14 +69,14 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button
-            kind="ghost"
+            variant="ghost"
             size="md"
             aria-label={t.voice.openLabel(roleplay.title)}
             onClick={() => setVoiceOpen(true)}
           >
             {t.voice.open}
           </Button>
-          <Button kind="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
+          <Button variant="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
             {t.play}
           </Button>
         </div>
@@ -88,7 +87,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-typography-500">{t.focus}</span>
           {skills.map(skill => (
-            <Tag key={skill.code} type="gray" size="sm">
+            <Tag key={skill.code}>
               <span className="font-mono">{skill.code}</span>
               {skill.name && ` · ${skill.name}`}
             </Tag>
@@ -107,13 +106,9 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
         >
           {testsLine(roleplay)}
         </span>
-        {safetyFailing > 0 && (
-          <Tag type="red" size="sm" className="!m-0">
-            {t.tests.safetyFailing(safetyFailing)}
-          </Tag>
-        )}
+        {safetyFailing > 0 && <Tag tone="danger">{t.tests.safetyFailing(safetyFailing)}</Tag>}
         {roleplay.code && (
-          <Button kind="ghost" size="sm" onClick={() => onSeeTests(roleplay.code as string)}>
+          <Button variant="ghost" size="sm" onClick={() => onSeeTests(roleplay.code as string)}>
             {t.tests.see}
           </Button>
         )}
@@ -144,7 +139,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
               roleplay.commentCount ?? 0,
             )}
           </span>
-          <Button kind="ghost" size="sm" onClick={() => onSeeRuns(roleplay.code as string)}>
+          <Button variant="ghost" size="sm" onClick={() => onSeeRuns(roleplay.code as string)}>
             {t.seeRuns}
           </Button>
           {roleplay.ingredients?.length ? (
@@ -153,7 +148,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
                 {t.builtFrom(roleplay.ingredients.length)}
               </span>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() => onSeeIngredients(roleplay.code as string)}
               >

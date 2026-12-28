@@ -184,6 +184,16 @@ export class ShelfService {
     return v.body;
   }
 
+  /** The titles of the shelf parts this bot has live (AF2: the Copilot's shelf card). */
+  async liveTitles(chatbotId: string): Promise<string[]> {
+    const rows: Array<{ title: string }> = await this.dataSource.query(
+      `SELECT p.title FROM shelf_part_uses u JOIN shelf_parts p ON p.id = u.part_id
+        WHERE u.chatbot_id = $1 AND u.status = 'live' ORDER BY p.title`,
+      [chatbotId],
+    );
+    return rows.map((r) => String(r.title));
+  }
+
   /** Parts this bot took whose shelf version moved on: "Update available", with what changed. */
   async updatesFor(chatbotId: string): Promise<
     {

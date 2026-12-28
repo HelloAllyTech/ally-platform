@@ -33,6 +33,27 @@ export interface TrackSkillCategoryFeedback {
 }
 
 /**
+ * One Roleplay Lab skill across the learner's Lab calls in this course: the
+ * Lab rates each focus skill as a level from 1 to 4 ("Unhelpful" … "Basic and
+ * advanced skills"), so it is shown as a level, never mixed into the judged
+ * percentage categories above.
+ */
+export interface TrackLabSkillFeedback {
+  /** The Lab's skill code, e.g. MS-12. */
+  skill: string;
+  /** The skill's name as the Lab's report gave it; the code when it gave none. */
+  name: string;
+  /** Mean level across the calls that rated this skill, to one decimal. */
+  averageLevel: number;
+  /** The most recent call's level and the Lab's name for it. */
+  latestLevel: number;
+  latestLevelName: string | null;
+  /** Lab calls in this course that rated this skill. */
+  sampleSize: number;
+  classification: SkillFeedbackClassification;
+}
+
+/**
  * One completed, evaluated roleplay attempt in this course — enough to
  * deep-link out to the existing per-session report page rather than
  * re-showing evaluationMarkdown here.
@@ -53,6 +74,8 @@ export interface TrackRoleplaySessionFeedback {
   occurredAt: string | null;
   /** Human-readable judge feedback for this session (markdown). */
   evaluationMarkdown: string | null;
+  /** A Roleplay Lab call: scored by the Lab, its results on the Lab results screen. */
+  isLabRoleplay: boolean;
 }
 
 export interface TrackProgressDashboard {
@@ -70,5 +93,7 @@ export interface TrackProgressDashboard {
   /** Mean of the per-session scores above; same naming caveat as they carry. */
   averageCompositeScore: number | null;
   skillCategories: TrackSkillCategoryFeedback[];
+  /** Skills rated in the learner's Roleplay Lab calls; empty without any. */
+  labSkills: TrackLabSkillFeedback[];
   roleplaySessions: TrackRoleplaySessionFeedback[];
 }

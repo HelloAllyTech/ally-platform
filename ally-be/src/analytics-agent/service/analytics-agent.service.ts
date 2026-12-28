@@ -21,6 +21,12 @@ import {
   guardSelectQuery,
   quoteMixedCaseColumns,
 } from '../util/sql-guard.util';
+import {
+  checkTotalsQuery,
+  checkTotalsResult,
+  TOTALS_ONLY_RULES,
+  totalsLines,
+} from '../util/totals-only.util';
 import { SchemaCatalogService } from './schema-catalog.service';
 import { SqlExecutorService } from './sql-executor.service';
 
@@ -34,6 +40,11 @@ export const ANALYTICS_AGENT_PLAN_PROMPT_CODES = [
 export const ANALYTICS_AGENT_ANSWER_PROMPT_CODES = [
   'ally_ai_analytics_answer',
 ] as const;
+
+/** What another agent gets back from a totals-only question. */
+export type AnalyticsTotalsAnswer =
+  | { ok: true; lines: string[]; sql: string }
+  | { ok: false; reason: string };
 
 /** ally-ai's planning response. */
 interface AiPlanResponse {
@@ -220,6 +231,102 @@ export class AnalyticsAgentService {
         answerModel: narration.answer_model,
         promptVersion,
       },
+    };
+  }
+
+  /**
+   * A question another agent asks (the Hub's, 12-23): figures about groups, never about a person.
+   * The same planner, catalogue, guard and read-only run as `ask`, with the totals-only rules on
+   * the query and again on its rows (`totals-only.util.ts`), one retry when the plan breaks one.
+   * No narration: the rows are written out in code, so no model reads them before the checks.
+   */
+  async askTotals(rawQuestion: string): Promise<AnalyticsTotalsAnswer> {
+    const question = (rawQuestion ?? '').trim();
+    if (!question) return { ok: false, reason: 'Ask a question first.' };
+    const catalog = await this.schemaCatalog.render();
+    const columnNames = (await this.schemaCatalog.getCatalog()).flatMap(
+      (table) => table.columns.map((column) => column.name),
+    );
+    const asked = `${question}\n\n${TOTALS_ONLY_RULES}`;
+    const history: AnalyticsAgentTurnDto[] = [];
+    const refuse = (reason: string, sql?: string): AnalyticsTotalsAnswer => {
+      void this.audit(undefined, {
+        outcome: AnalyticsAgentOutcome.REJECTED,
+        caller: 'agent',
+        question,
+        sql,
+        reason,
+      });
+      return { ok: false, reason };
+    };
+    let last = '';
+    let sql = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { plan } = await this.planViaAi(asked, catalog, history);
+      if (plan.intent !== 'sql')
+        return refuse(plan.message || 'Analytics cannot answer that.');
+      sql = quoteMixedCaseColumns(plan.sql, columnNames);
+      const guard = guardSelectQuery(sql);
+      const check = guard.ok ? checkTotalsQuery(guard.sql) : guard;
+      last = check.ok ? '' : check.reason;
+      if (guard.ok && check.ok) {
+        const result = await this.executor
+          .run(guard.sql)
+          .catch((e) => ({ error: this.summariseDbError(e) }));
+        if ('error' in result) last = result.error;
+        else {
+          const rows = checkTotalsResult(result.columns, result.rows);
+          if (rows.ok) {
+            void this.audit(undefined, {
+              outcome: AnalyticsAgentOutcome.ANSWER,
+              caller: 'agent',
+              question,
+              sql: guard.sql,
+              rowCount: result.rows.length,
+              durationMs: result.durationMs,
+            });
+            return {
+              ok: true,
+              lines: totalsLines(result.columns, result.rows),
+              sql: guard.sql,
+            };
+          }
+          last = rows.reason;
+        }
+      }
+      history.push({
+        question: asked,
+        sql: plan.sql,
+        answer: `REJECTED: ${last}. Write a query that avoids this, or return intent="refuse".`,
+      });
+    }
+    return refuse(last, sql);
+  }
+
+  /** Runs a query `askTotals` answered with again, through the same checks; no model is asked. */
+  async repeatTotals(sql: string): Promise<AnalyticsTotalsAnswer> {
+    const guard = guardSelectQuery(sql);
+    const check = guard.ok ? checkTotalsQuery(guard.sql) : guard;
+    if (!guard.ok || !check.ok)
+      return { ok: false, reason: check.ok ? '' : check.reason };
+    const result = await this.executor
+      .run(guard.sql)
+      .catch((e) => ({ error: this.summariseDbError(e) }));
+    if ('error' in result) return { ok: false, reason: result.error };
+    const rows = checkTotalsResult(result.columns, result.rows);
+    if (!rows.ok) return { ok: false, reason: rows.reason };
+    void this.audit(undefined, {
+      outcome: AnalyticsAgentOutcome.ANSWER,
+      caller: 'agent',
+      question: 'The same figure again',
+      sql: guard.sql,
+      rowCount: result.rows.length,
+      durationMs: result.durationMs,
+    });
+    return {
+      ok: true,
+      lines: totalsLines(result.columns, result.rows),
+      sql: guard.sql,
     };
   }
 

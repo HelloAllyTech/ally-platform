@@ -2,6 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { LlmTask } from '../../learn/enum/llm-task.enum';
 import { LlmCompletionService } from '../../llm-agent/service/llm-completion.service';
 import { LoggerService } from '../../logger/logger.service';
+import { RouteTicketService } from '../../llm/router/route-ticket.service';
 import { OUTPUT_SCREEN, renderPrompt } from '../../prompt/contracts';
 import { PromptSharedService } from '../../prompt/service/prompt-shared.service';
 import {
@@ -33,8 +34,9 @@ const failed = (reason: Failed['reason']): Failed => ({
 });
 
 /**
- * Good Bots phase 5: the output screen's one model call (`output-screen.ts`), made from ally-be on
- * the platform's fast tier with the Skills Store's prompt. One call per text; no retry, since the
+ * Good Bots phase 5: the output screen's one model call (`output-screen.ts`), made from ally-be with
+ * the Skills Store's prompt, on the model the safety catalogue gives it (FX20 H: the bot's passed
+ * staff model, else Ally's `allyModel`, else the platform's fast tier). One call per text; no retry, since the
  * reply waits for it. Every failure (no prompt, no model, an error, a cut or refused answer, one
  * that can't be read, or no answer within `OUTPUT_SCREEN_TIMEOUT_MS`) comes back `failed`, and the
  * caller fails closed. Only the verdict is logged, never the text.
@@ -48,6 +50,8 @@ export class OutputScreenService {
   constructor(
     @Optional() private readonly prompts?: PromptSharedService,
     @Optional() private readonly llm?: LlmCompletionService,
+    // FX20 H: the reply check's model comes from the safety catalogue, as the crisis jobs' does.
+    @Optional() private readonly tickets?: RouteTicketService,
   ) {}
 
   async screen(ask: ScreenAsk): Promise<ScreenOutcome> {
@@ -76,7 +80,13 @@ export class OutputScreenService {
     try {
       const template = await this.prompts.getPromptByCode(OUTPUT_SCREEN.code);
       if (!template) return failed('unavailable');
+      const model =
+        (await this.tickets?.safetyModelFor(
+          OUTPUT_SCREEN_TASK_ID,
+          ask.chatbotId,
+        )) ?? undefined;
       const result = await this.llm.complete({
+        ...(model ? { model } : {}),
         taskId: OUTPUT_SCREEN_TASK_ID,
         task: LlmTask.OUTPUT_SCREEN,
         promptCode: OUTPUT_SCREEN.code,

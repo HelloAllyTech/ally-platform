@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useAddClinicalAdvisorMutation,
   useAddDebriefOwnerMutation,
@@ -184,16 +185,18 @@ export const PlatformAdminDetail: React.FC<PlatformAdminDetailProps> = ({ admin,
   return (
     <div className="py-[2px] font-primary md:overflow-y-auto md:h-[calc(100vh-220px)]">
       <div className="flex items-center gap-2 text-sm mb-4">
-        <button
-          type="button"
+        <DsButton
+          variant="ghost"
+          size="sm"
           onClick={onBack}
-          className="flex items-center gap-1 min-h-[40px] md:min-h-0 text-typography-800 hover:text-typography-900"
+          icon={
+            <span className="rotate-90">
+              <ArrowDown />
+            </span>
+          }
         >
-          <span className="rotate-90">
-            <ArrowDown />
-          </span>
           {strings.backToPlatformAdmins}
-        </button>
+        </DsButton>
       </div>
 
       <h2 className="text-xl text-typography-900 font-secondary mb-1 break-words">

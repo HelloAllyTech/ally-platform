@@ -10,9 +10,15 @@ import {
   Matches,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { RoadmapOpportunityEffort } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
 import { OPPORTUNITY_LIMITS } from '../opportunities/opportunities.constants';
+import {
+  OUTCOME_LIMITS,
+  STOP_REASONS,
+  type StopReason,
+} from '../outcomes/outcomes.constants';
 
 /** Request shapes only; the rules live in opportunities.rules.ts and OpportunitiesService. */
 export class ProductHubChooseLeaderDto {
@@ -57,6 +63,17 @@ export class ProductHubOpportunityPatchDto {
   size?: string | null;
 }
 
+export class ProductHubOrderDto {
+  @ApiProperty({
+    description: 'Its place, 1 is first; null hands it back to the agent',
+    nullable: true,
+  })
+  @ValidateIf((_o, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  position!: number | null;
+}
+
 export class ProductHubOpportunityStageDto {
   @ApiProperty({ enum: ['to_build', 'accepted', 'building'] })
   @IsIn(['to_build', 'accepted', 'building'])
@@ -68,6 +85,30 @@ export class ProductHubNotPursuingDto {
   @IsString()
   @MaxLength(OPPORTUNITY_LIMITS.REASON_MAX)
   reason!: string;
+
+  @ApiPropertyOptional({
+    description: 'Why work stopped, from the list (an older admin sends none)',
+    enum: STOP_REASONS,
+  })
+  @IsOptional()
+  @IsIn(STOP_REASONS)
+  stopReason?: StopReason;
+}
+
+export class ProductHubArchiveDto {
+  @ApiPropertyOptional({
+    description: 'Why work stopped, from the list (an older admin sends none)',
+    enum: STOP_REASONS,
+  })
+  @IsOptional()
+  @IsIn(STOP_REASONS)
+  stopReason?: StopReason;
+
+  @ApiPropertyOptional({ description: 'A note on why (optional)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(OUTCOME_LIMITS.NOTE_MAX)
+  note?: string;
 }
 
 export class ProductHubSendToBuilderDto {

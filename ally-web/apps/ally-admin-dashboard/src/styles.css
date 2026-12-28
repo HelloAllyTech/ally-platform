@@ -533,3 +533,8 @@ html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     content: attr(data-more-label);
   }
 }
+
+/* Product Hub Decisions, full screen (needs-you/FocusMode): the chrome around the card goes away. */
+html[data-hub-focus] [data-focus-hide] {
+  display: none !important;
+}

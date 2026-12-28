@@ -6,6 +6,10 @@ import type { Config } from "tailwindcss";
 const projectRoot = __dirname;
 
 export default {
+  // The one design system's tokens as `ds-*` classes, for the components the helpline draws from
+  // the library once the new look is switched on.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  presets: [require("../../libs/design-system/src/generated/tailwind-preset.cjs")],
   darkMode: ["class"],
   content: [
     join(projectRoot, "./src/**/*.{js,jsx,ts,tsx}"),
@@ -14,6 +18,7 @@ export default {
     join(projectRoot, "./src/pages/**/*.{js,jsx,ts,tsx}"),
     join(projectRoot, "./src/layouts/**/*.{js,jsx,ts,tsx}"),
     join(projectRoot, "../../libs/ui-shared/src/**/*.{js,jsx,ts,tsx}"),
+    join(projectRoot, "../../libs/design-system/src/**/*.{ts,tsx}"),
   ],
   prefix: "",
   theme: {
@@ -35,6 +40,19 @@ export default {
       },
     },
     extend: {
+      // Text reads its own Ally Blue variables so links turn light in dark mode while button
+      // fills (bg-primary-*) keep their colour; see index.css.
+      textColor: {
+        primary: {
+          DEFAULT: "rgb(var(--color-text-primary-DEFAULT) / <alpha-value>)",
+          400: "rgb(var(--color-text-primary-400) / <alpha-value>)",
+          500: "rgb(var(--color-text-primary-500) / <alpha-value>)",
+          600: "rgb(var(--color-text-primary-600) / <alpha-value>)",
+          700: "rgb(var(--color-text-primary-700) / <alpha-value>)",
+          800: "rgb(var(--color-text-primary-800) / <alpha-value>)",
+          900: "rgb(var(--color-text-primary-900) / <alpha-value>)",
+        },
+      },
       fontSize: {
         // Custom font sizes used throughout the application
         xs: ["12px", { lineHeight: "16px" }], // Extra small - labels, captions

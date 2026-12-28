@@ -2,7 +2,7 @@ import React, { Suspense } from "react";
 
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { ContentSwitcher, Switch, SkeletonText, Tabs } from "@ally-ui-mono/ui-shared";
+import { Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 
 import "./adminHub.css";
 
@@ -85,7 +85,7 @@ export const AdminHub: React.FC<AdminHubProps> = ({
   if (loading) {
     return (
       <div className="hub" data-testid={`${testId}-loading`}>
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       </div>
     );
   }
@@ -95,8 +95,8 @@ export const AdminHub: React.FC<AdminHubProps> = ({
   if (!reachable.length) {
     return (
       <div className="hub" data-testid={`${testId}-no-access`}>
-        <h1 className="hub__title">{copy.noAccessTitle}</h1>
-        {copy.noAccessBody && <p className="hub__lede">{copy.noAccessBody}</p>}
+        <h1 className="hub__title ds-type-h2">{copy.noAccessTitle}</h1>
+        {copy.noAccessBody && <p className="hub__lede ds-type-body-compact">{copy.noAccessBody}</p>}
       </div>
     );
   }
@@ -113,15 +113,15 @@ export const AdminHub: React.FC<AdminHubProps> = ({
   return (
     <div className="hub" data-testid={testId}>
       <header className="hub__head">
-        <h1 className="hub__title">{copy.title}</h1>
-        <p className="hub__lede">{copy.subtitle}</p>
+        <h1 className="hub__title ds-type-h2">{copy.title}</h1>
+        <p className="hub__lede ds-type-body-compact">{copy.subtitle}</p>
       </header>
 
-      <Tabs
-        items={sections.map(s => ({ id: s.id, label: s.label }))}
-        activeId={section.id}
-        onChange={goToSection}
-        showCount={false}
+      <TabStrip
+        label={copy.title}
+        items={sections.map(s => ({ value: s.id, label: s.label }))}
+        value={section.id}
+        onValueChange={goToSection}
       />
 
       <div className="hub__body">
@@ -131,26 +131,22 @@ export const AdminHub: React.FC<AdminHubProps> = ({
 
         {section.views.length > 1 && (
           <div className="hub__views">
-            <ContentSwitcher
-              size="md"
-              aria-label={copy.viewsLabel}
-              selectedIndex={section.views.indexOf(view)}
-              onChange={(e: { name?: string | number }) => goToView(String(e.name))}
-            >
-              {section.views.map(v => (
-                <Switch
-                  key={v.id}
-                  name={v.id}
-                  text={v.label}
-                  data-testid={`${testIdPrefix}-view-${v.id}`}
-                />
-              ))}
-            </ContentSwitcher>
-            {view.hint && <p className="hub__hint">{view.hint}</p>}
+            {/* FX21 TA-27: each view keeps its whole label. Squeezed into the row, nine labels were
+                cut at 1440 and single letters at 390; now the row scrolls sideways instead. */}
+            <div className="hub__views-row" data-testid={`${testIdPrefix}-views-row`}>
+              <TabStrip
+                variant="pill"
+                label={copy.viewsLabel}
+                items={section.views.map(v => ({ value: v.id, label: v.label }))}
+                value={view.id}
+                onValueChange={goToView}
+              />
+            </div>
+            {view.hint && <p className="hub__hint ds-type-body-compact">{view.hint}</p>}
           </div>
         )}
 
-        <Suspense fallback={<SkeletonText paragraph lineCount={6} />}>
+        <Suspense fallback={<Skeleton lines={6} />}>
           <div
             className="hub__panel"
             data-testid={`${testIdPrefix}-panel-${section.id}-${view.id}`}
@@ -171,17 +167,19 @@ const SectionHeader: React.FC<{
   const target = section.note && sections.find(s => s.id === section.note?.to.section);
   return (
     <div className="hub__section-head">
-      <h2 className="hub__section-title">{section.label}</h2>
-      <p className="hub__purpose">{section.purpose}</p>
+      <h2 className="hub__section-title ds-type-h3">{section.label}</h2>
+      <p className="hub__purpose ds-type-body-compact">{section.purpose}</p>
       {section.tasks && section.tasks.length > 0 && (
         <ul className="hub__tasks" aria-label="Jobs in this section">
           {section.tasks.map(t => (
-            <li key={t}>{t}</li>
+            <li key={t} className="ds-type-caption">
+              {t}
+            </li>
           ))}
         </ul>
       )}
       {section.note && target && (
-        <p className="hub__note">
+        <p className="hub__note ds-type-body-compact">
           {section.note.text}{" "}
           <Link to={hubPath(base, section.note.to.section, section.note.to.view)}>
             {section.note.linkLabel}

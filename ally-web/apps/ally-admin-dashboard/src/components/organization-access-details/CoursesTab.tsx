@@ -1,5 +1,6 @@
 import { useEffect, useState, FC } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useGetTracksQuery } from "@api";
 import { BookWhite } from "@assets";
@@ -202,13 +203,9 @@ export const CoursesTab: FC<CoursesTabProps> = ({
             {courses?.map(course => renderCourseCard(course))}
             {hasMore && (
               <div className="flex justify-start mt-2 pb-4 mb-4">
-                <button
-                  onClick={loadMore}
-                  disabled={isCoursesFetching}
-                  className="inline-flex font-primary items-center disabled:opacity-50 text-sm text-typography-700 font-normal min-h-[40px] md:min-h-0 py-1 px-1 hover:text-typography-900"
-                >
+                <Button variant="ghost" size="sm" onClick={loadMore} disabled={isCoursesFetching}>
                   + {isCoursesFetching ? en.common.loading : en.common.loadMore}
-                </button>
+                </Button>
               </div>
             )}
           </div>

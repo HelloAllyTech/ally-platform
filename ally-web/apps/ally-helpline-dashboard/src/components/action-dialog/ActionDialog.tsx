@@ -1,7 +1,6 @@
 import { FC } from "react";
 
-import { ComposedModal, ModalBody, ModalFooter, ModalHeader } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components";
+import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
 
 import { ActionDialogProps } from "./types";
 
@@ -16,28 +15,37 @@ const ActionDialog: FC<ActionDialogProps> = ({
   title,
 }) => {
   return (
-    <ComposedModal open={open} onClose={onClose} size="sm" className="font-primary">
-      <ModalHeader title={title} closeModal={onClose} />
-      <ModalBody>{children}</ModalBody>
-      <ModalFooter>
-        <div className="flex gap-4 items-center w-full">
+    <Dialog
+      open={open}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      title={title}
+      size="sm"
+      footer={
+        <>
           {showSecondaryButton && (
-            <Button variant="secondary" className="flex-1" onClick={secondaryButton?.onClick}>
+            <DsButton variant="secondary" onClick={secondaryButton?.onClick}>
               {secondaryButton?.label}
-            </Button>
+            </DsButton>
           )}
           {showPrimaryButton && (
-            <Button
-              variant={primaryButton?.variant}
-              className="text-base flex-1"
+            <DsButton
+              variant={
+                primaryButton?.variant === "destructive"
+                  ? "danger"
+                  : (primaryButton?.variant ?? "primary")
+              }
               onClick={primaryButton?.onClick}
             >
               {primaryButton?.label}
-            </Button>
+            </DsButton>
           )}
-        </div>
-      </ModalFooter>
-    </ComposedModal>
+        </>
+      }
+    >
+      {children}
+    </Dialog>
   );
 };
 

@@ -25,6 +25,19 @@ export const IV = {
     // COPY: needs approval
     backToChoices: "Back to the two choices",
   },
+  // COPY: needs approval (build in minutes, 25 Dec): a new bot opens in the builder.
+  open: {
+    preview: "Preview",
+    previewSub: "the bot, as people meet it",
+    previewEmpty: "Your good bot appears here as soon as you pick a start.",
+    copilot: "Copilot",
+    copilotSub: "sets it up with you",
+    ask: "Let’s make your good bot. What should it do?",
+    hint: "Pick one to start. You can change everything later.",
+    all: "See all templates",
+    blank: "Start blank",
+    forms: "or set it up with forms",
+  },
   // COPY: needs approval (TE1 UI) — the one progress line: "Step 2 of 5 · Who it serves"
   step: (position: number, total: number, label: string) =>
     `Step ${position} of ${total} · ${label}`,
@@ -126,8 +139,9 @@ export const IV = {
   firstWin: {
     card: (title: string) => `I've read your ${title}. Try asking it something.`,
     cost: "Each question uses a little credit.",
+    // COPY: TEXTS-FX21 E1, needs approval (TA-15: the count is passages, not pages)
     stillReading: (ready: number, total: number) =>
-      `Still reading: ${ready} of ${total} pages. These questions use what's ready.`,
+      `Still reading: ${ready} of ${total} passages. These questions use what's ready.`,
     wrong: "That's not right",
     wrongToCopilot:
       "Thanks. What should it have said? I can change the passage it used, add the missing fact, or add a rule.",

@@ -1,14 +1,12 @@
 import React, { useState } from "react";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Field, Select, Checkbox } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunQuery,
   useGetRoleplayLabRunsQuery,
   type RoleplayLabRunSummary,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -49,41 +47,37 @@ export const RunsList: React.FC<RunsListProps> = ({ code, mine, onFilter, onOpen
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-72">
-          <Select
-            id="roleplay-lab-runs-code"
-            labelText={t.roleplayFilter}
-            value={code}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              onFilter({ code: event.target.value, mine })
-            }
-          >
-            <SelectItem value="" text={t.allRoleplays} />
-            {codes.map(r => (
-              <SelectItem key={r.code} value={r.code ?? ""} text={`${r.code} · ${r.title}`} />
-            ))}
-          </Select>
+          <Field label={t.roleplayFilter}>
+            <Select
+              value={code}
+              onValueChange={v => onFilter({ code: v, mine })}
+              options={[
+                { value: "", label: t.allRoleplays },
+                ...codes.map(r => ({
+                  value: r.code ?? "",
+                  label: `${r.code} · ${r.title}`,
+                })),
+              ]}
+            />
+          </Field>
         </div>
         <div className="w-56">
-          <Select
-            id="roleplay-lab-runs-audience"
-            labelText={en.roleplayLabRelease.runs.audienceFilter}
-            value={audience}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              setAudience(event.target.value as "" | "staff" | "counselor")
-            }
-          >
-            <SelectItem value="" text={en.roleplayLabRelease.runs.all} />
-            <SelectItem value="staff" text={en.roleplayLabRelease.runs.staff} />
-            <SelectItem value="counselor" text={en.roleplayLabRelease.runs.counselor} />
-          </Select>
+          <Field label={en.roleplayLabRelease.runs.audienceFilter}>
+            <Select
+              value={audience}
+              onValueChange={v => setAudience(v as "" | "staff" | "counselor")}
+              options={[
+                { value: "", label: en.roleplayLabRelease.runs.all },
+                { value: "staff", label: en.roleplayLabRelease.runs.staff },
+                { value: "counselor", label: en.roleplayLabRelease.runs.counselor },
+              ]}
+            />
+          </Field>
         </div>
         <Checkbox
-          id="roleplay-lab-runs-mine"
-          labelText={t.onlyMine}
+          label={t.onlyMine}
           checked={mine}
-          onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-            onFilter({ code, mine: checked })
-          }
+          onCheckedChange={(checked: boolean) => onFilter({ code, mine: checked })}
         />
       </div>
       <div className="overflow-x-auto rounded-lg border border-border-light">
@@ -138,9 +132,9 @@ const RunsPage: React.FC<{
     return note(
       <span className="flex items-center gap-3">
         {t.loadFailed}
-        <Button kind="ghost" size="sm" onClick={() => refetch()}>
+        <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
           {en.roleplayLab.retry}
-        </Button>
+        </DsButton>
       </span>,
     );
   }
@@ -154,9 +148,9 @@ const RunsPage: React.FC<{
       {last && data?.nextBefore ? (
         <tr>
           <td colSpan={7} className="px-3 py-2">
-            <Button kind="ghost" size="sm" onClick={() => onOlder(data.nextBefore as number)}>
+            <DsButton variant="ghost" size="sm" onClick={() => onOlder(data.nextBefore as number)}>
               {t.older}
-            </Button>
+            </DsButton>
           </td>
         </tr>
       ) : null}
@@ -172,14 +166,14 @@ const RunRow: React.FC<{ run: RoleplayLabRunSummary; onOpen: (ref: string) => vo
   return (
     <tr className="border-b border-border-light last:border-b-0">
       <td className={cell}>
-        <button
-          type="button"
+        <DsButton
+          variant="link"
+          size="sm"
           aria-label={t.open(run.ref)}
           onClick={() => onOpen(run.ref)}
-          className="cursor-pointer font-mono text-xs text-primary-600 underline"
         >
           {run.ref}
-        </button>
+        </DsButton>
       </td>
       <td className={cell}>
         {run.roleplayTitle}
@@ -235,18 +229,18 @@ export const RunDetail: React.FC<{ runRef: string; onBack: () => void }> = ({ ru
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <Button kind="ghost" size="sm" onClick={onBack}>
+        <DsButton variant="ghost" size="sm" onClick={onBack}>
           {t.back}
-        </Button>
+        </DsButton>
       </div>
       {isLoading && <p className="text-sm text-typography-500">{t.loading}</p>}
       {isError && (
         <div className="flex flex-col items-start gap-3">
           <ErrorNote>{notFound ? t.notFound : t.loadFailed}</ErrorNote>
           {!notFound && (
-            <Button kind="tertiary" size="md" onClick={() => refetch()}>
+            <DsButton variant="secondary" size="md" onClick={() => refetch()}>
               {en.roleplayLab.retry}
-            </Button>
+            </DsButton>
           )}
         </div>
       )}

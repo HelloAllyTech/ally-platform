@@ -1,9 +1,13 @@
 import React from "react";
 
+import { Button, Checkbox, Select } from "@ally-ui-mono/design-system";
 import { useGetAvailableLanguageVoicesQuery } from "@api";
 import { en } from "@constants";
 // By module, not the `@hooks` barrel: the barrel reaches `@store` at module load.
 import { useVoicePreview } from "@hooks/useVoicePreview";
+
+/** Select items cannot be empty strings, so "the agent picks" travels as this stand-in. */
+const AGENT_PICKS = "__agent_picks__";
 
 /** languageId → voiceId; "" = the agent picks a voice to match the client. */
 export type LanguageVoiceChoice = Record<string, string>;
@@ -69,46 +73,47 @@ export const LanguageVoicePicker: React.FC<LanguageVoicePickerProps> = ({
                 checked ? "border-primary bg-primary-50" : "border-border-light"
               }`}
             >
-              <label className="flex cursor-pointer items-center gap-2 text-typography-900">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={disabled}
-                  onChange={() => toggle(id)}
-                  className="accent-primary"
-                />
-                {language.label}
-              </label>
+              <Checkbox
+                label={language.label}
+                checked={checked}
+                disabled={disabled}
+                onCheckedChange={() => toggle(id)}
+              />
               {checked && (
                 <div className="flex min-w-0 items-center gap-2">
-                  <select
-                    aria-label={strings.voiceFor(language.label)}
-                    value={voiceId}
-                    disabled={disabled}
-                    onChange={event => onChange({ ...value, [id]: event.target.value })}
-                    className="w-full min-w-0 flex-1 truncate rounded border border-border-light bg-white px-2 py-1 text-xs"
-                  >
-                    <option value="">{strings.agentPicks}</option>
-                    {(language.voices ?? []).map(voice => (
-                      <option key={voice.id} value={voice.id}>
-                        {[voice.name, voice.gender, voice.provider?.toLowerCase()]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="min-w-0 flex-1">
+                    <Select
+                      aria-label={strings.voiceFor(language.label)}
+                      value={voiceId || AGENT_PICKS}
+                      disabled={disabled}
+                      onValueChange={next =>
+                        onChange({ ...value, [id]: next === AGENT_PICKS ? "" : next })
+                      }
+                      options={[
+                        { value: AGENT_PICKS, label: strings.agentPicks },
+                        ...(language.voices ?? []).map(voice => ({
+                          value: voice.id,
+                          label: [voice.name, voice.gender, voice.provider?.toLowerCase()]
+                            .filter(Boolean)
+                            .join(" · "),
+                        })),
+                      ]}
+                    />
+                  </div>
                   {voiceId && (
-                    <button
-                      type="button"
-                      onClick={() => (playing ? pause() : void play(voiceId))}
-                      className="shrink-0 rounded border border-border-light bg-white px-2 py-1 text-xs text-primary-700 hover:bg-primary-50"
-                    >
-                      {playing && isLoading
-                        ? strings.loading
-                        : playing
-                          ? strings.stop
-                          : strings.play}
-                    </button>
+                    <div className="shrink-0">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => (playing ? pause() : void play(voiceId))}
+                      >
+                        {playing && isLoading
+                          ? strings.loading
+                          : playing
+                            ? strings.stop
+                            : strings.play}
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}

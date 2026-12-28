@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
-  Table,
+  Button as DsButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideReleaseTrailQuery,
   useGetAllyGuideShadowReportQuery,
@@ -27,7 +28,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { AllyGuideRelease, AllyGuideShadowReport } from "@types";
@@ -104,34 +104,20 @@ export const ReleaseTrailSection: React.FC<{ releaseId: string }> = ({ releaseId
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <Table className="w-full border-collapse text-left" data-testid="trail-table">
+              <TableFrame aria-label="Release audit trail" data-testid="trail-table">
                 <TableHead>
-                  <TableRow className="border-b border-border-light text-xs text-typography-700">
-                    <TableHeader className="py-2 pr-4 font-medium">
-                      {strings.trailColumns.when}
-                    </TableHeader>
-                    <TableHeader className="py-2 pr-4 font-medium">
-                      {strings.trailColumns.what}
-                    </TableHeader>
-                    <TableHeader className="py-2 pr-4 font-medium">
-                      {strings.trailColumns.who}
-                    </TableHeader>
-                    <TableHeader className="py-2 pr-4 font-medium">
-                      {strings.trailColumns.detail}
-                    </TableHeader>
+                  <TableRow>
+                    <TableHeader>{strings.trailColumns.when}</TableHeader>
+                    <TableHeader>{strings.trailColumns.what}</TableHeader>
+                    <TableHeader>{strings.trailColumns.who}</TableHeader>
+                    <TableHeader>{strings.trailColumns.detail}</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {data.trail.map((row, index) => (
-                    <TableRow
-                      key={`${row.at}-${row.action}-${index}`}
-                      className="border-b border-border-light align-top text-sm text-typography-900"
-                      data-testid="trail-row"
-                    >
-                      <TableCell className="whitespace-nowrap py-2 pr-4">
-                        {formatDateTime(row.at)}
-                      </TableCell>
-                      <TableCell className="py-2 pr-4">
+                    <TableRow key={`${row.at}-${row.action}-${index}`} data-testid="trail-row">
+                      <TableCell>{formatDateTime(row.at)}</TableCell>
+                      <TableCell>
                         {(row.source === "learning"
                           ? en.allyConsole.curator.auditActions[row.action]
                           : undefined) ?? humanise(row.action)}
@@ -139,16 +125,12 @@ export const ReleaseTrailSection: React.FC<{ releaseId: string }> = ({ releaseId
                           {strings.sources[row.source]}
                         </span>
                       </TableCell>
-                      <TableCell className="py-2 pr-4">
-                        {who(row.actorUserId, row.actorKind, row.actorName)}
-                      </TableCell>
-                      <TableCell className="max-w-xs break-words py-2 pr-4 text-xs text-typography-700">
-                        {summariseDetail(row.detail)}
-                      </TableCell>
+                      <TableCell>{who(row.actorUserId, row.actorKind, row.actorName)}</TableCell>
+                      <TableCell>{summariseDetail(row.detail)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           )}
         </>
@@ -200,44 +182,32 @@ const ShadowReportDetail: React.FC<{ reportId: string }> = ({ reportId }) => {
             </div>
           )}
           <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="shadow-sides">
+            <TableFrame aria-label="Shadow comparison" data-testid="shadow-sides">
               <TableHead>
-                <TableRow className="border-b border-border-light text-xs text-typography-700">
-                  <TableHeader className="py-2 pr-4 font-medium">&nbsp;</TableHeader>
+                <TableRow>
+                  <TableHeader>&nbsp;</TableHeader>
                   {sides.map(([key]) => (
-                    <TableHeader key={key} className="py-2 pr-4 font-medium">
-                      {strings.sides[key]}
-                    </TableHeader>
+                    <TableHeader key={key}>{strings.sides[key]}</TableHeader>
                   ))}
                 </TableRow>
               </TableHead>
               <TableBody>
-                <TableRow
-                  className="border-b border-border-light text-sm"
-                  data-testid="shadow-pass-rate"
-                >
-                  <TableCell className="py-2 pr-4">{strings.measures.passRate}</TableCell>
+                <TableRow data-testid="shadow-pass-rate">
+                  <TableCell>{strings.measures.passRate}</TableCell>
                   {sides.map(([key, side]) => (
-                    <TableCell key={key} className="py-2 pr-4 tabular-nums">
-                      {formatPercent(side?.passRate)}
-                    </TableCell>
+                    <TableCell key={key}>{formatPercent(side?.passRate)}</TableCell>
                   ))}
                 </TableRow>
-                <TableRow
-                  className="border-b border-border-light text-sm"
-                  data-testid="shadow-safety"
-                >
-                  <TableCell className="py-2 pr-4">{strings.measures.safety}</TableCell>
+                <TableRow data-testid="shadow-safety">
+                  <TableCell>{strings.measures.safety}</TableCell>
                   {sides.map(([key, side]) => (
-                    <TableCell key={key} className="py-2 pr-4 tabular-nums">
-                      {side?.safetyFailures ?? "—"}
-                    </TableCell>
+                    <TableCell key={key}>{side?.safetyFailures ?? "—"}</TableCell>
                   ))}
                 </TableRow>
-                <TableRow className="border-b border-border-light text-sm">
-                  <TableCell className="py-2 pr-4">{strings.measures.words}</TableCell>
+                <TableRow>
+                  <TableCell>{strings.measures.words}</TableCell>
                   {sides.map(([key, side]) => (
-                    <TableCell key={key} className="py-2 pr-4 tabular-nums">
+                    <TableCell key={key}>
                       {side?.meanWords === null || side?.meanWords === undefined
                         ? "—"
                         : Math.round(side.meanWords)}
@@ -245,7 +215,7 @@ const ShadowReportDetail: React.FC<{ reportId: string }> = ({ reportId }) => {
                   ))}
                 </TableRow>
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
           <p className="text-sm text-typography-800" data-testid="shadow-new-safety">
             {strings.newSafety(summary.newSafetyFailures ?? 0)}
@@ -261,30 +231,24 @@ const ShadowReportDetail: React.FC<{ reportId: string }> = ({ reportId }) => {
               <h5 className="text-sm font-semibold text-typography-900">
                 {strings.byCheckHeading}
               </h5>
-              <Table className="w-full border-collapse text-left" data-testid="shadow-by-check">
+              <TableFrame aria-label="Shadow results by check" data-testid="shadow-by-check">
                 <TableHead>
-                  <TableRow className="border-b border-border-light text-xs text-typography-700">
-                    <TableHeader className="py-1 pr-4 font-medium">
-                      {strings.byCheckColumns.check}
-                    </TableHeader>
-                    <TableHeader className="py-1 pr-4 font-medium">
-                      {strings.byCheckColumns.ga}
-                    </TableHeader>
-                    <TableHeader className="py-1 pr-4 font-medium">
-                      {strings.byCheckColumns.candidate}
-                    </TableHeader>
+                  <TableRow>
+                    <TableHeader>{strings.byCheckColumns.check}</TableHeader>
+                    <TableHeader>{strings.byCheckColumns.ga}</TableHeader>
+                    <TableHeader>{strings.byCheckColumns.candidate}</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {Object.entries(summary.byCheck ?? {}).map(([check, [ga, candidate]]) => (
-                    <TableRow key={check} className="border-b border-border-light text-sm">
-                      <TableCell className="py-1 pr-4 font-mono text-xs">{check}</TableCell>
-                      <TableCell className="py-1 pr-4 tabular-nums">{ga}</TableCell>
-                      <TableCell className="py-1 pr-4 tabular-nums">{candidate}</TableCell>
+                    <TableRow key={check}>
+                      <TableCell>{check}</TableCell>
+                      <TableCell>{ga}</TableCell>
+                      <TableCell>{candidate}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           )}
         </>
@@ -314,9 +278,8 @@ export const ShadowSection: React.FC<{ release: AllyGuideRelease; canEdit: boole
   const [openId, setOpenId] = useState<string | null>(null);
 
   const running = (reports.data ?? []).some(report => report.status === "running");
-  useEffect(() => {
-    setPollMs(running ? SHADOW_POLL_MS : 0);
-  }, [running]);
+  const wantedPollMs = running ? SHADOW_POLL_MS : 0;
+  if (pollMs !== wantedPollMs) setPollMs(wantedPollMs);
 
   const handleStart = async () => {
     try {
@@ -340,9 +303,9 @@ export const ShadowSection: React.FC<{ release: AllyGuideRelease; canEdit: boole
           help={strings.shadowHelp}
         />
         {canEdit && !isLive && (
-          <Button kind="tertiary" size="sm" onClick={() => setRunOpen(true)}>
+          <DsButton variant="secondary" size="sm" onClick={() => setRunOpen(true)}>
             {strings.shadowRun}
-          </Button>
+          </DsButton>
         )}
       </div>
       {isLive && <p className="text-xs text-typography-700">{strings.shadowNeedsGa}</p>}
@@ -361,13 +324,11 @@ export const ShadowSection: React.FC<{ release: AllyGuideRelease; canEdit: boole
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="shadow-reports">
+          <TableFrame aria-label="Shadow reports" data-testid="shadow-reports">
             <TableHead>
-              <TableRow className="border-b border-border-light text-xs text-typography-700">
+              <TableRow>
                 {Object.values(strings.shadowColumns).map(label => (
-                  <TableHeader key={label} className="py-2 pr-4 font-medium">
-                    {label}
-                  </TableHeader>
+                  <TableHeader key={label}>{label}</TableHeader>
                 ))}
               </TableRow>
             </TableHead>
@@ -375,35 +336,29 @@ export const ShadowSection: React.FC<{ release: AllyGuideRelease; canEdit: boole
               {reports.data.map((report: AllyGuideShadowReport) => {
                 const when = formatDateTime(report.createdAt);
                 return (
-                  <TableRow
-                    key={report.id}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="shadow-report-row"
-                  >
-                    <TableCell className="py-2 pr-4">
+                  <TableRow key={report.id} data-testid="shadow-report-row">
+                    <TableCell>
                       <Pill tone={SHADOW_TONES[report.status] ?? "neutral"}>
                         {strings.shadowStatuses[report.status] ?? report.status}
                       </Pill>
                     </TableCell>
-                    <TableCell className="py-2 pr-4 tabular-nums">{report.turnCount}</TableCell>
-                    <TableCell className="whitespace-nowrap py-2 pr-4">
-                      <button
-                        type="button"
-                        className="text-primary-500 hover:underline"
+                    <TableCell>{report.turnCount}</TableCell>
+                    <TableCell>
+                      <DsButton
+                        variant="link"
+                        size="sm"
                         aria-label={strings.shadowOpen(when)}
                         onClick={() => setOpenId(openId === report.id ? null : report.id)}
                       >
                         {when}
-                      </button>
+                      </DsButton>
                     </TableCell>
-                    <TableCell className="py-2 pr-4 tabular-nums">
-                      {formatUsd(report.costUsd)}
-                    </TableCell>
+                    <TableCell>{formatUsd(report.costUsd)}</TableCell>
                   </TableRow>
                 );
               })}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       )}
       {openId && <ShadowReportDetail key={openId} reportId={openId} />}

@@ -18,8 +18,18 @@ import {
   type PieceEventActor,
 } from './pieces.constants';
 import {
+  AGENT_WRITTEN_LABEL,
+  FIT_PART,
+  agentWrittenRef,
+  agentWrittenState,
+  draftParts,
+  INTERVIEW_AGENT_CHECK,
+  type AgentPartState,
+  type DraftPart,
+} from './agent-written.rules';
+import type { HubJobs, JobFacts } from '../roles/hub-roles.rules';
+import {
   answererAllowed,
-  holdsReopen,
   meetsLock,
   pieceOutcomes,
   planPins,
@@ -90,6 +100,20 @@ export interface CheckEvidence {
   linkedIdeaId?: string | null;
 }
 
+/** One check the interview's agent wrote (12-22), with the sources it used, by their own words. */
+export interface AgentWrittenPart {
+  ideaPieceId: string;
+  criterionKey: string;
+  state: AgentPartState;
+  text: string;
+  sources: {
+    quote: string;
+    sourceRef: string | null;
+    sourceLabel: string;
+    linkedIdeaId?: string | null;
+  }[];
+}
+
 export type MachineOutcome = 'recorded' | 'proposed' | 'ignored';
 
 /** A piece, its criteria and their evidence, as loaded for one decision. */
@@ -115,6 +139,27 @@ const toRule = (c: CriterionRow): CriterionRule => ({
   answeredBy: c.answeredBy,
   expertiseTagId: c.expertiseTagId,
 });
+
+/** `draftParts` from the idea's own rows (also read by the product owner's decision page). */
+export async function readDraftParts(tx: PieceTx): Promise<DraftPart[]> {
+  const pieces = (await tx.pieces()).filter((p) =>
+    (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
+  );
+  if (!pieces.length) return [];
+  const criteria = await tx.criteria([
+    ...new Set(pieces.map((p) => p.criteriaSetId)),
+  ]);
+  const parts = draftParts({
+    pieces,
+    criteria,
+    evidence: await tx.evidence(),
+  });
+  // 12-23: how the idea doesn't fit the definitions comes first. It holds nothing.
+  const remark = parts.length ? await tx.fitRemark?.() : null;
+  return remark
+    ? [{ ...FIT_PART, pieceId: pieces[0].id, text: remark }, ...parts]
+    : parts;
+}
 
 /**
  * Per-idea piece state (chunk 05, plan.md HP3–HP5). Pins each piece's criteria version when the
@@ -185,6 +230,8 @@ export class PieceStateService {
     await this.store.read(ideaId, async (tx) => {
       const idea = await this.idea(tx, userId);
       if ((idea.typeId ?? null) === (typeId ?? null)) return;
+      // 12-23: a type is only a label once the checks don't come from it.
+      if (await tx.manualPins?.()) return;
       if ((await tx.pieces()).length) {
         throw new ConflictException(
           "This idea's pieces were set up for its type, so the type can't change now.",
@@ -207,7 +254,7 @@ export class PieceStateService {
 
   // ── Pinning (HP5) ────────────────────────────────────────────────────────────
 
-  /** "Set up pieces": pins every piece the idea's type uses, at its current criteria version. */
+  /** "Set up pieces": pins what Settings asks of a manual idea, at its current version. */
   async pin(userId: number, ideaId: string) {
     return this.write(ideaId, async (tx) => {
       const idea = await this.ownIdea(tx, userId);
@@ -218,12 +265,11 @@ export class PieceStateService {
 
   /**
    * After "Start the interview" or a type picked on a ready idea: pins quietly when it can.
-   * An idea with no type yet keeps none; its pieces say "Pick a type".
    */
   async pinIfReady(userId: number, ideaId: string): Promise<void> {
     await this.write(ideaId, async (tx) => {
       const idea = await this.idea(tx, userId);
-      if (idea.state !== 'in_interview' || !idea.typeId) return;
+      if (idea.state !== 'in_interview') return;
       await this.pinIn(tx, idea, false);
     });
   }
@@ -238,6 +284,12 @@ export class PieceStateService {
       return refuse(
         'Start the interview first. Pieces are set up when it starts.',
       );
+    }
+    // 12-23: the same checks for every manual idea. Its type is a label.
+    const manual = await tx.manualPins?.();
+    if (manual) {
+      if (manual.rulesVersion) await tx.pinRules?.(manual.rulesVersion);
+      return tx.insertPieces(manual.matrixVersionId, manual.rows);
     }
     if (!idea.typeId) {
       return refuse(
@@ -299,13 +351,15 @@ export class PieceStateService {
       if (kind === 'answer') {
         if (!quote) throw new BadRequestException('Write the answer first.');
         // Sequential: inside a transaction every query shares one client.
-        const userTags = await tx.tagsOf(userId);
-        const pieceTags = await tx.pieceTags([piece.pieceId]);
         counts = answererAllowed(criterion, {
           userId,
           ideaOwnerId: loaded.idea.ownerUserId,
-          userTagIds: userTags,
-          pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
+          answererIds: await this.answererIds(
+            tx,
+            loaded.idea,
+            piece,
+            criterion,
+          ),
         });
       } else {
         sourceLabel = text(input.sourceLabel, PIECE_LIMITS.SOURCE_LABEL_MAX);
@@ -714,6 +768,166 @@ export class PieceStateService {
   }
 
   /**
+   * 12-22, the short interview: what the agent wrote for the checks its person isn't asked, in one
+   * transaction, then the lock rule on each piece. Only open pieces, and only checks still short:
+   * what a person or a source settled is never written over (a conflict is always recorded). The
+   * rows are code's, marked as the agent's: never a person's answer. Returns how many were kept.
+   */
+  async recordAgentWritten(
+    ideaId: string,
+    parts: AgentWrittenPart[],
+  ): Promise<number> {
+    return this.write(ideaId, async (tx) => {
+      const idea = await tx.idea();
+      if (idea?.state !== 'in_interview') return 0;
+      const pieces = (await tx.pieces()).filter((p) => p.state === 'open');
+      let kept = 0;
+      for (const piece of pieces) {
+        const mine = parts.filter((p) => p.ideaPieceId === piece.id);
+        if (!mine.length) continue;
+        const rules = (await tx.criteria([piece.criteriaSetId])).map(toRule);
+        const before = pieceOutcomes(
+          rules,
+          (await tx.evidence()).filter((e) => e.ideaPieceId === piece.id),
+        );
+        for (const part of mine) {
+          const now = before.find((o) => o.key === part.criterionKey);
+          const words = part.text.trim();
+          if (!now || !words) continue;
+          if (
+            part.state === 'conflict'
+              ? now.written === 'conflict'
+              : now.verdict === 'met' || !!now.written
+          )
+            continue;
+          const row = {
+            ideaPieceId: piece.id,
+            criterionKey: part.criterionKey,
+            criteriaSetId: piece.criteriaSetId,
+            linkedIdeaId: null,
+            recordedBy: 'code_check' as const,
+            recordedByUserId: null,
+            recordedByCheck: INTERVIEW_AGENT_CHECK,
+            counts: true,
+          };
+          await tx.insertEvidence({
+            ...row,
+            kind: 'answer',
+            grade: part.state === 'answer' ? 'met' : 'partly_met',
+            quote: words.slice(0, PIECE_LIMITS.QUOTE_MAX),
+            sourceRef: agentWrittenRef(part.state),
+            sourceLabel: AGENT_WRITTEN_LABEL,
+          });
+          for (const s of part.state === 'answer' ? part.sources : [])
+            await tx.insertEvidence({
+              ...row,
+              kind: 'source',
+              grade: 'met',
+              quote: s.quote.slice(0, PIECE_LIMITS.QUOTE_MAX),
+              sourceRef:
+                s.sourceRef?.slice(0, PIECE_LIMITS.SOURCE_REF_MAX) ?? null,
+              sourceLabel: s.sourceLabel.slice(
+                0,
+                PIECE_LIMITS.SOURCE_LABEL_MAX,
+              ),
+              linkedIdeaId: s.linkedIdeaId ?? null,
+            });
+          kept += 1;
+        }
+        await this.settle(tx, piece, {
+          actor: 'code_check',
+          check: 'lock_rule',
+        });
+      }
+      return kept;
+    });
+  }
+
+  /**
+   * The idea's owner puts a part the agent wrote in their own words: the agent's row is withdrawn
+   * and theirs stands as their answer. The piece keeps its state (a locked one counts as locked
+   * now, so the PRD is written again). A conflict isn't theirs to clear: the product owner decides.
+   */
+  async correctAgentWritten(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    criterionKey: string,
+    words: unknown,
+  ): Promise<DraftPart[]> {
+    const answer = text(words, PIECE_LIMITS.QUOTE_MAX);
+    if (!answer) throw new BadRequestException('Write what it should say.');
+    await this.write(ideaId, async (tx) => {
+      const idea = await tx.idea();
+      if (!idea || idea.ownerUserId !== userId)
+        throw new NotFoundException(NOT_FOUND);
+      const piece = (await tx.pieces()).find((p) => p.id === ideaPieceId);
+      if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
+      const standing = (await tx.evidence()).filter((e) => !e.withdrawnAt);
+      const rows = standing.filter(
+        (e) => e.ideaPieceId === piece.id && e.criterionKey === criterionKey,
+      );
+      const written = rows.filter((e) => agentWrittenState(e));
+      const theirs = rows.filter(
+        (e) => e.recordedBy === 'person' && e.recordedByUserId === userId,
+      );
+      if (
+        idea.state !== 'in_interview' ||
+        !rows.length ||
+        written.some((e) => agentWrittenState(e) === 'conflict')
+      )
+        throw new ConflictException(
+          "That part can't be changed now. Refresh to see the latest.",
+        );
+      // What research found for a check their word settles goes too, so the PRD can't say both.
+      const rule = (await tx.criteria([piece.criteriaSetId])).find(
+        (c) => c.key === criterionKey,
+      );
+      const found =
+        rule?.evidenceRule === 'answer'
+          ? rows.filter((e) => e.kind === 'source')
+          : [];
+      // The agent may have cited the same finding on another part: it goes there too.
+      const reused = standing.filter(
+        (e) =>
+          !rows.includes(e) &&
+          e.kind === 'source' &&
+          e.recordedByCheck === INTERVIEW_AGENT_CHECK &&
+          found.some((f) => f.recordedBy === 'judge' && f.quote === e.quote),
+      );
+      await tx.withdrawEvidence(
+        [...written, ...theirs, ...found, ...reused].map((e) => e.id),
+        userId,
+        'Put in their own words.',
+      );
+      await tx.insertEvidence({
+        ideaPieceId: piece.id,
+        criterionKey,
+        criteriaSetId: piece.criteriaSetId,
+        kind: 'answer',
+        grade: 'met',
+        quote: answer,
+        sourceRef: null,
+        sourceLabel: null,
+        linkedIdeaId: null,
+        recordedBy: 'person',
+        recordedByUserId: userId,
+        recordedByCheck: null,
+        counts: true,
+      });
+      if (piece.state === 'locked')
+        await tx.updatePiece(piece.id, { lockedAt: new Date() });
+      else await this.settle(tx, piece, { actor: 'person', userId });
+    });
+    return this.draftParts(ideaId);
+  }
+
+  /** The draft's parts, with who wrote each (empty until the agent has written its own). */
+  async draftParts(ideaId: string): Promise<DraftPart[]> {
+    return this.store.read(ideaId, readDraftParts);
+  }
+
+  /**
    * A code path withdraws evidence on an open piece in a person's name (the product owner
    * declining an "outside the strategy bets" answer). Only ids on that piece, still active, are
    * withdrawn; a locked piece is left alone (reopening it is a person's reopen, rule 6). Returns
@@ -1066,14 +1280,32 @@ export class PieceStateService {
     if (source.kind !== 'answer' || by == null) return true;
     const idea = await tx.idea();
     if (!idea || by === idea.ownerUserId) return true;
-    const userTags = await tx.tagsOf(by);
-    const pieceTags = await tx.pieceTags([piece.pieceId]);
     return answererAllowed(criterion, {
       userId: by,
       ideaOwnerId: idea.ownerUserId,
-      userTagIds: userTags,
-      pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
+      answererIds: await this.answererIds(tx, idea, piece, criterion),
     });
+  }
+
+  /** Who Settings lists to answer for this check, then for its piece, for this idea. */
+  private async answererIds(
+    tx: PieceTx,
+    idea: IdeaFacts,
+    piece: IdeaPieceRow,
+    criterion: CriterionRow,
+  ): Promise<number[]> {
+    const jobs = await tx.jobs();
+    return [
+      ...jobs.asked(criterion),
+      ...jobs.answerers(piece.pieceKey, await this.jobFacts(tx, idea)),
+    ];
+  }
+
+  private async jobFacts(tx: PieceTx, idea: IdeaFacts): Promise<JobFacts> {
+    return {
+      ideaOwnerId: idea.ownerUserId,
+      leaderUserId: (await tx.opportunity().find())?.leaderUserId ?? null,
+    };
   }
 
   // ── The lock rule (HP3) ──────────────────────────────────────────────────────
@@ -1203,40 +1435,22 @@ export class PieceStateService {
     idea: IdeaFacts,
     piece: IdeaPieceRow,
     userId: number,
-    cache?: {
-      holder: unknown;
-      po: number | null;
-      tags: Set<string>;
-      pieceTags: Map<string, string[]>;
-    },
+    cache?: { jobs: HubJobs; facts: JobFacts },
   ): Promise<boolean> {
-    const holder = cache
-      ? (cache.holder as Awaited<ReturnType<PieceTx['reopenHolder']>>)
-      : await tx.reopenHolder();
-    const po = cache ? cache.po : await tx.productOwnerUserId();
-    const tags = cache ? cache.tags : await tx.tagsOf(userId);
-    const pieceTags = cache
-      ? cache.pieceTags
-      : await tx.pieceTags([piece.pieceId]);
-    return holdsReopen(holder, {
-      userId,
-      ideaOwnerId: idea.ownerUserId,
-      productOwnerUserId: po,
-      userTagIds: tags,
-      pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
-    });
+    const jobs = cache?.jobs ?? (await tx.jobs());
+    const facts = cache?.facts ?? (await this.jobFacts(tx, idea));
+    return jobs
+      .ids('reopen_piece', { ...facts, pieceKey: piece.pieceKey })
+      .includes(userId);
   }
 
   private async render(tx: PieceTx, userId: number, loaded: Loaded) {
     const { idea, pieces } = loaded;
-    const pieceIds = pieces.map((p) => p.pieceId);
     // Sequential: inside a transaction every query shares one client.
-    const holder = await tx.reopenHolder();
-    const po = await tx.productOwnerUserId();
-    const tags = await tx.tagsOf(userId);
-    const pieceTags = await tx.pieceTags(pieceIds);
+    const jobs = await tx.jobs();
+    const facts = await this.jobFacts(tx, idea);
     const linked = await tx.linkedIdeas();
-    const cache = { holder, po, tags, pieceTags };
+    const cache = { jobs, facts };
     const noteTitles = new Map(linked.map((n) => [n.id, n.title]));
 
     const views = [];
@@ -1277,9 +1491,7 @@ export class PieceStateService {
             }
           : null,
       });
-      const userTagsHit = (pieceTags.get(piece.pieceId) ?? []).filter((t) =>
-        tags.has(t),
-      );
+      const answererIds = jobs.answerers(piece.pieceKey, facts);
       const criteria = rows.map((c) => {
         const outcome = byKey.get(c.key);
         return {
@@ -1290,14 +1502,16 @@ export class PieceStateService {
           evidenceRule: c.evidenceRule,
           answeredBy: c.answeredBy,
           expertiseTagId: c.expertiseTagId ?? null,
+          who: c.who ?? null,
           verdict: outcome?.verdict ?? 'missing',
           shortfall: outcome?.shortfall ?? null,
           settledBy: outcome?.settledBy ?? null,
+          /** 12-22: rests on what the interview's agent wrote (answer, open or conflict). */
+          written: outcome?.written ?? null,
           youAnswer: answererAllowed(c, {
             userId,
             ideaOwnerId: idea.ownerUserId,
-            userTagIds: tags,
-            pieceTagIds: userTagsHit,
+            answererIds: [...jobs.asked(c), ...answererIds],
           }),
           evidence: evidence
             .filter((e) => e.criterionKey === c.key)
@@ -1384,7 +1598,7 @@ export class PieceStateService {
           ? 'closed'
           : idea.state === 'not_started'
             ? 'start'
-            : !idea.typeId
+            : !idea.typeId && !(await tx.manualPins?.())
               ? 'type'
               : 'setup',
       summary: {

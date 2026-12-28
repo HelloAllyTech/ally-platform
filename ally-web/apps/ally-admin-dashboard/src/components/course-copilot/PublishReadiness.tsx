@@ -2,6 +2,7 @@ import React from "react";
 
 import { CheckCircle, WarningAlt } from "@icons";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { CoursePublishReadiness } from "@types";
 import { asAgentText } from "@utils";
@@ -75,13 +76,11 @@ export const PublishReadiness: React.FC<PublishReadinessProps> = ({ readiness, o
                   {detail && <span className="block text-xs text-typography-700">{detail}</span>}
                 </span>
                 {!check.ok && onAskCopilot && (
-                  <button
-                    type="button"
-                    onClick={() => onAskCopilot(check)}
-                    className="shrink-0 text-xs font-medium text-primary-600 hover:underline"
-                  >
-                    {strings.askCopilot}
-                  </button>
+                  <div className="shrink-0">
+                    <Button variant="link" size="sm" onClick={() => onAskCopilot(check)}>
+                      {strings.askCopilot}
+                    </Button>
+                  </div>
                 )}
               </li>
             );

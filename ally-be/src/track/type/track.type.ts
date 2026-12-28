@@ -1,7 +1,7 @@
 import { AssignmentStatus } from 'src/common/type/common.type';
 import { McqSingleQuestion, QuizQuestion } from './quiz.type';
 import { BranchingRun } from './branching.type';
-import { BucketSortAnswer } from './bucket-sort.type';
+import { BucketSortAnswer, BucketSortRun } from './bucket-sort.type';
 
 export enum TrackStatus {
   DRAFT = 'DRAFT',
@@ -267,6 +267,20 @@ export const ASSESSMENT_MIN_LEARNER_TURNS = 1;
 export const ASSESSMENT_MAX_LEARNER_TURNS = 50;
 
 /**
+ * Practice roleplay "way forward" (OPP-1050): after this many counted attempts
+ * that miss the bar, the learner may mark the roleplay incomplete and go on.
+ */
+export const WAY_FORWARD_FAILED_ATTEMPTS = 3;
+/**
+ * Learner turns an attempt needs before it counts towards the way forward, so
+ * three 30-second tries cannot skip a roleplay. Set per item by the trainer
+ * (`minTurnsToCountAttempt`); absent reads as the default.
+ */
+export const COUNTED_ATTEMPT_DEFAULT_MIN_TURNS = 10;
+export const COUNTED_ATTEMPT_MIN_TURNS = 1;
+export const COUNTED_ATTEMPT_MAX_TURNS = 50;
+
+/**
  * The most recent roleplay attempt on a track item, kept on the progress row
  * so the learner can be told why it did not count. Cleared once the item
  * completes.
@@ -282,6 +296,8 @@ export interface LastRoleplayAttempt {
   /** Assessment only: learner turns taken, and the minimum that applied. */
   learnerTurns?: number;
   requiredTurns?: number | null;
+  /** The session this attempt was, so the learner can open its debrief. */
+  scenarioSessionId?: string | null;
   /** ISO timestamp. */
   endedAt: string;
 }
@@ -375,7 +391,8 @@ export interface TrackBlocker {
  *  - VIDEO → watchPct
  *  - ARTICLE → minReadSeconds (0 = mark-as-read only)
  *  - GAME → nothing; games never gate progression (see game.type.ts)
- *  - BUCKET_SORT → nothing; it completes once every item has been placed
+ *  - BUCKET_SORT → passScore (kept in sync with content.settings.passScore
+ *    on save); absent = completes once every item has been placed
  *  - BRANCHING_SCENARIO → passScore (kept in sync with
  *    content.settings.passScore on save); absent = completes on any ending
  *
@@ -401,6 +418,11 @@ export interface TrackItemCompletionCriteria {
   minDurationSeconds?: number;
   assessmentMode?: boolean;
   minLearnerTurns?: number;
+  /**
+   * Practice ROLEPLAY: learner turns an attempt needs to count towards the
+   * way forward. Absent = COUNTED_ATTEMPT_DEFAULT_MIN_TURNS.
+   */
+  minTurnsToCountAttempt?: number;
   showResultsToLearner?: boolean;
   assessmentPhase?: AssessmentPhase;
   assessmentPairKey?: string;
@@ -450,6 +472,11 @@ export interface TrackItemProgressMeta {
   bucketSortBestFirstTryPct?: number;
   /** BUCKET_SORT: how many rounds the learner has finished. */
   bucketSortRounds?: number;
+  /**
+   * BUCKET_SORT: finished rounds counted against settings.maxAttempts (the
+   * current set only; cleared after the cooldown). See resolveBucketSortRound.
+   */
+  bucketSortRuns?: BucketSortRun[];
   /** VIDEO: per-interjection result, keyed by VideoInterjection.id. */
   answeredInterjections?: Record<
     string,
@@ -463,6 +490,17 @@ export interface TrackItemProgressMeta {
   answeredArticleQuestions?: Record<string, AnsweredArticleQuestion>;
   /** ROLEPLAY: the latest attempt that did not complete the item, and why. */
   lastRoleplayAttempt?: LastRoleplayAttempt;
+  /**
+   * Practice ROLEPLAY: attempts that missed the bar after reaching the item's
+   * minTurnsToCountAttempt. At WAY_FORWARD_FAILED_ATTEMPTS the learner may
+   * mark the roleplay incomplete and go on.
+   */
+  countedFailedAttempts?: number;
+  /**
+   * Practice ROLEPLAY: when the learner marked it incomplete and went on
+   * without passing. Kept after a later pass, so trainers see both.
+   */
+  movedOnAt?: string;
   /** CASE: the latest case roleplay that missed its bar, and why. */
   lastCaseAttempt?: LastCaseAttempt;
   /**

@@ -46,6 +46,36 @@ export class ProductHubHubAgentSettingsDto {
   maxDrafts?: number;
 
   @ApiPropertyOptional({
+    description: 'Opportunities a day the agent aims for (0 = none)',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.minPerDay[0])
+  @Max(HUB_AGENT_BOUNDS.minPerDay[1])
+  minPerDay?: number;
+
+  @ApiPropertyOptional({ description: 'Opportunities a day, at most' })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.maxPerDay[0])
+  @Max(HUB_AGENT_BOUNDS.maxPerDay[1])
+  maxPerDay?: number;
+
+  @ApiPropertyOptional({ description: 'Questions per Opportunity, at least' })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.questionsMin[0])
+  @Max(HUB_AGENT_BOUNDS.questionsMin[1])
+  questionsMin?: number;
+
+  @ApiPropertyOptional({ description: 'Questions per Opportunity, at most' })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.questionsMax[0])
+  @Max(HUB_AGENT_BOUNDS.questionsMax[1])
+  questionsMax?: number;
+
+  @ApiPropertyOptional({
     description: 'Drafts waiting at once; a full queue skips the run',
   })
   @IsOptional()
@@ -107,6 +137,22 @@ export class ProductHubHubAgentSettingsDto {
   @IsOptional()
   @IsBoolean()
   candidateCards?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'The agent reads its lessons and accepted examples when it writes a proposal',
+  })
+  @IsOptional()
+  @IsBoolean()
+  useLessons?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'The agent writes up its strongest ideas; off, product owners pick from short cards first',
+  })
+  @IsOptional()
+  @IsBoolean()
+  autoDraft?: boolean;
 
   @ApiPropertyOptional({ description: 'Hypothesis bets count as lanes' })
   @IsOptional()

@@ -2,14 +2,13 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useDismissPmAgentCardMutation,
   useFileAnywayPmAgentCardMutation,
   useGetPmAgentTrackingQuery,
   useRetryPmAgentCardMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import type { PmCard, PmImpactCheck, PmImpactSummary } from "@types";
 
 import { usePmAgentAccess } from "./access";
@@ -286,12 +285,12 @@ export const TrackingView: React.FC = () => {
     }
   };
 
-  if (isLoading) return <SkeletonText paragraph lineCount={4} />;
+  if (isLoading) return <Skeleton lines={4} />;
   if (isError && !data) {
     return (
       <div className="flex items-center gap-3" role="alert">
         <p className="text-sm text-red-700">{copy.tracking.loadError}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => refetch()}>
           {copy.retryLoad}
         </Button>
       </div>

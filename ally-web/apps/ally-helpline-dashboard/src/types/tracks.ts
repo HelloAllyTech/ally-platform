@@ -54,6 +54,11 @@ export interface TrackListItem {
   completedAt: string | null;
   lastActivityAt: string | null;
   trackEnrollmentId: string | null;
+  /**
+   * The organisation's due date for the course (ISO; the end of the chosen day
+   * in the setter's time zone), or null. Set in Due date and reminders.
+   */
+  dueAt?: string | null;
 }
 
 export interface GetLearnTracksResponse {
@@ -111,7 +116,25 @@ export interface LastRoleplayAttempt {
   /** Assessment short attempt: turns the learner took vs. the minimum. */
   learnerTurns?: number;
   requiredTurns?: number | null;
+  /** The session this attempt was, so its debrief can be opened. */
+  scenarioSessionId?: string | null;
   endedAt: string;
+}
+
+/**
+ * Practice roleplay "way forward" (absent from older servers; null for trial
+ * and assessment roleplays): after `attemptsNeeded` counted misses the
+ * learner may mark it incomplete and go on to the next item.
+ */
+export interface RoleplayWayForward {
+  countedFailedAttempts: number;
+  attemptsNeeded: number;
+  /** Learner turns an attempt needs before it counts. */
+  minTurnsToCount: number;
+  canMoveOn: boolean;
+  /** When the learner marked it incomplete; null if they have not. */
+  movedOnAt: string | null;
+  lastScenarioSessionId: string | null;
 }
 
 export interface TrackCompletionCriteria {
@@ -197,6 +220,8 @@ export interface TrackDetailItem {
   lastRoleplayAttempt?: LastRoleplayAttempt | null;
   /** Roleplay: assessment block; null for trial/practice (absent from older servers). */
   assessment?: RoleplayAssessment | null;
+  /** Practice roleplay: the way forward after repeated misses. */
+  wayForward?: RoleplayWayForward | null;
   /** The author enabled a discussion thread beneath this item. */
   hasDiscussion?: boolean;
   /**
@@ -255,6 +280,11 @@ export interface TrackDetail {
   trackEnrollmentId: string | null;
   completedItems: number;
   completedAt: string | null;
+  /**
+   * The organisation's due date for the course (ISO; the end of the chosen day
+   * in the setter's time zone), or null. Set in Due date and reminders.
+   */
+  dueAt?: string | null;
   /** What the learner is reading the course in right now. */
   languageCode?: string | null;
   /** Every language the course is published in, English included. */
@@ -407,6 +437,17 @@ export interface TrackSkillCategoryFeedback {
   classification: SkillFeedbackClassification;
 }
 
+/** One Roleplay Lab skill across the learner's Lab calls in a course, rated 1–4 by the Lab. */
+export interface TrackLabSkillFeedback {
+  skill: string;
+  name: string;
+  averageLevel: number;
+  latestLevel: number;
+  latestLevelName: string | null;
+  sampleSize: number;
+  classification: SkillFeedbackClassification;
+}
+
 export interface TrackRoleplaySessionFeedback {
   trackItemId: string;
   trackItemTitle: string | null;
@@ -414,6 +455,11 @@ export interface TrackRoleplaySessionFeedback {
   compositeScore: number | null;
   occurredAt: string | null;
   evaluationMarkdown: string | null;
+  /**
+   * A Roleplay Lab call: scored by the Lab, results on the Lab results screen.
+   * Absent from an older server.
+   */
+  isLabRoleplay?: boolean;
 }
 
 export interface TrackProgressDashboard {
@@ -430,6 +476,8 @@ export interface TrackProgressDashboard {
   evaluatedRoleplaySessionCount: number;
   averageCompositeScore: number | null;
   skillCategories: TrackSkillCategoryFeedback[];
+  /** Absent from a server older than Lab skills on the progress page. */
+  labSkills?: TrackLabSkillFeedback[];
   roleplaySessions: TrackRoleplaySessionFeedback[];
 }
 
@@ -726,6 +774,8 @@ export interface StartRoleplayItemPayload extends StartTrackItemBase {
   lastRoleplayAttempt?: LastRoleplayAttempt | null;
   /** Assessment block; null for trial/practice (absent from older servers). */
   assessment?: RoleplayAssessment | null;
+  /** Practice roleplay: the way forward after repeated misses. */
+  wayForward?: RoleplayWayForward | null;
 }
 
 export interface StartCaseItemPayload extends StartTrackItemBase {
@@ -859,10 +909,25 @@ export interface StartGameItemPayload extends StartTrackItemBase {
   type: TrackItemType.GAME;
   gameKey: TrackGameKey;
   intro: string | null;
+  /** BREATHING_EXERCISE only: the author's timings and words (played natively, no bundle). */
+  breathingExercise?: BreathingExerciseConfig;
   /** Personal best across every run so far, or null before the first. */
   bestScore: number | null;
   playCount: number;
   completion: TrackItemCompletionResult;
+}
+
+/** A BREATHING_EXERCISE game's settings, as the server sends them. Seconds per phase. */
+export interface BreathingExerciseConfig {
+  inhale: number;
+  holdIn: number;
+  exhale: number;
+  holdOut: number;
+  cycles: number;
+  inhaleText: string;
+  holdInText: string;
+  exhaleText: string;
+  holdOutText: string;
 }
 
 export type BranchingOutcomeTone = "POSITIVE" | "MIXED" | "NEGATIVE";
@@ -965,6 +1030,15 @@ export interface StartBucketSortItemPayload extends StartTrackItemBase {
   };
   rounds: number;
   bestFirstTryPct: number | null;
+  /** OPP-0915: first-try percent a round must reach; null = no pass mark. */
+  passScore: number | null;
+  /** Rounds allowed before a cooldown; null = unlimited. */
+  maxAttempts: number | null;
+  attemptsUsed: number;
+  /** No rounds left (and not completed); a fresh set opens at nextRoundAt. */
+  exhausted: boolean;
+  nextRoundAt: string | null;
+  completed: boolean;
 }
 
 export interface BucketSortPlacementResult extends BucketSortFeedback {
@@ -974,6 +1048,16 @@ export interface BucketSortPlacementResult extends BucketSortFeedback {
   finished: boolean;
   /** Share of items right on the first try; only once the round is finished. */
   firstTryPct: number | null;
+  /** Only once the round is finished: whether it reached the pass mark. */
+  passed: boolean | null;
+  /** OPP-0915: first-try percent a round must reach; null = no pass mark. */
+  passScore: number | null;
+  /** Rounds allowed before a cooldown; null = unlimited. */
+  maxAttempts: number | null;
+  attemptsUsed: number;
+  /** No rounds left (and not completed); a fresh set opens at nextRoundAt. */
+  exhausted: boolean;
+  nextRoundAt: string | null;
   itemCompleted: boolean;
   completion: TrackItemCompletionResult | null;
 }

@@ -116,6 +116,21 @@ describe('computeInterviewState', () => {
     expect(old.next).toMatchObject({ id: 'audience', position: 2, total: 5 });
   });
 
+  // FX20 D7 guard (B-C15): the pill and "question N of M" count the same steps, so "question 2
+  // of 9" can't sit beside "1 of 8 done".
+  it('the pill counts the same steps as the question it shows (FX20 D7)', () => {
+    const values = {
+      ...blank,
+      purposeNote: 'Workshops and events',
+      purpose: 'enquiries',
+    };
+    for (const meta of [{ ...scratch(), before: ['purpose'] }, scratch()]) {
+      const state = computeInterviewState({ values, hasSources: false, meta });
+      expect(state.essentialsTotal).toBe(state.next?.total);
+      expect(state.essentialsDone).toBe((state.next?.position ?? 1) - 1);
+    }
+  });
+
   it('with the knowledge book, the facts given are knowledge (FX15 D-1)', () => {
     const state = computeInterviewState({
       values: blank,
@@ -278,8 +293,9 @@ describe('computeInterviewState', () => {
     expect(state.unlocked).toBe(true);
     expect(state.unlockReason).toBe('template');
     expect(state.templateQuestions.map((q) => q.done)).toEqual([true, false]);
-    // Essentials still missing come first, even on a template start.
-    expect(state.next?.id).toBe('purpose');
+    // Build lane (25 Dec, approved): on a template start its own open questions come first, then
+    // the essentials still missing.
+    expect(state.next?.id).toBe('template:hours');
   });
 
   it('emergency exit is reported as such', () => {

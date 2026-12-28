@@ -3,19 +3,21 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  CarbonDropdown as Dropdown,
-  InlineNotification,
-  Table,
+  Button,
+  Field,
+  InlineMessage,
+  Select,
+  Tag,
+  type TagTone,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetBuilderScoreboardQuery } from "@api";
 import { LineChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 
 import { useAgentEmbed } from "./agentEmbed";
@@ -41,6 +43,20 @@ import {
   single,
 } from "../Analytics/chartKit";
 
+// Carbon tag colours in the design system's words: green is good, red is bad, the cool colours
+// are the accent, everything else is quiet.
+const TAG_TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  cyan: "accent",
+  teal: "accent",
+  purple: "accent",
+  "warm-gray": "warning",
+};
+const tagTone = (type: string | undefined): TagTone => TAG_TONE[type ?? ""] ?? "neutral";
+
 const WINDOW_OPTIONS = [7, 30, 90] as const;
 
 const SortableHeader: React.FC<{
@@ -49,23 +65,11 @@ const SortableHeader: React.FC<{
   activeKey: ScoreboardSortKey;
   direction: ScoreboardSortDirection;
   onSort: (key: ScoreboardSortKey) => void;
-  className?: string;
-}> = ({ sortKey, label, activeKey, direction, onSort, className }) => {
-  const active = sortKey === activeKey;
-  return (
-    <TableHeader className={className}>
-      <button
-        type="button"
-        onClick={() => onSort(sortKey)}
-        className="flex w-full cursor-pointer items-center gap-1 text-left"
-        aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
-      >
-        <span>{label}</span>
-        {active && <span className="text-typography-400">{direction === "asc" ? "▲" : "▼"}</span>}
-      </button>
-    </TableHeader>
-  );
-};
+}> = ({ sortKey, label, activeKey, direction, onSort }) => (
+  <TableHeader sort={sortKey === activeKey ? direction : "none"} onSort={() => onSort(sortKey)}>
+    {label}
+  </TableHeader>
+);
 
 /**
  * How builds are actually going, not just what one build did — cost, review
@@ -132,7 +136,7 @@ export const BuilderScoreboard: React.FC = () => {
       <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           {!embedded && (
-            <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+            <Button variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
               ← {strings.backToBuilder}
             </Button>
           )}
@@ -140,18 +144,16 @@ export const BuilderScoreboard: React.FC = () => {
           <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
         </div>
         <div className="relative w-40 shrink-0">
-          <Dropdown
-            id="builder-scoreboard-window"
-            size="md"
-            titleText={strings.windowFieldLabel}
-            label={strings.windowFieldLabel}
-            items={windowItems}
-            selectedItem={selectedWindowItem}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) setWindowDays(selectedItem.id);
-            }}
-          />
+          <Field id="builder-scoreboard-window" label={strings.windowFieldLabel}>
+            <Select
+              options={windowItems.map(item => ({ value: String(item.id), label: item.label }))}
+              value={String(selectedWindowItem.id)}
+              onValueChange={v => {
+                const item = windowItems.find(i => String(i.id) === v);
+                if (item) setWindowDays(item.id);
+              }}
+            />
+          </Field>
         </div>
       </header>
 
@@ -159,8 +161,8 @@ export const BuilderScoreboard: React.FC = () => {
 
       {isError ? (
         <div className="flex flex-col items-start gap-2">
-          <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
-          <Button kind="tertiary" size="sm" onClick={refetch}>
+          <InlineMessage tone="danger">{strings.loadFailed}</InlineMessage>
+          <Button variant="secondary" size="sm" onClick={refetch}>
             {strings.retry}
           </Button>
         </div>
@@ -282,8 +284,8 @@ export const BuilderScoreboard: React.FC = () => {
             </h2>
             {/* Scrolls inside its own box — never the page body — once the
                 column count outgrows the card width. */}
-            <div className="overflow-x-auto rounded border border-neutral-200">
-              <Table size="md">
+            <div>
+              <TableFrame aria-label={strings.table.heading}>
                 <TableHead>
                   <TableRow>
                     <SortableHeader
@@ -364,7 +366,6 @@ export const BuilderScoreboard: React.FC = () => {
                   {sortedBuilds.map(build => (
                     <TableRow
                       key={build.sessionId}
-                      className="cursor-pointer hover:bg-neutral-50"
                       onClick={() => navigate(ROUTES.BUILDER_SESSION(build.sessionId))}
                     >
                       <TableCell>
@@ -378,7 +379,7 @@ export const BuilderScoreboard: React.FC = () => {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Tag type={BUILDER_OUTCOME_TAG_TYPE[build.outcome]} size="sm">
+                        <Tag tone={tagTone(BUILDER_OUTCOME_TAG_TYPE[build.outcome])}>
                           {strings.outcome[build.outcome] ?? build.outcome}
                         </Tag>
                       </TableCell>
@@ -408,7 +409,7 @@ export const BuilderScoreboard: React.FC = () => {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           </section>
         </>

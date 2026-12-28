@@ -97,7 +97,8 @@ describe("PL1 PartList", () => {
   });
 
   it("puts the name and Turn it on on Settings, and Try it on Preview", () => {
-    renderList({ name: "done", turn_on: "todo", try_it: "done" });
+    // FX21 TA-23: the common questions are a test on Preview too, so they're run here.
+    renderList({ name: "done", turn_on: "todo", try_it: "done", common_questions: "done" });
     expect(screen.getByTestId("part-row-settings").getAttribute("data-mark")).toBe("needs");
     expect(screen.getByTestId("part-row-preview").getAttribute("data-mark")).toBe("done");
   });
@@ -120,14 +121,27 @@ describe("PL1 PartList", () => {
     expect(onSelect).toHaveBeenCalledWith("safety");
   });
 
-  it("on a phone folds under its count, which opens it, and folds again after a pick", () => {
+  // FX20 I (T20-8): on a phone it starts open (folded, the parts looked unreachable); the count
+  // still folds it, and a pick folds it so the part shows.
+  it("on a phone starts open, every row reachable; the count folds it, and a pick folds it", () => {
     const { onSelect } = renderList({}, { foldable: true });
-    expect(screen.queryByTestId("part-row-knowledge")).toBeNull();
     const count = screen.getByTestId("part-list-count");
-    expect(count.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(count);
+    expect(count.getAttribute("aria-expanded")).toBe("true");
+    for (const row of [
+      "knowledge",
+      "instructions",
+      "lists",
+      "sessions",
+      "safety",
+      "languages",
+      "channels",
+      "people",
+    ])
+      expect(screen.getByTestId(`part-row-${row}`)).toBeTruthy();
     fireEvent.click(screen.getByTestId("part-row-channels"));
     expect(onSelect).toHaveBeenCalledWith("channels");
     expect(screen.queryByTestId("part-row-knowledge")).toBeNull();
+    fireEvent.click(screen.getByTestId("part-list-count"));
+    expect(screen.getByTestId("part-row-knowledge")).toBeTruthy();
   });
 });

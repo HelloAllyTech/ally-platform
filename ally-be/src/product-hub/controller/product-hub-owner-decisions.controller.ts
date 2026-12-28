@@ -21,6 +21,7 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import {
   ProductHubDraftChangeDto,
   ProductHubOwnerAcceptDto,
+  ProductHubOwnerNotNowDto,
   ProductHubOwnerRejectDto,
 } from '../dto/product-hub-owner-decisions.dto';
 import { OwnerDecisionsService } from '../owner-decisions/owner-decisions.service';
@@ -47,6 +48,15 @@ export class ProductHubOwnerDecisionsController {
   })
   mine(@Req() req: AuthedRequest) {
     return this.decisions.decisionsFor(req.user.id);
+  }
+
+  // Before `:id`, which takes only a UUID.
+  @Get('owner-decisions/decided')
+  @ApiOperation({
+    summary: 'What I accepted or rejected as a product owner, newest first',
+  })
+  decided(@Req() req: AuthedRequest) {
+    return this.decisions.decidedFor(req.user.id);
   }
 
   @Get('owner-decisions/:id')
@@ -81,6 +91,19 @@ export class ProductHubOwnerDecisionsController {
     @Req() req: AuthedRequest,
   ) {
     return this.decisions.reject(req.user.id, id, dto);
+  }
+
+  @Post('owner-decisions/:id/not-now')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Put it off: it goes to the back until something new backs it',
+  })
+  notNow(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubOwnerNotNowDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.decisions.notNow(req.user.id, id, dto.on);
   }
 
   @Post('owner-decisions/:id/seen')

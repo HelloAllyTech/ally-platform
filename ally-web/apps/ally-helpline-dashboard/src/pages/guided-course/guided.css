@@ -155,42 +155,21 @@
 /* ---------------------------------------------------------------- type */
 
 .guide-shell .g-prose {
-  font-family: var(--font-secondary);
-  font-size: 1.125rem;
-  line-height: 1.6;
+  @apply text-ds-body;
   color: var(--g-ink);
 }
-@media (min-width: 768px) {
-  .guide-shell .g-prose {
-    font-size: 1.1875rem;
-    line-height: 1.58;
-  }
-}
 .guide-shell .g-label {
-  font-family: var(--font-primary);
-  font-size: 0.75rem;
-  line-height: 1rem;
+  @apply text-ds-caption;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-weight: 600;
 }
 .guide-shell .g-title {
-  font-family: var(--font-primary);
-  font-weight: 600;
-  font-size: 1.125rem;
-  line-height: 1.5rem;
+  @apply text-ds-h4 md:text-ds-h3;
   text-wrap: balance;
 }
-@media (min-width: 768px) {
-  .guide-shell .g-title {
-    font-size: 1.25rem;
-    line-height: 1.625rem;
-  }
-}
 .guide-shell .g-caption {
-  font-family: var(--font-primary);
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  @apply text-ds-caption;
   color: var(--g-ink-faint);
 }
 .guide-shell :lang(hi),
@@ -233,7 +212,7 @@
     var(--orb-core) 60%,
     var(--orb-rim)
   );
-  box-shadow: inset 0 0 0 1px var(--orb-rim);
+  border: 1px solid var(--orb-rim);
 }
 .g-orb__sheen {
   position: absolute;
@@ -279,15 +258,15 @@
 @media (prefers-reduced-motion: reduce) {
   .g-orb[data-state="listening"] .g-orb__core {
     transform: none;
-    box-shadow: 0 0 0 2px var(--orb-rim);
+    border: 2px solid var(--orb-rim);
   }
   .g-orb[data-state="thinking"] .g-orb__core {
-    box-shadow: 0 0 0 2px var(--orb-rim);
+    border: 2px solid var(--orb-rim);
     outline: 2px dashed var(--orb-rim);
     outline-offset: 2px;
   }
   .g-orb[data-state="speaking"] .g-orb__core {
-    box-shadow: 0 0 0 2px var(--orb-rim);
+    border: 2px solid var(--orb-rim);
   }
 }
 
@@ -351,7 +330,7 @@
   background: linear-gradient(90deg, var(--g-line) 0%, var(--g-card) 50%, var(--g-line) 100%);
   background-size: 200% 100%;
   animation: g-shimmer 1.6s linear infinite;
-  border-radius: 6px;
+  @apply rounded-ds-sm;
 }
 @keyframes g-shimmer {
   from {

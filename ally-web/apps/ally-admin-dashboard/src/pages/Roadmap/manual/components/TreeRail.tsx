@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { ChevronRight } from "@carbon/icons-react";
 import { motion } from "framer-motion";
+import { ChevronRight } from "lucide-react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { ManualPageRow } from "@types";
 
@@ -22,18 +23,9 @@ const Chip: React.FC<{ label: string; on: boolean; onClick: () => void }> = ({
   on,
   onClick,
 }) => (
-  <button
-    type="button"
-    aria-pressed={on}
-    onClick={onClick}
-    className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors duration-100 ${
-      on
-        ? "border-primary-600 bg-primary-50 text-primary-700"
-        : "border-border-light bg-white text-typography-700 hover:border-neutral-400"
-    }`}
-  >
+  <Button variant={on ? "primary" : "secondary"} size="sm" aria-pressed={on} onClick={onClick}>
     {label}
-  </button>
+  </Button>
 );
 
 const FacetChips: React.FC<{
@@ -214,25 +206,27 @@ export const TreeRail: React.FC<TreeRailProps> = ({
             />
           )}
           {hasChildren ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
               tabIndex={-1}
               aria-label={expanded ? copy.collapse(node.title) : copy.expand(node.title)}
               onClick={event => {
                 event.stopPropagation();
                 toggle(node.slug);
               }}
-              className="flex h-5 w-5 shrink-0 items-center justify-center text-typography-500"
-            >
-              <motion.span
-                className="flex"
-                initial={false}
-                animate={{ rotate: expanded ? 90 : 0 }}
-                transition={motionTransition("fast", "productive", reduced)}
-              >
-                <ChevronRight size={14} aria-hidden />
-              </motion.span>
-            </button>
+              icon={
+                <motion.span
+                  className="flex"
+                  initial={false}
+                  animate={{ rotate: expanded ? 90 : 0 }}
+                  transition={motionTransition("fast", "productive", reduced)}
+                >
+                  <ChevronRight size={14} aria-hidden />
+                </motion.span>
+              }
+            />
           ) : (
             <span className="w-5 shrink-0" aria-hidden />
           )}
@@ -274,13 +268,11 @@ export const TreeRail: React.FC<TreeRailProps> = ({
             onChange={surface => setFilters(current => ({ ...current, surface }))}
           />
           {filtering && (
-            <button
-              type="button"
-              onClick={() => setFilters({})}
-              className="self-start text-xs text-primary-700 hover:underline"
-            >
-              {copy.clearFilters}
-            </button>
+            <span className="self-start">
+              <Button variant="link" size="sm" onClick={() => setFilters({})}>
+                {copy.clearFilters}
+              </Button>
+            </span>
           )}
         </div>
       )}
@@ -297,13 +289,11 @@ export const TreeRail: React.FC<TreeRailProps> = ({
       </div>
       <div className="flex flex-col gap-1 border-t border-border-light px-3 py-3 text-xs text-typography-600">
         {onOpenRecentChanges && (
-          <button
-            type="button"
-            onClick={onOpenRecentChanges}
-            className="self-start text-sm text-primary-700 hover:underline"
-          >
-            {copy.recentChanges}
-          </button>
+          <span className="self-start">
+            <Button variant="link" size="sm" onClick={onOpenRecentChanges}>
+              {copy.recentChanges}
+            </Button>
+          </span>
         )}
         {footer}
       </div>

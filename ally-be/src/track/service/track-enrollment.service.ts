@@ -41,8 +41,10 @@ import {
   TrackStatus,
   VideoContent,
   VideoSource,
+  WAY_FORWARD_FAILED_ATTEMPTS,
 } from '../type/track.type';
 import {
+  resolveMinTurnsToCountAttempt,
   roleplayFailureReasons,
   showsResultsToLearner,
 } from '../util/roleplay-gate.util';
@@ -68,7 +70,10 @@ import { TrackLocalizationService } from './track-localization.service';
 import { TrackTranslation } from '../entity/track-translation.entity';
 import { TrackTranslationFallbackReason } from '../type/track-translation.type';
 import { GameContent, TrackGameKey } from '../type/game.type';
-import { BucketSortContent } from '../type/bucket-sort.type';
+import {
+  BucketSortContent,
+  resolveBucketSortRound,
+} from '../type/bucket-sort.type';
 import { sanitizeBucketSortForLearner } from './track-bucket-sort.sanitizer';
 import {
   BranchingExperience,
@@ -95,9 +100,15 @@ import {
   TrackSectionTriggerWarningRow,
 } from '../constants/track-landing-page.constant';
 
-/** Lenient: an entry source this build doesn't know reads as in-app. */
+/**
+ * Lenient: an entry source this build doesn't know reads as in-app. `preview`
+ * is never accepted from a request, or a learner could mark a real enrolment
+ * as a builder's preview.
+ */
 const ENTRY_SOURCES: ReadonlySet<string> = new Set(
-  Object.values(TrackEntrySource),
+  Object.values(TrackEntrySource).filter(
+    (source) => source !== TrackEntrySource.PREVIEW,
+  ),
 );
 export const entrySourceOf = (value?: string | null): TrackEntrySource =>
   value && ENTRY_SOURCES.has(value)
@@ -178,6 +189,8 @@ export class TrackEnrollmentService {
           completedAt: track.enrollment?.completedAt ?? null,
           lastActivityAt: track.enrollment?.lastActivityAt ?? null,
           trackEnrollmentId: track.enrollment?.id ?? null,
+          /** The organisation's due date for the course (ISO), or null. */
+          dueAt: track.dueAt ? track.dueAt.toISOString() : null,
         };
       }),
       count: result.count,
@@ -282,6 +295,8 @@ export class TrackEnrollmentService {
       trackEnrollmentId: enrollment?.id ?? null,
       completedItems: enrollment?.completedItems ?? 0,
       completedAt: enrollment?.completedAt ?? null,
+      /** The organisation's due date for the course (ISO), or null. */
+      dueAt: await this.findDueAt(trackId),
       /** What the learner is reading now, and what else they can switch to. */
       languageCode: resolvedLanguage,
       availableLanguages: languages,
@@ -674,6 +689,72 @@ export class TrackEnrollmentService {
   }
 
   /**
+   * A course builder's run-through of a course they can edit, before it is
+   * published (OPP-0818): an enrolment marked `preview`, made without the
+   * published / assigned checks a learner's enrolment needs. The caller has
+   * already been checked as an editor of this course. Their real enrolment,
+   * if they have one, is used as it is.
+   */
+  async enrollForPreview(trackId: string) {
+    const userId = this.requireUserId();
+    const existing = await this.trackEnrollmentRepository.findByTrackAndUser(
+      trackId,
+      userId,
+    );
+    if (existing) {
+      return { trackEnrollmentId: existing.id, alreadyEnrolled: true };
+    }
+    const structure =
+      await this.trackSharedService.getTrackWithStructure(trackId);
+    const orderedItems = structure.sections.flatMap((section) => section.items);
+    if (orderedItems.length === 0) {
+      throw new BadRequestException(
+        'Add at least one item before previewing this course',
+      );
+    }
+    const enrollmentId = await this.dataSource.transaction(async (manager) => {
+      const enrollment = await manager.getRepository(TrackEnrollment).save({
+        trackId,
+        userId,
+        tenantId: ExecutionManager.getTenantId(),
+        entrySource: TrackEntrySource.PREVIEW,
+        startedAt: new Date(),
+        lastActivityAt: new Date(),
+      });
+      const progressRepo = manager.getRepository(TrackItemProgress);
+      await progressRepo.save(
+        orderedItems.map((item, index) =>
+          progressRepo.create({
+            trackEnrollmentId: enrollment.id,
+            trackItemId: item.id,
+            userId,
+            status:
+              index === 0
+                ? SessionItemStatus.UNLOCKED
+                : SessionItemStatus.LOCKED,
+          }),
+        ),
+      );
+      return enrollment.id;
+    });
+    this.logger.info(`User ${userId} previewing track ${trackId}`);
+    return { trackEnrollmentId: enrollmentId, alreadyEnrolled: false };
+  }
+
+  /**
+   * Clears preview enrolments (OPP-0818): the caller's own ("start over"),
+   * or everyone's when the structure changed or the course was published.
+   */
+  /** "Start over" for the caller's own preview (OPP-0818). */
+  async resetOwnPreview(trackId: string) {
+    const cleared = await this.trackEnrollmentRepository.clearPreviews(
+      trackId,
+      this.requireUserId(),
+    );
+    return { success: true, cleared };
+  }
+
+  /**
    * Open a component. Gated on UNLOCKED/COMPLETED (replay of a completed item
    * is allowed and has no progression side effects). Returns the type-specific
    * payload the player renders.
@@ -847,8 +928,18 @@ export class TrackEnrollmentService {
 
       case TrackItemType.BUCKET_SORT: {
         const sort = item.content as BucketSortContent;
+        const round = {
+          maxAttempts: sort.settings?.maxAttempts ?? null,
+          ...resolveBucketSortRound(
+            progress.meta?.bucketSortRuns,
+            sort.settings?.maxAttempts ?? null,
+            progress.status === SessionItemStatus.COMPLETED,
+            new Date(),
+          ),
+        };
         // The key stays here. Each placement is checked one at a time (see
-        // TrackBucketSortService); the item completes when all are placed.
+        // TrackBucketSortService); the item completes when all are placed
+        // (and, with a pass mark, when a round reaches it).
         return {
           type: item.type,
           trackItemProgressId: progress.id,
@@ -859,6 +950,14 @@ export class TrackEnrollmentService {
           ),
           rounds: progress.meta?.bucketSortRounds ?? 0,
           bestFirstTryPct: progress.meta?.bucketSortBestFirstTryPct ?? null,
+          // OPP-0915: the gate, so the player can say what passing takes and
+          // how many tries are left before the learner starts.
+          passScore: sort.settings?.passScore || null,
+          maxAttempts: round.maxAttempts,
+          attemptsUsed: round.attemptsUsed,
+          exhausted: round.exhausted,
+          nextRoundAt: round.nextRoundAt,
+          completed: progress.status === SessionItemStatus.COMPLETED,
         };
       }
 
@@ -989,6 +1088,19 @@ export class TrackEnrollmentService {
   }
 
   /** Mark an article read; completes the item (honouring minReadSeconds). */
+  /**
+   * OPP-1050: after WAY_FORWARD_FAILED_ATTEMPTS counted misses on a practice
+   * roleplay, mark it incomplete and unlock the next item. See
+   * TrackProgressService.moveOnWithoutPassing.
+   */
+  async moveOnWithoutPassing(trackItemId: string) {
+    const { progress } = await this.getPermittedItemProgress(trackItemId);
+    return this.trackProgressService.moveOnWithoutPassing(
+      progress.id,
+      this.requireUserId(),
+    );
+  }
+
   async markArticleRead(trackItemId: string) {
     const { item, progress } = await this.getPermittedItemProgress(trackItemId);
     if (item.type !== TrackItemType.ARTICLE) {
@@ -1224,11 +1336,21 @@ export class TrackEnrollmentService {
       enrollment.languageCode,
     );
     const preLookup = this.preAssessmentLookup(structure, progressByItemId);
+    const hasOpenItemNotMovedOn = progressRows.some(
+      (row) =>
+        row.status === SessionItemStatus.UNLOCKED && !row.meta?.movedOnAt,
+    );
 
     for (const section of structure.sections) {
       for (const item of section.items) {
         const progress = progressByItemId.get(item.id);
-        if (progress && progress.status === SessionItemStatus.UNLOCKED) {
+        if (
+          progress &&
+          progress.status === SessionItemStatus.UNLOCKED &&
+          // A roleplay the learner moved on from is not where "continue"
+          // takes them, unless nothing else is open (OPP-1050).
+          (!progress.meta?.movedOnAt || !hasOpenItemNotMovedOn)
+        ) {
           const localizedSection =
             this.trackLocalizationService.localizeSection(
               section as any,
@@ -1468,9 +1590,33 @@ export class TrackEnrollmentService {
       lastRoleplayAttempt = { ...lastRoleplayAttempt, score: null };
     }
     const submission = progress?.meta?.assessmentSubmission;
+    const countedFailedAttempts = progress?.meta?.countedFailedAttempts ?? 0;
+    const movedOnAt = progress?.meta?.movedOnAt ?? null;
     return {
       roleplayGate: gate,
       lastRoleplayAttempt,
+      /**
+       * Practice roleplays only (OPP-1050): counted misses so far, how many
+       * open the way forward, the turns an attempt needs to count, and
+       * whether the learner can (or already did) mark it incomplete.
+       */
+      wayForward:
+        gate.roleplayType === RoleplayType.PRACTICE
+          ? {
+              countedFailedAttempts,
+              attemptsNeeded: WAY_FORWARD_FAILED_ATTEMPTS,
+              minTurnsToCount: resolveMinTurnsToCountAttempt(
+                item.completionCriteria,
+              ),
+              canMoveOn:
+                progress?.status === SessionItemStatus.UNLOCKED &&
+                !movedOnAt &&
+                countedFailedAttempts >= WAY_FORWARD_FAILED_ATTEMPTS,
+              movedOnAt,
+              lastScenarioSessionId:
+                progress?.meta?.lastRoleplayAttempt?.scenarioSessionId ?? null,
+            }
+          : null,
       /** Assessment items only; null for trial and practice roleplays. */
       assessment: isAssessment
         ? {
@@ -1583,6 +1729,14 @@ export class TrackEnrollmentService {
    * early return runs before this check, so an in-progress learner is never
    * asked the question at all.
    */
+  /** The learner's organisation's due date for a course, as ISO, or null. */
+  private async findDueAt(trackId: string): Promise<string | null> {
+    const tenantId = ExecutionManager.getTenantId();
+    if (!tenantId) return null;
+    const dueAt = await this.trackRepository.findCourseDueAt(trackId, tenantId);
+    return dueAt ? dueAt.toISOString() : null;
+  }
+
   private async assertTrackAvailable(track: TrackWithStructure): Promise<void> {
     const userId = this.requireUserId();
     const enrolment = await this.trackEnrollmentRepository.findByTrackAndUser(
@@ -1645,18 +1799,75 @@ export class TrackEnrollmentService {
       [userId, tenantId],
     );
 
+    const movedOnByEnrollment = await this.movedOnItemsByEnrollment(
+      rows.map((row) => row.trackEnrollmentId),
+    );
+
     // Two lookups per course; a learner holds a handful of enrolments.
     return Promise.all(
       rows.map(async (row) => ({
         ...row,
         totalItems: Number(row.totalItems ?? 0),
         completedItems: Number(row.completedItems ?? 0),
+        /**
+         * Practice roleplays the learner marked incomplete and moved on from
+         * (OPP-1050); `passedAt` is set once they came back and passed.
+         */
+        movedOnItems: movedOnByEnrollment.get(row.trackEnrollmentId) ?? [],
         accessDenial:
           row.trackStatus === TrackStatus.ACTIVE
             ? await this.findAccessDenial(row.trackId, userId, false)
             : TrackAccessDenialReason.NOT_AVAILABLE,
       })),
     );
+  }
+
+  /** Roleplays marked incomplete (OPP-1050), grouped by enrolment. */
+  private async movedOnItemsByEnrollment(enrollmentIds: string[]) {
+    const byEnrollment = new Map<
+      string,
+      Array<{
+        trackItemId: string;
+        title: string;
+        movedOnAt: string;
+        countedFailedAttempts: number;
+        passedAt: Date | null;
+      }>
+    >();
+    if (enrollmentIds.length === 0) return byEnrollment;
+    const rows: Array<{
+      trackEnrollmentId: string;
+      trackItemId: string;
+      title: string;
+      movedOnAt: string;
+      countedFailedAttempts: number | null;
+      passedAt: Date | null;
+    }> = await this.dataSource.query(
+      `SELECT p."trackEnrollmentId" AS "trackEnrollmentId",
+              ti.id AS "trackItemId", ti.title AS title,
+              p.meta->>'movedOnAt' AS "movedOnAt",
+              (p.meta->>'countedFailedAttempts')::int AS "countedFailedAttempts",
+              CASE WHEN p.status = 'COMPLETED' THEN p."completedAt" END AS "passedAt"
+         FROM track_item_progress p
+         JOIN track_items ti ON ti.id = p."trackItemId"
+        WHERE p."trackEnrollmentId" = ANY($1::uuid[])
+          AND p."deletedAt" IS NULL
+          AND p.meta ? 'movedOnAt'
+        ORDER BY p.meta->>'movedOnAt'`,
+      [enrollmentIds],
+    );
+    for (const row of rows) {
+      const list = byEnrollment.get(row.trackEnrollmentId) ?? [];
+      list.push({
+        trackItemId: row.trackItemId,
+        title: row.title,
+        movedOnAt: row.movedOnAt,
+        countedFailedAttempts: Number(row.countedFailedAttempts ?? 0),
+        passedAt: row.passedAt,
+      });
+      byEnrollment.set(row.trackEnrollmentId, list);
+    }
+    return byEnrollment;
   }
 
   /**

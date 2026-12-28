@@ -2,7 +2,7 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { ContentSwitcher, SkeletonText, Switch } from "@ally-ui-mono/ui-shared";
+import { Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 import { useGetHandbookOutlineQuery } from "@api";
 import { en } from "@constants";
 
@@ -38,22 +38,21 @@ export const HandbookTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
   return (
     <div className="flex flex-col gap-5" data-testid="handbook-book">
       <div className="max-w-[24rem]">
-        <ContentSwitcher
-          size="md"
-          selectedIndex={view === "flags" ? 1 : 0}
-          onChange={({ name }: { name?: string | number }) =>
-            update("view", name === "flags" ? "flags" : null)
-          }
-          aria-label={copy.switcherLabel}
-        >
-          <Switch name="outline" text={copy.outlineView} />
-          <Switch name="flags" text={copy.flagsView(flagsNew)} />
-        </ContentSwitcher>
+        <TabStrip
+          variant="pill"
+          label={copy.switcherLabel}
+          value={view}
+          onValueChange={value => update("view", value === "flags" ? "flags" : null)}
+          items={[
+            { value: "outline", label: copy.outlineView },
+            { value: "flags", label: copy.flagsView(flagsNew) },
+          ]}
+        />
       </div>
 
       {view === "outline" ? (
         outline.isLoading ? (
-          <SkeletonText paragraph lineCount={6} />
+          <Skeleton lines={6} />
         ) : outline.isError ? (
           <LoadFailed onRetry={() => void outline.refetch()} />
         ) : nodes.length === 0 ? (

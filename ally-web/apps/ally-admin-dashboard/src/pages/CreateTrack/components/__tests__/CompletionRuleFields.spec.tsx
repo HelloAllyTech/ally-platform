@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { FormProvider, useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@src/test-utils/dsPick";
 import { CompletionCriteria, TrackFormValues, TrackItemType } from "@types";
 
 import { serializeItem } from "../../trackFormUtils";
@@ -23,6 +25,9 @@ const serializeTrackItemForTest = (completionCriteria: CompletionCriteria) =>
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  TextInput: ({ labelText: _label, hideLabel: _hide, ...props }: Record<string, unknown>) => (
+    <input {...props} />
+  ),
 }));
 
 const compatState: { data?: { comparable: boolean; onlyInPre: string[]; onlyInPost: string[] } } =
@@ -80,8 +85,20 @@ const Harness = ({
 
 const criteria = () => latest!.sections[0].items[0].completionCriteria!;
 const criteriaAt = (i: number) => latest!.sections[0].items[i].completionCriteria!;
-const select = () => screen.getByLabelText("Completion requirement") as HTMLSelectElement;
-const choose = (value: string) => fireEvent.change(select(), { target: { value } });
+const select = () => screen.getByLabelText("Completion requirement");
+const GATE_LABELS: Record<string, string> = {
+  SCORE: "Minimum score",
+  DURATION: "Minimum duration",
+  SCORE_AND_DURATION: "Minimum score AND duration",
+};
+const choose = (value: string) => pickOption(select(), GATE_LABELS[value]);
+/** The visible option names of a (Radix) select, read by opening it. */
+const optionNames = async (trigger: HTMLElement) => {
+  await userEvent.setup().click(trigger);
+  const names = screen.getAllByRole("option").map(option => option.textContent);
+  await userEvent.setup().keyboard("{Escape}");
+  return names;
+};
 const pickType = (label: string) => fireEvent.click(screen.getByRole("radio", { name: label }));
 const minutes = () =>
   screen.queryByLabelText("Minimum duration minutes") as HTMLInputElement | null;
@@ -89,14 +106,14 @@ const seconds = () =>
   screen.queryByLabelText("Minimum duration seconds") as HTMLInputElement | null;
 // The practice pass is shown, not typed: reaching the roleplay's last state (IDEA-0968).
 const score = () => screen.queryByTestId("roleplay-pass-rule");
-const useAs = () => screen.getByLabelText("Use as") as HTMLSelectElement;
-const pairedWith = () => screen.getByLabelText("Paired with") as HTMLSelectElement;
+const useAs = () => screen.getByLabelText("Use as");
+const pairedWith = () => screen.getByLabelText("Paired with");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe("CompletionRuleFields — roleplay completion requirement", () => {
-  it("offers the three practice gates, and no participation option", () => {
+  it("offers the three practice gates, and no participation option", async () => {
     render(<Harness criteria={{ completionLogic: "SCORE_AND_DURATION" }} />);
-    expect(Array.from(select().options).map(option => option.textContent)).toEqual([
+    expect(await optionNames(select())).toEqual([
       "Minimum score",
       "Minimum duration",
       "Minimum score AND duration",
@@ -108,7 +125,12 @@ describe("CompletionRuleFields — roleplay completion requirement", () => {
       <Harness criteria={{ completionLogic: "SCORE", minScore: 140, passFromStates: true }} />,
     );
     expect(score()?.textContent).toContain("Reach the roleplay's last state (score 140)");
-    expect(screen.queryByRole("spinbutton")).toBeNull();
+    // No score box: the only number field is the counted-attempt turns (OPP-1050).
+    expect(
+      screen
+        .queryAllByRole("spinbutton")
+        .filter(el => !el.closest('[data-testid="roleplay-min-turns-to-count"]')),
+    ).toHaveLength(0);
     unmount();
     render(<Harness criteria={{ completionLogic: "SCORE", minScore: 0, passFromStates: true }} />);
     expect(score()?.textContent).toContain("No pass score");
@@ -133,25 +155,25 @@ describe("CompletionRuleFields — roleplay completion requirement", () => {
     expect(score()?.textContent).toContain("set when you save");
   });
 
-  it("shows only the inputs the chosen option reads", () => {
+  it("shows only the inputs the chosen option reads", async () => {
     render(<Harness criteria={{ completionLogic: "SCORE_AND_DURATION" }} />);
     expect(score()).not.toBeNull();
     expect(minutes()).not.toBeNull();
     expect(seconds()).not.toBeNull();
 
-    choose("SCORE");
+    await choose("SCORE");
     expect(score()).not.toBeNull();
     expect(minutes()).toBeNull();
 
-    choose("DURATION");
+    await choose("DURATION");
     expect(score()).toBeNull();
     expect(minutes()).not.toBeNull();
     expect(seconds()).not.toBeNull();
   });
 
-  it("reads an item with no logic as score AND duration", () => {
+  it("reads an item with no logic as score AND duration", async () => {
     render(<Harness criteria={{}} />);
-    expect(select().value).toBe("SCORE_AND_DURATION");
+    expect(select()).toHaveTextContent("Minimum score AND duration");
   });
 
   it("starts the duration fields empty and stores minutes + seconds as total seconds", () => {
@@ -217,9 +239,26 @@ describe("CompletionRuleFields — roleplay type", () => {
     render(<Harness criteria={{ completionLogic: "PARTICIPATION" }} />);
     pickType("Practice");
     expect(criteria().completionLogic).toBe("SCORE_AND_DURATION");
-    expect(select().value).toBe("SCORE_AND_DURATION");
+    expect(select()).toHaveTextContent("Minimum score AND duration");
     expect(score()).not.toBeNull();
     expect(minutes()).not.toBeNull();
+  });
+
+  it("Practice asks for the turns an attempt needs to count, and stores them", () => {
+    render(<Harness criteria={{ completionLogic: "SCORE", minScore: 60 }} />);
+    const field = screen
+      .getByTestId("roleplay-min-turns-to-count")
+      .querySelector("input") as HTMLInputElement;
+    expect(field.placeholder).toBe("10");
+    fireEvent.change(field, { target: { value: "6" } });
+    expect(criteria().minTurnsToCountAttempt).toBe(6);
+  });
+
+  it("Trial and Assessment don't show the counted-attempt turns", () => {
+    render(<Harness criteria={{ completionLogic: "PARTICIPATION" }} />);
+    expect(screen.queryByTestId("roleplay-min-turns-to-count")).toBeNull();
+    pickType("Assessment");
+    expect(screen.queryByTestId("roleplay-min-turns-to-count")).toBeNull();
   });
 
   it("Assessment writes the turn default, results on, SCORE logic, and hides duration", () => {
@@ -248,7 +287,7 @@ describe("CompletionRuleFields — roleplay type", () => {
     fireEvent.change(screen.getByLabelText("Pass mark (0 or above, optional)"), {
       target: { value: "70" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Show results to learner" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Show results to learner" }));
     expect(criteria()).toMatchObject({
       minLearnerTurns: 14,
       minScore: 70,
@@ -256,7 +295,7 @@ describe("CompletionRuleFields — roleplay type", () => {
     });
   });
 
-  it("pairing writes one uuid and opposite phases on both items, with the results defaults", () => {
+  it("pairing writes one uuid and opposite phases on both items, with the results defaults", async () => {
     render(
       <Harness
         criteria={{ assessmentMode: true, completionLogic: "SCORE", minLearnerTurns: 10 }}
@@ -268,7 +307,7 @@ describe("CompletionRuleFields — roleplay type", () => {
         ]}
       />,
     );
-    fireEvent.change(pairedWith(), { target: { value: "0:1" } });
+    await pickOption(pairedWith(), "Baseline roleplay (Section)");
     const own = criteriaAt(0);
     const partner = criteriaAt(1);
     expect(own.assessmentPairKey).toMatch(UUID);
@@ -278,17 +317,17 @@ describe("CompletionRuleFields — roleplay type", () => {
     expect(partner.assessmentPhase).toBe("POST");
     expect(own.showResultsToLearner).toBe(false);
     expect(partner.showResultsToLearner).toBe(true);
-    expect(useAs().value).toBe("PRE");
+    expect(useAs()).toHaveTextContent("Pre-assessment");
 
     // Flip roles from this item: the partner follows.
-    fireEvent.change(useAs(), { target: { value: "POST" } });
+    await pickOption(useAs(), "Post-assessment");
     expect(criteriaAt(0).assessmentPhase).toBe("POST");
     expect(criteriaAt(1).assessmentPhase).toBe("PRE");
     expect(criteriaAt(0).showResultsToLearner).toBe(true);
     expect(criteriaAt(1).showResultsToLearner).toBe(false);
   });
 
-  it("only offers other assessments that are not already paired elsewhere", () => {
+  it("only offers other assessments that are not already paired elsewhere", async () => {
     render(
       <Harness
         criteria={{ assessmentMode: true, completionLogic: "SCORE" }}
@@ -302,13 +341,10 @@ describe("CompletionRuleFields — roleplay type", () => {
         ]}
       />,
     );
-    expect(Array.from(pairedWith().options).map(o => o.textContent)).toEqual([
-      "None",
-      "Free assessment (Section)",
-    ]);
+    expect(await optionNames(pairedWith())).toEqual(["None", "Free assessment (Section)"]);
   });
 
-  it("switching to Standalone clears phase and key on both items", () => {
+  it("switching to Standalone clears phase and key on both items", async () => {
     render(
       <Harness
         criteria={{
@@ -330,7 +366,7 @@ describe("CompletionRuleFields — roleplay type", () => {
         ]}
       />,
     );
-    fireEvent.change(useAs(), { target: { value: "STANDALONE" } });
+    await pickOption(useAs(), "Standalone");
     for (const c of [criteriaAt(0), criteriaAt(1)]) {
       expect(c.assessmentPhase).toBeUndefined();
       expect(c.assessmentPairKey).toBeUndefined();

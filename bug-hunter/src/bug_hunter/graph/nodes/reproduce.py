@@ -17,6 +17,7 @@ from bug_hunter.graph.failure import classify_failure, describe
 from bug_hunter.graph.llm import StructuredOutputError, call_structured
 from bug_hunter.graph.loop import LoopState, ToolLoop, initial_messages, run_loop
 from bug_hunter.graph.nodes.common import charge_all, node_context, over_budget
+from bug_hunter.graph.nodes.verify import format_changed_files
 from bug_hunter.graph.prompts import load_prompt
 from bug_hunter.graph.state import BugState, Repro
 from bug_hunter.graph.tools import neighbour_test_setup, outline_first_read_tools
@@ -287,6 +288,9 @@ def make_reproduce_node(deps: GraphDeps):
                 related, judgement = verdict.related, verdict.why
             except StructuredOutputError as exc:
                 related, judgement = False, f"judgement failed: {exc}"[:300]
+        # format the test now, before its hashes are taken: verify protects these
+        # bytes, and an unformatted test failed the PR's lint check (PR #758)
+        format_changed_files(deps, [args["test_path"]], node="reproduce")
         repro = Repro(
             test_path=args["test_path"],
             test_name=args["test_name"],

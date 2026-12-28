@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button, Tabs } from "@ally-ui-mono/design-system";
 import {
   useAssignHelplineChatMutation,
   useGetHelplineMeQuery,
@@ -63,14 +64,14 @@ const BrowserAlertsHint: FC = () => {
     );
   }
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="sm"
       onClick={() => void requestNotificationPermission().then(setPermission)}
-      className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-border-medium px-3 font-primary text-sm md:min-h-[36px] text-typography-900 hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+      icon={<BellRing aria-hidden="true" className="h-4 w-4" />}
     >
-      <BellRing aria-hidden="true" className="h-4 w-4" />
       {t("helplineWorkspace.monitor.browserAlertsOn")}
-    </button>
+    </Button>
   );
 };
 
@@ -356,16 +357,16 @@ const LiveView: FC<{ canAssign: boolean }> = ({ canAssign }) => {
                       </td>
                       <td className={`${tdClass} text-right`}>
                         {canAssign && (
-                          <button
-                            type="button"
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => {
                               setAssignError(null);
                               setAssigning(entry);
                             }}
-                            className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full border border-border-medium px-3 md:min-h-[36px] font-primary text-sm font-medium text-typography-900 hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                           >
                             {t("helplineWorkspace.monitor.assign.action")}
-                          </button>
+                          </Button>
                         )}
                       </td>
                     </tr>
@@ -470,11 +471,6 @@ export const HelplineMonitor: FC = () => {
     );
   }
 
-  const views: { key: View; label: string }[] = [
-    { key: "live", label: t("helplineWorkspace.monitor.views.live") },
-    { key: "calibration", label: t("helplineWorkspace.monitor.views.calibration") },
-  ];
-
   return (
     <div className="h-full overflow-y-auto" data-testid="helpline-monitor">
       <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-5 md:px-6">
@@ -490,36 +486,23 @@ export const HelplineMonitor: FC = () => {
           <BrowserAlertsHint />
         </header>
 
-        <div
-          role="tablist"
-          aria-label={t("helplineWorkspace.monitor.viewsLabel")}
-          className="flex gap-1 border-b border-border-light"
-        >
-          {views.map(item => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              id={`monitor-tab-${item.key}`}
-              aria-selected={view === item.key}
-              aria-controls={`monitor-panel-${item.key}`}
-              onClick={() =>
-                setParams(item.key === "live" ? {} : { view: item.key }, { replace: true })
-              }
-              className={`-mb-px min-h-[40px] border-b-2 px-3 font-primary text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
-                view === item.key
-                  ? "border-primary-500 font-medium text-typography-900"
-                  : "border-transparent text-typography-700 hover:text-typography-900"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        <div role="tabpanel" id={`monitor-panel-${view}`} aria-labelledby={`monitor-tab-${view}`}>
-          {view === "live" ? <LiveView canAssign={canAssign} /> : <RiskCalibration />}
-        </div>
+        <Tabs
+          label={t("helplineWorkspace.monitor.viewsLabel")}
+          value={view}
+          onValueChange={key => setParams(key === "live" ? {} : { view: key }, { replace: true })}
+          items={[
+            {
+              value: "live",
+              label: t("helplineWorkspace.monitor.views.live"),
+              content: <LiveView canAssign={canAssign} />,
+            },
+            {
+              value: "calibration",
+              label: t("helplineWorkspace.monitor.views.calibration"),
+              content: <RiskCalibration />,
+            },
+          ]}
+        />
       </div>
     </div>
   );

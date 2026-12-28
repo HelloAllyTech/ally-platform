@@ -1,8 +1,7 @@
 import { FC } from "react";
 
-import { SelectItem, SelectItemGroup } from "@ally-ui-mono/ui-shared";
+import { Combobox, Select } from "@ally-ui-mono/design-system";
 import { useGetAutofillModelsQuery } from "@api";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { DEFAULT_AUTOFILL_MODEL, FALLBACK_AUTOFILL_MODEL_OPTIONS } from "@constants";
 import { AutofillModelOption } from "@types";
 
@@ -28,31 +27,33 @@ export const AutofillModelSelect: FC<AutofillModelSelectProps> = ({
   const openaiOptions = options.filter(opt => opt.provider === "openai");
   const anthropicOptions = options.filter(opt => opt.provider === "anthropic");
 
+  const selectOptions = [
+    ...openaiOptions.map(opt => ({ value: opt.value, label: `OpenAI: ${opt.label}` })),
+    ...anthropicOptions.map(opt => ({ value: opt.value, label: `Anthropic: ${opt.label}` })),
+  ];
+  const isDisabled = disabled || isLoading;
+
   return (
-    <Select
-      id="autofill-model-select"
-      labelText="Autofill model"
-      hideLabel
-      value={effectiveValue}
-      onChange={e => onChange(e.target.value)}
-      disabled={disabled || isLoading}
-      className={className}
-      title={isLoading ? "Loading models..." : undefined}
-    >
-      {openaiOptions.length > 0 && (
-        <SelectItemGroup label="OpenAI">
-          {openaiOptions.map(opt => (
-            <SelectItem key={opt.value} value={opt.value} text={opt.label} />
-          ))}
-        </SelectItemGroup>
+    <div className={className} title={isLoading ? "Loading models..." : undefined}>
+      {selectOptions.length >= 8 ? (
+        <Combobox
+          id="autofill-model-select"
+          aria-label="Autofill model"
+          options={selectOptions}
+          value={effectiveValue}
+          onValueChange={onChange}
+          disabled={isDisabled}
+        />
+      ) : (
+        <Select
+          id="autofill-model-select"
+          aria-label="Autofill model"
+          options={selectOptions}
+          value={effectiveValue}
+          onValueChange={onChange}
+          disabled={isDisabled}
+        />
       )}
-      {anthropicOptions.length > 0 && (
-        <SelectItemGroup label="Anthropic">
-          {anthropicOptions.map(opt => (
-            <SelectItem key={opt.value} value={opt.value} text={opt.label} />
-          ))}
-        </SelectItemGroup>
-      )}
-    </Select>
+    </div>
   );
 };

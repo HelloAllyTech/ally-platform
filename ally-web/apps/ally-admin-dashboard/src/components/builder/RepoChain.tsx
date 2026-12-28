@@ -1,7 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Button, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderBuildRun, BuilderMilestone, BuilderPrFeedback, BuilderPullRequest } from "@types";
 
@@ -44,13 +43,13 @@ interface RepoChainProps {
   maxSpendUsd?: string | null;
 }
 
-const STATUS_TAG: Record<string, "gray" | "blue" | "green" | "red" | "magenta" | "cool-gray"> = {
-  PENDING: "gray",
-  BUILDING: "blue",
-  WAITING_FOR_INPUT: "magenta",
-  COMPLETED: "green",
-  FAILED: "red",
-  SKIPPED: "cool-gray",
+const STATUS_TAG: Record<string, TagTone> = {
+  PENDING: "neutral",
+  BUILDING: "accent",
+  WAITING_FOR_INPUT: "danger",
+  COMPLETED: "success",
+  FAILED: "danger",
+  SKIPPED: "neutral",
 };
 
 const LINK = "text-primary-700 hover:underline";
@@ -147,11 +146,9 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                 {/* Magenta, like "Waiting on you": Carbon has no yellow tag, and
                     this is the same news — the next move is a person's. */}
                 {row.needsHuman ? (
-                  <Tag type="magenta" size="sm">
-                    {buildStrings.needsYou.tag}
-                  </Tag>
+                  <Tag tone="danger">{buildStrings.needsYou.tag}</Tag>
                 ) : (
-                  <Tag type={STATUS_TAG[milestone.status] ?? "gray"} size="sm">
+                  <Tag tone={STATUS_TAG[milestone.status] ?? "neutral"}>
                     {strings.status[milestone.status] ?? milestone.status}
                   </Tag>
                 )}
@@ -189,35 +186,34 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                     (run.id === selectedRunId ? (
                       <span className="text-typography-500">{strings.showingActivity}</span>
                     ) : (
-                      <button
-                        type="button"
+                      <Button
+                        variant="link"
+                        size="sm"
                         onClick={() => onSelectRun(run.id)}
                         aria-label={strings.showActivity(repo)}
-                        className={LINK}
                       >
                         {strings.activityLink}
-                      </button>
+                      </Button>
                     ))}
 
                   {row.mergeRole === "merged" &&
                     (isUnhealthyRelease(prRow) ? (
                       <UnhealthyReleaseTag />
                     ) : (
-                      <Tag type="green" size="sm">
-                        {buildStrings.prMerged}
-                      </Tag>
+                      <Tag tone="success">{buildStrings.prMerged}</Tag>
                     ))}
-                  {row.mergeRole === "closed" && (
-                    <Tag type="gray" size="sm">
-                      {buildStrings.prClosed}
-                    </Tag>
-                  )}
+                  {row.mergeRole === "closed" && <Tag tone="neutral">{buildStrings.prClosed}</Tag>}
                   {/* When the first unmerged pull request needs a person, the
                       page's one prominent action is reading it, not merging. */}
                   {row.reviewFirst && pr?.url && (
-                    <Button size="sm" kind="primary" href={pr.url} target="_blank" rel="noreferrer">
+                    <a
+                      href={pr.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ds-type-body-compact text-ds-accent underline underline-offset-4 hover:text-ds-accent-hover"
+                    >
                       {strings.reviewOnGithub}
-                    </Button>
+                    </a>
                   )}
                   {onMerge &&
                     prRow &&
@@ -226,7 +222,9 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                       row.mergeRole === "notReady") && (
                       <Button
                         size="sm"
-                        kind={row.mergeRole === "primary" && !row.reviewFirst ? "primary" : "ghost"}
+                        variant={
+                          row.mergeRole === "primary" && !row.reviewFirst ? "primary" : "ghost"
+                        }
                         // Nothing approves on anyone's behalf: GitHub's branch
                         // protection wants a review first, given on the PR.
                         title={row.workState ? strings.mergeBusyHint : strings.mergeApprovalHint}

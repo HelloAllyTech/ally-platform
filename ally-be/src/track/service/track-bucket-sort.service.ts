@@ -2,7 +2,11 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { SessionItemStatus } from 'src/common/type/common.type';
 import { LoggerService } from 'src/logger/logger.service';
 import { TrackItemType } from '../type/track.type';
-import { BucketSortContent } from '../type/bucket-sort.type';
+import {
+  BUCKET_SORT_MAX_STORED_RUNS,
+  BucketSortContent,
+  resolveBucketSortRound,
+} from '../type/bucket-sort.type';
 import { TrackItemProgressRepository } from '../repository/track-item-progress.repository';
 import { TrackEnrollmentService } from './track-enrollment.service';
 import { TrackProgressService } from './track-progress.service';
@@ -16,8 +20,8 @@ import { feedbackFor } from './track-bucket-sort.sanitizer';
  * back. Only the learner's FIRST placement of an item is recorded — it is the
  * guess that exposes a misconception — and asking again returns the stored
  * verdict instead of letting a wrong guess be quietly retried. The item
- * completes when every item has been placed, whatever the score: this is
- * practice, not a gate.
+ * completes when every item has been placed, whatever the score — unless the
+ * trainer set a pass mark (OPP-0915), when only a round that reaches it does.
  */
 @Injectable()
 export class TrackBucketSortService {
@@ -52,10 +56,28 @@ export class TrackBucketSortService {
 
     const answers = { ...(progress.meta?.bucketSortAnswers ?? {}) };
     const existing = answers[sortItemId];
+    const passScore = content.settings?.passScore || 0;
+    const maxAttempts = content.settings?.maxAttempts ?? null;
+    const wasCompleted = progress.status === SessionItemStatus.COMPLETED;
+    const now = new Date();
+    let round = resolveBucketSortRound(
+      progress.meta?.bucketSortRuns,
+      maxAttempts,
+      wasCompleted,
+      now,
+    );
     let completion = null;
     let firstTryPct: number | null = null;
+    let passed: boolean | null = null;
 
     if (!existing) {
+      // A round opens with its first placement; none may open once every
+      // attempt is used (the learner waits for the cooldown).
+      if (Object.keys(answers).length === 0 && round.exhausted) {
+        throw new BadRequestException(
+          'You have used all attempts for this sort. Try again later.',
+        );
+      }
       answers[sortItemId] = {
         bucketId,
         correct: sortItem.bucketId === bucketId,
@@ -69,14 +91,25 @@ export class TrackBucketSortService {
           firstTryPct,
         );
         meta.bucketSortRounds = (meta.bucketSortRounds ?? 0) + 1;
+        meta.bucketSortRuns = [
+          ...round.runs,
+          { score: firstTryPct, at: now.toISOString() },
+        ].slice(-BUCKET_SORT_MAX_STORED_RUNS);
+        passed = firstTryPct >= passScore;
       }
       await this.trackItemProgressRepository.update(progress.id, { meta });
-      if (finished && progress.status !== SessionItemStatus.COMPLETED) {
+      if (finished && passed && !wasCompleted) {
         completion = await this.trackProgressService.completeItem(
           progress.id,
-          {},
+          passScore ? { score: firstTryPct! } : {},
         );
       }
+      round = resolveBucketSortRound(
+        meta.bucketSortRuns,
+        maxAttempts,
+        wasCompleted || !!completion?.completed,
+        now,
+      );
       this.logger.info(
         `Bucket sort placement for track item ${trackItemId}: correct ${answers[sortItemId].correct}`,
       );
@@ -86,7 +119,9 @@ export class TrackBucketSortService {
     const finished = content.items.every((i) => answers[i.id]);
     if (finished && firstTryPct === null) {
       firstTryPct = this.firstTryPct(content, answers);
+      passed = firstTryPct >= passScore;
     }
+    const itemCompleted = wasCompleted || !!completion?.completed;
     return {
       sortItemId,
       ...feedbackFor(content, sortItemId, answer)!,
@@ -94,8 +129,13 @@ export class TrackBucketSortService {
       totalCount: content.items.length,
       finished,
       firstTryPct,
-      itemCompleted:
-        finished || progress.status === SessionItemStatus.COMPLETED,
+      passScore: passScore || null,
+      passed,
+      attemptsUsed: round.attemptsUsed,
+      maxAttempts,
+      exhausted: round.exhausted,
+      nextRoundAt: round.nextRoundAt,
+      itemCompleted,
       completion,
     };
   }
@@ -116,6 +156,17 @@ export class TrackBucketSortService {
     if (!content.items.every((i) => answers[i.id])) {
       throw new BadRequestException(
         'Finish placing every item before starting again.',
+      );
+    }
+    const round = resolveBucketSortRound(
+      progress.meta?.bucketSortRuns,
+      content.settings?.maxAttempts ?? null,
+      progress.status === SessionItemStatus.COMPLETED,
+      new Date(),
+    );
+    if (round.exhausted) {
+      throw new BadRequestException(
+        'You have used all attempts for this sort. Try again later.',
       );
     }
     await this.trackItemProgressRepository.update(progress.id, {

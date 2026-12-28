@@ -25,6 +25,7 @@ import re
 import uuid
 from typing import Any, Dict, List, Optional, Set
 
+from app.core.product_hub.generator.asking import answer_source_ref
 from app.core.product_hub.generator.schemas import GeneratorRunRequest, SubmitDrafts
 from app.core.product_hub.generator.signals import sentences
 
@@ -35,6 +36,9 @@ TOOL_DESCRIPTIONS = {
     "hub_gen_issue_reports": "Search Report an issue reports: titles and stage only.",
     "hub_gen_pm_findings": "Search the product PM Agent's findings.",
     "hub_gen_web_search": "Search the web (Gemini grounded on Google Search).",
+    "hub_gen_codebase": "Look up what Ally already has: product, code, wiki.",
+    "hub_gen_analytics": "Look up Ally's own figures: usage, language quality, cost.",
+    "hub_gen_ask_analytics": "Ask the Analytics Agent one question about totals.",
 }
 #: The `source` each tool's answer names (G3: `{ok, source, items}`).
 TOOL_SOURCE = {
@@ -43,6 +47,21 @@ TOOL_SOURCE = {
     "hub_gen_issue_reports": "issue_reports",
     "hub_gen_pm_findings": "pm_agent",
     "hub_gen_web_search": "web",
+    "hub_gen_analytics": "analytics",
+    "hub_gen_ask_analytics": "analytics",
+    "hub_gen_codebase": "codebase",
+}
+#: `hub_gen_analytics` names the figures it wants instead of searching.
+FIGURES_SCHEMA = {
+    "properties": {
+        "figures": {"type": "string", "enum": ["usage", "language_quality", "ai_spend"]}
+    },
+    "required": ["figures"],
+}
+#: `hub_gen_ask_analytics` takes a question.
+QUESTION_SCHEMA = {
+    "properties": {"question": {"type": "string"}},
+    "required": ["question"],
 }
 SEEN_AT = "2026-12-14T09:00:00Z"
 DUPLICATE_OVERLAP = 0.6
@@ -54,10 +73,18 @@ def tool_defs() -> List[Dict[str, Any]]:
         {
             "name": name,
             "description": desc,
-            "input_schema": {
-                "properties": {"query": {"type": "string"}},
-                "required": ["query"] if name == "hub_gen_web_search" else [],
-            },
+            "input_schema": (
+                FIGURES_SCHEMA
+                if name == "hub_gen_analytics"
+                else (
+                    QUESTION_SCHEMA
+                    if name == "hub_gen_ask_analytics"
+                    else {
+                        "properties": {"query": {"type": "string"}},
+                        "required": ["query"] if name == "hub_gen_web_search" else [],
+                    }
+                )
+            ),
         }
         for name, desc in TOOL_DESCRIPTIONS.items()
     ]
@@ -97,7 +124,11 @@ class FakeGeneratorGateway:
         if tool == "submit_drafts":
             answer = self._submit(body)
         elif tool in TOOL_DESCRIPTIONS:
-            answer = self._read(tool, str(body.get("query") or ""))
+            answer = self._read(
+                tool,
+                str(body.get("query") or body.get("question") or ""),
+                str(body.get("figures") or ""),
+            )
         else:
             answer = {"refused": f"{tool} is not allowed for this run"}
         if call_id:
@@ -107,10 +138,12 @@ class FakeGeneratorGateway:
     async def aclose(self) -> None:
         self.closed = True
 
-    def _read(self, tool: str, query: str) -> Dict[str, Any]:
+    def _read(self, tool: str, query: str, figures: str = "") -> Dict[str, Any]:
         q = _words(query)
         hits = []
         for item in self.corpus.get(tool) or []:
+            if figures and not item["ref"].startswith(f"analytics:{figures}"):
+                continue
             if not q or q & _words(item["text"]):
                 hits.append(
                     {
@@ -136,6 +169,7 @@ class FakeGeneratorGateway:
         kept = [s for c in req.candidates for s in c.signals]
         note_ids = {n.id for n in req.notes} | {s.note_id for s in kept if s.note_id}
         packed = {s.source_ref for s in req.signals} | {s.source_ref for s in kept}
+        packed |= {answer_source_ref(c, a) for c in req.candidates for a in c.answers}
         allowed_people = {n.author_user_id for n in req.notes if n.author_user_id} | {
             p.user_id for p in req.people
         }
@@ -176,6 +210,14 @@ class FakeGeneratorGateway:
                 {"id": draft_id, "state": "asking", **d.model_dump(by_alias=True)}
             )
             out.append({"themeKey": d.theme_key, "draftId": draft_id})
+        for h in payload.held:
+            self.written.append(
+                {
+                    "id": h.candidate_draft_id,
+                    "state": "waiting",
+                    **h.model_dump(by_alias=True),
+                }
+            )
         for c in payload.candidates[: req.max_candidates]:
             cid = str(uuid.uuid4())
             self.written.append(

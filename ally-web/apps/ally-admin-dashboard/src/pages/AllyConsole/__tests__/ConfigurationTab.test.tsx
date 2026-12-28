@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -252,8 +253,10 @@ describe("ConfigurationTab", () => {
   });
 
   describe("a course's settings", () => {
-    const pickCourse = () =>
-      fireEvent.change(screen.getByLabelText("Choose a course"), { target: { value: "c-1" } });
+    const pickCourse = async () => {
+      await userEvent.click(screen.getByRole("combobox", { name: "Choose a course" }));
+      await userEvent.click(await screen.findByRole("option", { name: "Active listening" }));
+    };
 
     it("shows no editor until a course is chosen", () => {
       render(<ConfigurationTab />);
@@ -262,10 +265,10 @@ describe("ConfigurationTab", () => {
       expect(h.layer).not.toHaveBeenCalled();
     });
 
-    it("asks for the chosen course's layer and renders its form", () => {
+    it("asks for the chosen course's layer and renders its form", async () => {
       render(<ConfigurationTab />);
 
-      pickCourse();
+      await pickCourse();
 
       expect(h.layer).toHaveBeenCalledWith({ layer: "course", scopeId: "c-1" });
       expect(
@@ -275,7 +278,7 @@ describe("ConfigurationTab", () => {
 
     it("saves a change with the version it loaded", async () => {
       render(<ConfigurationTab />);
-      pickCourse();
+      await pickCourse();
 
       fireEvent.click(screen.getByLabelText("sideQuests"));
       fireEvent.click(screen.getByRole("button", { name: "Save 1 change" }));
@@ -290,16 +293,16 @@ describe("ConfigurationTab", () => {
       });
     });
 
-    it("offers no save to an admin who can only view", () => {
+    it("offers no save to an admin who can only view", async () => {
       h.access.current = { canEdit: false };
       render(<ConfigurationTab />);
-      pickCourse();
+      await pickCourse();
 
       expect(screen.queryByRole("button", { name: /Save/ })).not.toBeInTheDocument();
       expect(screen.getByLabelText("sideQuests")).toBeDisabled();
     });
 
-    it("says it could not load a course's settings, with a retry", () => {
+    it("says it could not load a course's settings, with a retry", async () => {
       const refetch = vi.fn();
       h.layer.mockReturnValue({
         data: undefined,
@@ -309,7 +312,7 @@ describe("ConfigurationTab", () => {
         refetch,
       });
       render(<ConfigurationTab />);
-      pickCourse();
+      await pickCourse();
 
       fireEvent.click(
         within(screen.getByTestId("config-course-editor")).getByRole("button", {

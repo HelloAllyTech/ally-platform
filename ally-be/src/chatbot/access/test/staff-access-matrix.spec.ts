@@ -1,3 +1,4 @@
+import { isAllyStaffFrom } from '../../../authorization/util/ally-staff';
 import 'reflect-metadata';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -183,6 +184,11 @@ describe('Staff read-only view through the member guard (stage 8)', () => {
   const OTHER_BOT = '00000000-0000-4000-8000-000000000002';
   const STAFF = 50;
   const NOT_STAFF = 51;
+  /**
+   * FX21 H2 (TA-2): a custom login in another organisation. It holds `system:access` (custom logins
+   * are platform admins pinned by `admin_tenants`), which the staff view used to read as "staff".
+   */
+  const OTHER_ORG_BUILDER = 52;
   const OWNER = 4;
 
   let now = Date.now();
@@ -220,14 +226,24 @@ describe('Staff read-only view through the member guard (stage 8)', () => {
       return [];
     }),
   };
+  const permissionsFake = {
+    getUserPermissions: async (id: number): Promise<string[]> =>
+      id === STAFF || id === OTHER_ORG_BUILDER
+        ? [PERMISSIONS.SYSTEM_ACCESS]
+        : [],
+    isMultiTenantAdmin: async (id: number) => id === OTHER_ORG_BUILDER,
+    // FX21 H2: the real rule, run on the two answers above.
+    isAllyStaff: async (id: number) =>
+      isAllyStaffFrom(
+        await permissionsFake.getUserPermissions(id),
+        await permissionsFake.isMultiTenantAdmin(id),
+      ),
+  };
   const staffService = new ChatbotStaffAccessService(
     { findOne: jest.fn() } as never,
     views as never,
     dataSource as never,
-    {
-      getUserPermissions: async (id: number) =>
-        id === STAFF ? [PERMISSIONS.SYSTEM_ACCESS] : [],
-    } as never,
+    permissionsFake as never,
     { get: () => switchValue } as never,
   );
   const access = new ChatbotAccessService(
@@ -312,6 +328,16 @@ describe('Staff read-only view through the member guard (stage 8)', () => {
     (_name, r) => {
       const params = paramsFor(r);
       const policy = staffPolicyFor(r.key, params);
+
+      it('FX21 H2: another organisation’s custom login (system:access, pinned) gets 404, nothing logged', async () => {
+        liveGrant();
+        await expect(
+          asRequest(OTHER_ORG_BUILDER, () =>
+            guard.canActivate(context(r, OTHER_ORG_BUILDER, params)),
+          ),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(views.insert).not.toHaveBeenCalled();
+      });
 
       it('a non-staff non-member still gets 404 and nothing is logged', async () => {
         await expect(
@@ -678,7 +704,10 @@ describe("The owner's grant (stage 8)", () => {
       { findOne: jest.fn() } as never,
       { insert: jest.fn() } as never,
       dataSource as never,
-      { getUserPermissions: async () => [] } as never,
+      {
+        getUserPermissions: async () => [],
+        isAllyStaff: async () => false,
+      } as never,
       { get: () => undefined } as never,
     );
     return { service, tx };

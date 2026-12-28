@@ -285,11 +285,12 @@ describe("HelplineChatView — supervision", () => {
       const dialog = screen.getByRole("dialog", { name: "Pass this chat to another listener?" });
       const picker = await within(dialog).findByRole("combobox", { name: "Pass to (optional)" });
       // Not the current listener, not Away, not at capacity.
-      const options = within(picker)
+      fireEvent.focus(picker);
+      const options = within(within(dialog).getByRole("listbox"))
         .getAllByRole("option")
         .map(option => option.textContent);
       expect(options).toEqual(["Anyone available", "Zoya · 0 of 2 chats"]);
-      fireEvent.change(picker, { target: { value: "8" } });
+      fireEvent.mouseDown(within(dialog).getByRole("option", { name: /Zoya/ }));
       fireEvent.click(within(dialog).getByRole("button", { name: "Request transfer" }));
 
       await waitFor(() =>
@@ -506,8 +507,7 @@ describe("HelplineChatView — supervision", () => {
       });
       renderChat(store);
       const banner = screen.getByTestId("risk-banner-flag-1");
-      const boxes = within(banner).getAllByRole("checkbox");
-      expect(boxes.map(box => box.getAttribute("aria-labelledby"))).not.toContain(null);
+      expect(within(banner).getAllByRole("checkbox")).toHaveLength(2);
       expect(
         within(banner).getByRole("checkbox", { name: "Ask directly about thoughts of suicide" }),
       ).toBeInTheDocument();

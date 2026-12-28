@@ -23,7 +23,7 @@ describe('github-repos', () => {
       expect(isMonorepoService(service)).toBe(true);
     }
     expect(isMonorepoService('ally-platform')).toBe(false);
-    expect(isMonorepoService('ally-changelog')).toBe(false);
+    expect(isMonorepoService('ally-private')).toBe(false);
   });
 
   it('reads the service from a monorepo path, and nothing from a root file', () => {

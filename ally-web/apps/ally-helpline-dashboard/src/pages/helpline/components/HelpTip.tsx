@@ -1,8 +1,8 @@
-import { FC, ReactElement } from "react";
+import { cloneElement, FC, ReactElement, useId } from "react";
 
 import { Info } from "lucide-react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 
 type Align = "top" | "bottom" | "left" | "right";
 
@@ -10,17 +10,18 @@ type Align = "top" | "bottom" | "left" | "right";
 export const HelpTip: FC<{ label: string; ariaLabel: string; align?: Align }> = ({
   label,
   ariaLabel,
-  align = "bottom",
 }) => (
-  <Tooltip label={label} align={align}>
-    <button
-      type="button"
-      aria-label={ariaLabel}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-typography-700 md:h-6 md:w-6 hover:text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-    >
-      <Info aria-hidden="true" className="h-4 w-4" />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <Button
+        variant="ghost"
+        size="xs"
+        iconOnly
+        aria-label={ariaLabel}
+        icon={<Info aria-hidden="true" className="h-4 w-4" />}
+      />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 /**
@@ -31,12 +32,20 @@ export const HelpTip: FC<{ label: string; ariaLabel: string; align?: Align }> = 
 export const WithTooltip: FC<{ label: string | null; children: ReactElement; align?: Align }> = ({
   label,
   children,
-  align = "top",
-}) =>
-  label ? (
-    <Tooltip description={label} align={align}>
-      {children}
-    </Tooltip>
+}) => {
+  const descriptionId = useId();
+  return label ? (
+    <TooltipProvider>
+      <Tooltip label={label}>
+        <span className="inline-flex">
+          {cloneElement(children, { "aria-describedby": descriptionId })}
+          <span id={descriptionId} className="sr-only">
+            {label}
+          </span>
+        </span>
+      </Tooltip>
+    </TooltipProvider>
   ) : (
     <>{children}</>
   );
+};

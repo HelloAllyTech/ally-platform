@@ -104,7 +104,8 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
   const { confirm, dialog } = useConfirm();
 
   const monthCap = data.limits.month.capMicros;
-  const atLimit = monthCap !== null && data.limits.month.usedMicros >= monthCap;
+  const atLimit =
+    data.limits.month.atLimit ?? (monthCap !== null && data.limits.month.usedMicros >= monthCap);
   const keyFailing = ownKey?.fundingMode === "own_key" && Boolean(ownKey.key?.failingSince);
   // MESH3-FX E (M12-14): "about $x a reply" for the model that answers: the one picked here, else
   // the server's estimate on the model really answering. Never the list's first (cheapest) model.
@@ -183,6 +184,12 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
           ? fill(C.perReply, { perReply: moneyMicros(perReply) })
           : ""}
       </p>
+      {/* FX20 G3 (T20-17): the figure the limit counts, beside the month's whole spend. */}
+      {monthCap !== null && (
+        <p className="ally-body ally-small" data-testid="ai-costs-limit-counts">
+          {fill(C.limitCounts, { amount: moneyMicros(data.limits.month.usedMicros) })}
+        </p>
+      )}
 
       <form onSubmit={submitLimits} noValidate data-testid="ai-costs-limits">
         {dialog}

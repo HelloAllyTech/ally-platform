@@ -2,7 +2,7 @@ import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { SkeletonPlaceholder, Tabs } from "@ally-ui-mono/ui-shared";
+import { Button, Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 import { CloseIcon } from "@assets";
 import { GeneralCommentsToShow, ThreadsToShow } from "@components";
 import { CommentItem, Thread } from "@types";
@@ -81,25 +81,26 @@ const ReviewCommentsSidepanel = ({
           {t("review.details.comments")}
         </div>
         {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="lg:hidden -mr-2 inline-flex h-10 w-10 items-center justify-center text-typography-700"
-          >
-            <CloseIcon />
-          </button>
+          <div className="lg:hidden -mr-2">
+            <Button
+              variant="ghost"
+              iconOnly
+              onClick={onClose}
+              aria-label={t("common.close")}
+              icon={<CloseIcon />}
+            />
+          </div>
         )}
       </div>
       <div className="w-full px-4">
-        <Tabs
+        <TabStrip
+          label="Comments"
           items={[
-            { id: "inline", label: "Inline" },
-            { id: "general", label: "General" },
+            { value: "inline", label: "Inline" },
+            { value: "general", label: "General" },
           ]}
-          activeId={activeTab}
-          showCount={false}
-          onChange={id => setActiveTab(id as TabType)}
+          value={activeTab}
+          onValueChange={id => setActiveTab(id as TabType)}
         />
       </div>
       <div className="w-full h-full px-4">
@@ -137,16 +138,10 @@ const ReviewCommentsSidepanel = ({
                 className="w-full h-[140px] border-[0.5px] rounded-lg px-4 py-2 flex flex-col gap-2"
                 key={index}
               >
-                <SkeletonPlaceholder className="!w-full h-9" />
+                <Skeleton />
                 <div className="w-full border-b-[0.5px] " />
-                <div className="flex gap-2 h-[calc(100%-40px)]">
-                  <SkeletonPlaceholder className="!w-8 h-8 rounded-full" />
-                  <div className="w-[calc(100%-32px)] flex flex-col gap-2">
-                    <SkeletonPlaceholder className="!w-full h-[15px] " />
-                    <SkeletonPlaceholder className="!w-full h-[10px] " />
-                    <SkeletonPlaceholder className="!w-full h-[10px] " />
-                    <SkeletonPlaceholder className="!w-full h-[10px] " />
-                  </div>
+                <div className="flex-1">
+                  <Skeleton lines={3} />
                 </div>
               </div>
             ))}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { DoubleArrowRight } from "@assets";
 import { Button } from "@components/button/Button";
@@ -43,15 +44,9 @@ const PanelHeader: React.FC<{
   isNew: boolean;
 }> = ({ onClose, isNew }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
-      onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <DoubleArrowRight width={14} height={14} />
-      <span className="text-base font-tertiary font-[500]">
-        {isNew ? "Create guardrail" : "Edit guardrail"}
-      </span>
-    </button>
+    <DsButton variant="ghost" onClick={onClose} icon={<DoubleArrowRight width={14} height={14} />}>
+      {isNew ? "Create guardrail" : "Edit guardrail"}
+    </DsButton>
   </div>
 );
 
@@ -112,12 +107,11 @@ export const GuardrailSidePanel: React.FC<GuardrailSidePanelProps> = ({
 
         <div className="h-[calc(100dvh-72px)] md:h-[calc(100vh-100px)] px-4 md:px-10 md:pl-[46px] pt-2 overflow-y-auto custom-scrollbar">
           <div className="mb-4">
-            <input
+            <Input
               type="text"
               value={formData.name || ""}
               onChange={e => handleChange("name", e.target.value)}
               placeholder={isNew ? "New Guardrail" : "Edit Guardrail"}
-              className="text-2xl font-light text-typography-900 bg-transparent border-none outline-none w-full placeholder-typography-placeholder focus:placeholder-typography-placeholder"
               autoFocus={isNew}
             />
           </div>

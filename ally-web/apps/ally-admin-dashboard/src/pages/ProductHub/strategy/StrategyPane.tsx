@@ -56,7 +56,7 @@ export const StrategyPane: React.FC<{ onNavigate?: () => void; phone?: boolean }
                 {view === "questions" && waiting > 0 && (
                   <span
                     aria-label={c.questionsWaiting(waiting)}
-                    className="shrink-0 rounded-[10px] bg-destructive-500 px-[7px] py-px text-xs font-semibold text-white"
+                    className="shrink-0 rounded-ds-full bg-destructive-500 px-ds-2 py-px text-xs font-semibold text-white"
                   >
                     {waiting}
                   </span>

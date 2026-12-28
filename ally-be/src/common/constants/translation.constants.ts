@@ -251,3 +251,11 @@ export const SUPPORTED_INDIAN_LANGUAGES = {
 };
 
 export const ELIGBLE_APP_LANGUAGES = ['hi', 'mr', 'ta', 'kn'];
+
+/**
+ * The languages an opted-in prompt (the roleplay main agent's, say) is translated
+ * into: the app languages plus Malayalam, whose roleplays speak better from a
+ * Malayalam prompt. Only prompts: catalog, badge and case translations stay on
+ * ELIGBLE_APP_LANGUAGES.
+ */
+export const PROMPT_TRANSLATION_LANGUAGES = [...ELIGBLE_APP_LANGUAGES, 'ml'];

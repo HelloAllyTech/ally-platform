@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Trash } from "@assets";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -77,19 +78,19 @@ export const FirstMoveBlock: FC<LandingBlockProps> = ({ page, update }) => {
               <span className="text-sm font-medium text-typography-900">
                 {copy.replyHeading(index + 1)}
               </span>
-              <button
-                type="button"
+              <DsButton
+                variant="danger"
+                size="sm"
+                icon={<Trash className="w-3.5 h-3.5" />}
                 onClick={() => {
                   update(draft => {
                     draft.firstMove.replies.splice(index, 1);
                   });
                 }}
                 aria-label={copy.removeReply(index + 1)}
-                className="inline-flex items-center gap-1 text-xs text-destructive-500 hover:text-destructive-600"
               >
-                <Trash className="w-3.5 h-3.5" />
                 {copy.remove}
-              </button>
+              </DsButton>
             </div>
             <LandingTextField
               label={copy.replyText.label}

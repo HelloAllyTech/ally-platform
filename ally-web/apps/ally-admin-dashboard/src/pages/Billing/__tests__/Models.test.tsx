@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import type { BillingModel } from "@api";
@@ -132,13 +133,11 @@ describe("Ally admin → Models", () => {
     expect(screen.getByLabelText("Provider")).toHaveValue("openai");
   });
 
-  it("disables Delete, with the reason, once usage was recorded", () => {
+  it("disables Delete, with the reason, once usage was recorded", async () => {
     render(<ModelDetailPanel model={MODEL} {...detailProps} />);
     expect(screen.getByTestId("billing-model-delete")).toBeDisabled();
-    expect(screen.getByTestId("billing-model-delete-wrap").parentElement).toHaveAttribute(
-      "data-tooltip",
-      expect.stringContaining("Retire it instead"),
-    );
+    await userEvent.hover(screen.getByTestId("billing-model-delete-wrap"));
+    expect((await screen.findAllByText(/Retire it instead/)).length).toBeGreaterThan(0);
   });
 
   it("allows Delete for a model with no usage", () => {

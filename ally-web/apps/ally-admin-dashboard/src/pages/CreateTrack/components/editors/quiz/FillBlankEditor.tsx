@@ -2,10 +2,9 @@ import { FC, useRef, useState } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Input, Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { ToggleSwitch } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { FillBlankDef, TrackFormValues } from "@types";
 
 import { nextBlankTokenId, parseBlankTokens, QuestionPath } from "../../../trackFormUtils";
@@ -77,34 +76,32 @@ export const FillBlankEditor: FC<FillBlankEditorProps> = ({ questionPath, graded
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1">
             <label className="text-sm font-medium text-typography-800">Template</label>
-            <Tooltip
-              label="Inserts a {{token}} placeholder at your cursor. Each token becomes a blank learners fill in, with its own accepted answers below."
-              align="top"
-            >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            <TooltipProvider>
+              <Tooltip label="Inserts a {{token}} placeholder at your cursor. Each token becomes a blank learners fill in, with its own accepted answers below.">
+                <span className="inline-flex items-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="More information"
+                  />
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           </span>
-          <button
-            type="button"
-            onClick={insertBlank}
-            className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700"
-          >
-            <Plus className="w-4 h-4" />
+          <Button variant="link" onClick={insertBlank} icon={<Plus className="w-4 h-4" />}>
             Insert blank
-          </button>
+          </Button>
         </div>
-        <TextArea
+        <Textarea
           id="fill-blank-template"
-          labelText="Template"
-          hideLabel
+          aria-label="Template"
           ref={templateRef}
           value={template}
           onChange={event => setTemplate(event.target.value)}
           rows={3}
           placeholder="The capital of France is {{b1}}."
-          className="w-full font-mono"
         />
         <span className="text-xs text-typography-500">
           Use “Insert blank” to add a {"{{token}}"} placeholder for each answer.
@@ -129,14 +126,19 @@ export const FillBlankEditor: FC<FillBlankEditorProps> = ({ questionPath, graded
                   <span className="text-xs font-mono text-typography-700">{`{{${token}}}`}</span>
                   <label className="flex items-center gap-2 text-xs text-typography-600">
                     Case sensitive
-                    <Tooltip
-                      label="When off, an answer matches regardless of capitalization. When on, learners must match the capitalization exactly."
-                      align="top"
-                    >
-                      <button type="button" className="cursor-pointer inline-flex items-center">
-                        <TooltipIcon />
-                      </button>
-                    </Tooltip>
+                    <TooltipProvider>
+                      <Tooltip label="When off, an answer matches regardless of capitalization. When on, learners must match the capitalization exactly.">
+                        <span className="inline-flex items-center">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconOnly
+                            icon={<TooltipIcon />}
+                            aria-label="More information"
+                          />
+                        </span>
+                      </Tooltip>
+                    </TooltipProvider>
                     <ToggleSwitch
                       enabled={blank.caseSensitive ?? false}
                       onChange={value => upsertBlank(token, { caseSensitive: value })}
@@ -150,19 +152,19 @@ export const FillBlankEditor: FC<FillBlankEditorProps> = ({ questionPath, graded
                       className="inline-flex items-center gap-1 bg-secondary-50 border border-border-light rounded-full px-2 py-0.5 text-xs text-typography-800"
                     >
                       {answer}
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={<Trash className="w-3 h-3" />}
                         onClick={() => removeAnswer(token, answer)}
-                        className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                         aria-label="Remove answer"
-                      >
-                        <Trash className="w-3 h-3" />
-                      </button>
+                      />
                     </span>
                   ))}
                 </div>
-                <div className="flex gap-2">
-                  <input
+                <div className="flex items-center gap-2">
+                  <Input
                     value={answerDrafts[token] ?? ""}
                     onChange={event =>
                       setAnswerDrafts(prev => ({ ...prev, [token]: event.target.value }))
@@ -174,15 +176,10 @@ export const FillBlankEditor: FC<FillBlankEditorProps> = ({ questionPath, graded
                       }
                     }}
                     placeholder="Add an accepted answer"
-                    className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
                   />
-                  <button
-                    type="button"
-                    onClick={() => addAnswer(token)}
-                    className="text-sm text-primary-600 hover:text-primary-700"
-                  >
+                  <Button variant="secondary" size="sm" onClick={() => addAnswer(token)}>
                     Add
-                  </button>
+                  </Button>
                 </div>
               </div>
             );

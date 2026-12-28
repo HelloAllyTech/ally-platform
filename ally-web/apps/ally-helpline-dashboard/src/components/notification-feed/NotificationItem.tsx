@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { NotificationItem as NotificationItemType } from "@api";
 
 interface NotificationItemProps {
@@ -23,31 +24,25 @@ const NotificationItem: FC<NotificationItemProps> = ({ notification, onClick }) 
   const isUnread = notification.readAt == null;
 
   return (
-    <button
-      data-testid="notification-item"
-      className={`w-full text-left px-4 py-3 border-b border-border-light hover:bg-gray-50 transition-colors ${
-        isUnread ? "bg-blue-50/50" : ""
-      }`}
-      onClick={() => onClick(notification)}
-    >
-      <div className="flex items-start gap-2">
-        {isUnread && (
-          <span
-            data-testid="notification-unread-dot"
-            className="mt-1.5 w-2 h-2 rounded-full bg-blue-500 shrink-0"
-          />
-        )}
-        <div className={isUnread ? "" : "pl-4"}>
-          <p className="text-sm font-medium text-gray-900">{notification.title}</p>
-          <p className="text-xs text-gray-600 mt-0.5 line-clamp-3 whitespace-pre-line">
-            {notification.body}
-          </p>
-          <p className="text-xs md:text-[10px] text-gray-400 mt-1">
-            {timeAgo(notification.createdAt)}
-          </p>
+    <div className={`border-b border-ds-line ${isUnread ? "bg-ds-accent-soft" : ""}`}>
+      <RowButton data-testid="notification-item" onClick={() => onClick(notification)}>
+        <div className="flex items-start gap-2">
+          {isUnread && (
+            <span
+              data-testid="notification-unread-dot"
+              className="mt-1.5 w-2 h-2 rounded-full bg-ds-accent shrink-0"
+            />
+          )}
+          <div className={isUnread ? "" : "pl-4"}>
+            <p className="ds-type-label text-ds-ink">{notification.title}</p>
+            <p className="ds-type-caption text-ds-ink-2 mt-0.5 line-clamp-3 whitespace-pre-line">
+              {notification.body}
+            </p>
+            <p className="ds-type-caption text-ds-muted mt-1">{timeAgo(notification.createdAt)}</p>
+          </div>
         </div>
-      </div>
-    </button>
+      </RowButton>
+    </div>
   );
 };
 

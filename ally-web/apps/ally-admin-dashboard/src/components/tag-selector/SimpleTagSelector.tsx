@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useGetSessionEventTagsQuery } from "@api";
 import { Plus } from "@assets";
 import { useClickOutside } from "@hooks";
@@ -89,10 +90,9 @@ export const SimpleTagSelector: React.FC<SimpleTagSelectorProps> = ({
   const renderDropdown = () => (
     <div className="absolute right-0 top-full mt-1 bg-white border rounded-md shadow-lg z-50 w-[300px] max-w-[calc(100vw-2rem)]">
       <div className="relative p-2">
-        <input
+        <Input
           type="text"
           placeholder="Search or create"
-          className="w-full !outline-none border rounded-md py-1 px-3 text-base"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           onKeyDown={e => {
@@ -156,19 +156,10 @@ export const SimpleTagSelector: React.FC<SimpleTagSelectorProps> = ({
       <TagList tags={tags} onRemove={removeTag} tagClassName="bg-white text-base" className="gap-2">
         <div className="relative" ref={dropdownRef}>
           {tags?.length < maxTags && (
-            <div
-              className="flex items-center border border-border-light rounded-full px-2 w-[70px]"
-              onClick={addTagButton}
-            >
-              <input
-                type="text"
-                placeholder="Add"
-                className="focus:outline-none flex-1 bg-white cursor-pointer max-w-[40px]"
-                readOnly
-              />
-              <button type="button" className="mr-2 text-primary text-sm">
-                <Plus />
-              </button>
+            <div onClick={addTagButton}>
+              <Button variant="secondary" size="sm" icon={<Plus />}>
+                Add
+              </Button>
             </div>
           )}
           {openDropdown && renderDropdown()}

@@ -3,6 +3,7 @@ import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetCharactersQuery,
   useDeleteCharacterMutation,
@@ -216,17 +217,14 @@ export const CharacterLibrary: React.FC<EmbeddedProps> = ({ embedded = false }) 
   }, [characters, createCharacterObject, canEdit]);
 
   const tableFooter = (
-    <button
-      type="button"
-      onClick={handleLoadMore}
-      className="flex justify-start items-center py-4 text-typography-700 hover:text-typography-900 disabled:opacity-50 w-[200px]"
-      disabled={isLoading || !hasMore}
-    >
-      <span>+</span>
-      <span className="text-base ml-[5px] font-primary">
-        {isLoading ? en.common.loading : hasMore ? en.common.loadMore : en.common.noMoreData}
-      </span>
-    </button>
+    <div className="py-4">
+      <DsButton variant="ghost" onClick={handleLoadMore} disabled={isLoading || !hasMore}>
+        <span>+</span>{" "}
+        <span>
+          {isLoading ? en.common.loading : hasMore ? en.common.loadMore : en.common.noMoreData}
+        </span>
+      </DsButton>
+    </div>
   );
 
   const handleUpdateCharacterTable = async (action: {

@@ -120,6 +120,15 @@ export const MESH3_COPY = {
     progress: "Re-reading… {done} of {total} passages",
     done: "Re-read finished. It now reads with {model}.",
     failed: "The re-read stopped. It still reads with {model}.",
+    // S-168 (MESH3-FX B5, TEXTS-MESH3 approved): the button under a stopped re-read, and why it
+    // stopped. `lease_expired` (its worker stopped) and `interrupted` read the same.
+    retry: "Try again",
+    reasons: {
+      documents_failed: "Some documents couldn't be read.",
+      lease_expired: "It was interrupted before it finished.",
+      interrupted: "It was interrupted before it finished.",
+      error: "Something went wrong on our side.",
+    } as Record<string, string>,
     errors: {
       organisation_library:
         "This bot searches the organisation's whole library, so it reads with Ally's model.",

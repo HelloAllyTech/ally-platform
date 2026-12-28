@@ -1,14 +1,15 @@
 import React, { useState } from "react";
 
 import {
-  InlineNotification,
-  Table,
+  Button,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+  InlineMessage,
+} from "@ally-ui-mono/design-system";
 import {
   formatCount,
   formatMs,
@@ -17,7 +18,6 @@ import {
   releaseVersionLabel,
 } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideOverview } from "@types";
@@ -116,10 +116,10 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
             </p>
             {canEdit && (
               <div className="flex flex-wrap gap-2">
-                <Button kind="primary" size="md" onClick={() => setPromoting(true)}>
+                <Button variant="primary" size="md" onClick={() => setPromoting(true)}>
                   {strings.promote}
                 </Button>
-                <Button kind="danger--tertiary" size="md" onClick={() => setStopping(true)}>
+                <Button variant="danger" size="md" onClick={() => setStopping(true)}>
                   {strings.stop}
                 </Button>
               </div>
@@ -142,32 +142,24 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
 
           {guard?.triggered && (
             <div data-testid="canary-guard">
-              <InlineNotification
-                kind="warning"
-                lowContrast
-                hideCloseButton
-                title={strings.guard.title}
-                subtitle={`${strings.guard.body(
+              <InlineMessage tone="warning" title={strings.guard.title}>
+                {`${strings.guard.body(
                   guard.engagementUp.map(key => strings.guard.measures[key]).join(", "),
                   formatPercent(guard.gaPass),
                   formatPercent(guard.canaryPass),
                 )} ${strings.guard.sizes(guard.canaryQuizAttempts)}`}
-              />
+              </InlineMessage>
             </div>
           )}
 
           <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="canary-table">
+            <TableFrame aria-label={strings.measure} dense data-testid="canary-table">
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-3 pr-4 font-medium">{strings.measure}</TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.gaColumn(liveLabel)}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.canaryColumn(canaryLabel)}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">{strings.difference}</TableHeader>
+                <TableRow>
+                  <TableHeader>{strings.measure}</TableHeader>
+                  <TableHeader>{strings.gaColumn(liveLabel)}</TableHeader>
+                  <TableHeader>{strings.canaryColumn(canaryLabel)}</TableHeader>
+                  <TableHeader>{strings.difference}</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -177,27 +169,16 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
                   const canaryValue = armValue(canaryArm, metric);
                   const difference = compare(metric, gaValue, canaryValue);
                   return (
-                    <TableRow
-                      key={metric.key}
-                      className="border-b border-border-light text-sm text-typography-900"
-                      data-testid={`canary-row-${metric.key}`}
-                    >
-                      <TableCell className="py-3 pr-4">
+                    <TableRow key={metric.key} data-testid={`canary-row-${metric.key}`}>
+                      <TableCell>
                         <span className="inline-flex items-center gap-1">
                           {copy.label}
                           <InfoTip label={copy.help} ariaLabel={`About ${copy.label}`} />
                         </span>
                       </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
-                        {formatFigure(metric, gaValue)}
-                      </TableCell>
-                      <TableCell className="py-3 pr-4 tabular-nums">
-                        {formatFigure(metric, canaryValue)}
-                      </TableCell>
-                      <TableCell
-                        className="py-3 pr-4 tabular-nums"
-                        data-testid={`canary-diff-${metric.key}`}
-                      >
+                      <TableCell>{formatFigure(metric, gaValue)}</TableCell>
+                      <TableCell>{formatFigure(metric, canaryValue)}</TableCell>
+                      <TableCell data-testid={`canary-diff-${metric.key}`}>
                         {difference.text && difference.direction && (
                           <span
                             className={enough ? DIRECTION_CLASSES[difference.direction] : undefined}
@@ -215,7 +196,7 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
                   );
                 })}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
 
           <p className="max-w-3xl text-xs text-typography-700">{strings.scope}</p>

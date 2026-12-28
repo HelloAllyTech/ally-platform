@@ -170,9 +170,9 @@ describe("SimulationFeedback", () => {
       const helpfulTag = screen.getByRole("button", { name: "Helpful" });
       const satisfyingTag = screen.getByRole("button", { name: "Satisfying" });
 
-      expect(goodTag).toHaveClass("bg-primary-600");
-      expect(helpfulTag).toHaveClass("bg-primary-600");
-      expect(satisfyingTag).not.toHaveClass("bg-primary-600");
+      expect(goodTag).toHaveAttribute("aria-pressed", "true");
+      expect(helpfulTag).toHaveAttribute("aria-pressed", "true");
+      expect(satisfyingTag).toHaveAttribute("aria-pressed", "false");
     });
 
     it("should enable submit when initialRating >= 1", () => {
@@ -255,10 +255,10 @@ describe("SimulationFeedback", () => {
       const goodTag = screen.getByRole("button", { name: "Good" });
 
       await user.click(goodTag);
-      expect(goodTag).toHaveClass("bg-primary-600");
+      expect(goodTag).toHaveAttribute("aria-pressed", "true");
 
       await user.click(goodTag);
-      expect(goodTag).not.toHaveClass("bg-primary-600");
+      expect(goodTag).toHaveAttribute("aria-pressed", "false");
     });
 
     it("should allow selecting multiple tags", async () => {
@@ -269,8 +269,11 @@ describe("SimulationFeedback", () => {
       await user.click(screen.getByRole("button", { name: "Good" }));
       await user.click(screen.getByRole("button", { name: "Helpful" }));
 
-      expect(screen.getByRole("button", { name: "Good" })).toHaveClass("bg-primary-600");
-      expect(screen.getByRole("button", { name: "Helpful" })).toHaveClass("bg-primary-600");
+      expect(screen.getByRole("button", { name: "Good" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Helpful" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
     });
 
     it("should clear selected tags when rating changes", async () => {
@@ -279,12 +282,12 @@ describe("SimulationFeedback", () => {
 
       await user.click(screen.getByTestId("star-4"));
       await user.click(screen.getByRole("button", { name: "Good" }));
-      expect(screen.getByRole("button", { name: "Good" })).toHaveClass("bg-primary-600");
+      expect(screen.getByRole("button", { name: "Good" })).toHaveAttribute("aria-pressed", "true");
 
       await user.click(screen.getByTestId("star-5"));
       expect(screen.queryByRole("button", { name: "Good" })).not.toBeInTheDocument();
       const excellentTag = screen.getByRole("button", { name: "Excellent" });
-      expect(excellentTag).not.toHaveClass("bg-primary-600");
+      expect(excellentTag).toHaveAttribute("aria-pressed", "false");
     });
   });
 

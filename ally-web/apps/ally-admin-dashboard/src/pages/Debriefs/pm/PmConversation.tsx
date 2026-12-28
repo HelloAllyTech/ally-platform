@@ -2,20 +2,19 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   useGetPmConversationQuery,
   useLazyGetPmConversationQuery,
   useSendPmMessageMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { PmAbout, PmMessage } from "@types";
 import { getErrorMessage } from "@utils";
 
 const ACTION_TONE: Record<string, string> = {
   done: "bg-success-50 text-success-600",
-  awaiting_yes: "bg-[#FFF2E8] text-[#8A3800]",
+  awaiting_yes: "bg-ds-warning-bg text-ds-warning",
   failed: "bg-destructive-50 text-destructive-600",
 };
 
@@ -151,25 +150,23 @@ export const PmConversation: React.FC<{
       </div>
       <div className="flex flex-col gap-3 px-[18px] py-3.5" data-testid="pm-thread">
         {more && (
-          <button
-            type="button"
-            className="self-center text-sm text-primary-500 underline"
-            disabled={earlierState.isFetching}
-            onClick={() => void earlier()}
-          >
-            {c.earlier}
-          </button>
+          <div className="self-center">
+            <DsButton
+              variant="link"
+              size="sm"
+              disabled={earlierState.isFetching}
+              onClick={() => void earlier()}
+            >
+              {c.earlier}
+            </DsButton>
+          </div>
         )}
         {q.isError && !q.data ? (
           <p className="m-0 text-sm text-neutral-700" data-testid="pm-thread-error">
             {c.loadFailed}{" "}
-            <button
-              type="button"
-              className="text-primary-500 underline"
-              onClick={() => void q.refetch()}
-            >
+            <DsButton variant="link" size="sm" onClick={() => void q.refetch()}>
               {c.retry}
-            </button>
+            </DsButton>
           </p>
         ) : q.data && messages.length === 0 && !waiting ? (
           <p className="m-0 text-sm text-neutral-600" data-testid="pm-thread-empty">
@@ -191,21 +188,21 @@ export const PmConversation: React.FC<{
       {suggestions.length > 0 && (
         <div className="flex flex-wrap gap-2 px-[18px] pb-3" data-testid="pm-suggestions">
           {suggestions.map(sug => (
-            <button
+            <DsButton
               key={sug}
-              type="button"
+              variant="secondary"
+              size="sm"
               disabled={sending.isLoading}
               onClick={() => void submit(sug)}
-              className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-[13px] text-neutral-800 hover:bg-neutral-50"
             >
               {sug}
-            </button>
+            </DsButton>
           ))}
         </div>
       )}
       <div className="flex flex-col gap-2 border-t border-neutral-100 px-[18px] py-3">
         <div
-          className={`min-w-0 flex-nowrap items-center gap-2 text-[13px] ${scoped ? "hidden" : "flex"}`}
+          className={`min-w-0 flex-nowrap items-center gap-2 text-ds-caption ${scoped ? "hidden" : "flex"}`}
         >
           <span className="shrink-0 text-neutral-600">{c.lookingAt}</span>
           <span
@@ -224,25 +221,24 @@ export const PmConversation: React.FC<{
           }}
         >
           <div className="min-w-0 flex-1">
-            <TextInput
+            <Input
               id={`${testId ?? "pm-conversation"}-input`}
-              labelText={scoped ? c.replyLabel : c.inputLabel}
-              hideLabel
+              aria-label={scoped ? c.replyLabel : c.inputLabel}
               placeholder={placeholder ?? (scoped ? c.replyPlaceholder : c.placeholder)}
               value={text}
               disabled={sending.isLoading}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setText(e.target.value)}
+              onChange={e => setText(e.target.value)}
             />
           </div>
-          <Button
-            kind="primary"
+          <DsButton
+            variant="primary"
             size="md"
             type="button"
             disabled={sending.isLoading || !text.trim()}
             onClick={() => void submit(text)}
           >
             {c.send}
-          </Button>
+          </DsButton>
         </form>
       </div>
     </section>

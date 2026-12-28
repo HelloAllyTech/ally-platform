@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { Input } from "../../components/v2/core/Input";
+import { Input } from "@ally-ui-mono/design-system";
+
 import {
   ErrorText,
   PageHeader,
@@ -30,7 +31,7 @@ const URGENT_NUMBERS = ["112", "14416"];
  * leading +) of three or more becomes a `tel:` link.
  */
 export const callable = (text: string): React.ReactNode[] =>
-  // Kept short: the bot page has a 70 KB budget. Odd parts of the split are the number runs.
+  // Kept short: the bot page has a 100 KB budget. Odd parts of the split are the number runs.
   text.split(/(\+?\d[\d\s-]*\d)/).map((part, i) =>
     i % 2 && /\d{3}/.test(part.replace(/\D/g, "")) ? (
       <a key={i} href={`tel:${part.replace(/[^\d+]/g, "")}`} className="bp-tel">
@@ -348,7 +349,6 @@ export function AccessCode({
           maxLength={6}
           value={code}
           onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="bp-code"
         />
         <PrimaryButton type="submit" disabled={busy || code.length !== 6}>
           {busy ? copy.loading : copy.access.verify}

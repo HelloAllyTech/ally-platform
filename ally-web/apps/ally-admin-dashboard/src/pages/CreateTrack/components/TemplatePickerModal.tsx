@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { useGetComponentTemplatesQuery } from "@api";
 import { Close } from "@assets";
 import { NO_SAVED_TEMPLATES_MESSAGE, START_BLANK_LABEL, TRACK_ITEM_TYPE_LABELS } from "@constants";
@@ -70,14 +71,14 @@ export const TemplatePickerModal: FC<TemplatePickerModalProps> = ({
           <span className="text-sm font-semibold text-typography-900">
             {TRACK_ITEM_TYPE_LABELS[type]} templates
           </span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<Close className="w-4 h-4" />}
             onClick={onClose}
             aria-label="Close"
-            className="text-typography-500 hover:text-typography-700"
-          >
-            <Close className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         <div className="flex-1 overflow-y-auto p-2">
@@ -90,32 +91,27 @@ export const TemplatePickerModal: FC<TemplatePickerModalProps> = ({
           ) : (
             <div className="flex flex-col gap-1">
               {templates.map(template => (
-                <button
-                  key={template.id}
-                  type="button"
-                  onClick={() => handleSelect(template)}
-                  className="text-left rounded-md px-3 py-2 hover:bg-secondary-50 flex items-center justify-between gap-2"
-                >
-                  <span className="text-sm font-medium text-typography-900 truncate">
-                    {template.title}
+                <RowButton key={template.id} onClick={() => handleSelect(template)}>
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <span className="truncate text-sm font-medium text-ds-ink">
+                      {template.title}
+                    </span>
+                    <span className="flex-shrink-0 text-xs text-ds-muted">
+                      {formatRelativeTime(template.updatedAt)}
+                    </span>
                   </span>
-                  <span className="text-xs text-typography-500 flex-shrink-0">
-                    {formatRelativeTime(template.updatedAt)}
-                  </span>
-                </button>
+                </RowButton>
               ))}
             </div>
           )}
         </div>
 
         <div className="px-4 py-3 border-t border-border-light">
-          <button
-            type="button"
-            onClick={onStartBlank}
-            className="w-full text-center rounded-md border border-dashed border-border-dark py-2 text-sm text-typography-700 hover:bg-secondary-50"
-          >
-            {START_BLANK_LABEL}
-          </button>
+          <div className="flex flex-col">
+            <Button variant="secondary" onClick={onStartBlank}>
+              {START_BLANK_LABEL}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

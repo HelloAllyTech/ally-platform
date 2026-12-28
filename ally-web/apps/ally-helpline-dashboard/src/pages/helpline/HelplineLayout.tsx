@@ -3,6 +3,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useMatch } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetHelplineMeQuery } from "@api/helpline";
 import { ROUTES } from "@constants/routes";
 import { useCanUseTextHelpline } from "@hooks/useCanUseTextHelpline";
@@ -130,13 +131,9 @@ export const HelplineLayout: FC = () => {
       <CenteredMessage
         body={t("helplineWorkspace.gate.loadFailed")}
         action={
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="min-h-[40px] rounded-full border border-border-medium px-4 font-primary text-sm text-typography-900 hover:bg-background-secondary"
-          >
+          <Button variant="secondary" onClick={() => void refetch()}>
             {t("helplineWorkspace.gate.retry")}
-          </button>
+          </Button>
         }
       />
     );

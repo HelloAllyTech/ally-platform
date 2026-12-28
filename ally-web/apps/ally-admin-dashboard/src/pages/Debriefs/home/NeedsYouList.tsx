@@ -21,7 +21,7 @@ export const NeedsYouList: React.FC<{
   return (
     <section
       aria-labelledby="home-needs"
-      className="flex flex-col gap-2.5 border-t-[3px] border-[#F1C21B] bg-neutral-50 px-5 py-[18px]"
+      className="flex flex-col gap-2.5 border-t-[3px] border-ds-warning bg-neutral-50 px-5 py-[18px]"
       data-testid="home-needs-you"
     >
       <h2 id="home-needs" className="m-0 text-base font-semibold">
@@ -36,10 +36,10 @@ export const NeedsYouList: React.FC<{
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex min-w-0 flex-nowrap items-center gap-2.5">
-              <span className="shrink-0 rounded-full bg-[#FFF2E8] px-2.5 py-0.5 text-xs font-semibold text-[#8A3800]">
+              <span className="shrink-0 rounded-full bg-ds-warning-bg px-2.5 py-0.5 text-xs font-semibold text-ds-warning">
                 {t.yourCall}
               </span>
-              <span className="min-w-0 truncate text-[15px] font-semibold">{n.title}</span>
+              <span className="min-w-0 truncate text-ds-body-compact font-semibold">{n.title}</span>
             </span>
             {n.why && <span className="truncate text-sm text-neutral-700">{n.why}</span>}
           </span>

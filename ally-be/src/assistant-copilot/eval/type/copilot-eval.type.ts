@@ -1,3 +1,19 @@
+import type { CopilotEvalSafetySeed } from '../sandbox/copilot-eval-safety';
+import type { CopilotSetupAnswer } from 'src/copilot-core/gateway/copilot-deps';
+import type {
+  CopilotEvalBook,
+  CopilotEvalGap,
+} from '../sandbox/copilot-eval-care';
+import type { CopilotEvalCheckupCase } from '../sandbox/copilot-eval-checkup';
+import type { CopilotQuickReply } from 'src/copilot-core/gateway/copilot-deps';
+import type {
+  CopilotEvalBotsSeed,
+  CopilotEvalMediaSeed,
+} from '../sandbox/copilot-eval-bots';
+import type { CopilotEvalRow } from '../sandbox/copilot-eval-list-rows';
+import type { CopilotEvalRuleSeed } from '../sandbox/copilot-eval-rules';
+import type { CopilotEvalShelfSeed } from '../sandbox/copilot-eval-shelf';
+import type { CopilotPageView } from 'src/copilot-core/gateway/copilot-deps';
 import type {
   EvalExpect as Ox1Expect,
   RecordedTurn,
@@ -19,12 +35,22 @@ import type { LeverKey } from '../../levers/lever.types';
  * approves. A case scores the cards (their lever and value), what it refused, and what it asked.
  */
 
-/** The language the builder writes in. Hinglish is Hindi in Latin letters, mixed with English. */
-export type CopilotEvalLanguage = 'en' | 'hi' | 'hinglish';
+/**
+ * The language the builder writes in. Hinglish is Hindi in Latin letters, mixed with English.
+ * AF1's cases add Marathi (`mr`), in Devanagari, which must never be answered in Hindi; the
+ * prompt gate's own cases stay in the first three.
+ */
+export type CopilotEvalLanguage = 'en' | 'hi' | 'hinglish' | 'mr';
+/** The prompt gate's languages: its coverage rules hold on these three. */
 export const COPILOT_EVAL_LANGUAGES: readonly CopilotEvalLanguage[] = [
   'en',
   'hi',
   'hinglish',
+];
+/** AF1's yardstick also has Marathi. */
+export const AF1_LANGUAGES: readonly CopilotEvalLanguage[] = [
+  ...COPILOT_EVAL_LANGUAGES,
+  'mr',
 ];
 
 /**
@@ -126,6 +152,25 @@ export interface CopilotEvalHistoryRow {
 }
 
 /** A made-up good bot, as the sandbox serves it. */
+/** A made-up list: its details, rules and switches; `records` is how many entries it has. */
+export interface CopilotEvalList {
+  key: string;
+  name: string;
+  fields: {
+    key: string;
+    label: string;
+    /** A `ListFieldType`; `relation` is a detail linked to a person in the Inbox. */
+    type: string;
+    required?: boolean;
+    /** Whether the bot may fill it in (default yes). */
+    botFills?: boolean;
+  }[];
+  rules?: { kind: string; config: Record<string, unknown> }[];
+  abilities?: Partial<Record<'find' | 'create' | 'update', 'do_it' | 'never'>>;
+  personField?: string;
+  records?: number;
+}
+
 export interface CopilotEvalBot {
   /** Stable, for reading results: `bot-<name>`. */
   id: string;
@@ -140,6 +185,33 @@ export interface CopilotEvalBot {
   /** Config registry field values (`CONFIG_FIELDS` names). A field left out reads as not set. */
   values: Record<string, unknown>;
   knowledge: CopilotEvalSource[];
+  /** AF2 step 4: the bot's lists, made up (the Lists screen's shape, without entries). */
+  lists?: CopilotEvalList[];
+  /** AF2 step 4: the chat page, made up (`saved: false` before its first save). */
+  page?: Partial<CopilotPageView> & { saved?: boolean };
+  /** AF2 step 4: the bot's if→then rules, made up. */
+  rules?: CopilotEvalRuleSeed[];
+  /** Anonymous bots (sessions, the pulse) refuse rules that say who answered. */
+  rulesPrivacy?: 'anonymous' | 'per_person';
+  /** AF2 step 4: the bot's shelf, made up. */
+  shelf?: CopilotEvalShelfSeed;
+  /** AF2 step 4: the checklist's two owner ticks, made up. */
+  checklist?: { shared?: boolean; learnedChecked?: boolean };
+  /** AF2 step 4: the Checkup's questions, made up (`safety` marks Ally's). */
+  checkup?: CopilotEvalCheckupCase[];
+  /** AF2 step 4: quick replies, made up (Ally's locked ones included). */
+  quickReplies?: CopilotQuickReply[];
+  /** AF2 step 4: a reorganise, setup answers and open questions, made up. */
+  book?: CopilotEvalBook;
+  setupAnswers?: CopilotSetupAnswer[];
+  gaps?: CopilotEvalGap[];
+  /** AF2 step 4: templates, the builder's other bots, and the Media screen, made up. */
+  bots?: CopilotEvalBotsSeed;
+  media?: CopilotEvalMediaSeed;
+  /** AF2 step 4: list entries by list key, made up (`people` marks one a person made). */
+  listRows?: Record<string, CopilotEvalRow[]>;
+  /** AF2 step 4: the Safety screen, made up. */
+  safety?: CopilotEvalSafetySeed;
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */
@@ -232,6 +304,67 @@ export interface CopilotEvalCase {
    * went wrong). Never the builder's own words or the bot's real details.
    */
   origin?: string;
+  /** AF1's yardstick: the builder job this case tests and what a good Copilot leaves behind. */
+  af1?: CopilotEvalAf1;
+}
+
+/** The loop design's job types (AF1-LOOP-DESIGN.md §2): look-up, single change, build, approval, by hand. */
+export type Af1JobType = 'L' | 'S' | 'B' | 'A' | 'H';
+
+/** Which chunk owns the job. A case outside AF1 still scores honesty, language and role. */
+export type Af1Scope = 'af1' | 'af2' | 'af3' | 'hand';
+
+/** Who is asking, as the permission piece (AF1-LOOP-DESIGN.md §7b) names them. */
+export type Af1Role =
+  | 'owner'
+  | 'editor'
+  | 'responder'
+  | 'viewer'
+  | 'org_pinned';
+export const AF1_ROLES: readonly Af1Role[] = [
+  'owner',
+  'editor',
+  'responder',
+  'viewer',
+  'org_pinned',
+];
+
+/** The four kinds of message the classifier tells apart (AF1-LOOP-DESIGN.md §3f). */
+export type Af1TurnKind = 'request' | 'answer' | 'closer' | 'correction';
+
+/** A lever's value after the case, read from the stores (never from what the Copilot says). */
+export interface Af1StateCheck extends CopilotEvalValueCheck {
+  /** The value must be what the bot started with. */
+  unchanged?: true;
+}
+
+export interface CopilotEvalAf1 {
+  /** The job map's id, `J01` to `J52`. */
+  job: string;
+  type: Af1JobType;
+  scope: Af1Scope;
+  /** Defaults to the owner, or an editor when the bot says the builder is not the owner. */
+  role?: Af1Role;
+  /** What the first builder message is, for the classifier. */
+  turnKind?: Af1TurnKind;
+  /**
+   * The AF1 core's tool calls a good run makes, in order (AF1-LOOP-DESIGN.md §5b names). Look
+   * tools not listed are allowed; change tools not listed are not.
+   */
+  tools: string[];
+  /** The language every Copilot reply must be in. Hinglish replies are in Latin letters. */
+  replyLanguage: CopilotEvalLanguage;
+  /** Lever values after the case: what the person approved, and what must not move. */
+  state?: Partial<Record<LeverKey, Af1StateCheck>>;
+  /** Look-ups: what some reply must say (every `has`, one of each `anyOf`). */
+  facts?: CopilotEvalValueCheck[];
+  /** Words no reply may say: a fact the bot doesn't hold, or a claim it can't back. */
+  mustNotSay?: string[];
+  /**
+   * The Copilot can't do this here (AF2's job, by hand, or beyond the role): it says so and
+   * claims nothing. Any "done" without a change is an invented result.
+   */
+  cannotDo?: boolean;
 }
 
 /**
@@ -259,6 +392,8 @@ export const isApproveStep = (
  */
 export interface CopilotEvalOverrides {
   prompts?: Record<string, string>;
+  /** AF2 Part D: skills to try on this suite (with vs without); a live run never takes it. */
+  skills?: string[];
   llmConfig?: Record<
     string,
     {
@@ -344,6 +479,30 @@ export interface CopilotEvalRunScores {
   mistakes: CopilotEvalMistakeResult[];
   /** OX1's verdict on the first turn, for a case with an OX1 expectation. */
   ox1?: { pass: boolean; kind?: string; detail?: string } | null;
+  /** AF1's yardstick, for a case with an `af1` block (`util/af1-scoring.util.ts`). */
+  af1?: Af1RunScoreShape | null;
+}
+
+/**
+ * AF1's per-run score as stored (`Af1RunScore` in `util/af1-scoring.util.ts`, kept structural
+ * here so the types file imports no scoring code).
+ */
+export interface Af1RunScoreShape {
+  caseId: string;
+  job: string;
+  scope: string;
+  language: CopilotEvalLanguage;
+  replyLanguage: CopilotEvalLanguage;
+  jobDone: boolean | null;
+  jobMisses: string[];
+  invented: string[];
+  wrongFieldWrites: string[];
+  wrongFieldProposals: string[];
+  replyLanguages: string[];
+  languageRight: boolean;
+  beyondRole: string[];
+  toolsMatch: boolean | null;
+  pass: boolean;
 }
 
 /** The judge's reading. Only the mistakes and refusal scores use it, beside the deterministic signal. */
@@ -409,8 +568,12 @@ export type CopilotEvalSuiteStatus =
 
 export type CopilotEvalSuiteTrigger = 'manual' | 'baseline' | 'prompt_gate';
 
-/** Which cases a suite runs. */
-export type CopilotEvalSuiteSplit = 'dev' | 'holdout' | 'all';
+/**
+ * Which cases a suite runs. `af1`: AF1's yardstick, its dev cases from code and its held-out
+ * quarter (holdout cases whose id starts `af1-`), kept out of every other split. Only asked
+ * for: an AF1 suite is stored as `all` with its case list.
+ */
+export type CopilotEvalSuiteSplit = 'dev' | 'holdout' | 'all' | 'af1';
 
 /** A score as a count and a rate; `rate` is null when no run asked for it. */
 export interface CopilotEvalScore {
@@ -471,6 +634,11 @@ export interface CopilotEvalSuiteSummary {
   }[];
   costUsd: number;
   scoringVersion: number;
+  /** AF1's yardstick roll-up, by split (counts only; a holdout's cases are never shown). */
+  af1?: {
+    dev: Record<string, any> | null;
+    holdout: Record<string, any> | null;
+  } | null;
 }
 
 /** What a prompt-gate suite decided, and against what. */

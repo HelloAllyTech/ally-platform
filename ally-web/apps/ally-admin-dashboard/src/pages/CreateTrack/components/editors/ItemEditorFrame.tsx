@@ -3,11 +3,17 @@ import { FC, ReactNode, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Input,
+  Tag,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useCreateComponentTemplateMutation } from "@api";
 import { Save, TooltipIcon, Trash } from "@assets";
 import { ActionConfirmationPopup, ToggleSwitch } from "@components";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import {
   en,
@@ -36,8 +42,6 @@ interface ItemEditorFrameProps {
 }
 
 const labelClass = "text-sm font-medium text-typography-800";
-const inputClass =
-  "w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400 disabled:opacity-60";
 
 /**
  * Shared chrome for every item editor: type badge, title + description, the
@@ -110,30 +114,28 @@ export const ItemEditorFrame: FC<ItemEditorFrameProps> = ({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <span className="inline-flex items-center rounded-full bg-primary-50 text-primary-600 text-xs font-medium px-3 py-1">
-          {TRACK_ITEM_TYPE_LABELS[type]}
-        </span>
+        <Tag tone="accent">{TRACK_ITEM_TYPE_LABELS[type]}</Tag>
         <div className="flex flex-wrap items-center gap-3">
           {canSaveAsTemplate && (
-            <button
-              type="button"
+            <Button
+              variant="link"
+              size="sm"
+              icon={<Save className="w-4 h-4" />}
               onClick={() => setShowTemplateDialog(true)}
               disabled={disabled}
-              className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
               {SAVE_AS_TEMPLATE_LABEL}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Trash className="w-4 h-4" />}
             onClick={onDelete}
             disabled={disabled}
-            className="inline-flex items-center gap-1 text-sm text-destructive-500 hover:text-destructive-600 disabled:opacity-50"
           >
-            <Trash className="w-4 h-4" />
             Delete
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -143,11 +145,10 @@ export const ItemEditorFrame: FC<ItemEditorFrameProps> = ({
           control={control}
           name={`${base}.title`}
           render={({ field }) => (
-            <input
+            <Input
               {...field}
               disabled={disabled}
               placeholder={`${TRACK_ITEM_TYPE_LABELS[type]} title`}
-              className={inputClass}
             />
           )}
         />
@@ -159,15 +160,13 @@ export const ItemEditorFrame: FC<ItemEditorFrameProps> = ({
           control={control}
           name={`${base}.description`}
           render={({ field }) => (
-            <TextArea
+            <Textarea
               id={`${base}.description`}
-              labelText="Description"
-              hideLabel
+              aria-label="Description"
               {...field}
               disabled={disabled}
               rows={2}
               placeholder="Optional description shown to the learner"
-              className="w-full"
             />
           )}
         />
@@ -187,23 +186,24 @@ export const ItemEditorFrame: FC<ItemEditorFrameProps> = ({
           <div className="flex flex-col">
             <span className="inline-flex items-center gap-1">
               <span className={labelClass}>Enable discussion</span>
-              <Tooltip
-                label="Learners who can open this item can post and reply beneath it. Visible only to learners in the same organisation."
-                align="bottom"
-              >
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Learners who can open this item can post and reply beneath it. Visible only to learners in the same organisation.">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About discussion"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </span>
             {serverId && hasDiscussion && canModerateDiscussion && (
-              <button
-                type="button"
-                onClick={() => setShowModeration(true)}
-                className="self-start mt-1 text-sm text-primary-600 hover:text-primary-700"
-              >
-                Moderate discussion
-              </button>
+              <div className="self-start mt-1">
+                <Button variant="link" size="sm" onClick={() => setShowModeration(true)}>
+                  Moderate discussion
+                </Button>
+              </div>
             )}
           </div>
           <Controller
@@ -246,14 +246,12 @@ export const ItemEditorFrame: FC<ItemEditorFrameProps> = ({
             variant: ButtonVariant.SECONDARY,
           }}
         >
-          <TextInput
+          <Input
             id="save-as-template-name"
-            labelText={en.componentLibrary.templateNameLabel}
-            hideLabel
+            aria-label={en.componentLibrary.templateNameLabel}
             value={templateName}
             onChange={event => setTemplateName(event.target.value)}
             placeholder={en.componentLibrary.templateNamePlaceholder}
-            className="w-full"
           />
         </ActionConfirmationPopup>
       )}

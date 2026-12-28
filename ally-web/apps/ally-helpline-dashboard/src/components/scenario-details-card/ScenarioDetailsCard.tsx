@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { ChipGroup, CustomVideo, Loading, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
+import { ChipGroup, CustomVideo, RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { ShareIcon, TickGreenBackground, TimerIcon } from "@assets";
 import { AppTooltip, Button, Chip, ConfirmationDialog, ButtonVariant } from "@components";
 import { TooltipLocation } from "@constants";
@@ -63,6 +64,7 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
   noCredits = false,
   triggerWarnings,
   attemptCount = 0,
+  beforeStart,
 }) => {
   const { t } = useTranslation();
   const [imageError, setImageError] = useState(false);
@@ -150,14 +152,16 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
           <span className="text-sm">{t("learn.scenario.mediaUnavailable")}</span>
         </div>
       )}
-      <button
-        className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-typography-700 transition-colors hover:bg-white max-md:h-11 max-md:w-11"
-        onClick={handleShareScenario}
-        aria-label={t("learn.scenario.shareAria")}
-        title={t("learn.scenario.shareTitle")}
-      >
-        <ShareIcon className="h-[18px] w-[18px]" />
-      </button>
+      <div className="absolute right-3 top-3">
+        <DsButton
+          variant="secondary"
+          iconOnly
+          onClick={handleShareScenario}
+          aria-label={t("learn.scenario.shareAria")}
+          title={t("learn.scenario.shareTitle")}
+          icon={<ShareIcon className="h-[18px] w-[18px]" />}
+        />
+      </div>
     </div>
   );
 
@@ -165,7 +169,7 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
     <>
       <motion.div
         layout
-        className="flex max-h-full w-full max-w-[600px] flex-col overflow-hidden rounded-lg border border-[#e3dbce] bg-white origin-top transition-all duration-300 max-md:overflow-visible"
+        className="flex max-h-full w-full max-w-[600px] flex-col overflow-hidden rounded-ds-card border border-ds-line bg-white origin-top transition-all duration-300 max-md:overflow-visible"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -250,7 +254,8 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
             last item in a scrolling flow. On a phone the card is unbounded and
             the page scrolls instead, so the footer sticks to the screen's
             bottom edge (hence overflow-visible on the card below md). */}
-        <div className="shrink-0 border-t border-[#e3dbce] p-5 font-primary max-md:sticky max-md:bottom-0 max-md:z-10 max-md:rounded-b-lg max-md:bg-white">
+        <div className="shrink-0 border-t border-ds-line p-5 font-primary max-md:sticky max-md:bottom-0 max-md:z-10 max-md:rounded-b-lg max-md:bg-white">
+          {beforeStart && <div className="mb-4">{beforeStart}</div>}
           <AppTooltip location={TooltipLocation.START_SIMULATION_BUTTON}>
             <Button
               onClick={handleStartSimulation}
@@ -259,7 +264,11 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
               disabled={isDisabled}
               aria-label={t("learn.scenario.startAria")}
             >
-              {isStarting && <Loading withOverlay={false} small className="mr-2 !h-4 !w-4" />}
+              {isStarting && (
+                <span className="mr-2 inline-flex" data-testid="loading-indicator">
+                  <Spinner size="sm" label="Starting simulation" />
+                </span>
+              )}
               {isCompleted ? t("common.practiceAgain") : t("common.startSimulation")}
             </Button>
           </AppTooltip>

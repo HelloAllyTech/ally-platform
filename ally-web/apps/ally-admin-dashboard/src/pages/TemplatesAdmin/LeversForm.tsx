@@ -1,9 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
-import { CarbonDropdown, CarbonToggle, ComboBox, NumberInput } from "@ally-ui-mono/ui-shared";
-import { Tag, TextArea as CarbonTextArea } from "@components/design-system-v2/adapters/Controls";
+import {
+  Button,
+  Combobox,
+  Field,
+  NumberField,
+  Select,
+  Switch,
+  Tag,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 
-import { Card, issuesAt, issuesOn, Problems, secondaryClass } from "./fields";
+import { Card, issuesAt, issuesOn, Problems } from "./fields";
 import { LEVERS_COPY as L } from "./leversCopy";
 
 import type { FormProps } from "./BasicsForm";
@@ -52,20 +60,24 @@ const Pick: React.FC<{
   choices: Choice[];
   value: string | undefined;
   onChange: (value: string) => void;
-}> = ({ id, label, choices, value, onChange }) => (
-  <CarbonDropdown
-    id={id}
-    titleText={label}
-    label={label}
-    size="md"
-    items={choices}
-    selectedItem={choices.find(c => c.value === value) ?? null}
-    itemToString={(item: Choice | null) => item?.label ?? ""}
-    onChange={({ selectedItem }: { selectedItem: Choice | null }) => {
-      if (selectedItem) onChange(selectedItem.value);
-    }}
-  />
-);
+}> = ({ id, label, choices, value, onChange }) => {
+  const options = choices.map(c => ({ value: c.value, label: c.label }));
+  const current = choices.find(c => c.value === value)?.value;
+  return (
+    <Field id={id} label={label}>
+      {options.length >= 8 ? (
+        <Combobox options={options} value={current} onValueChange={onChange} placeholder={label} />
+      ) : (
+        <Select
+          options={options}
+          value={current ?? ""}
+          onValueChange={onChange}
+          placeholder={label}
+        />
+      )}
+    </Field>
+  );
+};
 
 /** A list of short texts, one per line. Blank lines are dropped when the field is left. */
 const LinesArea: React.FC<{
@@ -77,15 +89,16 @@ const LinesArea: React.FC<{
 }> = ({ id, label, value, max, onChange }) => {
   const lines = Array.isArray(value) ? (value as unknown[]).map(String) : [];
   return (
-    <CarbonTextArea
-      id={id}
-      labelText={label}
-      helperText={L.onePerLine(max)}
-      rows={Math.min(Math.max(lines.length + 1, 3), 10)}
-      value={lines.join("\n")}
-      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value.split("\n"))}
-      onBlur={() => onChange(lines.map(l => l.trim()).filter(Boolean))}
-    />
+    <Field id={id} label={label} hint={L.onePerLine(max)}>
+      <Textarea
+        rows={Math.min(Math.max(lines.length + 1, 3), 10)}
+        value={lines.join("\n")}
+        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+          onChange(e.target.value.split("\n"))
+        }
+        onBlur={() => onChange(lines.map(l => l.trim()).filter(Boolean))}
+      />
+    </Field>
   );
 };
 
@@ -98,28 +111,27 @@ const JsonArea: React.FC<{
 }> = ({ id, label, value, onChange }) => {
   const [text, setText] = useState(() => JSON.stringify(value ?? [], null, 2));
   const [bad, setBad] = useState(false);
-  useEffect(() => {
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
     setText(JSON.stringify(value ?? [], null, 2));
-  }, [value]);
+  }
   return (
-    <CarbonTextArea
-      id={id}
-      labelText={label}
-      helperText={L.records}
-      rows={8}
-      value={text}
-      invalid={bad}
-      invalidText={L.badJson}
-      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
-      onBlur={() => {
-        try {
-          onChange(JSON.parse(text));
-          setBad(false);
-        } catch {
-          setBad(true);
-        }
-      }}
-    />
+    <Field id={id} label={label} hint={L.records} error={bad ? L.badJson : undefined}>
+      <Textarea
+        rows={8}
+        value={text}
+        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
+        onBlur={() => {
+          try {
+            onChange(JSON.parse(text));
+            setBad(false);
+          } catch {
+            setBad(true);
+          }
+        }}
+      />
+    </Field>
   );
 };
 
@@ -151,14 +163,7 @@ export const LeverValueControl: React.FC<{
           onChange={v => onChange(v === "" ? undefined : v === "true")}
         />
       ) : (
-        <CarbonToggle
-          id={id}
-          labelText={label}
-          labelA={L.no}
-          labelB={L.yes}
-          toggled={value === true}
-          onToggle={(on: boolean) => onChange(on)}
-        />
+        <Switch label={label} checked={value === true} onCheckedChange={onChange} />
       );
     case "choice":
       return (
@@ -175,31 +180,29 @@ export const LeverValueControl: React.FC<{
       );
     case "number":
       return (
-        <NumberInput
-          id={id}
-          label={`${label} (${shape.min}–${shape.max} ${shape.unit})`}
-          min={shape.min}
-          max={shape.max}
-          allowEmpty={optional}
-          value={typeof value === "number" ? value : ""}
-          onChange={(_e: unknown, { value: v }: { value: number | string }) =>
-            onChange(v === "" || v === undefined ? undefined : Number(v))
-          }
-        />
+        <Field id={id} label={`${label} (${shape.min}–${shape.max} ${shape.unit})`}>
+          <NumberField
+            min={shape.min}
+            max={shape.max}
+            decrementLabel={`Decrease ${label}`}
+            incrementLabel={`Increase ${label}`}
+            value={typeof value === "number" ? value : null}
+            onValueChange={n => onChange(n === null ? undefined : n)}
+          />
+        </Field>
       );
     case "text":
       return (
-        <CarbonTextArea
-          id={id}
-          labelText={label}
-          rows={shape.maxChars > 200 ? 4 : 2}
-          maxCount={shape.maxChars}
-          enableCounter
-          value={typeof value === "string" ? value : ""}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-            onChange(optional && !e.target.value ? undefined : e.target.value)
-          }
-        />
+        <Field id={id} label={label}>
+          <Textarea
+            rows={shape.maxChars > 200 ? 4 : 2}
+            maxLength={shape.maxChars}
+            value={typeof value === "string" ? value : ""}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+              onChange(optional && !e.target.value ? undefined : e.target.value)
+            }
+          />
+        </Field>
       );
     case "list":
       return shape.item === "text" ? (
@@ -227,13 +230,10 @@ export const LeverValueControl: React.FC<{
             />
           ))}
           {floor && (
-            <CarbonToggle
-              id={`${id}-floor`}
-              labelText={L.floor}
-              labelA={L.no}
-              labelB={L.yes}
-              toggled={parts.floor === true}
-              onToggle={(on: boolean) => setPart("floor", on ? true : undefined)}
+            <Switch
+              label={L.floor}
+              checked={parts.floor === true}
+              onCheckedChange={(on: boolean) => setPart("floor", on ? true : undefined)}
             />
           )}
         </div>
@@ -272,21 +272,22 @@ export const LeversForm: React.FC<FormProps> = ({ value: t, onChange, issues, me
             title={l.label}
             problems={issuesAt(issues, at).filter(x => x.severity === "error").length}
             actions={
-              <button type="button" className={secondaryClass} onClick={() => removeLever(l.key)}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => removeLever(l.key)}
+              >
                 {L.remove}
-              </button>
+              </Button>
             }
           >
             <p className="text-xs text-typography-600">{l.changes}</p>
             <div className="flex flex-wrap gap-1">
-              <Tag size="sm" type={l.status === "live" ? "green" : "gray"}>
+              <Tag tone={l.status === "live" ? "success" : "neutral"}>
                 {l.status === "live" ? L.live : L.planned(l.phase)}
               </Tag>
-              {l.asks_first && (
-                <Tag size="sm" type="blue">
-                  {L.asksFirst}
-                </Tag>
-              )}
+              {l.asks_first && <Tag tone="accent">{L.asksFirst}</Tag>}
             </div>
             <LeverValueControl
               id={`lever-${l.key}`}
@@ -308,9 +309,9 @@ export const LeversForm: React.FC<FormProps> = ({ value: t, onChange, issues, me
           title={key}
           problems={1}
           actions={
-            <button type="button" className={secondaryClass} onClick={() => removeLever(key)}>
+            <Button type="button" variant="secondary" size="sm" onClick={() => removeLever(key)}>
               {L.remove}
-            </button>
+            </Button>
           }
         >
           <Problems issues={issuesAt(issues, `levers.${key}`)} />
@@ -318,17 +319,17 @@ export const LeversForm: React.FC<FormProps> = ({ value: t, onChange, issues, me
       ))}
 
       {unset.length > 0 && (
-        <ComboBox
-          id="template-lever-add"
-          titleText={L.add}
-          placeholder={L.addPlaceholder}
-          items={unset}
-          selectedItem={null}
-          itemToString={(item: TemplateLeverMeta | null) => item?.label ?? ""}
-          onChange={({ selectedItem }: { selectedItem: TemplateLeverMeta | null }) => {
-            if (selectedItem) setLever(selectedItem.key, startingValue(selectedItem.value));
-          }}
-        />
+        <Field label={L.add}>
+          <Combobox
+            placeholder={L.addPlaceholder}
+            options={unset.map(item => ({ value: item.key, label: item.label }))}
+            value=""
+            onValueChange={key => {
+              const selectedItem = unset.find(item => item.key === key);
+              if (selectedItem) setLever(selectedItem.key, startingValue(selectedItem.value));
+            }}
+          />
+        </Field>
       )}
     </div>
   );

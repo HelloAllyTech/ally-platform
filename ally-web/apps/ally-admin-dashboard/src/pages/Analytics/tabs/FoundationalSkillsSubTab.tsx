@@ -1,8 +1,6 @@
 import { ReactNode, useMemo, useState } from "react";
 
-import { ScaleTypes } from "@carbon/charts";
-
-import { CarbonDropdown as Dropdown, InlineNotification } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Combobox, InlineMessage, Select } from "@ally-ui-mono/design-system";
 import {
   useGetFoundationalSkillsAdvancedBehavioursQuery,
   useGetFoundationalSkillsBehavioursQuery,
@@ -138,10 +136,10 @@ const bandOpts = (leftTitle: string, colorScale: ColorScale, domain: [number, nu
 const hStackedOpts = (bottomTitle: string, colorScale: ColorScale, domain?: [number, number]) => ({
   height: SKILL_ROWS_HEIGHT,
   axes: {
-    left: { mapsTo: "key", scaleType: ScaleTypes.LABELS, title: "" },
+    left: { mapsTo: "key", scaleType: "labels", title: "" },
     bottom: {
       mapsTo: "value",
-      scaleType: ScaleTypes.LINEAR,
+      scaleType: "linear",
       stacked: true,
       title: bottomTitle,
       ...(domain ? { domain } : { includeZero: true }),
@@ -183,20 +181,25 @@ const InlinePicker = <T extends { id: string; label: string }>({
   selected: T["id"];
   onChange: (id: T["id"]) => void;
 }) => (
-  <Dropdown
-    id={id}
-    size="sm"
-    type="inline"
-    label={label}
-    // Visually hidden, but it names the control: without it a screen reader
-    // announces only the selected item ("All orgs"), never what it picks.
-    titleText={label}
-    hideLabel
-    items={items}
-    itemToString={(i: T) => i?.label ?? ""}
-    selectedItem={items.find(i => i.id === selected)}
-    onChange={({ selectedItem }: { selectedItem: T }) => selectedItem && onChange(selectedItem.id)}
-  />
+  <div className="min-w-48 max-w-xs">
+    {items.length >= 8 ? (
+      <Combobox
+        id={id}
+        aria-label={label}
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={items.find(i => i.id === selected)?.id ?? ""}
+        onValueChange={onChange}
+      />
+    ) : (
+      <Select
+        id={id}
+        aria-label={label}
+        options={items.map(i => ({ value: i.id, label: i.label }))}
+        value={items.find(i => i.id === selected)?.id ?? ""}
+        onValueChange={onChange}
+      />
+    )}
+  </div>
 );
 
 /** A small labelled number for the precision strip. */
@@ -510,22 +513,20 @@ export const FoundationalSkillsSubTab = () => {
             Compare the same learners:
           </span>
           {options.length > 0 ? (
-            <Dropdown
-              id="fhs-panel"
-              size="sm"
-              type="inline"
-              label="Panel"
-              titleText=""
-              hideLabel
-              items={options}
-              itemToString={(o: PanelOption) => (o ? panelOptionLabel(o) : "")}
-              selectedItem={options.find(o => o.cuts === data?.cuts) ?? null}
-              onChange={({ selectedItem }: { selectedItem: PanelOption }) => {
-                if (!selectedItem) return;
-                setCuts(selectedItem.cuts);
-                setPage(0);
-              }}
-            />
+            <div className="min-w-48 max-w-xs">
+              <Select
+                id="fhs-panel"
+                aria-label="Panel"
+                options={options.map(o => ({ value: String(o.cuts), label: panelOptionLabel(o) }))}
+                value={String(options.find(o => o.cuts === data?.cuts)?.cuts ?? "")}
+                onValueChange={value => {
+                  const picked = options.find(o => String(o.cuts) === value);
+                  if (!picked) return;
+                  setCuts(picked.cuts);
+                  setPage(0);
+                }}
+              />
+            </div>
           ) : (
             <span className="text-sm text-typography-500">
               {loading ? "Loading…" : "no panel yet"}
@@ -551,13 +552,9 @@ export const FoundationalSkillsSubTab = () => {
           {data && `${data.measuredLearners} learners have at least one scored cut.`}
         </p>
         {data && options.length === 0 && (
-          <InlineNotification
-            kind="info"
-            lowContrast
-            hideCloseButton
-            title="Not enough practice to compare yet"
-            subtitle={`A comparison needs at least ${data.minCohortSize} learners with two or more scored cuts.`}
-          />
+          <InlineMessage tone="info" title="Not enough practice to compare yet">
+            {`A comparison needs at least ${data.minCohortSize} learners with two or more scored cuts.`}
+          </InlineMessage>
         )}
       </div>
 
@@ -1360,13 +1357,9 @@ export const FoundationalSkillsSubTab = () => {
                   {pageRows.map(r => (
                     <tr key={r.id} className="border-t border-border-light align-top">
                       <td className="py-2 pr-3">
-                        <button
-                          type="button"
-                          className="cursor-pointer text-left text-primary-500 underline-offset-2 hover:underline max-sm:min-h-8"
-                          onClick={() => setOpenLearner(r.id)}
-                        >
+                        <DsButton variant="link" size="sm" onClick={() => setOpenLearner(r.id)}>
                           {learnerName(r)}
-                        </button>
+                        </DsButton>
                       </td>
                       <td className="py-2 pr-3 tabular-nums">{r.cutsReached}</td>
                       <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-typography-500">
@@ -1427,22 +1420,22 @@ export const FoundationalSkillsSubTab = () => {
                   {learnerRows.length}
                 </span>
                 <span className="flex gap-2">
-                  <button
-                    type="button"
-                    className="cursor-pointer disabled:cursor-default disabled:opacity-40 max-sm:min-h-10 max-sm:px-2"
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
                     disabled={page === 0}
                     onClick={() => setPage(page - 1)}
                   >
                     Previous
-                  </button>
-                  <button
-                    type="button"
-                    className="cursor-pointer disabled:cursor-default disabled:opacity-40 max-sm:min-h-10 max-sm:px-2"
+                  </DsButton>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
                     disabled={(page + 1) * PAGE_SIZE >= learnerRows.length}
                     onClick={() => setPage(page + 1)}
                   >
                     Next
-                  </button>
+                  </DsButton>
                 </span>
               </div>
             )}

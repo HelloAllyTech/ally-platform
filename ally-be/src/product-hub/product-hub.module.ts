@@ -20,8 +20,15 @@ import {
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
 import { ProductHubNotesController } from './controller/product-hub-notes.controller';
+import { HubOutcomesService } from './outcomes/outcomes.service';
+import { OUTCOME_STORE, OutcomeStore } from './outcomes/outcomes.store';
+import { NoteMoveService } from './notes/note-move.service';
+import { NOTE_MOVE_STORE, NoteMoveStore } from './notes/note-move.store';
 import { NotesService } from './notes/notes.service';
 import { NOTES_STORE, NotesStore } from './notes/notes.store';
+import { PlanImportService } from './plans/plan-import.service';
+import { PLAN_IMPORT_STORE, PlanImportStore } from './plans/plan-import.store';
+import { GithubPlanSource, PLAN_SOURCE_PORT } from './plans/plan-source';
 import { ProductHubOpportunityChatController } from './controller/product-hub-opportunity-chat.controller';
 import { OpportunityChatService } from './opportunity-chat/opportunity-chat.service';
 import {
@@ -87,6 +94,7 @@ import {
 } from './interview/research-sources.service';
 import { ContextLibraryModule } from 'src/context-library/context-library.module';
 import { AnalyticsModule } from 'src/analytics/analytics.module';
+import { AnalyticsAgentModule } from 'src/analytics-agent/analytics-agent.module';
 import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
 import { STRATEGY_LINK, StrategyLink } from './interview/strategy-link.service';
 import { BetDecisionService } from './interview/bet-decision.service';
@@ -100,6 +108,10 @@ import { HUB_MAILER, SesHubMailer } from './needs-you/needs-you.mailer';
 import { NeedsYouService } from './needs-you/needs-you.service';
 import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
+import { DecisionRulesService } from './decision-rules/decision-rules.service';
+import { HubDefinitionsService } from './decision-rules/hub-definitions.service';
+import { ProductHubRolesController } from './controller/product-hub-roles.controller';
+import { HubRolesService } from './roles/hub-roles.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
 import { OpportunitiesService } from './opportunities/opportunities.service';
 import { OpportunityLifecycleService } from './opportunities/opportunity-lifecycle.service';
@@ -145,6 +157,7 @@ import {
   HubAgentAiClient,
 } from './front-door/hub-agent-ai.client';
 import { HubAgentTools } from './front-door/hub-agent-tools.service';
+import { ProductHubAgentLessonsController } from './controller/product-hub-agent-lessons.controller';
 import { ProductHubGeneratorController } from './controller/product-hub-generator.controller';
 import {
   GENERATOR_AI,
@@ -153,9 +166,27 @@ import {
 import { HUB_GENERATOR_GATEWAY } from './generator/generator-gateway.port';
 import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
 import { HubGeneratorService } from './generator/generator.service';
+import { RANKING_AI, RankingAiClient } from './ranking/ranking-ai.client';
+import { HubRankingService } from './ranking/ranking.service';
+import { RANKING_STORE, RankingStore } from './ranking/ranking.store';
+import { AgentLessonsService } from './generator/agent-lessons.service';
+import {
+  AGENT_LESSONS_STORE,
+  AgentLessonsStore,
+} from './generator/agent-lessons.store';
+import { HUB_LESSONS } from './generator/lessons.port';
 import { HubAgentLearningService } from './generator/learning.service';
 import { LEARNING_STORE, LearningStore } from './generator/learning.store';
 import { GENERATOR_STORE, GeneratorStore } from './generator/generator.store';
+import { RoadmapOrderService } from './roadmap-order/roadmap-order.service';
+import {
+  ROADMAP_ORDER_STORE,
+  RoadmapOrderStore,
+} from './roadmap-order/roadmap-order.store';
+import {
+  LlmRoadmapOrderWriter,
+  ROADMAP_ORDER_WRITER,
+} from './roadmap-order/roadmap-order.writer';
 import { ShippedConnector } from './generator/connectors/shipped.connector';
 import { DraftAnswersConnector } from './generator/connectors/draft-answers.connector';
 import { HubQuestionsConnector } from './generator/connectors/hub-questions.connector';
@@ -167,6 +198,11 @@ import { GENERATED_DRAFT_DECISIONS } from './owner-decisions/owner-decisions.hoo
 import { HubAgentSourceAccess } from './front-door/hub-agent-sources';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
+import { HubBugQuestionsService } from './bug-questions/bug-questions.service';
+import {
+  BUG_QUESTION_STORE,
+  BugQuestionStore,
+} from './bug-questions/bug-questions.store';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
 import {
   DecisionHubKindReader,
@@ -180,6 +216,10 @@ import {
   PRD_DOCUMENT_STORE,
   PrdDocumentStore,
 } from './prd-document/prd-document.store';
+import {
+  INTERVIEW_WRITER,
+  LlmInterviewWriter,
+} from './interview/interview-writer';
 import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
 
 /**
@@ -220,6 +260,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ContextLibraryModule,
     // Chunk 10o: the interview researcher reads the admin Analytics page's aggregates.
     AnalyticsModule,
+    // 12-23: the Hub agent asks the Analytics Agent totals-only questions.
+    AnalyticsAgentModule,
     // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
     ProductRoadmapModule,
     // hub-qa 12-11: the Hub agent's Manual reads follow the Manual's Roadmap-role rule.
@@ -227,6 +269,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
   ],
   controllers: [
     ProductHubSettingsController,
+    ProductHubRolesController,
     ProductHubOldRoadmapController,
     ProductHubIdeasController,
     ProductHubOwnerDecisionsController,
@@ -241,12 +284,16 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubRoadmapController,
     ProductHubFrontDoorController,
     ProductHubGeneratorController,
+    ProductHubAgentLessonsController,
   ],
   providers: [
     HubPrivacyFence,
     HubModelsService,
     ProductHubAccessService,
+    DecisionRulesService,
+    HubDefinitionsService,
     ProductHubSettingsService,
+    HubRolesService,
     OldRoadmapReader,
     OldRoadmapGrader,
     OldRoadmapRunService,
@@ -307,12 +354,24 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: HUB_KIND_READER, useClass: DecisionHubKindReader },
     // Chunk 10l: Home files "something's broken" through the sidebar's bug-reports service.
     { provide: HUB_BUG_REPORTS, useClass: HubBugReports },
+    // 12-25: "Looks like a bug": the Hub asks, a person decides.
+    { provide: BUG_QUESTION_STORE, useClass: BugQuestionStore },
+    HubBugQuestionsService,
+    // 12-25: what became of accepted proposals: figures, and "Did this solve the problem?".
+    { provide: OUTCOME_STORE, useClass: OutcomeStore },
+    HubOutcomesService,
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
     DraftNotesService,
     { provide: NOTES_STORE, useClass: NotesStore },
     NotesService,
+    { provide: NOTE_MOVE_STORE, useClass: NoteMoveStore },
+    NoteMoveService,
+    // 12-23: plans saved from Claude Code, copied in from the private repository as notes.
+    { provide: PLAN_SOURCE_PORT, useClass: GithubPlanSource },
+    { provide: PLAN_IMPORT_STORE, useClass: PlanImportStore },
+    PlanImportService,
     { provide: OPPORTUNITY_CHAT_STORE, useClass: OpportunityChatStore },
     { provide: CHAT_SUGGESTER, useClass: GeminiChatSuggester },
     OpportunityChatService,
@@ -326,12 +385,17 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // write commits when a needed piece locked, and on an Opportunity's first open.
     { provide: PRD_DOCUMENT_STORE, useClass: PrdDocumentStore },
     { provide: PRD_WRITER, useClass: GeminiPrdWriter },
+    // 12-22: writes the parts of a manual Opportunity its person isn't asked.
+    { provide: INTERVIEW_WRITER, useClass: LlmInterviewWriter },
     PrdDocumentService,
     { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
     { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },
     DecisionCardsService,
     StrategyDecisionBridge,
     PmDecisionBridge,
+    { provide: RANKING_STORE, useClass: RankingStore },
+    { provide: RANKING_AI, useClass: RankingAiClient },
+    HubRankingService,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
@@ -363,6 +427,14 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: HUB_GENERATOR_GATEWAY, useExisting: HubGeneratorService },
     { provide: LEARNING_STORE, useClass: LearningStore },
     HubAgentLearningService,
+    // 12-25: what the agent learned about writing; its runs read and add to it.
+    { provide: AGENT_LESSONS_STORE, useClass: AgentLessonsStore },
+    AgentLessonsService,
+    { provide: HUB_LESSONS, useExisting: AgentLessonsService },
+    // 12-23: the agent keeps the Roadmap in order, around what a product owner placed.
+    { provide: ROADMAP_ORDER_STORE, useClass: RoadmapOrderStore },
+    { provide: ROADMAP_ORDER_WRITER, useClass: LlmRoadmapOrderWriter },
+    RoadmapOrderService,
     { provide: GENERATED_DRAFT_DECISIONS, useExisting: HubGeneratorService },
   ],
   exports: [

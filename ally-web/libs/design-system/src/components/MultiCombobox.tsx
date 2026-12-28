@@ -1,0 +1,156 @@
+import { useId, useMemo, useState } from "react";
+
+import { Check, ChevronDown, X } from "lucide-react";
+
+import { useField } from "./Field";
+import { cx } from "../lib/cx";
+
+export interface MultiComboboxOption {
+  value: string;
+  label: string;
+}
+export interface MultiComboboxProps {
+  options: MultiComboboxOption[];
+  values: string[];
+  onValuesChange: (values: string[]) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  /** Defaults to the surrounding Field's id, so its label names the input. */
+  id?: string;
+  "aria-label"?: string;
+  /** Names each chip's remove button: `${removeLabel} ${option label}`. Defaults to "Remove". */
+  removeLabel?: string;
+}
+
+/** Searchable multi select (WAI-ARIA combobox with a multiselectable listbox). Picked options stay
+ *  in the list, ticked, and show above the input as chips that can be removed. */
+export function MultiCombobox({
+  options,
+  values,
+  onValuesChange,
+  placeholder = "Search…",
+  disabled = false,
+  id: idProp,
+  "aria-label": ariaLabel,
+  removeLabel = "Remove",
+}: MultiComboboxProps) {
+  const list = useId();
+  const field = useField();
+  const id = idProp ?? field?.id;
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const shown = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase();
+    return q ? options.filter(o => o.label.toLocaleLowerCase().includes(q)) : options;
+  }, [options, query]);
+  const chosen = options.filter(o => values.includes(o.value));
+  const toggle = (o: MultiComboboxOption) =>
+    onValuesChange(
+      values.includes(o.value) ? values.filter(v => v !== o.value) : [...values, o.value],
+    );
+  return (
+    <div className="flex flex-col gap-ds-2">
+      {chosen.length > 0 && (
+        <ul className="flex flex-wrap gap-ds-2">
+          {chosen.map(o => (
+            <li
+              key={o.value}
+              className="ds-type-body-compact flex items-center gap-ds-1 rounded-ds-control bg-ds-sunken py-ds-1 pl-ds-2 pr-ds-1 text-ds-ink"
+            >
+              {o.label}
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={`${removeLabel} ${o.label}`}
+                onClick={() => toggle(o)}
+                className="flex h-5 w-5 items-center justify-center rounded-ds-sm text-ds-muted hover:text-ds-ink disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
+              >
+                <X aria-hidden className="h-3 w-3" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="relative">
+        <input
+          id={id}
+          role="combobox"
+          aria-label={ariaLabel}
+          disabled={disabled}
+          aria-expanded={open && !disabled}
+          aria-controls={list}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            open && shown[active] ? `${list}-${shown[active].value}` : undefined
+          }
+          value={query}
+          placeholder={placeholder}
+          onFocus={() => setOpen(true)}
+          onBlur={() => {
+            setOpen(false);
+            setQuery("");
+          }}
+          onChange={e => {
+            setQuery(e.target.value);
+            setActive(0);
+            setOpen(true);
+          }}
+          onKeyDown={e => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              setActive(a => Math.min(a + 1, shown.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive(a => Math.max(a - 1, 0));
+            } else if (e.key === "Enter" && open && shown[active]) {
+              e.preventDefault();
+              toggle(shown[active]);
+            } else if (e.key === "Escape") setOpen(false);
+          }}
+          className="ds-type-body-compact h-ds-control w-full rounded-ds-control border border-ds-line-strong bg-ds-surface px-ds-3 pr-ds-8 text-ds-ink placeholder:text-ds-muted hover:border-ds-muted disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent"
+        />
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute right-ds-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ds-muted"
+        />
+        {open && !disabled && shown.length === 0 && (
+          <div
+            role="status"
+            className="ds-type-body-compact absolute z-50 mt-1 w-full rounded-ds-control border border-ds-line bg-ds-surface px-ds-3 py-ds-2 text-ds-muted shadow-ds-float"
+          >
+            No matches
+          </div>
+        )}
+        <ul
+          id={list}
+          role="listbox"
+          aria-multiselectable="true"
+          hidden={disabled || !open || shown.length === 0}
+          className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-ds-control border border-ds-line bg-ds-surface p-ds-1 shadow-ds-float"
+        >
+          {shown.map((o, i) => (
+            <li
+              key={o.value}
+              id={`${list}-${o.value}`}
+              role="option"
+              aria-selected={values.includes(o.value)}
+              onMouseDown={e => {
+                e.preventDefault();
+                toggle(o);
+              }}
+              className={cx(
+                "ds-type-body-compact flex cursor-pointer items-center justify-between rounded-ds-sm px-ds-2 py-ds-2 text-ds-ink",
+                i === active && "bg-ds-sunken",
+              )}
+            >
+              {o.label}
+              {values.includes(o.value) && <Check aria-hidden className="h-4 w-4 text-ds-accent" />}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

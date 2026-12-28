@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useGetImageJobsQuery, useGetImageStylesQuery } from "@api";
 
@@ -49,14 +50,11 @@ const CourseStylePicker: FC<CourseStylePickerProps> = ({
       )}
       <p className="text-xs text-typography-500">{copy.coursePickerHelp}</p>
       {value ? (
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          disabled={disabled}
-          className="self-start text-xs text-typography-500 hover:text-typography-700"
-        >
-          No course style
-        </button>
+        <div className="self-start">
+          <Button variant="link" size="sm" onClick={() => onChange(null)} disabled={disabled}>
+            No course style
+          </Button>
+        </div>
       ) : (
         <p className="text-xs text-typography-500">{copy.coursePickerNone}</p>
       )}
@@ -76,14 +74,11 @@ const CourseStylePicker: FC<CourseStylePickerProps> = ({
               {copy.courseAnchorLabel}
             </span>
             <span className="text-xs text-typography-500">{copy.courseAnchorHelp}</span>
-            <button
-              type="button"
-              onClick={onClearAnchor}
-              disabled={disabled}
-              className="self-start text-xs text-destructive-500 hover:text-destructive-600"
-            >
-              {copy.courseAnchorClear}
-            </button>
+            <div className="self-start">
+              <Button variant="link" size="sm" onClick={onClearAnchor} disabled={disabled}>
+                {copy.courseAnchorClear}
+              </Button>
+            </div>
           </div>
         </div>
       )}

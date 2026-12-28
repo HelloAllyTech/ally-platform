@@ -1153,6 +1153,7 @@ const ENTRIES: LeverEntry[] = [
         text: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
         textHi: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
         textHiLatn: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
+        textMr: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
         templateName: {
           kind: 'text',
           maxChars: FOLLOW_UPS_LIMITS.templateNameChars,

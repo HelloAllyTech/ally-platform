@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en, LOCAL_STORAGE_KEYS } from "@constants";
@@ -10,13 +11,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
     </button>
   ),
   InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-  SidePanel: ({ open, children, title }: any) =>
-    open ? (
-      <div data-testid="side-panel">
-        <span>{title}</span>
-        {children}
-      </div>
-    ) : null,
   SkeletonText: () => <div>Loading…</div>,
   Tooltip: ({ children, label }: any) => <span data-tooltip={label}>{children}</span>,
 }));
@@ -262,8 +256,10 @@ afterEach(() => {
 describe("CourseCopilotSession — loading and failure", () => {
   it("shows a skeleton while the session loads", () => {
     queryResult = { data: undefined, isLoading: true, isError: false };
-    render(<CourseCopilotSession />);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    const { container } = render(<CourseCopilotSession />);
+    // The design-system skeleton is decorative (aria-hidden pulse bars) and stands in for the page.
+    expect(container.querySelector('[aria-hidden="true"] .animate-pulse')).not.toBeNull();
+    expect(screen.queryByText(en.courseCopilot.session.archive)).toBeNull();
   });
 
   it("says so and offers the way back when the session cannot be loaded", () => {
@@ -390,16 +386,15 @@ describe("CourseCopilotSession — header", () => {
   });
 
   describe("Open in editor", () => {
-    it("is disabled during a build, with the reason as its tooltip", () => {
+    it("is disabled during a build, with the reason as its tooltip", async () => {
       setDetail(makeDetail({}, { status: "BUILDING", trackId: "t1" }));
       render(<CourseCopilotSession />);
 
       const button = screen.getByText(en.courseCopilot.session.openInEditor).closest("button");
       expect(button).toBeDisabled();
-      expect(
-        screen.getByText(en.courseCopilot.session.openInEditor).closest("[data-tooltip]"),
-      ).toHaveAttribute(
-        "data-tooltip",
+      // A disabled button swallows hover, so the tooltip hangs off its wrapper.
+      await userEvent.hover(button!.parentElement as HTMLElement);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
         "Wait for the build to finish — the copilot overwrites edits made during the build.",
       );
     });
@@ -434,14 +429,14 @@ describe("CourseCopilotSession — header", () => {
       expect(navigateMock).toHaveBeenCalledWith("/course-copilot");
     });
 
-    it("cannot be archived mid-build, with the reason as its tooltip", () => {
+    it("cannot be archived mid-build, with the reason as its tooltip", async () => {
       setDetail(makeDetail({}, { status: "BUILDING", trackId: "t1" }));
       render(<CourseCopilotSession />);
 
       const button = screen.getByText(en.courseCopilot.session.archive).closest("button");
       expect(button).toBeDisabled();
-      expect(button?.closest("[data-tooltip]")).toHaveAttribute(
-        "data-tooltip",
+      await userEvent.hover(button!.parentElement as HTMLElement);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
         en.courseCopilot.session.archiveBuilding,
       );
     });
@@ -572,7 +567,7 @@ describe("CourseCopilotSession — the work pane", () => {
     expect(screen.queryByTestId("work-pane")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(en.courseCopilot.session.pane.AWAITING_BLUEPRINT));
 
-    expect(screen.getByTestId("side-panel")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getAllByTestId("work-pane")).toHaveLength(1);
   });
 

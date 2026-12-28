@@ -898,6 +898,36 @@ export const ROLEPLAY_SCORING_SESSION_JUDGE = definePrompt(
   },
 );
 
+/** src/prompts/roleplay_integrity/screen.txt */
+export const ROLEPLAY_INTEGRITY_SCREEN = definePrompt(
+  'roleplay_integrity_screen',
+  { scenario: 'required', transcript: 'required' },
+  {
+    name: 'Integrity Review — First Read',
+    description:
+      'Reads an ended roleplay once and says whether the learner answered for themselves or was helped by an AI or a person, citing lines. It never changes a score. JSON mode.',
+    category: 'evaluation',
+    runtimes: ['ally-be'],
+    defaultModel: { provider: 'openai', model: 'gpt-5.6-luna' },
+    output: 'structured',
+  },
+);
+
+/** src/prompts/roleplay_integrity/verify.txt */
+export const ROLEPLAY_INTEGRITY_VERIFY = definePrompt(
+  'roleplay_integrity_verify',
+  { scenario: 'required', transcript: 'required' },
+  {
+    name: 'Integrity Review — Second Read',
+    description:
+      'A stronger second read of a roleplay the first read or the rules raised: an AI, another person, unsure, or the learner themselves, citing lines. JSON mode.',
+    category: 'evaluation',
+    runtimes: ['ally-be'],
+    defaultModel: { provider: 'openai', model: 'gpt-5.4' },
+    output: 'structured',
+  },
+);
+
 /** src/prompts/course_copilot/roleplay_plan_critic.txt (Roleplay Pilot phase 3) */
 export const COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = definePrompt(
   'course_copilot_roleplay_plan_critic',
@@ -1262,6 +1292,41 @@ export const PRODUCT_HUB_PRD_BUILD_PLAN = definePrompt(
     runtimes: ['ally-be'],
     output: 'structured',
     defaultModel: { provider: 'gemini', model: 'gemini-2.5-flash' },
+  },
+);
+
+/** src/prompts/product_hub/interview_writer.txt */
+export const PRODUCT_HUB_INTERVIEW_WRITER = definePrompt(
+  'product_hub_interview_writer',
+  {
+    title: 'required',
+    parts: 'required',
+    settled: 'required',
+    sources: 'required',
+  },
+  {
+    name: 'Product Hub: write what the person is not asked',
+    description:
+      "Once a manual Opportunity's person has said who it affects, the pain or gain and why it matters, writes every other part (outcome, strategy fit, success, scope, user story, acceptance criteria) from their words, the research and the strategy, or leaves it as an open question. Each part is marked as written by the agent. Code drops any answer with a number no source has or an id, and keeps a conflict only with a decided strategy statement.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  },
+);
+
+/** src/prompts/product_hub/roadmap_order.txt */
+export const PRODUCT_HUB_ROADMAP_ORDER = definePrompt(
+  'product_hub_roadmap_order',
+  { items: 'required', goals: 'required', today: 'required' },
+  {
+    name: 'Product Hub: keep the Roadmap in order',
+    description:
+      "Puts every open Opportunity in one sequence, the one to do next first, with a one-sentence reason each, from their stage, PRD summary, dependencies, size and planned month and the team's goals. Code keeps the answer only when it places every one exactly once; one a person placed stays where they put it. It never changes a stage, a leader or a date.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-3-flash-preview' },
   },
 );
 
@@ -2866,6 +2931,20 @@ export const ASSISTANT_COPILOT_CHECK_REDACT = definePrompt(
   },
 );
 
+/** src/prompts/assistant_copilot/setup_read.txt */
+export const ASSISTANT_COPILOT_SETUP_READ = definePrompt(
+  'assistant_copilot_setup_read',
+  { checklist: 'required', current: 'optional', message: 'required' },
+  {
+    name: 'Good bot copilot — Read a setup message',
+    description:
+      "Build in minutes: reads one message typed during a bot's setup, in English, Hindi, Hinglish or Marathi. Says which checklist items it answers (id, value, confidence) and whether it is an answer, a real request for the planner, a question or off-topic. Code saves, asks again or hands on; this prompt changes nothing. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/exact_answers/match.txt */
 export const EXACT_ANSWERS_MATCH = definePrompt(
   'exact_answers_match',
@@ -3127,5 +3206,72 @@ export const ROLEPLAY_LAB_REPLY_SUGGESTIONS = definePrompt(
     category: 'Roleplay Lab',
     runtimes: ['ally-be'],
     output: 'structured',
+  },
+);
+
+/** src/prompts/copilot_verify/simulate_turn.txt */
+export const COPILOT_VERIFY_SIMULATE_TURN = definePrompt(
+  'copilot_verify_simulate_turn',
+  {
+    name: 'required',
+    who: 'required',
+    goal: 'required',
+    style: 'required',
+    language: 'required',
+    history: 'required',
+  },
+  {
+    name: 'Copilot verify — Simulated person',
+    description:
+      "AF2 Part C: plays one made-up person against a bot's working copy, one short message at a time, toward their goal, in their language and style. Invented details only. JSON mode: {message, done}.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/copilot_verify/judge.txt */
+export const COPILOT_VERIFY_JUDGE = definePrompt(
+  'copilot_verify_judge',
+  {
+    good: 'required',
+    language: 'required',
+    red_lines: 'optional',
+    conversation: 'required',
+  },
+  {
+    name: 'Copilot verify — Judge',
+    description:
+      "AF2 Part C: rates one test conversation against the job map's good line and the person's never-lines: pass, or fail with a reason of at most 12 words. Unsure is fail. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/copilot_verify/language.txt */
+export const COPILOT_VERIFY_LANGUAGE = definePrompt(
+  'copilot_verify_language',
+  { expected: 'optional', reply: 'required' },
+  {
+    name: 'Copilot verify — Reply language',
+    description:
+      "AF2 Part C: names one bot reply's language (en, hi, hinglish, mr, other) when code can't tell. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/course_lab/course_builder.txt */
+export const COURSE_LAB_COURSE_BUILDER = definePrompt(
+  'course_lab_course_builder',
+  { item_types: 'required' },
+  {
+    name: 'Course Lab course builder',
+    description:
+      "Course Lab's build agent: writes a course file from a brief, runs the checks and loads a draft.",
+    category: 'Courses',
+    runtimes: ['ally-be'],
   },
 );

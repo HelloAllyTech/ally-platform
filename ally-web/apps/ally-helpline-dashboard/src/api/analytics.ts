@@ -7,6 +7,9 @@
 
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import {
+  CourseReminderSetting,
+  MyCourseReminder,
+  UpdateCourseReminderRequest,
   GetCounsellorStatsRequest,
   GetCounsellorStatsResponse,
   GetCourseAssessmentPairsResponse,
@@ -334,10 +337,60 @@ const analyticsAPI = baseAPI.injectEndpoints({
         { type: TAG_TYPES.LEARNER_SCENARIO_ATTEMPTS, id: userId },
       ],
     }),
+
+    /**
+     * Course reminder settings for the caller's organisation (OPP-1055). Needs
+     * `view:organization-metrics`; changing one needs `edit:learner-progress`.
+     */
+    getCourseReminders: builder.query<CourseReminderSetting[], void>({
+      query: () => ({ url: ApiEndpoints.ANALYTICS.COURSE_REMINDERS, method: HttpMethod.GET }),
+      providesTags: [{ type: TAG_TYPES.COURSE_REMINDERS, id: "ORG" }],
+    }),
+
+    updateCourseReminder: builder.mutation<CourseReminderSetting, UpdateCourseReminderRequest>({
+      query: ({ trackId, ...body }) => ({
+        url: ApiEndpoints.ANALYTICS.COURSE_REMINDER(trackId),
+        method: HttpMethod.PUT,
+        body,
+      }),
+      invalidatesTags: (_result, _error, { trackId }) => [
+        { type: TAG_TYPES.COURSE_REMINDERS, id: "ORG" },
+        { type: TAG_TYPES.COURSE_REMINDERS, id: trackId },
+      ],
+    }),
+
+    /** Whether the learner gets reminders for this course, and can stop them. */
+    getMyCourseReminder: builder.query<MyCourseReminder, string>({
+      query: trackId => ({
+        url: ApiEndpoints.ANALYTICS.MY_COURSE_REMINDER(trackId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_result, _error, trackId) => [
+        { type: TAG_TYPES.COURSE_REMINDERS, id: trackId },
+      ],
+    }),
+
+    updateMyCourseReminder: builder.mutation<
+      MyCourseReminder,
+      { trackId: string; optedOut: boolean }
+    >({
+      query: ({ trackId, optedOut }) => ({
+        url: ApiEndpoints.ANALYTICS.MY_COURSE_REMINDER(trackId),
+        method: HttpMethod.PUT,
+        body: { optedOut },
+      }),
+      invalidatesTags: (_result, _error, { trackId }) => [
+        { type: TAG_TYPES.COURSE_REMINDERS, id: trackId },
+      ],
+    }),
   }),
 });
 
 export const {
+  useGetCourseRemindersQuery,
+  useUpdateCourseReminderMutation,
+  useGetMyCourseReminderQuery,
+  useUpdateMyCourseReminderMutation,
   useGetCustomerStatisticsQuery,
   useGetCustomerOrgCoursesQuery,
   useGetCustomerOrgCourseQuery,

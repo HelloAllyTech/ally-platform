@@ -1,9 +1,9 @@
 import React from "react";
 
-import { Keyboard, SlidersHorizontal } from "lucide-react";
+import { Keyboard, MoreHorizontal, SlidersHorizontal, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { DismissibleTag, OverflowMenu, OverflowMenuItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Menu, Tag, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 /**
@@ -42,6 +42,22 @@ export type MoreAction = {
   belowLgOnly?: boolean;
 };
 
+/** True while the viewport is at least `px` wide. */
+const useMinWidth = (px: number) => {
+  const query = `(min-width: ${px}px)`;
+  const supported = typeof window.matchMedia === "function";
+  const [matches, setMatches] = React.useState(() => supported && window.matchMedia(query).matches);
+  React.useEffect(() => {
+    if (!supported) return undefined;
+    const mql = window.matchMedia(query);
+    const update = () => setMatches(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, [query, supported]);
+  return matches;
+};
+
 /** The "More ⋯" overflow at the end of a row: the actions after the first two or three. */
 export const MoreActions: React.FC<{
   items: MoreAction[];
@@ -49,26 +65,29 @@ export const MoreActions: React.FC<{
   label?: string;
 }> = ({ items, testId, label = en.debriefs.rows.moreActions }) => {
   const navigate = useNavigate();
+  const wide = useMinWidth(1056);
   if (items.length === 0) return null;
+  // `belowLgOnly` items are visible in the row at lg and up, so More lists them only below it.
+  const shown = items.filter(item => !(wide && item.belowLgOnly));
   return (
-    <OverflowMenu
-      size="md"
-      flipped
-      align="bottom-end"
-      iconDescription={label}
-      aria-label={label}
-      className="shrink-0"
-      data-testid={testId}
-    >
-      {items.map(item => (
-        <OverflowMenuItem
-          key={item.id}
-          itemText={item.label}
-          wrapperClassName={item.belowLgOnly ? "min-[1056px]:!hidden" : undefined}
-          onClick={() => (item.to ? navigate(item.to) : item.onClick?.())}
-        />
-      ))}
-    </OverflowMenu>
+    <span className="inline-flex shrink-0" data-testid={testId}>
+      <Menu
+        trigger={
+          <Button
+            variant="ghost"
+            size="md"
+            iconOnly
+            aria-label={label}
+            icon={<MoreHorizontal aria-hidden />}
+          />
+        }
+        items={shown.map(item => ({
+          id: item.id,
+          label: item.label,
+          onSelect: () => (item.to ? navigate(item.to) : item.onClick?.()),
+        }))}
+      />
+    </span>
   );
 };
 
@@ -83,26 +102,24 @@ export const MoreFiltersButton: React.FC<{
 }> = ({ open, onToggle, active, testId, controls }) => {
   const r = en.debriefs.rows;
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      aria-controls={controls}
-      aria-label={active ? r.moreFiltersCount(active) : r.moreFilters}
-      onClick={onToggle}
-      data-testid={testId}
-      className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold text-primary-500 hover:bg-neutral-100"
-    >
-      <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-      {r.moreFilters}
-      {active > 0 && (
-        <span
-          data-testid={testId ? `${testId}-count` : undefined}
-          className="rounded-full bg-primary-500 px-[7px] py-px text-[11px] font-semibold text-white"
-        >
-          {active}
-        </span>
-      )}
-    </button>
+    <div className="shrink-0">
+      <Button
+        variant="ghost"
+        aria-expanded={open}
+        aria-controls={controls}
+        aria-label={active ? r.moreFiltersCount(active) : r.moreFilters}
+        onClick={onToggle}
+        data-testid={testId}
+        icon={<SlidersHorizontal aria-hidden="true" className="h-4 w-4" />}
+      >
+        {r.moreFilters}
+        {active > 0 && (
+          <span data-testid={testId ? `${testId}-count` : undefined}>
+            <Tag tone="accent">{active}</Tag>
+          </span>
+        )}
+      </Button>
+    </div>
   );
 };
 
@@ -124,40 +141,48 @@ export const FilterChips: React.FC<{
       data-testid={testId}
     >
       {chips.map(c => (
-        <DismissibleTag
+        <span
           key={c.id}
-          type="gray"
-          size="md"
-          text={c.label}
-          title={r.remove(c.label)}
-          dismissTooltipLabel={r.remove(c.label)}
-          onClose={c.onRemove}
+          className="inline-flex items-center gap-1"
           data-testid={testId ? `${testId}-${c.id}` : undefined}
-        />
+        >
+          <Tag>{c.label}</Tag>
+          <Button
+            variant="ghost"
+            size="xs"
+            iconOnly
+            aria-label={r.remove(c.label)}
+            title={r.remove(c.label)}
+            onClick={c.onRemove}
+            icon={<X aria-hidden="true" />}
+          />
+        </span>
       ))}
-      <button
-        type="button"
+      <Button
+        variant="link"
+        size="sm"
         onClick={onClearAll}
-        className="h-7 px-2 text-[13px] text-primary-500 hover:underline"
         data-testid={testId ? `${testId}-clear` : undefined}
       >
         {r.clearAll}
-      </button>
+      </Button>
     </div>
   );
 };
 
 /** Keyboard hints as an icon with a tooltip, never as inline text in a row. */
 export const KeyboardHint: React.FC<{ keys: string; testId?: string }> = ({ keys, testId }) => (
-  <Tooltip label={keys} align="bottom-end">
-    <button
-      type="button"
-      aria-label={en.debriefs.rows.keyboard}
-      data-keys={keys}
-      data-testid={testId}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-neutral-600 hover:bg-neutral-100"
-    >
-      <Keyboard aria-hidden="true" className="h-[18px] w-[18px]" />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={keys}>
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        aria-label={en.debriefs.rows.keyboard}
+        data-keys={keys}
+        data-testid={testId}
+        icon={<Keyboard aria-hidden="true" className="h-[18px] w-[18px]" />}
+      />
+    </Tooltip>
+  </TooltipProvider>
 );

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Copy, Highlighter, MessageSquarePlus, Trash2 } from "lucide-react";
 import { createPortal } from "react-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { COPY } from "../../copy";
 import { isTypingTarget } from "../../model/keys";
 
@@ -188,34 +190,42 @@ export const SelectionToolbar = ({
       onPointerDown={keepSelection}
     >
       {existing?.kind === "note" ? null : existing ? (
-        <button type="button" className="book-seltool__btn" onClick={() => onRemove(existing)}>
-          <Trash2 aria-hidden="true" size={16} />
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Trash2 aria-hidden="true" size={16} />}
+          onClick={() => onRemove(existing)}
+        >
           <span>{N.removeHighlight}</span>
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
-          className="book-seltool__btn"
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Highlighter aria-hidden="true" size={16} />}
           aria-keyshortcuts="Alt+Shift+H"
           onClick={() => onHighlight(sel)}
         >
-          <Highlighter aria-hidden="true" size={16} />
           <span>{N.highlight}</span>
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className="book-seltool__btn"
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={<MessageSquarePlus aria-hidden="true" size={16} />}
         aria-keyshortcuts="Alt+Shift+N"
         onClick={() => onAddNote(sel)}
       >
-        <MessageSquarePlus aria-hidden="true" size={16} />
         <span>{existing?.kind === "note" ? N.editNote : N.addNote}</span>
-      </button>
-      <button type="button" className="book-seltool__btn" onClick={() => onCopyLink(sel)}>
-        <Copy aria-hidden="true" size={16} />
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={<Copy aria-hidden="true" size={16} />}
+        onClick={() => onCopyLink(sel)}
+      >
         <span>{N.copyLink}</span>
-      </button>
+      </Button>
     </div>,
     host,
   );

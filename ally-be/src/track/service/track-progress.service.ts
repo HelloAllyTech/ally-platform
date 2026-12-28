@@ -29,12 +29,14 @@ import {
   TrackItemCompletionCriteria,
   TrackItemProgressMeta,
   TrackItemType,
+  WAY_FORWARD_FAILED_ATTEMPTS,
 } from '../type/track.type';
 import {
   parseDefaultMinDurationSeconds,
   resolveRoleplayGate,
   RoleplayGate,
   roleplayFailureReasons,
+  resolveMinTurnsToCountAttempt,
   resolveRoleplayType,
 } from '../util/roleplay-gate.util';
 
@@ -493,6 +495,13 @@ export class TrackProgressService {
     const failureReasons = gate
       ? roleplayFailureReasons(gate, { score, durationSeconds })
       : [];
+    // OPP-1050: a miss counts towards the way forward only when the learner
+    // really tried — at least the item's minimum learner turns.
+    const countsTowardsWayForward =
+      !!gate &&
+      failureReasons.length > 0 &&
+      gate.roleplayType === RoleplayType.PRACTICE &&
+      turns >= resolveMinTurnsToCountAttempt(item?.completionCriteria);
     const lastAttemptMeta: Partial<TrackItemProgressMeta> =
       gate && failureReasons.length > 0
         ? {
@@ -502,8 +511,16 @@ export class TrackProgressService {
               durationSeconds: Math.round(durationSeconds),
               requiredScore: gate.minScore,
               requiredDurationSeconds: gate.minDurationSeconds,
+              learnerTurns: turns,
+              scenarioSessionId,
               endedAt: new Date().toISOString(),
             },
+            ...(countsTowardsWayForward
+              ? {
+                  countedFailedAttempts:
+                    (progress.meta?.countedFailedAttempts ?? 0) + 1,
+                }
+              : {}),
           }
         : {};
 
@@ -910,6 +927,143 @@ export class TrackProgressService {
   }
 
   /**
+   * Unlock the item after `item` in track order (backfilling its row if it is
+   * missing). Shared by completing an item and by moving on from a practice
+   * roleplay without passing it.
+   */
+  private async unlockItemAfter(
+    manager: EntityManager,
+    item: TrackItem,
+    enrollment: TrackEnrollment,
+  ): Promise<{
+    items: TrackItem[];
+    nextItem: TrackItem | undefined;
+    unlockedItemIds: string[];
+    progressByItemId: Map<string, TrackItemProgress>;
+  }> {
+    const progressRepo = manager.getRepository(TrackItemProgress);
+    const itemRepo = manager.getRepository(TrackItem);
+    const sectionRepo = manager.getRepository(TrackSection);
+    // Ordered walk of the whole track to find what comes next.
+    const [sections, items, progressRows] = await Promise.all([
+      sectionRepo.find({
+        where: { trackId: item.trackId },
+        order: { order: 'ASC' },
+      }),
+      itemRepo.find({ where: { trackId: item.trackId } }),
+      progressRepo.find({
+        where: { trackEnrollmentId: enrollment.id },
+      }),
+    ]);
+    const orderedItems = sections.flatMap((section) =>
+      items
+        .filter((i) => i.trackSectionId === section.id)
+        .sort((a, b) => a.order - b.order),
+    );
+    const progressByItemId = new Map(
+      progressRows.map((row) => [row.trackItemId, row]),
+    );
+
+    const currentIndex = orderedItems.findIndex((i) => i.id === item.id);
+    const nextItem =
+      currentIndex >= 0 ? orderedItems[currentIndex + 1] : undefined;
+
+    const unlockedItemIds: string[] = [];
+    if (nextItem) {
+      const nextProgress = progressByItemId.get(nextItem.id);
+      if (nextProgress && nextProgress.status === SessionItemStatus.LOCKED) {
+        await progressRepo.update(nextProgress.id, {
+          status: SessionItemStatus.UNLOCKED,
+        });
+        nextProgress.status = SessionItemStatus.UNLOCKED;
+        unlockedItemIds.push(nextItem.id);
+      } else if (!nextProgress) {
+        // Defensive backfill — enrollment normally creates all rows upfront.
+        const created = await progressRepo.save(
+          progressRepo.create({
+            trackEnrollmentId: enrollment.id,
+            trackItemId: nextItem.id,
+            userId: enrollment.userId,
+            status: SessionItemStatus.UNLOCKED,
+          }),
+        );
+        progressByItemId.set(nextItem.id, created);
+        unlockedItemIds.push(nextItem.id);
+      }
+    }
+    return { items, nextItem, unlockedItemIds, progressByItemId };
+  }
+
+  /**
+   * OPP-1050: the learner marks a practice roleplay incomplete after
+   * WAY_FORWARD_FAILED_ATTEMPTS counted misses, and the next item unlocks.
+   * The roleplay stays UNLOCKED (they can come back and pass it later) and
+   * `movedOnAt` stays on the row so trainers see it. Idempotent.
+   */
+  async moveOnWithoutPassing(
+    trackItemProgressId: string,
+    userId: number,
+  ): Promise<{ movedOnAt: string; unlockedItemIds: string[] }> {
+    return this.dataSource.transaction(async (manager: EntityManager) => {
+      const progressRepo = manager.getRepository(TrackItemProgress);
+      const progress = await progressRepo.findOne({
+        where: { id: trackItemProgressId, userId },
+      });
+      if (!progress) throw new NotFoundException('Course item not found');
+      const item = await manager
+        .getRepository(TrackItem)
+        .findOne({ where: { id: progress.trackItemId } });
+      if (!item || item.type !== TrackItemType.ROLEPLAY) {
+        throw new BadRequestException(
+          'Only a roleplay can be marked incomplete',
+        );
+      }
+      const gate = this.getRoleplayGate(item.completionCriteria);
+      if (gate.roleplayType !== RoleplayType.PRACTICE) {
+        throw new BadRequestException(
+          'Only a practice roleplay can be marked incomplete',
+        );
+      }
+      if (progress.meta?.movedOnAt) {
+        return { movedOnAt: progress.meta.movedOnAt, unlockedItemIds: [] };
+      }
+      if (progress.status !== SessionItemStatus.UNLOCKED) {
+        throw new BadRequestException('This roleplay is not open');
+      }
+      if (
+        (progress.meta?.countedFailedAttempts ?? 0) <
+        WAY_FORWARD_FAILED_ATTEMPTS
+      ) {
+        throw new BadRequestException(
+          `Try this roleplay ${WAY_FORWARD_FAILED_ATTEMPTS} times first`,
+        );
+      }
+      const enrollment = await manager
+        .getRepository(TrackEnrollment)
+        .findOne({ where: { id: progress.trackEnrollmentId } });
+      if (!enrollment) throw new NotFoundException('Enrollment not found');
+
+      const movedOnAt = new Date().toISOString();
+      await progressRepo.update(progress.id, {
+        meta: { ...(progress.meta ?? {}), movedOnAt },
+      });
+      const { unlockedItemIds } = await this.unlockItemAfter(
+        manager,
+        item,
+        enrollment,
+      );
+      await manager
+        .getRepository(TrackEnrollment)
+        .update(enrollment.id, { lastActivityAt: new Date(movedOnAt) });
+      this.logger.info(
+        `Learner moved on without passing: progress ${progress.id}, ` +
+          `${progress.meta?.countedFailedAttempts ?? 0} counted attempts`,
+      );
+      return { movedOnAt, unlockedItemIds };
+    });
+  }
+
+  /**
    * Mark a progress row COMPLETED and advance unlock state. Transactional and
    * idempotent.
    */
@@ -928,7 +1082,6 @@ export class TrackProgressService {
         const progressRepo = manager.getRepository(TrackItemProgress);
         const enrollmentRepo = manager.getRepository(TrackEnrollment);
         const itemRepo = manager.getRepository(TrackItem);
-        const sectionRepo = manager.getRepository(TrackSection);
 
         const progress = await progressRepo.findOne({
           where: { id: trackItemProgressId },
@@ -969,55 +1122,8 @@ export class TrackProgressService {
           ...(meta ? { meta: { ...(progress.meta ?? {}), ...meta } } : {}),
         });
 
-        // Ordered walk of the whole track to find what comes next.
-        const [sections, items, progressRows] = await Promise.all([
-          sectionRepo.find({
-            where: { trackId: item.trackId },
-            order: { order: 'ASC' },
-          }),
-          itemRepo.find({ where: { trackId: item.trackId } }),
-          progressRepo.find({
-            where: { trackEnrollmentId: enrollment.id },
-          }),
-        ]);
-        const orderedItems = sections.flatMap((section) =>
-          items
-            .filter((i) => i.trackSectionId === section.id)
-            .sort((a, b) => a.order - b.order),
-        );
-        const progressByItemId = new Map(
-          progressRows.map((row) => [row.trackItemId, row]),
-        );
-
-        const currentIndex = orderedItems.findIndex((i) => i.id === item.id);
-        const nextItem =
-          currentIndex >= 0 ? orderedItems[currentIndex + 1] : undefined;
-
-        const unlockedItemIds: string[] = [];
-        if (nextItem) {
-          const nextProgress = progressByItemId.get(nextItem.id);
-          if (
-            nextProgress &&
-            nextProgress.status === SessionItemStatus.LOCKED
-          ) {
-            await progressRepo.update(nextProgress.id, {
-              status: SessionItemStatus.UNLOCKED,
-            });
-            unlockedItemIds.push(nextItem.id);
-          } else if (!nextProgress) {
-            // Defensive backfill — enrollment normally creates all rows upfront.
-            const created = await progressRepo.save(
-              progressRepo.create({
-                trackEnrollmentId: enrollment.id,
-                trackItemId: nextItem.id,
-                userId: enrollment.userId,
-                status: SessionItemStatus.UNLOCKED,
-              }),
-            );
-            progressByItemId.set(nextItem.id, created);
-            unlockedItemIds.push(nextItem.id);
-          }
-        }
+        const { items, nextItem, unlockedItemIds, progressByItemId } =
+          await this.unlockItemAfter(manager, item, enrollment);
 
         // Section completed = every item in the current section is COMPLETED
         // (counting the row we just flipped).
@@ -1032,7 +1138,26 @@ export class TrackProgressService {
           );
         });
 
-        const trackCompleted = !nextItem;
+        // A practice roleplay the learner moved on from without passing
+        // (OPP-1050) keeps the course open until it is passed: finishing the
+        // last item does not complete the course while one is still open, and
+        // passing that roleplay later completes it once nothing else is left.
+        const others = items.filter((i) => i.id !== item.id);
+        const openMovedOn = others.some((i) => {
+          const row = progressByItemId.get(i.id);
+          return (
+            !!row?.meta?.movedOnAt && row.status !== SessionItemStatus.COMPLETED
+          );
+        });
+        const allOthersDone = others.every(
+          (i) =>
+            progressByItemId.get(i.id)?.status === SessionItemStatus.COMPLETED,
+        );
+        const trackCompleted =
+          (!nextItem && !openMovedOn) ||
+          (!!progress.meta?.movedOnAt &&
+            allOthersDone &&
+            !enrollment.completedAt);
         await enrollmentRepo.update(enrollment.id, {
           completedItems: (enrollment.completedItems ?? 0) + 1,
           lastActivityAt: now,

@@ -7,7 +7,7 @@ import type { PmCardCategory, PmReasonChip, PmRiskLevel } from "@types";
 export const copy = {
   title: "PM Agent",
   subtitle:
-    "An AI product manager that proposes a few ideas a day. Each one goes straight into To build on the Roadmap, marked PM Agent; here are its questions, anything it couldn't file, and how it runs.",
+    "An AI product manager that proposes a few ideas a day. Each one goes straight onto the Roadmap, marked PM Agent; here are its questions, anything it couldn't file, and how it runs.",
   /** Shown instead of the decision buttons to someone whose Roadmap role can read but not decide. */
   readOnlyReview: "You can read these. Deciding on a suggestion needs the Idea role or above.",
   /** Shown instead of the agent's controls to someone who is not an Owner. */

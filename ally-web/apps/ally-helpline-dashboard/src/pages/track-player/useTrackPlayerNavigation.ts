@@ -49,7 +49,8 @@ export const findItemIndex = (flat: FlatTrackItem[], itemId: string): number =>
 
 /**
  * Whether the player may advance past `entry`. True when the item is already
- * COMPLETED, or a completion signal was just returned for it in this session.
+ * COMPLETED, marked incomplete (practice roleplay way forward), or a
+ * completion signal was just returned for it in this session.
  * Pure — exported for unit testing.
  */
 export const computeCanAdvance = (
@@ -58,6 +59,8 @@ export const computeCanAdvance = (
 ): boolean => {
   if (!entry) return false;
   if (entry.item.status === TrackItemStatus.COMPLETED) return true;
+  // A practice roleplay the learner marked incomplete lets them go on.
+  if (entry.item.wayForward?.movedOnAt) return true;
   return justCompletedItemIds.has(entry.item.id);
 };
 

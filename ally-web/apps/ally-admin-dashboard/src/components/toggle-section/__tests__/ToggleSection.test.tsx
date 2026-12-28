@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { vi, describe, it, expect } from "vitest";
 
@@ -43,8 +44,8 @@ const Harness = ({ name, defaultValue }: { name: string; defaultValue?: boolean 
   );
 };
 
-const getSwitch = () => screen.getByRole("button", { name: "Post-Session Feedback" });
-const isOn = () => getSwitch().getAttribute("aria-pressed") === "true";
+const getSwitch = () => screen.getByRole("switch", { name: "Post-Session Feedback" });
+const isOn = () => getSwitch().getAttribute("aria-checked") === "true";
 
 describe("ToggleSection default value (create path — form never reset)", () => {
   it("renders ON and seeds the form when the field config declares defaultValue: true", () => {
@@ -96,18 +97,24 @@ describe("ToggleSection tooltip", () => {
     );
   };
 
-  it("shows the engineer-written fallback when no authored tooltip is active", () => {
+  // The tooltip shows on hover of its icon-only trigger button.
+  const hoverHelp = async () =>
+    userEvent.hover(screen.getByRole("button", { name: "More information" }));
+
+  it("shows the engineer-written fallback when no authored tooltip is active", async () => {
     mockActiveTooltips.current = [];
     render(<TooltipHarness tooltipLocation="text_chat_enabled" tooltip="Typed both ways." />);
 
-    expect(screen.getByText("Typed both ways.")).toBeInTheDocument();
+    await hoverHelp();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Typed both ways.");
   });
 
-  it("lets an authored, active tooltip take over from the fallback", () => {
+  it("lets an authored, active tooltip take over from the fallback", async () => {
     mockActiveTooltips.current = [{ location: "text_chat_enabled", tipText: "Authored copy." }];
     render(<TooltipHarness tooltipLocation="text_chat_enabled" tooltip="Typed both ways." />);
 
-    expect(screen.getByText("Authored copy.")).toBeInTheDocument();
+    await hoverHelp();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Authored copy.");
     expect(screen.queryByText("Typed both ways.")).not.toBeInTheDocument();
     mockActiveTooltips.current = [];
   });
@@ -116,6 +123,6 @@ describe("ToggleSection tooltip", () => {
     mockActiveTooltips.current = [];
     render(<TooltipHarness tooltipLocation="text_chat_enabled" />);
 
-    expect(screen.queryByRole("button", { name: "" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More information" })).toBeNull();
   });
 });

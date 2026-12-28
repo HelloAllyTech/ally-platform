@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useContextChunkActionMutation,
   useGetContextChunkQuery,
@@ -158,40 +159,28 @@ export const ChunkSheet: React.FC<ChunkSheetProps> = ({
     chunk && canEdit && !editing ? (
       <>
         {!synced && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="rounded px-3 py-2 text-sm hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
+          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
             {strings.edit}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           title={strings.pinHelp}
           onClick={() => void run(chunk.pinned ? "unpin" : "pin", true)}
-          className="rounded px-3 py-2 text-sm hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
         >
           {chunk.pinned ? strings.unpin : strings.pin}
-        </button>
+        </Button>
         {synced ? (
           studioLink
         ) : chunk.status === "archived" ? (
-          <button
-            type="button"
-            onClick={() => void run("restore", true)}
-            className="rounded px-3 py-2 text-sm hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
+          <Button variant="ghost" size="sm" onClick={() => void run("restore", true)}>
             {strings.restore}
-          </button>
+          </Button>
         ) : chunk.status === "active" ? (
-          <button
-            type="button"
-            onClick={() => void run("archive", true)}
-            className="rounded px-3 py-2 text-sm text-red-700 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
+          <Button variant="danger" size="sm" onClick={() => void run("archive", true)}>
             {strings.archive}
-          </button>
+          </Button>
         ) : null}
       </>
     ) : undefined;

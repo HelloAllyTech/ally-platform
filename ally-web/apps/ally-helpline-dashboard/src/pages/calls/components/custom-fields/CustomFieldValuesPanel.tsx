@@ -4,14 +4,15 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
 import {
-  DropdownField,
-  Loading,
-  FilterableMultiSelect,
-  DatePicker,
-  DatePickerInput,
+  Checkbox,
+  Combobox,
+  DateField,
+  Input,
+  MultiCombobox,
   Select,
-  SelectItem,
-} from "@ally-ui-mono/ui-shared";
+  Spinner,
+} from "@ally-ui-mono/design-system";
+import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { useGetCustomFieldValuesQuery } from "@api";
 import TextField from "@components/text-field";
 import { Permissions } from "@constants";
@@ -19,7 +20,7 @@ import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
 import { useCustomFieldsEnabled } from "@hooks";
 import { RootState } from "@store";
-import { CustomFieldType, CustomFieldValue, SingleSelectOption } from "@types";
+import { CustomFieldType, CustomFieldValue } from "@types";
 
 import {
   formatCustomFieldDate,
@@ -99,7 +100,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
     if (filterSectionKey) return null;
     return (
       <div className="flex justify-center py-4">
-        <Loading small withOverlay={false} />
+        <Spinner label="Loading custom fields" size="sm" />
       </div>
     );
   }
@@ -145,9 +146,8 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
                 onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
                 type={field.fieldType === CustomFieldType.NUMBER ? "number" : "text"}
                 inputStyles={{
-                  color: isEditable ? "#29261f" : "#928b7c",
+                  color: isEditable ? "var(--ds-ink)" : "var(--ds-muted)",
                   fontSize: "16px",
-                  fontFamily: "IBM_Plex_Serif",
                 }}
                 InputProps={{ readOnly: !isEditable }}
                 showBorder={false}
@@ -193,14 +193,13 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
             </span>
             {isEditable ? (
               <div className="flex-1 min-w-0">
-                <FilterableMultiSelect
+                <MultiCombobox
                   id={`cf-multi-${field.fieldDefinitionId}`}
-                  items={field.options ?? []}
-                  itemToString={(item: SingleSelectOption | null) => item?.label ?? ""}
-                  selectedItems={selectedOptions}
+                  aria-label={fieldLabel(field)}
+                  options={(field.options ?? []).map(o => ({ value: o.id, label: o.label }))}
+                  values={selectedOptions.map(o => o.id)}
                   placeholder="Select"
-                  onChange={({ selectedItems }) => {
-                    const ids = (selectedItems ?? []).map((o: SingleSelectOption) => o.id);
+                  onValuesChange={ids => {
                     const stored = ids.length === 0 ? null : JSON.stringify(ids);
                     handleChange(field.fieldDefinitionId, stored);
                   }}
@@ -228,22 +227,12 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
             {`${fieldLabel(field)}: `}
           </span>
           {isEditable ? (
-            <DatePicker
-              datePickerType="single"
-              value={pickedDate ? [pickedDate] : []}
-              onChange={(dates: Date[]) => {
-                const date = dates?.[0];
-                handleChange(field.fieldDefinitionId, date ? toCustomFieldDate(date) : null);
-              }}
-            >
-              <DatePickerInput
-                id={`cf-date-${field.fieldDefinitionId}`}
-                labelText={field.name}
-                hideLabel
-                placeholder="mm/dd/yyyy"
-                {...formFieldProtectionProps}
-              />
-            </DatePicker>
+            <DateField
+              aria-label={field.name}
+              placeholder="mm/dd/yyyy"
+              value={pickedDate ? toCustomFieldDate(pickedDate) : ""}
+              onValueChange={picked => handleChange(field.fieldDefinitionId, picked || null)}
+            />
           ) : (
             <span className="text-lg font-primary text-typography-800">
               {formatCustomFieldDate(value) ?? "—"}
@@ -300,8 +289,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className={carbonField.group}>
           {labelEl}
-          <input
-            className={carbonField.input}
+          <Input
             type={field.fieldType === CustomFieldType.NUMBER ? "number" : "text"}
             disabled={!isEditable}
             value={value ?? ""}
@@ -323,19 +311,24 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className={carbonField.group}>
           {labelEl}
-          <Select
-            id={`cf-select-${field.fieldDefinitionId}`}
-            labelText={field.name}
-            hideLabel
-            disabled={!isEditable}
-            value={resolveOptionId(field, value) ?? ""}
-            onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
-          >
-            <SelectItem value="" text="--" />
-            {(field.options ?? []).map(o => (
-              <SelectItem key={o.id} value={o.id} text={o.label} />
-            ))}
-          </Select>
+          {(() => {
+            const selectOptions = [
+              { value: "", label: "--" },
+              ...(field.options ?? []).map(o => ({ value: o.id, label: o.label })),
+            ];
+            const props = {
+              id: `cf-select-${field.fieldDefinitionId}`,
+              "aria-label": field.name,
+              options: selectOptions,
+              value: resolveOptionId(field, value) ?? "",
+              onValueChange: (v: string) => handleChange(field.fieldDefinitionId, v || null),
+            };
+            return selectOptions.length >= 8 ? (
+              <Combobox {...props} disabled={!isEditable} />
+            ) : (
+              <Select {...props} disabled={!isEditable} />
+            );
+          })()}
         </div>
       );
     }
@@ -351,18 +344,15 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className={carbonField.group}>
           {labelEl}
-          <div className="flex flex-col gap-2 bg-[#f0eee7] border-b border-[#928b7c] p-3">
+          <div className="flex flex-col gap-2 bg-ds-sunken border-b border-ds-line-strong p-3">
             {(field.options ?? []).map(o => (
-              <label key={o.id} className={carbonField.checkboxRow}>
-                <input
-                  type="checkbox"
-                  className={carbonField.checkbox}
-                  disabled={!isEditable}
-                  checked={selectedIds.includes(o.id)}
-                  onChange={() => toggle(o.id)}
-                />
-                {o.label}
-              </label>
+              <Checkbox
+                key={o.id}
+                label={o.label}
+                disabled={!isEditable}
+                checked={selectedIds.includes(o.id)}
+                onCheckedChange={() => toggle(o.id)}
+              />
             ))}
           </div>
         </div>
@@ -373,9 +363,8 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className={carbonField.group}>
           {labelEl}
-          <input
+          <Input
             type="date"
-            className={carbonField.input}
             disabled={!isEditable}
             value={normalizeCustomFieldDate(value) ?? ""}
             onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
@@ -391,16 +380,16 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
           {labelEl}
           <Select
             id={`cf-bool-${field.fieldDefinitionId}`}
-            labelText={field.name}
-            hideLabel
+            aria-label={field.name}
             disabled={!isEditable}
+            options={[
+              { value: "", label: "--" },
+              { value: "true", label: "Yes" },
+              { value: "false", label: "No" },
+            ]}
             value={value ?? ""}
-            onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
-          >
-            <SelectItem value="" text="--" />
-            <SelectItem value="true" text="Yes" />
-            <SelectItem value="false" text="No" />
-          </Select>
+            onValueChange={v => handleChange(field.fieldDefinitionId, v || null)}
+          />
         </div>
       );
     }

@@ -1,14 +1,15 @@
 import React, { useMemo } from "react";
 
 import {
-  SidePanel,
-  Table,
+  Button,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+  SidePanel,
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReleaseQuery } from "@api";
 import {
   flattenToRows,
@@ -18,7 +19,6 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { AllyGuidePromptRef, AllyGuideRelease } from "@types";
 import { formatDateTime } from "@utils";
@@ -30,28 +30,29 @@ import { ReleaseStatusPill } from "./ReleaseStatusPill";
 const PRE_CLASSES =
   "max-h-80 overflow-auto whitespace-pre-wrap break-words bg-background-secondary p-3 font-mono text-xs text-typography-900";
 
-const KeyValueTable: React.FC<{ rows: KeyValueRow[]; testId: string }> = ({ rows, testId }) => {
+const KeyValueTable: React.FC<{ rows: KeyValueRow[]; testId: string; label: string }> = ({
+  rows,
+  testId,
+  label,
+}) => {
   const strings = en.allyConsole.releases.detail;
   return (
-    <Table className="w-full border-collapse text-left" data-testid={testId}>
+    <TableFrame aria-label={label} dense bare data-testid={testId}>
       <TableHead>
-        <TableRow className="border-b border-border-light text-xs text-typography-700">
-          <TableHeader className="py-2 pr-4 font-medium">{strings.key}</TableHeader>
-          <TableHeader className="py-2 font-medium">{strings.value}</TableHeader>
+        <TableRow header>
+          <TableHeader>{strings.key}</TableHeader>
+          <TableHeader>{strings.value}</TableHeader>
         </TableRow>
       </TableHead>
       <TableBody>
         {rows.map(row => (
-          <TableRow
-            key={row.key}
-            className="border-b border-border-light text-sm text-typography-900"
-          >
-            <TableCell className="py-2 pr-4 font-mono text-xs">{row.key}</TableCell>
-            <TableCell className="py-2 break-words tabular-nums">{row.value}</TableCell>
+          <TableRow key={row.key}>
+            <TableCell>{row.key}</TableCell>
+            <TableCell>{row.value}</TableCell>
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </TableFrame>
   );
 };
 
@@ -166,20 +167,18 @@ const DrawerBody: React.FC<{
       {canEdit && (
         <div className="flex flex-wrap gap-3">
           {data.status !== "ga" && (
-            <Button kind="primary" size="md" onClick={() => onPromote(data)}>
-              {strings.promote}
-            </Button>
+            <Button onClick={() => onPromote(data)}>{strings.promote}</Button>
           )}
-          <Button kind="tertiary" size="md" onClick={() => onRunEvals(data)}>
+          <Button variant="secondary" onClick={() => onRunEvals(data)}>
             {en.allyConsole.evals.runs.start}
           </Button>
           {canStartCanary(data.status) && (
-            <Button kind="tertiary" size="md" onClick={() => onStartCanary(data)}>
+            <Button variant="secondary" onClick={() => onStartCanary(data)}>
               {data.status === "canary" ? strings.changeCanary : strings.startCanary}
             </Button>
           )}
           {data.status === "canary" && (
-            <Button kind="danger--tertiary" size="md" onClick={() => onStopCanary(data)}>
+            <Button variant="danger" onClick={() => onStopCanary(data)}>
               {strings.stopCanary}
             </Button>
           )}
@@ -217,19 +216,31 @@ const DrawerBody: React.FC<{
         {policyRows.length === 0 ? (
           <p className="text-sm text-typography-700">{strings.policyNone}</p>
         ) : (
-          <KeyValueTable rows={policyRows} testId="release-policy-table" />
+          <KeyValueTable
+            rows={policyRows}
+            testId="release-policy-table"
+            label={strings.policyHeading}
+          />
         )}
       </Section>
 
       {routingRows.length > 0 && (
         <Section heading={strings.routingHeading} help={strings.routingHelp}>
-          <KeyValueTable rows={routingRows} testId="release-routing-table" />
+          <KeyValueTable
+            rows={routingRows}
+            testId="release-routing-table"
+            label={strings.routingHeading}
+          />
         </Section>
       )}
 
       {capabilityRows.length > 0 && (
         <Section heading={strings.capabilitiesHeading} help={strings.capabilitiesHelp}>
-          <KeyValueTable rows={capabilityRows} testId="release-capabilities-table" />
+          <KeyValueTable
+            rows={capabilityRows}
+            testId="release-capabilities-table"
+            label={strings.capabilitiesHeading}
+          />
         </Section>
       )}
     </div>
@@ -253,28 +264,25 @@ export const ReleaseDrawer: React.FC<ReleaseDrawerProps> = ({
   onClose,
 }) => {
   const strings = en.allyConsole.releases.detail;
-  const title = (
-    <div className="flex min-w-0 items-center gap-3">
-      <h2 className="truncate text-lg font-semibold text-typography-900">
-        {summary
-          ? strings.title(releaseVersionLabel(summary.version))
-          : releaseId
-            ? shortId(releaseId)
-            : ""}
-      </h2>
-      {summary && (
-        <ReleaseStatusPill status={summary.status} rolloutPercent={summary.rolloutPercent} />
-      )}
-    </div>
-  );
+  const title = summary
+    ? strings.title(releaseVersionLabel(summary.version))
+    : releaseId
+      ? shortId(releaseId)
+      : "";
   return (
     <SidePanel
       open={releaseId !== null}
-      onClose={onClose}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       title={title}
-      closeLabel={strings.close}
-      className="w-[min(860px,100vw)]"
+      size="lg"
     >
+      {summary && (
+        <div className="mb-4">
+          <ReleaseStatusPill status={summary.status} rolloutPercent={summary.rolloutPercent} />
+        </div>
+      )}
       {releaseId && (
         <DrawerBody
           key={releaseId}

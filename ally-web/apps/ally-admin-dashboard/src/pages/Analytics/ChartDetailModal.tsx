@@ -3,21 +3,17 @@ import { ReactNode, useState } from "react";
 import { Download } from "@icons";
 
 import {
-  CarbonToggle,
-  ComposedModal,
-  ContentSwitcher,
-  ModalBody,
-  ModalHeader,
   Switch,
-  Table,
+  TabStrip,
   TableBody,
   TableCell,
-  TableContainer,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
+  Button,
+} from "@ally-ui-mono/design-system";
+import { Dialog } from "@ally-ui-mono/design-system";
 
 import { CHART_HEIGHT_EXPANDED } from "./chartKit";
 
@@ -135,38 +131,43 @@ export const ChartDetailModal = ({
   };
 
   return (
-    <ComposedModal open={open} onClose={onClose} size="lg">
-      <ModalHeader title={title} buttonOnClick={onClose}>
-        {caption && <p className="text-sm text-typography-500 mt-1">{caption}</p>}
-      </ModalHeader>
-      <ModalBody className="analytics-detail-scroll">
+    <Dialog
+      open={open}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      title={title}
+      description={caption}
+      size="lg"
+    >
+      <div className="analytics-detail-scroll">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           {table ? (
-            <ContentSwitcher
-              selectedIndex={showTable ? 1 : 0}
-              onChange={({ index }) => setShowTable(index === 1)}
+            <TabStrip
+              variant="pill"
               size="sm"
-            >
-              <Switch name="chart" text="Chart" />
-              <Switch name="table" text="Table" />
-            </ContentSwitcher>
+              label="Chart view"
+              value={showTable ? "table" : "chart"}
+              onValueChange={v => setShowTable(v === "table")}
+              items={[
+                { value: "chart", label: "Chart" },
+                { value: "table", label: "Table" },
+              ]}
+            />
           ) : (
             <div />
           )}
           <div className="flex flex-wrap items-center gap-4">
             {zoomable && !showTable && (
-              <CarbonToggle
-                id={`zoom-${filename}`}
-                size="sm"
-                labelText=""
-                labelA="Full scale"
-                labelB="Zoomed axis"
-                toggled={zoomed}
-                onToggle={setZoomed}
-              />
+              <Switch label="Zoomed axis" checked={zoomed} onCheckedChange={setZoomed} />
             )}
             {table && (
-              <Button kind="tertiary" size="sm" renderIcon={Download} onClick={onExport}>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download aria-hidden />}
+                onClick={onExport}
+              >
                 Export CSV
               </Button>
             )}
@@ -180,36 +181,34 @@ export const ChartDetailModal = ({
         )}
 
         {showTable && table ? (
-          <TableContainer>
-            <Table size="sm">
-              <TableHead>
-                <TableRow>
-                  {table.columns.map(c => (
-                    <TableHeader key={c}>{c}</TableHeader>
+          <TableFrame aria-label={title} dense>
+            <TableHead>
+              <TableRow header>
+                {table.columns.map(c => (
+                  <TableHeader key={c}>{c}</TableHeader>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {table.rows.map((row, i) => (
+                // Row order is the series order; index is the only stable key
+                // available for an arbitrary pivoted table.
+                <TableRow key={i}>
+                  {row.map((cell, j) => (
+                    <TableCell key={table.columns[j] ?? j}>
+                      {cell === null || cell === undefined ? "—" : cell}
+                    </TableCell>
                   ))}
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {table.rows.map((row, i) => (
-                  // Row order is the series order; index is the only stable key
-                  // available for an arbitrary pivoted table.
-                  <TableRow key={i}>
-                    {row.map((cell, j) => (
-                      <TableCell key={table.columns[j] ?? j}>
-                        {cell === null || cell === undefined ? "—" : cell}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              ))}
+            </TableBody>
+          </TableFrame>
         ) : (
           render({ height: CHART_HEIGHT_EXPANDED, zoomed })
         )}
 
         {source && <p className="mt-4 text-xs leading-tight text-typography-500">{source}</p>}
-      </ModalBody>
-    </ComposedModal>
+      </div>
+    </Dialog>
   );
 };

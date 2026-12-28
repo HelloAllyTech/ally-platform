@@ -22,7 +22,7 @@ export const MONEY_FIELD_KEYS: readonly WalletFieldKey[] = [
 
 export type WalletFieldValues = Record<WalletFieldKey, unknown>;
 
-const usdOrNull = (value: unknown): number | null => {
+export const usdOrNull = (value: unknown): number | null => {
   if (value === null || value === undefined || value === '') return null;
   const n =
     typeof value === 'number'

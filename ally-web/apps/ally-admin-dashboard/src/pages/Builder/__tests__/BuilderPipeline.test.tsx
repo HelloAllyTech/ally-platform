@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const navigateMock = vi.fn();
@@ -151,14 +152,19 @@ describe("BuilderPipeline", () => {
 
   it("tags a failed run differently from a succeeded one", () => {
     render(<BuilderPipeline />);
-    expect(screen.getByText("FAILED").getAttribute("data-tag-type")).toBe("red");
-    expect(screen.getByText("SUCCEEDED").getAttribute("data-tag-type")).toBe("green");
+    // The design-system tag carries its meaning in its colour classes (danger vs success).
+    const failed = screen.getByText("FAILED");
+    const succeeded = screen.getByText("SUCCEEDED");
+    expect(failed.className).toContain("text-ds-danger");
+    expect(succeeded.className).toContain("text-ds-success");
+    expect(failed.className).not.toEqual(succeeded.className);
   });
 
-  it("refetches on a new window", () => {
+  it("refetches on a new window", async () => {
     render(<BuilderPipeline />);
     expect(lastQueryArgs).toEqual({ windowDays: 30 });
-    fireEvent.change(screen.getByLabelText("Window"), { target: { value: "7" } });
+    await userEvent.click(screen.getByRole("combobox", { name: "Window" }));
+    await userEvent.click(screen.getByRole("option", { name: "Last 7 days" }));
     expect(lastQueryArgs).toEqual({ windowDays: 7 });
   });
 });

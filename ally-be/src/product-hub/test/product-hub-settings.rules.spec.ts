@@ -1,8 +1,6 @@
 import {
   assertKey,
-  cleanAreas,
   cleanCriteria,
-  cleanHolder,
   cleanMatrix,
   cleanReminderDays,
   ProductHubRuleError,
@@ -193,54 +191,7 @@ describe('Product Hub settings rules', () => {
     });
   });
 
-  describe('decisions', () => {
-    it('allows only the roles PRD §7.3 lets a decision move to', () => {
-      expect(
-        cleanHolder(
-          'assign_leader',
-          { kind: 'role', role: 'product_owner' },
-          'holder',
-        ),
-      ).toEqual({ kind: 'role', role: 'product_owner', userId: null });
-      expect(() =>
-        cleanHolder(
-          'reassign_agent_idea',
-          { kind: 'role', role: 'idea_owner' },
-          'holder',
-        ),
-      ).toThrow("can't make this decision");
-      expect(() =>
-        cleanHolder(
-          'edit_settings',
-          { kind: 'role', role: 'older_idea_owner' },
-          'holder',
-        ),
-      ).toThrow("can't make this decision");
-    });
-
-    it('lets a person hold any decision, and needs a real user id', () => {
-      expect(
-        cleanHolder(
-          'reassign_agent_idea',
-          { kind: 'person', userId: 7 },
-          'holder',
-        ),
-      ).toEqual({ kind: 'person', role: null, userId: 7 });
-      expect(() =>
-        cleanHolder('drop_idea', { kind: 'person', userId: 0 }, 'backup'),
-      ).toThrow('Choose the person who is the backup');
-    });
-  });
-
   describe('people and general', () => {
-    it('trims areas and drops case-insensitive repeats', () => {
-      expect(cleanAreas([' Learn ', 'learn', 'Helpline'])).toEqual([
-        'Learn',
-        'Helpline',
-      ]);
-      expect(cleanAreas(undefined)).toEqual([]);
-    });
-
     it('keeps the reminder delay to whole working days from 1 to 20', () => {
       expect(cleanReminderDays(2)).toBe(2);
       expect(() => cleanReminderDays(0)).toThrow();

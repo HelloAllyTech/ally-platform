@@ -146,7 +146,14 @@ describePg('Product owner decisions, in Postgres (HP11)', () => {
     const [now] = await store.forIdea(id);
     expect(now.status).toBe('waiting');
     expect(await store.waiting(500)).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: row!.id })]),
+      expect.arrayContaining([
+        // 12-22: a manual row has no draft, so no draft summary; 12-24: its creator's words.
+        expect.objectContaining({
+          id: row!.id,
+          draftSummary: null,
+          ideaWords: expect.any(String),
+        }),
+      ]),
     );
   });
 
@@ -163,6 +170,19 @@ describePg('Product owner decisions, in Postgres (HP11)', () => {
         assigneeUserId: user,
       },
       async () => true,
+    );
+    // 12-24: what I gave to myself is not news to me, but it is among what I decided.
+    expect(
+      (await store.assignedTo(user, 500)).some((r) => r.id === row!.id),
+    ).toBe(false);
+    expect((await store.decidedBy(user, 500))[0]).toMatchObject({
+      id: row!.id,
+      status: 'accepted',
+    });
+    // Decided by someone else (here: nobody on record), it waits on me until I open it.
+    await ds.query(
+      `UPDATE "product_hub_owner_decisions" SET "decidedBy" = NULL WHERE "id" = $1`,
+      [row!.id],
     );
     expect(
       (await store.assignedTo(user, 500)).some((r) => r.id === row!.id),

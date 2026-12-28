@@ -16,13 +16,17 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Protocol
+from typing import Any, Callable, Dict, List, Optional, Protocol, Set
+
+from langgraph.errors import NodeError
+from langgraph.types import Command, RetryPolicy, default_retry_on
 
 from app.core.llm.dispatch import PROVIDER_GEMINI
 from app.core.llm_usage.emitter import emit_llm_usage
 from app.core.llm_usage.tasks import LLMTask
 from app.core.product_hub.generator import prompts
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
+from app.core.product_hub.generator.state import SubagentState
 from app.core.strategy_agent.gateway import StrategyGateway
 from app.core.strategy_agent.guard import RunGuard, default_models_factory
 from app.core.strategy_agent.schemas import ModelPrice, RoleSpec
@@ -43,6 +47,8 @@ DEFAULT_PRICES: Dict[str, ModelPrice] = {
 
 USAGE_TASK = LLMTask.PRODUCT_HUB_GENERATOR.value
 FEATURE = "product-hub"
+#: 12-23: why a theme or draft that doesn't fit Settings' definitions isn't proposed.
+NOT_GOOD = "not a good opportunity by our definitions"
 
 #: Role name -> (registry row id, Skills Store code, default prompt, max tokens).
 ROLE_DEFAULTS: Dict[str, Dict[str, Any]] = {
@@ -104,11 +110,15 @@ def role_spec(req: GeneratorRunRequest, name: str) -> RoleSpec:
     Answer schemas stay in code: the shapes are the contract."""
     base = ROLE_DEFAULTS[name]
     over = req.roles.get(name)
+    system = (over.system if over and over.system else None) or base["system"]
+    # 12-23: the definitions from Settings come first, in front of any text.
+    if req.definitions.strip():
+        system = f"{req.definitions.strip()}\n\n---\n\n{system}"
     return RoleSpec(
         task_id=base["task_id"],
         prompt_code=(over.prompt_code if over and over.prompt_code else None)
         or base["prompt_code"],
-        system=(over.system if over and over.system else None) or base["system"],
+        system=system,
         schema_name=f"submit_{name}",
         answer_schema={},
         model=_model(over.model if over else None, PRIMARY_MODEL) or PRIMARY_MODEL,
@@ -144,6 +154,29 @@ async def google_embed(model: str, texts: List[str]) -> List[List[float]]:
     return await client.aembed_documents(texts)
 
 
+def transient(e: Exception) -> bool:
+    return isinstance(e, TimeoutError) or default_retry_on(e)
+
+
+#: 12-25: one idea's step, tried again after an error that may pass.
+RETRY = RetryPolicy(retry_on=transient)
+
+
+def not_judged(run: "HubRun", name: Optional[str] = None, goto: str = "report"):
+    """The error handler of a step that kept failing: that idea alone is not judged,
+    and ally-be puts it back in line. The other ideas go on. `name`: what the run's
+    steps call it (the node itself when absent)."""
+
+    def handler(state: SubagentState, error: NodeError) -> Command:
+        key, kind = state["key"], type(error.error).__name__
+        step = f"{name or error.node}:{key}"
+        run.step(step, "failed", time.monotonic(), error=kind)
+        verdict = {"passed": False, "reason": f"not reviewed ({kind})"}
+        return Command(update={"verdicts": {key: verdict}}, goto=goto)
+
+    return handler
+
+
 class BudgetSpentError(Exception):
     """The next call could pass the run's cap: it never started."""
 
@@ -170,6 +203,22 @@ class HubRun:
     steps: List[Dict[str, Any]] = field(default_factory=list)
     embed_cache: Dict[str, List[float]] = field(default_factory=dict)
     stopped_for_budget: bool = False
+    #: note id -> P(bug) read on its own, by earlier runs in the same words (12-25).
+    single_kinds: Dict[str, float] = field(default_factory=dict)
+    #: The same, read by this run.
+    single_kinds_read: Dict[str, float] = field(default_factory=dict)
+    #: 12-28: theme keys the researcher looked into in this run.
+    researched: Set[str] = field(default_factory=set)
+    #: Note ids looked into by earlier runs: a note alone is researched once.
+    researched_notes: Set[str] = field(default_factory=set)
+    #: 12-25: theme keys with one of the run's places to ask a person. Not graph state:
+    #: ideas side by side can't see each other's, and a place is taken before the call,
+    #: across both graphs (asking.py). What was held is in the verdicts.
+    held: Set[str] = field(default_factory=set)
+    #: question id -> what the decision model read in its answer (asking.py), and the
+    #: lessons and examples each idea is written with (lessons.py).
+    readings: Dict[str, Dict[str, float]] = field(default_factory=dict)
+    to_writer: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def step(self, name: str, status: str, started: float, **extra: Any) -> None:
         self.steps.append(

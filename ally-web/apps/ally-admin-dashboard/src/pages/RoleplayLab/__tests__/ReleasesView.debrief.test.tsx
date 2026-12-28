@@ -68,7 +68,7 @@ describe("ReleasesView: the debrief switch", () => {
     releases.current = [item(null)];
     render(<ReleasesView />);
     fireEvent.click(screen.getByText("Send to organizations"));
-    expect((screen.getByLabelText(LABEL) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText(LABEL)).toBeChecked();
     fireEvent.click(screen.getByLabelText(LABEL));
     fireEvent.click(screen.getByLabelText("All organizations, including ones created later"));
     fireEvent.click(screen.getByText("Save"));
@@ -96,8 +96,8 @@ describe("ReleasesView: the debrief switch", () => {
     ];
     render(<ReleasesView />);
     fireEvent.click(screen.getByText(/Organizations · History/));
-    const box = screen.getByLabelText(LABEL) as HTMLInputElement;
-    expect(box.checked).toBe(true);
+    const box = screen.getByLabelText(LABEL);
+    expect(box).toBeChecked();
     fireEvent.click(box);
     await waitFor(() =>
       expect(setDebrief).toHaveBeenCalledWith({ scenarioId: 42, debrief: false }),

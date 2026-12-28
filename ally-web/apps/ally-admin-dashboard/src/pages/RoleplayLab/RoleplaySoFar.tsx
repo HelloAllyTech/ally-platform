@@ -1,16 +1,16 @@
 import React from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabBuildPreviewQuery, type BuildPreview } from "@api";
 import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
-  <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={label}>
+      <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    </Tooltip>
+  </TooltipProvider>
 );
 
 const Heading: React.FC<{ children: React.ReactNode; help?: string }> = ({ children, help }) => (

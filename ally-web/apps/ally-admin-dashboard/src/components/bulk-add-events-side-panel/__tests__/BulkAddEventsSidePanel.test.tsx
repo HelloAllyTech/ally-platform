@@ -209,7 +209,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
 
       expect(screen.getByPlaceholderText("Search tags...")).toBeInTheDocument();
@@ -226,7 +226,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
 
       expect(screen.getByText("bug")).toBeInTheDocument();
@@ -247,7 +247,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
 
       const bugTag = screen.getByText("bug");
@@ -267,7 +267,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
 
       // Click bug tag to select - but click the checkbox version inside the dropdown
@@ -293,7 +293,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
 
       // Select bug tag
@@ -316,7 +316,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
 
       fireEvent.click(screen.getByText("bug"));
@@ -336,7 +336,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
 
       fireEvent.click(screen.getAllByText("bug")[0]);
@@ -359,7 +359,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
 
       const searchInput = screen.getByPlaceholderText("Search tags...");
@@ -398,7 +398,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getByText("bug"));
 
@@ -417,7 +417,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getByText("urgent"));
 
@@ -436,7 +436,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getByText("urgent"));
 
@@ -457,7 +457,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getByText("bug"));
 
@@ -486,7 +486,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getByText("urgent"));
 
@@ -506,7 +506,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getByText("bug"));
 
@@ -532,7 +532,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getByText("bug"));
 
@@ -555,7 +555,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getByText("bug"));
 
@@ -615,7 +615,7 @@ describe("BulkAddEventsSidePanel", () => {
         />,
       );
 
-      const dropdownButton = screen.getByText("Select Tags", { selector: "span" });
+      const dropdownButton = screen.getByRole("button", { name: "Select Tags" });
       fireEvent.click(dropdownButton.closest("button")!);
       fireEvent.click(screen.getAllByText("bug")[0]);
 

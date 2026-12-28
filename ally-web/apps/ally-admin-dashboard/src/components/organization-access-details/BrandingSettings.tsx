@@ -1,10 +1,19 @@
-import { ChangeEvent, FC, useCallback, useMemo, useRef, useState } from "react";
+import { FC, useCallback, useMemo, useState } from "react";
 
 import axios from "axios";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { CustomImage, Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  ColorField,
+  FilePicker,
+  Input,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
+import { CustomImage } from "@ally-ui-mono/ui-shared";
 import {
   useDeleteLogoMutation,
   useGetTenantByIdQuery,
@@ -102,11 +111,17 @@ const FieldLabel: FC<{ label: string; hint?: string }> = ({ label, hint }) => (
   <div className="flex flex-row items-center gap-2 text-sm text-typography-700 font-normal">
     {label}
     {hint && (
-      <Tooltip label={hint} align="top">
-        <button type="button" className="cursor-pointer inline-flex items-center">
-          <TooltipIcon />
-        </button>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={hint}>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
+            aria-label={en.textHelpline.moreInfoAbout(label)}
+          />
+        </Tooltip>
+      </TooltipProvider>
     )}
   </div>
 );
@@ -118,9 +133,6 @@ const BrandingSkeleton = () => (
   </div>
 );
 
-const inputClass =
-  "h-10 w-full rounded-none border-0 border-b border-border-dark bg-secondary-50 px-3 py-2 text-base placeholder:text-typography-placeholder focus:outline-none focus-visible:border-b-2 focus-visible:border-primary-500";
-
 const copySignInLink = async (url: string) => {
   try {
     await navigator.clipboard.writeText(url);
@@ -130,9 +142,6 @@ const copySignInLink = async (url: string) => {
     toast.error(en.orgBranding.uploadFailed.replace("Upload", "Copy"));
   }
 };
-
-const linkButtonClass =
-  "text-primary-600 text-sm font-medium hover:text-primary-700 disabled:text-typography-disabled";
 
 export const BrandingSettings: FC<BrandingSettingsProps> = ({ tenantId, onUpdateTenant }) => {
   const { data: tenant, isLoading, refetch } = useGetTenantByIdQuery(tenantId);
@@ -209,13 +218,13 @@ export const BrandingSettings: FC<BrandingSettingsProps> = ({ tenantId, onUpdate
                 <code className="text-sm text-typography-800 truncate">
                   {tenant.brandedSignInUrl}
                 </code>
-                <button
-                  type="button"
+                <DsButton
+                  variant="link"
+                  size="sm"
                   onClick={() => copySignInLink(tenant.brandedSignInUrl as string)}
-                  className={linkButtonClass}
                 >
                   {en.orgBranding.copyLink}
-                </button>
+                </DsButton>
               </div>
             </div>
           )}
@@ -254,8 +263,6 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState<"logo" | "favicon" | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const logoInputRef = useRef<HTMLInputElement>(null);
-  const faviconInputRef = useRef<HTMLInputElement>(null);
 
   const set = <K extends keyof BrandingForm>(key: K, value: BrandingForm[K]) =>
     setForm(prev => ({ ...prev, [key]: value }));
@@ -282,10 +289,7 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
     if (isHexColour(value)) set("primaryColor", normaliseHex(value));
   };
 
-  const handleLogoPick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  const handleLogoPick = async (file: File) => {
     if (!LOGO_TYPES.includes(file.type)) return void toast.error(en.orgBranding.logoWrongType);
     if (file.size > LOGO_MAX_BYTES) return void toast.error(en.orgBranding.logoTooLarge);
     setUploading("logo");
@@ -311,10 +315,7 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
     }
   };
 
-  const handleFaviconPick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  const handleFaviconPick = async (file: File) => {
     if (!FAVICON_TYPES.includes(file.type))
       return void toast.error(en.orgBranding.faviconWrongType);
     if (file.size > FAVICON_MAX_BYTES) return void toast.error(en.orgBranding.faviconTooLarge);
@@ -420,24 +421,19 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => logoInputRef.current?.click()}
-              disabled={!!uploading}
-              className={linkButtonClass}
-            >
-              {uploading === "logo"
-                ? en.badge.uploading
-                : form.logoUrl
-                  ? en.orgBranding.changeLogo
-                  : en.orgBranding.uploadLogo}
-            </button>
-            <input
-              ref={logoInputRef}
-              type="file"
+            <FilePicker
+              variant="link"
+              size="sm"
+              label={
+                uploading === "logo"
+                  ? en.badge.uploading
+                  : form.logoUrl
+                    ? en.orgBranding.changeLogo
+                    : en.orgBranding.uploadLogo
+              }
               accept="image/png,image/jpeg"
-              onChange={handleLogoPick}
-              className="hidden"
+              disabled={!!uploading}
+              onFiles={([file]) => void handleLogoPick(file)}
               data-testid="logo-input"
             />
           </div>
@@ -446,14 +442,13 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
         {/* Display name */}
         <div className="flex flex-col gap-2">
           <FieldLabel label={en.orgBranding.displayName} hint={en.orgBranding.displayNameHint} />
-          <input
+          <Input
             type="text"
             value={form.displayName}
             maxLength={DISPLAY_NAME_MAX}
             placeholder={orgName}
             onChange={e => set("displayName", e.target.value)}
             aria-label={en.orgBranding.displayName}
-            className={inputClass}
           />
           <span className="text-xs text-typography-500 self-end">
             {form.displayName.length}/{DISPLAY_NAME_MAX}
@@ -464,22 +459,21 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
         <div className="flex flex-col gap-2">
           <FieldLabel label={en.orgBranding.primaryColor} hint={en.orgBranding.primaryColorHint} />
           <div className="flex flex-row items-center gap-3">
-            <input
-              type="color"
+            <ColorField
               value={hexValid ? normaliseHex(hexInput) : form.primaryColor}
-              onChange={e => handleHexChange(e.target.value)}
+              onValueChange={handleHexChange}
               aria-label={en.orgBranding.primaryColor}
-              className="h-10 w-12 p-0 border border-border-light rounded cursor-pointer bg-transparent"
             />
-            <input
-              type="text"
-              value={hexInput}
-              maxLength={7}
-              placeholder={en.orgBranding.hexPlaceholder}
-              onChange={e => handleHexChange(e.target.value)}
-              aria-label={`${en.orgBranding.primaryColor} hex`}
-              className={`${inputClass} w-32 font-mono uppercase`}
-            />
+            <div className="w-32">
+              <Input
+                type="text"
+                value={hexInput}
+                maxLength={7}
+                placeholder={en.orgBranding.hexPlaceholder}
+                onChange={e => handleHexChange(e.target.value)}
+                aria-label={`${en.orgBranding.primaryColor} hex`}
+              />
+            </div>
           </div>
           {!hexValid ? (
             <p className="text-xs text-red-600" data-testid="contrast-readout">
@@ -526,50 +520,44 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
             {!form.faviconUrl && (
               <span className="text-sm text-typography-600">{en.orgBranding.allyFavicon}</span>
             )}
-            <button
-              type="button"
-              onClick={() => faviconInputRef.current?.click()}
-              disabled={!!uploading}
-              className={linkButtonClass}
-            >
-              {uploading === "favicon"
-                ? en.badge.uploading
-                : form.faviconUrl
-                  ? en.orgBranding.changeFavicon
-                  : en.orgBranding.uploadFavicon}
-            </button>
-            {form.faviconUrl && (
-              <button
-                type="button"
-                onClick={handleRemoveFavicon}
-                disabled={!!uploading}
-                className="text-typography-600 text-sm hover:text-typography-900"
-              >
-                {en.orgBranding.removeFavicon}
-              </button>
-            )}
-            <input
-              ref={faviconInputRef}
-              type="file"
+            <FilePicker
+              variant="link"
+              size="sm"
+              label={
+                uploading === "favicon"
+                  ? en.badge.uploading
+                  : form.faviconUrl
+                    ? en.orgBranding.changeFavicon
+                    : en.orgBranding.uploadFavicon
+              }
               accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/webp,image/jpeg"
-              onChange={handleFaviconPick}
-              className="hidden"
+              disabled={!!uploading}
+              onFiles={([file]) => void handleFaviconPick(file)}
               data-testid="favicon-input"
             />
+            {form.faviconUrl && (
+              <DsButton
+                variant="ghost"
+                size="sm"
+                onClick={handleRemoveFavicon}
+                disabled={!!uploading}
+              >
+                {en.orgBranding.removeFavicon}
+              </DsButton>
+            )}
           </div>
         </div>
 
         {/* Welcome line */}
         <div className="flex flex-col gap-2">
           <FieldLabel label={en.orgBranding.welcomeLine} hint={en.orgBranding.welcomeLineHint} />
-          <textarea
+          <Textarea
             value={form.welcomeLine}
             maxLength={WELCOME_LINE_MAX}
             rows={2}
             placeholder={en.orgBranding.welcomeLinePlaceholder}
             onChange={e => set("welcomeLine", e.target.value)}
             aria-label={en.orgBranding.welcomeLine}
-            className={`${inputClass} h-auto resize-none`}
           />
           <span className="text-xs text-typography-500 self-end">
             {form.welcomeLine.length}/{WELCOME_LINE_MAX}
@@ -579,14 +567,14 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
         {/* Footer */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-border-light">
           <div className="flex flex-row items-center gap-2">
-            <button
-              type="button"
+            <DsButton
+              variant={confirmReset ? "danger" : "ghost"}
+              size="sm"
               onClick={handleReset}
               disabled={isSaving || !!uploading}
-              className={`text-sm ${confirmReset ? "text-red-600" : "text-typography-600"} hover:text-typography-900 disabled:text-typography-disabled`}
             >
               {confirmReset ? en.orgBranding.resetConfirm : en.orgBranding.resetToDefaults}
-            </button>
+            </DsButton>
             {confirmReset && (
               <span className="text-xs text-typography-500">{en.orgBranding.resetHint}</span>
             )}
@@ -669,7 +657,7 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
                   {en.orgBranding.previewNavProgress}
                 </span>
               </div>
-              <span className="mt-auto text-[10px] text-typography-500">
+              <span className="mt-auto ds-type-caption text-typography-500">
                 {en.orgBranding.poweredBy}
               </span>
             </div>

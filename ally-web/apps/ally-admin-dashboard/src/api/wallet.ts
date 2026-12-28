@@ -24,6 +24,8 @@ export interface CapView {
   capMicros: number | null;
   usedMicros: number;
   periodStart: string | null;
+  /** FX20 G1: the next reply would be refused (the limit check's own rule). */
+  atLimit?: boolean;
 }
 
 export interface AccountLimits {

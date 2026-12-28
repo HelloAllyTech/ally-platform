@@ -49,6 +49,19 @@ describe('the server decides (MESH3-FX D)', () => {
     expect(partPickReason('knowledge', off)).toBeNull();
     expect(partWaitsFor(off)).toBe('routing');
     expect(partWaitsFor({ routerEnabled: true })).toBeNull();
+    // FX20 G7 (T20-10): router on, but the part's job not routed: it still waits, and says so.
+    expect(
+      partWaitsFor(
+        { routerEnabled: true, jobsOn: new Set<string>() },
+        'knowledge',
+      ),
+    ).toBe('routing');
+    expect(
+      partWaitsFor(
+        { routerEnabled: true, jobsOn: new Set(['whatsapp-agent-step']) },
+        'knowledge',
+      ),
+    ).toBeNull();
   });
 
   it('reports the switches from the environment and the router state', async () => {

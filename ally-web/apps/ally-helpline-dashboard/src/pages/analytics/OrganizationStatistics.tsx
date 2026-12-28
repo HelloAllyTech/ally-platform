@@ -1,6 +1,6 @@
 import { FunctionComponent, Suspense, lazy } from "react";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStatisticsChartLibraryQuery } from "@api";
 
 import OrganizationMetrics from "./OrganizationMetrics";
@@ -25,7 +25,9 @@ export const OrganizationStatistics: FunctionComponent = () => {
   if (isLoading) {
     return (
       <div className="py-4" data-testid="organization-statistics-loading">
-        <SkeletonText heading width="240px" />
+        <div className="w-60">
+          <Skeleton />
+        </div>
       </div>
     );
   }

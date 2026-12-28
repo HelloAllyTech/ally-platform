@@ -2,6 +2,7 @@ import { FormEvent, forwardRef } from "react";
 
 import { Trans, useTranslation } from "react-i18next";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
 import { OTP } from "@components";
 import { ROUTES } from "@constants";
@@ -46,7 +47,7 @@ export const MessageComposer = forwardRef<HTMLInputElement, MessageComposerProps
       <form
         onSubmit={handleSubmit}
         className={cn(
-          "ph-no-capture flex flex-col gap-2 rounded-[22px] border-2 bg-white py-2.5 pl-5 pr-2.5 shadow-md transition-colors",
+          "ph-no-capture flex flex-col gap-2 rounded-ds-card border-2 bg-white py-2.5 pl-5 pr-2.5 shadow-ds-float transition-colors",
           highlighted ? "border-primary-500" : "border-gray-200",
         )}
       >
@@ -54,7 +55,7 @@ export const MessageComposer = forwardRef<HTMLInputElement, MessageComposerProps
           {t("homeV2.composer.label")}
         </label>
         <div className="flex items-center gap-2">
-          <input
+          <Input
             id="home-v2-message"
             ref={inputRef}
             type="text"
@@ -65,24 +66,25 @@ export const MessageComposer = forwardRef<HTMLInputElement, MessageComposerProps
             placeholder={t(
               signedIn ? "homeV2.composer.placeholderSignedIn" : "homeV2.composer.placeholder",
             )}
-            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent text-xl text-gray-900 placeholder:text-gray-500 focus:outline-none"
           />
-          <button
+          <Button
             type="submit"
+            size="lg"
+            iconOnly
             aria-label={t("homeV2.composer.send")}
             disabled={!draft.trim() || isSending}
-            className="flex size-12 flex-none items-center justify-center rounded-full bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-40"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 19V5M6 11l6-6 6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+            icon={
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 19V5M6 11l6-6 6 6"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            }
+          />
         </div>
         {!signedIn && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 pr-2 pt-2.5">
@@ -157,7 +159,7 @@ export const CodeComposer = ({
     <form
       onSubmit={handleSubmit}
       aria-labelledby="home-v2-code-label"
-      className="ph-no-capture flex flex-col gap-3 rounded-[22px] border-2 border-primary-500 bg-white p-4 shadow-md"
+      className="ph-no-capture flex flex-col gap-3 rounded-ds-card border-2 border-primary-500 bg-white p-4 shadow-ds-float"
     >
       <p id="home-v2-code-label" className="m-0 text-md text-gray-800">
         {t("homeV2.composer.codeLabel", { email })}
@@ -172,32 +174,19 @@ export const CodeComposer = ({
           className="gap-2 sm:gap-3"
           inputClassName="w-12 h-12 sm:w-14 sm:h-14 bg-gray-100"
         />
-        <button
-          type="submit"
-          disabled={code.length < 4 || isVerifying}
-          className="min-h-12 rounded-xl bg-primary-500 px-5 text-lg font-semibold text-white hover:bg-primary-600 disabled:opacity-40"
-        >
+        <Button type="submit" size="lg" disabled={code.length < 4 || isVerifying}>
           {isVerifying ? t("homeV2.composer.verifying") : t("homeV2.composer.verify")}
-        </button>
+        </Button>
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-md">
-        <button
-          type="button"
-          onClick={onResend}
-          disabled={countdown > 0}
-          className="min-h-10 text-primary-500 hover:text-primary-600 disabled:text-gray-500"
-        >
+        <Button variant="link" size="sm" onClick={onResend} disabled={countdown > 0}>
           {countdown > 0
             ? t("homeV2.composer.resendIn", { seconds: countdown })
             : t("homeV2.composer.resend")}
-        </button>
-        <button
-          type="button"
-          onClick={onDifferentEmail}
-          className="min-h-10 text-primary-500 hover:text-primary-600"
-        >
+        </Button>
+        <Button variant="link" size="sm" onClick={onDifferentEmail}>
           {t("homeV2.composer.differentEmail")}
-        </button>
+        </Button>
       </div>
     </form>
   );

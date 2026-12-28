@@ -135,19 +135,12 @@ export class CaptureStore implements CaptureStorePort {
     );
   }
 
-  /** Areas already in use: Settings' people's areas and earlier captures'. Small Hub tables only. */
+  /** Areas already in use on earlier captures, latest first. Small Hub tables only. */
   async areas(): Promise<string[]> {
     const rows: { area: string }[] = await this.dataSource.query(
-      `SELECT "area" FROM (
-         SELECT "area", MAX("createdAt") AS "at" FROM "product_hub_ideas"
-          WHERE "area" IS NOT NULL AND "archivedAt" IS NULL GROUP BY "area"
-         UNION ALL
-         SELECT a."area", MAX(p."updatedAt") AS "at"
-           FROM "product_hub_person_expertise" p
-          CROSS JOIN LATERAL jsonb_array_elements_text(p."areas") AS a("area")
-          WHERE jsonb_typeof(p."areas") = 'array' AND a."area" <> ''
-          GROUP BY a."area"
-       ) a GROUP BY "area" ORDER BY MAX("at") DESC LIMIT $1`,
+      `SELECT "area" FROM "product_hub_ideas"
+        WHERE "area" IS NOT NULL AND "archivedAt" IS NULL
+        GROUP BY "area" ORDER BY MAX("createdAt") DESC LIMIT $1`,
       [CAPTURE_LIMITS.AREAS_MAX],
     );
     return rows.map((r) => r.area);

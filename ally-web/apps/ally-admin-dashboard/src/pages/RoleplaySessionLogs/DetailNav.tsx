@@ -2,6 +2,7 @@ import { FC, RefObject, useEffect, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetRoleplaySessionLogsQuery } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -73,14 +74,14 @@ export const SectionNav: FC<{ containerRef: RefObject<HTMLElement>; watchKey: un
       data-testid="section-nav"
     >
       {sections.map(s => (
-        <button
+        <DsButton
           key={s.title}
-          type="button"
+          variant="link"
+          size="sm"
           onClick={() => s.el.scrollIntoView({ behavior: "smooth", block: "start" })}
-          className="text-primary-500 hover:text-primary-600 underline-offset-2 hover:underline"
         >
           {s.title}
-        </button>
+        </DsButton>
       ))}
     </nav>
   );

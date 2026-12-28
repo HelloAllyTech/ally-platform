@@ -240,6 +240,21 @@ const tracksAPI = baseAPI.injectEndpoints({
     }),
 
     /**
+     * Mark a practice roleplay incomplete after repeated counted misses: the
+     * next item unlocks and the roleplay stays open to retry (OPP-1050).
+     */
+    moveOnFromRoleplay: builder.mutation<
+      { movedOnAt: string; unlockedItemIds: string[] },
+      { itemId: string }
+    >({
+      query: ({ itemId }) => ({
+        url: ApiEndpoints.TRACKS.MOVE_ON(itemId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: ALL_TRACK_TAGS,
+    }),
+
+    /**
      * Answer one inline article question. Final — the server refuses a second
      * answer to the same question. Invalidates the track tags only when the
      * answer completed the article, which is the one case where the outline's
@@ -366,6 +381,32 @@ const tracksAPI = baseAPI.injectEndpoints({
       }),
     }),
 
+    /**
+     * OPP-0628: one spoken clip (max 2 minutes) to text for a journal answer
+     * box. The server never stores the audio; the learner edits the words.
+     */
+    dictateJournal: builder.mutation<
+      { text: string },
+      { itemId: string; audio: Blob; durationMs: number }
+    >({
+      query: ({ itemId, audio, durationMs }) => {
+        const extByType: Record<string, string> = {
+          "audio/webm": "webm",
+          "audio/ogg": "ogg",
+          "audio/mp4": "mp4",
+        };
+        const base = (audio.type || "audio/webm").split(";")[0];
+        const formData = new FormData();
+        formData.append("audio", audio, `journal.${extByType[base] ?? "webm"}`);
+        formData.append("durationMs", String(Math.round(durationMs)));
+        return {
+          url: ApiEndpoints.TRACKS.JOURNAL_DICTATION(itemId),
+          method: HttpMethod.POST,
+          body: formData,
+        };
+      },
+    }),
+
     /** Submit the journal (400 when required prompts are unanswered). */
     submitJournal: builder.mutation<TrackItemCompletionResult, { itemId: string }>({
       query: ({ itemId }) => ({
@@ -457,6 +498,7 @@ export const {
   useEnrollTrackMutation,
   useStartTrackItemMutation,
   useMarkArticleReadMutation,
+  useMoveOnFromRoleplayMutation,
   useGetArticleResourceEmbeddabilityQuery,
   useReportVideoProgressMutation,
   useSubmitQuizAttemptMutation,
@@ -465,6 +507,7 @@ export const {
   useRegradeQuizAttemptMutation,
   useSaveJournalDraftMutation,
   useSubmitJournalMutation,
+  useDictateJournalMutation,
   useSubmitAnnotationAttemptMutation,
   useRecordGameResultMutation,
   useRecordBranchingResultMutation,

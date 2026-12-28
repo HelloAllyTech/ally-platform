@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import { useGetLabSkillsQuery, useGetLabValuesQuery, useCreateLabRunMutation } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -268,26 +269,23 @@ export const CreateRunDrawer: React.FC<CreateRunDrawerProps> = ({
             ) : (
               <div className="border border-border-light rounded-md divide-y divide-border-light max-h-[220px] overflow-y-auto custom-scrollbar">
                 {skills.map(skill => (
-                  <label
-                    key={skill.id}
-                    className="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-background-secondary/50"
-                  >
-                    <input
-                      type="checkbox"
-                      className="mt-1 w-4 h-4"
+                  <div key={skill.id} className="px-4 py-3 hover:bg-background-secondary/50">
+                    <Checkbox
+                      label={
+                        <span className="min-w-0">
+                          <span className="block text-base text-typography-900">{skill.name}</span>
+                          {skill.description && (
+                            <span className="block text-xs text-typography-500 line-clamp-1">
+                              {skill.description}
+                            </span>
+                          )}
+                        </span>
+                      }
                       checked={selectedSkillIds.has(skill.id)}
-                      onChange={() => toggleSkill(skill.id)}
+                      onCheckedChange={() => toggleSkill(skill.id)}
                       disabled={running}
                     />
-                    <span className="min-w-0">
-                      <span className="block text-base text-typography-900">{skill.name}</span>
-                      {skill.description && (
-                        <span className="block text-xs text-typography-500 line-clamp-1">
-                          {skill.description}
-                        </span>
-                      )}
-                    </span>
-                  </label>
+                  </div>
                 ))}
               </div>
             )}
@@ -324,21 +322,21 @@ export const CreateRunDrawer: React.FC<CreateRunDrawerProps> = ({
                       ) : (
                         <div className="border border-border-light rounded-md divide-y divide-border-light max-h-[160px] overflow-y-auto custom-scrollbar">
                           {opts.map(opt => (
-                            <label
+                            <div
                               key={opt.id}
-                              className="flex items-start gap-3 px-3 py-2 cursor-pointer hover:bg-background-secondary/50"
+                              className="px-3 py-2 hover:bg-background-secondary/50"
                             >
-                              <input
-                                type="checkbox"
-                                className="mt-1 w-4 h-4"
+                              <Checkbox
+                                label={
+                                  <span className="text-sm text-typography-900 min-w-0 break-words">
+                                    {optionLabel(opt)}
+                                  </span>
+                                }
                                 checked={chosen.includes(opt.value)}
-                                onChange={() => toggleValue(name, opt.value)}
+                                onCheckedChange={() => toggleValue(name, opt.value)}
                                 disabled={running}
                               />
-                              <span className="text-sm text-typography-900 min-w-0 break-words">
-                                {optionLabel(opt)}
-                              </span>
-                            </label>
+                            </div>
                           ))}
                         </div>
                       )}

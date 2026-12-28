@@ -1,10 +1,7 @@
 import { needsLeader, type HubStage } from './opportunity-stage.rules';
-import type {
-  ProductHubDecisionRole,
-  ProductHubHolderKind,
-} from '../constants/product-hub.constants';
+import type {} from '../constants/product-hub.constants';
 import type { IdeaState } from '../capture/capture.constants';
-import { addWorkingDays } from '../needs-you/needs-you.rules';
+import type { HubJobs, JobFacts } from '../roles/hub-roles.rules';
 import type {
   CriterionVerdict,
   IdeaPieceState,
@@ -100,84 +97,34 @@ export function feedStatus(row: {
 
 // ── Choosing a leader ───────────────────────────────────────────────────────────
 
-export interface HolderFacts {
-  kind: ProductHubHolderKind;
-  role: ProductHubDecisionRole | null;
-  userId: number | null;
-}
-
-export type DeciderReason = 'idea_owner' | 'product_owner' | 'person';
+export type DeciderReason = 'idea_owner' | 'person';
 
 export interface LeaderDecider {
-  /** Who decides now (null when Settings names nobody who can be found, e.g. no product owner). */
+  /** Everyone who may pick, in Settings' order: any of them can, and the first pick settles it. */
+  userIds: number[];
+  /** The first of them (null when Settings names nobody who can be found). */
   userId: number | null;
   reason: DeciderReason;
-  /** The backup, and from when they may decide too (null when there is none). */
-  backupUserId: number | null;
-  backupFrom: Date | null;
 }
 
-const resolve = (
-  holder: HolderFacts | null,
-  ctx: { ideaOwnerUserId: number; productOwnerUserId: number | null },
-): { userId: number | null; reason: DeciderReason } | null => {
-  if (!holder) return null;
-  if (holder.kind === 'person') {
-    return { userId: holder.userId ?? null, reason: 'person' };
-  }
-  if (holder.role === 'product_owner') {
-    return { userId: ctx.productOwnerUserId, reason: 'product_owner' };
-  }
-  // `assign_leader` may only name the idea owner or the product owner (Settings checks it).
-  return { userId: ctx.ideaOwnerUserId, reason: 'idea_owner' };
-};
-
-/**
- * Who chooses an Opportunity's leader. The holder is Settings' `assign_leader` decision as
- * `effectiveHolder()` returns it: while "Product owner picks leaders" (`ownerAssignsLeaders`) is
- * on, that is the product owner, whatever the row says; while it is off, the row's holder (the
- * idea owner by default). The backup may decide too once Settings' reminder delay (working days)
- * has passed since the Opportunity was generated without a leader.
- */
-export function leaderDecider(input: {
-  holder: HolderFacts;
-  backup: HolderFacts | null;
-  ideaOwnerUserId: number;
-  productOwnerUserId: number | null;
-  since: Date;
-  backupAfterWorkingDays: number;
-}): LeaderDecider {
-  const ctx = {
-    ideaOwnerUserId: input.ideaOwnerUserId,
-    productOwnerUserId: input.productOwnerUserId,
-  };
-  const main = resolve(input.holder, ctx)!;
-  const backup = resolve(input.backup, ctx);
-  const backupUserId =
-    backup?.userId && backup.userId !== main.userId ? backup.userId : null;
+/** Who picks an Opportunity's leader: Settings › People, "Picks an opportunity's leader". */
+export function leaderDecider(
+  jobs: Pick<HubJobs, 'people'>,
+  facts: JobFacts,
+): LeaderDecider {
+  const people = jobs.people('pick_leader', facts);
   return {
-    userId: main.userId,
-    reason: main.reason,
-    backupUserId,
-    backupFrom: backupUserId
-      ? addWorkingDays(input.since, Math.max(1, input.backupAfterWorkingDays))
-      : null,
+    userIds: people.map((p) => p.userId),
+    userId: people[0]?.userId ?? null,
+    reason: people[0]?.auto === 'idea_owner' ? 'idea_owner' : 'person',
   };
 }
 
-/** Whether this person may choose (or change) the leader now. */
-export function mayChooseLeader(
+/** Whether this person may choose (or change) the leader. */
+export const mayChooseLeader = (
   userId: number,
   decider: LeaderDecider,
-  now: Date,
-): boolean {
-  if (decider.userId === userId) return true;
-  return (
-    decider.backupUserId === userId &&
-    !!decider.backupFrom &&
-    now.getTime() >= decider.backupFrom.getTime()
-  );
-}
+): boolean => decider.userIds.includes(userId);
 
 // ── The case, its evidence and who shaped it ─────────────────────────────────────
 

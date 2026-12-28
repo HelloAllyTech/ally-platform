@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CodeActivityDay, useLazyGetPublicCodeActivityQuery } from "@api";
 
 import {
@@ -40,9 +41,6 @@ const LOAD_OLDER_WITHIN = 0.35;
  */
 const COLUMNS_CLASS =
   "[grid-auto-columns:max(24px,calc((100%-116px)/30))] md:[grid-auto-columns:max(20px,calc((100%-116px)/30))]";
-
-const NAV_BUTTON_CLASS =
-  "min-h-[40px] rounded px-1.5 py-0.5 text-gray-700 transition-colors md:min-h-0 hover:text-gray-900 disabled:cursor-default disabled:text-gray-500/50";
 
 /**
  * Lines changed per day across Ally's code, as a one-row heatmap at the top of
@@ -240,31 +238,26 @@ export const CodeActivityHeatmap: FC = () => {
               {state === "olderError" && (
                 <span className="text-gray-700">
                   Couldn&rsquo;t load older days.{" "}
-                  <button
-                    type="button"
+                  <Button
+                    variant="link"
+                    size="sm"
                     onClick={() => oldestDate && void load(addDays(oldestDate, -1))}
-                    className="underline underline-offset-2 hover:text-gray-900"
                   >
                     Try again
-                  </button>
+                  </Button>
                 </span>
               )}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => scrollByPage(-1)}
                 disabled={atOldestLoaded && !hasOlder}
-                className={NAV_BUTTON_CLASS}
               >
                 ← Older
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollByPage(1)}
-                disabled={atNewest}
-                className={NAV_BUTTON_CLASS}
-              >
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => scrollByPage(1)} disabled={atNewest}>
                 Newer →
-              </button>
+              </Button>
             </div>
           </div>
         </>
@@ -300,7 +293,7 @@ const DayCell: FC<{
       />
       <span
         aria-hidden="true"
-        className={`h-3 whitespace-nowrap text-xs leading-3 text-gray-500 md:text-[10px] ${
+        className={`h-3 whitespace-nowrap ds-type-caption text-gray-500 ${
           label?.kind === "day" ? "text-center" : ""
         }`}
       >

@@ -3,6 +3,7 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { useSubmitInterjectionAnswerMutation } from "@api";
 import { SubmitInterjectionAnswerResponse, VideoInterjection } from "@types";
@@ -100,7 +101,7 @@ export const VideoInterjectionOverlay: FC<VideoInterjectionOverlayProps> = ({
 
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md touch-pan-y overflow-y-auto rounded-[16px] bg-white p-5 shadow-xl max-h-full">
+      <div className="w-full max-w-md touch-pan-y overflow-y-auto rounded-ds-card bg-ds-surface p-5 shadow-ds-float max-h-full">
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-typography-600">
           {t("tracks2.video.interjection.title")}
         </p>
@@ -121,7 +122,7 @@ export const VideoInterjectionOverlay: FC<VideoInterjectionOverlayProps> = ({
         {result ? (
           <div className="mt-4 flex flex-col gap-3">
             <div
-              className={`rounded-[12px] px-4 py-2 text-sm font-medium ${
+              className={`rounded-ds-control px-4 py-2 text-sm font-medium ${
                 result.correct === true
                   ? "bg-success-50 text-success-800"
                   : result.correct === false
@@ -135,23 +136,14 @@ export const VideoInterjectionOverlay: FC<VideoInterjectionOverlayProps> = ({
                   ? t("tracks2.video.interjection.correct")
                   : t("tracks2.video.interjection.incorrect")}
             </div>
-            <button
-              type="button"
-              onClick={onContinue}
-              className="rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-            >
-              {t("tracks2.video.interjection.continue")}
-            </button>
+            <Button onClick={onContinue}>{t("tracks2.video.interjection.continue")}</Button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!answered || isLoading}
-            className="mt-4 w-full rounded-full bg-primary-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 max-md:min-h-11"
-          >
-            {t("tracks2.video.interjection.submit")}
-          </button>
+          <div className="mt-4 flex w-full flex-col [&>button]:w-full">
+            <Button onClick={handleSubmit} disabled={!answered || isLoading}>
+              {t("tracks2.video.interjection.submit")}
+            </Button>
+          </div>
         )}
       </div>
     </div>

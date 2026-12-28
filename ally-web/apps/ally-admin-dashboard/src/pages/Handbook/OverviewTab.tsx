@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useCancelHandbookUpdateMutation,
   useGetHandbookVersionsQuery,
@@ -8,7 +8,6 @@ import {
   type HandbookRun,
   type HandbookVersionRow,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -84,7 +83,11 @@ export const OverviewTab: React.FC<HandbookTabContext> = ({
   }, [view]);
 
   if (overview.isLoading) {
-    return <SkeletonText paragraph lineCount={4} data-testid="handbook-overview-loading" />;
+    return (
+      <div data-testid="handbook-overview-loading">
+        <Skeleton lines={4} />
+      </div>
+    );
   }
   if (overview.isError || !data || !view) return <LoadFailed onRetry={overview.refetch} />;
 
@@ -248,7 +251,7 @@ export const OverviewTab: React.FC<HandbookTabContext> = ({
           <div className="flex flex-wrap items-center gap-3">
             {primary && !panelOpen && (
               <Button
-                kind="primary"
+                variant="primary"
                 onClick={primary.onClick}
                 disabled={resumeState.isLoading}
                 data-testid="handbook-primary"
@@ -258,7 +261,7 @@ export const OverviewTab: React.FC<HandbookTabContext> = ({
             )}
             {canStop && (
               <Button
-                kind={view === "running" ? "danger--tertiary" : "ghost"}
+                variant={view === "running" ? "danger" : "ghost"}
                 onClick={() => {
                   setStopFailed(false);
                   setStopping(true);
@@ -320,7 +323,7 @@ export const OverviewTab: React.FC<HandbookTabContext> = ({
             <span className="text-sm text-typography-900">{copy.flagsHeading}</span>
             <span className="text-xs text-typography-700">{copy.flagsNew(data.flagsNew ?? 0)}</span>
           </span>
-          <Button kind="ghost" size="sm" onClick={() => goToTab("handbook", { view: "flags" })}>
+          <Button variant="ghost" size="sm" onClick={() => goToTab("handbook", { view: "flags" })}>
             {copy.seeFlags}
           </Button>
         </section>
@@ -336,7 +339,7 @@ export const OverviewTab: React.FC<HandbookTabContext> = ({
           {view === "held" && !reviewing && (
             <div className="flex flex-col items-start gap-1">
               <p className="text-sm text-typography-700">{copy.issuesAttention(issues.length)}</p>
-              <Button kind="tertiary" size="sm" onClick={() => setReviewing(true)}>
+              <Button variant="secondary" size="sm" onClick={() => setReviewing(true)}>
                 {copy.seeIssues}
               </Button>
             </div>
@@ -344,7 +347,7 @@ export const OverviewTab: React.FC<HandbookTabContext> = ({
           {attention > 0 && (
             <div className="flex flex-col items-start gap-1">
               <p className="text-sm text-typography-700">{copy.attentionBody(attention)}</p>
-              <Button kind="tertiary" size="sm" onClick={() => goToTab("documents")}>
+              <Button variant="secondary" size="sm" onClick={() => goToTab("documents")}>
                 {copy.seeDocuments}
               </Button>
             </div>
@@ -437,12 +440,12 @@ const FinishedCard: React.FC<{
       </p>
       {!live && <p className="text-sm text-typography-700">{copy.doneHiddenBody}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button kind="tertiary" size="sm" onClick={() => onReview(made.id)}>
+        <Button variant="secondary" size="sm" onClick={() => onReview(made.id)}>
           {copy.reviewChanges}
         </Button>
         {previous && (
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             onClick={() => onRestore({ id: previous.id, number: previous.number })}
           >

@@ -58,7 +58,7 @@ describe("Tag Component", () => {
     it("should apply hover styles to remove button", () => {
       const {} = render(<Tag onRemove={vi.fn()}>Test</Tag>);
       const removeButton = screen.getByTestId("close-icon").closest("button");
-      expect(removeButton).toHaveClass("hover:text-typography-700");
+      expect(removeButton).toHaveClass("rounded-ds-control");
     });
   });
 

@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { ComposedModal, ModalBody, NumberInput } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog, Field, NumberField } from "@ally-ui-mono/design-system";
 import { useRaiseBuilderSessionBudgetMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BuilderBudgetState } from "@types";
 
@@ -75,56 +74,52 @@ export const RaiseBudgetDialog: React.FC<RaiseBudgetDialogProps> = ({
   };
 
   return (
-    <ComposedModal open={isOpen} onClose={onClose} size="sm">
-      <ModalBody>
-        <div className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold text-typography-900">{strings.title}</h2>
-          <p className="text-sm text-typography-600">{strings.intro}</p>
+    <Dialog
+      open={isOpen}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      title={strings.title}
+      size="sm"
+      footer={
+        <>
+          <DsButton variant="ghost" onClick={onClose}>
+            {en.builder.prd.cancel}
+          </DsButton>
+          <DsButton variant="primary" disabled={isLoading} onClick={() => void handleSubmit()}>
+            {strings.submit}
+          </DsButton>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-typography-600">{strings.intro}</p>
 
-          <dl className="flex gap-6 text-sm">
-            <div>
-              <dt className="text-xs tracking-wide text-typography-500">{strings.spentLabel}</dt>
-              <dd className="font-medium text-typography-900">
-                {money(budget.spentUsd) ?? "$0.00"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs tracking-wide text-typography-500">{strings.currentLabel}</dt>
-              <dd className="font-medium text-typography-900">
-                {money(budget.budgetUsd) ?? strings.currentNone}
-              </dd>
-            </div>
-          </dl>
-
+        <dl className="flex gap-6 text-sm">
           <div>
-            <NumberInput
-              id="builder-raise-budget"
-              label={strings.newLabel}
-              hideSteppers
-              min={0}
-              value={value}
-              onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-                setValue(state?.value === undefined ? "" : String(state.value))
-              }
-            />
-            <p className="mt-1 text-xs text-typography-500">{strings.newHint}</p>
+            <dt className="text-xs tracking-wide text-typography-500">{strings.spentLabel}</dt>
+            <dd className="font-medium text-typography-900">{money(budget.spentUsd) ?? "$0.00"}</dd>
           </div>
+          <div>
+            <dt className="text-xs tracking-wide text-typography-500">{strings.currentLabel}</dt>
+            <dd className="font-medium text-typography-900">
+              {money(budget.budgetUsd) ?? strings.currentNone}
+            </dd>
+          </div>
+        </dl>
 
-          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button kind="tertiary" className="max-sm:!w-full max-sm:!max-w-none" onClick={onClose}>
-              {en.builder.prd.cancel}
-            </Button>
-            <Button
-              kind="primary"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={isLoading}
-              onClick={() => void handleSubmit()}
-            >
-              {strings.submit}
-            </Button>
-          </div>
+        <div>
+          <Field label={strings.newLabel} hint={strings.newHint} id="builder-raise-budget">
+            <NumberField
+              decrementLabel={`Decrease ${strings.newLabel}`}
+              incrementLabel={`Increase ${strings.newLabel}`}
+              min={0}
+              value={value.trim() === "" || Number.isNaN(Number(value)) ? null : Number(value)}
+              onValueChange={next => setValue(next === null ? "" : String(next))}
+            />
+          </Field>
         </div>
-      </ModalBody>
-    </ComposedModal>
+      </div>
+    </Dialog>
   );
 };

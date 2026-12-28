@@ -6,7 +6,8 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { logger, Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useGetSummaryFieldsQuery,
   useUpdateCallSummaryMutation,
@@ -32,6 +33,7 @@ import {
 import type { PendingEdits } from "@hooks";
 import CustomFieldValuesPanel from "@pages/calls/components/custom-fields/CustomFieldValuesPanel";
 import { missingRequiredFields } from "@pages/calls/components/custom-fields/requiredFields";
+import { DesignSystemV2Scope } from "@src/design-system-v2/DesignSystemV2Scope";
 import { RootState } from "@store";
 import { ChatSummaryStatus, SessionType, SummaryFieldKey } from "@types";
 import { CustomFieldEditPermission, CustomFieldValue } from "@types";
@@ -400,15 +402,19 @@ const CallSummary: FC<CallSummaryProps> = ({
         // leaving almost no room below it — a "bottom"-aligned tooltip ended
         // up overlapping the button it was meant to label, blocking clicks
         // on it entirely. "top" opens away from the edge the button sits on.
-        <Tooltip label={t("summary.enhance")} align="top">
-          <span className="absolute bottom-2 right-2">
-            <EnhanceButton
-              fieldName={field.key}
-              inputText={value}
-              updateValue={text => handleSummaryFieldChange(field.key, text)}
-            />
-          </span>
-        </Tooltip>
+        <DesignSystemV2Scope>
+          <TooltipProvider>
+            <Tooltip label={t("summary.enhance")}>
+              <span className="absolute bottom-2 right-2">
+                <EnhanceButton
+                  fieldName={field.key}
+                  inputText={value}
+                  updateValue={text => handleSummaryFieldChange(field.key, text)}
+                />
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+        </DesignSystemV2Scope>
       ) : undefined;
 
     return (
@@ -515,7 +521,7 @@ const CallSummary: FC<CallSummaryProps> = ({
   if (canShowSummary && isSummaryLoading && !summaryData) {
     return (
       <div className="flex justify-center items-center h-[calc(100dvh-80px)]">
-        <Loading withOverlay={false} />
+        <Spinner label="Loading summary" />
       </div>
     );
   }
@@ -566,7 +572,11 @@ const CallSummary: FC<CallSummaryProps> = ({
               {t("summary.generationFailedEditable")}
             </span>
             <Button onClick={handleRetrySummary} disabled={isRetrying} className="shrink-0">
-              {isRetrying && <Loading small withOverlay={false} className="mr-2 !h-4 !w-4" />}
+              {isRetrying && (
+                <span className="mr-2 inline-flex">
+                  <Spinner size="sm" label="Retrying" />
+                </span>
+              )}
               {t("summary.retrySummary")}
             </Button>
           </div>
@@ -578,7 +588,7 @@ const CallSummary: FC<CallSummaryProps> = ({
               <InfoBanner
                 message={t("summary.incompleteRecording")}
                 icon={() => (
-                  <Warning className="border-status-ochreDot border-[0.5px] rounded-[100px] p-2 w-8 h-8 shadow-lg" />
+                  <Warning className="border-status-ochreDot border-[0.5px] rounded-ds-full p-2 w-8 h-8 shadow-ds-float" />
                 )}
                 wrapperClassName="border-status-ochreDot bg-status-ochreBg mb-2"
                 messageClassName="text-status-ochreFg"
@@ -587,7 +597,7 @@ const CallSummary: FC<CallSummaryProps> = ({
             <InfoBanner
               message={t("summary.disclaimer")}
               icon={() => (
-                <Warning className="border-status-ochreDot border-[0.5px] rounded-[100px] p-2 w-8 h-8 shadow-lg" />
+                <Warning className="border-status-ochreDot border-[0.5px] rounded-ds-full p-2 w-8 h-8 shadow-ds-float" />
               )}
               wrapperClassName="border-status-ochreDot bg-status-ochreBg"
               messageClassName="text-status-ochreFg"

@@ -61,7 +61,10 @@ const card = (over: Partial<HubQuestionCard> = {}): HubQuestionCard => ({
   why: "",
   researchNote: null,
   format: "pick_one",
-  options: [{ label: "Spot idle courses early", recommended: true }, { label: "Show drop-offs" }],
+  options: [
+    { label: "Spot idle courses early", recommended: true, sources: ["Your idea"] },
+    { label: "Show drop-offs" },
+  ],
   checks: [{ key: "goal", label: "goal" }],
   status: "answered",
   answer: "Spot idle courses early",
@@ -353,7 +356,9 @@ describe("asked something mid-interview (board J §5)", () => {
     expect(within(aside).getByText("Reply t1.")).toBeTruthy();
     expect(within(aside).getByText("Reply t2.")).toBeTruthy();
     expect(within(aside).getAllByTestId("continue-interview")).toHaveLength(1);
-    expect(aside.lastElementChild?.getAttribute("data-testid")).toBe("continue-interview");
+    expect(
+      aside.lastElementChild?.querySelector('[data-testid="continue-interview"]'),
+    ).not.toBeNull();
     api.turns.current = [
       ...api.turns.current,
       turn("t3", "2026-12-11T11:07:00Z", {

@@ -174,7 +174,11 @@ export class AssistantCopilotInterviewService {
         .map((e) => e.id);
       await this.sessions.patchMetadata(session.id, { interview: meta });
     }
-    if (opening) await this.appendOpening(session.id, userId);
+    if (opening) {
+      // FX20 D7 (B-C15): the opening's "1 of N" is the pill's N, from the same steps.
+      const { state } = await this.snapshot(chatbotId, userId);
+      await this.appendOpening(session.id, userId, state.essentialsTotal);
+    }
     return (await this.snapshot(chatbotId, userId)).state;
   }
 
@@ -182,7 +186,11 @@ export class AssistantCopilotInterviewService {
    * The opening question, stored as the copilot's own ask_author call and its result, so the
    * model sees on its first turn that it asked it, and the answer arrives as an ordinary reply.
    */
-  private async appendOpening(sessionId: string, userId: number) {
+  private async appendOpening(
+    sessionId: string,
+    userId: number,
+    total: number = essentialTopics().length,
+  ) {
     const input = {
       prompt: INTERVIEW_OPENING.prompt,
       kind: 'freeText',
@@ -190,12 +198,7 @@ export class AssistantCopilotInterviewService {
     };
     const question = {
       ...buildAgentQuestion(input, { alwaysAllowCustom: true }),
-      interview: interviewTag(
-        INTERVIEW_OPENING.topic,
-        'essentials',
-        1,
-        essentialTopics().length,
-      ),
+      interview: interviewTag(INTERVIEW_OPENING.topic, 'essentials', 1, total),
     };
     const callId = `opening_${randomUUID()}`;
     await this.messages.appendMessage(sessionId, {

@@ -2,18 +2,19 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
-  Table,
+  Button,
+  Card,
+  Input,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import {
   useBackfillGlossaryAdherenceMutation,
   useGetGlossaryAdherenceOverviewQuery,
@@ -21,7 +22,6 @@ import {
   useGetScenarioLanguagesQuery,
 } from "@api";
 import { SimpleBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { AnalyticsTabFilters } from "../analyticsFilters";
 import { ChartCard, hBarOpts } from "../chartKit";
@@ -97,12 +97,12 @@ export const GlossaryAdherenceTab: FC<AnalyticsTabFilters> = ({ language, onSele
 
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
           {kpis.map(kpi => (
-            <Tile key={kpi.label} className="analytics-kpi">
+            <Card key={kpi.label}>
               <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
               <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
                 {kpi.value}
               </p>
-            </Tile>
+            </Card>
           ))}
         </div>
 
@@ -119,41 +119,34 @@ export const GlossaryAdherenceTab: FC<AnalyticsTabFilters> = ({ language, onSele
             dashboard.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border-light bg-white">
-            <Table className="w-full text-sm">
-              <TableHead>
-                <TableRow className="text-left text-xs text-typography-700 border-b border-border-light">
-                  <TableHeader className="px-3 py-2">Language</TableHeader>
-                  <TableHeader className="px-3 py-2">Sessions scanned</TableHeader>
-                  <TableHeader className="px-3 py-2">Violations</TableHeader>
-                  <TableHeader className="px-3 py-2">Avg / session</TableHeader>
-                  <TableHeader className="px-3 py-2">Clean sessions</TableHeader>
+          <TableFrame aria-label="Glossary adherence by language">
+            <TableHead>
+              <TableRow header>
+                <TableHeader>Language</TableHeader>
+                <TableHeader>Sessions scanned</TableHeader>
+                <TableHeader>Violations</TableHeader>
+                <TableHeader>Avg / session</TableHeader>
+                <TableHeader>Clean sessions</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map(row => (
+                <TableRow
+                  key={row.languageId}
+                  onClick={() => onSelectLanguage(row.languageValue)}
+                  title={`View ${row.languageLabel} violated terms`}
+                >
+                  <TableCell>{row.languageLabel}</TableCell>
+                  <TableCell>{row.sessionCount}</TableCell>
+                  <TableCell>{row.totalViolations}</TableCell>
+                  <TableCell>{row.avgViolationsPerSession}</TableCell>
+                  <TableCell>
+                    {row.cleanSessions} / {row.sessionCount}
+                  </TableCell>
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map(row => (
-                  <TableRow
-                    key={row.languageId}
-                    className="border-b border-border-light last:border-0 cursor-pointer hover:bg-neutral-50"
-                    onClick={() => onSelectLanguage(row.languageValue)}
-                    title={`View ${row.languageLabel} violated terms`}
-                  >
-                    <TableCell className="px-3 py-2 font-medium text-primary-600 underline">
-                      {row.languageLabel}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{row.sessionCount}</TableCell>
-                    <TableCell className="px-3 py-2 font-medium text-typography-900">
-                      {row.totalViolations}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{row.avgViolationsPerSession}</TableCell>
-                    <TableCell className="px-3 py-2">
-                      {row.cleanSessions} / {row.sessionCount}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </TableFrame>
         )}
 
         <div className="grid grid-cols-1 gap-6 mb-8 mt-6">
@@ -236,18 +229,19 @@ const SingleLanguageView: FC<{
           <label className="text-xs text-typography-700" htmlFor="glossary-rescan-days">
             Last
           </label>
-          <input
-            id="glossary-rescan-days"
-            type="number"
-            min={1}
-            max={365}
-            value={sinceDays}
-            onChange={e => onSinceDaysChange(Number(e.target.value) || 30)}
-            inputMode="numeric"
-            className="w-16 rounded border border-border-light px-2 py-1 text-sm max-sm:min-h-10"
-          />
+          <div className="w-24">
+            <Input
+              id="glossary-rescan-days"
+              type="number"
+              min={1}
+              max={365}
+              value={sinceDays}
+              onChange={e => onSinceDaysChange(Number(e.target.value) || 30)}
+              inputMode="numeric"
+            />
+          </div>
           <span className="text-xs text-typography-700">days</span>
-          <Button kind="tertiary" size="sm" disabled={rescanning} onClick={onRescan}>
+          <Button variant="secondary" size="sm" disabled={rescanning} onClick={onRescan}>
             {rescanning ? "Rescanning…" : "Rescan"}
           </Button>
         </div>
@@ -255,12 +249,12 @@ const SingleLanguageView: FC<{
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
         {kpis.map(kpi => (
-          <Tile key={kpi.label} className="analytics-kpi">
+          <Card key={kpi.label}>
             <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
             <p className="break-words text-2xl font-medium text-typography-900 sm:text-3xl">
               {kpi.value}
             </p>
-          </Tile>
+          </Card>
         ))}
       </div>
 
@@ -278,34 +272,25 @@ const SingleLanguageView: FC<{
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-border-light bg-white mb-6">
-            <Table className="w-full text-sm">
+          <div className="mb-6">
+            <TableFrame aria-label="Most violated terms">
               <TableHead>
-                <TableRow className="text-left text-xs text-typography-700 border-b border-border-light">
-                  <TableHeader className="px-3 py-2">Term</TableHeader>
-                  <TableHeader className="px-3 py-2">Section</TableHeader>
-                  <TableHeader className="px-3 py-2">Count</TableHeader>
+                <TableRow header>
+                  <TableHeader>Term</TableHeader>
+                  <TableHeader>Section</TableHeader>
+                  <TableHeader>Count</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {data.topTerms.map(t => (
-                  <TableRow
-                    key={`${t.sectionCode}-${t.term}`}
-                    className="border-b border-border-light last:border-0"
-                  >
-                    <TableCell className="px-3 py-2 font-medium text-typography-900">
-                      “{t.term}”
-                    </TableCell>
-                    <TableCell className="px-3 py-2">
-                      <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-typography-700">
-                        {t.sectionCode}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{t.count}</TableCell>
+                  <TableRow key={`${t.sectionCode}-${t.term}`}>
+                    <TableCell>“{t.term}”</TableCell>
+                    <TableCell>{t.sectionCode}</TableCell>
+                    <TableCell>{t.count}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
 
           <div className="grid grid-cols-1 gap-6 mb-8">

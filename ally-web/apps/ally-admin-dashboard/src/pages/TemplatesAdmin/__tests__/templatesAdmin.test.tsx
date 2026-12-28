@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
+import { pickOption } from "@src/test-utils/dsPick";
 
 import type {
   TemplateDetail,
@@ -344,7 +345,10 @@ describe("Templates list", () => {
     h.detail = detail({ key: "dental_clinic", built_in: null, origin: "custom" });
     renderPanel();
     fireEvent.click(screen.getByTestId("template-new"));
-    fireEvent.change(screen.getByTestId("new-template-source"), { target: { value: "waitlist" } });
+    await pickOption(
+      within(screen.getByTestId("new-template-source")).getByRole("combobox"),
+      "A copy of First appointment and waiting list",
+    );
     fireEvent.change(screen.getByTestId("new-template-name"), {
       target: { value: "Dental clinic" },
     });
@@ -369,9 +373,10 @@ describe("Templates list", () => {
     h.detail = detail({ key: "helpdesk", built_in: null, origin: "custom" });
     renderPanel();
     fireEvent.click(screen.getByTestId("template-new"));
-    fireEvent.change(screen.getByTestId("new-template-source"), {
-      target: { value: "__good_bot" },
-    });
+    await pickOption(
+      within(screen.getByTestId("new-template-source")).getByRole("combobox"),
+      "A good bot that works",
+    );
     fireEvent.change(screen.getByTestId("new-template-name"), { target: { value: "Helpdesk" } });
     const start = screen.getByTestId("new-template-start");
     expect(start).toBeDisabled();
@@ -526,7 +531,7 @@ describe("Draft editor", () => {
     expect(
       within(banner).getByText("2 problems to fix before this can be published."),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("tab-lists")).toHaveTextContent(/Lists \(1\)/);
+    expect(screen.getByRole("tab", { name: /^Lists/ })).toHaveTextContent(/Lists \(1\)/);
     fireEvent.click(within(banner).getByText(/Lists: The line for this list/));
     expect(screen.getByTestId("template-lists")).toBeInTheDocument();
     // …and the problem sits under its own field.
@@ -569,8 +574,10 @@ describe("Draft editor", () => {
     renderPanel("/x?template=clinic");
     const recipes = screen.getByTestId("basics-recipes");
     expect(within(recipes).getByText(/Not built yet: Phase 5/)).toBeInTheDocument();
-    expect(within(recipes).getByLabelText("Practice a conversation")).toBeDisabled();
-    fireEvent.click(within(recipes).getByLabelText("Answer from documents"));
+    expect(
+      within(recipes).getByRole("checkbox", { name: /^Practice a conversation/ }),
+    ).toBeDisabled();
+    fireEvent.click(within(recipes).getByRole("checkbox", { name: /^Answer from documents/ }));
     fireEvent.click(screen.getByTestId("template-save"));
     await waitFor(() => expect(h.save).toHaveBeenCalled());
     expect(h.save.mock.calls[0][0]).toMatchObject({
@@ -597,7 +604,7 @@ describe("Draft editor", () => {
       draft({ manifest: m, issues: [] }),
     );
     renderPanel("/x?template=clinic");
-    fireEvent.click(screen.getByTestId("tab-levers"));
+    fireEvent.click(screen.getByRole("tab", { name: /^Levers/ }));
     const age = screen.getByTestId("template-lever-age_check");
     expect(within(age).getByText("Not built yet: phase 5")).toBeInTheDocument();
     expect(within(age).getByText("Asked first on a good bot that exists")).toBeInTheDocument();
@@ -606,7 +613,7 @@ describe("Draft editor", () => {
     const add = screen.getByRole("combobox", { name: /Add a lever/ });
     fireEvent.click(add);
     fireEvent.change(add, { target: { value: "How" } });
-    fireEvent.click(await screen.findByRole("option", { name: "How it sounds" }));
+    fireEvent.mouseDown(await screen.findByRole("option", { name: "How it sounds" }));
     const tone = await screen.findByTestId("template-lever-how_it_sounds");
     expect(within(tone).getByText("Set when it’s set up")).toBeInTheDocument();
 
@@ -632,7 +639,7 @@ describe("Draft editor", () => {
       draft({ manifest: m, issues: [] }),
     );
     renderPanel("/x?template=clinic");
-    fireEvent.click(screen.getByTestId("tab-levers"));
+    fireEvent.click(screen.getByRole("tab", { name: /^Levers/ }));
     fireEvent.click(
       within(screen.getByTestId("template-lever-how_it_sounds")).getByRole("button", {
         name: "Remove",
@@ -743,25 +750,26 @@ describe("Draft editor", () => {
     ).toBeInTheDocument();
   });
 
-  it("adds a list, and won't offer one the template already has", () => {
+  it("adds a list, and won't offer one the template already has", async () => {
     h.detail = detail({ draft: draft() });
     renderPanel("/x?template=waitlist");
-    fireEvent.click(screen.getByTestId("tab-lists"));
-    const add = screen.getByTestId("list-add") as HTMLSelectElement;
-    const offered = Array.from(add.options).map(o => o.value);
-    expect(offered).toContain("appointments");
-    expect(offered).not.toContain("services");
-    fireEvent.change(add, { target: { value: "appointments" } });
+    fireEvent.click(screen.getByRole("tab", { name: /^Lists/ }));
+    const add = within(screen.getByTestId("list-add")).getByRole("combobox");
+    fireEvent.click(add);
+    expect(await screen.findByRole("option", { name: "Appointments" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Services" })).not.toBeInTheDocument();
+    fireEvent.keyDown(add, { key: "Escape" });
+    await pickOption(add, "Appointments");
     expect(screen.getByTestId("template-list-1")).toBeInTheDocument();
   });
 
-  it("won't let the good bot add or change on a list it can't fill in", () => {
+  it("won't let the good bot add or change on a list it can't fill in", async () => {
     h.detail = detail({ draft: draft() });
     renderPanel("/x?template=waitlist");
-    fireEvent.click(screen.getByTestId("tab-lists"));
-    const create = screen.getByTestId("list-0-create") as HTMLSelectElement;
-    const doIt = Array.from(create.options).find(o => o.value === "do_it")!;
-    expect(doIt.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("tab", { name: /^Lists/ }));
+    fireEvent.click(within(screen.getByTestId("list-0-create")).getByRole("combobox"));
+    const doIt = await screen.findByRole("option", { name: /^Do it/ });
+    expect(doIt).toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps a list's yes/no condition in step when its question is renamed or removed", () => {
@@ -786,7 +794,7 @@ describe("Draft editor", () => {
       draft({ manifest: m }),
     );
     renderPanel("/x?template=waitlist");
-    fireEvent.click(screen.getByTestId("tab-setup"));
+    fireEvent.click(screen.getByRole("tab", { name: /^Setup questions/ }));
     const keyInput = within(screen.getByTestId("template-setup-1")).getAllByRole("textbox")[1];
     fireEvent.change(keyInput, { target: { value: "bookings" } });
     fireEvent.click(screen.getByTestId("template-save"));
@@ -839,7 +847,7 @@ describe("About this template and starter documents", () => {
     h.detail = detail({ draft: draft() });
     saving();
     renderPanel("/x?template=waitlist");
-    fireEvent.click(screen.getByTestId("tab-about"));
+    fireEvent.click(screen.getByRole("tab", { name: /^About this template/ }));
     expect(screen.getByText("No note yet. Builders see the card only.")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("about-write"));
 
@@ -865,7 +873,7 @@ describe("About this template and starter documents", () => {
     h.detail = detail({ draft: draft({ manifest: manifest({ about: ABOUT }) }) });
     saving();
     renderPanel("/x?template=waitlist");
-    fireEvent.click(screen.getByTestId("tab-about"));
+    fireEvent.click(screen.getByRole("tab", { name: /^About this template/ }));
     fireEvent.click(screen.getByTestId("about-remove"));
     expect(window.confirm).toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("template-save"));
@@ -892,8 +900,12 @@ describe("About this template and starter documents", () => {
       }),
     });
     renderPanel("/x?template=waitlist");
-    expect(screen.getByTestId("tab-about")).toHaveTextContent(/About this template \(1\)/);
-    expect(screen.getByTestId("tab-documents")).toHaveTextContent(/Starter documents \(1\)/);
+    expect(screen.getByRole("tab", { name: /^About this template/ })).toHaveTextContent(
+      /About this template \(1\)/,
+    );
+    expect(screen.getByRole("tab", { name: /^Starter documents/ })).toHaveTextContent(
+      /Starter documents \(1\)/,
+    );
     fireEvent.click(
       within(screen.getByTestId("template-issues")).getByText(/About this template: A source/),
     );
@@ -906,7 +918,7 @@ describe("About this template and starter documents", () => {
     h.detail = detail({ draft: draft() });
     saving();
     renderPanel("/x?template=waitlist");
-    fireEvent.click(screen.getByTestId("tab-documents"));
+    fireEvent.click(screen.getByRole("tab", { name: /^Starter documents/ }));
     expect(screen.getByText("No starter documents.")).toBeInTheDocument();
     const add = screen.getByTestId("document-add");
     fireEvent.click(add);

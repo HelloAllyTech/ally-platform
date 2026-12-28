@@ -7,11 +7,11 @@ import { PromptTranslationTargetsService } from '../prompt-translation-targets.s
 describe('PromptTranslationTargetsService', () => {
   let service: PromptTranslationTargetsService;
   let getPromptByCode: jest.Mock;
-  let getEligibleAppLanguages: jest.Mock;
+  let getPromptTranslationLanguages: jest.Mock;
 
   beforeEach(async () => {
     getPromptByCode = jest.fn();
-    getEligibleAppLanguages = jest.fn();
+    getPromptTranslationLanguages = jest.fn();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -19,7 +19,7 @@ describe('PromptTranslationTargetsService', () => {
         { provide: PromptSharedService, useValue: { getPromptByCode } },
         {
           provide: SharedLanguageService,
-          useValue: { getEligibleAppLanguages },
+          useValue: { getPromptTranslationLanguages },
         },
       ],
     }).compile();
@@ -74,8 +74,9 @@ describe('PromptTranslationTargetsService', () => {
       const langs = [
         { id: 2, translationCode: 'hi' },
         { id: 6, translationCode: 'ta' },
+        { id: 9, translationCode: 'ml' },
       ] as Languages[];
-      getEligibleAppLanguages.mockResolvedValue(langs);
+      getPromptTranslationLanguages.mockResolvedValue(langs);
 
       expect(await service.getEligibleTargetLanguages()).toBe(langs);
     });

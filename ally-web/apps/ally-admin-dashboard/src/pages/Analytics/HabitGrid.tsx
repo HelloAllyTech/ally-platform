@@ -1,3 +1,5 @@
+import { Button as DsButton } from "@ally-ui-mono/design-system";
+
 import { PALETTE } from "./chartScales";
 import {
   FoundationalSkillsBehavioursResponse,
@@ -56,13 +58,9 @@ export const HabitGrid = ({
               return (
                 <tr key={l.id}>
                   <th className="py-1 pr-3 text-left font-normal">
-                    <button
-                      type="button"
-                      className="cursor-pointer text-left text-primary-500 underline-offset-2 hover:underline max-sm:min-h-8"
-                      onClick={() => onOpen(l.id)}
-                    >
+                    <DsButton variant="link" size="sm" onClick={() => onOpen(l.id)}>
                       {learnerName(l)}
-                    </button>
+                    </DsButton>
                   </th>
                   <td className="px-1 py-1 text-right tabular-nums text-typography-500">
                     {l.cuts}

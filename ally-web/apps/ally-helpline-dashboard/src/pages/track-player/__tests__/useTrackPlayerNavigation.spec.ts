@@ -126,6 +126,26 @@ describe("computeCanAdvance", () => {
     expect(computeCanAdvance(completed, new Set())).toBe(true);
   });
 
+  it("is true for a practice roleplay the learner marked incomplete", () => {
+    const flat = flattenTrackItems(makeTrack());
+    const entry = flat.find(f => f.item.id === "b");
+    const movedOn = entry && {
+      ...entry,
+      item: {
+        ...entry.item,
+        wayForward: {
+          countedFailedAttempts: 3,
+          attemptsNeeded: 3,
+          minTurnsToCount: 10,
+          canMoveOn: false,
+          movedOnAt: "2026-12-21T10:00:00.000Z",
+          lastScenarioSessionId: null,
+        },
+      },
+    };
+    expect(computeCanAdvance(movedOn, new Set())).toBe(true);
+  });
+
   it("is true when the item was just completed this session", () => {
     const flat = flattenTrackItems(makeTrack());
     const entry = flat.find(f => f.item.id === "b");

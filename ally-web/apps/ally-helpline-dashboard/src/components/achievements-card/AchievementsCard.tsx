@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Badge, NoBadges } from "@assets";
 import { AchievementItem } from "@components";
 import { AchievementItemData } from "@types";
@@ -81,12 +82,9 @@ export const AchievementsCard: FC<AchievementsCardProps> = ({
 
   const renderFooter = (
     <div className={cn("p-4 pt-0", isEmpty && "flex justify-center")}>
-      <button
-        onClick={onViewAll}
-        className="-m-3 p-3 md:-m-1.5 md:p-1.5 text-primary-600 text-sm font-medium hover:text-primary-700 transition-colors"
-      >
+      <Button variant="link" size="sm" onClick={onViewAll}>
         {isEmpty ? t("achievements.viewAllBadges") : t("achievements.viewAll")}
-      </button>
+      </Button>
     </div>
   );
 

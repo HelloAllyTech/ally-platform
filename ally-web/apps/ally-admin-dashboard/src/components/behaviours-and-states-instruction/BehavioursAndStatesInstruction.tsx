@@ -2,10 +2,10 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilterableMultiSelect, SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
-import { Close, TooltipIcon, Trash } from "@assets";
+import { Button as DsButton, MultiCombobox, Select } from "@ally-ui-mono/design-system";
+import { Close, Trash } from "@assets";
 import { Button, NotionTable } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import {
   BEHAVIOURS_AND_STATES_INSTRUCTION_TABLE_COLUMNS,
   BEHAVIOURS_INSTRUCTION_CATEGORIES,
@@ -66,8 +66,8 @@ const rubricAccent = (isShould: boolean) =>
 
 const rubricSelectTone = (isShould: boolean) =>
   isShould
-    ? "[&_select]:!text-success-600 [&_select]:!font-medium"
-    : "[&_select]:!text-destructive-600 [&_select]:!font-medium";
+    ? "[&_button]:!text-success-600 [&_button]:!font-medium"
+    : "[&_button]:!text-destructive-600 [&_button]:!font-medium";
 
 // A stable per-row id. The table identifies the row to mutate by this id, and
 // the edit handler ignores changes whose rowId is null — so every row reaching
@@ -497,11 +497,7 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
               <>
                 <span aria-hidden>·</span>
                 {en.countedBehaviours.rubricColumn}
-                <Tooltip label={en.countedBehaviours.rubricTooltip} align="top">
-                  <button type="button" className="cursor-pointer inline-flex items-center">
-                    <TooltipIcon />
-                  </button>
-                </Tooltip>
+                <InfoTip label={en.countedBehaviours.rubricTooltip} />
               </>
             )}
           </div>
@@ -549,27 +545,16 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                           {en.countedBehaviours.rubricColumn}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <FilterableMultiSelect
+                          <MultiCombobox
                             id={`rubric-states-${rowId}-${tag.id}`}
-                            titleText=""
                             aria-label={`States where ${tag.name} counts`}
                             placeholder={summary}
-                            items={stateOptions}
-                            itemToString={(item: StateOption | null) => item?.label ?? ""}
+                            removeLabel="Remove"
                             // The ladder's order (Rupture … Ready to end), not alphabetical.
-                            sortItems={(items: StateOption[]) => items}
-                            initialSelectedItems={selected}
-                            selectedItems={selected}
-                            onChange={({
-                              selectedItems,
-                            }: {
-                              selectedItems: StateOption[] | null;
-                            }) =>
-                              handleBehaviourStatesChange(
-                                tag.id,
-                                tag.name,
-                                (selectedItems ?? []).map(item => item.id),
-                              )
+                            options={stateOptions.map(o => ({ value: o.id, label: o.label }))}
+                            values={selected.map(o => o.id)}
+                            onValuesChange={ids =>
+                              handleBehaviourStatesChange(tag.id, tag.name, ids)
                             }
                           />
                         </div>
@@ -578,18 +563,18 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                   })()}
               </div>
               <div className="px-3 py-2 border-l border-border-light">
-                <Select
-                  id={`rubric-category-${rowId}-${tag.id}`}
-                  labelText="Category"
-                  hideLabel
-                  value={isShould ? "SHOULD_DO" : "SHOULD_NOT_DO"}
-                  onChange={e => handleRubricRowCategoryChange(rowId, tag.id, e.target.value)}
-                  className={`w-full ${rubricSelectTone(isShould)}`}
-                >
-                  {BEHAVIOURS_INSTRUCTION_CATEGORIES.map(opt => (
-                    <SelectItem key={opt.value} value={opt.value} text={opt.label} />
-                  ))}
-                </Select>
+                <div className={`w-full ${rubricSelectTone(isShould)}`}>
+                  <Select
+                    id={`rubric-category-${rowId}-${tag.id}`}
+                    aria-label="Category"
+                    value={isShould ? "SHOULD_DO" : "SHOULD_NOT_DO"}
+                    onValueChange={v => handleRubricRowCategoryChange(rowId, tag.id, v)}
+                    options={BEHAVIOURS_INSTRUCTION_CATEGORIES.map(opt => ({
+                      value: opt.value,
+                      label: opt.label,
+                    }))}
+                  />
+                </div>
               </div>
               <div className="px-3 py-2 border-l border-border-light">
                 <BehaviourScoreInput
@@ -600,14 +585,16 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                 />
               </div>
               <div className="flex items-center justify-center">
-                <button
-                  type="button"
-                  onClick={() => handleRemoveBehaviourFromRow(rowId, tag.id)}
-                  aria-label={en.common.delete}
-                  className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity text-typography-400 hover:text-destructive-500 p-1 max-md:p-2.5"
-                >
-                  <Close className="w-3.5 h-3.5" />
-                </button>
+                <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    onClick={() => handleRemoveBehaviourFromRow(rowId, tag.id)}
+                    aria-label={en.common.delete}
+                    icon={<Close className="w-3.5 h-3.5" />}
+                  />
+                </div>
               </div>
             </div>
           ))
@@ -634,22 +621,22 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
               />
             </div>
             <div className="px-3 py-2 border-l border-border-light">
-              <Select
-                id="rubric-pending-category"
-                labelText="Category"
-                hideLabel
-                value={pendingRow.category}
-                onChange={e =>
-                  setPendingRow(prev =>
-                    prev ? { ...prev, category: e.target.value, score: undefined } : null,
-                  )
-                }
-                className={`w-full ${rubricSelectTone(pendingRow.category === "SHOULD_DO")}`}
-              >
-                {BEHAVIOURS_INSTRUCTION_CATEGORIES.map(opt => (
-                  <SelectItem key={opt.value} value={opt.value} text={opt.label} />
-                ))}
-              </Select>
+              <div className={`w-full ${rubricSelectTone(pendingRow.category === "SHOULD_DO")}`}>
+                <Select
+                  id="rubric-pending-category"
+                  aria-label="Category"
+                  value={pendingRow.category}
+                  onValueChange={v =>
+                    setPendingRow(prev =>
+                      prev ? { ...prev, category: v, score: undefined } : null,
+                    )
+                  }
+                  options={BEHAVIOURS_INSTRUCTION_CATEGORIES.map(opt => ({
+                    value: opt.value,
+                    label: opt.label,
+                  }))}
+                />
+              </div>
             </div>
             <div className="px-3 py-2 border-l border-border-light">
               <BehaviourScoreInput
@@ -663,24 +650,20 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
           </div>
         )}
       </div>
-      <button
-        type="button"
-        onClick={() => setPendingRow({ category: "SHOULD_DO" })}
-        className="self-start text-sm text-primary hover:text-primary-700 mt-2 px-3 py-2"
-      >
-        + {en.simulation.newRow}
-      </button>
+      <div className="self-start mt-2 px-3 py-2">
+        <DsButton variant="link" size="sm" onClick={() => setPendingRow({ category: "SHOULD_DO" })}>
+          + {en.simulation.newRow}
+        </DsButton>
+      </div>
     </>
   );
 
   const tableFooter = (
-    <button
-      type="button"
-      onClick={handleAddRow}
-      className="self-start text-sm text-primary hover:text-primary-700 mt-2 px-3 py-2"
-    >
-      + {en.simulation.newRow}
-    </button>
+    <div className="self-start mt-2 px-3 py-2">
+      <DsButton variant="link" size="sm" onClick={handleAddRow}>
+        + {en.simulation.newRow}
+      </DsButton>
+    </div>
   );
 
   const tableStyle = { paddingBottom: "10px" };

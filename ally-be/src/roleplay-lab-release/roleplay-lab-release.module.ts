@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AwsModule } from 'src/aws/aws.module';
 import { CohortModule } from 'src/cohort/cohort.module';
 import { DebriefIntakeModule } from 'src/debrief/debrief-intake.module';
 import { ScenarioCohortRestriction } from 'src/cohort/entity/scenario-cohort-restriction.entity';
@@ -24,6 +25,7 @@ import { RoleplayLabSignoff } from './entity/roleplay-lab-signoff.entity';
 import { RoleplayLabReleaseCoreModule } from './roleplay-lab-release-core.module';
 import { RoleplayLabConvertService } from './service/roleplay-lab-convert.service';
 import { RoleplayLabCounselorService } from './service/roleplay-lab-counselor.service';
+import { RoleplayLabCoverService } from './service/roleplay-lab-cover.service';
 import { RoleplayLabReleaseService } from './service/roleplay-lab-release.service';
 
 /**
@@ -39,6 +41,7 @@ import { RoleplayLabReleaseService } from './service/roleplay-lab-release.servic
     RoleplayLabModule,
     LearnModule,
     LiveKitModule,
+    AwsModule,
     CohortModule,
     // The debrief engine's entry point, and nothing else of it (decision 1).
     DebriefIntakeModule,
@@ -67,6 +70,7 @@ import { RoleplayLabReleaseService } from './service/roleplay-lab-release.servic
     RoleplayLabReleaseService,
     RoleplayLabCounselorService,
     RoleplayLabConvertService,
+    RoleplayLabCoverService,
   ],
 })
 export class RoleplayLabReleaseModule {}

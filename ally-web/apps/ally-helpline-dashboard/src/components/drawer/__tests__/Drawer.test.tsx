@@ -19,13 +19,12 @@ describe("Drawer", () => {
       </Drawer>,
     );
 
-    // SidePanel renders an aside with role="dialog"
+    // The design-system SidePanel renders role="dialog" with the title as its heading.
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("My Title")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "My Title" })).toBeInTheDocument();
     expect(screen.getByTestId("content")).toBeInTheDocument();
-    // drawerClassName controls the panel width, so it is applied to the panel
-    // <aside> (role="dialog"), not an inner wrapper.
-    expect(screen.getByRole("dialog")).toHaveClass("custom-class");
+    // The library panel takes no className: drawerClassName is accepted but ignored.
+    expect(screen.getByRole("dialog")).not.toHaveClass("custom-class");
   });
 
   it("does not render anything when closed", () => {
@@ -93,5 +92,29 @@ describe("Drawer", () => {
     );
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("shows the toolbar inside the dialog, which keeps its plain-text name", () => {
+    render(
+      <Drawer
+        open
+        onClose={vi.fn()}
+        title="Summary"
+        toolbar={<button type="button">Export</button>}
+      >
+        test
+      </Drawer>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Summary" });
+    expect(dialog).toContainElement(screen.getByRole("button", { name: "Export" }));
+  });
+
+  it("passes size on, so wide content isn't cut off", () => {
+    render(
+      <Drawer open size="lg" onClose={vi.fn()} title="Summary">
+        test
+      </Drawer>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("max-w-4xl");
   });
 });

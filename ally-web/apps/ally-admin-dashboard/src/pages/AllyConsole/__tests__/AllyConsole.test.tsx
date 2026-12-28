@@ -92,10 +92,10 @@ describe("AllyConsole", () => {
     // Monitor is open: its four tabs, in order, and none of the others.
     expect(
       ["overview", "conversations", "alerts", "baseline"].map(
-        id => screen.getByTestId(`tab-${id}`).textContent,
+        id => document.getElementById(`tab-${id}`)?.textContent,
       ),
     ).toEqual(["Overview", "Conversations", "Alerts", "Baseline"]);
-    expect(screen.queryByTestId("tab-releases")).not.toBeInTheDocument();
+    expect(document.getElementById("tab-releases")).toBeNull();
   });
 
   it("opens the group that holds a linked tab", () => {
@@ -104,7 +104,7 @@ describe("AllyConsole", () => {
     expect(screen.getByTestId("group-configure")).toHaveAttribute("aria-pressed", "true");
     expect(
       ["configuration", "settings", "crisis-copy", "library", "advice"].map(
-        id => screen.getByTestId(`tab-${id}`).textContent,
+        id => document.getElementById(`tab-${id}`)?.textContent,
       ),
     ).toEqual(["Configuration", "Settings", "Crisis copy", "Library", "Advice"]);
   });
@@ -113,9 +113,9 @@ describe("AllyConsole", () => {
     h.access.current = { canEdit: false };
     renderAt();
 
-    expect(screen.queryByTestId("tab-playground")).not.toBeInTheDocument();
-    expect(screen.getByTestId("tab-alerts")).toBeInTheDocument();
-    expect(screen.getByTestId("tab-baseline")).toBeInTheDocument();
+    expect(document.getElementById("tab-playground")).toBeNull();
+    expect(document.getElementById("tab-alerts")).not.toBeNull();
+    expect(document.getElementById("tab-baseline")).not.toBeNull();
   });
 
   it("still opens a link to the Playground, so the tab can explain itself", () => {
@@ -129,7 +129,7 @@ describe("AllyConsole", () => {
     renderAt();
 
     expect(screen.getByTestId("overview-tab")).toBeInTheDocument();
-    expect(screen.getByTestId("tab-overview")).toHaveAttribute("aria-pressed", "true");
+    expect(document.getElementById("tab-overview")).toHaveAttribute("aria-selected", "true");
   });
 
   it.each([
@@ -160,7 +160,7 @@ describe("AllyConsole", () => {
   it("puts the chosen tab in the address, so a link opens exactly there", () => {
     renderAt("/ally?tab=evals");
 
-    fireEvent.click(screen.getByTestId("tab-releases"));
+    fireEvent.click(document.getElementById("tab-releases") as HTMLElement);
 
     expect(screen.getByTestId("releases-tab")).toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent("?tab=releases");

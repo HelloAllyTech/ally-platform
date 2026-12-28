@@ -20,6 +20,11 @@ export type InterviewTrigger = (typeof INTERVIEW_TRIGGERS)[number];
 
 export const INTERVIEW_RUN_STATUSES = [
   'running',
+  /**
+   * 12-23: its question is on screen and the run only looks things up. It no longer holds the
+   * idea, so an answer starts its own pass at once.
+   */
+  'researching',
   'finished',
   'budget_spent',
   'failed',
@@ -89,6 +94,10 @@ export type HubSourceTool = (typeof HUB_SOURCE_TOOLS)[number];
 
 /** Chunk 10o: ally-ai's code records the pages a web search returned (never the model). */
 export const HUB_WEB_RESULTS_TOOL = 'hub_record_web_results';
+/** 12-23: which outside facts are worth a web search; code decides (`web-need.rules`). */
+export const HUB_WEB_PLAN_TOOL = 'hub_plan_web_search';
+/** 12-23: the question is asked; the run carries on looking things up behind it. */
+export const HUB_KEEP_LOOKING_TOOL = 'hub_keep_looking';
 
 /**
  * Chunk 10q, answer first: the strategy in one read (bets, won't-do, who we serve, goals, goal
@@ -140,6 +149,8 @@ export const HUB_READ_TOOLS = [
   HUB_PROMPT_EDITS_TOOL,
 ] as const;
 export const HUB_WRITE_TOOLS = [
+  HUB_WEB_PLAN_TOOL,
+  HUB_KEEP_LOOKING_TOOL,
   HUB_WEB_RESULTS_TOOL,
   'hub_record_research',
   'hub_submit_grades',

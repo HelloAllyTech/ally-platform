@@ -81,6 +81,8 @@ export interface ShelfPreview {
   clashes: ShelfClash[];
   waitsForPublish: boolean;
   needsAnswers: boolean;
+  /** FX20 D1: what the bot will be able to do with each list it adds. */
+  abilities?: { list: string; name: string; purpose: "fills" | "looks_up" | "staff_only" }[];
 }
 
 export type ShelfAddResult =

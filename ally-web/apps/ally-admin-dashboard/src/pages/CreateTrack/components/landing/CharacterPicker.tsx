@@ -1,5 +1,6 @@
 import { FC, useEffect, useRef, useState } from "react";
 
+import { Input, RowButton } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useGetCharactersQuery } from "@api";
 import { Button } from "@components";
@@ -9,7 +10,7 @@ import { useClickOutside, useUser } from "@hooks";
 import { CharacterData } from "@types";
 import { hasPermissions } from "@utils";
 
-import { hintClass, inputClass } from "./LandingFields";
+import { hintClass } from "./LandingFields";
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -72,13 +73,12 @@ export const CharacterPicker: FC<CharacterPickerProps> = ({ onPick, openLabel, h
 
       {isOpen && (
         <div className="border border-border-light rounded-md p-2 flex flex-col gap-2 bg-white">
-          <input
+          <Input
             type="search"
             value={search}
             onChange={event => setSearch(event.target.value)}
             placeholder={copy.searchPlaceholder}
             aria-label={copy.searchLabel}
-            className={inputClass}
           />
           <div className="max-h-56 overflow-y-auto custom-scrollbar">
             {isLoading ? (
@@ -89,16 +89,14 @@ export const CharacterPicker: FC<CharacterPickerProps> = ({ onPick, openLabel, h
               <ul className="flex flex-col">
                 {characters.map(character => (
                   <li key={character.id ?? character.name}>
-                    <button
-                      type="button"
+                    <RowButton
                       onClick={() => {
                         onPick(character);
                         setIsOpen(false);
                         setSearch("");
                       }}
-                      className="w-full flex items-center gap-3 px-2 py-2 rounded-md text-left hover:bg-secondary-50"
                     >
-                      <span className="w-8 h-8 rounded-full overflow-hidden bg-gray-100 flex-shrink-0">
+                      <span className="w-8 h-8 rounded-full overflow-hidden bg-ds-sunken flex-shrink-0">
                         {character.coverImageUrl && (
                           <CustomImage
                             src={character.coverImageUrl}
@@ -108,16 +106,16 @@ export const CharacterPicker: FC<CharacterPickerProps> = ({ onPick, openLabel, h
                         )}
                       </span>
                       <span className="flex flex-col min-w-0">
-                        <span className="text-sm text-typography-900 truncate">
+                        <span className="text-sm text-ds-ink truncate">
                           {character.age ? `${character.name}, ${character.age}` : character.name}
                         </span>
                         {character.profession && (
-                          <span className="text-xs text-typography-500 truncate">
+                          <span className="text-xs text-ds-muted truncate">
                             {character.profession}
                           </span>
                         )}
                       </span>
-                    </button>
+                    </RowButton>
                   </li>
                 ))}
               </ul>

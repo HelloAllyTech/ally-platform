@@ -1,14 +1,18 @@
 import React, { useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  RadioGroup,
+  Tooltip,
+  TooltipProvider,
+  Checkbox,
+} from "@ally-ui-mono/design-system";
 import {
   useGetCohortsQuery,
   useSetRoleplayLabReleaseAudienceMutation,
   type RoleplayLabAudience,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import {
@@ -54,8 +58,8 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
         <span className={audience?.kind === "hidden" || !audience ? "text-typography-500" : ""}>
           {audienceSummary(audience)}
         </span>
-        <Button
-          kind="ghost"
+        <DsButton
+          variant="ghost"
           size="sm"
           aria-label={`${t.label}: ${title}`}
           onClick={() => {
@@ -66,7 +70,7 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
           }}
         >
           {en.roleplayLabRelease.whoSees}
-        </Button>
+        </DsButton>
       </span>
     );
   }
@@ -81,34 +85,32 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
     }
   };
 
-  const option = (value: AudienceChoice, label: string) => (
-    <label className="inline-flex cursor-pointer items-center gap-1 text-sm">
-      <input
-        type="radio"
-        name={`lab-audience-${scenarioId}-${tenantId}`}
-        value={value}
-        checked={choice === value}
-        onChange={() => setChoice(value)}
-      />
-      {label}
-    </label>
-  );
-
   return (
     <fieldset className="flex flex-col gap-2 rounded-md border border-border-light p-3">
       <legend className="flex items-center gap-1 px-1 text-xs text-typography-500">
         {t.label}
-        <Tooltip label={t.help} align="top">
-          <button type="button" className="inline-flex cursor-pointer items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <Tooltip label={t.help}>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label={t.help}
+            />
+          </Tooltip>
+        </TooltipProvider>
       </legend>
-      <div className="flex flex-wrap gap-4">
-        {option("hidden", t.hidden)}
-        {option("everyone", t.everyone)}
-        {option("groups", t.groups)}
-      </div>
+      <RadioGroup
+        label={t.label}
+        value={choice}
+        onValueChange={value => setChoice(value as AudienceChoice)}
+        options={[
+          { value: "hidden", label: t.hidden },
+          { value: "everyone", label: t.everyone },
+          { value: "groups", label: t.groups },
+        ]}
+      />
       {choice === "groups" ? (
         realGroups.length === 0 && cohorts.length > 0 ? (
           <p className="text-xs text-typography-500">{t.noGroups}</p>
@@ -119,10 +121,9 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
               return (
                 <Checkbox
                   key={id}
-                  id={`lab-audience-${scenarioId}-${tenantId}-${id}`}
-                  labelText={cohort.name}
+                  label={cohort.name}
                   checked={groupIds.includes(id)}
-                  onChange={(_event: unknown, { checked }: { checked: boolean }) =>
+                  onCheckedChange={checked =>
                     setGroupIds(prev =>
                       checked ? [...prev, id] : prev.filter(existing => existing !== id),
                     )
@@ -139,17 +140,17 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
         </p>
       ) : null}
       <div className="flex gap-2">
-        <Button kind="primary" size="sm" disabled={saving.isLoading} onClick={submit}>
+        <DsButton variant="primary" size="sm" disabled={saving.isLoading} onClick={submit}>
           {saving.isLoading ? en.roleplayLabRelease.saving : en.roleplayLabRelease.save}
-        </Button>
-        <Button
-          kind="ghost"
+        </DsButton>
+        <DsButton
+          variant="ghost"
           size="sm"
           disabled={saving.isLoading}
           onClick={() => setEditing(false)}
         >
           {en.roleplayLabRelease.cancel}
-        </Button>
+        </DsButton>
       </div>
     </fieldset>
   );

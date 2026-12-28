@@ -3,6 +3,7 @@ import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetSessionEventsQuery,
   useUpdateSessionEventMutation,
@@ -305,17 +306,14 @@ export const EventManagement: React.FC<EmbeddedProps> = ({ embedded = false }) =
   }, [events, createEventObject]);
 
   const tableFooter = (
-    <button
-      type="button"
-      onClick={handleLoadMore}
-      className="flex justify-start items-center py-4 text-typography-700 hover:text-typography-900 disabled:opacity-50 w-[200px]"
-      disabled={isFetching || !hasMore}
-    >
-      <span>+</span>
-      <span className="text-base ml-[5px] font-primary">
-        {isFetching ? en.common.loading : hasMore ? en.common.loadMore : en.common.noMoreData}
-      </span>
-    </button>
+    <div className="py-4">
+      <DsButton variant="ghost" onClick={handleLoadMore} disabled={isFetching || !hasMore}>
+        <span>+</span>{" "}
+        <span>
+          {isFetching ? en.common.loading : hasMore ? en.common.loadMore : en.common.noMoreData}
+        </span>
+      </DsButton>
+    </div>
   );
 
   const handleUpdateEventTable = async (action: {

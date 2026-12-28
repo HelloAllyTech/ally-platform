@@ -11,6 +11,7 @@ import 'package:ally_mobile_flutter/features/courses/data/start_item_payload.dar
 import 'package:ally_mobile_flutter/features/courses/presentation/course_item_player_screen.dart';
 import 'package:ally_mobile_flutter/features/simulations/data/simulation_models.dart';
 import 'package:ally_mobile_flutter/features/simulations/data/simulations_repository.dart';
+import 'package:ally_mobile_flutter/features/simulations/data/learner_debrief_repository.dart';
 
 import '../../../support/pump_router_app.dart';
 import '../../../support/fake_permission_platform.dart';
@@ -455,5 +456,110 @@ void main() {
     expect(find.byKey(const Key('roleplay-assessment-results-hidden')), findsOneWidget);
     expect(find.byKey(const Key('roleplay-assessment-submitted')), findsNothing);
     expect(find.byKey(const Key('roleplay-case-launch')), findsNothing);
+  });
+
+  group('practice roleplay way forward (OPP-1050)', () {
+    Map<String, Object?> payload({required Map<String, Object?> wayForward}) => {
+      'trackItemProgressId': 'tip-1',
+      'type': 'ROLEPLAY',
+      'scenarioId': 7,
+      'completionCriteria': null,
+      'lastScenarioSessionId': 'sess-old',
+      'lastRoleplayAttempt': {
+        'failureReasons': ['INSUFFICIENT_SCORE'],
+        'score': 50,
+        'durationSeconds': 300,
+        'requiredScore': 69,
+        'requiredDurationSeconds': null,
+        'endedAt': '2026-12-20T10:00:00.000Z',
+      },
+      'wayForward': wayForward,
+    };
+
+    Future<void> pumpWith(WidgetTester tester, Map<String, Object?> wayForward) async {
+      when(() => courses.startTrackItem('rp'))
+          .thenAnswer((_) async => StartItemPayload.fromJson(payload(wayForward: wayForward)));
+      await pumpRouterApp(
+        tester,
+        initialLocation: '/player',
+        routes: [
+          ...routes('rp', TrackItemType.roleplay),
+          GoRoute(
+            path: '/simulations/feedback/:id',
+            builder: (context, state) => Scaffold(body: Text('DEBRIEF:${state.pathParameters['id']}')),
+          ),
+        ],
+        overrides: [
+          coursesRepositoryProvider.overrideWithValue(courses),
+          simulationsRepositoryProvider.overrideWithValue(sims),
+          latestDebriefPointsProvider(7).overrideWith(
+            (ref) async => LatestDebriefPoints.fromJson({
+              'workOnThis': [
+                {'lead': 'Name her feelings before asking questions', 'trySaying': 'That sounds frightening.'},
+              ],
+              'practiseNext': null,
+            }),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows what to work on and opens the full debrief of the last attempt', (tester) async {
+      await pumpWith(tester, {
+        'countedFailedAttempts': 1,
+        'attemptsNeeded': 3,
+        'minTurnsToCount': 10,
+        'canMoveOn': false,
+        'movedOnAt': null,
+        'lastScenarioSessionId': 'sess-9',
+      });
+      expect(find.text('• Name her feelings before asking questions'), findsOneWidget);
+      expect(find.textContaining('That sounds frightening.'), findsOneWidget);
+      expect(find.textContaining('1 of 3'), findsOneWidget);
+      expect(find.byKey(const Key('roleplay-move-on')), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const Key('roleplay-full-debrief')));
+      await tester.tap(find.byKey(const Key('roleplay-full-debrief')));
+      await tester.pumpAndSettle();
+      expect(find.text('DEBRIEF:sess-9'), findsOneWidget);
+    });
+
+    testWidgets('after 3 counted misses, confirms, marks it incomplete and goes to the next item', (tester) async {
+      when(() => courses.moveOnFromRoleplay('rp')).thenAnswer((_) async {});
+      await pumpWith(tester, {
+        'countedFailedAttempts': 3,
+        'attemptsNeeded': 3,
+        'minTurnsToCount': 10,
+        'canMoveOn': true,
+        'movedOnAt': null,
+        'lastScenarioSessionId': 'sess-9',
+      });
+
+      await tester.ensureVisible(find.byKey(const Key('roleplay-move-on')));
+      await tester.tap(find.byKey(const Key('roleplay-move-on')));
+      await tester.pumpAndSettle();
+      verifyNever(() => courses.moveOnFromRoleplay(any()));
+      expect(find.byKey(const Key('roleplay-move-on-confirm')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('roleplay-move-on-yes')));
+      await tester.tap(find.byKey(const Key('roleplay-move-on-yes')));
+      await tester.pumpAndSettle();
+      verify(() => courses.moveOnFromRoleplay('rp')).called(1);
+      verify(() => courses.startTrackItem('case')).called(1);
+    });
+
+    testWidgets('a learner who moved on is told they can come back and pass it', (tester) async {
+      await pumpWith(tester, {
+        'countedFailedAttempts': 3,
+        'attemptsNeeded': 3,
+        'minTurnsToCount': 10,
+        'canMoveOn': false,
+        'movedOnAt': '2026-12-21T10:00:00.000Z',
+        'lastScenarioSessionId': 'sess-9',
+      });
+      expect(find.byKey(const Key('roleplay-moved-on')), findsOneWidget);
+      expect(find.byKey(const Key('roleplay-move-on')), findsNothing);
+    });
   });
 }

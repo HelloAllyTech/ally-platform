@@ -30,6 +30,8 @@ export interface HubQuestionCard {
   why: string;
   /** What research already found, when the card asks the owner to confirm it. */
   researchNote: string | null;
+  /** 12-23: found after the card was asked: a suggestion beside it (older ally-be: absent). */
+  found?: { text: string; sourceLabel: string } | null;
   format: string;
   /**
    * Proposed answers; the owner can always write their own words instead. Chunk 10q: Builder's
@@ -214,8 +216,15 @@ export interface HubInterview {
   conflicts?: HubStrategyConflict[];
   /** Older ally-be: absent. */
   betDecisions?: HubBetDecision[];
+  /**
+   * 12-22: the person is asked only who, the pain or gain, and why (`clear` of `total`); the agent
+   * writes the rest. Null: every check is asked (older ally-be: absent).
+   */
+  short?: { clear: number; total: number } | null;
   waitingFor: "start" | "type" | null;
   working: boolean;
+  /** 12-23: a question waits while the Hub still looks things up (older ally-be: absent). */
+  stillLooking?: boolean;
   /** Board I (older ally-be, or no run with steps: absent or null). */
   researchSteps?: HubResearchSteps | null;
   lastRun: {

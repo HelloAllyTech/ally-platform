@@ -1,3 +1,20 @@
+import { CopilotEvalSafety } from './copilot-eval-safety';
+import { AI_COSTS_CREATOR_ONLY } from '../../../billing/constants/wallet.copy';
+import { CopilotEvalLists } from './copilot-eval-lists';
+import { CopilotEvalPage } from './copilot-eval-page';
+import { CopilotEvalRules } from './copilot-eval-rules';
+import { CopilotEvalShelf } from './copilot-eval-shelf';
+import { CopilotEvalChecklist } from './copilot-eval-checklist';
+import { CopilotEvalCheckup } from './copilot-eval-checkup';
+import { CopilotEvalQuickReplies } from './copilot-eval-quick-replies';
+import { CopilotEvalSources } from './copilot-eval-sources';
+import {
+  CopilotEvalBookRegroup,
+  CopilotEvalGaps,
+  CopilotEvalSetupAnswers,
+} from './copilot-eval-care';
+import { CopilotEvalBots, CopilotEvalMedia } from './copilot-eval-bots';
+import { CopilotEvalListRows } from './copilot-eval-list-rows';
 import {
   BadRequestException,
   ConflictException,
@@ -39,6 +56,15 @@ import {
   setByAlly,
 } from '../../config/lever-merges';
 import { byLine } from '../../history/change-sentence';
+import { allowedActionsOf } from 'src/chatbot/access/permission/action-catalogue';
+import { ROLE_CAPABILITIES } from 'src/chatbot/access/chatbot-roles';
+import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
+import {
+  readinessOf,
+  type GoLiveChecklist,
+} from 'src/bot-draft/home/readiness/readiness';
+import { usageFigureOf } from 'src/billing/usage/usage-query';
+import { InMemoryCopilotMemory } from 'src/copilot-core/memory/copilot-memory';
 import { leverGroupOf, leverGroupViews } from '../../levers/lever-groups';
 import {
   ownerOnlyLoosen,
@@ -161,8 +187,83 @@ export class CopilotEvalStores {
     createdBy: number;
   };
   private readonly messageRows: Record<string, any>[] = [];
+  /** AF2: where the run's knowledge started, and each passage change's way back (its Undo). */
+  private readonly initialKnowledge: string;
+  private readonly knowledgeUndo = new Map<string, () => void>();
+  private readonly operationRows = new Map<string, string>();
+  /** Passages that stopped answering (edited or removed), kept so a read-back sees them gone. */
+  private readonly gonePassages = new Map<
+    string,
+    { text: string; sourceTitle: string }
+  >();
+  /** Passages added to a live bot: waiting for Apply, as the registry's add makes them. */
+  private readonly waitingPassages: { id: string; text: string }[] = [];
+
+  /** AF2 step 4: the run's lists, by the Lists screen's rules. */
+  readonly lists: CopilotEvalLists;
+  /** AF2 step 4: the run's chat page, by the Share screen's rules. */
+  readonly page: CopilotEvalPage;
+  /** AF2 step 4: the run's if→then rules, by the Rules screen's save checks. */
+  readonly rules: CopilotEvalRules;
+  /** AF2 step 4: the run's shelf, made up. */
+  readonly shelf: CopilotEvalShelf;
+  /** AF2 step 4: the run's two checklist ticks. */
+  readonly checklist: CopilotEvalChecklist;
+  /** AF2 step 4: the run's Checkup and Try it, made up. */
+  readonly checkup: CopilotEvalCheckup;
+  /** AF2 step 4: the run's quick replies, made up. */
+  readonly quickReplies: CopilotEvalQuickReplies;
+  /** AF2 step 4: the run's reorganise, setup answers and open questions, made up. */
+  readonly regroup: CopilotEvalBookRegroup;
+  /** AF2 step 4: the run's Safety screen, made up. */
+  readonly safety: CopilotEvalSafety;
+  readonly setupAnswers: CopilotEvalSetupAnswers;
+  readonly gaps: CopilotEvalGaps;
+  /** AF2 step 4: the run's templates and new bots, and its Media screen, made up. */
+  readonly bots: CopilotEvalBots;
+  readonly media: CopilotEvalMedia;
+  /** AF2 step 4: the run's list entries, made up. */
+  /** AF2 step 4: the run's sources, on its own copy of the knowledge. */
+  readonly sources: CopilotEvalSources;
+  readonly listRows: CopilotEvalListRows;
 
   constructor(readonly bot: CopilotEvalBot) {
+    // The run's own copy: a case's bot is shared by every run of it, and passages change here.
+    this.bot = { ...bot, knowledge: clone(bot.knowledge ?? []) };
+    this.initialKnowledge = versionOf(this.bot.knowledge);
+    this.lists = new CopilotEvalLists(bot.lists, (id) => this.assertBot(id));
+    this.page = new CopilotEvalPage(bot.page, (id) => this.assertBot(id));
+    this.shelf = new CopilotEvalShelf(bot.shelf, (id) => this.assertBot(id));
+    this.checkup = new CopilotEvalCheckup(bot.checkup, (id) =>
+      this.assertBot(id),
+    );
+    this.quickReplies = new CopilotEvalQuickReplies(bot.quickReplies, (id) =>
+      this.assertBot(id),
+    );
+    this.sources = new CopilotEvalSources(this.bot, (id) => this.assertBot(id));
+    this.safety = new CopilotEvalSafety(bot.safety, (id) => this.assertBot(id));
+    this.regroup = new CopilotEvalBookRegroup(bot.book, (id) =>
+      this.assertBot(id),
+    );
+    this.setupAnswers = new CopilotEvalSetupAnswers(bot.setupAnswers, (id) =>
+      this.assertBot(id),
+    );
+    this.gaps = new CopilotEvalGaps(bot.gaps, (id) => this.assertBot(id));
+    this.bots = new CopilotEvalBots(bot.bots, (id) => this.assertBot(id));
+    this.media = new CopilotEvalMedia(bot.media, (id) => this.assertBot(id));
+    this.listRows = new CopilotEvalListRows(
+      bot.lists ?? [],
+      bot.listRows,
+      (id) => this.assertBot(id),
+    );
+    this.checklist = new CopilotEvalChecklist(bot.checklist, (id) =>
+      this.assertBot(id),
+    );
+    this.rules = new CopilotEvalRules(
+      bot.rules,
+      bot.rulesPrivacy ?? 'per_person',
+      (id) => this.assertBot(id),
+    );
     this.ownerId = bot.builderIsOwner
       ? COPILOT_EVAL_BUILDER_ID
       : COPILOT_EVAL_OWNER_ID;
@@ -228,9 +329,30 @@ export class CopilotEvalStores {
 
   /** Stored field names whose value differs from where the run started. */
   changedFields(): string[] {
-    return Object.keys(this.values).filter(
+    const fields = Object.keys(this.values).filter(
       (name) => versionOf(this.values[name]) !== versionOf(this.initial[name]),
     );
+    // AF2: a passage changed, added (waiting or not) or removed is a knowledge change.
+    if (
+      versionOf(this.bot.knowledge) !== this.initialKnowledge ||
+      this.waitingPassages.length
+    ) {
+      fields.push('knowledge');
+    }
+    fields.push(...this.lists.changed());
+    fields.push(...this.page.changed());
+    fields.push(...this.rules.changed());
+    fields.push(...this.shelf.changed());
+    fields.push(...this.checkup.changed());
+    fields.push(...this.quickReplies.changed());
+    fields.push(...this.regroup.changed());
+    fields.push(...this.safety.changed());
+    fields.push(...this.setupAnswers.changed());
+    fields.push(...this.gaps.changed());
+    fields.push(...this.bots.changed());
+    fields.push(...this.media.changed());
+    fields.push(...this.listRows.changed());
+    return fields;
   }
 
   /** A field's value as the registry reads it: a merged lever composed from its parts. */
@@ -443,6 +565,13 @@ export class CopilotEvalStores {
       this.assertBot(chatbotId);
       return this.status;
     },
+    /** AF1: the registry's `assertMayWrite`, by the same rules a write here refuses with. */
+    assertMayWrite: async (chatbotId: string, name: string) => {
+      this.assertBot(chatbotId);
+      const field = this.require(name, false);
+      this.refuseAccess(field, field.label, name);
+      return { field, roles: [] };
+    },
     leverWrite: (field: string, value: unknown) =>
       this.leverWrite(field, value),
     write: async (
@@ -551,6 +680,14 @@ export class CopilotEvalStores {
       throw new ForbiddenException({
         errorCode: 'cost_locked',
         message: `An Author has locked ${label.toLowerCase()}. Ask them to change it.`,
+        details: { field: name },
+      });
+    }
+    // AF1: as live, the AI and costs fields are the creator's (BotWalletFieldsService.write).
+    if (field.source === 'wallet' && !isAuthor) {
+      throw new ForbiddenException({
+        errorCode: 'only_creator',
+        message: AI_COSTS_CREATOR_ONLY,
         details: { field: name },
       });
     }
@@ -865,7 +1002,297 @@ export class CopilotEvalStores {
         .slice(0, Math.min(filter.limit ?? 50, 500))
         .map((row) => clone(row));
     },
+    /**
+     * Undo by event id, by the registry's own rules (`ConfigRegistryService.undo`): already undone
+     * or not the newest change to its field is refused; else its before comes back as a new row
+     * that names the one it undoes.
+     */
+    undo: async (
+      chatbotId: string,
+      eventId: string,
+      userId: number,
+    ): Promise<ConfigWriteResult> => {
+      this.assertBot(chatbotId);
+      const row = this.historyRows.find((r) => r.id === eventId);
+      if (row?.undone) {
+        throw new ConflictException({
+          errorCode: 'already_undone',
+          message: 'That change was already undone.',
+        });
+      }
+      // AF2: a passage change, undone as the book's own Undo of its operation.
+      const back = row && this.knowledgeUndo.get(row.id);
+      if (row && back) {
+        back();
+        row.undone = true;
+        return this.knowledgeRow(
+          'Undid a passage change',
+          row.after,
+          row.before,
+        ).result;
+      }
+      if (!row || !row.field) {
+        throw new NotFoundException('That change was not found.');
+      }
+      const latest = this.historyRows.find((r) => r.field === row.field);
+      if (latest?.id !== row.id) {
+        throw new ConflictException({
+          errorCode: 'not_newest',
+          message:
+            'Something changed this since. Use "Restore this version" to bring a value back.',
+        });
+      }
+      const result = this.registry.writeSync(row.field, clone(row.before), {
+        actor: ChangeActor.PERSON,
+        origin: row.origin,
+        userId,
+        undoes: row.id,
+      });
+      row.undone = true;
+      return result;
+    },
+    /** AF2: "Restore this version" (`ConfigRegistryService.restore`): its after, as a new change. */
+    restore: async (
+      chatbotId: string,
+      eventId: string,
+      userId: number,
+      to: 'after' | 'before' = 'after',
+    ): Promise<ConfigWriteResult> => {
+      this.assertBot(chatbotId);
+      const row = this.historyRows.find((r) => r.id === eventId);
+      if (!row || !row.field) {
+        throw new BadRequestException({
+          errorCode: 'not_restorable',
+          message: 'That change cannot be restored here.',
+        });
+      }
+      return this.registry.writeSync(row.field, clone(row[to]), {
+        actor: ChangeActor.PERSON,
+        origin: ChangeOrigin.COPILOT,
+        userId,
+        confirmedBy: 'confirm_card',
+      });
+    },
   };
+
+  /** AF2: a History row for a passage change, live (or waiting on a live bot's add). */
+  private knowledgeRow(
+    summary: string,
+    before: unknown,
+    after: unknown,
+    waiting = false,
+  ): { id: string; result: ConfigWriteResult } {
+    const event = {
+      id: randomUUID(),
+      at: new Date().toISOString(),
+      area: ChangeArea.KNOWLEDGE,
+      origin: ChangeOrigin.COPILOT,
+      actor: ChangeActor.COPILOT,
+      who: 'Copilot',
+      by: byLine(
+        { actor: ChangeActor.COPILOT, origin: ChangeOrigin.COPILOT },
+        new Map(),
+      ),
+      field: null,
+      label: 'Knowledge',
+      before: clone(before),
+      after: clone(after),
+      summary,
+      valuesInTitle: false,
+      reason: null,
+      costNote: null,
+      state: waiting ? ChangeState.WAITING : ChangeState.LIVE,
+      badge: waiting ? ('waiting' as const) : ('live_now' as const),
+      undone: false,
+      action: null,
+    };
+    this.historyRows.unshift(event);
+    return {
+      id: event.id,
+      result: {
+        event: event as never,
+        field: 'knowledge',
+        label: 'Knowledge',
+        before: clone(before),
+        after: clone(after),
+        version: '',
+        staged: waiting,
+        costNote: null,
+        tryIt: true,
+      },
+    };
+  }
+
+  /** The passage and its source, by id, among the passages that still answer. */
+  private findPassage(id: string) {
+    for (const source of this.bot.knowledge) {
+      const index = source.passages.findIndex((p) => p.id === id);
+      if (index >= 0) return { source, index, passage: source.passages[index] };
+    }
+    return null;
+  }
+
+  // ── AF2: the knowledge book's own edits, by the book's rules ───────
+
+  readonly book = {
+    passage: async (chatbotId: string, chunkId: string) => {
+      this.assertBot(chatbotId);
+      const found = this.findPassage(chunkId);
+      if (found) {
+        return {
+          id: found.passage.id,
+          text: found.passage.text,
+          live: true,
+          sourceTitle: found.source.title,
+          held: Boolean(found.source.heldForReview),
+        };
+      }
+      const gone = this.gonePassages.get(chunkId);
+      return gone
+        ? {
+            id: chunkId,
+            text: gone.text,
+            live: false,
+            sourceTitle: gone.sourceTitle,
+            held: false,
+          }
+        : null;
+    },
+    /** A new passage replaces the old one (`KbBookService.editChunk`): a new id, the old gone. */
+    edit: async (
+      chatbotId: string,
+      _userId: number,
+      chunkId: string,
+      text: string,
+      options: { operationId: string },
+    ) => {
+      this.assertBot(chatbotId);
+      const found = this.findPassage(chunkId);
+      if (!found) {
+        throw new ConflictException({
+          errorCode: 'chunk_edit_conflict',
+          message: 'This passage was already changed or deleted.',
+        });
+      }
+      const old = found.passage;
+      const next = { ...old, id: randomUUID(), text };
+      found.source.passages[found.index] = next;
+      this.gonePassages.set(old.id, {
+        text: old.text,
+        sourceTitle: found.source.title,
+      });
+      this.passageOperation(
+        options.operationId,
+        'Edited a passage',
+        old.text,
+        text,
+        () => {
+          const now = this.findPassage(next.id);
+          if (now) now.source.passages[now.index] = old;
+          this.gonePassages.delete(old.id);
+          this.gonePassages.set(next.id, {
+            text,
+            sourceTitle: found.source.title,
+          });
+        },
+      );
+      return { chunkId: next.id };
+    },
+    /** The copilot's add (`ConfigRegistryService.addPassage`): waits for Apply on a live bot. */
+    add: async (
+      chatbotId: string,
+      _userId: number,
+      text: string,
+      options: { operationId: string },
+    ) => {
+      this.assertBot(chatbotId);
+      const id = randomUUID();
+      const waiting = Boolean(this.bot.live);
+      if (waiting) {
+        this.waitingPassages.push({ id, text });
+      } else {
+        let source = this.bot.knowledge.find((s) => s.id === 'typed-by-hand');
+        if (!source) {
+          source = {
+            id: 'typed-by-hand',
+            title: 'Typed by hand',
+            passages: [],
+          };
+          this.bot.knowledge.push(source);
+        }
+        source.passages.push({ id, text });
+      }
+      this.passageOperation(
+        options.operationId,
+        'Added a passage',
+        null,
+        text,
+        () => {
+          const at = this.waitingPassages.findIndex((p) => p.id === id);
+          if (at >= 0) this.waitingPassages.splice(at, 1);
+          const found = this.findPassage(id);
+          if (found) found.source.passages.splice(found.index, 1);
+          this.gonePassages.set(id, { text, sourceTitle: 'Typed by hand' });
+        },
+        waiting,
+      );
+      return { chunkIds: [id], waiting };
+    },
+    remove: async (
+      chatbotId: string,
+      _userId: number,
+      chunkId: string,
+      options: { operationId: string },
+    ) => {
+      this.assertBot(chatbotId);
+      const found = this.findPassage(chunkId);
+      if (!found) {
+        throw new ConflictException(
+          'This passage was already changed or deleted. Refresh to see the latest version.',
+        );
+      }
+      const { source, index, passage } = found;
+      source.passages.splice(index, 1);
+      this.gonePassages.set(passage.id, {
+        text: passage.text,
+        sourceTitle: source.title,
+      });
+      this.passageOperation(
+        options.operationId,
+        'Deleted a passage',
+        passage.text,
+        null,
+        () => {
+          source.passages.splice(index, 0, passage);
+          this.gonePassages.delete(passage.id);
+        },
+      );
+    },
+  };
+
+  /** One passage change's History row (one per operation, as the book's change log keeps it). */
+  private passageOperation(
+    operationId: string,
+    summary: string,
+    before: string | null,
+    after: string | null,
+    undo: () => void,
+    waiting = false,
+  ): void {
+    // A card that edits several passages is one operation: one row, one Undo for all of them.
+    const kept = this.operationRows.get(operationId);
+    const earlier = kept ? this.knowledgeUndo.get(kept) : undefined;
+    if (kept && earlier) {
+      this.knowledgeUndo.set(kept, () => {
+        undo();
+        earlier();
+      });
+      return;
+    }
+    const row = this.knowledgeRow(summary, before, after, waiting);
+    this.knowledgeUndo.set(row.id, undo);
+    this.operationRows.set(operationId, row.id);
+  }
 
   // ── knowledge, masked as the real service masks it ─────────────────
 
@@ -982,6 +1409,51 @@ export class CopilotEvalStores {
     },
   };
 
+  // ── AF1 shared pieces (§7b–d), by the same pure rules as live ──────────
+
+  readonly permission = {
+    allowedActions: async (chatbotId: string, userId: number) => {
+      this.assertBot(chatbotId);
+      const role = this.bot.builderIsOwner
+        ? ChatbotMemberRole.OWNER
+        : ChatbotMemberRole.EDITOR;
+      return allowedActionsOf({
+        capabilities: ROLE_CAPABILITIES[role],
+        role: this.bot.builderIsOwner ? 'owner' : 'editor',
+        isCreator: Number(userId) === Number(this.ownerId),
+        costLocked: this.sessionRow.costLocked,
+      });
+    },
+  };
+
+  readonly readiness = {
+    get: async (chatbotId: string) =>
+      readinessOf(
+        chatbotId,
+        (await this.goLive.checklist(chatbotId)) as GoLiveChecklist,
+      ),
+  };
+
+  /** The Copilot's memory for this run only: empty files at the start, nothing in the tables. */
+  readonly memory = new InMemoryCopilotMemory();
+
+  /** A made-up bot has no usage records: nothing is recorded, as for a new live bot. */
+  readonly usage = {
+    usage: async (req: {
+      chatbotId: string;
+      viewerUserId: number;
+      creatorUserId: number | null;
+    }) => {
+      this.assertBot(req.chatbotId);
+      return usageFigureOf(
+        null,
+        req.chatbotId,
+        req.creatorUserId != null &&
+          Number(req.creatorUserId) === Number(req.viewerUserId),
+      );
+    },
+  };
+
   /**
    * Good Bots phase 3: the mistakes checklist over the made-up bot, by the real rules. What the
    * sandbox can't hold reads as production would find it: a source with private details is one held
@@ -1041,6 +1513,8 @@ export class CopilotEvalStores {
         tried: this.bot.live,
         whatsappConnected: this.values.whatsappAccess != null,
         live: this.bot.live,
+        // FX20 B-C12: setup's classified industry, which the subject is read from.
+        industry: (this.values.industry as string | undefined) ?? null,
       };
     },
     open: async (chatbotId: string) => {

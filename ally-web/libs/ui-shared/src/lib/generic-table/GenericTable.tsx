@@ -9,8 +9,9 @@ import React, {
   useMemo,
 } from "react";
 
-import { Popover, PopoverContent, Loading } from "@carbon/react";
 import { Plus } from "lucide-react";
+
+import { Popover, Spinner } from "@ally-ui-mono/design-system";
 
 import FilterPopover from "./FilterPopover";
 import SelectedFiltersView from "./SelectedFiltersView";
@@ -264,30 +265,28 @@ export const GenericTable = forwardRef(
       <>
         <Popover
           open={Boolean(filterAnchorEl)}
-          onRequestClose={handleCloseFilterPopover}
-          align="bottom-start"
-          dropShadow={false}
-          caret={false}
-          className="font-['IBM_Plex_Serif'] z-50"
+          onOpenChange={o => {
+            if (!o) handleCloseFilterPopover();
+          }}
+          align="start"
+          side="bottom"
+          trigger={<span aria-hidden className="block h-0 w-0" />}
         >
-          <span aria-hidden className="block h-0 w-0" />
-          <PopoverContent className="border border-[#e3dbce] mt-[2px]">
-            {/* A table with many filterable columns (custom fields included)
-                had no scroll container here at all, unlike the option lists
-                below — the list just grew past the viewport, so scrolling it
-                scrolled the whole page behind it instead of just the list. */}
-            <div className="max-h-[300px] overflow-y-auto" style={{ scrollbarWidth: "thin" }}>
-              {filterableColumns.map(col => (
-                <div
-                  key={col.key as string}
-                  className="flex flex-row items-center cursor-pointer px-4 py-[14px] min-w-[200px] hover:bg-[#f0eee7] text-[#6e6656]"
-                  onClick={e => handleSelectColumn(col, e)}
-                >
-                  <div>{col.header}</div>
-                </div>
-              ))}
-            </div>
-          </PopoverContent>
+          {/* A table with many filterable columns (custom fields included)
+              had no scroll container here at all, unlike the option lists
+              below — the list just grew past the viewport, so scrolling it
+              scrolled the whole page behind it instead of just the list. */}
+          <div className="max-h-72 min-w-48 overflow-y-auto">
+            {filterableColumns.map(col => (
+              <div
+                key={col.key as string}
+                className="flex cursor-pointer flex-row items-center px-ds-3 py-ds-2 text-ds-ink hover:bg-ds-sunken"
+                onClick={e => handleSelectColumn(col, e)}
+              >
+                <div>{col.header}</div>
+              </div>
+            ))}
+          </div>
         </Popover>
         {/* Shared FilterPopover for the "+ Filter"/chip entry point — only
             shown when that's where the open column was selected from, so
@@ -375,8 +374,12 @@ export const GenericTable = forwardRef(
             }`}
           >
             <Plus size={20} />
-            <span className="font-['IBM_Plex_Serif'] text-[16px] ml-[5px]">{loadMoreLabel}</span>
-            {isLoading && <Loading withOverlay={false} small className="ml-2 mr-2" />}
+            <span className="ds-type-body ml-ds-1">{loadMoreLabel}</span>
+            {isLoading && (
+              <div className="mx-ds-2">
+                <Spinner label="Loading" size="sm" />
+              </div>
+            )}
           </div>
         )}
       </div>

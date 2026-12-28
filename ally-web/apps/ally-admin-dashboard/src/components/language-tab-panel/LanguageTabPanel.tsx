@@ -1,5 +1,7 @@
 import { FC, ReactNode } from "react";
 
+import { Tabs } from "@ally-ui-mono/design-system";
+
 export interface LanguageTab {
   id: string;
   label: string;
@@ -20,27 +22,12 @@ export const LanguageTabPanel: FC<LanguageTabPanelProps> = ({
 }) => (
   <div className="border border-border-light rounded-md overflow-hidden bg-white">
     {tabs.length > 1 && (
-      <div className="flex border-b border-border-light overflow-x-auto" role="tablist">
-        {tabs.map(tab => {
-          const isActive = activeTabId === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => onTabChange(tab.id)}
-              className={`shrink-0 px-4 py-3 text-sm font-medium transition-colors ${
-                isActive
-                  ? "text-primary-500 border-b-2 border-primary-500 bg-primary-50/30"
-                  : "text-typography-600 hover:text-typography-800 hover:bg-gray-50"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs
+        label="Languages"
+        value={activeTabId ?? ""}
+        onValueChange={onTabChange}
+        items={tabs.map(tab => ({ value: tab.id, label: tab.label, content: null }))}
+      />
     )}
     {children}
   </div>

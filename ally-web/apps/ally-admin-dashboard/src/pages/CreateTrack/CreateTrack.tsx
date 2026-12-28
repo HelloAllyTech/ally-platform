@@ -4,10 +4,19 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { ANALYTICS_EVENTS, Tooltip, useAnalytics } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Combobox,
+  Select,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
+import { ANALYTICS_EVENTS, useAnalytics } from "@ally-ui-mono/ui-shared";
 import {
   useCreateTrackMutation,
   useGetTrackTranslationsQuery,
+  useResetTrackPreviewMutation,
+  useStartTrackPreviewMutation,
   useLazyGetTrackByIdQuery,
   useUpdateTrackByIdMutation,
   useUpdateTrackStructureMutation,
@@ -16,6 +25,7 @@ import {
 import { WandStars, WarningAlt } from "@assets";
 import { ActionConfirmationPopup, Button, Header } from "@components";
 import { CourseImageContext, CourseImageContextValue } from "@components/image-studio";
+import { getConsumerAppUrl } from "@components/organization-access-details/text-helpline/helpers";
 import { ButtonVariant } from "@components/types";
 import { DEFAULT_TRACK_FORM_VALUES, ROUTES, TRACK_ENTITY_LABEL, en } from "@constants";
 import { useAllyGuideAccess, useCanUseCourseCopilot, useContentAuthoring } from "@hooks";
@@ -49,6 +59,8 @@ import {
   extractTrackMetadata,
   getLiveAttemptLimitChanges,
   hasAssessmentRuleChanges,
+  ItemPosition,
+  moveTrackItem,
   serializeTrackForm,
   validateTrackForPublish,
 } from "./trackFormUtils";
@@ -237,13 +249,35 @@ export const CreateTrack: FC = () => {
     sectionArray.move(from, to);
   };
 
-  const handleReorderItems = (sectionIndex: number, from: number, to: number) => {
-    const section = getValues(`sections.${sectionIndex}`);
-    const items = [...(section.items ?? [])];
-    const [moved] = items.splice(from, 1);
-    items.splice(to, 0, moved);
-    formMethods.setValue(`sections.${sectionIndex}.items`, items, { shouldDirty: true });
+  /**
+   * Moves a component within its section or into another (OPP-0697). The editor follows the
+   * component that was open, wherever it now sits, so the trainer keeps editing the same one.
+   */
+  const handleMoveItem = (from: ItemPosition, to: ItemPosition) => {
+    const current = getValues("sections");
+    const next = moveTrackItem(current, from, to);
+    if (next === current) return;
+    const openId =
+      typeof selection === "string"
+        ? undefined
+        : current[selection.sectionIndex]?.items?.[selection.itemIndex]?.localId;
+    for (const sectionIndex of new Set([from.sectionIndex, to.sectionIndex])) {
+      formMethods.setValue(`sections.${sectionIndex}.items`, next[sectionIndex].items, {
+        shouldDirty: true,
+      });
+    }
+    if (!openId) return;
+    for (const [sectionIndex, section] of next.entries()) {
+      const itemIndex = section.items.findIndex(item => item.localId === openId);
+      if (itemIndex !== -1) {
+        setSelection({ sectionIndex, itemIndex });
+        return;
+      }
+    }
   };
+
+  const sectionName = (sectionIndex: number) =>
+    sections[sectionIndex]?.title?.trim() || `Section ${sectionIndex + 1}`;
 
   /* ------------------------------- Persist ------------------------------- */
 
@@ -469,14 +503,62 @@ export const CreateTrack: FC = () => {
     return (
       <>
         {!isViewOnly && (
-          <div className="flex justify-end px-4 pt-2">
-            <button
-              type="button"
+          <div className="flex items-center justify-end gap-4 px-4 pt-2">
+            {sections.length > 1 && (
+              <div className="flex items-center gap-1.5" data-testid="move-item-section">
+                <TooltipProvider>
+                  <Tooltip label="Moves this component to the end of the section you pick. You can also drag it in the outline onto a spot in any section.">
+                    <span
+                      tabIndex={0}
+                      className="whitespace-nowrap text-xs text-typography-600 underline decoration-dotted cursor-help"
+                    >
+                      Move to section
+                    </span>
+                  </Tooltip>
+                </TooltipProvider>
+                <div className="w-64">
+                  {(() => {
+                    const moveOptions = sections.map((section, index) => ({
+                      value: String(index),
+                      label: `${index + 1}. ${sectionName(index)}`,
+                    }));
+                    const onMove = (value: string) => {
+                      const target = Number(value);
+                      if (Number.isNaN(target) || target === sectionIndex) return;
+                      handleMoveItem(
+                        { sectionIndex, itemIndex },
+                        { sectionIndex: target, itemIndex: sections[target]?.items?.length ?? 0 },
+                      );
+                      toast(`Moved to the end of "${sectionName(target)}"`);
+                    };
+                    return moveOptions.length >= 8 ? (
+                      <Combobox
+                        id={`move-item-${item.localId}`}
+                        aria-label="Move this component to another section"
+                        options={moveOptions}
+                        value={String(sectionIndex)}
+                        onValueChange={onMove}
+                      />
+                    ) : (
+                      <Select
+                        id={`move-item-${item.localId}`}
+                        aria-label="Move this component to another section"
+                        options={moveOptions}
+                        value={String(sectionIndex)}
+                        onValueChange={onMove}
+                      />
+                    );
+                  })()}
+                </div>
+              </div>
+            )}
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => handleDuplicateItem(sectionIndex, itemIndex)}
-              className="text-xs text-typography-600 underline hover:text-typography-900"
             >
               Duplicate component
-            </button>
+            </DsButton>
           </div>
         )}
         <ItemEditorCanvas
@@ -494,38 +576,98 @@ export const CreateTrack: FC = () => {
   // Only for a course that exists on the server: the copilot binds to the saved course, not to
   // whatever is in the form. Unsaved edits would be dropped on the way out (or the copilot would
   // edit a stale version), so the button waits for a save and says why.
+  // OPP-0818: a course builder plays the saved, unpublished course as a learner.
+  const [startTrackPreview, { isLoading: isOpeningPreview }] = useStartTrackPreviewMutation();
+  const [resetTrackPreview, { isLoading: isResettingPreview }] = useResetTrackPreviewMutation();
+  const [hasOpenedPreview, setHasOpenedPreview] = useState(false);
+  const canPreview =
+    !!trackId && !isViewOnly && !!trackDetail && trackDetail.status !== SimulationStatus.ACTIVE;
+  const handlePreview = async () => {
+    if (!trackId) return;
+    // Opened before the request, so the browser treats it as the click's own window.
+    const tab = window.open("about:blank", "_blank");
+    try {
+      await startTrackPreview(trackId).unwrap();
+      const url = `${getConsumerAppUrl()}/track/${trackId}`;
+      if (tab) tab.location.href = url;
+      else window.open(url, "_blank");
+      setHasOpenedPreview(true);
+    } catch (error: any) {
+      tab?.close();
+      toast.error(error?.data?.message || en.coursePreview.failed);
+    }
+  };
+  const handleStartPreviewOver = async () => {
+    if (!trackId) return;
+    try {
+      await resetTrackPreview(trackId).unwrap();
+      toast.success(en.coursePreview.startOverDone);
+    } catch (error: any) {
+      toast.error(error?.data?.message || en.coursePreview.failed);
+    }
+  };
+  const previewButtons = canPreview ? (
+    <>
+      <TooltipProvider>
+        <Tooltip label={isDirty ? en.coursePreview.unsavedHint : en.coursePreview.hint}>
+          <span>
+            <Button
+              variant={ButtonVariant.TEXT}
+              disabled={isDirty || isOpeningPreview}
+              onClick={handlePreview}
+              className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
+            >
+              {en.coursePreview.button}
+            </Button>
+          </span>
+        </Tooltip>
+      </TooltipProvider>
+      {hasOpenedPreview && (
+        <Button
+          variant={ButtonVariant.TEXT}
+          disabled={isResettingPreview}
+          onClick={handleStartPreviewOver}
+          className="inline-flex items-center px-4 py-1 h-[36px] text-primary-500"
+        >
+          {en.coursePreview.startOver}
+        </Button>
+      )}
+    </>
+  ) : undefined;
+
   const askCopilotButton =
     trackId && canUseCourseCopilot ? (
-      <Tooltip
-        label={isDirty ? en.courseCopilot.askCopilotUnsaved : en.courseCopilot.askCopilotHint}
-        align="top"
-      >
-        <span>
-          <Button
-            variant={ButtonVariant.TEXT}
-            disabled={isDirty}
-            onClick={() => navigate(`${ROUTES.COURSE_COPILOT_NEW}?trackId=${trackId}`)}
-            className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
-          >
-            <WandStars className="w-4 h-4" />
-            {en.courseCopilot.askCopilot}
-          </Button>
-        </span>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip
+          label={isDirty ? en.courseCopilot.askCopilotUnsaved : en.courseCopilot.askCopilotHint}
+        >
+          <span>
+            <Button
+              variant={ButtonVariant.TEXT}
+              disabled={isDirty}
+              onClick={() => navigate(`${ROUTES.COURSE_COPILOT_NEW}?trackId=${trackId}`)}
+              className="inline-flex items-center gap-1 px-4 py-1 h-[36px] text-primary-500"
+            >
+              <WandStars className="w-4 h-4" />
+              {en.courseCopilot.askCopilot}
+            </Button>
+          </span>
+        </Tooltip>
+      </TooltipProvider>
     ) : undefined;
 
   // Under Save and Publish, inside the header row (see Header's `actionsFooter`), so it can never
   // sit on top of the buttons it is about.
   const publishIssues = canPublish ? undefined : (
     <div className="relative">
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
+        icon={<WarningAlt className="w-4 h-4" />}
         onClick={() => setShowErrorPopover(prev => !prev)}
-        className="inline-flex items-center gap-1 text-sm lg:text-xs text-destructive-500 hover:text-destructive-600 max-md:min-h-10"
       >
-        <WarningAlt className="w-4 h-4" />
         {publishErrors.length} issue{publishErrors.length === 1 ? "" : "s"} to fix before publishing
-      </button>
+      </DsButton>
       {showErrorPopover && (
         <div className="absolute left-0 md:left-auto md:right-0 mt-1 w-80 max-w-[calc(100vw-2rem)] max-h-72 overflow-y-auto bg-white border border-border-light rounded-md shadow-lg p-3 z-30">
           <ul className="flex flex-col gap-1.5">
@@ -559,7 +701,14 @@ export const CreateTrack: FC = () => {
             title={title}
             showPreview={false}
             type="Track"
-            extraActions={askCopilotButton}
+            extraActions={
+              previewButtons || askCopilotButton ? (
+                <>
+                  {previewButtons}
+                  {askCopilotButton}
+                </>
+              ) : undefined
+            }
             actionsFooter={publishIssues}
             viewOnly={
               isViewOnly
@@ -597,7 +746,7 @@ export const CreateTrack: FC = () => {
               onDuplicateSection={handleDuplicateSection}
               onRenameSection={handleRenameSection}
               onReorderSections={isViewOnly ? () => undefined : handleReorderSections}
-              onReorderItems={isViewOnly ? () => undefined : handleReorderItems}
+              onMoveItem={isViewOnly ? () => undefined : handleMoveItem}
             />
             <div className="flex-1 min-w-0 lg:overflow-y-auto custom-scrollbar py-4 lg:p-6">
               {renderCanvas()}

@@ -15,6 +15,12 @@ vi.mock("react-i18next", () => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@ally-ui-mono/ui-shared", () => ({ SkeletonText: () => null, logger: { info: vi.fn() } }));
 
+/** A tab of the page by its name; the tabs are the library's, which carry no test id. */
+const tab = (id: string, required: boolean) => {
+  const name = `statisticsLibrary.tabs.${id}`;
+  return required ? screen.getByRole("tab", { name }) : screen.queryByRole("tab", { name });
+};
+
 const prefs = { data: undefined as Record<string, unknown> | undefined, isLoading: false };
 const customers = { data: undefined as unknown, asked: false };
 const account = { roles: [] as string[] };
@@ -175,7 +181,7 @@ describe("For you for Ally staff", () => {
     renderPage();
     expect(customers.asked).toBe(false);
     expect(screen.queryByTestId("staff-for-you")).toBeNull();
-    expect(screen.queryByTestId("statistics-tab-customers")).toBeNull();
+    expect(tab("customers", false)).toBeNull();
   });
 
   it("changes nothing until the server answers", () => {
@@ -191,8 +197,8 @@ describe("For you for Ally staff", () => {
     renderPage();
     expect(screen.getByTestId("staff-for-you")).toBeTruthy();
     // The organisation's own tabs are still there.
-    expect(screen.getByTestId("statistics-tab-organisation")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("statistics-tab-organisation"));
+    expect(tab("organisation", true)).toBeTruthy();
+    fireEvent.mouseDown(tab("organisation", true));
     expect(screen.getByTestId("view-organisation")).toBeTruthy();
   });
 
@@ -223,12 +229,8 @@ describe("the Statistics page", () => {
 
   it("offers For you, then the tabs the backend sends views for", () => {
     renderPage();
-    expect(
-      ["foryou", "organisation", "course"].every(id =>
-        screen.queryByTestId(`statistics-tab-${id}`),
-      ),
-    ).toBe(true);
-    expect(screen.queryByTestId("statistics-tab-learner")).toBeNull();
+    expect(["foryou", "organisation", "course"].every(id => tab(id, false))).toBe(true);
+    expect(tab("learner", false)).toBeNull();
   });
 
   it("opens on Organisation when nothing is pinned, and on For you when something is", () => {
@@ -266,14 +268,14 @@ describe("the Statistics page", () => {
   it("opens the tab the address names, and changes the address when a tab is chosen", () => {
     renderPage("/?tab=course");
     expect(screen.getByTestId("view-course")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("statistics-tab-organisation"));
+    fireEvent.mouseDown(tab("organisation", true));
     expect(screen.getByTestId("where").textContent).toContain("tab=organisation");
     expect(screen.getByTestId("view-organisation")).toBeTruthy();
   });
 
   it("does not carry one tab's course into the address of another", () => {
     renderPage("/?tab=course&course=c1");
-    fireEvent.click(screen.getByTestId("statistics-tab-organisation"));
+    fireEvent.mouseDown(tab("organisation", true));
     expect(screen.getByTestId("where").textContent).not.toContain("course=");
   });
 
@@ -378,7 +380,7 @@ describe("the Statistics page", () => {
 
   it("forgets the chart to look at when another tab is chosen", () => {
     renderPage("/?tab=course&chart=TSQ-041");
-    fireEvent.click(screen.getByTestId("statistics-tab-organisation"));
+    fireEvent.mouseDown(tab("organisation", true));
     expect(screen.getByTestId("where").textContent).not.toContain("chart=");
   });
 });

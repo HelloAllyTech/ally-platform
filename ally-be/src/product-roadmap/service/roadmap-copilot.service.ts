@@ -212,8 +212,8 @@ export class RoadmapCopilotService {
    * One turn as a stream: an `activity` / `activity_done` pair per lookup, so the admin can
    * watch it research rather than stare at a spinner, then exactly one `turn` or `error`.
    *
-   * A turn whose model CALL fails — an outage, a rate limit, an exhausted credit balance — is
-   * rerun once on the fallback model rather than failing. This is the only way to file an
+   * A turn whose model CALL fails (an outage, a rate limit, an exhausted credit balance), or
+   * whose model never submits, is rerun once on the fallback model rather than failing. This is the only way to file an
    * opportunity, so a provider having a bad hour must not close the roadmap. Lookups the first
    * attempt already ran are reported again if the second repeats them; that is the honest trail.
    */
@@ -243,9 +243,9 @@ export class RoadmapCopilotService {
 
     let outcome = yield* loop(primary);
     const fallback = this.fallbackTarget(primary);
-    if (outcome === 'provider_failed' && fallback) {
+    if (outcome !== 'done' && fallback) {
       this.logger.warn(
-        `[ROADMAP] Copilot turn ${turnId}: ${primary.model} failed; retrying on ${fallback.model}.`,
+        `[ROADMAP] Copilot turn ${turnId}: ${primary.model} ${outcome}; retrying on ${fallback.model}.`,
       );
       outcome = yield* loop(fallback);
     }
@@ -314,6 +314,7 @@ export class RoadmapCopilotService {
           system,
           messages,
           tools: finalPass ? submitOnly : allTools,
+          forcedTool: finalPass ? COPILOT_SUBMIT_TOOL : undefined,
           iteration,
           turnId,
           userId,
@@ -342,7 +343,14 @@ export class RoadmapCopilotService {
               (b): b is Extract<AgentContentBlock, { type: 'tool_use' }> =>
                 b.type === 'tool_use',
             );
-      const submit = toolUses.find((b) => b.name === COPILOT_SUBMIT_TOOL);
+      const submitCall = toolUses.find((b) => b.name === COPILOT_SUBMIT_TOOL);
+      // Gemini sometimes submits with no arguments at all when the call is forced. Shown to the
+      // author that would be "I lost that" and every check unmet, so it is not an answer.
+      const submit =
+        typeof submitCall?.input?.reply === 'string' &&
+        submitCall.input.reply.trim()
+          ? submitCall
+          : undefined;
       if (submit) {
         const submitted = submit.input as SubmittedTurn;
         const built = this.buildTurn(
@@ -366,8 +374,9 @@ export class RoadmapCopilotService {
         return 'done';
       }
 
-      if (!toolUses.length) {
-        // Ended in prose (or was cut off). Nothing written outside submit_turn reaches the
+      if (finalPass || submitCall || !toolUses.length) {
+        // Ended in prose, was cut off, submitted nothing, or asked for more research on a pass that only offers
+        // submit_turn (Gemini does; running it used up every pass and the turn never ended). Nothing written outside submit_turn reaches the
         // admin, so ask for the call once, then leave it nothing else to do. The prose pass is
         // NOT appended: it may hold a half-written tool call with no result to pair it with,
         // which the API rejects, and history is only ever appended, never edited.
@@ -481,6 +490,8 @@ export class RoadmapCopilotService {
       system: AgentSystemBlock[];
       messages: AgentMessage[];
       tools: ReturnType<RoadmapCopilotToolsService['getToolDefinitions']>;
+      /** Set on a pass that may only answer. */
+      forcedTool?: string;
       iteration: number;
       turnId: string;
       userId: number;
@@ -494,6 +505,7 @@ export class RoadmapCopilotService {
       system: pass.system,
       messages: pass.messages,
       tools: pass.tools,
+      ...(pass.forcedTool ? { forcedTool: pass.forcedTool } : {}),
       timeoutMs: ROADMAP_COPILOT.PASS_TIMEOUT_MS,
     })) {
       if (event.type === 'final') turn = event.message;

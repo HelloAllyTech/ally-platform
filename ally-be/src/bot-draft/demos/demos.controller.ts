@@ -15,6 +15,7 @@ import {
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
+import { CallerScopedRoute } from '../../auth/decorators/caller-scoped-route.decorator';
 import { RequireFeatureToggle } from '../../auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from '../../authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from '../../authorization/constants/permissions.constants';
@@ -38,6 +39,9 @@ export class DemosController {
   @Get('access')
   @AssistantScope('create')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  // FX21 TA-11: every builder's header asks this. It reads only the caller's own email, so a
+  // builder held to one organisation gets `allowed: false`, not a 403 and an error toast.
+  @CallerScopedRoute()
   @ApiOperation({ summary: 'Whether the caller may see Demos' })
   async access() {
     return { allowed: await this.demos.allowed() };

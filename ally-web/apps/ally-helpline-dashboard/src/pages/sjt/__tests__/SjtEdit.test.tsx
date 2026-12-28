@@ -193,9 +193,11 @@ describe("SjtEdit", () => {
     await user.click(screen.getByRole("button", { name: "Ranked" }));
     collect();
 
-    const which = screen.getByLabelText("Which");
     for (let position = 1; position < ITEMS.length; position += 1) {
-      await user.selectOptions(which, String(position));
+      await user.click(screen.getByRole("combobox", { name: "Which" }));
+      // Clicking an input that already has focus doesn't reopen the list; the arrow key does.
+      await user.keyboard("{ArrowDown}");
+      await user.click(screen.getByRole("option", { name: new RegExp(`^${position + 1}\\. `) }));
       collect();
     }
 

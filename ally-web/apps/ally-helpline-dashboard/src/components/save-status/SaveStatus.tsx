@@ -10,9 +10,9 @@ interface SaveStatusProps {
 }
 
 const DOT_COLOR: Record<Exclude<SaveState, "idle">, string> = {
-  saving: "bg-[#264d8e]",
-  saved: "bg-[#24a148]",
-  error: "bg-[#da1e28]",
+  saving: "bg-ds-accent",
+  saved: "bg-ds-success",
+  error: "bg-ds-danger",
 };
 
 /**
@@ -38,7 +38,7 @@ export const SaveStatus: FC<SaveStatusProps> = ({ state, className = "" }) => {
   return (
     <span
       className={`inline-flex items-center gap-1.5 font-primary text-xs ${
-        state === "error" ? "text-[#da1e28]" : "text-[#565045]"
+        state === "error" ? "text-ds-danger" : "text-ds-muted"
       } ${className}`}
       // Announce the outcome without stealing focus mid-typing.
       role="status"

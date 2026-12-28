@@ -167,16 +167,11 @@ export enum FeatureToggleKey {
   STRATEGY_AGENT = 'strategy_agent',
 
   // Product Hub (docs/product-hub/plan.md): the Roadmap's successor, where ideas are interviewed
-  // until their pieces lock and become Opportunities. PRODUCT_HUB opens the Hub and reads its
-  // Settings; PRODUCT_HUB_SETTINGS also lets the holder edit Settings (pieces, criteria, types,
-  // expertise, decisions). Both ship Dark: no backfill, no default, granted person by person.
+  // until their pieces lock and become Opportunities. PRODUCT_HUB opens the Hub. Who sees and
+  // edits each Settings tab is set in Settings › People (12-25); PRODUCT_HUB_SETTINGS edits the old
+  // Roadmap import and the Roadmap's order, and opens a tab that nobody is left looking after. Both ship Dark: no backfill, no default, granted person by person.
   PRODUCT_HUB = 'product_hub',
   PRODUCT_HUB_SETTINGS = 'product_hub_settings',
-
-  // The new design system (docs/design-system/MIGRATION-PLAN.md): while screens are migrated
-  // surface by surface, a holder sees the migrated screens in the new look. Ships Dark: no
-  // backfill, no default, granted person by person (the owner first), and promoted by flipping it on.
-  DESIGN_SYSTEM_V2 = 'design_system_v2',
 
   // Course Copilot: the agent that interviews a trainer and builds a whole
   // DRAFT course (Track 2.0) from the answers, then edits it on request.
@@ -614,7 +609,7 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     key: FeatureToggleKey.PRODUCT_HUB,
     label: 'Product Hub',
     description:
-      'Open the Product Hub, which is replacing the Roadmap, and read its Settings. In development: nothing in it is ready for the team yet.',
+      'Open the Product Hub, which is replacing the Roadmap, and use its tools. In development: nothing in it is ready for the team yet.',
     // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
     legacyGrants: SDA_ONLY,
     // Platform-wide product planning for all of Ally.
@@ -624,18 +619,8 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     key: FeatureToggleKey.PRODUCT_HUB_SETTINGS,
     label: 'Product Hub — Edit Settings',
     description:
-      "Edit the Product Hub's Settings: pieces and their criteria, types, expertise and who makes each decision. Needs Product Hub too.",
+      "Edit the old Roadmap import and the Roadmap's order in the Product Hub. Who sees the Hub's Settings is chosen in the Hub, under Settings, People; this opens them only if nobody there can. Needs Product Hub too.",
     legacyGrants: SDA_ONLY,
-    platformOnly: true,
-  },
-  {
-    key: FeatureToggleKey.DESIGN_SYSTEM_V2,
-    label: 'New design system',
-    description:
-      'See the screens that have moved to the new design system in their new look. Screens not yet moved look the same. In development: grant it to the owner first.',
-    // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
-    legacyGrants: SDA_ONLY,
-    // A look-and-feel switch for the whole admin, not tied to one organisation.
     platformOnly: true,
   },
   {

@@ -160,24 +160,14 @@ class _SimulationDetailsScreenState
       children: [
         // RN's styles.container: paddingHorizontal 16, paddingBottom 90.
         ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+          // The language row above Start (OPP-0003) needs room too.
+          padding: EdgeInsets.fromLTRB(
+            16,
+            0,
+            16,
+            scenario.availableLanguages.isNotEmpty ? 140 : 90,
+          ),
           children: [
-            if (scenario.availableLanguages.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: ScenarioLanguageDropdown<ScenarioLanguageOption>(
-                    options: scenario.availableLanguages,
-                    selected: _selectedLanguage,
-                    labelOf: (lang) => lang.label,
-                    placeholder: ref.t('nav.language.label'),
-                    enabled: !_isStarting,
-                    onSelected: (lang) =>
-                        setState(() => _selectedLanguage = lang),
-                  ),
-                ),
-              ),
             // styles.imageContainer (marginBottom 12): the VideoPreview when
             // there's a cover video, else the image, else empty.
             Padding(
@@ -299,17 +289,60 @@ class _SimulationDetailsScreenState
           ],
         ),
         // styles.ctaWrapper: absolute, 24 from the sides, 40 from the bottom.
+        // The roleplay's language sits right above Start, labelled, so it is
+        // chosen at the moment of starting rather than missed at the top
+        // (OPP-0003).
         Positioned(
           left: 24,
           right: 24,
           bottom: 40,
-          child: AppButton(
-            label: scenario.completedAttemptCount > 0
-                ? ref.t('common.practiceAgain')
-                : '${ref.t('common.start')} ${ref.t('common.simulation')}',
-            isLoading: _isStarting,
-            isDisabled: isStartDisabled,
-            onPressed: () => _startSimulation(scenario),
+          child: ColoredBox(
+            color: Colors.white,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (scenario.availableLanguages.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 10),
+                    child: Row(
+                      key: const Key('simulation-details-language'),
+                      children: [
+                        Text(
+                          ref.t('learn.details.language'),
+                          style: const TextStyle(
+                            fontFamily: AppFonts.ibmPlexSerifRegular,
+                            fontSize: 14,
+                            height: 22 / 14,
+                            letterSpacing: 0.2,
+                            color: AppColors.highEmphasis,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: ScenarioLanguageDropdown<ScenarioLanguageOption>(
+                            options: scenario.availableLanguages,
+                            selected: _selectedLanguage,
+                            labelOf: (lang) => lang.label,
+                            placeholder: ref.t('learn.details.language'),
+                            enabled: !_isStarting,
+                            onSelected: (lang) =>
+                                setState(() => _selectedLanguage = lang),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                AppButton(
+                  label: scenario.completedAttemptCount > 0
+                      ? ref.t('common.practiceAgain')
+                      : '${ref.t('common.start')} ${ref.t('common.simulation')}',
+                  isLoading: _isStarting,
+                  isDisabled: isStartDisabled,
+                  onPressed: () => _startSimulation(scenario),
+                ),
+              ],
+            ),
           ),
         ),
       ],

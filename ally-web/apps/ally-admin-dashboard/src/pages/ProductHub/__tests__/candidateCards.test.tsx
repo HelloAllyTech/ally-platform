@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { generatorApi } from "./generatorMock";
+import { pickOption } from "@src/test-utils/dsPick";
 
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 
@@ -67,7 +68,20 @@ describe("Candidate cards (pieces 8-9)", () => {
     expect(c.textContent).not.toMatch(/wildcard|emerging/i);
   });
 
-  it("👍 drafts it and says so", async () => {
+  it("shows the size once when it only repeats the evidence (12-24)", () => {
+    const same = {
+      ...card,
+      size: "3 notes and 2 issue reports",
+      evidence: "3 notes, 2 issue reports",
+    };
+    generatorApi.candidates.current = { candidates: [same], declineReasons: reasons };
+    render(<CandidateCards />);
+    const c = screen.getByTestId("hub-candidate");
+    expect(within(c).queryByText("Size")).toBeNull();
+    expect(within(c).getByText(same.evidence)).toBeTruthy();
+  });
+
+  it("Draft it drafts it and says so", async () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({
       id: "c1",
@@ -76,13 +90,29 @@ describe("Candidate cards (pieces 8-9)", () => {
       drafting: true,
     });
     render(<CandidateCards />);
-    fireEvent.click(screen.getByText("👍 Draft it"));
+    fireEvent.click(screen.getByText("Draft it"));
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/drafting it now/));
     expect(generatorApi.react).toHaveBeenCalledWith({ id: "c1", reaction: "up" });
     expect(screen.queryByTestId("hub-candidate")).toBeNull();
   });
 
-  it("👎 needs a reason or a few words before it sends", async () => {
+  it("says a like waits when the drafts are at their limit", async () => {
+    generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
+    generatorApi.react.mockReturnValue({
+      id: "c1",
+      reaction: "up",
+      state: "candidate",
+      drafting: false,
+      queueFull: true,
+    });
+    render(<CandidateCards />);
+    fireEvent.click(screen.getByText("Draft it"));
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toMatch(/already waiting on someone/),
+    );
+  });
+
+  it("Not this needs a reason or a few words before it sends", async () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({
       id: "c1",
@@ -91,10 +121,10 @@ describe("Candidate cards (pieces 8-9)", () => {
       drafting: false,
     });
     render(<CandidateCards />);
-    fireEvent.click(screen.getByText("👎 Not this"));
+    fireEvent.click(screen.getByText("Not this"));
     const send = screen.getByText("Send") as HTMLButtonElement;
     expect(send.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "too_small" } });
+    await pickOption(screen.getByRole("combobox", { name: "Reason" }), "Too small");
     expect(send.disabled).toBe(false);
     fireEvent.click(send);
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/Turned down/));
@@ -109,7 +139,8 @@ describe("Candidate cards (pieces 8-9)", () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({ unwrap: () => Promise.reject(new Error("x")) });
     render(<CandidateCards />);
-    fireEvent.click(screen.getByText("Later"));
+    expect(screen.queryByText("Later")).toBeNull();
+    fireEvent.click(screen.getByText("Draft it"));
     await waitFor(() =>
       expect(within(screen.getByTestId("hub-candidate")).getByRole("alert").textContent).toMatch(
         /didn't go through/,

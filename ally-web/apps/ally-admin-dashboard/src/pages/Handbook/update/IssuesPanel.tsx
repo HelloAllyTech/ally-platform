@@ -2,14 +2,13 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useResumeHandbookUpdateMutation,
   useSetHandbookChapterHiddenMutation,
   type HandbookIssue,
   type HandbookRun,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { gateSentence, limitUsedUp, usd } from "../handbookRun";
@@ -78,33 +77,35 @@ export const IssuesPanel: React.FC<IssuesPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm text-typography-900">{group.title}</span>
               <span className="flex gap-2">
-                <Button kind="ghost" size="sm" onClick={() => onOpenChapter(nodeId)}>
+                <Button variant="ghost" size="sm" onClick={() => onOpenChapter(nodeId)}>
                   {copy.openChapter}
                 </Button>
                 {hidden.has(nodeId) ? (
                   <span className="self-center text-xs text-typography-700">{copy.hidden}</span>
                 ) : (
-                  <Tooltip description={en.handbook.chapter.hideTip} align="top">
-                    <span className="inline-flex">
-                      <Button
-                        kind="tertiary"
-                        size="sm"
-                        disabled={hideState.isLoading}
-                        onClick={() => {
-                          setFailed(null);
-                          hide({ slug, nodeId, hidden: true })
-                            .unwrap()
-                            .then(() => {
-                              setHidden(prev => new Set(prev).add(nodeId));
-                              toast.success(en.handbook.chapter.hiddenToast);
-                            })
-                            .catch(() => setFailed(en.handbook.chapter.hideFailed));
-                        }}
-                      >
-                        {copy.hideChapter}
-                      </Button>
-                    </span>
-                  </Tooltip>
+                  <TooltipProvider>
+                    <Tooltip label={en.handbook.chapter.hideTip}>
+                      <span className="inline-flex">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={hideState.isLoading}
+                          onClick={() => {
+                            setFailed(null);
+                            hide({ slug, nodeId, hidden: true })
+                              .unwrap()
+                              .then(() => {
+                                setHidden(prev => new Set(prev).add(nodeId));
+                                toast.success(en.handbook.chapter.hiddenToast);
+                              })
+                              .catch(() => setFailed(en.handbook.chapter.hideFailed));
+                          }}
+                        >
+                          {copy.hideChapter}
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  </TooltipProvider>
                 )}
               </span>
             </div>
@@ -136,11 +137,11 @@ export const IssuesPanel: React.FC<IssuesPanelProps> = ({
         </p>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button kind="tertiary" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose}>
           {copy.close}
         </Button>
         <Button
-          kind="primary"
+          variant="primary"
           disabled={resumeState.isLoading}
           onClick={() => {
             setFailed(null);

@@ -1,7 +1,9 @@
 import { FC } from "react";
 
+import { X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   NotificationItem as NotificationItemType,
   useGetNotificationsQuery,
@@ -30,6 +32,20 @@ export const notificationTargetRoute = (notification: NotificationItemType): str
     const sessionId = (notification.data ?? {}).scenarioSessionId;
     return typeof sessionId === "string" && sessionId
       ? ROUTES.SIMULATION_SUMMARY_FULL.replace(":sessionId", sessionId)
+      : null;
+  }
+  if (notification.type === "ENGAGEMENT_REMINDER") {
+    // OPP-0987: the first-practice reminder opens the practice list; a plain
+    // "we miss you" reminder has nowhere specific to go.
+    return (notification.data ?? {}).screen === "Simulations"
+      ? `${ROUTES.LEARN}?tab=simulations`
+      : null;
+  }
+  if (notification.type === "COURSE_REMINDER") {
+    // OPP-1055: a reminder about a course the learner started opens that course.
+    const trackId = (notification.data ?? {}).trackId;
+    return typeof trackId === "string" && trackId
+      ? ROUTES.TRACK.replace(":trackId", trackId)
       : null;
   }
   if (notification.type !== COURSE_DISCUSSION_REPLY) return null;
@@ -77,22 +93,24 @@ const NotificationPanel: FC<NotificationPanelProps> = ({ onClose }) => {
         <p className="text-sm font-semibold text-gray-900">Notifications</p>
         <div className="flex items-center gap-3">
           {hasUnread && (
-            <button
+            <Button
+              variant="link"
+              size="sm"
               data-testid="notification-mark-all-read"
-              className="text-xs text-blue-600 hover:underline py-2 md:py-0"
               onClick={() => markAllRead()}
             >
               Mark all read
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             data-testid="notification-panel-close"
-            className="text-xs text-gray-400 hover:text-gray-600 inline-flex items-center justify-center min-h-10 min-w-10 -mr-3 md:min-h-0 md:min-w-0 md:mr-0"
             onClick={onClose}
             aria-label="Close notifications"
-          >
-            ✕
-          </button>
+            icon={<X aria-hidden />}
+          />
         </div>
       </div>
 

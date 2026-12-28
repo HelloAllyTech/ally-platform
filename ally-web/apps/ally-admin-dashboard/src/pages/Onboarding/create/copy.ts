@@ -35,6 +35,8 @@ export const BUILD_COPY = {
     upload: "Add these files",
     removeFile: "Remove {name}",
     fileLimits: "PDF or Word files, up to 10 at a time, 50 MB each.",
+    /** S-67: the rest of the selection is added; these are named, not silently dropped. */
+    leftOut: "Left out {names}: only PDF and Word files can be read here.",
   },
   /** The four steps across the top of the Create screen. */
   progress: {
@@ -290,6 +292,9 @@ export const BUILD_COPY = {
       // FIX-14DEC P12: say what happens (text approved 15 Dec).
       no_suite:
         "No safety test for this language yet, so it stays off. People who write in it get your first language.",
+      // COPY: TEXTS-FX21 B3, approved by Shehbaz 23 Dec (TA-3).
+      no_texts:
+        "Passed. Its safety messages are still being checked by a reviewer, so it stays off for now. People who write in it get your first language.",
     } as Record<string, string>,
     runCrisis: "Run the safety test",
     runningCrisis: "Testing every language…",

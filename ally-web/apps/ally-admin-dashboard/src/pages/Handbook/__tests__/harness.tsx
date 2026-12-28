@@ -1,7 +1,7 @@
 import React from "react";
 
 import { configureStore } from "@reduxjs/toolkit";
-import { render, screen } from "@testing-library/react";
+import { configure, fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
@@ -11,6 +11,37 @@ import { baseAPI } from "../../../api/baseApi";
 import { FakeEngine } from "./fakeEngine";
 
 import type { HandbookOverview, HandbookSource } from "../../../api/handbook";
+
+// Every Handbook suite renders the whole page over a fake network. On a busy machine (the full
+// suite, CI) that can take longer than the default one second to settle, so the waits get a
+// generous ceiling. They still return as soon as the page is ready, so a fast run is no slower.
+// Each test file loads this module on its own, so the setting does not leak into other suites.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 30_000 });
+
+// Animation frames always run on the real clock here. jsdom drives every frame in a file from one
+// shared interval, started on whichever clock is active. If a fake-timer test ends with a frame
+// still waiting, that interval never fires again, and RTK Query (which batches its updates on a
+// frame) stops updating the page for every later test in the file. Seen only on a busy machine.
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+const frames = new Map<number, ReturnType<typeof setTimeout>>();
+let lastFrame = 0;
+window.requestAnimationFrame = callback => {
+  const id = ++lastFrame;
+  frames.set(
+    id,
+    realSetTimeout(() => {
+      frames.delete(id);
+      callback(performance.now());
+    }, 16),
+  );
+  return id;
+};
+window.cancelAnimationFrame = id => {
+  realClearTimeout(frames.get(id));
+  frames.delete(id);
+};
 
 /**
  * A fake of the P1 backend and of the storage host, at the network layer, so the real page, the
@@ -283,14 +314,11 @@ export const renderWithStore = (ui: React.ReactElement, route = "/book/ai") => {
 export const pdf = (name: string, bytes = 10) =>
   new File([new Uint8Array(bytes)], name, { type: "application/pdf" });
 
-/**
- * A row's overflow-menu trigger. Carbon names it through `aria-labelledby` to a tooltip it hides
- * from the accessibility tree, which testing-library cannot follow, so find it by that tooltip.
- */
-export const rowMenu = (label: string): HTMLElement => {
-  const tip = screen.getByText(`Actions for ${label}`);
-  const id = tip.closest('[role="tooltip"]')?.id;
-  const trigger = id ? document.querySelector<HTMLElement>(`[aria-labelledby="${id}"]`) : null;
-  if (!trigger) throw new Error(`no actions menu for ${label}`);
-  return trigger;
+/** A row's actions menu trigger, named by its aria-label. */
+export const rowMenu = (label: string): HTMLElement =>
+  screen.getByRole("button", { name: `Actions for ${label}` });
+
+/** Opens a row's actions menu the way a keyboard does (Radix opens on Enter). */
+export const openRowMenu = (label: string): void => {
+  fireEvent.keyDown(rowMenu(label), { key: "Enter" });
 };

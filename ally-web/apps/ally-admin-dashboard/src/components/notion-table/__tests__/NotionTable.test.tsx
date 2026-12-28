@@ -465,15 +465,14 @@ describe("NotionTable", () => {
       render(<NotionTable {...defaultProps} />);
 
       const checkboxes = screen.getAllByRole("checkbox");
-      const headerCheckbox = checkboxes[0] as HTMLInputElement;
+      const headerCheckbox = checkboxes[0];
       const firstRowCheckbox = checkboxes[1];
 
       // Select only first row
       fireEvent.click(firstRowCheckbox);
 
-      // Header checkbox should be in indeterminate state
-      // Note: This is handled by the IndeterminateCheckbox component
-      expect(headerCheckbox.checked).toBe(false);
+      // Header checkbox should be in indeterminate (mixed) state
+      expect(headerCheckbox).toHaveAttribute("aria-checked", "mixed");
     });
   });
 
@@ -505,12 +504,12 @@ describe("NotionTable", () => {
   });
 
   describe("Accessibility", () => {
-    it("renders checkboxes with proper type", () => {
+    it("renders checkboxes with an accessible name", () => {
       render(<NotionTable {...defaultProps} />);
 
       const checkboxes = screen.getAllByRole("checkbox");
       checkboxes.forEach(checkbox => {
-        expect(checkbox).toHaveAttribute("type", "checkbox");
+        expect(checkbox).toHaveAccessibleName();
       });
     });
 

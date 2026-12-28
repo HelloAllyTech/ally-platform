@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect } from "react";
 
-import { Checkmark } from "@carbon/icons-react";
+import { Check } from "lucide-react";
 
 import { BUILD_COPY } from "./copy";
 
@@ -60,7 +60,7 @@ export const CreateProgress: React.FC<{
             aria-current={state === "current" ? "step" : undefined}
           >
             <span className="ally-create-steps__mark" aria-hidden="true">
-              {state === "done" ? <Checkmark size={14} /> : index + 1}
+              {state === "done" ? <Check size={14} /> : index + 1}
             </span>
             <span className="ally-create-steps__label">{P.steps[step]}</span>
             {(state === "done" || state === "skipped") && (

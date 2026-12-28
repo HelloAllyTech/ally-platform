@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 
-import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 
 import {
-  CarbonDropdown as Dropdown,
-  InlineNotification,
-  SkeletonPlaceholder,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+  Button,
+  Card,
+  InlineMessage,
+  Skeleton,
+  Combobox,
+  Select,
+} from "@ally-ui-mono/design-system";
 import {
   useGetConversationDriftQuery,
   useGetDriftBackfillStatusQuery,
@@ -17,12 +18,38 @@ import {
   useStartDriftBackfillMutation,
 } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { formatVersionLabel } from "@types";
 
 import { AnalyticsTabFilters } from "../Analytics/analyticsFilters";
 import { ChartCard, PALETTE, hBarOpts, lineOpts } from "../Analytics/chartKit";
 import { sequentialScale, stableScale } from "../Analytics/chartScales";
+
+/** A short filter list as a select; eight or more entries (many scenarios) become a searchable list. */
+const FilterPicker = <T extends { id: string | number | null; label: string }>({
+  id,
+  label,
+  items,
+  selected,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  items: T[];
+  selected: T | undefined;
+  onChange: (item: T) => void;
+}) => {
+  const options = items.map(i => ({ value: i.id == null ? "" : String(i.id), label: i.label }));
+  const value = selected && selected.id != null ? String(selected.id) : "";
+  const pick = (v: string) => {
+    const item = items.find(i => (i.id == null ? "" : String(i.id)) === v);
+    if (item) onChange(item);
+  };
+  return items.length >= 8 ? (
+    <Combobox id={id} aria-label={label} options={options} value={value} onValueChange={pick} />
+  ) : (
+    <Select id={id} aria-label={label} options={options} value={value} onValueChange={pick} />
+  );
+};
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
@@ -327,37 +354,27 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                   is picked (versions are per-scenario). Full-width and stacked
                   on phones, where the pair is wider than the screen. */}
             <div className="w-full sm:w-56">
-              <Dropdown
+              <FilterPicker
                 id="drift-scenario"
-                size="sm"
-                titleText="Scenario"
-                hideLabel
-                label="All scenarios"
+                label="Scenario"
                 items={scenarioItems}
-                selectedItem={selectedScenario}
-                itemToString={item => item?.label ?? ""}
-                onChange={({ selectedItem }) => handleScenarioChange(selectedItem?.id ?? undefined)}
+                selected={selectedScenario}
+                onChange={item => handleScenarioChange(item.id ?? undefined)}
               />
             </div>
             {scenarioId != null && (
               <div className="w-full sm:w-44">
-                <Dropdown
+                <FilterPicker
                   id="drift-version"
-                  size="sm"
-                  titleText="Version"
-                  hideLabel
-                  label="All versions"
+                  label="Version"
                   items={versionItems}
-                  selectedItem={selectedVersion}
-                  itemToString={item => item?.label ?? ""}
-                  onChange={({ selectedItem }) =>
-                    setScenarioVersionId(selectedItem?.id ?? undefined)
-                  }
+                  selected={selectedVersion}
+                  onChange={item => setScenarioVersionId(item.id ?? undefined)}
                 />
               </div>
             )}
             {SHOW_BACKFILL_BUTTON && (
-              <Button kind="tertiary" size="md" disabled={jobActive} onClick={handleRerun}>
+              <Button variant="secondary" size="md" disabled={jobActive} onClick={handleRerun}>
                 {jobActive ? "Re-running…" : "Re-run last 3 months"}
               </Button>
             )}
@@ -365,47 +382,42 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
         </div>
 
         {SHOW_BACKFILL_BUTTON && job && (
-          <InlineNotification
-            kind={job.status === "error" ? "error" : job.status === "done" ? "success" : "info"}
-            lowContrast
-            hideCloseButton
-            className="mb-4"
-            title={
-              job.status === "done"
+          <div className="mb-4">
+            <InlineMessage
+              tone={job.status === "error" ? "danger" : job.status === "done" ? "success" : "info"}
+            >
+              {job.status === "done"
                 ? `Backfill complete — judged ${job.judged} session(s), ${job.drifted} drifted.`
                 : job.status === "error"
                   ? `Backfill failed: ${job.error ?? "unknown error"}`
-                  : `Backfill ${job.status}… ${job.processed}/${job.total} sessions`
-            }
-            subtitle=""
-          />
+                  : `Backfill ${job.status}… ${job.processed}/${job.total} sessions`}
+            </InlineMessage>
+          </div>
         )}
 
         {isError ? (
           <div className="flex flex-col items-start gap-4">
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
-              title="Couldn't load drift analytics"
-              subtitle="There was a problem fetching conversation-drift metrics."
-            />
-            <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+            <InlineMessage tone="danger" title="Couldn't load drift analytics">
+              There was a problem fetching conversation-drift metrics.
+            </InlineMessage>
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
           </div>
         ) : isLoading ? (
-          <SkeletonPlaceholder className="analytics-chart-skeleton" />
+          <div className="analytics-chart-skeleton">
+            <Skeleton block />
+          </div>
         ) : (
-          <Tile className="p-4 md:p-6">
+          <Card>
             {/* STATUS & TREND — all session-level */}
             <SubHeading>Status &amp; trend</SubHeading>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-2">
               {kpis.map(kpi => (
-                <Tile key={kpi.label} className="analytics-kpi">
+                <Card key={kpi.label}>
                   <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
                   <p className="text-3xl font-medium text-typography-900">{kpi.value}</p>
-                </Tile>
+                </Card>
               ))}
             </div>
             <div className="grid grid-cols-1 gap-6 mt-4">
@@ -500,18 +512,12 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
             <div className="flex flex-wrap items-center justify-between gap-4 mt-8 mb-3">
               <p className="text-xs font-medium tracking-wide text-typography-500">By experiment</p>
               <div className="w-44">
-                <Dropdown
+                <FilterPicker
                   id="drift-exp-dim"
-                  size="sm"
-                  titleText="Dimension"
-                  hideLabel
                   label="Dimension"
                   items={expItems}
-                  selectedItem={selectedExp}
-                  itemToString={item => item?.label ?? ""}
-                  onChange={({ selectedItem }) => {
-                    if (selectedItem) setExpDim(selectedItem.id);
-                  }}
+                  selected={selectedExp}
+                  onChange={item => setExpDim(item.id)}
                 />
               </div>
             </div>
@@ -536,7 +542,7 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 />
               </ChartCard>
             </div>
-          </Tile>
+          </Card>
         )}
       </div>
     </div>

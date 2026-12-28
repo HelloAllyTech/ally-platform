@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Lock, Minus, ShieldAlert, Users } from "lucide-react";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { useGetContextUseCasesQuery, useSetContextGrantMutation } from "@api";
 import { en } from "@constants";
 import { ContextCollection } from "@types";
@@ -153,16 +153,18 @@ const GrantsMatrix: React.FC<{ collections: ContextCollection[]; canEdit: boolea
                   if (cell.locked) {
                     return (
                       <td key={key} className="px-2 py-2">
-                        <Tooltip label={strings.neverHelp} align="top">
-                          <span
-                            tabIndex={0}
-                            className="inline-flex items-center gap-1 text-xs text-typography-600"
-                            aria-label={`${row.label}, ${name}: ${strings.never}`}
-                            data-testid="cl-grant-locked"
-                          >
-                            <Lock size={12} aria-hidden /> {strings.never}
-                          </span>
-                        </Tooltip>
+                        <TooltipProvider>
+                          <Tooltip label={strings.neverHelp}>
+                            <span
+                              tabIndex={0}
+                              className="inline-flex items-center gap-1 text-xs text-typography-600"
+                              aria-label={`${row.label}, ${name}: ${strings.never}`}
+                              data-testid="cl-grant-locked"
+                            >
+                              <Lock size={12} aria-hidden /> {strings.never}
+                            </span>
+                          </Tooltip>
+                        </TooltipProvider>
                       </td>
                     );
                   }
@@ -179,31 +181,26 @@ const GrantsMatrix: React.FC<{ collections: ContextCollection[]; canEdit: boolea
                   }
                   return (
                     <td key={key} className="px-2 py-2">
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         role="switch"
                         aria-checked={enabled}
                         aria-label={`${row.label} reads ${name}`}
+                        icon={
+                          enabled ? (
+                            <Check aria-hidden size={14} />
+                          ) : (
+                            <Minus aria-hidden size={14} />
+                          )
+                        }
                         onClick={() =>
                           void flip(row.useCase, row.label, cell.collectionId, !enabled, true)
                         }
-                        className="inline-flex items-center gap-2 rounded px-1 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
                         data-testid="cl-grant-switch"
                       >
-                        <span
-                          aria-hidden
-                          className={`relative inline-block h-4 w-7 rounded-full transition-colors motion-reduce:transition-none ${
-                            enabled ? "bg-green-600" : "bg-neutral-300"
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all motion-reduce:transition-none ${
-                              enabled ? "left-3.5" : "left-0.5"
-                            }`}
-                          />
-                        </span>
                         {enabled ? strings.on : strings.off}
-                      </button>
+                      </Button>
                     </td>
                   );
                 })}

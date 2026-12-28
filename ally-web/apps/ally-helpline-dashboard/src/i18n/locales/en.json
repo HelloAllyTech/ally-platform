@@ -79,6 +79,10 @@
       "collapse": "Collapse sidebar",
       "pin": "Keep sidebar open"
     },
+    "colorMode": {
+      "switchToDark": "Switch to dark mode",
+      "switchToLight": "Switch to light mode"
+    },
     "language": {
       "label": "App language",
       "selectorAria": "Language selector"
@@ -293,7 +297,8 @@
         "resend": "Resend",
         "resendWithCountdown": "Resend ({{seconds}})",
         "verify": "Verify",
-        "signingIn": "Signing in..."
+        "signingIn": "Signing in...",
+        "noCode": "Didn't get the code? Check your spam or junk folder, or sign in with Google instead."
       },
       "google": {
         "button": "Continue with Google",
@@ -578,6 +583,22 @@
     }
   },
   "organizationMetrics": {
+    "courseReminders": {
+      "column": "Due date & reminders",
+      "title": "Due date and reminders",
+      "explainer": "Learners who started this course but haven't finished it get a reminder by email and in Ally every two days, until they finish or turn reminders off for this course. After the due date, the reminder says the course is overdue.",
+      "toggle": "Remind learners about this course",
+      "dueDate": "Due date (optional)",
+      "dueDateHelp": "Learners see this date on the course, whether or not reminders are on.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Reminder settings saved",
+      "saveError": "Couldn't save the reminder settings. Try again.",
+      "on": "On",
+      "onWithDue": "On · due {{date}}",
+      "off": "Off",
+      "offWithDue": "Off · due {{date}}"
+    },
     "subtitle": "Organization-wide usage for the selected time period",
     "ranges": {
       "30d": "Last 30 days",
@@ -765,7 +786,10 @@
       "confirmButton": "Remove",
       "cancel": "Cancel",
       "removeSuccess": "Removed from course",
-      "removeError": "Couldn't remove them from the course. Please try again."
+      "removeError": "Couldn't remove them from the course. Please try again.",
+      "movedOnTitle": "Roleplays marked incomplete",
+      "movedOnOpen": "marked incomplete {{when}} after {{attempts}} counted attempts; not passed yet",
+      "movedOnPassedLater": "marked incomplete, then passed on {{when}}"
     },
     "courseUsage": {
       "title": "Course usage",
@@ -849,6 +873,13 @@
     ]
   },
   "postSim": {
+    "autoTerminated": {
+      "title": "Why the call ended",
+      "GOAL": "The call ended because you reached this roleplay's goal. Nice work.",
+      "TIME": "The call ended because this roleplay's time limit was reached.",
+      "CLIENT": "The client ended the call because the conversation wasn't helping them. Your feedback below shows what to try differently.",
+      "RULE": "The call ended because the conversation met one of this roleplay's ending rules. Your feedback below shows what happened."
+    },
     "titlePrefix": "Role play",
     "assessmentSubmitted": {
       "title": "Your assessment is submitted",
@@ -2057,6 +2088,31 @@
     }
   },
   "tracks2": {
+    "due": {
+      "on": "Due {{date}}",
+      "today": "Due today",
+      "tomorrow": "Due tomorrow",
+      "inDays_one": "Due in {{count}} day",
+      "inDays_other": "Due in {{count}} days",
+      "overdue": "Overdue · {{date}}"
+    },
+    "reminders": {
+      "on": "Your organisation sends you reminders about this course.",
+      "onWithDue": "Your organisation would like you to finish this course by {{date}}.",
+      "onOverdue": "This course was due on {{date}}. You can still finish it.",
+      "off": "You turned off reminders for this course.",
+      "stop": "Stop reminders",
+      "turnOn": "Turn reminders back on",
+      "error": "Couldn't change your reminders. Try again."
+    },
+    "breathing": {
+      "title": "Breathing exercise",
+      "defaultIntro": "Take a moment to pause and steady your breathing.",
+      "start": "Start",
+      "cycleProgress": "Cycle {{current}} of {{total}}",
+      "done": "Well done. You can carry on with the course, or breathe through it once more.",
+      "again": "Do it again"
+    },
     "breadcrumb": "Learn",
     "language": {
       "readingIn": "Reading in {{language}}",
@@ -2099,6 +2155,12 @@
       "feedbackSubheading_one": "Based on {{count}} evaluated practice session",
       "feedbackSubheading_other": "Based on {{count}} evaluated practice sessions",
       "feedbackEmpty": "Complete and finish a practice roleplay in this course to see consolidated feedback here.",
+      "labSkillsHeading": "Skills from Lab calls",
+      "labSkillsIntro": "The Roleplay Lab rates each skill from level 1 to 4. Level 3 means every basic helping behaviour was there.",
+      "labSkillLevel": "Average level {{level}} of 4",
+      "labSkillLatest": "Last call: {{levelName}}",
+      "labSkillCalls_one": "{{count}} call",
+      "labSkillCalls_other": "{{count}} calls",
       "scoreTrendAlt": "Score trend: {{first}} to {{latest}} over {{count}} sessions",
       "latestScore": "Latest: {{score}}",
       "latestFeedbackHeading": "Latest feedback",
@@ -2116,7 +2178,8 @@
     },
     "status": {
       "completed": "Completed",
-      "inProgress": "In progress"
+      "inProgress": "In progress",
+      "markedIncomplete": "Marked incomplete"
     },
     "meta": {
       "quiz": "Quiz",
@@ -2161,6 +2224,9 @@
       "finish": "Finish",
       "overallProgress": "{{pct}}% complete",
       "loadFailed": "Could not load this item. Please try again.",
+      "lockedTitle": "This part isn't open yet",
+      "lockedFallback": "Finish the earlier parts of the course to unlock it.",
+      "lockedGoTo": "Go to “{{title}}”",
       "trackLoadFailed": "Could not load this course",
       "trackLoadFailedDescription": "Something went wrong while loading this course. Please try again.",
       "retry": "Retry",
@@ -2229,7 +2295,18 @@
       "required": "Required",
       "saving": "Saving...",
       "saved": "Saved",
-      "saveFailed": "Save failed"
+      "saveFailed": "Save failed",
+      "yourAnswer": "Your answer",
+      "noAnswer": "No answer saved.",
+      "voice": {
+        "speak": "Speak your answer",
+        "stop": "Stop ({{time}})",
+        "transcribing": "Writing down your words...",
+        "micBlocked": "Allow the microphone in your browser to speak your answer.",
+        "micUnavailable": "Your microphone isn't available here. You can type your answer instead.",
+        "nothingHeard": "We didn't catch any words. Try again a little closer to the microphone.",
+        "failed": "Couldn't turn that into text. Try again, or type your answer."
+      }
     },
     "roleplay": {
       "intro": "Practice this scenario in a live roleplay.",
@@ -2267,6 +2344,19 @@
         "score": "You scored {{score}}; this roleplay needs at least {{required}}.",
         "scoreMissing": "It didn't reach the minimum score of {{required}}.",
         "retry": "Try again when you're ready."
+      },
+      "wayForward": {
+        "beforeRetry": "Before you try again, work on this",
+        "trySaying": "Try saying: \"{{text}}\"",
+        "fullDebrief": "Read the full debrief of your last attempt",
+        "attempts": "Attempts that counted: {{count}} of {{needed}}",
+        "attemptRule": "An attempt counts once you take at least {{turns}} turns. After {{needed}} counted attempts you can mark this roleplay incomplete and go on.",
+        "moveOn": "Mark incomplete and continue",
+        "confirm": "The next item will open. This roleplay stays incomplete, and your trainer will see that. You can come back and pass it any time.",
+        "confirmYes": "Yes, continue",
+        "cancel": "Cancel",
+        "failed": "Couldn't do that. Please try again.",
+        "movedOn": "You marked this roleplay incomplete. Come back and pass it any time; your trainer will see it once you do."
       }
     },
     "quiz": {
@@ -2355,7 +2445,9 @@
         "missed_other": "{{count}} missed",
         "notHere": "{{count}} marked in error",
         "notHere_other": "{{count}} marked in error"
-      }
+      },
+      "pickLabel": "Pick a label, then tap the lines that show it.",
+      "tapLines": "Now tap every line that shows: {{label}}"
     },
     "bucketSort": {
       "whereDoesItGo": "Where does this belong?",
@@ -2375,7 +2467,17 @@
       "allRight": "Every item went in the right bucket first time.",
       "practiceAgain": "Sort again",
       "continue": "Continue",
-      "yourItem": "Item to sort"
+      "yourItem": "Item to sort",
+      "gateIntro": "Get {{pct}}% right on your first try to pass.",
+      "gateAttempts": "You have {{count}} attempt.",
+      "gateAttempts_other": "You have {{count}} attempts.",
+      "passed": "Passed · pass mark {{pct}}%",
+      "notYet": "Not yet · pass mark {{pct}}%",
+      "notYetHint": "Sort again to pass and continue.",
+      "tryAgain": "Try again",
+      "attemptsLeft": "{{count}} attempt left",
+      "attemptsLeft_other": "{{count}} attempts left",
+      "outOfAttempts": "You've used all your attempts. You can try again from {{date}}."
     },
     "branching": {
       "sceneHeading": "Scene",

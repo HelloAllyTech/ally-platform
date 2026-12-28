@@ -3,6 +3,7 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetHelplineChatsQuery, useGetMyHelplineQaQuery } from "@api/helpline";
 import { buildHelplineChatRoute, buildHelplineQaRoute } from "@constants/routes";
 import type { ChatListItemDto } from "@types";
@@ -72,13 +73,9 @@ export const HelplineHistory: FC = () => {
         ) : isError ? (
           <div className="flex flex-wrap items-center gap-3 font-primary text-sm text-typography-800">
             {t("helplineWorkspace.history.loadFailed")}
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="min-h-[40px] rounded-full border border-border-medium px-3 py-1 hover:bg-background-secondary md:min-h-0"
-            >
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
               {t("helplineWorkspace.gate.retry")}
-            </button>
+            </Button>
           </div>
         ) : !data?.items.length ? (
           <p className="rounded-xl border border-dashed border-border-medium p-6 text-center font-primary text-base text-typography-700">
@@ -188,23 +185,23 @@ export const HelplineHistory: FC = () => {
             </div>
             {pages > 1 && (
               <div className="flex items-center justify-between font-primary text-sm text-typography-800">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={page <= 1}
                   onClick={() => setPage(current => Math.max(1, current - 1))}
-                  className="min-h-[40px] rounded-full border border-border-medium px-3 py-1 disabled:opacity-50 md:min-h-0"
                 >
                   {t("helplineWorkspace.history.previous")}
-                </button>
+                </Button>
                 <span>{t("helplineWorkspace.history.page", { page, pages })}</span>
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={page >= pages}
                   onClick={() => setPage(current => Math.min(pages, current + 1))}
-                  className="min-h-[40px] rounded-full border border-border-medium px-3 py-1 disabled:opacity-50 md:min-h-0"
                 >
                   {t("helplineWorkspace.history.next")}
-                </button>
+                </Button>
               </div>
             )}
           </>

@@ -339,7 +339,7 @@ describe("ScenarioContentSection", () => {
     expect(screen.getAllByText("Support").length).toBeGreaterThan(0);
     const hope = screen.getAllByTitle(/^Instilling hope: a chance in 4 of 40 slices/)[0];
     expect(hope.textContent).toBe("10");
-    expect(hope.getAttribute("style")).toContain("inset 0 0 0 2px");
+    expect(hope.getAttribute("style")).toContain("outline: 2px solid");
     expect(
       screen.getAllByText(/Restricted to single-scenario slices: only 45% of scored slices/).length,
     ).toBeGreaterThan(0);

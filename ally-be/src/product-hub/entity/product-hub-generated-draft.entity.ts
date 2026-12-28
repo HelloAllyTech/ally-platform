@@ -6,6 +6,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type { Doubt, WaitingFor } from '../generator/ask.constants';
 import type { GeneratedDraftState } from '../generator/generator.constants';
 
 /**
@@ -14,8 +15,9 @@ import type { GeneratedDraftState } from '../generator/generator.constants';
  * the product owners (an `agent` row in `product_hub_owner_decisions`), then `accepted` (linked to
  * the Opportunity it became) or `rejected` (never reopened). `dropped`: the gate refused it, with
  * the reason. Pieces 8-9 (12-18): a weekly run proposes one-card `candidate`s first; a 👍 one is
- * drafted (`asking`), a 👎 one is `declined`, `later` waits for a later run, and one nobody reacted
- * to is `lapsed` when the next weekly run starts. Hub content (rule 1).
+ * drafted (`asking`), a 👎 one is `declined`, `later` waits for a later run. Unanswered cards
+ * wait (12-22), at most `candidatesPerRun` at once: one is `lapsed` only when a new card on the
+ * same theme replaces it or a stronger one takes its place. Hub content (rule 1).
  */
 @Entity('product_hub_generated_drafts')
 @Index('idx_product_hub_generated_drafts_run', ['runId'])
@@ -40,6 +42,10 @@ export class ProductHubGeneratedDraft {
   /** Section key → Markdown. */
   @Column({ type: 'jsonb', default: () => `'{}'::jsonb` })
   prd!: Record<string, string>;
+
+  /** What the product owner reads beside it: user stories, what exists, what is left out. */
+  @Column({ type: 'jsonb', nullable: true })
+  miniPrd?: Record<string, string[]> | null;
 
   @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
   claims!: unknown[];
@@ -113,6 +119,22 @@ export class ProductHubGeneratedDraft {
   /** Piece 9: the run that drafted this candidate after its 👍 (`runId` found it). */
   @Column({ type: 'uuid', nullable: true })
   draftRunId?: string | null;
+
+  /** 12-25: in state `waiting`, what it waits for. */
+  @Column({ type: 'jsonb', nullable: true })
+  waiting?: WaitingFor | null;
+
+  /** 12-25: the doubts it reached the product owner with, by the check that raised each. */
+  @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
+  doubts!: Doubt[];
+
+  /** 12-25: the lessons the agent read while writing it. */
+  @Column({ type: 'uuid', array: true, default: () => `'{}'` })
+  lessonIds!: string[];
+
+  /** 12-28: what its place in Decisions was worked out from (`ranking.rules.ts`). */
+  @Column({ type: 'jsonb', nullable: true })
+  rank?: Record<string, unknown> | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

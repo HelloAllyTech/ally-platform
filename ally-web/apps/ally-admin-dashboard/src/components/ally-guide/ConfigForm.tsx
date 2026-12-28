@@ -1,19 +1,22 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
 import {
-  InlineNotification,
-  SelectItem,
-  Table,
+  Button,
+  Checkbox,
+  Combobox,
+  Field,
+  InlineMessage,
+  Input,
+  Select,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select, TextInput } from "@components/design-system-v2/adapters/Controls";
+} from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AllyGuideConfigLayerField, AllyGuideConfigLayerView } from "@types";
 import { formatDateTime } from "@utils";
@@ -83,12 +86,15 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
   const [showErrors, setShowErrors] = useState(false);
 
   // A different layer (or a reload that brought a new version) starts the form clean.
-  useEffect(() => {
+  const viewKey = `${view.layer}|${view.scopeId}|${view.version}`;
+  const [seenViewKey, setSeenViewKey] = useState(viewKey);
+  if (seenViewKey !== viewKey) {
+    setSeenViewKey(viewKey);
     setDrafts({});
     setResets(new Set());
     setFailure(null);
     setShowErrors(false);
-  }, [view.layer, view.scopeId, view.version]);
+  }
 
   const change = useMemo(
     () => buildChange(view.fields, drafts, resets),
@@ -173,27 +179,17 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
 
       {failure?.kind === "stale" && (
         <div className="flex flex-col items-start gap-2" data-testid="config-stale">
-          <InlineNotification
-            kind="warning"
-            lowContrast
-            hideCloseButton
-            title={strings.staleTitle}
-            subtitle={strings.staleBody}
-          />
-          <Button kind="tertiary" size="sm" onClick={onReload}>
+          <InlineMessage tone="warning" title={strings.staleTitle}>
+            {strings.staleBody}
+          </InlineMessage>
+          <Button variant="secondary" size="sm" onClick={onReload}>
             {strings.reload}
           </Button>
         </div>
       )}
       {failure?.kind === "refused" && (
         <div data-testid="config-refused">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={strings.refusedTitle}
-            subtitle=""
-          />
+          <InlineMessage tone="danger">{strings.refusedTitle}</InlineMessage>
           <ul className="list-disc pl-6 text-sm text-destructive-600">
             {failure.messages.map(message => (
               <li key={message}>{message}</li>
@@ -226,6 +222,10 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                   ? errorText(field, parsed.error)
                   : "";
               const flagged = invalid || serverMessages.length > 0;
+              const enumOptions = [
+                ...(field.nullable ? [{ value: NULL_CHOICE, label: strings.offChoice }] : []),
+                ...(field.enum ?? []).map(option => ({ value: option, label: option })),
+              ];
               const hint = [
                 field.min !== undefined || field.max !== undefined
                   ? strings.limits(field.min, field.max, field.unit ?? null)
@@ -265,46 +265,44 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                   <div className="flex flex-col gap-2">
                     {field.type === "boolean" ? (
                       <Checkbox
-                        id={id}
-                        labelText={field.key}
+                        label={field.key}
                         checked={input === true}
                         disabled={disabled}
-                        onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                          edit(field.key, checked)
-                        }
+                        onCheckedChange={checked => edit(field.key, checked)}
                       />
                     ) : field.type === "enum" ? (
-                      <Select
-                        id={id}
-                        labelText={field.key}
-                        value={typeof input === "string" ? input : ""}
-                        disabled={disabled}
-                        invalid={flagged}
-                        invalidText={invalidText}
-                        onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                          edit(field.key, event.target.value)
-                        }
-                      >
-                        {field.nullable && (
-                          <SelectItem value={NULL_CHOICE} text={strings.offChoice} />
+                      <Field label={field.key} error={flagged ? invalidText : undefined}>
+                        {enumOptions.length >= 8 ? (
+                          <Combobox
+                            options={enumOptions}
+                            value={typeof input === "string" ? input : ""}
+                            disabled={disabled}
+                            onValueChange={value => edit(field.key, value)}
+                          />
+                        ) : (
+                          <Select
+                            options={enumOptions}
+                            value={typeof input === "string" ? input : ""}
+                            disabled={disabled}
+                            onValueChange={value => edit(field.key, value)}
+                          />
                         )}
-                        {(field.enum ?? []).map(option => (
-                          <SelectItem key={option} value={option} text={option} />
-                        ))}
-                      </Select>
+                      </Field>
                     ) : (
-                      <TextInput
+                      <Field
                         id={id}
-                        labelText={field.key}
-                        inputMode={field.type === "int" ? "numeric" : "decimal"}
-                        value={typeof input === "string" ? input : ""}
-                        disabled={disabled}
-                        invalid={flagged}
-                        invalidText={invalidText}
-                        onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                          edit(field.key, event.target.value)
-                        }
-                      />
+                        label={field.key}
+                        error={flagged ? invalidText || "Check this field" : undefined}
+                      >
+                        <Input
+                          inputMode={field.type === "int" ? "numeric" : "decimal"}
+                          value={typeof input === "string" ? input : ""}
+                          disabled={disabled}
+                          onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                            edit(field.key, event.target.value)
+                          }
+                        />
+                      </Field>
                     )}
                     {hint && field.type !== "boolean" && field.type !== "enum" && (
                       <p
@@ -315,15 +313,16 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                       </p>
                     )}
                     {canEdit && (field.override || resetting) && (
-                      <Button
-                        kind="ghost"
-                        size="sm"
-                        className="self-start"
-                        disabled={isSaving}
-                        onClick={() => toggleReset(field.key)}
-                      >
-                        {resetting ? strings.undoReset : strings.reset}
-                      </Button>
+                      <div className="self-start">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={isSaving}
+                          onClick={() => toggleReset(field.key)}
+                        >
+                          {resetting ? strings.undoReset : strings.reset}
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -339,7 +338,7 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
           data-testid="config-save-bar"
         >
           <Button
-            kind="primary"
+            variant="primary"
             size="md"
             disabled={(isEmptyChange(change) && invalidKeys.size === 0) || isSaving}
             onClick={() => void handleSave()}
@@ -347,7 +346,7 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
             {isSaving ? strings.saving : strings.save(count + invalidKeys.size)}
           </Button>
           {(count > 0 || Object.keys(drafts).length > 0 || resets.size > 0) && (
-            <Button kind="ghost" size="md" disabled={isSaving} onClick={discard}>
+            <Button variant="ghost" size="md" disabled={isSaving} onClick={discard}>
               {strings.discard}
             </Button>
           )}
@@ -388,52 +387,34 @@ export const ConfigAuditTable: React.FC<{
   const show = (entry: { value: unknown } | null) =>
     entry === null ? strings.unset : describe(entry.value);
   return (
-    <div className="overflow-x-auto">
-      <Table className="w-full border-collapse text-left" data-testid="config-audit-table">
-        <TableHead>
-          <TableRow className="border-b border-border-light text-sm text-typography-700">
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.when}</TableHeader>
+    <TableFrame aria-label={strings.auditColumns.when} dense data-testid="config-audit-table">
+      <TableHead>
+        <TableRow header>
+          <TableHeader>{strings.auditColumns.when}</TableHeader>
+          {showScope && <TableHeader>{strings.auditColumns.appliesTo}</TableHeader>}
+          <TableHeader>{strings.auditColumns.scope}</TableHeader>
+          <TableHeader>{strings.auditColumns.from}</TableHeader>
+          <TableHeader>{strings.auditColumns.to}</TableHeader>
+          <TableHeader>{strings.auditColumns.by}</TableHeader>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((row, index) => (
+          <TableRow key={`${row.key}-${row.version}-${index}`} data-testid="config-audit-row">
+            <TableCell width="shrink">{formatDateTime(row.createdAt)}</TableCell>
             {showScope && (
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.auditColumns.appliesTo}
-              </TableHeader>
-            )}
-            <TableHeader className="py-2 pr-4 font-medium">
-              {strings.auditColumns.scope}
-            </TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.from}</TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.to}</TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.by}</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row, index) => (
-            <TableRow
-              key={`${row.key}-${row.version}-${index}`}
-              className="border-b border-border-light text-sm text-typography-900"
-              data-testid="config-audit-row"
-            >
-              <TableCell className="whitespace-nowrap py-2 pr-4">
-                {formatDateTime(row.createdAt)}
+              <TableCell data-testid="config-audit-scope">
+                {row.scopeName ?? <span>{strings.scopeGone}</span>}
+                <span className="block">{strings.layers[row.layer] ?? row.layer}</span>
               </TableCell>
-              {showScope && (
-                <TableCell className="py-2 pr-4" data-testid="config-audit-scope">
-                  {row.scopeName ?? (
-                    <span className="text-typography-700">{strings.scopeGone}</span>
-                  )}
-                  <span className="block text-xs text-typography-700">
-                    {strings.layers[row.layer] ?? row.layer}
-                  </span>
-                </TableCell>
-              )}
-              <TableCell className="py-2 pr-4 font-mono text-xs">{row.key}</TableCell>
-              <TableCell className="py-2 pr-4">{show(row.oldValue)}</TableCell>
-              <TableCell className="py-2 pr-4">{show(row.newValue)}</TableCell>
-              <TableCell className="py-2 pr-4">{row.actor ?? "—"}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+            )}
+            <TableCell>{row.key}</TableCell>
+            <TableCell>{show(row.oldValue)}</TableCell>
+            <TableCell>{show(row.newValue)}</TableCell>
+            <TableCell>{row.actor ?? "—"}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </TableFrame>
   );
 };

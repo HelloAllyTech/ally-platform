@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     checkup,
     context_chunk,
     conversation,
+    copilot,
     debrief,
     debrief_language,
     debrief_quality,
@@ -79,6 +80,7 @@ api_router.include_router(pm_agent.router, prefix="/pm-agent", tags=["pm-agent"]
 api_router.include_router(
     strategy_agent.router, prefix="/strategy-agent", tags=["strategy-agent"]
 )
+api_router.include_router(copilot.router, prefix="/copilot", tags=["copilot"])
 api_router.include_router(
     product_hub.router, prefix="/product-hub", tags=["product-hub"]
 )

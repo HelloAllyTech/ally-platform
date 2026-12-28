@@ -39,6 +39,7 @@ class QuizPlayer extends ConsumerStatefulWidget {
     required this.onCompleted,
     this.onRequestNext,
     this.languageCode,
+    this.onAnsweringChanged,
   });
 
   final String itemId;
@@ -52,6 +53,11 @@ class QuizPlayer extends ConsumerStatefulWidget {
 
   /// The course's reading language — the True/False answer labels follow it.
   final String? languageCode;
+
+  /// True while the learner is on the questions (the quiz's own Back / Next
+  /// show), false on the intro and results. The host hides its course nav
+  /// meanwhile, so there is one way forward, not two.
+  final ValueChanged<bool>? onAnsweringChanged;
 
   @override
   ConsumerState<QuizPlayer> createState() => _QuizPlayerState();
@@ -78,12 +84,15 @@ class _QuizPlayerState extends ConsumerState<QuizPlayer> {
     _answers = {for (final q in quiz.questions) q.id: initialAnswerState(q)};
   }
 
-  void _startQuiz() => setState(() {
-    _resetAnswers(_quiz);
-    _current = 0;
-    _result = null;
-    _phase = _Phase.questions;
-  });
+  void _startQuiz() {
+    setState(() {
+      _resetAnswers(_quiz);
+      _current = 0;
+      _result = null;
+      _phase = _Phase.questions;
+    });
+    widget.onAnsweringChanged?.call(true);
+  }
 
   void _applyAttemptResult(QuizAttemptResult attempt) {
     setState(() {
@@ -91,6 +100,7 @@ class _QuizPlayerState extends ConsumerState<QuizPlayer> {
       _attemptsUsed = attempt.attemptsUsed;
       _phase = _Phase.results;
     });
+    widget.onAnsweringChanged?.call(false);
     if (attempt.passed && attempt.itemCompleted) {
       if (!MediaQuery.of(context).disableAnimations) setState(() => _showConfetti = true);
       widget.onCompleted(
@@ -151,6 +161,7 @@ class _QuizPlayerState extends ConsumerState<QuizPlayer> {
         _result = null;
         _phase = _Phase.questions;
       });
+      widget.onAnsweringChanged?.call(true);
     } catch (_) {
       // Results stay up so the learner can retry.
     }

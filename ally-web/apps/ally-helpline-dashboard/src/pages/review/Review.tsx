@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import { DropdownField, Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
+import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { ToggleButtonGroup } from "@components";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics, useUser } from "@hooks";
@@ -176,27 +177,26 @@ const ReviewWithTabs: FC = () => {
       : `${activeTab}-${scribeReadFilter}-${scribeSortBy}`;
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#faf9f5]">
-      <div className="sticky top-0 z-10 flex flex-col items-center bg-[#faf9f5]">
+    <div className="flex h-full w-full flex-col bg-ds-paper">
+      <div className="sticky top-0 z-10 flex flex-col items-center bg-ds-paper">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
           className="flex items-center self-stretch gap-4 sm:gap-8 px-4 sm:px-6 lg:px-8 py-3 sm:py-5 bg-white"
         >
-          <h1 className="font-secondary text-xl sm:text-2xl text-[#29261f] cursor-default">
+          <h1 className="font-secondary text-xl sm:text-2xl text-ds-ink cursor-default">
             {t("review.title")}
           </h1>
         </motion.div>
         {showTabUI && (
           <div className="w-full max-w-4xl px-4 sm:px-6 lg:px-8 pt-3">
             <div className="flex flex-row items-center justify-between gap-2 border-b border-typography-300">
-              <Tabs
-                items={visibleTabs.map(tab => ({ id: tab.value, label: t(tab.labelKey) }))}
-                activeId={activeTab}
-                onChange={handleTabSwitch}
-                className="border-none max-w-[330px] text-base font-primary"
-                showCount={false}
+              <TabStrip
+                label="Review"
+                items={visibleTabs.map(tab => ({ value: tab.value, label: t(tab.labelKey) }))}
+                value={activeTab}
+                onValueChange={handleTabSwitch}
               />
             </div>
           </div>

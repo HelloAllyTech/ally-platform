@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work, and a mock registered after
@@ -245,13 +246,12 @@ describe("SettingsTab", () => {
 
     it("adds an organisation from a list of organisations, not a pasted id, and offers only the others", async () => {
       render(<SettingsTab />);
-      const select = screen.getByLabelText("Organisations");
+      await userEvent.click(screen.getByRole("combobox", { name: "Organisations" }));
 
       // Acme is already off, so it is not offered again.
-      expect(
-        within(select).queryByRole("option", { name: "Acme Counselling" }),
-      ).not.toBeInTheDocument();
-      fireEvent.change(select, { target: { value: "tenant-b" } });
+      expect(await screen.findByRole("option", { name: "Brightside" })).toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: "Acme Counselling" })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("option", { name: "Brightside" }));
       fireEvent.click(screen.getByRole("button", { name: "Add organisation" }));
 
       await waitFor(() =>

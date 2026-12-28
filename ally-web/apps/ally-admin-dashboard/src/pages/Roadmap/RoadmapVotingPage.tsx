@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, SidePanel, Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetNextRoadmapPairQuery,
   usePickRoadmapPairMutation,
@@ -10,7 +10,6 @@ import {
 } from "@api";
 import { Button } from "@components";
 import { getButtonStyles } from "@components/button/buttonStyles";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES, en } from "@constants";
 import type { RoadmapPairIdea, RoadmapVotingPair } from "@types";
@@ -131,14 +130,14 @@ const IdeaCard: React.FC<IdeaCardProps> = ({
           {saving ? copy().saving : copy().choose(idea.displayCode)}
         </Button>
         {onOpen ? (
-          <button
-            type="button"
+          <DsButton
+            variant="link"
+            size="sm"
             aria-label={copy().openIdeaPanelLabel(idea.displayCode)}
-            className={`${linkClass} cursor-pointer`}
             onClick={onOpen}
           >
             {copy().openIdea}
-          </button>
+          </DsButton>
         ) : (
           <Link
             to={ROUTES.ROADMAP_IDEA(idea.code)}
@@ -245,7 +244,7 @@ export const RoadmapVotingPage: React.FC = () => {
   if (isLoading || (isFetching && pairs.length === 0)) {
     content = (
       <div className="flex min-h-[40vh] items-center justify-center" data-testid="voting-loading">
-        <InlineLoading description={copy().loading} />
+        <Spinner label={copy().loading} showLabel />
       </div>
     );
   } else if (isError && pairs.length === 0) {
@@ -438,15 +437,11 @@ export const RoadmapVotingPage: React.FC = () => {
           every pair on it stay as they were. */}
       <SidePanel
         open={opened !== null}
-        onClose={() => setOpened(null)}
-        title={
-          // The idea's own header (code, title) is right below, so the drawer's bar only names it
-          // for a screen reader and carries the close button.
-          <h2 className="sr-only">{opened ? `${opened.displayCode} · ${opened.title}` : ""}</h2>
-        }
-        closeLabel={copy().closeIdea}
-        className="w-[min(48rem,100vw)]"
-        bodyClassName="!p-0"
+        onOpenChange={open => {
+          if (!open) setOpened(null);
+        }}
+        title={opened ? `${opened.displayCode} · ${opened.title}` : ""}
+        size="lg"
       >
         {opened && (
           <div className="flex h-full min-h-0 flex-col">

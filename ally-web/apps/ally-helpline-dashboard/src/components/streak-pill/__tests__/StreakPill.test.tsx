@@ -30,6 +30,6 @@ describe("StreakPill", () => {
   it("renders a larger variant for the post-session moment", () => {
     const { container } = render(<StreakPill days={5} size="md" ariaLabel="5-day streak" />);
 
-    expect(container.firstElementChild?.className).toContain("text-[13px]");
+    expect(container.firstElementChild?.className).toContain("ds-type-body-compact");
   });
 });

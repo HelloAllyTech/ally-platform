@@ -1,14 +1,16 @@
 import { FC, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { useGetAvailableLanguagesQuery, useGetSimulationSummaryQuery } from "@api";
 import { DebriefTab } from "@components";
 import { useSimulationSummaryPolling } from "@containers";
 import { resolveFeedbackTabs } from "@utils";
 
 import { SimulationTranscriptTab } from "../../../calls/components";
+import { LAB_ROLEPLAY_TEXT, sessionResultsRoute } from "../../../lab-roleplay/labRoleplay";
 
 interface RoleplaySessionLogPanelProps {
   sessionId: string;
@@ -29,7 +31,11 @@ export const RoleplaySessionLogPanel: FC<RoleplaySessionLogPanelProps> = ({ sess
     sessionId,
     languageCode: i18n.language,
   });
-  const { summaryData } = useSimulationSummaryPolling(sessionId, i18n.language);
+  // A Roleplay Lab call has no summary to wait for: its results are on the Lab results screen.
+  const { summaryData } = useSimulationSummaryPolling(
+    summary?.isLabRoleplay ? undefined : sessionId,
+    i18n.language,
+  );
 
   const { data: availableLanguages } = useGetAvailableLanguagesQuery({});
   const originalLanguageCode = useMemo(() => {
@@ -92,17 +98,28 @@ export const RoleplaySessionLogPanel: FC<RoleplaySessionLogPanelProps> = ({ sess
   // into. An empty bordered card under the summary would read as a bug; not
   // rendering the panel at all is the honest answer, and the caller's
   // "show full log" affordance simply has nothing to reveal.
+  if (summary?.isLabRoleplay) {
+    return (
+      <div className="mt-4 w-full max-w-2xl rounded-2xl border border-border-light bg-white p-4 text-left">
+        <Link className="text-primary-600 underline" to={sessionResultsRoute(sessionId, true)}>
+          {LAB_ROLEPLAY_TEXT.openResults}
+        </Link>
+      </div>
+    );
+  }
+
   if (!tabList.length) return null;
 
   return (
     <div className="mt-4 w-full max-w-2xl rounded-2xl border border-border-light bg-white text-left">
-      <Tabs
-        items={tabList.map(tab => ({ id: tab.id, label: tab.label }))}
-        activeId={selectedTab}
-        onChange={setSelectedTab}
-        className="px-4"
-        showCount={false}
-      />
+      <div className="px-4">
+        <TabStrip
+          label="Session log"
+          items={tabList.map(tab => ({ value: tab.id, label: tab.label }))}
+          value={selectedTab}
+          onValueChange={setSelectedTab}
+        />
+      </div>
       <div className="max-h-[50dvh] touch-pan-y overflow-y-auto p-4">{activeContent}</div>
     </div>
   );

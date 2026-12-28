@@ -2,6 +2,7 @@ import { FC, useState, useEffect, useMemo, useCallback } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import {
   useGetSummarySectionsQuery,
   useUpdateSummarySectionsMutation,
@@ -466,17 +467,12 @@ export const ScribeSettings: FC<ScribeSettingsProps> = ({ tenantId, onUpdateTena
   const renderScribeSettingsListData = useCallback(
     (field: ScribeSettingsItem, parentId: string) => {
       return (
-        <label key={field.id} className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            onChange={() => handleChildToggle(parentId, field.id, !field.visible)}
-            checked={field.visible}
-            className="w-4 h-4 border border-gray-300 rounded cursor-pointer"
-          />
-          <span className="text-base leading-relaxed text-typography-900 font-normal">
-            {field.label}
-          </span>
-        </label>
+        <Checkbox
+          key={field.id}
+          label={field.label}
+          checked={field.visible}
+          onCheckedChange={() => handleChildToggle(parentId, field.id, !field.visible)}
+        />
       );
     },
     [handleChildToggle],
@@ -553,20 +549,12 @@ export const ScribeSettings: FC<ScribeSettingsProps> = ({ tenantId, onUpdateTena
                 {en.userManagement.selectedCount(selectedCount, totalCount)}
               </span>
               <div className="flex flex-row gap-4">
-                <button
-                  type="button"
-                  className="py-2 md:py-0 text-primary-500 font-normal text-xs font-primary cursor-pointer"
-                  onClick={() => handleClearAll(item.id)}
-                >
+                <DsButton variant="link" size="sm" onClick={() => handleClearAll(item.id)}>
                   {en.userManagement.clearAll}
-                </button>
-                <button
-                  type="button"
-                  className="py-2 md:py-0 text-primary-500 font-normal text-xs font-primary cursor-pointer"
-                  onClick={() => handleSelectAll(item.id)}
-                >
+                </DsButton>
+                <DsButton variant="link" size="sm" onClick={() => handleSelectAll(item.id)}>
                   {en.userManagement.selectAll}
-                </button>
+                </DsButton>
               </div>
             </div>
             <div className="border-y-[0.5px] border-border-light">

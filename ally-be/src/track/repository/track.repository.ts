@@ -24,7 +24,26 @@ export interface TrackWithEnrollment extends Track {
    * is what a course card's "N simulations" label should read.
    */
   simulationsCount: number;
+  /**
+   * The learner's organisation's due date for the course (OPP-1055's
+   * `course_reminder_settings.dueAt`), or null. Set whether or not reminders
+   * are on.
+   */
+  dueAt?: Date | null;
 }
+
+/**
+ * The learner's organisation's due date for the course in the learner list:
+ * OPP-1055's `course_reminder_settings.dueAt`, whether or not reminders are on.
+ * Needs `:tenantId` bound.
+ */
+export const COURSE_DUE_AT_SQL = `(SELECT "courseDue"."dueAt" FROM course_reminder_settings "courseDue" WHERE "courseDue"."tenantId" = :tenantId AND "courseDue"."trackId" = track.id LIMIT 1)`;
+
+const toDate = (value: Date | string | null | undefined): Date | null => {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
 
 @Injectable()
 export class TrackRepository extends Repository<Track> {
@@ -126,6 +145,7 @@ export class TrackRepository extends Repository<Track> {
           'trackTenant',
           '"trackTenant"."trackId" = track.id AND trackTenant.tenantId = :tenantId AND "trackTenant"."deletedAt" IS NULL',
         )
+        .addSelect(COURSE_DUE_AT_SQL, 'dueAt')
         .setParameters({ tenantId: options.tenantId });
     }
 
@@ -159,14 +179,35 @@ export class TrackRepository extends Repository<Track> {
     // query from the same builder, so this is still the usual two queries
     // getManyAndCount() would have run, not an extra one.
     const [{ entities, raw }, count] = await Promise.all([
-      query.getRawAndEntities<{ simulationsCount: string }>(),
+      query.getRawAndEntities<{
+        simulationsCount: string;
+        dueAt?: Date | string | null;
+      }>(),
       query.getCount(),
     ]);
     const data = entities.map((track, index) => ({
       ...track,
       simulationsCount: parseInt(raw[index]?.simulationsCount ?? '0', 10),
+      dueAt: toDate(raw[index]?.dueAt),
     }));
     return { data: data as TrackWithEnrollment[], count };
+  }
+
+  /**
+   * One course's due date for an organisation (`course_reminder_settings`),
+   * or null when it has none.
+   */
+  async findCourseDueAt(
+    trackId: string,
+    tenantId: string,
+  ): Promise<Date | null> {
+    const rows: Array<{ dueAt: Date | string | null }> =
+      await this.dataSource.query(
+        `SELECT "dueAt" FROM course_reminder_settings
+          WHERE "trackId" = $1 AND "tenantId" = $2 LIMIT 1`,
+        [trackId, tenantId],
+      );
+    return toDate(rows[0]?.dueAt);
   }
 
   private applySearchFilter(

@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Spinner } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubLeaderOption,
@@ -21,7 +22,6 @@ import {
   type DecisionMove,
   type DecisionOption,
 } from "./DecisionCard";
-import { InlineLoading } from "../HubControls";
 
 /** How many people show before typing a name: the suggested one and two more (board A). */
 export const LEADER_ROWS = 3;
@@ -43,8 +43,8 @@ export const LeaderDecisionCard: React.FC<{
   onChoose?: (person: { userId: number; name: string }, send: () => Promise<boolean>) => void;
   /** Under the hint: why you're the one choosing. */
   why?: string | null;
-  /** "Context ›": the summary and PRD, opened in the card. */
-  contextBody?: React.ReactNode;
+  /** 12-24: "Open PRD", the page with the PRD on the left and this card on the right. */
+  prdHref?: string;
   highlight?: boolean;
   compact?: boolean;
   id?: string;
@@ -57,7 +57,7 @@ export const LeaderDecisionCard: React.FC<{
   onCancel,
   onChoose,
   why,
-  contextBody,
+  prdHref,
   highlight,
   compact = true,
   id,
@@ -66,9 +66,9 @@ export const LeaderDecisionCard: React.FC<{
   const { data, isLoading, isError, refetch } = useGetHubLeaderOptionsQuery(code);
   const [choose, saving] = useChooseHubLeaderMutation();
   const [answered, setAnswered] = useState<string | null>(null);
-  const [showContext, setShowContext] = useState(false);
+  const navigate = useNavigate();
   const people = useMemo(() => (data?.people ?? []).filter(p => !p.current), [data]);
-  const labelOf = pickerLabeller(people, p => p.name ?? rc.leader.someoneElse);
+  const labelOf = pickerLabeller(people);
   const suggested = people.find(p => p.suggested) ?? null;
   const [draft, setDraft] = useState<DecisionDraft | null>(null);
   const d: DecisionDraft = draft ?? {
@@ -109,7 +109,6 @@ export const LeaderDecisionCard: React.FC<{
 
   const context = (
     <>
-      {dc.leader.contextCode}{" "}
       <Link to={hubPath.opportunity(code)} className="font-semibold text-typography-900">
         {code}
       </Link>{" "}
@@ -117,17 +116,13 @@ export const LeaderDecisionCard: React.FC<{
     </>
   );
   const moves: DecisionMove[] = [];
-  if (contextBody)
-    moves.push({
-      label: showContext ? dc.hideContext : dc.context,
-      tone: "quiet",
-      onSelect: () => setShowContext(v => !v),
-    });
+  if (prdHref)
+    moves.push({ label: dc.leader.openPrd, tone: "link", onSelect: () => navigate(prdHref) });
   if (onCancel) moves.push({ label: dc.cancel, onSelect: onCancel });
 
   const status = isLoading ? (
     <div role="status" className="flex items-center gap-2 text-sm text-typography-700">
-      <InlineLoading />
+      <Spinner label="Loading" />
       <span>{rc.leader.loading}</span>
     </div>
   ) : isError && !data ? (
@@ -162,7 +157,6 @@ export const LeaderDecisionCard: React.FC<{
           {q && !matches.length && (
             <p className="m-0 text-xs text-typography-700">{dc.leader.noMatch(d.own.trim())}</p>
           )}
-          {showContext && contextBody}
         </>
       }
       busy={saving.isLoading}

@@ -103,8 +103,10 @@ describe("ImageSourceField", () => {
     renderField();
 
     expect(screen.getByRole("button", { name: "Upload cover photo" })).toBeInTheDocument();
+    // The first render loads the lazy controls chunk (and the design-system library with it), which
+    // takes longer than the default one-second wait on a cold start.
     expect(
-      await screen.findByRole("button", { name: "Generate an image with AI" }),
+      await screen.findByRole("button", { name: "Generate an image with AI" }, { timeout: 15_000 }),
     ).toBeInTheDocument();
   });
 

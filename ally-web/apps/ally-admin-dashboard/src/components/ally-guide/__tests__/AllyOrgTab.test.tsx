@@ -1,5 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -309,8 +310,8 @@ describe("AllyOrgTab", () => {
     it("saves a support line added for another language", async () => {
       renderTab();
 
-      fireEvent.click(
-        within(screen.getByTestId("support-lines-switcher")).getByRole("button", { name: "Hindi" }),
+      await userEvent.click(
+        within(screen.getByTestId("support-lines-switcher")).getByRole("tab", { name: "Hindi" }),
       );
       expect(screen.getByTestId("support-lines-empty")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Add support line" }));
@@ -524,16 +525,14 @@ describe("AllyOrgTab", () => {
       expect(within(preview).getByText("112")).toBeInTheDocument();
     });
 
-    it("shows one language at a time behind a switcher, English first", () => {
+    it("shows one language at a time behind a switcher, English first", async () => {
       renderTab();
 
       expect(screen.getByTestId("crisis-copy-en")).toBeVisible();
       expect(screen.getByTestId("crisis-copy-hi").parentElement).toHaveAttribute("hidden");
 
-      fireEvent.click(
-        within(screen.getByTestId("crisis-language-switcher")).getByRole("button", {
-          name: "Hindi",
-        }),
+      await userEvent.click(
+        within(screen.getByTestId("crisis-language-switcher")).getByRole("tab", { name: "Hindi" }),
       );
 
       expect(screen.getByTestId("crisis-copy-hi").parentElement).not.toHaveAttribute("hidden");
@@ -559,19 +558,19 @@ describe("AllyOrgTab", () => {
       renderTab();
 
       const switcher = within(screen.getByTestId("crisis-language-switcher"));
-      expect(switcher.getByRole("button", { name: "Hindi · v2" })).toBeInTheDocument();
-      expect(switcher.getByRole("button", { name: "English" })).toBeInTheDocument();
+      expect(switcher.getByRole("tab", { name: "Hindi · v2" })).toBeInTheDocument();
+      expect(switcher.getByRole("tab", { name: "English" })).toBeInTheDocument();
     });
 
-    it("keeps a half-written message in one language while another is looked at", () => {
+    it("keeps a half-written message in one language while another is looked at", async () => {
       renderTab();
       const switcher = within(screen.getByTestId("crisis-language-switcher"));
       fireEvent.change(within(screen.getByTestId("crisis-copy-en")).getByRole("textbox"), {
         target: { value: "A draft that is not saved yet, long enough to count as written." },
       });
 
-      fireEvent.click(switcher.getByRole("button", { name: "Hindi" }));
-      fireEvent.click(switcher.getByRole("button", { name: "English" }));
+      await userEvent.click(switcher.getByRole("tab", { name: "Hindi" }));
+      await userEvent.click(switcher.getByRole("tab", { name: "English" }));
 
       expect(within(screen.getByTestId("crisis-copy-en")).getByRole("textbox")).toHaveValue(
         "A draft that is not saved yet, long enough to count as written.",
@@ -591,13 +590,11 @@ describe("AllyOrgTab", () => {
       ).toBeTruthy();
     });
 
-    it("tells a language with no lines of its own that the English ones show", () => {
+    it("tells a language with no lines of its own that the English ones show", async () => {
       renderTab();
 
-      fireEvent.click(
-        within(screen.getByTestId("crisis-language-switcher")).getByRole("button", {
-          name: "Hindi",
-        }),
+      await userEvent.click(
+        within(screen.getByTestId("crisis-language-switcher")).getByRole("tab", { name: "Hindi" }),
       );
       fireEvent.click(
         within(screen.getByTestId("crisis-copy-hi")).getByRole("button", {

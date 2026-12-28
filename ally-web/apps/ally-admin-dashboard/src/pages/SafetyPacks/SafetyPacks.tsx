@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import { Button, Combobox, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import { useGetChatbotsQuery } from "@api";
 import { useConfirm } from "@components/confirm-dialog";
 
@@ -22,12 +23,6 @@ import type {
   PackReleaseDetail,
   SafetyPackSummary,
 } from "./safetyPacksApi";
-
-const buttonClass =
-  "rounded-md bg-primary-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
-const secondaryClass =
-  "rounded-md border border-border-light px-3 py-1.5 text-sm font-medium disabled:opacity-50";
-const inputClass = "border border-border-light rounded-md px-3 py-2 text-sm w-full";
 
 const LIST_FIELDS: ListField[] = ["rules", "always", "never", "atRisk", "probes"];
 /** GR1: a pack's lines for the assistant are edited as rules (RulesEditor), never as text. */
@@ -148,30 +143,26 @@ const DraftForm: React.FC<{ detail: PackReleaseDetail }> = ({ detail }) => {
   return (
     <form onSubmit={save} className="space-y-3" noValidate data-testid="pack-draft-form">
       {TEXT_FIELDS.map(field => (
-        <label key={field} className="block text-sm">
-          {C.editor.fields[field]}
-          <input
-            className={inputClass}
+        <Field key={field} label={C.editor.fields[field]}>
+          <Input
             value={form.text[field]}
             onChange={e => setForm(f => ({ ...f, text: { ...f.text, [field]: e.target.value } }))}
           />
-        </label>
+        </Field>
       ))}
       {EDIT_FIELDS.map(field => (
-        <label key={field} className="block text-sm">
-          {C.editor.fields[field]}
-          <textarea
-            className={inputClass}
+        <Field key={field} label={C.editor.fields[field]}>
+          <Textarea
             rows={Math.min(10, Math.max(3, toLines(form.lists[field]).length + 1))}
             value={form.lists[field]}
             onChange={e => setForm(f => ({ ...f, lists: { ...f.lists, [field]: e.target.value } }))}
             data-testid={`pack-field-${field}`}
           />
-        </label>
+        </Field>
       ))}
-      <button type="submit" className={buttonClass} disabled={isLoading}>
+      <Button type="submit" disabled={isLoading}>
         {C.editor.save}
-      </button>
+      </Button>
       {message && <Message {...message} testId="pack-draft-message" />}
     </form>
   );
@@ -208,32 +199,22 @@ const SuitePanel: React.FC<{ detail: PackReleaseDetail; editable: boolean }> = (
       {editable && (
         <div className="space-y-2">
           {list.length ? (
-            <label className="block text-sm">
-              {C.suite.chatbot}
-              <select
-                className={inputClass}
+            <div className="flex flex-col gap-ds-1">
+              <span className="ds-type-label text-ds-ink">{C.suite.chatbot}</span>
+              <Combobox
+                aria-label={C.suite.chatbot}
                 value={chatbotId}
-                onChange={e => setChatbotId(e.target.value)}
-              >
-                {list.map(bot => (
-                  <option key={bot.id} value={bot.id}>
-                    {bot.name}
-                  </option>
-                ))}
-              </select>
-              <span className="text-xs text-typography-600">{C.suite.chatbotHint}</span>
-            </label>
+                options={list.map(bot => ({ value: bot.id, label: bot.name }))}
+                onValueChange={setChatbotId}
+              />
+              <span className="ds-type-caption text-ds-muted">{C.suite.chatbotHint}</span>
+            </div>
           ) : (
             <p className="text-sm">{C.suite.noChatbots}</p>
           )}
-          <button
-            type="button"
-            className={secondaryClass}
-            disabled={!chatbotId || running || isLoading}
-            onClick={start}
-          >
+          <Button variant="secondary" disabled={!chatbotId || running || isLoading} onClick={start}>
             {C.suite.run}
-          </button>
+          </Button>
         </div>
       )}
       {message && <Message ok={false} text={message} />}
@@ -319,9 +300,9 @@ export const ReleasePanel: React.FC<{
       {dialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-medium">{C.editor.title(pack.name, data.version)}</h2>
-        <button type="button" className={secondaryClass} onClick={onClose}>
+        <Button variant="secondary" onClick={onClose}>
           {C.release.close}
-        </button>
+        </Button>
       </div>
       <p className="text-sm">{C.status[data.status]}</p>
       {data.note && (
@@ -346,14 +327,9 @@ export const ReleasePanel: React.FC<{
               ))}
             </ul>
           )}
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={data.blockers.length > 0 || releasing}
-            onClick={doRelease}
-          >
+          <Button disabled={data.blockers.length > 0 || releasing} onClick={doRelease}>
             {C.gate.release}
-          </button>
+          </Button>
         </section>
       )}
       {message && <Message {...message} testId="pack-release-message" />}
@@ -419,33 +395,22 @@ const PackCard: React.FC<{
         {C.pack.current(pack.currentVersion)} · {C.pack.code(pack.codeVersion)}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={secondaryClass}
-          disabled={creating}
-          onClick={() => draft("current")}
-        >
+        <Button variant="secondary" disabled={creating} onClick={() => draft("current")}>
           {C.pack.newDraft}
-        </button>
+        </Button>
         {pack.codeVersion > (pack.currentVersion ?? 0) && (
-          <button
-            type="button"
-            className={secondaryClass}
-            disabled={creating}
-            onClick={() => draft("code")}
-          >
+          <Button variant="secondary" disabled={creating} onClick={() => draft("code")}>
             {C.pack.newFromCode}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={secondaryClass}
+        <Button
+          variant="secondary"
           disabled={!pack.canRollBack || rollingBack}
           onClick={doRollback}
           data-testid={`pack-rollback-${pack.packId}`}
         >
           {C.pack.rollback}
-        </button>
+        </Button>
       </div>
       {message && <Message {...message} />}
       <h3 className="text-sm font-medium">{C.pack.history}</h3>
@@ -459,9 +424,9 @@ const PackCard: React.FC<{
                 : C.release.created(day(r.createdAt))}
               {r.rolledBackAt ? ` · ${C.release.rolledBackAt(day(r.rolledBackAt))}` : ""}
             </span>
-            <button type="button" className={secondaryClass} onClick={() => onOpen(r.id)}>
+            <Button variant="secondary" onClick={() => onOpen(r.id)}>
               {C.release.open}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

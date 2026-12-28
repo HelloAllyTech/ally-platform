@@ -409,7 +409,7 @@ describe("UserInfo", () => {
       fireEvent.click(screen.getByText("Jane Doe"));
 
       const logoutButton = screen.getByRole("button", { name: /Logout/i });
-      expect(logoutButton.className).toContain("hover:bg-gray-100");
+      expect(logoutButton.className).toContain("hover:bg-ds-sunken");
     });
 
     it("should apply transition to progress bar", () => {

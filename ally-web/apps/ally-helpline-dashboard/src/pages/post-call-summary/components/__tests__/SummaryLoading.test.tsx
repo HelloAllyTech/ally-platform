@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -26,8 +27,9 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   ),
 }));
 
-// Mock lucide-react
-vi.mock("lucide-react", () => ({
+// Mock lucide-react's icons this component shows; the design system loads others of its own.
+vi.mock("lucide-react", async importOriginal => ({
+  ...(await importOriginal<object>()),
   Check: (props: any) => <svg data-testid="check-icon" {...props} />,
   Info: (props: any) => <svg data-testid="info-icon" {...props} />,
   CircleX: (props: any) => <svg data-testid="circle-x-icon" {...props} />,
@@ -201,9 +203,9 @@ describe("SummaryLoading", () => {
 
   it("should render disabled button with progress indicator in SUCCESS state", () => {
     renderComponent({ summaryStatus: ChatSummaryStatus.SUCCESS });
-    const button = screen.getByText(/Setting up your summary screen/i);
+    const button = screen.getByRole("button", { name: /Setting up your summary screen/i });
     expect(button).toBeDisabled();
-    expect(screen.getByTestId("loading")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
   });
 
   // --- Rendering Tests (IN_PROGRESS/PENDING State) ---
@@ -313,14 +315,18 @@ describe("SummaryLoading", () => {
     expect(textarea).toHaveValue("Existing notes");
   });
 
-  it("should render tooltip for notes section", () => {
+  it("should render tooltip for notes section", async () => {
+    vi.useRealTimers(); // the library tooltip opens on a real timer
     renderComponent();
-    const tooltip = screen.getByTestId("tooltip");
-    expect(tooltip).toBeInTheDocument();
-    expect(tooltip).toHaveAttribute(
-      "data-title",
-      "Your notes are saved automatically and will appear under “Additional Notes” after the summary is created.",
-    );
+    const trigger = screen
+      .getAllByRole("button")
+      .find(b => b.querySelector("svg") && !b.textContent?.trim());
+    expect(trigger).toBeTruthy();
+    await userEvent.hover(trigger as HTMLElement);
+    expect(
+      (await screen.findAllByText(/Your notes are saved automatically and will appear under/))
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   // --- Interaction Tests ---

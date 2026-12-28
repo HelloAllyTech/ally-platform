@@ -64,6 +64,9 @@ export const ApiEndpoints = {
     LEARNER_ENROLLMENTS: (userId: number) => `/v1/learn/admin/learners/${userId}/enrollments`,
     REMOVE_LEARNER_ENROLLMENT: (userId: number, trackEnrollmentId: string) =>
       `/v1/learn/admin/learners/${userId}/enrollments/${trackEnrollmentId}`,
+    COURSE_REMINDERS: "/v1/course-reminders",
+    COURSE_REMINDER: (trackId: string) => `/v1/course-reminders/${trackId}`,
+    MY_COURSE_REMINDER: (trackId: string) => `/v1/course-reminders/me/${trackId}`,
   },
   AUDIO_CALL: {
     GET_WAITING_CLIENTS: "/v1/users/waiting-list",
@@ -174,6 +177,7 @@ export const ApiEndpoints = {
     GET_NEXT_ITEM: (trackId: string) => `/v1/learn/tracks/${trackId}/next-item`,
     START_ITEM: (itemId: string) => `/v1/learn/tracks/items/${itemId}/start`,
     ARTICLE_READ: (itemId: string) => `/v1/learn/tracks/items/${itemId}/article-read`,
+    MOVE_ON: (itemId: string) => `/v1/learn/tracks/items/${itemId}/move-on`,
     /** Per article resource: must it open in a new tab instead of embedded. */
     RESOURCE_EMBEDDABILITY: (itemId: string) =>
       `/v1/learn/tracks/items/${itemId}/resources/embeddability`,
@@ -191,6 +195,7 @@ export const ApiEndpoints = {
     BRANCHING_RESULT: (itemId: string) => `/v1/learn/tracks/items/${itemId}/branching-result`,
     JOURNAL_DRAFT: (itemId: string) => `/v1/learn/tracks/items/${itemId}/journal`,
     JOURNAL_SUBMIT: (itemId: string) => `/v1/learn/tracks/items/${itemId}/journal/submit`,
+    JOURNAL_DICTATION: (itemId: string) => `/v1/learn/tracks/items/${itemId}/journal/dictation`,
     ANNOTATION_ATTEMPTS: (itemId: string) => `/v1/learn/tracks/items/${itemId}/annotation-attempts`,
   },
   // Ally guide: the guided course experience at /journey/:trackId.
@@ -261,6 +266,8 @@ export const ApiEndpoints = {
   DEBRIEFS: {
     // The Debrief agent's debrief for one of the caller's own sessions.
     GET_LEARNER_DEBRIEF: (sessionId: string) => `/v1/debriefs/sessions/${sessionId}`,
+    // "Work on this" points from the caller's latest debrief for a roleplay.
+    LATEST_POINTS: (scenarioId: number) => `/v1/debriefs/scenarios/${scenarioId}/latest-points`,
     HELPFUL: (sessionId: string) => `/v1/debriefs/sessions/${sessionId}/helpful`,
     COMMENTS: (sessionId: string) => `/v1/debriefs/sessions/${sessionId}/comments`,
     PULSE: (sessionId: string) => `/v1/debriefs/sessions/${sessionId}/pulse`,

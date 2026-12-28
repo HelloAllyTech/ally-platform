@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import { Combobox, Input, Select } from "@ally-ui-mono/design-system";
 import { useGetLlmModelsQuery } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -7,6 +8,8 @@ import { en } from "@constants";
 import { ConfigureSkillExperimentRequest, SkillExperimentSettings } from "@types";
 
 import { FieldHelp } from "./FieldHelp";
+
+const DEFAULT_MODEL = "__default__";
 
 type NumericKey = keyof SkillExperimentSettings;
 
@@ -134,35 +137,46 @@ export const ExperimentSettingsForm: React.FC<ExperimentSettingsFormProps> = ({
     onSave(patch);
   };
 
+  // Radix items can't carry an empty value, so "use the default" travels as a sentinel.
+  const setModel = (field: "judgeModel" | "designerModel", v: string) =>
+    setValues(prev => ({ ...prev, [field]: v === DEFAULT_MODEL ? "" : v }));
+  const modelOptions = (field: "judgeModel" | "designerModel") => [
+    { value: DEFAULT_MODEL, label: copy.defaultModel },
+    // Keep a saved model selectable even if the catalog no longer lists it.
+    ...(values[field] && !models.some(m => m.model === values[field])
+      ? [{ value: values[field], label: values[field] }]
+      : []),
+    ...models.map(m => ({ value: m.model, label: m.label })),
+  ];
+
   const modelSelect = (
     field: "judgeModel" | "designerModel",
     label: string,
     help: string,
     disabled: boolean,
   ) => (
-    <label className="flex flex-col gap-1 text-xs text-typography-600">
-      <span className="flex items-center gap-1">
-        {label}
+    <div className="flex flex-col gap-1">
+      <span className="flex items-center gap-1 ds-type-caption text-ds-muted">
+        <label htmlFor={`settings-${field}`}>{label}</label>
         <FieldHelp text={help} />
       </span>
-      <select
-        className="rounded border border-border-light px-2 py-1.5 text-sm text-typography-900 disabled:bg-neutral-50"
-        value={values[field]}
-        disabled={disabled}
-        onChange={e => setValues(prev => ({ ...prev, [field]: e.target.value }))}
-      >
-        <option value="">{copy.defaultModel}</option>
-        {/* Keep a saved model selectable even if the catalog no longer lists it. */}
-        {values[field] && !models.some(m => m.model === values[field]) && (
-          <option value={values[field]}>{values[field]}</option>
-        )}
-        {models.map(m => (
-          <option key={`${m.provider}:${m.model}`} value={m.model}>
-            {m.label}
-          </option>
-        ))}
-      </select>
-    </label>
+      {modelOptions(field).length >= 8 && !disabled ? (
+        <Combobox
+          id={`settings-${field}`}
+          options={modelOptions(field)}
+          value={values[field] || DEFAULT_MODEL}
+          onValueChange={v => setModel(field, v)}
+        />
+      ) : (
+        <Select
+          id={`settings-${field}`}
+          options={modelOptions(field)}
+          value={values[field] || DEFAULT_MODEL}
+          disabled={disabled}
+          onValueChange={v => setModel(field, v)}
+        />
+      )}
+    </div>
   );
 
   return (
@@ -172,14 +186,14 @@ export const ExperimentSettingsForm: React.FC<ExperimentSettingsFormProps> = ({
       </h3>
       <div className="grid grid-cols-2 gap-3">
         {FIELDS.map(f => (
-          <label key={f.key} className="flex flex-col gap-1 text-xs text-typography-600">
-            <span className="flex items-center gap-1">
-              {f.label}
+          <div key={f.key} className="flex flex-col gap-1">
+            <span className="flex items-center gap-1 ds-type-caption text-ds-muted">
+              <label htmlFor={`settings-${f.key}`}>{f.label}</label>
               <FieldHelp text={f.help} />
             </span>
-            <input
+            <Input
+              id={`settings-${f.key}`}
               type="number"
-              className="rounded border border-border-light px-2 py-1.5 text-sm text-typography-900 disabled:bg-neutral-50"
               min={f.min}
               max={f.max}
               step={f.step}
@@ -187,7 +201,7 @@ export const ExperimentSettingsForm: React.FC<ExperimentSettingsFormProps> = ({
               disabled={!canEdit}
               onChange={e => setValues(prev => ({ ...prev, [f.key]: e.target.value }))}
             />
-          </label>
+          </div>
         ))}
         {modelSelect("judgeModel", copy.judgeModel, copy.judgeModelHelp, !canEdit || live)}
         {modelSelect("designerModel", copy.designerModel, copy.designerModelHelp, !canEdit)}

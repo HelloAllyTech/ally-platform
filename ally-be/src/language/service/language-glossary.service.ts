@@ -18,6 +18,7 @@ import {
   GLOSSARY_CONSOLIDATION_DIMENSIONS,
   GLOSSARY_CONSOLIDATION_PROMPT_CODE,
   GLOSSARY_CONSOLIDATION_RECENCY_DAYS,
+  GLOSSARY_GEMINI_MIN_OUTPUT_TOKENS,
   GLOSSARY_GENERATION_PROMPT_CODE,
   GLOSSARY_LEXICAL_CONTRADICTION_MIN,
   GLOSSARY_MIN_CLUSTER_SUPPORT,
@@ -1922,14 +1923,22 @@ export class LanguageGlossaryService {
     }
 
     const defaults = this.configService.promptTranslation;
+    const provider = row.provider || defaults.defaultProvider;
+    // Env values arrive as strings, so coerce before comparing.
+    const maxTokens = Number(defaults.maxTokens);
     return {
       systemPrompt: body,
       // The row mirrors the live version's settings on every promotion.
       engine: {
-        provider: row.provider || defaults.defaultProvider,
+        provider,
         model: row.model || defaults.defaultModel,
         temperature: row.temperature ?? defaults.temperature,
-        maxTokens: defaults.maxTokens,
+        // Gemini only: other providers do not spend this budget on thinking,
+        // and some of their models refuse a limit this high.
+        maxTokens:
+          provider === 'gemini'
+            ? Math.max(maxTokens, GLOSSARY_GEMINI_MIN_OUTPUT_TOKENS)
+            : maxTokens,
       },
     };
   }
