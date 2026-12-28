@@ -95,6 +95,7 @@ async def agent_step(
         takes_details=takes_details(bot.get("gateway_definitions")),
         channel=bot.get("channel"),
         session=session_section(bot, prompts),
+        reply_language=bot.get("reply_language") or "",
     )
     if not prompt:
         # A missing template must not become an unguided free-text reply.

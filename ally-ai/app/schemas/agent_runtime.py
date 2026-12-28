@@ -249,6 +249,15 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "little longer. Unset: AGENT_RUNTIME__RUN_TIMEOUT_SECONDS."
         ),
     )
+    reply_language: Optional[str] = Field(
+        None,
+        max_length=16,
+        description=(
+            "SV3-17: the language of this message (en, hi, hi-Latn, mr…), as "
+            "ally-be reads it. The reply is written in it. Unset: the model "
+            "matches the message."
+        ),
+    )
     today: str = Field(
         "",
         max_length=120,
@@ -447,6 +456,9 @@ class AgentRunRequest(KnowledgeAnswerRequest):
         # S-57: only when sent, so a run without it is today's.
         if self.today:
             bot["today"] = self.today
+        # SV3-17: only when sent, so a run without it is today's.
+        if self.reply_language:
+            bot["reply_language"] = self.reply_language
         if self.gateway:
             bot["gateway_tools"] = list(self.gateway.tools)
             # Only when there are some, so a run without list tools is today's.

@@ -202,6 +202,8 @@ export interface AgentGatewayBlock {
 }
 
 export interface AgentRunRequest extends KnowledgeAnswerRequest {
+  /** SV3-17: the language of this message (`en`, `hi`, `hi-Latn`, `mr`…); the reply is in it. */
+  reply_language?: string;
   /** MESH5: the helpers ally-ai runs inside the run (only the fact-checker). */
   helpers?: 'fact_check'[];
   /**
