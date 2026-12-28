@@ -153,13 +153,31 @@ export interface LanguageGateRow {
   total: number | null;
 }
 
+/** SV3-8: a field and the value that closes an item in one click. */
+export interface GoLiveFix {
+  field: string;
+  value: string;
+}
+
+/** SV3-8: a blocking mistake as the go-live gate shows it: this bot's reason, and its fix. */
+export interface GoLiveMistakeItem {
+  item: GoLiveItem;
+  detail?: string;
+  fix?: GoLiveFix;
+}
+
 export interface GoLiveCheck {
   /** Every item is done. */
   ok: boolean;
   /** False while the kill switch is off: the check is shown, never enforced. */
   enforced: boolean;
-  missing: { item: GoLiveItem; message: string }[];
-  items: { item: GoLiveItem; done: boolean; message: string }[];
+  missing: { item: GoLiveItem; message: string; fix?: GoLiveFix }[];
+  items: {
+    item: GoLiveItem;
+    done: boolean;
+    message: string;
+    fix?: GoLiveFix;
+  }[];
   languages: LanguageGateRow[];
   /** The languages customers get when it goes live. */
   liveLanguages: string[];

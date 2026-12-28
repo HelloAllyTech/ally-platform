@@ -17,6 +17,7 @@ import {
   type CareTeamGoLive,
   type GoLiveCheck,
   type GoLiveItem,
+  type GoLiveMistakeItem,
 } from './go-live-gate';
 import { SafetyStateService } from './safety-state.service';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
@@ -65,11 +66,12 @@ export class GoLiveGateService {
    * Good Bots phase 3: the go-live items the mistakes checklist finds missing, registered by it at
    * start-up (this module can't depend on it). Unset in specs and before start-up: no items.
    */
-  private mistakeItems: ((chatbotId: string) => Promise<GoLiveItem[]>) | null =
-    null;
+  private mistakeItems:
+    | ((chatbotId: string) => Promise<(GoLiveItem | GoLiveMistakeItem)[]>)
+    | null = null;
 
   registerMistakeItems(
-    find: (chatbotId: string) => Promise<GoLiveItem[]>,
+    find: (chatbotId: string) => Promise<(GoLiveItem | GoLiveMistakeItem)[]>,
   ): void {
     this.mistakeItems = find;
   }
@@ -107,14 +109,24 @@ export class GoLiveGateService {
       );
       return [] as GoLiveItem[];
     });
-    const missing = MISTAKE_GO_LIVE_ITEMS.filter((item) =>
-      found.includes(item),
+    // SV3-8 (E-16): each keeps this bot's own reason and, where one click fixes it, the fix.
+    const byItem = new Map(
+      found
+        .map((f) => (typeof f === 'string' ? { item: f } : f))
+        .map((f) => [f.item, f]),
     );
+    const missing = MISTAKE_GO_LIVE_ITEMS.filter((item) => byItem.has(item));
     if (!missing.length) return check;
-    const rows = missing.map((item) => ({
-      item,
-      message: GO_LIVE_COPY[item],
-    }));
+    const rows = missing.map((item) => {
+      const { detail, fix } = byItem.get(item) as GoLiveMistakeItem;
+      return {
+        item,
+        message: detail
+          ? `${GO_LIVE_COPY[item]} ${detail}`
+          : GO_LIVE_COPY[item],
+        ...(fix ? { fix } : {}),
+      };
+    });
     return {
       ...check,
       ok: false,
