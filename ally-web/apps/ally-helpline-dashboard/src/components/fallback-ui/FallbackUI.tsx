@@ -17,7 +17,7 @@ const FallbackUI: FC<FallbackUIProps> = ({
   const isDarkTheme = theme === "dark";
   return (
     <div
-      className={`flex flex-col h-full w-full items-center justify-center gap-9 ${isDarkTheme ? "text-ds-immersive-ink bg-ds-immersive-bg" : "text-typography-700 bg-white"} ${className}`}
+      className={`flex flex-col h-full w-full items-center justify-center gap-9 ${isDarkTheme ? "text-ds-immersive-ink bg-ds-immersive-bg" : "text-ds-ink bg-ds-paper"} ${className}`}
     >
       {isLoading ? (
         <Spinner label="Loading" size="lg" />
@@ -28,9 +28,7 @@ const FallbackUI: FC<FallbackUIProps> = ({
             <h2 className={`text-2xl ${isDarkTheme ? "text-ds-immersive-ink" : ""}`}>
               {mainMessage}
             </h2>
-            <p
-              className={`text-xs ${isDarkTheme ? "text-ds-immersive-ink" : "text-typography-700"}`}
-            >
+            <p className={`text-sm ${isDarkTheme ? "text-ds-immersive-ink" : "text-ds-ink-2"}`}>
               {description}
             </p>
           </div>
