@@ -499,7 +499,14 @@ export class AssistantCopilotController {
         // The form's own confirm step: the person clicked it in this browser.
         confirmedBy: dto.confirmed ? 'form' : null,
       })
-      .then(changeView);
+      .then(async (change) => {
+        // SV3-12 (E-17): a setting saved on the form answers its interview topic, as the
+        // copilot's own change does; the languages step came back after the form set it.
+        await this.interviews
+          ?.noteFieldChanged(id, user.id, field)
+          .catch(() => undefined);
+        return changeView(change);
+      });
   }
 
   @Put(':id/copilot/cost-lock')

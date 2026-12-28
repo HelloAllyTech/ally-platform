@@ -983,6 +983,11 @@ export class CopilotGatewayService {
         state: i.state,
         closed_by: CLOSED_BY[i.who],
         reason: i.reason,
+        where: i.where,
+        // SV3-12: the button that closes it in one click, named for the Copilot to point at.
+        ...(i.fix?.field === 'safetyPack'
+          ? { one_click: '"Use the matching safety rules" there' }
+          : {}),
       })),
     };
   }
