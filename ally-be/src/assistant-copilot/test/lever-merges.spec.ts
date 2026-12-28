@@ -101,6 +101,18 @@ describe('lever merges agree with the lever catalogue (Good Bots phase 1)', () =
 });
 
 describe('lever merges: values', () => {
+  it('SV3-34: a name that arrives as JSON text is read as one, never stored as the name (E-34)', () => {
+    const name = mergeFor('name')!;
+    const stored = { name: 'Old', assistantName: 'Old' };
+    const out = name.split(
+      '{"name":"Saathi Helpline","nameInChat":null}',
+      stored,
+      ctx,
+    ) as Record<string, unknown>;
+    expect(out.name).toBe('Saathi Helpline');
+    expect(JSON.stringify(out)).not.toContain('nameInChat');
+  });
+
   it('writes reply style part by part; null clears a part, and nothing set stores nothing (phase 5)', () => {
     const style = mergeFor('replyStyle')!;
     const stored = { replyStyle: { length: 'short', emoji: false } };
