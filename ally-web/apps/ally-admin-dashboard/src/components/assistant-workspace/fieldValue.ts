@@ -111,14 +111,39 @@ const CHOICE_WORDS: Readonly<Record<string, Record<string, string>>> = {
     selected: "The documents chosen for it",
     organisation: "Its organisation’s documents",
   },
+  // SV3-9 (E-15): "Safety setting" and "Privacy" showed `standard`. COPY: needs approval (SV3-9)
+  safetyPack: {
+    standard: "Standard rules",
+    mental_health: "Mental health and emotional support",
+    medical: "Health care",
+    pharmacy: "Medicines",
+    minors: "People under 18",
+    legal_financial: "Money and legal matters",
+    care_team_internal: "Care team",
+  },
+  privacyLevel: { strict: "Strict", standard: "Standard", open: "Open" },
 };
+
+/** SV3-9: the packs that also move Privacy to strict (ally-be llm/router/privacy.ts). */
+const STRICT_PACKS = new Set([
+  "mental_health",
+  "minors",
+  "medical",
+  "pharmacy",
+  "care_team_internal",
+]);
 
 export const choiceLabel = (field: string, choice: string): string =>
   CHOICE_WORDS[field]?.[choice] ?? choice;
 
 /** One line under a choice, for the choices that have one ("Safest."). */
 export const choiceHelp = (field: string, choice: string): string | null =>
-  field === "answerMode" ? (TE1_COPY.answers.modeHelp[choice] ?? null) : null;
+  field === "answerMode"
+    ? (TE1_COPY.answers.modeHelp[choice] ?? null)
+    : field === "safetyPack" && STRICT_PACKS.has(choice)
+      ? // SV3-9: the pack change moved Privacy without a word. COPY: needs approval (SV3-9)
+        "Also sets Privacy to Strict, unless you changed Privacy yourself."
+      : null;
 
 /**
  * Languages as words (English, Hindi, Hinglish), not codes (`en`, `hi`, `hi-Latn`). The form shows
