@@ -14,6 +14,7 @@ describe('TrackJournalDictationService', () => {
   let enrollment: { getPermittedItemProgress: jest.Mock };
   let transcription: { transcribe: jest.Mock; modelId: string };
   let llmUsage: { record: jest.Mock };
+  let posthog: { capture: jest.Mock };
   let service: TrackJournalDictationService;
 
   beforeEach(() => {
@@ -28,10 +29,12 @@ describe('TrackJournalDictationService', () => {
       modelId: 'whisper-1',
     };
     llmUsage = { record: jest.fn().mockResolvedValue(undefined) };
+    posthog = { capture: jest.fn() };
     service = new TrackJournalDictationService(
       enrollment as never,
       transcription as never,
       llmUsage as never,
+      posthog as never,
     );
   });
 

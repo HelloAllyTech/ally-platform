@@ -86,13 +86,13 @@ export class TrackJournalDictationService {
         'JOURNAL_DICTATION',
       );
     } catch (error) {
-      if (error instanceof HttpException && error.getStatus() < 500) {
-        throw error;
-      }
       this.captureJournalDictation(progress.userId, item.id, durationMs, {
         status: 'failed',
         failure_reason: 'transcription_failed',
       });
+      if (error instanceof HttpException && error.getStatus() < 500) {
+        throw error;
+      }
       throw coded(
         HttpStatus.BAD_GATEWAY,
         'transcription_failed',
