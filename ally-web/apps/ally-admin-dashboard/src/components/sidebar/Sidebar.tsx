@@ -458,6 +458,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   };
 
   /**
+   * Every nav icon is drawn at one size and one line weight. Some entries above pass neither (they
+   * fall back to the icon set's 16px / heavier default) while others ask for 20px at 1.5, which put
+   * two visibly different icon styles side by side in the same list.
+   */
+  const renderUniformIcon = (id: string): React.ReactNode | undefined => {
+    const icon = renderIcon(id);
+    return React.isValidElement<{ size?: number; strokeWidth?: number }>(icon)
+      ? React.cloneElement(icon, { size: 20, strokeWidth: 1.5 })
+      : icon;
+  };
+
+  /**
    * Trailing status for a tab, for the rare one that has something waiting on
    * you elsewhere in the console. Only Builder has one today;
    * keeping it a switch rather than a prop on NavigationItem keeps the
@@ -551,7 +563,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                 <SortableNavItem
                   key={item.id}
                   item={item}
-                  icon={renderIcon(item.id)}
+                  icon={renderUniformIcon(item.id)}
                   isActive={isActive(item)}
                   isExpanded={showExpanded}
                   canReorder={canReorder && !isSearching}
