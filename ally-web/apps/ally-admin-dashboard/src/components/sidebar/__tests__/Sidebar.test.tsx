@@ -9,13 +9,19 @@ const logoutMock = vi.fn();
 const trackMock = vi.fn();
 
 // Lets a test sign in someone who can open no page at all.
-const navState: { empty: boolean; permissions: string[]; pathname: string; search: string } =
-  vi.hoisted(() => ({
-    empty: false,
-    permissions: ["system:access"],
-    pathname: "/simulation-studio",
-    search: "",
-  }));
+const navState: {
+  empty: boolean;
+  bugHunter: boolean;
+  permissions: string[];
+  pathname: string;
+  search: string;
+} = vi.hoisted(() => ({
+  empty: false,
+  bugHunter: false,
+  permissions: ["system:access"],
+  pathname: "/simulation-studio",
+  search: "",
+}));
 
 let mockUser = {
   name: "Alice",
@@ -131,6 +137,16 @@ vi.mock("@hooks", () => ({
             section: "ai-languages",
           },
           { id: "SETTINGS", label: "Settings", path: "/settings", section: "settings-logs" },
+          ...(navState.bugHunter
+            ? [
+                {
+                  id: "BUG_HUNTER_V2",
+                  label: "Bug Hunter",
+                  path: "/bug-hunter-v2",
+                  section: "product",
+                },
+              ]
+            : []),
         ],
   }),
 }));
@@ -170,6 +186,7 @@ vi.mock("@constants", () => ({
     TRANSLATIONS: "TRANSLATIONS",
     ANALYTICS: "ANALYTICS",
     CONVERSATION_DRIFT: "CONVERSATION_DRIFT",
+    BUG_HUNTER_V2: "BUG_HUNTER_V2",
   },
   ROUTES: {
     ANALYTICS: "/analytics",
@@ -189,6 +206,7 @@ vi.mock("@constants", () => ({
   en: {
     allyMcp: { menuItem: "Connect Claude Code" },
     designSystem: { menuItem: "Design System" },
+    bugHunter: { agentName: "Bug Hunter agent" },
     nav: {
       mainNavLabel: "Main navigation",
       expandSection: (label: string) => `Expand ${label}`,
@@ -294,6 +312,16 @@ describe("Sidebar", () => {
     expect(simItem).toHaveAttribute("href", "/simulation-studio");
     // The collapsed rail has no text, so the link keeps its name for screen readers.
     expect(simItem).toHaveAttribute("aria-label", "Simulation Studio");
+  });
+
+  it("draws Bug Hunter's avatar at 20px, though its size is a name and not a number", () => {
+    navState.bugHunter = true;
+    try {
+      renderWithProvider(<Sidebar />);
+      expect(screen.getByRole("img", { name: "Bug Hunter agent" })).toHaveAttribute("width", "20");
+    } finally {
+      navState.bugHunter = false;
+    }
   });
 
   it("toggles expand/collapse via the toggle button", () => {
