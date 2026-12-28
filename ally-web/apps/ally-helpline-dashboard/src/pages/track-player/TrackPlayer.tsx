@@ -9,6 +9,7 @@ import { useGetLearnTrackDetailQuery, useStartTrackItemMutation } from "@api";
 import { NoResults } from "@assets";
 import { FallbackUI } from "@components";
 import { ErrorBoundary } from "@components/error-boundary/ErrorBoundary";
+import { LearnerTour, itemTourKey } from "@components/learner-tour";
 import { ROUTES } from "@constants";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics } from "@hooks";
@@ -469,6 +470,12 @@ export const TrackPlayer: FC = () => {
             isLastItem={!nav.hasNext}
           />
         )}
+
+        {/* First time this learner meets this kind of item: a two-card tour
+              (OPP-0508), once the item has loaded and nothing else is up. */}
+        <LearnerTour
+          tourKey={isItemReady && payload && !celebration ? itemTourKey(payload.type) : null}
+        />
 
         <CelebrationOverlay
           kind={celebration}

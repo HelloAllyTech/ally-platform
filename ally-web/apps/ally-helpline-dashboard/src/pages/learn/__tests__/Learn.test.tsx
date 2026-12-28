@@ -46,6 +46,12 @@ const {
   })),
 }));
 
+// The first-time tour (OPP-0508) has its own tests.
+vi.mock("@components/learner-tour", () => ({
+  LearnerTour: () => null,
+  WELCOME_TOUR: "welcome",
+}));
+
 vi.mock("@api", () => ({
   useGetScenariosQuery: (args: any) => mockUseGetScenariosQuery(args),
   useGetScenarioPathwaysQuery: (args: any) => mockUseGetScenarioPathwaysQuery(args),

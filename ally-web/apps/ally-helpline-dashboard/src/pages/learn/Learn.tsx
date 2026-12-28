@@ -18,6 +18,7 @@ import {
   ScenarioCard,
   XpLevelCard,
 } from "@components";
+import { LearnerTour, WELCOME_TOUR } from "@components/learner-tour";
 import {
   ANALYTICS_EVENTS,
   ANALYTICS_PROPS,
@@ -455,6 +456,7 @@ export const Learn: FC = () => {
       {renderProgressionStrip()}
       {renderPageHeader()}
       <AnimatePresence mode="wait">{renderContent()}</AnimatePresence>
+      <LearnerTour tourKey={WELCOME_TOUR} />
     </div>
   );
 };

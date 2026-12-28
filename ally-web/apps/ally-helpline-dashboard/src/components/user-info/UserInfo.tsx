@@ -11,6 +11,8 @@ import { useAnalytics, useSimulationCredits } from "@hooks";
 import { User } from "@types";
 import { openLinkInNewTab } from "@utils";
 
+import { ReplayToursRow, isLearnerOnly } from "../learner-tour";
+
 const UserInfo: FC<{
   user?: User;
   isExpanded?: boolean;
@@ -174,6 +176,7 @@ const UserInfo: FC<{
               <DataPolicy />
               {t("user.dataPolicy")}
             </RowButton>
+            {isLearnerOnly(user) && <ReplayToursRow onDone={() => setShowLogout(false)} />}
             <AppTooltip location={TooltipLocation.LOGOUT_BUTTON}>
               <RowButton data-testid="user-info-logout-button" onClick={onLogout}>
                 <Logout className="w-4 h-4" data-testid="user-info-logout-icon" />

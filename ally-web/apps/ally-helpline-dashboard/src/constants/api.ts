@@ -287,6 +287,11 @@ export const ApiEndpoints = {
     // Ask Ally: replies about the Debrief agent's debrief, streamed.
     REPLY_STREAM: (sessionId: string) => `/v1/debriefs/sessions/${sessionId}/reply/stream`,
   },
+  // Learner tours (OPP-0508): which first-time tours this learner has seen.
+  LEARNER_TOURS: {
+    MINE: "/v1/learner-tours/me",
+    MARK_SEEN: (tourKey: string) => `/v1/learner-tours/me/${encodeURIComponent(tourKey)}`,
+  },
   PRACTICE_STREAK: {
     GET_PRACTICE_STREAK: "/v1/community/practice-streak",
     // Streak state without the heatmap cells — for callers that mount often

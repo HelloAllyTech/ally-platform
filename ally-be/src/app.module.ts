@@ -59,6 +59,7 @@ import { BadgeModule } from './badge/badge.module';
 import { CommunityModule } from './community/community.module';
 import { EngagementReminderModule } from './engagement-reminder/engagement-reminder.module';
 import { CourseReminderModule } from './course-reminder/course-reminder.module';
+import { LearnerTourModule } from './learner-tour/learner-tour.module';
 import { ScenarioCharacterModule } from './scenario-character/scenario-character.module';
 import { PromptModule } from './prompt/prompt.module';
 import { LlmModule } from './llm/llm.module';
@@ -175,6 +176,7 @@ import { ShelfModule } from './shelf/shelf.module';
     CommunityModule,
     EngagementReminderModule,
     CourseReminderModule,
+    LearnerTourModule,
     ProgressModule,
     ScenarioCharacterModule,
     PromptModule,
