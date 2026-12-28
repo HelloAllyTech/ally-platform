@@ -47,6 +47,7 @@ import {
   Slider,
   StatTile,
   Streak,
+  Swatch,
   Switch,
   Table,
   TableBody,
@@ -144,6 +145,7 @@ export const DesignSystemTab = () => {
   const [kind, setKind] = useState("");
   const [level, setLevel] = useState(40);
   const [row, setRow] = useState("a");
+  const [swatch, setSwatch] = useState("var(--ds-accent)");
   const [strip, setStrip] = useState("a");
   const [pill, setPill] = useState("a");
   const [seats, setSeats] = useState<number | null>(3);
@@ -611,6 +613,22 @@ export const DesignSystemTab = () => {
                     <span className="ds-type-caption text-ds-muted">{r.detail}</span>
                   </span>
                 </RowButton>
+              ))}
+            </div>
+            <div className="flex gap-ds-2">
+              {[
+                "var(--ds-danger)",
+                "var(--ds-warning)",
+                "var(--ds-success)",
+                "var(--ds-accent)",
+              ].map(c => (
+                <Swatch
+                  key={c}
+                  color={c}
+                  aria-label={c.replace("var(--ds-", "").replace(")", "")}
+                  selected={swatch === c}
+                  onClick={() => setSwatch(c)}
+                />
               ))}
             </div>
             <Accordion

@@ -1,6 +1,6 @@
 import { FC } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, Swatch } from "@ally-ui-mono/design-system";
 import { ARTIFACT_SWATCH_ORDER, ARTIFACT_SWATCHES } from "@ally-ui-mono/ui-shared";
 import { Plus, Trash } from "@assets";
 import { MAX_ANNOTATION_LABELS, MIN_ANNOTATION_LABELS } from "@constants";
@@ -90,19 +90,14 @@ export const AnnotationLabelsEditor: FC<AnnotationLabelsEditorProps> = ({
                 const taken = labels.some((other, i) => i !== index && other.color === swatch);
                 const selected = label.color === swatch;
                 return (
-                  <button
+                  <Swatch
                     key={swatch}
-                    type="button"
+                    color={ARTIFACT_SWATCHES[swatch].solid}
                     disabled={disabled || taken}
                     onClick={() => update(index, { color: swatch })}
                     aria-label={swatch}
-                    aria-pressed={selected}
+                    selected={selected}
                     title={taken ? `${swatch} — already used` : swatch}
-                    className="h-6 w-6 rounded-md border-2 outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-25"
-                    style={{
-                      background: ARTIFACT_SWATCHES[swatch].solid,
-                      borderColor: selected ? "currentColor" : "transparent",
-                    }}
                   />
                 );
               })}

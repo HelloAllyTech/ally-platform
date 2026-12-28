@@ -343,16 +343,13 @@ export const BlogShareReview: React.FC<{ post: BlogShareTarget; onClose: () => v
 };
 
 /** The preview's "Share for review" button, with its own dialog. */
-export const BlogShareReviewButton: React.FC<{ post: BlogShareTarget; className?: string }> = ({
-  post,
-  className,
-}) => {
+export const BlogShareReviewButton: React.FC<{ post: BlogShareTarget }> = ({ post }) => {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         {en.blogShareReview.button}
-      </button>
+      </Button>
       {open && <BlogShareReview post={post} onClose={() => setOpen(false)} />}
     </>
   );

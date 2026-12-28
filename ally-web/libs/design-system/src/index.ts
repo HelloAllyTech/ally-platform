@@ -98,3 +98,4 @@ export { ColorField, type ColorFieldProps } from "./components/ColorField";
 export { Scrim, type ScrimProps } from "./components/Scrim";
 export { TabStrip, type TabStripItem, type TabStripProps } from "./components/TabStrip";
 export { NumberField, type NumberFieldProps } from "./components/NumberField";
+export { Swatch, type SwatchProps } from "./components/Swatch";

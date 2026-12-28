@@ -40,9 +40,6 @@ const toPreview = (blog: BlogPost): BlogPreviewData => ({
   date: blog.publishedAt ?? blog.createdAt,
 });
 
-const btnClass =
-  "inline-flex min-h-[32px] items-center px-3 text-sm border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 bg-white text-typography-700 border-border-light hover:bg-neutral-100 disabled:opacity-60";
-
 /** Re-reads the saved post, because it may have been edited elsewhere (for example by Claude). */
 const RefreshControl: React.FC<{
   postId: string;
@@ -226,7 +223,6 @@ export const BlogPostPreview: React.FC<BlogPostPreviewProps> = ({
             />
             <BlogShareReviewButton
               post={{ id: saved.id, slug: refreshed?.slug ?? saved.slug, status: post.status }}
-              className={`${btnClass}`}
             />
           </>
         )}

@@ -1,7 +1,4 @@
 {
-  "components/blog-share-review/BlogShareReview.tsx": {
-    "raw-<button>": 1
-  },
   "components/blog-side-panel/BlogSidePanel.tsx": {
     "hex-colour": 6,
     "raw-<button>": 1
@@ -39,9 +36,6 @@
     "raw-<button>": 1
   },
   "pages/ContextLibrary/LibraryView.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/CreateTrack/components/editors/annotation/AnnotationLabelsEditor.tsx": {
     "raw-<button>": 1
   },
   "pages/Login/ExampleChats.tsx": {

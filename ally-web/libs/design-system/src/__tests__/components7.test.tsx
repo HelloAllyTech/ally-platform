@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   Link,
   SidePanel,
+  Swatch,
   TableBody,
   TableCell,
   TableFrame,
@@ -284,5 +285,23 @@ describe("SidePanel side", () => {
     expect(screen.getByRole("dialog")).toHaveClass("right-0");
     rerender(<SidePanel open onOpenChange={() => undefined} title="Panel" side="left" />);
     expect(screen.getByRole("dialog")).toHaveClass("left-0");
+  });
+});
+
+describe("Swatch", () => {
+  it("is a named toggle that shows its colour and reports clicks", async () => {
+    const onClick = vi.fn();
+    render(<Swatch color="#ff0000" aria-label="Red" selected onClick={onClick} />);
+    const swatch = screen.getByRole("button", { name: "Red" });
+    expect(swatch).toHaveAttribute("aria-pressed", "true");
+    expect(swatch).toHaveStyle({ background: "#ff0000" });
+    await userEvent.click(swatch);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+  it("does not report clicks while disabled", async () => {
+    const onClick = vi.fn();
+    render(<Swatch color="#00f" aria-label="Blue" disabled onClick={onClick} />);
+    await userEvent.click(screen.getByRole("button", { name: "Blue" }));
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
