@@ -47,6 +47,7 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
       open={true}
       onClose={onSidebarClose}
       className="font-primary"
+      size="lg"
       drawerClassName="h-dvh"
       bodyClassName="h-[calc(100%-64px)]"
       title={title}
@@ -54,14 +55,14 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
       headerButtons={extraHeaderList?.length > 0 ? extraHeaderList : []}
     >
       {isShortSession ? (
-        <ShortSessionUI summaryData={summaryData} className="!min-w-[50vw]" />
+        <ShortSessionUI summaryData={summaryData} className="!min-w-0" />
       ) : (
         <>
           {sideBySide && tabList.length >= 2 ? (
             // The same layout as the learner's own post-roleplay screen: the
             // debrief beside the transcript, each scrolling on its own.
             <div
-              className="grid h-full min-h-0 w-[min(94vw,1280px)] grid-cols-[minmax(0,68ch)_minmax(0,1fr)] gap-6 px-1"
+              className="grid h-full min-h-0 w-full grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 px-1"
               data-testid="summary-side-by-side"
             >
               <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
@@ -72,7 +73,7 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex h-full min-h-0 w-full sm:w-[50vw] flex-col">
+            <div className="flex h-full min-h-0 w-full flex-col">
               {/* One tab is not a choice — the strip would only repeat the
                 heading the tab's own content already renders. */}
               {(tabList?.length ?? 0) > 1 && (

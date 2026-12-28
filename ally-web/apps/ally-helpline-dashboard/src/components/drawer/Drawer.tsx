@@ -12,6 +12,7 @@ const Drawer: FC<DrawerProps> = ({
   toolbar,
   headerButtons,
   bodyClassName,
+  size,
 }) => {
   const visibleButtons = headerButtons?.filter(button => button.show) ?? [];
 
@@ -21,6 +22,7 @@ const Drawer: FC<DrawerProps> = ({
       onOpenChange={next => {
         if (!next) onClose();
       }}
+      size={size}
       title={title ?? ""}
     >
       <div className="flex flex-col gap-ds-4 h-full" data-testid="drawer-content">
