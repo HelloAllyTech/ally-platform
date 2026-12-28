@@ -32,8 +32,8 @@ const SkeletonCard: FC = () => {
 const EmptyState: FC<{ message: string }> = ({ message }) => {
   return (
     <div className="flex flex-col items-center justify-center py-8 pb-4 px-4 flex-1">
-      <p className="text-black text-base leading-4.5 font-normal text-center mb-4">{message}</p>
-      <NoBadges className="w-64 h-64" />
+      <p className="text-ds-ink text-base leading-4.5 font-normal text-center mb-4">{message}</p>
+      <NoBadges className="w-64 h-64 [html.dark_&]:invert" />
     </div>
   );
 };
@@ -55,7 +55,7 @@ export const AchievementsCard: FC<AchievementsCardProps> = ({
   const renderHeader = (
     <div className="flex items-center justify-between p-4 border-b border-border-light">
       <div className="flex items-center gap-2">
-        <Badge className="w-5 h-5" />
+        <Badge className="w-5 h-5 [html.dark_&]:invert" />
         <h3 className="text-typography-900 text-lg font-semibold">{t("achievements.title")}</h3>
       </div>
       {showBadgeCount && (

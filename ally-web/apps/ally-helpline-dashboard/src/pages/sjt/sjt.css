@@ -147,7 +147,7 @@
 }
 .sjt-h1 em {
   font-style: normal;
-  color: var(--mark-deep);
+  color: rgb(var(--color-text-primary-700));
 }
 .sjt-lede {
   @apply text-ds-h3;
@@ -179,7 +179,7 @@
   font-weight: 600;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--mark-deep);
+  color: rgb(var(--color-text-primary-700));
 }
 .sjt-scenario {
   @apply text-ds-h3;
@@ -255,7 +255,7 @@
   font-weight: 600;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: var(--mark-deep);
+  color: rgb(var(--color-text-primary-700));
 }
 
 .sjt-row-slot {
