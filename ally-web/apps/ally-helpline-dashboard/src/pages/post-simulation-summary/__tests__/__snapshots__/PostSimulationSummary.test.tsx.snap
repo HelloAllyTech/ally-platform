@@ -38,16 +38,16 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
                   clip-path="url(#clip0_2523_4287)"
                 >
                   <rect
-                    fill="#faf9f5"
                     height="40"
                     rx="20"
+                    style="fill: rgb(var(--color-background-raised));"
                     width="40"
                     x="4"
                     y="4"
                   />
                   <path
                     d="M19.825 25L25.425 30.6L24 32L16 24L24 16L25.425 17.4L19.825 23H32V25H19.825Z"
-                    fill="#3d3a34"
+                    style="fill: rgb(var(--color-gray-800));"
                   />
                 </g>
                 <defs>
@@ -383,16 +383,16 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
                   clip-path="url(#clip0_2523_4287)"
                 >
                   <rect
-                    fill="#faf9f5"
                     height="40"
                     rx="20"
+                    style="fill: rgb(var(--color-background-raised));"
                     width="40"
                     x="4"
                     y="4"
                   />
                   <path
                     d="M19.825 25L25.425 30.6L24 32L16 24L24 16L25.425 17.4L19.825 23H32V25H19.825Z"
-                    fill="#3d3a34"
+                    style="fill: rgb(var(--color-gray-800));"
                   />
                 </g>
                 <defs>

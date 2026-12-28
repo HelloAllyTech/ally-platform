@@ -102,6 +102,7 @@ const OTP: FC<OTPProps> = ({
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
+          autoComplete={index === 0 ? "one-time-code" : "off"}
           maxLength={1}
           value={value[index] || ""}
           onChange={e => handleInputChange(index, e.target.value)}

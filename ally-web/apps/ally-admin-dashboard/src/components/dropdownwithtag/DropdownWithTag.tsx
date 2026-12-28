@@ -105,7 +105,9 @@ export const DropdownwithTag: React.FC<dropdownWithTagProps> = ({
               )}
             </div>
 
-            <div className="flex-shrink-0 text-ds-muted">
+            <div
+              className={`flex-shrink-0 text-ds-muted transition-transform ${open ? "-rotate-90" : "rotate-90"}`}
+            >
               <ArrowSolid />
             </div>
           </div>

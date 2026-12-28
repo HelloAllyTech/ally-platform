@@ -54,6 +54,11 @@ export const Login: FunctionComponent = () => {
   // name in the greeting, its welcome line under it. Colours come through the
   // tokens. Nothing changes for a plain /login.
   const { branding, enabled: isBranded } = useBranding();
+  // The logo stands in for the app's name inside the translated greeting, so each language puts
+  // it where its own word order wants it ("Ally में आपका स्वागत है", "Ally க்கு வரவேற்கிறோம்").
+  const [greetingBeforeLogo, greetingAfterLogo = ""] = t("auth.login.greetingLine2", {
+    app: "\u0001",
+  }).split("\u0001");
 
   // A same-origin, in-app path only — never follow a returnTo that could
   // redirect off the dashboard (e.g. a `//evil.com` protocol-relative URL
@@ -197,13 +202,20 @@ export const Login: FunctionComponent = () => {
 
         const errorMessage = errorData?.message ?? t("auth.login.errors.verifyOtp");
         toast.error(errorMessage);
+        setOtp("");
       } else if (isVerifyOTPSuccess && verifyOTPData) {
         // Several organisations: the person picks one first (OrgPickerHost).
-        const tokens = await resolveSignIn(verifyOTPData);
-        if (!tokens) return;
-        accessTokenRef.current = tokens.accessToken;
-        refreshTokenRef.current = tokens.refreshToken;
-        setIsOpenTermsAndAgreement(true);
+        try {
+          const tokens = await resolveSignIn(verifyOTPData);
+          if (!tokens) return;
+          accessTokenRef.current = tokens.accessToken;
+          refreshTokenRef.current = tokens.refreshToken;
+          setIsOpenTermsAndAgreement(true);
+        } catch {
+          // An answer the page can't read is a failed sign-in, not a blank page.
+          setOtp("");
+          toast.error(t("auth.login.errors.verifyOtp"));
+        }
       }
     })();
   }, [isVerifyOTPSuccess, verifyOTPError, verifyOTPData, navigate, t]);
@@ -326,7 +338,9 @@ export const Login: FunctionComponent = () => {
                 </span>
               ) : (
                 <span className="inline-flex flex-wrap items-center gap-2 sm:flex-nowrap sm:whitespace-nowrap">
-                  {t("auth.login.greetingLine2", { app: "" })} <Ally className="mt-2" />
+                  {greetingBeforeLogo}
+                  <Ally className="mt-2" />
+                  {greetingAfterLogo}
                 </span>
               )}
             </h1>
@@ -433,8 +447,8 @@ export const Login: FunctionComponent = () => {
           <span className="font-semibold text-2xl break-words">{email}</span>
         </div>
         <div className="flex flex-col gap-3">
-          <OTP value={otp} onChange={setOtp} />
-          <div className="text-xs text-typography-900">
+          <OTP value={otp} onChange={setOtp} autoFocus />
+          <div className="text-sm text-typography-900">
             {t("auth.login.otp.expires", {
               minutes: otpExpiryText,
             })}
