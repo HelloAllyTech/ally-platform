@@ -37,7 +37,14 @@ describe('learner tour keys', () => {
 
 describe('LearnerTourService', () => {
   const execute = jest.fn();
-  const builder = {
+  interface Builder {
+    insert: () => Builder;
+    into: () => Builder;
+    values: jest.Mock;
+    orIgnore: () => Builder;
+    execute: jest.Mock;
+  }
+  const builder: Builder = {
     insert: () => builder,
     into: () => builder,
     values: jest.fn(() => builder),
@@ -69,7 +76,10 @@ describe('LearnerTourService', () => {
     await expect(service.markSeen(7, 'welcome')).resolves.toEqual({
       seen: ['welcome'],
     });
-    expect(builder.values).toHaveBeenCalledWith({ userId: 7, tourKey: 'welcome' });
+    expect(builder.values).toHaveBeenCalledWith({
+      userId: 7,
+      tourKey: 'welcome',
+    });
     expect(execute).toHaveBeenCalled();
   });
 

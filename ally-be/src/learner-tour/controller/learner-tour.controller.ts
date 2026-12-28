@@ -31,7 +31,9 @@ export class LearnerTourController {
   constructor(private readonly tours: LearnerTourService) {}
 
   @Get('me')
-  @ApiOperation({ summary: 'The tours the signed-in learner has seen or skipped' })
+  @ApiOperation({
+    summary: 'The tours the signed-in learner has seen or skipped',
+  })
   @AuthPermissions([PERMISSIONS.VIEW_TRACKS])
   mine(): Promise<LearnerToursView> {
     return this.tours.seen(this.userId());
