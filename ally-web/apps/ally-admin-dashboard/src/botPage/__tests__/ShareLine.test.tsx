@@ -19,11 +19,13 @@ const share = (over: Partial<PublicShare> = {}): PublicShare => ({
 });
 
 describe("ShareLine", () => {
-  it("S-157: shows nothing while 20% or more is left", () => {
-    const { container } = render(<ShareLine share={share({ pctLeft: 97 })} copy={en} />);
-    expect(container).toBeEmptyDOMElement();
-    render(<ShareLine share={share({ pctLeft: 20 })} copy={en} />);
-    expect(screen.queryByTestId("bp-share")).toBeNull();
+  it("28 Dec (replaces S-157): always shows the share left, not amber at 20% or more", () => {
+    render(<ShareLine share={share({ pctLeft: 97 })} copy={en} />);
+    expect(screen.getByTestId("bp-share")).toHaveAttribute("data-state", "ok");
+    expect(screen.getByTestId("bp-share-text")).toHaveTextContent("97% of your share left");
+    expect(screen.getByTestId("bp-share-bar").firstElementChild).not.toHaveClass(
+      "bp-share__fill--low",
+    );
   });
 
   it("shows the share left, rounded down, with a bar beside it (C5)", () => {
@@ -135,13 +137,13 @@ describe("the chat page's share line", () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as never;
   });
 
-  it("shows a signed-in invited person their share once it runs low, read again after each reply", async () => {
+  it("shows a signed-in invited person their share, read again after each reply", async () => {
     const user = userEvent.setup();
     const api = fakeApi([session(share({ pctLeft: 60 })), session(share({ pctLeft: 15.2 }))]);
     render(<BotPageApp slug="sunrise-mind" api={api} />);
     expect(await screen.findByRole("textbox")).toBeInTheDocument();
-    // S-157: 60% left says nothing useful, so no line yet.
-    expect(screen.queryByTestId("bp-share")).toBeNull();
+    // 28 Dec: the bar is always there for an invited person.
+    expect(await screen.findByTestId("bp-share-text")).toHaveTextContent("60% of your share left");
     await user.type(screen.getByRole("textbox"), "What are your fees?");
     await user.keyboard("{Enter}");
     await screen.findByText("Sessions cost 1500.");
