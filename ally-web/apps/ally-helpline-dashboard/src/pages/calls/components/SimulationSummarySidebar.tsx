@@ -156,16 +156,11 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
     setShowFeedbackDialog(true);
   };
 
-  const SidebarTitle = (
+  const sidebarToolbar = (
     <div className="text-base flex flex-wrap items-center justify-between w-full gap-2">
-      <div className="flex items-center gap-2">
-        <span className="font-semibold font-tertiary text-typography-800">
-          {t("postSim.tabs.debrief", "Debrief")}
-        </span>
-        {!isShortSession && (
-          <SessionRatingTrigger value={displayRating} onSelect={handleStarSelect} size="sm" />
-        )}
-      </div>
+      {!isShortSession && (
+        <SessionRatingTrigger value={displayRating} onSelect={handleStarSelect} size="sm" />
+      )}
 
       {!isShortSession && summary?.counselorId === user?.id && (
         <div
@@ -330,7 +325,8 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
       tabList={tabList}
       sideBySide={sideBySide}
       onSidebarClose={onSidebarClose}
-      title={SidebarTitle}
+      title={t("postSim.tabs.debrief", "Debrief")}
+      toolbar={sidebarToolbar}
     >
       <FeedbackDialog
         open={showFeedbackDialog}

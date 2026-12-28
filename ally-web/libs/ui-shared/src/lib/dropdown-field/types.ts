@@ -9,11 +9,12 @@ export interface DropdownFieldProps {
   searchPlaceholder?: string;
   hideSearch?: boolean;
   /**
-   * Render the option list in a portal on `document.body`, fixed to the
-   * trigger. Use it when the field sits inside a scroll container or a clipping
-   * ancestor (the scribe summary panel), where an inline list is cut off. Off
-   * by default: a portaled list escapes a Carbon modal's focus trap, so the
-   * search box would lose focus inside a modal.
+   * Render the option list in a portal, fixed to the trigger. Use it when the
+   * field sits inside a scroll container or a clipping ancestor (the scribe
+   * summary panel), where an inline list is cut off. The list goes on
+   * `document.body`, or on the enclosing dialog when there is one, because a
+   * modal dialog blocks everything outside itself. Not for a dialog positioned
+   * with a CSS transform (the centred `Dialog`): that shifts fixed children.
    */
   portal?: boolean;
 }

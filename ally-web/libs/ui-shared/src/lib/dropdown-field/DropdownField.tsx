@@ -166,7 +166,10 @@ const DropdownField: FC<DropdownFieldProps> = ({
               <div ref={panelRef} style={portalStyle}>
                 {dropdown}
               </div>,
-              document.body,
+              // An open modal dialog takes clicks, focus and scrolling away from
+              // everything outside its own element, so a list on the body shows
+              // but can't be used. Inside one, the dialog is the portal target.
+              dropdownRef.current?.closest('[role="dialog"]') ?? document.body,
             )
           : dropdown)}
     </div>
