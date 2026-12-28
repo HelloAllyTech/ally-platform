@@ -9,6 +9,7 @@ const Drawer: FC<DrawerProps> = ({
   onClose,
   children,
   title,
+  toolbar,
   headerButtons,
   bodyClassName,
 }) => {
@@ -20,9 +21,10 @@ const Drawer: FC<DrawerProps> = ({
       onOpenChange={next => {
         if (!next) onClose();
       }}
-      title={typeof title === "string" ? title : ""}
+      title={title ?? ""}
     >
       <div className="flex flex-col gap-ds-4 h-full" data-testid="drawer-content">
+        {toolbar && <div data-testid="drawer-toolbar">{toolbar}</div>}
         {visibleButtons.length > 0 && (
           <div
             className="flex items-center justify-end gap-ds-3"

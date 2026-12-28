@@ -13,6 +13,7 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
   extraHeaderList = [],
   tabList,
   title,
+  toolbar,
   isShortSession = false,
   sideBySide = false,
   summaryData,
@@ -49,6 +50,7 @@ const SummarySidebarWrapper: FC<SummarySidebarWrapperProps> = ({
       drawerClassName="h-dvh"
       bodyClassName="h-[calc(100%-64px)]"
       title={title}
+      toolbar={toolbar}
       headerButtons={extraHeaderList?.length > 0 ? extraHeaderList : []}
     >
       {isShortSession ? (

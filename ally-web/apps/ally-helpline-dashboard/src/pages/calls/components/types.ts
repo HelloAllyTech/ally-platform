@@ -92,7 +92,9 @@ export interface SummarySidebarWrapperProps {
     label: string;
     content: ReactNode;
   }[];
-  title: ReactNode;
+  title: string;
+  /** Controls for the whole panel, above the tabs. */
+  toolbar?: ReactNode;
   children?: ReactNode;
   onTabChange?: (nextTabId: number) => void;
 }

@@ -226,9 +226,17 @@ vi.mock("../CallTranscriptTab", () => ({
 }));
 
 vi.mock("../SummarySidebarWrapper", () => ({
-  SummarySidebarWrapper: ({ onSidebarClose, extraHeaderList, tabList, title, children }: any) => (
+  SummarySidebarWrapper: ({
+    onSidebarClose,
+    extraHeaderList,
+    tabList,
+    title,
+    toolbar,
+    children,
+  }: any) => (
     <div data-testid="summary-sidebar-wrapper">
       <div data-testid="sidebar-title">{title}</div>
+      <div data-testid="sidebar-toolbar">{toolbar}</div>
       <button onClick={onSidebarClose} data-testid="close-sidebar">
         Close Sidebar
       </button>
@@ -251,9 +259,10 @@ vi.mock("../SummarySidebarWrapper", () => ({
       {children}
     </div>
   ),
-  default: ({ onSidebarClose, extraHeaderList, tabList, title, children }: any) => (
+  default: ({ onSidebarClose, extraHeaderList, tabList, title, toolbar, children }: any) => (
     <div data-testid="summary-sidebar-wrapper">
       <div data-testid="sidebar-title">{title}</div>
+      <div data-testid="sidebar-toolbar">{toolbar}</div>
       <button onClick={onSidebarClose} data-testid="close-sidebar">
         Close Sidebar
       </button>

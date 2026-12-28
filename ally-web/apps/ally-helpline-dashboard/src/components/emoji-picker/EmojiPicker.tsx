@@ -107,7 +107,9 @@ export const EmojiPickerTrigger = ({
               onEmojiClick={handleEmojiClick}
             />
           </div>,
-          document.body,
+          // A modal dialog blocks clicks and focus outside its own element, so
+          // inside one (the session side panel) the picker has to go in it.
+          containerRef.current?.closest('[role="dialog"]') ?? document.body,
         )}
     </div>
   );
