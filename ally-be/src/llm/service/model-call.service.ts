@@ -124,7 +124,12 @@ export class ModelCallService {
       this.events?.emit(OWN_KEY_REFUSED_EVENT, refused);
     }
     try {
-      await this.dataSource.getRepository(ModelCall).insert(this.toRow(call));
+      const row = this.toRow(call);
+      // SV3-35: ally-ai's calls arrive with no usage context; the conversation knows its channel.
+      if (!row.channel && row.conversationId) {
+        row.channel = await this.channelOf(row.conversationId);
+      }
+      await this.dataSource.getRepository(ModelCall).insert(row);
       // MESH2: the ledger's cost wins (it's what was charged), so the call log and the ledger
       // match per call. A usage row recorded before this one is applied here; one recorded
       // after applies itself (`UsageEventService.record`).
@@ -143,6 +148,19 @@ export class ModelCallService {
           error instanceof Error ? error.name : 'error'
         }`,
       );
+    }
+  }
+
+  /** SV3-35: a conversation's channel (`web`, `whatsapp` …), or null. Never fails a write. */
+  private async channelOf(conversationId: string): Promise<string | null> {
+    try {
+      const rows = (await this.dataSource.query(
+        `SELECT channel FROM chatbot_conversations WHERE id = $1`,
+        [conversationId],
+      )) as { channel?: string | null }[] | undefined;
+      return short(rows?.[0]?.channel ?? null, 16);
+    } catch {
+      return null;
     }
   }
 
@@ -176,6 +194,8 @@ export class ModelCallService {
           : null,
       chatbotId: uuidOrNull(call.chatbotId),
       conversationId: uuidOrNull(call.conversationId),
+      // SV3-35: the channel from the usage context (the router job's name says whatsapp for all).
+      channel: short(usageContext.current()?.channel ?? null, 16),
       runId: short(call.runId, 80),
       messageId: uuidOrNull(call.messageId),
       job: short(call.job, 80) ?? 'unknown',
