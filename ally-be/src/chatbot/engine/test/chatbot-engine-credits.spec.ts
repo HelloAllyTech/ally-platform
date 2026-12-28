@@ -270,6 +270,14 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     expect(h.limits.releaseTurn).toHaveBeenCalled();
   });
 
+  it('SV3-42: a reply that used a model gives back what it did not use once it is sent', async () => {
+    const h = setup(null);
+    const decision = await h.engine.respond(h.turn());
+    expect(decision.handledBy).not.toBe(WaHandledBy.ERROR);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(h.limits.releaseTurn).toHaveBeenCalled();
+  });
+
   it('passes the sender, per-user limits and time zone to the gate', async () => {
     const h = setup(null);
     await h.engine.respond(h.turn());
