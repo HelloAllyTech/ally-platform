@@ -264,6 +264,27 @@ BOT_ARG_KEYS = ("op", "name", "text", "template", "answers", "value", "title")
 BOT_TARGETS = {"create_bot": "bot", "use_template": "template", "set_media": "media"}
 
 
+_NEVER_WORDS = re.compile(
+    r"\bnever\b|\bdon'?t ever\b|\bkabhi nahi?n?\b|\bkabhi mat\b"
+    r"|कभी नहीं|कभी मत|कधीही नाही|कधीच",
+    re.IGNORECASE,
+)
+_ALWAYS_WORDS = re.compile(
+    r"\balways\b|\bhamesha\b|\bhumesha\b|हमेशा|नेहमी", re.IGNORECASE
+)
+
+
+def rule_kind_as_said(kind: Any, message: str) -> Any:
+    """SV3-43: "never when …; say …" is a never rule that says something instead,
+    not an always rule. The kind follows the person's own word when they said only
+    one of the two."""
+    if kind != "always":
+        return kind
+    if _NEVER_WORDS.search(message) and not _ALWAYS_WORDS.search(message):
+        return "never"
+    return kind
+
+
 def _screen_of(tool: str) -> str:
     """The card's screen, for its target (the relay names it)."""
     return {
@@ -1135,6 +1156,11 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             args = action.args.as_dict()
             keep = SHELF_ARG_KEYS
             mine = {k: v for k, v in args.items() if k in keep}
+            if tool == "set_safety_rule" and "kind" in mine:
+                said = rule_kind_as_said(mine["kind"], message)
+                if said != mine["kind"]:
+                    hooks.append({"hook": "plan", "decision": "rule_kind_as_said"})
+                    mine["kind"] = said
             if not mine:
                 hooks.append({"hook": "target", "decision": "shelf_without_value"})
                 continue
