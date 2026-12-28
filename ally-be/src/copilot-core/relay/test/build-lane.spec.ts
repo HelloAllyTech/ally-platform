@@ -1,4 +1,9 @@
-import { BuildLane, languagesOf, looksLikeAnswer } from '../build-lane';
+import {
+  BuildLane,
+  correctsAnEarlierAnswer,
+  languagesOf,
+  looksLikeAnswer,
+} from '../build-lane';
 
 /**
  * Build lane (25 Dec): while a bot is set up, a plain answer to its current step is saved at once
@@ -359,8 +364,13 @@ describe('build lane', () => {
     essentials: [view('audience'), view('name', true)],
     deeper: [],
   });
-  const withReader = (states: unknown[], read: unknown, on = true) => {
-    const made = make(states);
+  const withReader = (
+    states: unknown[],
+    read: unknown,
+    on = true,
+    name?: string,
+  ) => {
+    const made = name ? make(states, name) : make(states);
     const reader = { read: jest.fn().mockResolvedValue(read) };
     Object.assign(made.deps, { reader, readEnabled: () => on });
     return { ...made, reader };
@@ -414,6 +424,60 @@ describe('build lane', () => {
     );
     expect(frames.find((f) => f.event === 'token').data.delta).toMatch(
       /Changed Name from “Saathi” to “Umeed”/,
+    );
+  });
+
+  it('SV3-46: an answer already given is kept when a later message only mentions it', async () => {
+    // "Aane ke liye Aadhaar laana hai" on the venue step used to replace "women".
+    const { deps, lane } = withReader(
+      [reading('audience'), reading('audience'), reading('template:helpline')],
+      answers(
+        ['audience', 'women in Nagpur', 0.95],
+        ['name', 'Bring Aadhaar', 0.9],
+      ),
+      true,
+      'Saathi',
+    );
+    const frames = await run(
+      await lane.take('b1', 7, {
+        message: 'Nagpur ki mahilayein. Aane ke liye Aadhaar laana hai.',
+      }),
+    );
+    const written = (deps.registry.write as jest.Mock).mock.calls.map(
+      (c) => c[1],
+    );
+    expect(written).not.toContain('name');
+    expect(frames.find((f) => f.event === 'token').data.delta).toMatch(
+      /“name” already has an answer, so I left it as it is/,
+    );
+  });
+
+  it('SV3-46: a reply that only touches answered steps goes to the planner', async () => {
+    // The Copilot asked for one class's date; the reply replaced every upcoming event.
+    const { deps, lane } = withReader(
+      [reading('template:hours')],
+      answers(['name', 'Silai class 5 January, 11 baje', 0.9]),
+      true,
+      'Saathi',
+    );
+    expect(
+      await lane.take('b1', 7, {
+        message: 'Agli silai class 5 January 2027, 11 baje',
+      }),
+    ).toBeNull();
+    expect(deps.registry.write).not.toHaveBeenCalled();
+    expect(deps.templates.applySetupAnswer).not.toHaveBeenCalled();
+  });
+
+  it('SV3-46: what counts as taking an answer back', () => {
+    expect(correctsAnEarlierAnswer('actually call it Umeed')).toBe(true);
+    expect(correctsAnEarlierAnswer('naam badal ke Umeed kar do')).toBe(true);
+    expect(correctsAnEarlierAnswer('नाम बदलकर उमीद करो')).toBe(true);
+    expect(correctsAnEarlierAnswer('Aane ke liye Aadhaar laana hai')).toBe(
+      false,
+    );
+    expect(correctsAnEarlierAnswer('Agli silai class 5 January, 11 baje')).toBe(
+      false,
     );
   });
 

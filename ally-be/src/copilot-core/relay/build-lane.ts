@@ -247,6 +247,22 @@ interface Unsure {
   label: string;
   value: string | null;
   missing: string | null;
+  /** SV3-46: an earlier step that already had an answer, left as it was. */
+  kept?: boolean;
+}
+
+/**
+ * SV3-46: does the message take back an answer already given? Only then may the read replace an
+ * earlier step's saved answer. "Aane ke liye Aadhaar laana hai" on the venue step replaced "Who
+ * are your events for" ("women"), and a reply to the Copilot's own question about one class
+ * replaced the whole list of upcoming events.
+ */
+export function correctsAnEarlierAnswer(text: string): boolean {
+  return (
+    /\b(actually|instead|correction|correct it|change|replace|not .{1,40} but|galat|badal|badlo|badle|sahi (hai|nahi)|asal mein|nahi,)/i.test(
+      text,
+    ) || /असल में|बदल|गलत|ग़लत|चुकीच|बदला|नाही,/.test(text)
+  );
 }
 
 // COPY: needs approval (build in minutes, 25 Dec)
@@ -851,9 +867,27 @@ export class BuildLane {
     }
     const saves: Array<() => Promise<Record<string, unknown> | null>> = [];
     const unsure: Unsure[] = [];
+    const correcting = correctsAnEarlierAnswer(text);
     for (const item of read.items) {
       const at = steps.findIndex((s) => s.id === item.id);
       const target = steps[at];
+      // SV3-46: an earlier step's answer is replaced only when the person says so. A new bot's
+      // placeholder name is not an answer.
+      if (
+        target.done &&
+        target.id !== step.id &&
+        !correcting &&
+        !(target.id === 'name' && (await this.placeholderName(chatbotId)))
+      ) {
+        unsure.push({
+          id: item.id,
+          label: target.label,
+          value: item.value,
+          missing: null,
+          kept: true,
+        });
+        continue;
+      }
       const missing = failedCheck(asks[at].check, item.value);
       const save =
         item.confidence >= SETUP_READ_CONFIDENT && !missing
@@ -873,7 +907,24 @@ export class BuildLane {
           missing,
         });
     }
+    // SV3-46: nothing in it for an open step (a reply to the Copilot's own question, a new fact
+    // about something already answered): the planner takes it, with the conversation.
+    if (!saves.length && unsure.length && unsure.every((u) => u.kept))
+      return null;
     return () => this.saved(chatbotId, userId, text, saves, unsure);
+  }
+
+  /** SV3-46: is the bot's name still a new bot's placeholder ("Untitled good bot")? */
+  private async placeholderName(chatbotId: string): Promise<boolean> {
+    const read = await this.deps.registry
+      .read(chatbotId, 'name')
+      .catch(() => null);
+    const value = read?.value;
+    const name =
+      value && typeof value === 'object'
+        ? String((value as Record<string, unknown>).name ?? '')
+        : String(value ?? '');
+    return !name.trim() || isDefaultName(name);
   }
 
   private async *saved(
@@ -919,11 +970,14 @@ export class BuildLane {
     for (const u of unsure) {
       // COPY: needs approval (build in minutes, 25 Dec)
       lead = `${lead} ${
-        u.missing
-          ? `For “${u.label}”: ${u.missing}`
-          : u.id === next?.id
-            ? `I wasn’t sure about “${u.label}”. Is it “${u.value}”?`
-            : `I wasn’t sure about “${u.label}”, so I left it as it is.`
+        u.kept
+          ? // COPY: needs approval (SV3-46)
+            `“${u.label}” already has an answer, so I left it as it is. Say “change ${u.label}” to replace it.`
+          : u.missing
+            ? `For “${u.label}”: ${u.missing}`
+            : u.id === next?.id
+              ? `I wasn’t sure about “${u.label}”. Is it “${u.value}”?`
+              : `I wasn’t sure about “${u.label}”, so I left it as it is.`
       }`.trim();
       // The step in hand: what it understood is the first answer to tap.
       if (u.id === next?.id && ask && u.value) {
