@@ -141,7 +141,13 @@ export function checkPassMarks(file: CourseFile): CourseCheckResult {
         }
       }
     }
-    if (item.type === TrackItemType.ROLEPLAY) {
+    // A roleplay that uses states takes its pass mark from them on save (a
+    // points scale); only a mark the trainer typed is theirs to get wrong.
+    if (
+      item.type === TrackItemType.ROLEPLAY &&
+      criteria.passFromStates === false &&
+      !criteria.assessmentMode
+    ) {
       const min = criteria.minScore;
       if (typeof min === 'number' && (min < 0 || min > 100)) {
         problems.push(

@@ -122,6 +122,17 @@ describe('Course Lab checks', () => {
         's1-i2: a graded quiz needs at least 3 questions',
       ]);
     });
+    it('judges only a roleplay pass mark the trainer typed', () => {
+      const file = course();
+      const roleplay = file.sections[0].items[2];
+      roleplay.completionCriteria = { minScore: 280, passFromStates: true };
+      expect(checkPassMarks(file).status).toBe('pass');
+
+      roleplay.completionCriteria = { minScore: 280, passFromStates: false };
+      expect(checkPassMarks(file).problems).toEqual([
+        's1-i3: roleplay pass score 280 is outside 0–100',
+      ]);
+    });
   });
 
   describe('safety', () => {
