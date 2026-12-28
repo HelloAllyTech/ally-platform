@@ -10,7 +10,14 @@ vi.mock("@store", () => ({
 }));
 
 const query = vi.fn();
-vi.mock("@api", () => ({ useGetCourseLabCoursesQuery: () => query() }));
+vi.mock("@api", () => ({
+  useGetCourseLabCoursesQuery: () => query(),
+  useGetCourseLabBuildsQuery: () => ({ data: [], isLoading: false }),
+  useGetCourseLabBuildQuery: () => ({ isLoading: true }),
+  useCreateCourseLabBuildMutation: () => [vi.fn(), {}],
+  useSayToCourseLabBuildMutation: () => [vi.fn(), {}],
+  useStopCourseLabBuildMutation: () => [vi.fn(), {}],
+}));
 
 const check = (id: number, name: string, status: string, problems: string[] = []) => ({
   id,
@@ -97,5 +104,14 @@ describe("CourseLab", () => {
 
     fireEvent.click(screen.getByText("Try again", { selector: "button" }));
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it("switches to the Build tab and offers a new build when there are none", () => {
+    query.mockReturnValue({ data: COURSES, isLoading: false, isError: false });
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: "Build" }));
+    expect(screen.getByTestId("course-lab-build")).toBeTruthy();
+    expect(screen.getByText("No builds yet. Start one with a brief.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start building" })).toHaveProperty("disabled", true);
   });
 });

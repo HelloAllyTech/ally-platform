@@ -127,6 +127,8 @@ import { TrackTranslationGateway } from './gateway/track-translation.gateway';
     TrackService,
     TrackTenantService,
     TrackTranslationService,
+    // Course Lab's build agent checks and loads course files through it.
+    TrackCourseFileService,
   ],
 })
 export class TrackModule {}

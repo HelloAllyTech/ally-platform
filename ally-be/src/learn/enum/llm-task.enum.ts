@@ -454,6 +454,7 @@ export enum LlmTask {
   // call site so a build's spend reads by stage; every row also carries
   // metadata.courseCopilotSessionId, which is what the session budget sums.
   COURSE_COPILOT_INTERVIEW = 'course_copilot_interview',
+  COURSE_LAB_COURSE_BUILDER = 'course_lab_course_builder',
   COURSE_COPILOT_BLUEPRINT = 'course_copilot_blueprint',
   COURSE_COPILOT_BLUEPRINT_CRITIC = 'course_copilot_blueprint_critic',
   COURSE_COPILOT_COURSE_ANALYST = 'course_copilot_course_analyst',

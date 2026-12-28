@@ -1165,6 +1165,10 @@ export const ApiEndpoints = {
   // Course Lab (ally-be track-course-file): courses loaded from course files, with their checks.
   COURSE_LAB: {
     LIST: "/v1/learn/admin/course-lab",
+    BUILDS: "/v1/learn/admin/course-lab/builds",
+    BUILD: (id: string) => `/v1/learn/admin/course-lab/builds/${id}`,
+    BUILD_MESSAGES: (id: string) => `/v1/learn/admin/course-lab/builds/${id}/messages`,
+    BUILD_STOP: (id: string) => `/v1/learn/admin/course-lab/builds/${id}/stop`,
   },
   COURSE_COPILOT: {
     // Platform admins only: success metrics over the last `days` (7/30/90).
@@ -2508,6 +2512,7 @@ export const TAG_TYPES = {
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
   ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
   ROLEPLAY_LAB_BUILDS: "roleplayLabBuilds",
+  COURSE_LAB_BUILDS: "courseLabBuilds",
   ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // Your Ally MCP keys (Connect Claude Code). Also registered in baseApi.ts's `tagTypes`.
   ALLY_MCP_KEYS: "allyMcpKeys",

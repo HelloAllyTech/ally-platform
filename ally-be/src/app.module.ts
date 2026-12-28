@@ -36,6 +36,7 @@ import { BugHunterApprovalsModule } from './bug-hunter-approvals/bug-hunter-appr
 import { BuilderModule } from './builder/builder.module';
 import { ContextLibraryModule } from './context-library/context-library.module';
 import { CourseCopilotModule } from './course-copilot/course-copilot.module';
+import { CourseLabModule } from './course-lab/course-lab.module';
 import { GuideModule } from './guide/guide.module';
 import { DebriefModule } from './debrief/debrief.module';
 import { GuideLearningModule } from './guide-learning/guide-learning.module';
@@ -147,6 +148,7 @@ import { ShelfModule } from './shelf/shelf.module';
     BuilderModule,
     ContextLibraryModule,
     CourseCopilotModule,
+    CourseLabModule,
     // The Ally guide (plans/ally-guide/plan.md) — off until its kill switch is on.
     GuideModule,
     DebriefModule,

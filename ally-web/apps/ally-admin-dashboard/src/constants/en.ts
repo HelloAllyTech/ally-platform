@@ -7127,7 +7127,7 @@ export const en = {
   courseLab: {
     title: "Course Lab",
     subtitle:
-      "Courses written as files and loaded here as drafts. Each one's checks run again on the course as it is now, so edits in the builder show up.",
+      "Courses written as files, by the builder in the Build tab or by hand, and loaded as drafts. Each one's checks run again on the course as it is now, so edits in the course builder show up.",
     caption: "Courses loaded from course files",
     columns: {
       course: "Course",
@@ -7148,7 +7148,7 @@ export const en = {
     fail: "Fail",
     emptyTitle: "No courses from files yet",
     emptyBody:
-      "Write a course file in the private repository's course-lab folder, check it, then load it with the course-lab CLI. It appears here as a draft.",
+      "Start a build in the Build tab, or load a course file with the course-lab CLI. Loaded courses appear here as drafts.",
     loadError: "Could not load Course Lab courses. Try again.",
     retry: "Try again",
     status: {
@@ -7157,6 +7157,53 @@ export const en = {
       ACTIVE: "Published",
       ARCHIVED: "Archived",
     } as Record<string, string>,
+    tabs: { courses: "Courses", build: "Build" },
+    tabsLabel: "Course Lab views",
+    build: {
+      listTitle: "Builds",
+      newBuild: "New build",
+      noBuilds: "No builds yet. Start one with a brief.",
+      untitled: "Untitled course",
+      listError: "Could not load builds. Try again.",
+      briefTitle: "Start a build",
+      briefLabel: "Brief",
+      briefHint:
+        "Who the course is for, what they should be able to do after it, how long it should take, and any roleplays or sources to use. The builder outlines first and asks before it writes everything.",
+      briefPlaceholder:
+        "A 20-minute course for new helpline volunteers on reflecting feelings, ending in a short roleplay…",
+      briefTooShort: (min: number) => `Write at least ${min} characters.`,
+      start: "Start building",
+      starting: "Starting…",
+      startFailed: "Could not start the build. Try again.",
+      yourBrief: "Your brief",
+      you: "You",
+      builder: "Builder",
+      working: "The builder is working. This page updates on its own.",
+      waiting: "The builder is waiting for you.",
+      loaded: "The draft is loaded. Review it in the course builder before it goes anywhere.",
+      stopped: "Stopped. Send a message to carry on.",
+      failed: "Send a message to carry on from where it stopped.",
+      openDraft: "Open the draft",
+      checksTitle: "Checks on the course file",
+      noChecksYet: "No checks yet. The builder runs them after it writes the course file.",
+      messagePlaceholder: "Reply to the builder (Ctrl+Enter to send)",
+      send: "Send",
+      sending: "Sending…",
+      sendFailed: "Could not send. Try again.",
+      stop: "Stop",
+      stopping: "Stopping…",
+      usage: (passes: number, max: number, tokens: number) =>
+        `${passes} of ${max} model steps used · ${Math.round(tokens / 1000)}k tokens`,
+      allowanceUsed: "This build has used all its model steps. Start a new build to keep going.",
+      loadError: "Could not load this build. Try again.",
+      statusLabel: {
+        working: "Working",
+        waiting: "Waiting for you",
+        loaded: "Draft loaded",
+        failed: "Stopped by an error",
+        stopped: "Stopped",
+      } as Record<string, string>,
+    },
   },
   courseCopilotMetrics: {
     title: "Course Copilot success",

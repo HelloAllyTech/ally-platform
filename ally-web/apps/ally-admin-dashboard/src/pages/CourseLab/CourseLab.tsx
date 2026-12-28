@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import {
   Button,
@@ -9,12 +9,16 @@ import {
   PageHeader,
   Skeleton,
   Table,
+  TabStrip,
   Tag,
   type Column,
   type TagTone,
 } from "@ally-ui-mono/design-system";
-import { useGetCourseLabCoursesQuery, type CourseLabCheck, type CourseLabCourse } from "@api";
+import { useGetCourseLabCoursesQuery, type CourseLabCourse } from "@api";
 import { en, ROUTES } from "@constants";
+
+import { BuildView } from "./BuildView";
+import { CheckList } from "./CheckList";
 
 const t = en.courseLab;
 
@@ -34,36 +38,6 @@ const failing = (course: CourseLabCourse) =>
 const dateText = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
-const CheckLine: React.FC<{ check: CourseLabCheck }> = ({ check }) => (
-  <li className="py-2 border-b border-neutral-100 last:border-b-0">
-    <div className="flex items-baseline gap-3">
-      <span className="w-14 shrink-0">
-        {check.status === "pass" && <Tag tone="success">{t.pass}</Tag>}
-        {check.status === "fail" && (
-          <Tag tone={check.blocking ? "danger" : "warning"}>{t.fail}</Tag>
-        )}
-        {check.status === "not_run" && <Tag>—</Tag>}
-      </span>
-      <span className="text-sm text-typography-900">
-        {check.id}. {check.name}
-        {!check.blocking && <span className="text-typography-500"> ({t.reportOnly})</span>}
-      </span>
-    </div>
-    {check.problems.length > 0 && (
-      <ul className="ml-[4.25rem] mt-1 list-disc pl-4 text-sm text-typography-700">
-        {check.problems.map(problem => (
-          <li key={problem}>{problem}</li>
-        ))}
-      </ul>
-    )}
-    {check.status === "not_run" && check.note && (
-      <p className="ml-[4.25rem] mt-1 text-xs text-typography-500">
-        {t.notRunYet}: {check.note}
-      </p>
-    )}
-  </li>
-);
-
 const Report: React.FC<{ course: CourseLabCourse }> = ({ course }) => (
   <section
     aria-label={`${t.detailsTitle}: ${course.title}`}
@@ -82,11 +56,7 @@ const Report: React.FC<{ course: CourseLabCourse }> = ({ course }) => (
         {t.open}
       </Link>
     </div>
-    <ul className="mt-2">
-      {course.report.checks.map(check => (
-        <CheckLine key={check.id} check={check} />
-      ))}
-    </ul>
+    <CheckList checks={course.report.checks} />
   </section>
 );
 
@@ -95,6 +65,30 @@ const Report: React.FC<{ course: CourseLabCourse }> = ({ course }) => (
  * its check report run again on the course as it is now (GET /v1/learn/admin/course-lab).
  */
 export const CourseLab: React.FC = () => {
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") === "build" ? "build" : "courses";
+
+  return (
+    <div className="py-[2px] font-primary" data-testid="course-lab-page">
+      <PageHeader title={t.title} description={t.subtitle} />
+      <div className="mt-4">
+        <TabStrip
+          label={t.tabsLabel}
+          items={[
+            { value: "courses", label: t.tabs.courses },
+            { value: "build", label: t.tabs.build },
+          ]}
+          value={view}
+          onValueChange={next => setParams(next === "build" ? { view: "build" } : {})}
+        />
+      </div>
+      {view === "build" ? <BuildView /> : <CoursesView />}
+    </div>
+  );
+};
+
+/** The Courses tab: every course loaded from a course file, with its checks. */
+const CoursesView: React.FC = () => {
   const { data, isLoading, isError, refetch, isFetching } = useGetCourseLabCoursesQuery();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const courses = data ?? [];
@@ -145,8 +139,7 @@ export const CourseLab: React.FC = () => {
   ];
 
   return (
-    <div className="py-[2px] font-primary" data-testid="course-lab-page">
-      <PageHeader title={t.title} description={t.subtitle} />
+    <div>
       {isLoading ? (
         <div className="mt-6">
           <Skeleton lines={6} />

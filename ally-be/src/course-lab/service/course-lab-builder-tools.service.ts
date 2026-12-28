@@ -1,0 +1,347 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource, ILike } from 'typeorm';
+import { Scenarios } from 'src/learn/entity/scenarios.entity';
+import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
+import { ScenarioStatus } from 'src/learn/type/scenario.type';
+import { Competency } from 'src/learn/entity/competency.entity';
+import { ContextToolsService } from 'src/context-library/service/context-tools.service';
+import { ClUseCase } from 'src/context-library/enum/context-library.enum';
+import { ClCollectionId } from 'src/context-library/enum/context-library.enum';
+import { COURSE_COPILOT_GUIDANCE_TOOLS } from 'src/course-copilot/constants/course-copilot-guidance.constants';
+import { TrackCourseFileService } from 'src/track/service/track-course-file.service';
+import {
+  COURSE_FILE_FORMAT,
+  CourseCheckReport,
+  CourseFile,
+} from 'src/track/type/course-file.type';
+import { AgentToolDefinition } from 'src/llm-agent/type/agent-llm.type';
+import { CourseLabBuild } from '../entity/course-lab-build.entity';
+
+/** What a tool did, for the model and for the person watching. */
+export interface CourseLabToolOutcome {
+  /** What the model reads back. */
+  result: string;
+  isError?: boolean;
+  /** One line for the person ("Ran the checks: 2 to fix"). */
+  summary: string;
+  /** Changes to keep on the build. */
+  patch?: Partial<Pick<CourseLabBuild, 'file' | 'report' | 'trackId'>>;
+}
+
+export const COURSE_LAB_TOOL_DEFINITIONS: AgentToolDefinition[] = [
+  {
+    name: 'write_course_file',
+    description:
+      'Save the whole course file (format ally-course/1), replacing what was there. ' +
+      'Returns its size, or what is wrong with it.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        file: { type: 'object', description: 'The whole course file' },
+      },
+      required: ['file'],
+    },
+  },
+  {
+    name: 'read_course_file',
+    description: 'Read the course file as it is saved now.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'run_checks',
+    description:
+      "Run Course Lab's checks on the saved course file: loads cleanly, skill coverage, " +
+      'length, pass marks, safety. Writes nothing.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'find_roleplays',
+    description:
+      'Search the live roleplays a course can use, by words in their title or description. ' +
+      "Returns each one's Lab code (when it is a Lab roleplay) and exact title.",
+    input_schema: {
+      type: 'object',
+      properties: { query: { type: 'string' } },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'list_competencies',
+    description: 'The competency names a course may list under `competencies`.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'search_guidance',
+    description:
+      "Search the team's learning-design principles for a design choice (sequence, practice, " +
+      'feedback, assessment, length). Short situational queries work best.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        queries: { type: 'array', items: { type: 'string' }, maxItems: 4 },
+      },
+      required: ['queries'],
+    },
+  },
+  {
+    name: 'load_draft',
+    description:
+      'Load the saved course file into Ally as a new draft course for a person to review. ' +
+      'Refused while a blocking check fails, and after the build has loaded one.',
+    input_schema: { type: 'object', properties: {} },
+  },
+];
+
+const MAX_ROLEPLAY_RESULTS = 12;
+
+/** The checks, as short lines the model and the person both read. */
+export function reportText(report: CourseCheckReport): string {
+  const lines = [
+    `ready for review: ${report.ready ? 'yes' : 'no'}; about ${report.estimatedMinutes ?? '?'} min`,
+  ];
+  for (const c of report.checks) {
+    if (c.status === 'not_run') continue;
+    lines.push(`${c.status === 'pass' ? 'PASS' : 'FAIL'} ${c.id}. ${c.name}`);
+    for (const p of c.problems) lines.push(`  - ${p}`);
+  }
+  return lines.join('\n');
+}
+
+const failing = (report: CourseCheckReport) =>
+  report.checks.filter((c) => c.blocking && c.status === 'fail').length;
+
+const itemCount = (file: CourseFile) =>
+  (file.sections ?? []).reduce((n, s) => n + (s.items?.length ?? 0), 0);
+
+/**
+ * Course Lab's build agent's tools. Each reads or writes only its own build's
+ * file, or reads the platform; the one that writes to the platform
+ * (`load_draft`) creates a draft course through the course file import, so it
+ * passes the same checks as the course builder.
+ */
+@Injectable()
+export class CourseLabBuilderToolsService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly courseFiles: TrackCourseFileService,
+    private readonly guidance: ContextToolsService,
+  ) {}
+
+  async run(
+    build: CourseLabBuild,
+    name: string,
+    input: Record<string, any>,
+  ): Promise<CourseLabToolOutcome> {
+    switch (name) {
+      case 'write_course_file':
+        return this.write(input?.file);
+      case 'read_course_file':
+        return build.file
+          ? {
+              result: JSON.stringify(build.file),
+              summary: 'Read the course file',
+            }
+          : {
+              result:
+                'There is no course file yet. Write one with write_course_file.',
+              summary: 'Read the course file (none yet)',
+            };
+      case 'run_checks':
+        return this.check(build);
+      case 'find_roleplays':
+        return this.findRoleplays(String(input?.query ?? ''));
+      case 'list_competencies':
+        return this.competencies();
+      case 'search_guidance':
+        return this.searchGuidance(build, input);
+      case 'load_draft':
+        return this.load(build);
+      default:
+        return {
+          result: `There is no tool called ${name}.`,
+          isError: true,
+          summary: `Asked for an unknown tool (${name})`,
+        };
+    }
+  }
+
+  private write(input: unknown): CourseLabToolOutcome {
+    // A model sometimes sends the file as a JSON string rather than an object.
+    let file = input as CourseFile;
+    if (typeof input === 'string') {
+      try {
+        file = JSON.parse(input);
+      } catch (err) {
+        return {
+          result: `The file is not valid JSON: ${(err as Error).message}`,
+          isError: true,
+          summary: 'Wrote a course file that does not parse',
+        };
+      }
+    }
+    if (!file || typeof file !== 'object' || !Array.isArray(file.sections)) {
+      return {
+        result: 'A course file is an object with `sections` (a list).',
+        isError: true,
+        summary: 'Wrote a course file without sections',
+      };
+    }
+    file.format = file.format ?? COURSE_FILE_FORMAT;
+    const items = itemCount(file);
+    return {
+      result: `Saved: ${file.sections.length} sections, ${items} items. Run the checks next.`,
+      summary: `Wrote the course file: ${file.sections.length} sections, ${items} items`,
+      patch: { file },
+    };
+  }
+
+  private async check(build: CourseLabBuild): Promise<CourseLabToolOutcome> {
+    if (!build.file) {
+      return {
+        result: 'There is no course file to check yet.',
+        isError: true,
+        summary: 'Ran the checks (no file yet)',
+      };
+    }
+    const report = await this.courseFiles.checkCourse(build.file);
+    const toFix = failing(report);
+    return {
+      result: reportText(report),
+      summary: report.ready
+        ? `Ran the checks: ready for review, about ${report.estimatedMinutes} min`
+        : `Ran the checks: ${toFix} to fix`,
+      patch: { report },
+    };
+  }
+
+  private async findRoleplays(query: string): Promise<CourseLabToolOutcome> {
+    const words = query.trim();
+    const repo = this.dataSource.getRepository(Scenarios);
+    const where = words
+      ? [
+          { status: ScenarioStatus.ACTIVE, title: ILike(`%${words}%`) },
+          { status: ScenarioStatus.ACTIVE, description: ILike(`%${words}%`) },
+        ]
+      : [{ status: ScenarioStatus.ACTIVE }];
+    const found = await repo.find({
+      where: where as any,
+      take: MAX_ROLEPLAY_RESULTS,
+      order: { updatedAt: 'DESC' } as any,
+    });
+    if (found.length === 0) {
+      return {
+        result: `No live roleplay matches "${words}". Try other words, or a broader one.`,
+        summary: `Looked for roleplays: "${words}" (none)`,
+      };
+    }
+    const lines = found.map((s: any) => {
+      const code =
+        s.engine === ScenarioEngine.ROLEPLAY_LAB
+          ? s.metadata?.labRoleplay?.code
+          : null;
+      const about = String(s.description ?? '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 160);
+      return `- ${code ? `{lab: ${code}}` : `{title: "${s.title}"}`} — ${s.title}${about ? `: ${about}` : ''}`;
+    });
+    return {
+      result: lines.join('\n'),
+      summary: `Looked for roleplays: "${words}" (${found.length} found)`,
+    };
+  }
+
+  private async competencies(): Promise<CourseLabToolOutcome> {
+    const rows = await this.dataSource.getRepository(Competency).find({
+      where: { isCustom: false } as any,
+      order: { name: 'ASC' } as any,
+    });
+    return {
+      result: rows.map((c) => `- ${c.name}`).join('\n') || '(none)',
+      summary: `Listed the competencies (${rows.length})`,
+    };
+  }
+
+  private async searchGuidance(
+    build: CourseLabBuild,
+    input: Record<string, any>,
+  ): Promise<CourseLabToolOutcome> {
+    const queries = Array.isArray(input?.queries)
+      ? input.queries.map(String).slice(0, 4)
+      : [];
+    if (queries.length === 0) {
+      return {
+        result: 'Send one to four short queries in `queries`.',
+        isError: true,
+        summary: 'Searched the design principles (no query)',
+      };
+    }
+    try {
+      const out = await this.guidance.runSearch(
+        ClUseCase.COURSE_COPILOT,
+        COURSE_COPILOT_GUIDANCE_TOOLS,
+        { queries, limit: 6 },
+        {
+          sessionId: build.id,
+          audience: { tenantId: null },
+          collections: [ClCollectionId.LEARNING_DESIGN],
+        },
+      );
+      return {
+        result: JSON.stringify(out.modelResult),
+        summary: `Searched the design principles: ${queries.join('; ')}`,
+      };
+    } catch (err) {
+      return {
+        result: `The search failed (${(err as Error).message}); carry on without it.`,
+        isError: true,
+        summary: 'Searched the design principles (failed)',
+      };
+    }
+  }
+
+  private async load(build: CourseLabBuild): Promise<CourseLabToolOutcome> {
+    if (build.trackId) {
+      return {
+        result:
+          `This build already loaded its draft (${build.trackId}). Further changes are made ` +
+          'in the course builder; tell the person that.',
+        isError: true,
+        summary: 'Tried to load a second draft (refused)',
+      };
+    }
+    if (!build.file) {
+      return {
+        result: 'There is no course file to load.',
+        isError: true,
+        summary: 'Tried to load with no file',
+      };
+    }
+    const report = await this.courseFiles.checkCourse(build.file);
+    if (!report.ready) {
+      return {
+        result: `Not loaded: fix the blocking checks first.\n${reportText(report)}`,
+        isError: true,
+        summary: `Tried to load: ${failing(report)} checks still to fix`,
+        patch: { report },
+      };
+    }
+    try {
+      const created = await this.courseFiles.importCourse(
+        structuredClone(build.file),
+      );
+      return {
+        result: `Loaded as draft course ${created.id} ("${created.title}").`,
+        summary: `Loaded the draft: ${created.title}`,
+        patch: { trackId: created.id, report },
+      };
+    } catch (err) {
+      return {
+        result: `Not loaded: ${(err as Error).message}`,
+        isError: true,
+        summary: 'Tried to load the draft (refused)',
+      };
+    }
+  }
+}
