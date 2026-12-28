@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Field, Input, Select } from "@ally-ui-mono/design-system";
+import { Checkbox, Field, Input, Select } from "@ally-ui-mono/design-system";
 import {
   useCreateCustomLoginMutation,
   useGetFeatureToggleRegistryQuery,
@@ -182,23 +182,21 @@ export const CustomLoginPanel: React.FC<{
               entries.map(entry => {
                 const isChatbots = entry.key === FeatureToggleKey.WHATSAPP_BOT;
                 return (
-                  <label key={entry.key} className="flex items-start gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className="mt-1"
-                      checked={ticked.has(entry.key)}
-                      onChange={() => toggle(entry.key)}
-                      data-testid={`custom-login-feature-${entry.key}`}
-                    />
-                    <span className="flex flex-col">
-                      <span className="text-typography-900">
-                        {isChatbots ? t().chatbots : entry.label}
+                  <Checkbox
+                    key={entry.key}
+                    checked={ticked.has(entry.key)}
+                    onCheckedChange={() => toggle(entry.key)}
+                    label={
+                      <span className="flex flex-col">
+                        <span className="text-typography-900">
+                          {isChatbots ? t().chatbots : entry.label}
+                        </span>
+                        <span className="text-xs text-typography-600">
+                          {isChatbots ? t().chatbotsHint : entry.description}
+                        </span>
                       </span>
-                      <span className="text-xs text-typography-600">
-                        {isChatbots ? t().chatbotsHint : entry.description}
-                      </span>
-                    </span>
-                  </label>
+                    }
+                  />
                 );
               })
             )}

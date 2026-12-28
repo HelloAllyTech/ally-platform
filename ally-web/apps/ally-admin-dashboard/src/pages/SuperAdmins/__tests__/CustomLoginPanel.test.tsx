@@ -88,10 +88,10 @@ describe("Create a custom login (A1)", () => {
 
   it("offers Good Bots first, ticked, and every other feature unticked", () => {
     render(<CustomLoginPanel onClose={vi.fn()} />);
-    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
-    expect(boxes[0].getAttribute("data-testid")).toBe("custom-login-feature-whatsapp_bot");
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes[0]).toHaveAccessibleName(/Good Bots/);
     expect(screen.getByText("Good Bots")).toBeTruthy();
-    expect(boxes.map(b => b.checked)).toEqual([true, false, false]);
+    expect(boxes.map(b => b.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
   });
 
   it("No organisation (6b) puts the login in Ally's own organisation", async () => {
@@ -154,7 +154,7 @@ describe("Create a custom login (A1)", () => {
   it("won't create a login that can use nothing", async () => {
     render(<CustomLoginPanel onClose={vi.fn()} />);
     await fillIn();
-    fireEvent.click(screen.getByTestId("custom-login-feature-whatsapp_bot"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Good Bots/ }));
     fireEvent.click(screen.getByTestId("custom-login-save"));
     await waitFor(() => expect(screen.getByTestId("custom-login-problem")).toBeTruthy());
     expect(h.calls).toEqual([]);
@@ -174,8 +174,8 @@ describe("Create a custom login (A1)", () => {
       />,
     );
     expect(screen.queryByTestId("custom-login-email")).toBeNull();
-    const analytics = screen.getByTestId("custom-login-feature-analytics") as HTMLInputElement;
-    expect(analytics.checked).toBe(true);
+    const analytics = screen.getByRole("checkbox", { name: /Analytics/ });
+    expect(analytics).toBeChecked();
     fireEvent.click(analytics);
     fireEvent.click(screen.getByTestId("custom-login-save"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());

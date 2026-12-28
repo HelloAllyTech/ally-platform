@@ -44,9 +44,6 @@
   "pages/CreateTrack/components/editors/annotation/AnnotationLabelsEditor.tsx": {
     "raw-<button>": 1
   },
-  "pages/CreateTrack/components/editors/AttemptLimitField.tsx": {
-    "raw-<input>": 1
-  },
   "pages/Login/ExampleChats.tsx": {
     "raw-<button>": 1
   },
@@ -67,9 +64,6 @@
     "raw-<textarea>": 1
   },
   "pages/RoleplayLab/VoicePicker.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/SuperAdmins/CustomLoginPanel.tsx": {
     "raw-<input>": 1
   }
 }
