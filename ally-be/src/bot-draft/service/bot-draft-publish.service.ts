@@ -245,13 +245,19 @@ export class BotDraftPublishService {
         ? { pageAccess: dto.access ?? null }
         : {}),
     });
-    const pageAccess = dto.access as BotPageAccess;
+    // Refused before anything is written, so a refusal never leaves half a publish.
+    const botSettings = await this.settings.getForChatbot(chatbot);
+    // SV3-13 (E-19): every Turn on sends "invite"; a page the owner already opened to anyone with
+    // the link (on Share, while the platform allows it) stays so, never reset without a word.
+    const pageAccess = keptPageAccess(
+      dto.access as BotPageAccess,
+      (await this.botPages.findForChatbot(chatbot.id))?.access ?? null,
+      botSettings.botPagePublicAllowed,
+    );
     // MD1 (P1, P2, G2): a care-team assistant goes live organisation-only, or not at all.
     assertCareTeamPageAccess(config.safetyPackId, pageAccess);
     await this.assertOwnerTextsSafe(draft, chatbot, config);
 
-    // Refused before anything is written, so a refusal never leaves half a publish.
-    const botSettings = await this.settings.getForChatbot(chatbot);
     if (
       pageAccess === BotPageAccess.PUBLIC &&
       !botSettings.botPagePublicAllowed
@@ -374,7 +380,7 @@ export class BotDraftPublishService {
         },
         draftConfig: {
           ...fresh.draftConfig,
-          access: { mode: dto.access, emails, organisationIds },
+          access: { mode: pageAccess, emails, organisationIds },
         },
       },
       [event],
@@ -805,4 +811,23 @@ export function enabledLanguagesPatch(languages: string[] | null | undefined): {
 export function pageLanguage(languages: string[]): BotPageLanguage {
   if (languages.length > 1) return 'auto';
   return languages[0] === 'hi' ? 'hi' : 'en';
+}
+
+/**
+ * SV3-13 (E-19): the access a publish leaves the page with. "invite" is what every Turn on sends;
+ * an existing page that is open to anyone with the link keeps that while the platform allows it.
+ * Any other choice is the request's own.
+ */
+export function keptPageAccess(
+  asked: BotPageAccess,
+  current: BotPageAccess | null,
+  publicAllowed: boolean,
+): BotPageAccess {
+  if (
+    asked === BotPageAccess.INVITE &&
+    current === BotPageAccess.PUBLIC &&
+    publicAllowed
+  )
+    return BotPageAccess.PUBLIC;
+  return asked;
 }
