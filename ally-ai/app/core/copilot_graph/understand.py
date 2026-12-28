@@ -198,6 +198,8 @@ LIST_ARG_KEYS = (
     "look_up",
     "add",
     "change",
+    #: SV3-20 (E-25): create_list's "whose entry it is" detail.
+    "person",
 )
 
 
@@ -358,6 +360,8 @@ class ToolArgs(BaseModel):
     #: A list's rule: capacity | limit_per_person | unique, its most, its details.
     kind: Optional[str] = None
     max: Optional[int] = None
+    #: SV3-20: create_list: each entry is one person's (a booking, a sign-up).
+    person: Optional[bool] = None
     fields: Optional[List[str]] = None
     #: What the bot may do with a list in chats.
     look_up: Optional[Literal["on", "off"]] = None

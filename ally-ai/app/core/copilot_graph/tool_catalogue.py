@@ -281,7 +281,7 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "create_list",
             "change",
-            'create_list {"name": "<the list\'s name>", "fields": ["<detail label>", ...]}: make a new list with those details (each a text detail; set_list_field changes a type after). The person approves it on a card.',  # noqa: E501
+            'create_list {"name": "<the list\'s name>", "fields": ["<detail label>", ...]}: make a new list with those details (a detail named "Time", "Date", "Phone", "Fee" and so on takes that type). Add "person": true when each entry is for one person (bookings, sign-ups, registrations): then a limit per person can be set. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS + ("new", "make", "create", "banao", "बनाओ", "बनवा"),
         ),
         ToolSpec(
@@ -300,11 +300,15 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "set_list_rule",
             "change",
-            'set_list_rule {"list": "<list name>", "op": "add", "kind": "capacity", "field": "<detail>", "max": N} (at most N per that detail), {"kind": "limit_per_person", "max": N} (at most N per person), {"kind": "unique", "fields": ["<detail>"]} (no two the same); {"op": "remove", "kind": ...} takes one away. The person approves it on a card.',  # noqa: E501
+            'set_list_rule {"list": "<list name>", "op": "add", "kind": "capacity", "field": "<detail>", "max": N} (at most N per that detail; for "N seats" or "N places" leave out field and the time or session detail of the list is used), {"kind": "limit_per_person", "max": N} (at most N per person), {"kind": "unique", "fields": ["<detail>"]} (no two the same); {"op": "remove", "kind": ...} takes one away. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS
             + (
                 "rule",
                 "capacity",
+                "seats",
+                "places",
+                "spots",
+                "seat",
                 "max",
                 "most",
                 "per",
