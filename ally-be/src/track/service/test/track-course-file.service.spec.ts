@@ -1,0 +1,220 @@
+import { BadRequestException } from '@nestjs/common';
+import { TrackCourseFileService } from '../track-course-file.service';
+import { Scenarios } from 'src/learn/entity/scenarios.entity';
+import { Competency } from 'src/learn/entity/competency.entity';
+import { Case } from 'src/case/entity/case.entity';
+import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
+import { TrackItemType } from '../../type/track.type';
+import { COURSE_FILE_FORMAT, CourseFile } from '../../type/course-file.type';
+
+const LAB_SHELL = {
+  id: 501,
+  title: 'Rohit',
+  engine: ScenarioEngine.ROLEPLAY_LAB,
+  metadata: { labRoleplay: { id: 'rohit', code: 'LAB-011' } },
+};
+const CLASSIC = { id: 17, title: 'Quiet Student', engine: undefined };
+const COMPETENCY = { id: 'c-1', name: 'Verbal Communication', isCustom: false };
+
+function repoFor(entity: unknown) {
+  if (entity === Scenarios) {
+    return {
+      find: jest.fn(async ({ where }: any) => {
+        if (where.engine === ScenarioEngine.ROLEPLAY_LAB) return [LAB_SHELL];
+        if (where.id) return [LAB_SHELL, CLASSIC];
+        return where.title === CLASSIC.title ? [CLASSIC] : [];
+      }),
+      findOne: jest.fn(async ({ where }: any) =>
+        where.id === CLASSIC.id ? CLASSIC : null,
+      ),
+    };
+  }
+  if (entity === Competency) {
+    return { find: jest.fn(async () => [COMPETENCY]) };
+  }
+  if (entity === Case) {
+    return {
+      find: jest.fn(async () => []),
+      findOne: jest.fn(async () => null),
+    };
+  }
+  throw new Error('unexpected repository');
+}
+
+function landing(sectionIds: string[]) {
+  return {
+    version: 1,
+    arc: {
+      enabled: true,
+      chapters: sectionIds.map((sectionId) => ({
+        sectionId,
+        beat: null,
+        teaser: 'Next',
+      })),
+      hardCallSectionId: sectionIds[1],
+    },
+  };
+}
+
+const SOURCE = {
+  id: 't-1',
+  title: 'Course',
+  description: '<p>About</p>',
+  coverImageUrl: 'https://img/cover.png',
+  isGlobal: false,
+  estimatedDurationMinutes: 30,
+  competencyIds: ['c-1'],
+  landingPage: landing(['sec-a', 'sec-b']),
+  guideNotes: { notes: 'Be gentle', tension: { 'item-2': 'high' } },
+  sections: [
+    {
+      id: 'sec-a',
+      title: 'One',
+      description: null,
+      items: [
+        {
+          id: 'item-1',
+          type: TrackItemType.ROLEPLAY,
+          title: 'Lab practice',
+          scenarioId: 501,
+          content: null,
+          completionCriteria: { minScore: 40 },
+          hasDiscussion: false,
+        },
+      ],
+    },
+    {
+      id: 'sec-b',
+      title: 'Two',
+      description: 'Second',
+      items: [
+        {
+          id: 'item-2',
+          type: TrackItemType.ROLEPLAY,
+          title: 'Classic practice',
+          scenarioId: 17,
+          content: null,
+          completionCriteria: null,
+          hasDiscussion: true,
+        },
+      ],
+    },
+  ],
+};
+
+describe('TrackCourseFileService', () => {
+  let trackService: any;
+  let trackSharedService: any;
+  let guideNotes: any;
+  let service: TrackCourseFileService;
+
+  beforeEach(() => {
+    trackService = {
+      createTrack: jest.fn(async () => ({ id: 'new-track' })),
+      upsertStructure: jest.fn(async () => ({ success: true })),
+      updateTrack: jest.fn(async () => ({})),
+      deleteTrack: jest.fn(async () => ({ success: true })),
+    };
+    trackSharedService = {
+      getTrackWithStructure: jest.fn(async (id: string) =>
+        id === 't-1'
+          ? SOURCE
+          : {
+              id,
+              sections: [
+                { id: 'new-a', items: [{ id: 'new-1' }] },
+                { id: 'new-b', items: [{ id: 'new-2' }] },
+              ],
+            },
+      ),
+    };
+    guideNotes = { save: jest.fn(async () => ({})) };
+    service = new TrackCourseFileService(
+      { getRepository: jest.fn(repoFor) } as any,
+      trackService,
+      trackSharedService,
+      guideNotes,
+    );
+  });
+
+  it('exports with keys and names instead of ids', async () => {
+    const file = await service.exportCourse('t-1');
+
+    expect(file.format).toBe(COURSE_FILE_FORMAT);
+    expect(file.competencies).toEqual(['Verbal Communication']);
+    expect(file.sections.map((s) => s.key)).toEqual(['s1', 's2']);
+    expect(file.sections[0].items[0]).toMatchObject({
+      key: 's1-i1',
+      roleplay: { lab: 'LAB-011' },
+    });
+    expect(file.sections[1].items[0].roleplay).toEqual({
+      scenarioId: 17,
+      title: 'Quiet Student',
+    });
+    expect(file.landingPage?.arc.chapters.map((c) => c.sectionId)).toEqual([
+      's1',
+      's2',
+    ]);
+    expect(file.landingPage?.arc.hardCallSectionId).toBe('s2');
+    expect(file.guideNotes).toEqual({
+      notes: 'Be gentle',
+      tension: { 's2-i1': 'high' },
+    });
+    expect(JSON.stringify(file)).not.toMatch(/sec-a|item-1|c-1/);
+  });
+
+  it('imports as a new draft, resolving names and re-pointing keys', async () => {
+    const file = await service.exportCourse('t-1');
+    await service.importCourse(file);
+
+    expect(trackService.createTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'DRAFT', competencyIds: ['c-1'] }),
+    );
+    const structure = trackService.upsertStructure.mock.calls[0][1];
+    expect(structure.sections[0].items[0].scenarioId).toBe(501);
+    expect(structure.sections[1].items[0].scenarioId).toBe(17);
+    expect(structure.sections[1].order).toBe(2);
+
+    const page = trackService.updateTrack.mock.calls[0][1].landingPage;
+    expect(page.arc.chapters.map((c: any) => c.sectionId)).toEqual([
+      'new-a',
+      'new-b',
+    ]);
+    expect(page.arc.hardCallSectionId).toBe('new-b');
+    expect(guideNotes.save).toHaveBeenCalledWith('new-track', {
+      notes: 'Be gentle',
+      tension: { 'new-2': 'high' },
+    });
+  });
+
+  it('lists every missing reference before writing anything', async () => {
+    const file: CourseFile = await service.exportCourse('t-1');
+    file.sections[0].items[0].roleplay = { lab: 'LAB-999' };
+    file.competencies = ['Mind reading'];
+
+    await expect(service.importCourse(file)).rejects.toThrow(
+      /LAB-999.*Mind reading/,
+    );
+    expect(trackService.createTrack).not.toHaveBeenCalled();
+  });
+
+  it('refuses a repeated key', async () => {
+    const file = await service.exportCourse('t-1');
+    file.sections[1].items[0].key = 's1-i1';
+
+    await expect(service.importCourse(file)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(trackService.createTrack).not.toHaveBeenCalled();
+  });
+
+  it('deletes the draft again when the structure is refused', async () => {
+    trackService.upsertStructure.mockRejectedValue(
+      new BadRequestException('bad quiz'),
+    );
+    const file = await service.exportCourse('t-1');
+
+    await expect(service.importCourse(file)).rejects.toThrow('bad quiz');
+    expect(trackService.deleteTrack).toHaveBeenCalledWith('new-track');
+  });
+});

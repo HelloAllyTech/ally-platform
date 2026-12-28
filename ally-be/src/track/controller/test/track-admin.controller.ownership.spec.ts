@@ -59,6 +59,7 @@ describe('TrackAdminController — course ownership for restricted admins', () =
       ),
       {} as any,
       {} as any, // trackEnrollmentService
+      {} as any, // trackCourseFileService
     );
   });
 

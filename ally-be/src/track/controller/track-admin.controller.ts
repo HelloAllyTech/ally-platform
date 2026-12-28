@@ -71,6 +71,8 @@ import { TrackEnrollmentService } from '../service/track-enrollment.service';
 import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { TrackGuideNotesService } from '../service/track-guide-notes.service';
 import { UpdateTrackGuideNotesDto } from '../dto/track-guide-notes.dto';
+import { TrackCourseFileService } from '../service/track-course-file.service';
+import { CourseFile } from '../type/course-file.type';
 
 @ApiTags('Learn Tracks (Admin)')
 @ApiBearerAuth()
@@ -88,6 +90,7 @@ export class TrackAdminController {
     private readonly trackGuideNotesService: TrackGuideNotesService,
     private readonly trackProgressService: TrackProgressService,
     private readonly trackEnrollmentService: TrackEnrollmentService,
+    private readonly trackCourseFileService: TrackCourseFileService,
   ) {}
 
   @ApiOperation({ summary: 'List tracks' })
@@ -472,6 +475,38 @@ export class TrackAdminController {
   ): Promise<SuccessResponse> {
     await this.trackService.assertCallerMayEdit(id);
     return this.trackService.deleteTrack(id);
+  }
+
+  @ApiOperation({
+    summary: 'A course as one file (Course Lab)',
+    description:
+      'Everything an author writes, nothing the database assigns: sections and ' +
+      'items carry keys, roleplays are named by Roleplay Lab code or title, ' +
+      'competencies by name. English source only.',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  @Get('tracks/:id/course-file')
+  async exportCourseFile(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CourseFile> {
+    await this.trackService.assertCallerMayEdit(id);
+    return this.trackCourseFileService.exportCourse(id);
+  }
+
+  @ApiOperation({
+    summary: 'A new draft course from a course file (Course Lab)',
+    description:
+      'Always a new DRAFT. Cleaned and checked exactly like a save in the ' +
+      'course builder; every reference this environment lacks is listed in one 400.',
+  })
+  @ApiResponse({ status: 201, type: TrackSummaryResponseDto })
+  @AuthPermissions([PERMISSIONS.EDIT_ADMIN_TRACK])
+  @Post('tracks/course-file')
+  async importCourseFile(
+    @Body() file: CourseFile,
+  ): Promise<TrackSummaryResponseDto> {
+    await this.trackService.assertCallerMayMakeGlobal(file?.isGlobal);
+    return this.trackCourseFileService.importCourse(file);
   }
 
   @ApiOperation({ summary: 'Duplicate track (deep copy → draft)' })

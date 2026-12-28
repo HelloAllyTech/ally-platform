@@ -1,0 +1,429 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate, ValidationError } from 'class-validator';
+import { DataSource, In } from 'typeorm';
+import { LoggerService } from 'src/logger/logger.service';
+import { Scenarios } from 'src/learn/entity/scenarios.entity';
+import { ScenarioEngine } from 'src/learn/enum/scenario-engine.enum';
+import { ScenarioStatus } from 'src/learn/type/scenario.type';
+import { Competency } from 'src/learn/entity/competency.entity';
+import { Case } from 'src/case/entity/case.entity';
+import { CaseStatus } from 'src/case/type/cases.type';
+import { UpsertTrackStructureDto } from '../dto/upsert-track-structure.dto';
+import { TrackSummaryResponseDto } from '../dto/create-track.dto';
+import { TrackItemType, TrackStatus } from '../type/track.type';
+import {
+  COURSE_FILE_FORMAT,
+  CourseFile,
+  CourseFileItem,
+  CourseFileRoleplayRef,
+} from '../type/course-file.type';
+import { remapLandingPageSections } from '../util/track-landing-page.util';
+import { TrackService } from './track.service';
+import { TrackSharedService } from './track-shared.service';
+import { TrackGuideNotesService } from './track-guide-notes.service';
+
+/** What an import resolved each named reference to. */
+interface ResolvedRefs {
+  scenarioIds: Map<string, number>;
+  caseIds: Map<string, string>;
+  competencyIds: string[] | null;
+}
+
+/**
+ * Course Lab's round trip: a course to one file and a file to a new draft.
+ *
+ * The import goes through the same doors as the course builder — create, save
+ * the structure, save the guide notes — so a file is cleaned, checked and
+ * refused exactly as an admin's own save would be. It always makes a new DRAFT:
+ * a file never edits or publishes a course somebody may be taking.
+ */
+@Injectable()
+export class TrackCourseFileService {
+  private readonly logger = LoggerService.getInstance(
+    TrackCourseFileService.name,
+  );
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly trackService: TrackService,
+    private readonly trackSharedService: TrackSharedService,
+    private readonly trackGuideNotesService: TrackGuideNotesService,
+  ) {}
+
+  async exportCourse(trackId: string): Promise<CourseFile> {
+    const track = await this.trackSharedService.getTrackWithStructure(trackId);
+    const items = track.sections.flatMap((s) => s.items);
+
+    const scenarioIds = [
+      ...new Set(
+        items
+          .filter((i) => i.type === TrackItemType.ROLEPLAY && i.scenarioId)
+          .map((i) => i.scenarioId!),
+      ),
+    ];
+    const scenarios = scenarioIds.length
+      ? await this.dataSource
+          .getRepository(Scenarios)
+          .find({ where: { id: In(scenarioIds) }, withDeleted: true })
+      : [];
+    const scenarioById = new Map(scenarios.map((s) => [s.id, s]));
+
+    const caseIds = [
+      ...new Set(
+        items
+          .filter((i) => i.type === TrackItemType.CASE && i.caseId)
+          .map((i) => i.caseId!),
+      ),
+    ];
+    const cases = caseIds.length
+      ? await this.dataSource
+          .getRepository(Case)
+          .find({ where: { id: In(caseIds) }, withDeleted: true })
+      : [];
+    const caseById = new Map(cases.map((c) => [c.id, c]));
+
+    const competencyIds = track.competencyIds ?? [];
+    const competencies = competencyIds.length
+      ? await this.dataSource
+          .getRepository(Competency)
+          .find({ where: { id: In(competencyIds) } })
+      : [];
+    const competencyName = new Map(competencies.map((c) => [c.id, c.name]));
+
+    const sectionKey = new Map<string, string>();
+    const itemKey = new Map<string, string>();
+    const sections = track.sections.map((section, si) => {
+      const sKey = `s${si + 1}`;
+      sectionKey.set(section.id, sKey);
+      return {
+        key: sKey,
+        title: section.title,
+        description: section.description ?? null,
+        items: section.items.map((item, ii): CourseFileItem => {
+          const iKey = `${sKey}-i${ii + 1}`;
+          itemKey.set(item.id, iKey);
+          const out: CourseFileItem = {
+            key: iKey,
+            type: item.type,
+            title: item.title,
+            description: item.description ?? null,
+          };
+          if (item.type === TrackItemType.ROLEPLAY && item.scenarioId) {
+            out.roleplay = this.roleplayRef(
+              item.scenarioId,
+              scenarioById.get(item.scenarioId),
+            );
+          }
+          if (item.type === TrackItemType.CASE && item.caseId) {
+            out.case = {
+              id: item.caseId,
+              title: caseById.get(item.caseId)?.title ?? '',
+            };
+          }
+          out.content = item.content ?? null;
+          out.completionCriteria = item.completionCriteria ?? null;
+          out.hasDiscussion = item.hasDiscussion;
+          return out;
+        }),
+      };
+    });
+
+    const notes = track.guideNotes ?? null;
+    return {
+      format: COURSE_FILE_FORMAT,
+      title: track.title,
+      description: track.description ?? null,
+      coverImageUrl: track.coverImageUrl ?? null,
+      isGlobal: track.isGlobal,
+      estimatedDurationMinutes: track.estimatedDurationMinutes ?? null,
+      competencies: competencyIds
+        .map((id) => competencyName.get(id))
+        .filter((name): name is string => !!name),
+      landingPage: remapLandingPageSections(track.landingPage, sectionKey),
+      guideNotes: notes
+        ? {
+            notes: notes.notes ?? null,
+            tension: Object.fromEntries(
+              Object.entries(notes.tension ?? {})
+                .filter(([id]) => itemKey.has(id))
+                .map(([id, level]) => [itemKey.get(id)!, level]),
+            ),
+          }
+        : null,
+      sections,
+    };
+  }
+
+  /**
+   * A new draft course from a file. Every unresolved reference is reported at
+   * once, before anything is written. If the structure is then refused, the
+   * half-made draft is deleted again so a failed import leaves nothing behind.
+   */
+  async importCourse(file: CourseFile): Promise<TrackSummaryResponseDto> {
+    this.assertShape(file);
+    const refs = await this.resolveRefs(file);
+
+    const structure = plainToInstance(UpsertTrackStructureDto, {
+      sections: file.sections.map((section, si) => ({
+        title: section.title,
+        description: section.description ?? undefined,
+        order: si + 1,
+        items: section.items.map((item, ii) => ({
+          type: item.type,
+          order: ii + 1,
+          title: item.title,
+          description: item.description ?? undefined,
+          scenarioId: refs.scenarioIds.get(item.key),
+          caseId: refs.caseIds.get(item.key),
+          content: item.content ?? undefined,
+          completionCriteria: item.completionCriteria ?? undefined,
+          hasDiscussion: item.hasDiscussion,
+        })),
+      })),
+    });
+    const errors = await validate(structure);
+    if (errors.length > 0) {
+      throw new BadRequestException(
+        `The course file's sections are not valid: ${flattenErrors(errors).join('; ')}`,
+      );
+    }
+
+    const created = await this.trackService.createTrack({
+      title: file.title,
+      description: file.description ?? undefined,
+      coverImageUrl: file.coverImageUrl ?? undefined,
+      isGlobal: file.isGlobal ?? false,
+      estimatedDurationMinutes: file.estimatedDurationMinutes ?? undefined,
+      competencyIds: refs.competencyIds,
+      status: TrackStatus.DRAFT,
+    });
+
+    try {
+      await this.trackService.upsertStructure(created.id, structure);
+
+      const saved = await this.trackSharedService.getTrackWithStructure(
+        created.id,
+      );
+      const sectionIdByKey = new Map<string, string>();
+      const itemIdByKey = new Map<string, string>();
+      file.sections.forEach((section, si) => {
+        const savedSection = saved.sections[si];
+        sectionIdByKey.set(section.key, savedSection.id);
+        section.items.forEach((item, ii) =>
+          itemIdByKey.set(item.key, savedSection.items[ii].id),
+        );
+      });
+
+      if (file.landingPage) {
+        await this.trackService.updateTrack(created.id, {
+          landingPage: remapLandingPageSections(
+            file.landingPage,
+            sectionIdByKey,
+          ) as any,
+        });
+      }
+      const notes = file.guideNotes;
+      if (notes && (notes.notes || Object.keys(notes.tension ?? {}).length)) {
+        const unknown = Object.keys(notes.tension ?? {}).filter(
+          (key) => !itemIdByKey.has(key),
+        );
+        if (unknown.length > 0) {
+          throw new BadRequestException(
+            `Guide notes name items that are not in the file: ${unknown.join(', ')}`,
+          );
+        }
+        await this.trackGuideNotesService.save(created.id, {
+          notes: notes.notes ?? null,
+          tension: Object.fromEntries(
+            Object.entries(notes.tension ?? {}).map(([key, level]) => [
+              itemIdByKey.get(key)!,
+              level,
+            ]),
+          ),
+        });
+      }
+    } catch (err) {
+      await this.trackService
+        .deleteTrack(created.id)
+        .catch((cleanupErr) =>
+          this.logger.error(
+            `Course file import: could not delete the failed draft ${created.id}: ${(cleanupErr as Error).message}`,
+          ),
+        );
+      throw err;
+    }
+
+    this.logger.info(`Course file imported as draft ${created.id}`);
+    return created;
+  }
+
+  private roleplayRef(
+    scenarioId: number,
+    scenario: Scenarios | undefined,
+  ): CourseFileRoleplayRef {
+    const labCode = scenario?.metadata?.labRoleplay?.code;
+    if (scenario?.engine === ScenarioEngine.ROLEPLAY_LAB && labCode) {
+      return { lab: labCode };
+    }
+    return { scenarioId, title: scenario?.title ?? '' };
+  }
+
+  private assertShape(file: CourseFile): void {
+    if (!file || file.format !== COURSE_FILE_FORMAT) {
+      throw new BadRequestException(
+        `Not a course file: "format" must be "${COURSE_FILE_FORMAT}"`,
+      );
+    }
+    if (typeof file.title !== 'string' || !file.title.trim()) {
+      throw new BadRequestException('The course file needs a title');
+    }
+    if (!Array.isArray(file.sections) || file.sections.length === 0) {
+      throw new BadRequestException(
+        'The course file needs at least one section',
+      );
+    }
+    const keys = new Set<string>();
+    for (const section of file.sections) {
+      if (!Array.isArray(section?.items)) {
+        throw new BadRequestException(
+          `Section "${section?.key ?? '?'}" needs an items list`,
+        );
+      }
+      for (const key of [section.key, ...section.items.map((i) => i?.key)]) {
+        if (typeof key !== 'string' || !key.trim()) {
+          throw new BadRequestException(
+            'Every section and item in a course file needs a key',
+          );
+        }
+        if (keys.has(key)) {
+          throw new BadRequestException(
+            `Key "${key}" is used twice in the course file`,
+          );
+        }
+        keys.add(key);
+      }
+    }
+  }
+
+  /** Every named reference, resolved; all failures reported together. */
+  private async resolveRefs(file: CourseFile): Promise<ResolvedRefs> {
+    const problems: string[] = [];
+    const items = file.sections.flatMap((s) => s.items);
+    const scenarioIds = new Map<string, number>();
+    const caseIds = new Map<string, string>();
+
+    const roleplayItems = items.filter(
+      (i) => i.type === TrackItemType.ROLEPLAY && i.roleplay,
+    );
+    if (roleplayItems.length > 0) {
+      const scenarioRepo = this.dataSource.getRepository(Scenarios);
+      const labShells = await scenarioRepo.find({
+        where: {
+          engine: ScenarioEngine.ROLEPLAY_LAB,
+          status: ScenarioStatus.ACTIVE,
+        },
+      });
+      const labByCode = new Map<string, number>();
+      for (const shell of labShells) {
+        const code = shell.metadata?.labRoleplay?.code;
+        if (code) labByCode.set(String(code).toUpperCase(), shell.id);
+      }
+      for (const item of roleplayItems) {
+        const ref = item.roleplay!;
+        if ('lab' in ref) {
+          const id = labByCode.get(String(ref.lab).toUpperCase());
+          if (id) scenarioIds.set(item.key, id);
+          else
+            problems.push(
+              `${item.key}: no released Roleplay Lab roleplay ${ref.lab}`,
+            );
+          continue;
+        }
+        const byId = ref.scenarioId
+          ? await scenarioRepo.findOne({
+              where: { id: ref.scenarioId, status: ScenarioStatus.ACTIVE },
+            })
+          : null;
+        if (byId && (!ref.title || byId.title === ref.title)) {
+          scenarioIds.set(item.key, byId.id);
+          continue;
+        }
+        const byTitle = ref.title
+          ? await scenarioRepo.find({
+              where: { title: ref.title, status: ScenarioStatus.ACTIVE },
+              take: 2,
+            })
+          : [];
+        if (byTitle.length === 1) scenarioIds.set(item.key, byTitle[0].id);
+        else
+          problems.push(
+            byTitle.length > 1
+              ? `${item.key}: more than one published roleplay is called "${ref.title}"`
+              : `${item.key}: no published roleplay "${ref.title || ref.scenarioId}"`,
+          );
+      }
+    }
+
+    for (const item of items.filter(
+      (i) => i.type === TrackItemType.CASE && i.case,
+    )) {
+      const ref = item.case!;
+      const caseRepo = this.dataSource.getRepository(Case);
+      const byId = ref.id
+        ? await caseRepo.findOne({
+            where: { id: ref.id, status: CaseStatus.ACTIVE },
+          })
+        : null;
+      if (byId && (!ref.title || byId.title === ref.title)) {
+        caseIds.set(item.key, byId.id);
+        continue;
+      }
+      const byTitle = ref.title
+        ? await caseRepo.find({
+            where: { title: ref.title, status: CaseStatus.ACTIVE },
+            take: 2,
+          })
+        : [];
+      if (byTitle.length === 1) caseIds.set(item.key, byTitle[0].id);
+      else
+        problems.push(
+          `${item.key}: no single published case "${ref.title || ref.id}"`,
+        );
+    }
+
+    let competencyIds: string[] | null = null;
+    const names = file.competencies ?? [];
+    if (names.length > 0) {
+      const shared = await this.dataSource
+        .getRepository(Competency)
+        .find({ where: { isCustom: false } });
+      const idByName = new Map(
+        shared.map((c) => [c.name.trim().toLowerCase(), c.id]),
+      );
+      competencyIds = [];
+      for (const name of names) {
+        const id = idByName.get(String(name).trim().toLowerCase());
+        if (id) competencyIds.push(id);
+        else problems.push(`competency "${name}" does not exist`);
+      }
+    }
+
+    if (problems.length > 0) {
+      throw new BadRequestException(
+        `The course file names things this environment doesn't have: ${problems.join('; ')}`,
+      );
+    }
+    return { scenarioIds, caseIds, competencyIds };
+  }
+}
+
+function flattenErrors(errors: ValidationError[], path = ''): string[] {
+  return errors.flatMap((error) => {
+    const here = path ? `${path}.${error.property}` : error.property;
+    const own = Object.values(error.constraints ?? {}).map(
+      (message) => `${here}: ${message}`,
+    );
+    return [...own, ...flattenErrors(error.children ?? [], here)];
+  });
+}
