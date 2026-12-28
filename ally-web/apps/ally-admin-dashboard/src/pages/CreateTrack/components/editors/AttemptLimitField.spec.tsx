@@ -29,7 +29,7 @@ const Harness = ({
 };
 
 const box = () => screen.getByRole("spinbutton") as HTMLInputElement;
-const unlimited = () => screen.getByRole("checkbox") as HTMLInputElement;
+const unlimited = () => screen.getByRole("checkbox");
 
 describe("AttemptLimitField on a live course", () => {
   it("floors the box at the saved limit + 1 and keeps it enabled", () => {
@@ -60,7 +60,7 @@ describe("AttemptLimitField on a live course", () => {
   it("unticking Unlimited falls back to the saved limit, not 1", () => {
     render(<Harness initial={2} savedValue={2} isLive />);
     fireEvent.click(unlimited());
-    expect(unlimited().checked).toBe(true);
+    expect(unlimited()).toBeChecked();
     fireEvent.click(unlimited());
     expect(box().value).toBe("2");
   });
@@ -81,10 +81,10 @@ describe("AttemptLimitField on a draft", () => {
     fireEvent.change(box(), { target: { value: "" } });
     expect(box().value).toBe("");
     expect(box()).toBeEnabled();
-    expect(unlimited().checked).toBe(false);
+    expect(unlimited()).not.toBeChecked();
     fireEvent.change(box(), { target: { value: "6" } });
     expect(box().value).toBe("6");
-    expect(unlimited().checked).toBe(false);
+    expect(unlimited()).not.toBeChecked();
   });
 
   it("restores the last number when the box is left empty", () => {
@@ -97,7 +97,7 @@ describe("AttemptLimitField on a draft", () => {
   it("still goes Unlimited from the checkbox", () => {
     render(<Harness initial={2} savedValue={2} isLive={false} />);
     fireEvent.click(unlimited());
-    expect(unlimited().checked).toBe(true);
+    expect(unlimited()).toBeChecked();
     expect(box()).toBeDisabled();
   });
 });

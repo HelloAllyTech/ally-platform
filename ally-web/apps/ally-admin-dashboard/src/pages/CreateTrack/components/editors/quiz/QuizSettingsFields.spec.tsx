@@ -40,7 +40,7 @@ const Harness = ({
 };
 
 const attemptsInput = () => screen.getAllByRole("spinbutton")[1] as HTMLInputElement;
-const unlimited = () => screen.getByRole("checkbox") as HTMLInputElement;
+const unlimited = () => screen.getByRole("checkbox");
 
 describe("QuizSettingsFields max attempts on a published course", () => {
   beforeEach(() => {
@@ -81,10 +81,10 @@ describe("QuizSettingsFields max attempts on a published course", () => {
     fireEvent.change(attemptsInput(), { target: { value: "" } });
     expect(attemptsInput().value).toBe("");
     expect(attemptsInput()).toBeEnabled();
-    expect(unlimited().checked).toBe(false);
+    expect(unlimited()).not.toBeChecked();
     fireEvent.change(attemptsInput(), { target: { value: "6" } });
     expect(attemptsInput().value).toBe("6");
-    expect(unlimited().checked).toBe(false);
+    expect(unlimited()).not.toBeChecked();
   });
 
   it("restores the last number when the box is left empty", () => {
@@ -92,13 +92,13 @@ describe("QuizSettingsFields max attempts on a published course", () => {
     fireEvent.change(attemptsInput(), { target: { value: "" } });
     fireEvent.blur(attemptsInput());
     expect(attemptsInput().value).toBe("3");
-    expect(unlimited().checked).toBe(false);
+    expect(unlimited()).not.toBeChecked();
   });
 
   it("still goes Unlimited from the checkbox", () => {
     render(<Harness maxAttempts={3} isPublished={false} />);
     fireEvent.click(unlimited());
-    expect(unlimited().checked).toBe(true);
+    expect(unlimited()).toBeChecked();
     expect(attemptsInput()).toBeDisabled();
   });
 });
