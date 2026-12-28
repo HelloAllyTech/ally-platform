@@ -6,8 +6,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * web chat's calls read as WhatsApp's. Nullable with no default: adding it rewrites nothing, and
  * rows before it stay null.
  */
-export class AddModelCallChannel1996690000000 implements MigrationInterface {
-  name = 'AddModelCallChannel1996690000000';
+export class AddModelCallChannel1996730000000 implements MigrationInterface {
+  name = 'AddModelCallChannel1996730000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
