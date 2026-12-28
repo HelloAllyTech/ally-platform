@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { X } from "lucide-react";
+
 import { Button } from "@ally-ui-mono/design-system";
 
 import { CrisisInfo } from "./Access";
@@ -205,9 +207,9 @@ export function Chat({
         {onClose && (
           <Button
             variant="ghost"
-            size="sm"
+            size="md"
             iconOnly
-            icon={<span aria-hidden="true">×</span>}
+            icon={<X aria-hidden="true" size={20} />}
             aria-label={copy.embed.close}
             onClick={onClose}
           />

@@ -7,6 +7,7 @@ export const AccessDenied = () => (
       icon={<NoResults />}
       mainMessage="Access Denied"
       description="You do not have permission to access this page."
+      button={{ text: "Go to home", onClick: () => window.location.assign("/") }}
     />
   </div>
 );

@@ -446,8 +446,7 @@ export const en = {
   },
   accessDenied: {
     title: "This page is not accessible",
-    message:
-      "You don't have permission to access this page. Please contact your administrator if you believe this is an error.",
+    message: "You don't have permission to access this page.",
     reasonMissingPermission: "Your account doesn't have the permission this page requires.",
     reasonMissingRoleOrToggle: "This page isn't turned on for your role yet.",
     reasonNotAllowlisted: "This page is in a limited rollout your account isn't part of yet.",

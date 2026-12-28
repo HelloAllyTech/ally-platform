@@ -346,9 +346,6 @@ export const CourseCopilotSessions: React.FC<EmbeddedProps> = ({ embedded = fals
             <h2 className="text-base font-semibold text-typography-900">{list.emptyTitle}</h2>
             <p className="max-w-xl text-sm text-typography-600">{list.emptyBody}</p>
             <p className="max-w-xl text-sm text-typography-600">{list.empty}</p>
-            <Button size="sm" disabled={isCreating} onClick={() => void handleNewCourse()}>
-              {strings.newCourse}
-            </Button>
           </div>
         ) : (
           <ul className="flex flex-col gap-3">

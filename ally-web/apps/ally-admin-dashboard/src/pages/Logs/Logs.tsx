@@ -94,13 +94,14 @@ export const Logs: FC = () => {
         </div>
 
         <div className="w-full sm:w-52">
-          <Select
-            id="aws-logs-range"
-            aria-label="Time range"
-            options={RANGE_PRESETS.map(p => ({ value: p.id, label: p.label }))}
-            value={selectedRange.id}
-            onValueChange={v => onRangePresetChange(v as RangePresetId)}
-          />
+          <Field label="Time range">
+            <Select
+              id="aws-logs-range"
+              options={RANGE_PRESETS.map(p => ({ value: p.id, label: p.label }))}
+              value={selectedRange.id}
+              onValueChange={v => onRangePresetChange(v as RangePresetId)}
+            />
+          </Field>
         </div>
 
         {rangePreset === "custom" && (
