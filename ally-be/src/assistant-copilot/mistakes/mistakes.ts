@@ -431,6 +431,8 @@ export function findMistakes(facts: MistakeFacts): Mistake[] {
         ...MISTAKE_COPY[key],
         blocking: BLOCKING_MISTAKES.has(key),
         ...(f.detail ? { detail: f.detail } : {}),
+        // SV3-8: the one click that fixes it reaches the go-live list (it was dropped here).
+        ...(f.oneClick ? { oneClick: f.oneClick } : {}),
       })),
   );
 }

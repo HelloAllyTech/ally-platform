@@ -118,6 +118,10 @@ describe('the mistakes checklist (Good Bots phase 3)', () => {
       { industry: 'gp_clinic' },
     );
     expect(keys(clinic)).toContain('pack_mismatch');
+    // SV3-8: the finding carries its one click to the go-live list.
+    expect(
+      findMistakes(clinic).find((m) => m.key === 'pack_mismatch')?.oneClick,
+    ).toEqual({ field: 'safetyPack', value: 'medical' });
     expect(subjectPack({ purpose: 'Diabetes clinic' }, 'gp_clinic')).toBe(
       'medical',
     );
