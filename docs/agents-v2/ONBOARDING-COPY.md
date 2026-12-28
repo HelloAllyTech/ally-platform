@@ -890,6 +890,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - No
 - Choose…
 - Choose a person
+- Add a new person: {name}
 - Choose from {list}
 - Search {list}
 - Nothing matches.

@@ -146,6 +146,8 @@ export const USER_LISTS = {
     no: "No",
     choose: "Choose…",
     choosePerson: "Choose a person",
+    // SV3-21 (E-31). COPY: needs approval (SV3-21)
+    addPerson: "Add a new person: {name}",
     chooseFrom: "Choose from {list}",
     searchIn: "Search {list}",
     noMatches: "Nothing matches.",

@@ -62,6 +62,7 @@ vi.mock("@api", async importOriginal => ({
   useLazyGetListEntriesQuery: mutation("loadEntries"),
   useLazyGetListEntryQuery: mutation("loadEntry"),
   useLazySearchListContactsQuery: mutation("searchContacts"),
+  useAddListContactMutation: mutation("addPerson"),
   useUpdateListFieldMutation: mutation("updateField"),
   useAddListFieldMutation: mutation("addField"),
   useArchiveListFieldMutation: mutation("archiveField"),
