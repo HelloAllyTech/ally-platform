@@ -122,6 +122,12 @@ const CHOICE_WORDS: Readonly<Record<string, Record<string, string>>> = {
     care_team_internal: "Care team",
   },
   privacyLevel: { strict: "Strict", standard: "Standard", open: "Open" },
+  // SV3-29 (E-13): the Waiting list showed "invite" and "public". COPY: needs approval (SV3-29)
+  accessMode: {
+    invite: "Only people you invite",
+    organisation: "People in your organisation",
+    public: "Anyone with the link",
+  },
 };
 
 /** SV3-9: the packs that also move Privacy to strict (ally-be llm/router/privacy.ts). */
@@ -135,6 +141,12 @@ const STRICT_PACKS = new Set([
 
 export const choiceLabel = (field: string, choice: string): string =>
   CHOICE_WORDS[field]?.[choice] ?? choice;
+
+/** SV3-29: a change's value as the person reads it: a choice in its words, anything else as is. */
+export const showFieldValue = (field: string | null | undefined, value: unknown): string =>
+  field && typeof value === "string" && CHOICE_WORDS[field]?.[value]
+    ? CHOICE_WORDS[field][value]
+    : showValue(value);
 
 /** One line under a choice, for the choices that have one ("Safest."). */
 export const choiceHelp = (field: string, choice: string): string | null =>
