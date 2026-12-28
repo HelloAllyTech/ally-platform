@@ -211,6 +211,28 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
         expect.arrayContaining([up, down]),
       );
 
+      // 12-28: a fresher card on the theme keeps the note behind the one it replaced, once.
+      const [fresh] = (
+        await store.transaction((m) =>
+          store.insertCandidates(
+            m,
+            run!.id,
+            [{ ...cand('pg-extra'), signals: [] }],
+            new Map(),
+          ),
+        )
+      ).map((w) => w.draftId);
+      draftIds.push(fresh);
+      for (let i = 0; i < 2; i++)
+        await store.transaction((m) => store.keepNotes(m, [fresh], [extra]));
+      expect(await store.signals(fresh)).toEqual([
+        expect.objectContaining({ noteId: note, authorUserId: user }),
+      ]);
+      // Another theme's card gets nothing from it.
+      const before = (await store.signals(up)).length;
+      await store.transaction((m) => store.keepNotes(m, [up], [extra]));
+      expect(await store.signals(up)).toHaveLength(before);
+
       expect(
         await store.react(up, {
           reaction: 'up',
@@ -352,6 +374,24 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       expect(await store.hasNewNotes(since)).toBe(true);
       await at('finished', 'new_notes');
       expect(await store.hasNewNotes(since)).toBe(false);
+      // 12-28: a batch of old Roadmap ideas not read yet is work too, however old it is.
+      const turn = (set: string) =>
+        ds.query(`UPDATE "product_hub_notes" SET ${set} WHERE "id" = $1`, [
+          note.id,
+        ]);
+      await turn(`"agentTurn" = 1`);
+      expect(await store.hasNewNotes(since)).toBe(true);
+      await turn(`"readByAgentAt" = now()`);
+      expect(await store.hasNewNotes(since)).toBe(false);
+      // A run that finishes keeps what it read; one cut off hands the batch back.
+      const end = async (status: 'finished' | 'failed') => {
+        await turn(`"readByAgentAt" = '2099-01-06T04:00:01Z'`);
+        await at('running', 'new_notes');
+        await store.finishRun(run!.id, { status, stopReason: 'test' });
+        return store.hasNewNotes(since);
+      };
+      expect(await end('finished')).toBe(false);
+      expect(await end('failed')).toBe(true);
     } finally {
       await ds.query(`DELETE FROM "product_hub_notes" WHERE "id" = $1`, [
         note.id,

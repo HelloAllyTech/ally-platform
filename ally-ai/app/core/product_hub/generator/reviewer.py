@@ -90,6 +90,7 @@ from app.core.product_hub.generator.signals import (
     keys_named,
     meets_bar,
     packed_ref,
+    rests_on_one_note,
     sentences,
     shown,
 )
@@ -138,6 +139,11 @@ MISFITS = ["none", "too_big", "too_small", "not_yet"]
 #: P(a non-goal rules the work out) at or above this is a doubt; at
 #: `candidates.NON_GOAL_MIN` nobody is asked how to save the idea.
 NON_GOAL_DOUBT = 0.4
+#: 12-28: what the product owner reads when a single note is all there is.
+ONE_PERSON_SO_FAR = (
+    "One person raised this, and the agent has found nothing else that points to it "
+    "yet."
+)
 
 
 class Failed(NamedTuple):
@@ -847,10 +853,10 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             doubts.append(
                 {"check": "non_goal", "text": "This may be work we said we won't do."}
             )
-        if key in picked and meets_bar(
-            [s for s in draft["signals"] if s.get("bears") != "contradicts"],
-            req.evidence_bar,
-        ):
+        support = [s for s in draft["signals"] if s.get("bears") != "contradicts"]
+        if rests_on_one_note(support, req.evidence_bar):
+            doubts.append({"check": "sources", "text": ONE_PERSON_SO_FAR})
+        elif key in picked and meets_bar(support, req.evidence_bar):
             doubts.append(
                 {"check": "sources", "text": "Few people or sources are behind this."}
             )

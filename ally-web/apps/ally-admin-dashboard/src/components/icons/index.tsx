@@ -149,7 +149,9 @@ function createIcon(IconComp: LucideIcon, options?: { className?: string; fill?:
       <IconComp
         size={resolvedSize}
         className={mergedClassName}
-        fill={options?.fill}
+        // Only when a solid variant asks for it: passing `fill={undefined}` would overwrite lucide's
+        // own fill="none" and draw every outline icon as a filled blob.
+        {...(options?.fill ? { fill: options.fill } : {})}
         {...(rest as object)}
       />
     );

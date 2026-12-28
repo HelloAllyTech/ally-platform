@@ -16,7 +16,6 @@ import {
 import {
   useAcceptHubOwnerDecisionMutation,
   useGetHubOwnerDecisionQuery,
-  useRejectHubOwnerDecisionMutation,
 } from "@api/productHubOwnerDecisions";
 
 import { hubAgentCopy, shortDate } from "../copy";
@@ -24,6 +23,7 @@ import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { draftQuestionWhy } from "./decisionRows";
 import { SourcesButton, webLink } from "./DraftSources";
+import { RejectDialog } from "./RejectDialog";
 import { useAcceptPerson } from "./useAcceptPerson";
 import {
   isUnproposed,
@@ -681,57 +681,6 @@ export const DraftAcceptDialog: React.FC<{ id: string; onClose: () => void; stay
 export const DraftRejectDialog: React.FC<{ id: string; onClose: () => void }> = ({
   id,
   onClose,
-}) => {
-  const [feedback, setFeedback] = useState("");
-  const [reject, rejecting] = useRejectHubOwnerDecisionMutation();
-  const navigate = useNavigate();
-  const ready = feedback.trim().length >= 3;
-  const go = async () => {
-    if (!ready || rejecting.isLoading) return;
-    try {
-      await reject({ id, feedback: feedback.trim() }).unwrap();
-      toast.success(c.decide.rejected);
-      navigate(hubPath.needsYou());
-    } catch (e) {
-      toast.error(hubErrorMessage(e, c.question.failed));
-      onClose();
-    }
-  };
-  return (
-    <Dialog
-      open
-      title={c.decide.rejectTitle}
-      size="sm"
-      onOpenChange={o => {
-        if (!o) onClose();
-      }}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {c.question.cancel}
-          </Button>
-          <Button
-            variant="danger"
-            disabled={!ready || rejecting.isLoading}
-            onClick={() => void go()}
-          >
-            {rejecting.isLoading ? c.decide.rejecting : c.decide.rejectGo}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3" data-testid="hub-generated-reject">
-        <p className="m-0 text-sm text-typography-900">{c.decide.rejectBody}</p>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-semibold">{c.decide.feedback}</span>
-          <Textarea
-            value={feedback}
-            maxLength={2000}
-            rows={4}
-            onChange={e => setFeedback(e.target.value)}
-          />
-        </label>
-      </div>
-    </Dialog>
-  );
-};
+}) => (
+  <RejectDialog id={id} title={c.decide.rejectTitle} body={c.decide.rejectBody} onClose={onClose} />
+);

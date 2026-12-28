@@ -6,6 +6,7 @@ import pytest
 
 from app.core.product_hub.generator.reviewer import code_checks, overlap
 from app.core.product_hub.generator.schemas import EvidenceBar
+from app.core.product_hub.generator.signals import WAITS
 from app.core.product_hub.generator.slips import tidy, two_sentences
 from app.core.product_hub.generator.submit import note_topics
 
@@ -95,15 +96,18 @@ def test_the_bar_is_skipped_only_for_what_a_person_picked():
         request=req(
             notes=[SimpleNamespace(id="n1")], signals=[], candidates=[], people=[]
         ),
-        returned_refs=set(),
+        returned_refs={"web:1"},
         packed_refs=set(),
         plan_quotes={},
     )
+    found = signal(source="web", sourceRef="web:1", noteId=None)
 
-    def check(**kw):
-        return code_checks(run, draft(), set(), None, **kw)
+    def check(signals=(found,), **kw):
+        return code_checks(run, draft(signals=list(signals)), set(), None, **kw)
 
     assert check().text.startswith("below the evidence bar")
+    # What a person wrote needs no second source (12-28).
+    assert check([signal()]) is None
     assert check(picked=True) is None
 
 
@@ -144,12 +148,12 @@ def topic_of(left):
     run = SimpleNamespace(
         request=req(), notes={"n1": SimpleNamespace(person=True, source="person")}
     )
-    themes = {"k": {"title": "Logo", "signals": {"n1": signal()}, "meetsBar": False}}
-    [topic] = note_topics(run, themes, set(), left)
-    return topic.outcome
+    themes = {"k": {"title": "Logo", "signals": {"n1": signal()}, "meetsBar": True}}
+    topics = note_topics(run, themes, set(), left)
+    return topics[0].outcome if topics else None
 
 
-def test_a_topic_left_out_for_another_reason_is_not_short_of_evidence():
-    assert topic_of({}) == "evidence"
-    assert topic_of({"k": "below the evidence bar: 1 more"}) == "evidence"
+def test_a_persons_topic_is_never_short_of_evidence_and_one_in_line_says_nothing():
+    assert topic_of({}) == "other"
     assert topic_of({"k": "matches a non-goal (nongoal-3)"}) == "other"
+    assert topic_of({"k": f"{WAITS}: not looked into yet"}) is None

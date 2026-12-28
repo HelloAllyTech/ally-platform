@@ -85,6 +85,11 @@ function world(
             !r.assigneeSeenAt,
         )
         .map(listRow),
+    setNotNow: async (id, _by, on) => {
+      const r = rows.find((x) => x.id === id && x.status === 'waiting');
+      if (r) r.notNowAt = on ? new Date() : null;
+      return !!r;
+    },
     decidedBy: async (userId) =>
       rows
         .filter((r) => r.decidedBy === userId)
@@ -136,6 +141,7 @@ function world(
         assigneeUserId:
           claim.status === 'accepted' ? claim.assigneeUserId : null,
         feedback: claim.status === 'rejected' ? claim.feedback : null,
+        reason: claim.status === 'rejected' ? claim.reason : null,
       });
       const tx = {
         opportunity: () => ({
@@ -178,6 +184,7 @@ function world(
         assigneeUserId:
           claim.status === 'accepted' ? claim.assigneeUserId : null,
         feedback: claim.status === 'rejected' ? claim.feedback : null,
+        reason: claim.status === 'rejected' ? claim.reason : null,
       });
       try {
         return { row: r, out: await then({} as never) };
@@ -528,6 +535,41 @@ describe('Product owner decisions (HP11)', () => {
       round: 2,
       earlierFeedback: 'Narrow it.',
     });
+  });
+
+  it('12-28: one click is reason enough, except Other, and it is kept in words', async () => {
+    const w = world();
+    const d = await w.service.autoSubmit(IDEA);
+    await expect(
+      w.service.reject(OWNER, d!.id, { reason: 'other' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      w.service.reject(OWNER, d!.id, { reason: 'made_up', feedback: 'words' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await w.service.reject(OWNER, d!.id, {
+      reason: 'not_priority',
+      feedback: 'Maybe in spring.',
+    });
+    expect(w.rows[0]).toMatchObject({
+      status: 'rejected',
+      reason: 'not_priority',
+      feedback: 'Not a priority. Maybe in spring.',
+    });
+  });
+
+  it('12-28: Not now keeps it waiting, at the back, for product owners only', async () => {
+    const w = world();
+    const d = await w.service.autoSubmit(IDEA);
+    await expect(w.service.notNow(CREATOR, d!.id, true)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await w.service.notNow(OWNER, d!.id, true);
+    const { owner } = await w.service.decisionsFor(OWNER);
+    expect(owner).toMatchObject([{ id: d!.id, notNow: true, why: null }]);
+    await w.service.reject(OWNER, d!.id, { reason: 'unclear' });
+    await expect(w.service.notNow(OWNER, d!.id, true)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('a closed idea leaves the queue', async () => {

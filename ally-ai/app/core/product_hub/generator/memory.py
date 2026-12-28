@@ -13,7 +13,8 @@ checkpointer's pool; in memory without that database), under its own namespace.
   week with nothing new stays quiet without a model call; and (key `signals`, 12-21) the
   signal refs earlier runs were given, so a candidate-card run is quiet only when no
   signal is new either; and (key `single_kinds`, 12-25) how notes read on their own (bug
-  or not) and the words they were read in, so a note is not read twice.
+  or not) and the words they were read in, so a note is not read twice; and (key
+  `researched`, 12-28) the notes looked into on their own, once each.
 
 Nothing else in ally-ai reads or writes these namespaces. No learner or patient data
 is ever written here: only Hub notes' ids, theme text the agent wrote and the owner's
@@ -109,6 +110,17 @@ async def put_single_kinds(
     )
 
 
+async def researched_notes(store: BaseStore) -> List[str]:
+    """12-28: the notes a run has looked into on their own."""
+    item = await store.aget(SEEN_NAMESPACE, "researched")
+    return list((item.value or {}).get("ids") or []) if item else []
+
+
+async def mark_researched(store: BaseStore, note_ids: Iterable[str]) -> None:
+    ids = list(dict.fromkeys([*await researched_notes(store), *note_ids]))
+    await store.aput(SEEN_NAMESPACE, "researched", {"ids": ids[-SEEN_CAP:]})
+
+
 async def seen_signals(store: BaseStore) -> List[str]:
     item = await store.aget(SEEN_NAMESPACE, "signals")
     return list((item.value or {}).get("refs") or []) if item else []
@@ -155,6 +167,32 @@ def note_ids_of(refs: Iterable[str]) -> Set[str]:
         elif r.startswith("sig:"):
             out.add(r)
     return out
+
+
+def own_key(
+    base: str,
+    known: Optional[str],
+    note_ids: Set[str],
+    taken: Iterable[str],
+    memory_themes: Dict[str, Dict[str, Any]],
+) -> str:
+    """The theme's key: ``known`` when it was recognised as a remembered theme, else
+    ``base``, numbered until it is this theme's own.
+
+    12-28: a key made from a note's first words says little ("courses-as-a-learner-i"),
+    so a remembered theme that has the key but none of these notes is another theme.
+    Taking its key replaced its card, and the idea behind that card was lost."""
+    notes = {n for n in note_ids if not n.startswith("sig:")}
+
+    def anothers(key: str) -> bool:
+        old = memory_themes.get(key)
+        return bool(notes and old and not notes & set(old.get("noteIds") or []))
+
+    start = known or base or "theme"
+    key, k = start, 2
+    while key in taken or (key != known and anothers(key)):
+        key, k = f"{start}-{k}", k + 1
+    return key
 
 
 def match_by_notes(

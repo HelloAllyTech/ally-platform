@@ -329,11 +329,8 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
     },
   ];
 
-  const SidebarTitle = (
-    <div className="text-base flex flex-wrap items-center justify-between w-full gap-2">
-      <span className="font-semibold font-tertiary text-typography-800">
-        {t("common.summary", "Summary")}
-      </span>
+  const sidebarToolbar = (
+    <div className="text-base flex flex-wrap items-center justify-end w-full gap-2">
       <div className="flex items-center gap-3">
         {extraHeaderList
           .filter(button => button.show)
@@ -565,7 +562,8 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
     <SummarySidebarWrapper
       onSidebarClose={onSidebarClose}
       tabList={permittedTabList}
-      title={SidebarTitle}
+      title={t("common.summary", "Summary")}
+      toolbar={sidebarToolbar}
       onTabChange={onTabChange}
     >
       <FeedbackDialog

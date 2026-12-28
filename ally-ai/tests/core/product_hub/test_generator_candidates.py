@@ -13,8 +13,10 @@ from app.core.debrief_graph.circuit import reset_model_circuits
 from app.core.llm import decision as dm
 from app.core.product_hub.generator import candidates as cand
 from app.core.product_hub.generator import memory as mem
+from app.core.product_hub.generator import researcher, runner
 from app.core.product_hub.generator import runtime as runtime_module
-from tests.core.product_hub.generator_fakes import fake_same_change
+from app.core.product_hub.generator.signals import WAITS
+from tests.core.product_hub.generator_fakes import RuleModel, fake_same_change
 from tests.core.product_hub.test_generator import run_week, submitted, week
 
 
@@ -319,3 +321,41 @@ async def test_first_card_run_is_not_quiet_when_only_signals_are_new(usage, deci
         store, candidates_week(runId="run-cards-3", signals=newer)
     )
     assert third["status"] != "quiet"
+
+
+# --- 12-28: what one person raised ---------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_one_persons_note_is_looked_into_once_and_proposed_once(usage, decide):
+    store = InMemoryStore()
+    # The agent's pick of what to research leaves them out, as on prod.
+    result, gw, _ = await run_week(store, candidates_week(), RuleModel())
+    p = submitted(gw)
+    dark = next(c for c in p.candidates if c.theme_key == "darkmode")
+    # Judged like any other idea, not as a weak extra.
+    assert dark.bucket == "emerging"
+    assert [s for s in result["steps"] if s["name"] == "research:darkmode"]
+    assert "n-dark" in await mem.researched_notes(store)
+
+    # The next run neither pays for it again nor writes its card a second time.
+    result, gw, _ = await run_week(
+        store, candidates_week(runId="run-2", freshLook=True), RuleModel()
+    )
+    p = submitted(gw)
+    assert "darkmode" not in {c.theme_key for c in p.candidates}
+    left = {d.theme_key: d.reason for d in p.report.dropped}
+    assert left["darkmode"] == f"{WAITS}: it was proposed already"
+    # Its note is told nothing new, least of all that it was turned down.
+    assert "n-dark" not in {i for t in p.note_topics for i in t.note_ids}
+
+
+@pytest.mark.asyncio
+async def test_a_note_the_run_had_no_time_for_waits(usage, decide, monkeypatch):
+    monkeypatch.setattr(runner, "RESEARCH_REST", 0)
+    monkeypatch.setattr(researcher, "MAX_THEMES", 1)
+    _, gw, _ = await run_week(InMemoryStore(), candidates_week(), RuleModel())
+    p = submitted(gw)
+    left = {d.theme_key: d.reason for d in p.report.dropped}
+    assert left["darkmode"] == f"{WAITS}: not looked into yet"
+    assert "darkmode" not in {c.theme_key for c in p.candidates}

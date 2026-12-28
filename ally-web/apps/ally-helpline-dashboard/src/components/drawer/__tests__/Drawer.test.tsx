@@ -93,4 +93,28 @@ describe("Drawer", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("shows the toolbar inside the dialog, which keeps its plain-text name", () => {
+    render(
+      <Drawer
+        open
+        onClose={vi.fn()}
+        title="Summary"
+        toolbar={<button type="button">Export</button>}
+      >
+        test
+      </Drawer>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Summary" });
+    expect(dialog).toContainElement(screen.getByRole("button", { name: "Export" }));
+  });
+
+  it("passes size on, so wide content isn't cut off", () => {
+    render(
+      <Drawer open size="lg" onClose={vi.fn()} title="Summary">
+        test
+      </Drawer>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("max-w-4xl");
+  });
 });

@@ -22,6 +22,8 @@ import { ProductHubDraftNotesController } from './controller/product-hub-draft-n
 import { ProductHubNotesController } from './controller/product-hub-notes.controller';
 import { HubOutcomesService } from './outcomes/outcomes.service';
 import { OUTCOME_STORE, OutcomeStore } from './outcomes/outcomes.store';
+import { NoteMoveService } from './notes/note-move.service';
+import { NOTE_MOVE_STORE, NoteMoveStore } from './notes/note-move.store';
 import { NotesService } from './notes/notes.service';
 import { NOTES_STORE, NotesStore } from './notes/notes.store';
 import { PlanImportService } from './plans/plan-import.service';
@@ -164,6 +166,9 @@ import {
 import { HUB_GENERATOR_GATEWAY } from './generator/generator-gateway.port';
 import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
 import { HubGeneratorService } from './generator/generator.service';
+import { RANKING_AI, RankingAiClient } from './ranking/ranking-ai.client';
+import { HubRankingService } from './ranking/ranking.service';
+import { RANKING_STORE, RankingStore } from './ranking/ranking.store';
 import { AgentLessonsService } from './generator/agent-lessons.service';
 import {
   AGENT_LESSONS_STORE,
@@ -361,6 +366,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     DraftNotesService,
     { provide: NOTES_STORE, useClass: NotesStore },
     NotesService,
+    { provide: NOTE_MOVE_STORE, useClass: NoteMoveStore },
+    NoteMoveService,
     // 12-23: plans saved from Claude Code, copied in from the private repository as notes.
     { provide: PLAN_SOURCE_PORT, useClass: GithubPlanSource },
     { provide: PLAN_IMPORT_STORE, useClass: PlanImportStore },
@@ -386,6 +393,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     DecisionCardsService,
     StrategyDecisionBridge,
     PmDecisionBridge,
+    { provide: RANKING_STORE, useClass: RankingStore },
+    { provide: RANKING_AI, useClass: RankingAiClient },
+    HubRankingService,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },

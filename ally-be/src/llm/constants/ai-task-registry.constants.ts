@@ -3915,6 +3915,24 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'roadmap_opportunity_copilot',
   },
   {
+    id: 'course-lab-course-builder',
+    task: LlmTask.COURSE_LAB_COURSE_BUILDER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "Someone starts or replies to a build on the Course Lab page's Build tab (staff behind the roleplay_lab toggle)",
+    detail:
+      'A tool loop per person message: up to 20 passes that write the course file, run the course ' +
+      "checks, look up Lab roleplays, competencies and the Context Library's learning-design principles, " +
+      'and finally load the course as a draft. One llm_usage row per pass. Falls back to ' +
+      'COURSE_LAB_BUILDER_FALLBACK_MODEL when the resolved provider has no key here.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4',
+    configuredBy: 'COURSE_LAB_BUILDER_MODEL',
+    configPath: 'courseLabBuilder.model',
+    promptOverride: 'course_lab_course_builder',
+  },
+  {
     id: 'ai-lab-run',
     task: LlmTask.AI_LAB_RUN,
     runtime: LlmRuntime.ALLY_BE,

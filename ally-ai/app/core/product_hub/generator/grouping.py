@@ -27,7 +27,7 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 
 from app.core.product_hub.generator.decisions import BUG_HELD, check_themes, report_step
-from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
+from app.core.product_hub.generator.memory import match_by_notes, note_ids_of, own_key
 from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
 from app.core.product_hub.generator.signals import (
     PERSON_ALIASES,
@@ -272,10 +272,9 @@ def build_grouping_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 )
                 if best[1] and best[0] >= REUSE_SIM:
                     key = best[1]
-            key = key or t["key"] or "theme"
-            base, k = key, 2
-            while key in themes:
-                key, k = f"{base}-{k}", k + 1
+            key = own_key(
+                t["key"], key or None, note_ids_of(t["members"]), themes, memory_themes
+            )
             sigs = [signals[r] for r in t["members"]]
             missing = meets_bar(sigs, req.evidence_bar)
             if t.get("readsAsBug"):

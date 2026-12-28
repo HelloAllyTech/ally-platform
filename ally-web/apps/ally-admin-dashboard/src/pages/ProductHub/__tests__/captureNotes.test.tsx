@@ -11,11 +11,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   note: { current: null as unknown },
   withdraw: vi.fn(),
+  move: vi.fn(),
 }));
 
 vi.mock("@constants", async importOriginal => ({
   ...(await importOriginal<object>()),
-  ROUTES: { PRODUCT_HUB: "/product-hub" },
+  ROUTES: { PRODUCT_HUB: "/product-hub", ROADMAP_IDEA: (code: string) => `/roadmap/${code}` },
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@api/productHub", () => ({ hubErrorMessage: (_e: unknown, f: string) => f }));
@@ -25,13 +26,23 @@ vi.mock("@api/productHubNotes", () => ({
     isLoading: false,
     isError: !api.note.current,
   }),
+  useMoveHubNoteMutation: () => [api.move, { isLoading: false }],
   useWithdrawHubNoteMutation: () => [api.withdraw, { isLoading: false }],
+}));
+vi.mock("../needs-you/useAcceptPerson", () => ({
+  useAcceptPerson: () => ({
+    people: [{ userId: 3, name: "Ravi" }],
+    person: "3",
+    setPerson: vi.fn(),
+    labelOf: (p: { name: string }) => p.name,
+  }),
 }));
 
 const { CaptureKinds } = await import("../home/CaptureKinds");
 const { NoteReply } = await import("../home/NoteReply");
 const { NotePage } = await import("../home/NotePage");
 const { recentChats } = await import("../RecentChats");
+const { noteJourneyCopy } = await import("../home/noteJourneyCopy");
 
 const note = (over: Record<string, unknown> = {}) => ({
   id: "n1",
@@ -158,6 +169,50 @@ describe("a note opened", () => {
     expect(screen.queryByText(/Notes can't be changed/)).toBeNull();
   });
 
+  const oldIdea = (over: Record<string, unknown> = {}) =>
+    note({
+      body: "Printed reports\n\nOne page a month.",
+      oldRoadmapCode: "OPP-0001",
+      mine: false,
+      ...over,
+    });
+
+  it("opens an old Roadmap idea with its title, its writer and its item (12-28)", () => {
+    api.note.current = oldIdea();
+    renderAt();
+    expect(screen.getByRole("heading", { name: "Printed reports" })).toBeTruthy();
+    expect(screen.getByText("One page a month.")).toBeTruthy();
+    expect(screen.getByText(/^Gopi · written/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open OPP-0001" }).getAttribute("href")).toBe(
+      "/roadmap/OPP-0001",
+    );
+    // Only for whoever ally-be says may.
+    expect(screen.queryByRole("button", { name: "Move to Roadmap" })).toBeNull();
+  });
+
+  it("an unread old idea says it is in line, not on the next run (12-28)", () => {
+    const at = { status: "unread", reads: "daily", steps: [], bugAsked: false } as never;
+    expect(noteJourneyCopy.comes(at, true, true)).toMatch(/a few at a time.*still in line/);
+    expect(noteJourneyCopy.comes(at, true)).toMatch(/on its next run/);
+  });
+
+  it("an old idea of one line says it once", () => {
+    api.note.current = oldIdea({ body: "Printed reports" });
+    renderAt();
+    expect(screen.getAllByText("Printed reports")).toHaveLength(1);
+  });
+
+  it("a product owner moves an old idea to the Roadmap, with who leads it", async () => {
+    api.note.current = oldIdea({ canMove: true });
+    api.move.mockReturnValue({ unwrap: () => Promise.resolve({ code: "OPP-0001" }) });
+    renderAt();
+    fireEvent.click(screen.getByRole("button", { name: "Move to Roadmap" }));
+    expect(screen.getByText(/straight to To build as OPP-0001/)).toBeTruthy();
+    expect(api.move).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Move" }));
+    await waitFor(() => expect(api.move).toHaveBeenCalledWith({ id: "n1", leaderUserId: 3 }));
+  });
+
   it("a note says nothing about plans", () => {
     renderAt();
     expect(screen.queryByTestId("hub-note-plan")).toBeNull();
@@ -220,7 +275,7 @@ describe("a note opened", () => {
     expect(box.querySelectorAll("time")).toHaveLength(4);
     expect(box.textContent).toMatch(/You posted this note/);
     expect(box.textContent).toMatch(/Grouped with 1 similar note: Debrief on phones/);
-    expect(box.textContent).toMatch(/It needs 1 more note, from another person\./);
+    expect(box.textContent).toMatch(/Only one person had raised it then\./);
     expect(screen.getByRole("link", { name: "Same here", hidden: true }).getAttribute("href")).toBe(
       "/product-hub/notes/n2",
     );

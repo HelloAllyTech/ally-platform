@@ -6,9 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@ally-ui-mono/design-system";
 import { useGetMyCourseReminderQuery, useUpdateMyCourseReminderMutation } from "@api";
 
-const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-
 /**
  * Course reminders on the course page (OPP-1055): when the learner's organisation reminds
  * them about this course, say so (with the due date) and let them stop the reminders for this
@@ -21,14 +18,9 @@ export const CourseReminderLine: FC<{ trackId: string }> = ({ trackId }) => {
 
   if (!data?.enabled) return null;
 
-  const overdue = !!data.dueAt && new Date(data.dueAt).getTime() < Date.now();
-  const status = data.optedOut
-    ? t("tracks2.reminders.off")
-    : data.dueAt
-      ? t(overdue ? "tracks2.reminders.onOverdue" : "tracks2.reminders.onWithDue", {
-          date: formatDate(data.dueAt),
-        })
-      : t("tracks2.reminders.on");
+  // The due date has its own line under the course title (OPP-0916), so this
+  // line only says whether reminders come.
+  const status = data.optedOut ? t("tracks2.reminders.off") : t("tracks2.reminders.on");
 
   const onToggle = async () => {
     try {

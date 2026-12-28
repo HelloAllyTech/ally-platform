@@ -168,6 +168,67 @@ const RowsProbe = () => {
 };
 
 describe("Hub agent (chunk 13g)", () => {
+  it("says why a card is here, keeps it while the order moves, and Not now goes on (12-28)", async () => {
+    generatorApi.questions.current = [];
+    ownerApi.notNow.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    const row = (n: number, over = {}) => ({
+      id: `o${n}`,
+      origin: "agent",
+      ideaId: null,
+      generatedDraftId: `d${n}`,
+      title: `Idea ${n}`,
+      summary: "s",
+      round: 1,
+      since: "2026-12-15T03:30:00Z",
+      from: null,
+      earlierFeedback: null,
+      ...over,
+    });
+    const why = {
+      people: 1,
+      sources: 0,
+      newNotes: 2,
+      lane: "Trusted feedback",
+      like: { title: "Old one", accepted: false },
+    };
+    const [one, two, three] = [row(1, { why }), row(2), row(3)];
+    ownerApi.mine.current = { owner: [one, two, three], assigned: [] };
+    const HeadProbe = () => {
+      const { rows, markSeen } = useDecisionRows(empty as never);
+      return <NeedsHead rows={rows} inline={[]} markSeen={markSeen} />;
+    };
+    const page = () => (
+      <MemoryRouter>
+        <HeadProbe />
+      </MemoryRouter>
+    );
+    const { rerender } = render(page());
+    const title = () => screen.getByTestId("hub-decision-title").textContent;
+    expect(screen.getByTestId("needs-head-position").textContent).toBe(
+      "Card 1 of 3 waiting on you, strongest first",
+    );
+    const said = screen.getByTestId("hub-decision-why").textContent;
+    expect(said).toMatch(/One person raised it, and nothing else points to it yet\./);
+    expect(said).toMatch(/2 new notes about it/);
+    expect(said).toMatch(/It fits our strategy: “Trusted feedback”/);
+    expect(said).toMatch(/It's like “Old one”, which was turned down\./);
+
+    // Something was learned and the order moved: the card I am reading stays.
+    ownerApi.mine.current = { owner: [three, one, two], assigned: [] };
+    rerender(page());
+    expect(title()).toBe("Idea 1");
+    expect(screen.getByTestId("needs-head-position").textContent).toMatch(/^Card 2 of 3/);
+
+    ownerApi.mine.current = { owner: [three, two, { ...one, notNow: true }], assigned: [] };
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(title()).toBe("Idea 2"));
+    expect(ownerApi.notNow).toHaveBeenCalledWith({ id: "o1", on: true });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(title()).toBe("Idea 1");
+    expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
+    expect(screen.getByText(/Put off earlier/)).toBeTruthy();
+  });
+
   it("a generated draft reads on its own card: what it is about and what deciding does (12-22)", () => {
     generatorApi.questions.current = [];
     ownerApi.mine.current = {
@@ -213,7 +274,7 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.getByTestId("hub-generated-accept")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(within(card).getByRole("button", { name: "Reject" }));
-    expect(screen.getByTestId("hub-generated-reject")).toBeTruthy();
+    expect(screen.getByTestId("hub-reject-dialog")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(within(card).getByRole("button", { name: "Context" }));
     expect(screen.getByTestId("where").textContent).toBe("/product-hub/needs-you/drafts/d9");

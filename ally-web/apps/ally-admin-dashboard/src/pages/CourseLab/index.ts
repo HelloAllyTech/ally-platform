@@ -1,0 +1,1 @@
+export { CourseLab } from "./CourseLab";

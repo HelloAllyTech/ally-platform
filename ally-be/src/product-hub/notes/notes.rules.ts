@@ -7,6 +7,8 @@ export const NOTE_LIMITS = {
   FEED_PAGE: 50,
   /** The most notes one batch read returns (the weekly generator pages by (createdAt, id)). */
   BATCH_MAX: 500,
+  /** The most characters a feed search may carry. */
+  SEARCH_MAX: 200,
   /** A note's title in Recent chats: its first words, on one line. */
   TITLE_CHARS: 80,
 } as const;
@@ -21,6 +23,10 @@ export type NoteSource = (typeof NOTE_SOURCES)[number];
  */
 export const NOTE_INPUTS = ['typed', 'spoken', 'plan'] as const;
 export type NoteInput = (typeof NOTE_INPUTS)[number];
+
+/** 12-28: how Home's feed may be sorted. */
+export const NOTE_SORTS = ['newest', 'oldest', 'author'] as const;
+export type NoteSort = (typeof NOTE_SORTS)[number];
 
 /** A note's title: its words on one line, cut at a word. The words themselves never change. */
 export const noteTitle = (body: string): string => {

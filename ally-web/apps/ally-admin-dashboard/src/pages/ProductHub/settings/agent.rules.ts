@@ -27,7 +27,7 @@ export const AGENT_BOUNDS = {
   maxPerDay: [1, 20],
   evidenceMinSignals: [2, 10],
   evidenceMinPersonNotes: [0, 5],
-  queueMax: [1, 20],
+  queueMax: [1, 50],
   questionDays: [1, 30],
   monthlyUsd: [0, 200],
   bucketLane: [0, 100],

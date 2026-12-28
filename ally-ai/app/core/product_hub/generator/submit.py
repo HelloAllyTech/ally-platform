@@ -33,6 +33,7 @@ from app.core.product_hub.generator.schemas import (
 from app.core.product_hub.generator.signals import (
     BELOW_BAR,
     PERSON,
+    WAITS,
     bar_needs,
     exploration_slots,
     source_of,
@@ -309,7 +310,7 @@ def note_topics(
             for s in signals
             if s.get("noteId") and s.get("source") in sources
         ]
-        if not note_ids:
+        if not note_ids or left.get(key, "").startswith(WAITS):
             continue
         needs = bar_needs(signals, run.request.evidence_bar)
         if key in kept_keys:

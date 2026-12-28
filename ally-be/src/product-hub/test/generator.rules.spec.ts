@@ -22,6 +22,7 @@ import {
   scheduledRunDue,
   sentenceCount,
   type GateContext,
+  withOldIdeasInTurn,
 } from '../generator/generator.rules';
 
 /** Chunk 13g: the generator's pure rules (Settings › Hub agent, the IST schedule, the gate). */
@@ -292,15 +293,15 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(out.accepted).toHaveLength(1);
     });
 
-    it('drops one note → one Opportunity: below the evidence bar', () => {
+    it('12-28: one signal no person wrote is below the evidence bar', () => {
       const d = draft({
-        signals: [draft().signals[0]],
-        claims: [{ section: 'problem', text: 'x', signalRefs: ['s1'] }],
+        signals: [draft().signals[1]],
+        claims: [{ section: 'problem', text: 'x', signalRefs: ['s2'] }],
       });
       expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
     });
 
-    it('lets a draft that cites a saved plan through by itself (12-23); a note stays below the bar', () => {
+    it('12-28: lets a draft through on one note or one saved plan', () => {
       const planNote = randomUUID();
       const one = (noteId: string) =>
         draft({
@@ -318,10 +319,7 @@ describe('Hub agent rules (chunk 13g)', () => {
       const out = gateDrafts([one(planNote)], withPlan);
       expect(out.dropped).toEqual([]);
       expect(out.accepted).toHaveLength(1);
-      // The same context, an ordinary note alone: still one note → no Opportunity.
-      expect(gateDrafts([one(personNote)], withPlan).dropped[0].reason).toMatch(
-        /evidence bar/,
-      );
+      expect(gateDrafts([one(personNote)], withPlan).accepted).toHaveLength(1);
       // Every other check still applies to a plan's draft: here, the reviewer.
       const unsupported = {
         ...one(planNote),
@@ -369,7 +367,7 @@ describe('Hub agent rules (chunk 13g)', () => {
         source: 'codebase',
         sourceRef: `codebase:change/${n}`,
       });
-      const note = draft().signals[0];
+      const bug = draft().signals[1];
       const claims = [
         { section: 'problem', text: 'x', signalRefs: [fact(1).ref] },
       ];
@@ -380,9 +378,9 @@ describe('Hub agent rules (chunk 13g)', () => {
           fact(2).sourceRef,
         ]),
       });
-      // One note and two facts is still one signal.
+      // One bug finding and two facts is still one signal.
       expect(
-        gateDrafts([draft({ signals: [note, fact(1), fact(2)], claims })], seen)
+        gateDrafts([draft({ signals: [bug, fact(1), fact(2)], claims })], seen)
           .dropped[0].reason,
       ).toMatch(/below the evidence bar \(1 signals/);
       const enough = [...draft().signals, fact(1)];
@@ -630,8 +628,8 @@ describe('Hub agent rules (chunk 13g)', () => {
       const id = randomUUID();
       const d = draft({
         candidateDraftId: id,
-        signals: [draft().signals[0]],
-        claims: [{ section: 'problem', text: 'x', signalRefs: ['s1'] }],
+        signals: [draft().signals[1]],
+        claims: [{ section: 'problem', text: 'x', signalRefs: ['s2'] }],
       });
       const run = (byAgent: boolean) =>
         gateDrafts(
@@ -925,5 +923,43 @@ describe('fitWaitingCards (12-22: cards wait until answered, cap 15)', () => {
     const out = fitWaitingCards([w('a', 'p', 2)], [f('r', 2)], 1);
     expect(out.write).toEqual([]);
     expect(out.retire).toEqual([]);
+  });
+});
+
+describe('12-28: old Roadmap ideas are read a batch at a time', () => {
+  type Note = { id: string; waitsForTurn?: number; unread?: true };
+  const old = (id: string, waitsForTurn: number): Note => ({
+    id,
+    waitsForTurn,
+  });
+  const fresh = (id: string): Note => ({ id, unread: true });
+  const ids = (l: { id: string }[]) => l.map((n) => n.id).join(' ');
+
+  it('adds only the next batch, after everything else', () => {
+    const notes: Note[] = [
+      old('c', 2),
+      old('a', 1),
+      fresh('new'),
+      old('b', 1),
+      { id: 'read' },
+    ];
+    expect(ids(withOldIdeasInTurn<Note>(notes, 15, true))).toBe('new read a b');
+    // Batch 1 read: 2 is next.
+    expect(
+      ids(withOldIdeasInTurn<Note>([old('c', 2), { id: 'a' }], 15, true)),
+    ).toBe('a c');
+  });
+
+  it('holds them on a day with many new notes, and in a run that only writes one idea up', () => {
+    const many = Array.from({ length: 8 }, (_, i) => fresh(`n${i}`));
+    expect(withOldIdeasInTurn([...many, old('a', 1)], 15, true)).toHaveLength(
+      8,
+    );
+    expect(
+      withOldIdeasInTurn([...many.slice(1), old('a', 1)], 15, true),
+    ).toHaveLength(8);
+    expect(
+      withOldIdeasInTurn([fresh('n'), old('a', 1)], 15, false),
+    ).toHaveLength(1);
   });
 });

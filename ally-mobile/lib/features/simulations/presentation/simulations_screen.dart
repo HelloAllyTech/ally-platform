@@ -10,6 +10,7 @@ import '../../../core/widgets/app_tab_view.dart';
 import '../../../core/widgets/tab_screen_header.dart';
 import '../../courses/data/course_models.dart';
 import '../../courses/data/courses_repository.dart';
+import '../../courses/presentation/course_due_line.dart';
 import '../../lab_roleplay/data/lab_roleplay_models.dart';
 import '../../lab_roleplay/presentation/lab_strings.dart';
 import '../data/simulation_models.dart';
@@ -193,6 +194,11 @@ class _SimulationsScreenState extends ConsumerState<SimulationsScreen> {
             coverImageUrl: track.coverImageUrl,
             onTap: () => context.push('/courses/${track.id}'),
             rightAccessory: _progressRing(track.completedItems, track.totalItems),
+            footer: CourseDueLine.maybe(
+              track.dueAt,
+              isComplete: track.completedAt != null ||
+                  (track.totalItems > 0 && track.completedItems >= track.totalItems),
+            ),
           ),
           () => ref.invalidate(learnTracksProvider),
         );

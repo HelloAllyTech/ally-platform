@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -10,6 +11,8 @@ import {
 import {
   OWNER_DECISION_ASSIGNEES,
   OWNER_DECISION_LIMITS,
+  OWNER_REJECT_REASONS,
+  type OwnerRejectReason,
 } from '../owner-decisions/owner-decisions.constants';
 
 export class ProductHubOwnerAcceptDto {
@@ -28,10 +31,27 @@ export class ProductHubOwnerAcceptDto {
 }
 
 export class ProductHubOwnerRejectDto {
-  @ApiProperty({ description: 'Why, for the creator (and the weekly agent)' })
+  @ApiPropertyOptional({
+    enum: OWNER_REJECT_REASONS.map((r) => r.key),
+    description: 'A quick reason; without one, or with `other`, say why',
+  })
+  @IsOptional()
+  @IsIn(OWNER_REJECT_REASONS.map((r) => r.key))
+  reason?: OwnerRejectReason;
+
+  @ApiPropertyOptional({
+    description: 'Why, for the creator (and the Hub agent)',
+  })
+  @IsOptional()
   @IsString()
   @MaxLength(OWNER_DECISION_LIMITS.FEEDBACK_MAX)
-  feedback!: string;
+  feedback?: string;
+}
+
+export class ProductHubOwnerNotNowDto {
+  @ApiProperty({ description: 'True puts it off, false brings it back' })
+  @IsBoolean()
+  on!: boolean;
 }
 
 export class ProductHubDraftChangeDto {

@@ -59,7 +59,11 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
   );
   switch (step.kind) {
     case "posted":
-      return line(c.posted(mine ? "You" : (note.authorName ?? "Someone")));
+      return line(
+        (note.oldRoadmapCode ? c.suggested : c.posted)(
+          mine ? "You" : (note.authorName ?? "Someone"),
+        ),
+      );
     case "read":
       return line(c.read);
     case "grouped":
@@ -71,7 +75,7 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
         <OtherNotes others={step.others} />,
       );
     case "not_enough":
-      return line(c.notEnough, <p className={subCls}>{c.needs(step)}</p>);
+      return line(c.notEnough, <p className={subCls}>{c.waited}</p>);
     case "bug":
       return line(c.bug);
     case "bug_reported":
@@ -149,6 +153,15 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
           )}
         </>,
       );
+    case "moved":
+      return line(
+        <>
+          {c.moved(step.by)}
+          <Link to={hubPath.opportunity(step.code)} className={linkCls}>
+            {step.code}
+          </Link>
+        </>,
+      );
     case "building":
       return line(c.building, step.leader && <p className={subCls}>{c.ledBy(step.leader)}</p>);
     case "released":
@@ -183,6 +196,7 @@ const KNOWN = new Set<HubNoteStep["kind"]>([
   "same_as",
   "proposed",
   "accepted",
+  "moved",
   "building",
   "released",
   "declined",
@@ -198,7 +212,7 @@ export const NoteJourney: React.FC<{ note: HubNote }> = ({ note }) => {
   if (!journey) return null;
   // A step this admin doesn't know yet (a newer ally-be) is left out.
   const steps = journey.steps.filter(s => KNOWN.has(s.kind));
-  const next = c.comes(journey, note.mine !== false);
+  const next = c.comes(journey, note.mine !== false, !!note.oldRoadmapCode);
   return (
     <section
       aria-labelledby="hub-note-journey"

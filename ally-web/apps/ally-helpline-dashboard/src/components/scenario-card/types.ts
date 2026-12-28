@@ -20,6 +20,13 @@ export interface ScenarioCardProps {
    * released Roleplay Lab roleplay. Absent: none.
    */
   badge?: string;
+  /**
+   * A course's due date from the learner's organisation (ISO). Shown under the
+   * simulation count until the course is finished.
+   */
+  dueAt?: string | null;
+  /** Whether the course is finished; a finished course shows no due date. */
+  isComplete?: boolean;
 }
 
 export interface TriggerChipItemWarning {

@@ -110,6 +110,8 @@ export interface ImportTx {
     patch: Partial<Pick<NewIdea, 'title' | 'words' | 'state'>>,
   ): Promise<void>;
   /** Chunk 05's piece transaction for this idea (pins, evidence, lock events, chunk 08's insert). */
+  /** 12-28: a product owner moved it by hand, so its number is the Hub's already. */
+  codeTaken(code: string): Promise<boolean>;
   pieces(ideaId: string): PieceTx;
   upsertImport(row: NewImport): Promise<void>;
   /**
@@ -238,6 +240,14 @@ class SqlImportTx implements ImportTx {
         payload: { from: before.state, to: patch.state, source: 'old_roadmap' },
       });
     }
+  }
+
+  async codeTaken(code: string): Promise<boolean> {
+    const [row] = await this.m.query(
+      `SELECT 1 FROM "product_hub_opportunities" WHERE upper("code") = upper($1)`,
+      [code],
+    );
+    return !!row;
   }
 
   pieces(ideaId: string): PieceTx {

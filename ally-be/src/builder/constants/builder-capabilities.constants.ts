@@ -458,6 +458,23 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     keywords: ['course copilot', 'author course', 'generate course'],
   },
   {
+    id: 'course-lab',
+    name: 'Course Lab (courses as files, built by an agent)',
+    whatItIs:
+      'Courses written as course files (ally-course/1: a whole course with keys instead of ids), ' +
+      'checked (loads cleanly, skills covered, length, pass marks, safety, ready to publish) and ' +
+      'loaded as drafts through the same save as the course builder. Its Build tab runs a ' +
+      'tool-calling agent in ally-be that writes a course from a brief, loads one draft, updates ' +
+      'that draft on request unless a person has edited it, and queues cover candidates. Admin ' +
+      '/course-lab, behind the roleplay_lab toggle.',
+    reuseWhen:
+      'A request wants a course generated, checked or round-tripped as a file, or an agent that ' +
+      'builds whole courses from a brief rather than editing one in the builder.',
+    modules: ['ally-be:src/course-lab'],
+    adminRoute: '/course-lab',
+    keywords: ['course lab', 'course file', 'build a course', 'course checks'],
+  },
+  {
     id: 'debrief-agent',
     name: 'Debrief agent and its Debrief PM agent (admin Debriefs)',
     whatItIs:

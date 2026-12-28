@@ -7,6 +7,7 @@ import { ChipGroup, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { TickGreenBackground } from "@assets";
 import { CircularProgress } from "@components";
 
+import { CourseDueLine } from "../course-due-line";
 import { scenarioDescriptionStyle } from "./constants";
 import { ScenarioCardProps } from "./types";
 
@@ -23,6 +24,8 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
   isPathway,
   simulationCount,
   badge,
+  dueAt,
+  isComplete = false,
 }) => {
   const { t } = useTranslation();
   // Tracked per URL rather than as a sticky boolean: the course player renders
@@ -131,6 +134,7 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
                 {t("learn.card.simulationsCount", { count: simulationCount })}
               </div>
             )}
+            {isPathway && <CourseDueLine dueAt={dueAt} isComplete={isComplete} className="pt-1" />}
           </div>
 
           {isPathway && totalScenarios > 0 && completedScenarios > 0 && (

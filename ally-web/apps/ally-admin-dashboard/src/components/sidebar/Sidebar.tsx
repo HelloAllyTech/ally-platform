@@ -39,6 +39,7 @@ import {
   BookOpenText,
   Compass,
   ContactRound,
+  BookOpenCheck,
   Drama,
   GraduationCap,
   LayoutTemplate,
@@ -399,6 +400,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // Theatre masks: you play a character here. Not AI Lab's flask, which sits beside it.
       case SIDEBAR_ITEMS.ROLEPLAY_LAB:
         return <Drama size={20} strokeWidth={1.5} aria-hidden />;
+      // A book with a tick: courses, checked. Sits under Roleplay Lab's masks.
+      case SIDEBAR_ITEMS.COURSE_LAB:
+        return <BookOpenCheck size={20} strokeWidth={1.5} aria-hidden />;
       case SIDEBAR_ITEMS.BUILDER:
         return <Tools size={20} />;
       case SIDEBAR_ITEMS.PM_AGENT:
@@ -455,6 +459,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       default:
         return null;
     }
+  };
+
+  /**
+   * Every nav icon is drawn at one size and one line weight. Some entries above pass neither (they
+   * fall back to the icon set's 16px / heavier default) while others ask for 20px at 1.5, which put
+   * two visibly different icon styles side by side in the same list.
+   *
+   * Bug Hunter's avatar is left alone: it is a face, not a glyph, its `size` is a name rather than a
+   * number (a number crashes it), and `xs` is already 20px.
+   */
+  const renderUniformIcon = (id: string): React.ReactNode | undefined => {
+    const icon = renderIcon(id);
+    if (id === SIDEBAR_ITEMS.BUG_HUNTER_V2) return icon;
+    return React.isValidElement<{ size?: number; strokeWidth?: number }>(icon)
+      ? React.cloneElement(icon, { size: 20, strokeWidth: 1.5 })
+      : icon;
   };
 
   /**
@@ -551,7 +571,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                 <SortableNavItem
                   key={item.id}
                   item={item}
-                  icon={renderIcon(item.id)}
+                  icon={renderUniformIcon(item.id)}
                   isActive={isActive(item)}
                   isExpanded={showExpanded}
                   canReorder={canReorder && !isSearching}

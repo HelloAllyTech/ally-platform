@@ -132,6 +132,10 @@ export class ProductHubGeneratedDraft {
   @Column({ type: 'uuid', array: true, default: () => `'{}'` })
   lessonIds!: string[];
 
+  /** 12-28: what its place in Decisions was worked out from (`ranking.rules.ts`). */
+  @Column({ type: 'jsonb', nullable: true })
+  rank?: Record<string, unknown> | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 

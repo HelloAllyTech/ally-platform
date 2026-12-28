@@ -39,6 +39,26 @@ export const captureCopy = {
   note: {
     tag: "Note",
     back: "Home",
+    /** An idea from the old Roadmap (12-28), copied in as its writer's note. */
+    oldTag: "Old Roadmap",
+    oldBy: (name: string | null, on: string) => `${name ?? "Someone"} · written ${on}`,
+    oldOpen: (code: string) => `Open ${code}`,
+    oldImmutable:
+      "Copied in once from the old Roadmap, which hasn't changed. To add to it, post a new note.",
+    /** 12-28: for product owners, when someone asks for their old idea. */
+    move: {
+      open: "Move to Roadmap",
+      title: "Move to Roadmap",
+      about: (code: string) =>
+        `It goes straight to To build as ${code}, with its PRD if it has one. The old Roadmap doesn't change.`,
+      who: "Who leads it?",
+      pick: "Choose someone",
+      cancel: "Cancel",
+      go: "Move",
+      moving: "Moving…",
+      done: (code: string) => `Moved. ${code} is in To build.`,
+      failed: "Couldn't move it. Try again.",
+    },
     /** A plan saved from Claude Code (12-23), copied in from the private repository. */
     planTag: "Plan",
     by: (name: string | null, at: string, source: "typed" | "spoken" | "plan") =>

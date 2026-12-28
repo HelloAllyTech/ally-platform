@@ -6,8 +6,7 @@ import { Select, TabNav, Tag, type TabNavItem } from "@ally-ui-mono/design-syste
 import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
-import { hubCopy, shellCopy } from "./copy";
-import { useMissedUpdates } from "./home/SinceAway";
+import { hubCopy } from "./copy";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import {
   isNeedsShow,
@@ -70,7 +69,6 @@ export const HubTabs: React.FC<{
   const bugsWaiting = useBugsWaitingCount();
   const seesSettings = useSeesSettings();
   // The unread updates are at the bottom of Home (12-23); a count on Home says so.
-  const updatesMissed = useMissedUpdates().missed.length;
   const show = new URLSearchParams(search).get(NEEDS_SHOW_PARAM);
   const shown: NeedsShow | null = isNeedsShow(show) ? show : null;
   const split = needs?.edits !== undefined;
@@ -163,17 +161,7 @@ export const HubTabs: React.FC<{
         e.currentTarget.blur();
       }}
       items={[
-        v2Item(
-          "home",
-          p.home,
-          hubPath.home(),
-          v2Count(
-            updatesMissed,
-            "neutral",
-            shellCopy.bell.label(updatesMissed),
-            "hub-home-updates-count",
-          ),
-        ),
+        v2Item("home", p.home, hubPath.home()),
         v2Item(
           "needsYou",
           p.needsYou,

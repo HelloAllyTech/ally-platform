@@ -34,6 +34,25 @@ export const formatReminderDate = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 /**
+ * "On", "On · due 15 Jan 2027", "Off" or "Off · due 15 Jan 2027": a due date
+ * stands on its own (OPP-0916), so it shows whether or not reminders are on.
+ */
+export const reminderStatusLabel = (
+  t: (key: string, options?: Record<string, unknown>) => string,
+  setting: CourseReminderSetting | undefined,
+): string => {
+  const date = setting?.dueAt ? formatReminderDate(setting.dueAt) : null;
+  if (setting?.enabled) {
+    return date
+      ? t("organizationMetrics.courseReminders.onWithDue", { date })
+      : t("organizationMetrics.courseReminders.on");
+  }
+  return date
+    ? t("organizationMetrics.courseReminders.offWithDue", { date })
+    : t("organizationMetrics.courseReminders.off");
+};
+
+/**
  * Course reminders for one course (OPP-1055): an org admin turns them on and may set a due
  * date. Learners who started the course and haven't finished it get a reminder every two days
  * until they finish or turn them off; after the due date the reminder says it's overdue.
@@ -99,7 +118,6 @@ export const CourseRemindersDrawer: FunctionComponent<CourseRemindersDrawerProps
               <Input
                 type="date"
                 value={dueDate}
-                disabled={!enabled}
                 onChange={e => setDueDate(e.target.value)}
                 data-testid="course-reminders-due"
               />
@@ -119,13 +137,7 @@ export const CourseRemindersDrawer: FunctionComponent<CourseRemindersDrawerProps
           </>
         ) : (
           <p className="text-sm text-typography-800" data-testid="course-reminders-readonly">
-            {setting?.enabled
-              ? setting.dueAt
-                ? t("organizationMetrics.courseReminders.onWithDue", {
-                    date: formatReminderDate(setting.dueAt),
-                  })
-                : t("organizationMetrics.courseReminders.on")
-              : t("organizationMetrics.courseReminders.off")}
+            {reminderStatusLabel(t, setting)}
           </p>
         )}
       </div>

@@ -19,6 +19,30 @@ import type { HandbookOverview, HandbookSource } from "../../../api/handbook";
 configure({ asyncUtilTimeout: 10_000 });
 vi.setConfig({ testTimeout: 30_000 });
 
+// Animation frames always run on the real clock here. jsdom drives every frame in a file from one
+// shared interval, started on whichever clock is active. If a fake-timer test ends with a frame
+// still waiting, that interval never fires again, and RTK Query (which batches its updates on a
+// frame) stops updating the page for every later test in the file. Seen only on a busy machine.
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+const frames = new Map<number, ReturnType<typeof setTimeout>>();
+let lastFrame = 0;
+window.requestAnimationFrame = callback => {
+  const id = ++lastFrame;
+  frames.set(
+    id,
+    realSetTimeout(() => {
+      frames.delete(id);
+      callback(performance.now());
+    }, 16),
+  );
+  return id;
+};
+window.cancelAnimationFrame = id => {
+  realClearTimeout(frames.get(id));
+  frames.delete(id);
+};
+
 /**
  * A fake of the P1 backend and of the storage host, at the network layer, so the real page, the
  * real RTK Query slice and the real upload hook run against it. Everything a test needs to prove

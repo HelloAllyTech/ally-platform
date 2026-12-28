@@ -54,6 +54,15 @@ describe('Hub agent learning rules (piece 10)', () => {
     });
   });
 
+  it('12-28: ideas from people say nothing about the bar, which they never need', () => {
+    const items = [
+      ...many(6, { liked: false, signalCount: 1, sources: ['notes'] }),
+      ...many(6, { liked: true, signalCount: 4, sources: ['web'] }),
+    ];
+    const kinds = learningProposals(items, s).map((p) => p.kind);
+    expect(kinds).not.toContain('bar');
+  });
+
   it('weights a source up when what cites it is liked clearly more often, and down when less', () => {
     const items = [
       ...many(6, { liked: true, sources: ['notes'] }),

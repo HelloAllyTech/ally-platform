@@ -242,5 +242,6 @@ def test_a_card_from_a_saved_plan_keeps_its_mark_and_the_whole_note():
     # Outside the run's notes, ally-be's own mark does it.
     s, missing = theme([], plan=True)
     assert missing is None and shown(s) == "short"
+    # An ordinary note is enough too (12-28), but is not read at a plan's length.
     s, missing = theme([{**note, "plan": False}])
-    assert missing and len(shown(s)) == SHOWN_CHARS
+    assert missing is None and len(shown(s)) == SHOWN_CHARS

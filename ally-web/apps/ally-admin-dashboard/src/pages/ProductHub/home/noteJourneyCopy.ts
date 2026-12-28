@@ -20,23 +20,17 @@ export const noteJourneyCopy = {
     released: "Released",
   } satisfies Record<HubNoteStatus, string>,
   posted: (who: string) => `${who} posted this note`,
+  /** 12-28: an idea from the old Roadmap. */
+  suggested: (who: string) => `${who} suggested this on the old Roadmap`,
   read: "The Hub agent read it",
   grouped: (others: number) =>
     others === 0
       ? "Put under a topic: "
       : `Grouped with ${others} similar ${others === 1 ? "note" : "notes"}: `,
   others: (n: number) => (n === 1 ? "The other note" : `The other ${n} notes`),
-  notEnough: "Not enough yet to suggest an opportunity",
-  needs: ({ needNotes, needSignals }: { needNotes: number; needSignals: number }) => {
-    if (needNotes >= needSignals && needNotes > 0)
-      return needNotes === 1
-        ? "It needs 1 more note, from another person."
-        : `It needs ${needNotes} more notes, from other people.`;
-    const total = `It needs ${needSignals} more ${needSignals === 1 ? "source" : "sources"}`;
-    return needNotes > 0
-      ? `${total}, at least ${needNotes} of them a note from another person.`
-      : `${total}, such as another person's note.`;
-  },
+  notEnough: "Not suggested as an opportunity at the time",
+  /** Until 12-28 a note waited for a second person: only older runs say this. */
+  waited: "Only one person had raised it then. A note no longer has to wait for a second one.",
   bug: "It reads like a bug, not an opportunity",
   bugReported: (by: string | null) => `${some(by)} reported it as a bug.`,
   openReport: "See the report",
@@ -74,6 +68,7 @@ export const noteJourneyCopy = {
   },
   accepted: (by: string | null) => `${some(by)} accepted it.`,
   onRoadmap: " It's on the Roadmap as ",
+  moved: (by: string | null) => `${some(by)} moved it to the Roadmap as `,
   building: "Building started",
   ledBy: (name: string) => `Led by ${name}`,
   released: "Released",
@@ -89,15 +84,22 @@ export const noteJourneyCopy = {
   stopped: "Taken off the Roadmap",
   next: "Next",
   /** What to expect now; nothing once it is released. */
-  comes: ({ status, reads, steps, bugAsked }: HubNoteJourney, mine: boolean): string | null => {
+  comes: (
+    { status, reads, steps, bugAsked }: HubNoteJourney,
+    mine: boolean,
+    /** Brought over from the old Roadmap: read a few at a time, so rarely on the very next run. */
+    fromOld = false,
+  ): string | null => {
     const now = steps[steps.length - 1]?.kind;
     switch (status) {
       case "unread":
         return reads === "off"
           ? "The Hub agent isn't reading notes right now. It will read this one when it's switched back on."
-          : reads === "daily"
-            ? "The Hub agent reads new notes every day. It will read this one on its next run."
-            : "The Hub agent reads new notes once a week. It will read this one on its next run.";
+          : fromOld
+            ? "The Hub agent reads old Roadmap ideas a few at a time. This one is still in line."
+            : reads === "daily"
+              ? "The Hub agent reads new notes every day. It will read this one on its next run."
+              : "The Hub agent reads new notes once a week. It will read this one on its next run.";
       case "read":
       case "watching":
         // 12-25: left out for good, so more notes alone wouldn't change it.

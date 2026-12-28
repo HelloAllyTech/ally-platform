@@ -341,6 +341,15 @@ export interface GeneratorStorePort {
    * on the same theme, or pushed out of the 15 places by a stronger one. Only while unanswered.
    */
   lapseCandidates(m: EntityManager, ids: string[]): Promise<number>;
+  /**
+   * 12-28: a fresher card keeps the notes behind the one it replaced on the same theme, so
+   * nobody's note stops counting because this run cited others.
+   */
+  keepNotes(
+    m: EntityManager,
+    fresh: string[],
+    replaced: string[],
+  ): Promise<void>;
   /** Piece 9: candidates waiting for the owner's reaction, newest run first. */
   openCandidates(limit: number): Promise<GeneratedDraftRow[]>;
   /** Piece 9: one reaction, once; null when it was already reacted to. */
@@ -688,6 +697,11 @@ export class GeneratorStore implements GeneratorStorePort {
             SELECT max(r."startedAt") - make_interval(secs => $2)
               FROM "product_hub_generation_runs" r
              WHERE r."status" = 'finished' AND r."trigger" <> 'candidate'))
+        UNION ALL
+        -- 12-28: a batch of old Roadmap ideas still waits its turn.
+        SELECT 1 FROM "product_hub_notes" o
+         WHERE o."agentTurn" IS NOT NULL AND o."readByAgentAt" IS NULL AND o."withdrawnAt" IS NULL
+           AND o."movedAt" IS NULL
         LIMIT 1`,
       [since, L.NEW_NOTES_OVERLAP_MS / 1000],
     );
@@ -733,12 +747,21 @@ export class GeneratorStore implements GeneratorStorePort {
     m?: EntityManager,
   ): Promise<boolean> {
     const out = await (m ?? this.db.manager).query(
-      `UPDATE "product_hub_generation_runs"
+      `WITH run AS (
+       UPDATE "product_hub_generation_runs"
           SET "status" = $2, "stopReason" = $3,
               "spendUsd" = COALESCE($4, "spendUsd"), "report" = COALESCE($5::jsonb, "report"),
               "finishedAt" = now()
         WHERE "id" = $1 AND "status" = 'running'
-        RETURNING "id"`,
+        RETURNING "id", "status", "startedAt"
+       ), back AS (
+       -- 12-28: a run cut off (a deploy, a model error) hands its old ideas back, so the batch
+       -- gets its turn again rather than counting as read.
+       UPDATE "product_hub_notes" n SET "readByAgentAt" = NULL
+         FROM run WHERE run."status" = 'failed' AND n."agentTurn" IS NOT NULL
+          AND n."readByAgentAt" >= run."startedAt"
+       )
+       SELECT "id" FROM run`,
       [
         id,
         patch.status,
@@ -941,6 +964,26 @@ export class GeneratorStore implements GeneratorStorePort {
     return returnedRows(out).length;
   }
 
+  async keepNotes(m: EntityManager, fresh: string[], replaced: string[]) {
+    if (!fresh.length || !replaced.length) return;
+    await m.query(
+      `INSERT INTO "product_hub_draft_signals"
+         ("draftId", "ref", "source", "sourceRef", "noteId", "seenAt", "quote", "authorUserId")
+       SELECT DISTINCT ON (f."id", s."noteId")
+              f."id", s."ref", s."source", s."sourceRef", s."noteId", s."seenAt", s."quote", s."authorUserId"
+         FROM "product_hub_generated_drafts" f
+         JOIN "product_hub_generated_drafts" o
+           ON o."themeKey" = f."themeKey" AND o."id" = ANY($2::uuid[])
+         JOIN "product_hub_draft_signals" s ON s."draftId" = o."id"
+         JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
+        WHERE f."id" = ANY($1::uuid[])
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_draft_signals" x
+                           WHERE x."draftId" = f."id" AND x."noteId" = s."noteId")
+        ORDER BY f."id", s."noteId", s."createdAt"`,
+      [fresh, replaced],
+    );
+  }
+
   openCandidates(limit: number): Promise<GeneratedDraftRow[]> {
     return this.db.query(
       `${DRAFT_SELECT} WHERE g."state" = 'candidate' AND g."reaction" IS NULL
@@ -997,7 +1040,8 @@ export class GeneratorStore implements GeneratorStorePort {
         WHERE "reaction" IS NULL AND "id" IN (
           SELECT g."id" FROM "product_hub_generated_drafts" g
            WHERE g."state" = 'candidate' AND g."reaction" IS NULL
-           ORDER BY COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
+           ORDER BY (g."rank"->>'score')::float DESC NULLS LAST,
+                    COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
            LIMIT $1)
         RETURNING "id"`,
       [limit],
@@ -1451,6 +1495,8 @@ export class GeneratorStore implements GeneratorStorePort {
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
          LEFT JOIN "roadmap_opportunities" r
            ON upper(r."code") = upper(o."code") AND r."deletedAt" IS NULL
+          -- 12-28: one a product owner moved keeps its number, but the Hub owns its stage.
+          AND o."code" = i."oldRoadmapCode"
         WHERE o."archivedAt" IS NULL AND i."archivedAt" IS NULL
         ORDER BY COALESCE(r."stage" = 'released', false), o."becameAt" DESC LIMIT $1`,
       [limit],

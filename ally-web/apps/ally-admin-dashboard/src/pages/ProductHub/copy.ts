@@ -359,6 +359,16 @@ export const shortDate = (iso: string | Date | null | undefined): string | null 
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
 
+/** The day an old idea was written (12-28), with its year when that isn't this year. */
+export const writtenOn = (iso: string): string => {
+  const d = new Date(iso);
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+  });
+};
+
 /** "14:05", the viewer's own time zone, beside a `shortDate`. */
 export const shortTime = (iso: string | Date | null | undefined): string | null => {
   if (!iso) return null;
@@ -805,7 +815,9 @@ export const homeCopy = {
     detailed: "Detailed note",
     /** 12-23: a plan saved from Claude Code; the row shows its title and opens its summary. */
     plan: "Plan from Claude Code",
-    more: "Show more notes",
+    more: (n: number) => `Show ${n} more`,
+    /** 12-28: an idea that came from the old Roadmap, and the item it was. */
+    oldRoadmap: "Old Roadmap",
     withdraw: "Withdraw",
     you: "You",
     search: "Search notes",
@@ -816,8 +828,7 @@ export const homeCopy = {
     mine: "Mine",
     sorts: { newest: "Newest first", oldest: "Oldest first", author: "Person A to Z" },
     noMatch: "No notes match. Clear the search or change the filter.",
-    count: (shown: number, all: number) =>
-      shown === all ? `${all} ${all === 1 ? "note" : "notes"}` : `${shown} of ${all}`,
+    count: (shown: number, all: number) => `${shown} of ${all} ${all === 1 ? "note" : "notes"}`,
     withdrawFailed: "We could not withdraw that note. Please try again.",
   },
   act: {
@@ -2433,7 +2444,8 @@ export const prdDocCopy = {
   saveFailed: "Couldn't save the section.",
   emptyEdit: "Write the section first.",
   editedBy: (name: string | null, date: string | null) =>
-    `Edited by ${name ?? "someone"}${date ? `, ${date}` : ""}`,
+    // A section the old Roadmap copy brought: nobody edited it here.
+    `${name === "the old Roadmap" ? "From" : "Edited by"} ${name ?? "someone"}${date ? `, ${date}` : ""}`,
   hubHasNew: "the Hub has new material",
   review: "Review",
   hideReview: "Hide",
@@ -2618,15 +2630,6 @@ export const shellCopy = {
     tip: "Drag to resize · double-click to reset",
   },
   /** The unread updates at the bottom of Home (12-23). */
-  bell: {
-    label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
-    title: (n: number) => (n > 0 ? `Updates · ${n} you missed` : "Updates"),
-    markAll: "Mark all read",
-    markOne: "Mark as read",
-    none: "Nothing new on your ideas.",
-    older: "Older updates stay in Decisions.",
-    markFailed: "Couldn't mark those read. Try again.",
-  },
   toast: {
     view: "View",
     dismiss: "Dismiss",
@@ -2913,6 +2916,46 @@ export const ownerDecisionCopy = {
     title: "Product owners",
     remove: "Remove",
     add: "Add a product owner",
+  },
+};
+
+/** 12-28 (canvas "Product Hub · design", page Old ideas): the order of Decisions, and deciding fast. */
+export const decisionOrderCopy = {
+  strongest: "strongest first",
+  why: {
+    title: "Why it's here",
+    people: (n: number) => (n === 1 ? "One person raised it" : `${n} people raised it`),
+    alone: "nothing else points to it yet",
+    also: (n: number) =>
+      n === 1 ? "one other source points to it" : `${n} other sources point to it`,
+    found: (n: number) =>
+      n === 1 ? "The Hub agent found it in one source." : `The Hub agent found it in ${n} sources.`,
+    newNotes: (n: number) =>
+      n === 1
+        ? "A new note about it has come in since."
+        : `${n} new notes about it have come in since.`,
+    lane: (s: string) => `It fits our strategy: “${s}”`,
+    like: (t: string, accepted: boolean) =>
+      `It's like “${t}”, which was ${accepted ? "accepted" : "turned down"}.`,
+  },
+  notNow: "Not now",
+  putOff: "Put off earlier. Nothing new has come in since.",
+  putOffDone: "Moved to the back. It comes back up when something new supports it.",
+  undo: "Undo",
+  reject: {
+    why: "Why?",
+    reasons: {
+      not_priority: "Not a priority",
+      already_have: "We already have this",
+      off_strategy: "Doesn't fit our strategy",
+      unclear: "Too unclear",
+      other: "Other",
+    },
+    comment: "Add a comment (optional)",
+    words: "Say why",
+    go: "Reject",
+    going: "Rejecting…",
+    done: "Rejected. The Hub agent learns from your reason.",
   },
 };
 
@@ -3402,7 +3445,8 @@ export const hubAgentCopy = {
       notes: "Of those, notes by people",
       waiting: "Waiting on a decision, at most",
       notesOverSources: "Notes by people can't be more than the sources that must agree.",
-      plans: "A plan saved from Claude Code is enough by itself.",
+      plans:
+        "This is for ideas the agent finds in the data. A note or a saved plan is enough by itself.",
       cards: "Ask product owners to pick from short cards first",
       cardsOff: "Off: the agent picks its strongest ideas and writes them up.",
       cardsOn: "On: it writes up only the ideas they pick.",

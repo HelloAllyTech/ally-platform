@@ -29,26 +29,16 @@ describe("CourseReminderLine (OPP-1055)", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("says when the course is due and lets the learner stop reminders", () => {
+  it("says reminders are on and lets the learner stop them; the due date has its own line (OPP-0916)", () => {
     mockQuery.mockReturnValue({
       data: { enabled: true, dueAt: "2099-01-31T12:00:00.000Z", optedOut: false },
     });
     render(<CourseReminderLine trackId="t1" />);
-    expect(screen.getByTestId("course-reminder-line").textContent).toContain(
-      "tracks2.reminders.onWithDue",
-    );
+    const line = screen.getByTestId("course-reminder-line").textContent ?? "";
+    expect(line).toContain("tracks2.reminders.on");
+    expect(line).not.toContain("onWithDue");
     fireEvent.click(screen.getByText("tracks2.reminders.stop"));
     expect(mockUpdate).toHaveBeenCalledWith({ trackId: "t1", optedOut: true });
-  });
-
-  it("past the due date it says so", () => {
-    mockQuery.mockReturnValue({
-      data: { enabled: true, dueAt: "2020-01-31T12:00:00.000Z", optedOut: false },
-    });
-    render(<CourseReminderLine trackId="t1" />);
-    expect(screen.getByTestId("course-reminder-line").textContent).toContain(
-      "tracks2.reminders.onOverdue",
-    );
   });
 
   it("after stopping, offers to turn them back on", () => {

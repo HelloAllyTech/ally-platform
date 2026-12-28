@@ -74,6 +74,27 @@ export interface HubOwnerDecided extends HubOwnerDecisionRound {
   title: string | null;
 }
 
+/** 12-28: what a proposal's place in Decisions rests on. */
+export interface HubDecisionWhy {
+  people: number;
+  /** Kinds of source besides people's notes. */
+  sources: number;
+  /** The strategy statement it serves. */
+  lane: string | null;
+  /** The earlier decision it is most like. */
+  like: { title: string; accepted: boolean } | null;
+  /** Notes about the same thing that came in after it was written up. */
+  newNotes: number;
+}
+
+/** 12-28: one click says why; `other` needs words. */
+export type HubRejectReason =
+  | "not_priority"
+  | "already_have"
+  | "off_strategy"
+  | "unclear"
+  | "other";
+
 export interface HubMyDecisions {
   /** Chunk 13g: `agent` rows are drafts the Hub agent wrote: no idea, no creator. */
   owner: {
@@ -89,6 +110,9 @@ export interface HubMyDecisions {
     since: string;
     from: { userId: number; name: string | null } | null;
     earlierFeedback: string | null;
+    /** 12-28: put off, and nothing new has backed it since (older ally-be: absent). */
+    notNow?: boolean;
+    why?: HubDecisionWhy | null;
   }[];
   assigned: {
     id: string;
@@ -144,12 +168,20 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
     }),
     rejectHubOwnerDecision: builder.mutation<
       { status: "rejected" },
-      { id: string; feedback: string }
+      { id: string; reason: HubRejectReason; feedback?: string }
     >({
-      query: ({ id, feedback }) => ({
+      query: ({ id, ...body }) => ({
         url: P.OWNER_DECISION_ACT(id, "reject"),
         method: HttpMethod.POST,
-        body: { feedback },
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    notNowHubOwnerDecision: builder.mutation<{ notNow: boolean }, { id: string; on: boolean }>({
+      query: ({ id, on }) => ({
+        url: P.OWNER_DECISION_ACT(id, "not-now"),
+        method: HttpMethod.POST,
+        body: { on },
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
@@ -206,6 +238,7 @@ export const {
   useGetHubOwnerDecisionQuery,
   useAcceptHubOwnerDecisionMutation,
   useRejectHubOwnerDecisionMutation,
+  useNotNowHubOwnerDecisionMutation,
   useSeenHubOwnerDecisionMutation,
   useGetHubIdeaOwnerDecisionQuery,
   useSendHubIdeaAgainMutation,

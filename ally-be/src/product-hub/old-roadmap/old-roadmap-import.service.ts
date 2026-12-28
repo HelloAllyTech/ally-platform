@@ -575,7 +575,8 @@ export class OldRoadmapImportService implements OnModuleInit {
     at: Date,
   ) {
     const opp = tx.pieces(ideaId).opportunity();
-    if (!(await opp.find())) await opp.insert(code, at);
+    if (!(await opp.find()) && !(await tx.codeTaken(code)))
+      await opp.insert(code, at);
   }
 
   // ── Grading (chunk 03's mapping and grader) ───────────────────────────────────

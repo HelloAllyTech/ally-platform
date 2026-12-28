@@ -998,6 +998,20 @@ export class AppConfigService {
    * the resolved provider has no key on this environment, or a turn fails or ends unanswered, the copilot
    * falls back to `fallbackModel` rather than refusing to file anything.
    */
+  /** Course Lab's build agent: the model when the Skills Store names none, and its fallback. */
+  get courseLabBuilder() {
+    return {
+      model: this.configService.get<string>(
+        'COURSE_LAB_BUILDER_MODEL',
+        'gpt-5.4',
+      ),
+      fallbackModel: this.configService.get<string>(
+        'COURSE_LAB_BUILDER_FALLBACK_MODEL',
+        'gemini-2.5-pro',
+      ),
+    };
+  }
+
   get roadmapCopilot() {
     return {
       model: this.configService.get<string>('ROADMAP_COPILOT_MODEL', 'gpt-5.4'),

@@ -432,7 +432,7 @@ export const HUB_AGENT_BOUNDS = {
   maxPerDay: [1, 20],
   questionsMin: [0, 5],
   questionsMax: [1, 20],
-  queueMax: [1, 20],
+  queueMax: [1, 50],
   monthlyUsd: [0, 200],
   evidenceMinSignals: [2, 10],
   evidenceMinPersonNotes: [0, 5],
@@ -566,7 +566,7 @@ export const GENERATOR_LIMITS = {
   NON_GOALS_MAX: 20,
   /** Piece 10: the learning job waits for this many decisions (reactions, accepts, rejects). */
   LEARNING_MIN_DECISIONS: 30,
-  CANDIDATES_LIST_MAX: 40,
+  CANDIDATES_LIST_MAX: 200,
   NEAR_DUPLICATE_OVERLAP: 0.6,
 } as const;
 

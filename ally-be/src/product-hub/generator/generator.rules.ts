@@ -5,6 +5,8 @@ import {
   CONTEXT_SOURCES,
   GENERATOR_LIMITS as L,
   GENERATOR_PRD_SECTIONS,
+  LANE_SECTIONS,
+  NON_GOAL_SECTION,
   HUB_AGENT_BOUNDS,
   HUB_AGENT_DEFAULTS,
   HUB_AGENT_SOURCES,
@@ -329,6 +331,23 @@ export function dailyNotesDue(at: Date, s: HubAgentSettings): string | null {
   if (!s.dailyNotes || !s.sources.notes) return null;
   const p = istParts(at);
   return p.weekday !== s.weekday && p.hour >= s.hourIst ? p.date : null;
+}
+
+/**
+ * 12-28 (owner): ideas from the old Roadmap are read a batch at a time, in the order they were
+ * given, so the team's own new notes are never behind a hundred old ones. The lowest batch not read
+ * yet joins a run that looks at notes; on a day with many new notes it waits. Everything else goes
+ * as it is, new notes first.
+ */
+export function withOldIdeasInTurn<
+  T extends { waitsForTurn?: number; unread?: true },
+>(notes: T[], perRun: number, open: boolean): T[] {
+  const old = notes.filter((n) => n.waitsForTurn != null);
+  const rest = notes.filter((n) => n.waitsForTurn == null);
+  const busy = rest.filter((n) => n.unread).length > perRun / 2;
+  if (!open || busy || !old.length) return rest;
+  const turn = Math.min(...old.map((n) => n.waitsForTurn!));
+  return [...rest, ...old.filter((n) => n.waitsForTurn === turn)];
 }
 
 /** The UTC instant the IST day of `at` began (the daily minimum's and maximum's window). */
@@ -1028,17 +1047,13 @@ function draftProblem(
       .filter((s) => s.noteId && ctx.notes.get(s.noteId)?.person)
       .map((s) => s.noteId),
   );
-  // 12-23 (Sandeep): a plan saved from Claude Code is already thought through, so a draft that
-  // cites one meets the bar by itself. Every other check still applies, and a product owner still
-  // decides on it.
-  const citesPlan = d.signals.some((s) => {
-    const note = s.noteId ? ctx.notes.get(s.noteId) : undefined;
-    return !!note?.person && !!note.plan;
-  });
+  // 12-28 (owner): a person's note meets the bar by itself (a saved plan did since 12-23): that
+  // nobody else noticed doesn't make it less useful. The bar holds for what no person wrote. Every
+  // other check still applies, and a product owner still decides on it.
   const picked = chosen && !chosen.get(d.candidateDraftId as string)?.byAgent;
   if (
     !picked &&
-    !citesPlan &&
+    !personNotes.size &&
     (distinct.size < ctx.settings.evidenceMinSignals ||
       personNotes.size < ctx.settings.evidenceMinPersonNotes)
   )
@@ -1142,7 +1157,7 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
  * an open or accepted Opportunity are dropped, as for drafts; at most `max`.
  */
 /**
- * 12-22 (Gopi): cards stay until someone answers them, and no more than `cap` wait at once.
+ * 12-22 (Gopi): cards stay until someone answers them. `cap` is only a safety limit (12-28).
  * A new card on a theme that already waits replaces the old one (fresher evidence). Otherwise
  * waiting and new cards compete on score for the places; an old card goes only when a stronger
  * new one takes its place, and a new card that can't beat the waiting ones isn't written.
@@ -1297,4 +1312,42 @@ export function pmFilingNote(card: {
     .filter(Boolean)
     .join('\n\n')
     .slice(0, L.NOTE_BODY_MAX);
+}
+
+/**
+ * Piece 8: the goal spec from the Strategy model. Lanes: the decided aspiration, bets and
+ * measures, plus hypothesis bets while Settings counts them (as Strategy fit does until Sandeep
+ * decides). Non-goals: the decided "What we won't do" statements.
+ */
+export function goalSpecOf(
+  statements: {
+    id: string;
+    section: string;
+    sectionKey?: string;
+    status: string;
+    statement: string;
+  }[],
+  s: Pick<HubAgentSettings, 'laneHypotheses'>,
+) {
+  const key = (x: { section: string; sectionKey?: string }) =>
+    x.sectionKey ?? x.section;
+  const lanes = statements
+    .filter(
+      (x) =>
+        (LANE_SECTIONS as readonly string[]).includes(key(x)) &&
+        (x.status === 'decided' ||
+          (s.laneHypotheses && x.status === 'hypothesis' && key(x) === 'bets')),
+    )
+    .slice(0, L.LANES_MAX)
+    .map((x) => ({
+      id: x.id,
+      statement: x.statement,
+      kind: key(x),
+      status: x.status,
+    }));
+  const nonGoals = statements
+    .filter((x) => key(x) === NON_GOAL_SECTION && x.status === 'decided')
+    .slice(0, L.NON_GOALS_MAX)
+    .map((x) => ({ id: x.id, statement: x.statement }));
+  return { lanes, nonGoals };
 }

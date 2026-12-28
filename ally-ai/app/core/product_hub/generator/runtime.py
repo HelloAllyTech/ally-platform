@@ -207,6 +207,10 @@ class HubRun:
     single_kinds: Dict[str, float] = field(default_factory=dict)
     #: The same, read by this run.
     single_kinds_read: Dict[str, float] = field(default_factory=dict)
+    #: 12-28: theme keys the researcher looked into in this run.
+    researched: Set[str] = field(default_factory=set)
+    #: Note ids looked into by earlier runs: a note alone is researched once.
+    researched_notes: Set[str] = field(default_factory=set)
     #: 12-25: theme keys with one of the run's places to ask a person. Not graph state:
     #: ideas side by side can't see each other's, and a place is taken before the call,
     #: across both graphs (asking.py). What was held is in the verdicts.

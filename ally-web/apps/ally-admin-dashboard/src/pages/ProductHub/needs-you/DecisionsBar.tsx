@@ -26,12 +26,15 @@ export const DecisionsBar: React.FC<{
   onPrevious?: () => void;
   onNext?: () => void;
   busy?: boolean;
-}> = ({ position, total, onPrevious, onNext, busy = false }) => (
+  /** How the cards are sorted, when they are. */
+  sorted?: string;
+}> = ({ position, total, onPrevious, onNext, busy = false, sorted }) => (
   <div className="flex flex-wrap items-center gap-3">
     <div className="flex min-w-[200px] flex-1 flex-col gap-2">
       <p className="m-0 text-sm text-typography-700" data-testid="needs-head-position">
         <span className="font-semibold text-typography-900">{c.position(position, total)}</span>{" "}
         {c.waiting}
+        {sorted ? `, ${sorted}` : ""}
       </p>
       <div aria-hidden className="h-1 w-full bg-gray-100">
         <div

@@ -1,6 +1,6 @@
 import { FC, useState } from "react";
 
-import { Input } from "@ally-ui-mono/design-system";
+import { Checkbox, Input } from "@ally-ui-mono/design-system";
 
 interface AttemptLimitFieldProps {
   /** The form's current limit; `null` = unlimited. */
@@ -44,15 +44,12 @@ export const AttemptLimitField: FC<AttemptLimitFieldProps> = ({
 
   return (
     <div className="flex items-center gap-2">
-      <label className="flex items-center gap-1 text-xs text-typography-600">
-        <input
-          type="checkbox"
-          checked={unlimited}
-          disabled={locked}
-          onChange={event => onChange(event.target.checked ? null : isLive ? saved : 1)}
-        />
-        Unlimited
-      </label>
+      <Checkbox
+        label="Unlimited"
+        checked={unlimited}
+        disabled={locked}
+        onCheckedChange={checked => onChange(checked ? null : isLive ? saved : 1)}
+      />
       <div className="w-24">
         <Input
           type="number"

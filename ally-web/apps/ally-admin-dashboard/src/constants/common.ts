@@ -1162,6 +1162,14 @@ export const ApiEndpoints = {
     PASSAGE: (chatbotId: string, chunkId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/passages/${chunkId}`,
   },
+  // Course Lab (ally-be track-course-file): courses loaded from course files, with their checks.
+  COURSE_LAB: {
+    LIST: "/v1/learn/admin/course-lab",
+    BUILDS: "/v1/learn/admin/course-lab/builds",
+    BUILD: (id: string) => `/v1/learn/admin/course-lab/builds/${id}`,
+    BUILD_MESSAGES: (id: string) => `/v1/learn/admin/course-lab/builds/${id}/messages`,
+    BUILD_STOP: (id: string) => `/v1/learn/admin/course-lab/builds/${id}/stop`,
+  },
   COURSE_COPILOT: {
     // Platform admins only: success metrics over the last `days` (7/30/90).
     METRICS: "/v1/course-copilot/metrics",
@@ -1711,7 +1719,7 @@ export const ApiEndpoints = {
     OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
     OWNER_DECISIONS_DECIDED: "/v1/product-hub/owner-decisions/decided",
     OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
-    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen") =>
+    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen" | "not-now") =>
       `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
     IDEA_OWNER_DECISION: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/owner-decision`,
@@ -1873,6 +1881,7 @@ export const ApiEndpoints = {
     /** 12-15: notes from Home's Note kind (read-only; withdraw hides one). */
     NOTES_FEED: "/v1/product-hub/notes/feed",
     NOTE: (id: string) => `/v1/product-hub/notes/${id}`,
+    NOTE_MOVE: (id: string) => `/v1/product-hub/notes/${id}/move`,
     NOTE_WITHDRAW: (id: string) => `/v1/product-hub/notes/${id}/withdraw`,
     COMPOSER_AGENT: "/v1/product-hub/composer/agent",
     COMPOSER_TURN_UNDO: (id: string, index: number) =>
@@ -2132,6 +2141,8 @@ export const ROUTES = {
   /** User Interviews, out of the Roadmap into its own sidebar entry (D14). */
   USER_INTERVIEWS: "/user-interviews",
   COURSE_COPILOT: "/course-copilot",
+  // Course Lab: courses an agent wrote as files and loaded as drafts, with their check reports.
+  COURSE_LAB: "/course-lab",
   // Registered before the session route in RouteLayout: "new" would otherwise match `:sessionId`.
   // Optional `?trackId=` binds the session to an existing course (EDIT mode).
   COURSE_COPILOT_NEW: "/course-copilot/new",
@@ -2501,6 +2512,7 @@ export const TAG_TYPES = {
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
   ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
   ROLEPLAY_LAB_BUILDS: "roleplayLabBuilds",
+  COURSE_LAB_BUILDS: "courseLabBuilds",
   ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // Your Ally MCP keys (Connect Claude Code). Also registered in baseApi.ts's `tagTypes`.
   ALLY_MCP_KEYS: "allyMcpKeys",

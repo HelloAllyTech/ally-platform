@@ -33,7 +33,7 @@ import {
 } from '../interview/strategy-link.service';
 import { HubResearchSources } from '../interview/research-sources.service';
 import { waitedLongEnough } from '../needs-you/needs-you.rules';
-import { NotesService } from '../notes/notes.service';
+import { type BatchNote, NotesService } from '../notes/notes.service';
 import { CASE_PIECE_KEY } from '../opportunities/opportunities.constants';
 import { HubBugQuestionsService } from '../bug-questions/bug-questions.service';
 import { HubOutcomesService } from '../outcomes/outcomes.service';
@@ -77,8 +77,6 @@ import {
   toolsOfSource,
   CANDIDATE_DECLINE_REASONS,
   CANDIDATE_REACTIONS,
-  LANE_SECTIONS,
-  NON_GOAL_SECTION,
   type CandidateReaction,
   type GenerationTrigger,
   type HubAgentSettings,
@@ -99,6 +97,7 @@ import {
   fitWaitingCards,
   gateCandidates,
   gateDrafts,
+  goalSpecOf,
   hubAgentSettings,
   bugGroupsOf,
   noteTopicsOf,
@@ -109,6 +108,7 @@ import {
   type GateContext,
   type GateDraft,
   type GateQuestion,
+  withOldIdeasInTurn,
 } from './generator.rules';
 import {
   GENERATOR_STORE,
@@ -120,6 +120,7 @@ import {
   type SourceItem,
 } from './generator.store';
 import { ASK_LIMITS } from './ask.constants';
+import { HubRankingService } from '../ranking/ranking.service';
 import {
   answerRef,
   noteAuthorsOf,
@@ -198,44 +199,6 @@ const afterAsking = (questions: DraftQuestion[]) =>
       : ('lapsed' as const);
 
 type RunMode = 'drafts' | 'candidates' | 'draft_candidates';
-
-/**
- * Piece 8: the goal spec from the Strategy model. Lanes: the decided aspiration, bets and
- * measures, plus hypothesis bets while Settings counts them (as Strategy fit does until Sandeep
- * decides). Non-goals: the decided "What we won't do" statements.
- */
-export function goalSpecOf(
-  statements: {
-    id: string;
-    section: string;
-    sectionKey?: string;
-    status: string;
-    statement: string;
-  }[],
-  s: Pick<HubAgentSettings, 'laneHypotheses'>,
-) {
-  const key = (x: { section: string; sectionKey?: string }) =>
-    x.sectionKey ?? x.section;
-  const lanes = statements
-    .filter(
-      (x) =>
-        (LANE_SECTIONS as readonly string[]).includes(key(x)) &&
-        (x.status === 'decided' ||
-          (s.laneHypotheses && x.status === 'hypothesis' && key(x) === 'bets')),
-    )
-    .slice(0, L.LANES_MAX)
-    .map((x) => ({
-      id: x.id,
-      statement: x.statement,
-      kind: key(x),
-      status: x.status,
-    }));
-  const nonGoals = statements
-    .filter((x) => key(x) === NON_GOAL_SECTION && x.status === 'decided')
-    .slice(0, L.NON_GOALS_MAX)
-    .map((x) => ({ id: x.id, statement: x.statement }));
-  return { lanes, nonGoals };
-}
 
 /** Piece 9: a 👎 in the words the next run reads. */
 export function declineFeedback(d: {
@@ -375,6 +338,8 @@ export class HubGeneratorService
     @Optional() @Inject(HUB_LESSONS) private readonly lessons?: LessonsPort,
     /** 12-25: what became of accepted proposals (absent in older specs). */
     @Optional() private readonly outcomes?: HubOutcomesService,
+    /** 12-28: keeps the strongest first (absent in older specs: the card's own score). */
+    @Optional() private readonly ranking?: HubRankingService,
   ) {}
 
   onModuleInit(): void {
@@ -467,6 +432,7 @@ export class HubGeneratorService
         `[PRODUCT_HUB_GENERATOR] drafts not moved on: ${(e as Error)?.message}`,
       ),
     );
+    await this.ranking?.refresh();
     const due = scheduledRunDue(now, s);
     if (due && !(await this.store.scheduledRunTaken('schedule', due))) {
       const run = await this.start('schedule', due, null, s, now);
@@ -652,7 +618,11 @@ export class HubGeneratorService
     if ('skip' in budget) return skip(budget.skip);
 
     const wider = trigger === 'daily_min';
-    const packed = await this.pack(s, wider ? L.WIDER_LOOKBACK : 1);
+    const packed = await this.pack(
+      s,
+      wider ? L.WIDER_LOOKBACK : 1,
+      mode !== 'draft_candidates',
+    );
     if (mode === 'draft_candidates') {
       liked = await this.withEarlierAnswers(liked);
       await this.packLiked(packed, liked);
@@ -862,6 +832,7 @@ export class HubGeneratorService
       // would log a skipped run.
       const spent = await this.store.spentSince(istMonthStart(now));
       if ('skip' in runBudget(live, spent)) return null;
+      await this.ranking?.refresh();
       if (await this.store.pickStrongest(room - liked.length))
         liked = await this.store.likedToDraft(room);
     }
@@ -1060,31 +1031,35 @@ export class HubGeneratorService
   }
 
   /** The run's inputs, and the refs its gate checks against. `further`: times the usual lookback. */
-  async pack(s: HubAgentSettings, further = 1) {
+  async pack(s: HubAgentSettings, further = 1, oldIdeas = false) {
     const now = Date.now();
-    const notes: GenerationRunRequest['notes'] = [];
+    const read: BatchNote[] = [];
     let cursor: { at: Date; id?: string } | null = {
       at: new Date(now - L.NOTES_LOOKBACK_DAYS * further * day),
     };
-    while (cursor && notes.length < L.NOTES_MAX) {
+    while (cursor && read.length < L.NOTES_MAX) {
       const page = await this.notes.batch(cursor);
-      for (const n of page.notes) {
-        const on =
-          n.source === 'pm_agent' ? s.sources.pm_agent : s.sources.notes;
-        if (!on) continue;
-        notes.push({
-          id: n.id,
-          source: n.source,
-          authorUserId: n.authorUserId,
-          authorName: n.authorName,
-          body: n.body.slice(0, L.NOTE_BODY_MAX),
-          createdAt: new Date(n.createdAt).toISOString(),
-          // 12-23: a saved plan, which meets the evidence bar by itself.
-          ...(n.plan ? { plan: true as const } : {}),
-        });
-      }
+      read.push(
+        ...page.notes.filter((n) =>
+          n.source === 'pm_agent' ? s.sources.pm_agent : s.sources.notes,
+        ),
+      );
       cursor = page.next;
     }
+    const notes: GenerationRunRequest['notes'] = withOldIdeasInTurn(
+      read,
+      s.candidatesPerRun,
+      oldIdeas,
+    ).map((n) => ({
+      id: n.id,
+      source: n.source,
+      authorUserId: n.authorUserId,
+      authorName: n.authorName,
+      body: n.body.slice(0, L.NOTE_BODY_MAX),
+      createdAt: new Date(n.createdAt).toISOString(),
+      // 12-23: a saved plan, which meets the evidence bar by itself.
+      ...(n.plan ? { plan: true as const } : {}),
+    }));
     const said = await this.bugQuestions
       ?.answers(notes.map((n) => n.id))
       .catch((e) => {
@@ -1827,7 +1802,7 @@ export class HubGeneratorService
       (run.inputRefs?.notes ?? []).map((n) => [n.id, n.authorUserId]),
     );
     const agentReport = (input.report ?? {}) as Record<string, unknown>;
-    // 12-22: cards wait until answered; at most `candidatesPerRun` wait at once.
+    // 12-28: every card waits its turn; only a fresher one on the same theme replaces it.
     const waiting = (
       await this.store.openCandidates(L.CANDIDATES_LIST_MAX)
     ).map((d) => ({
@@ -1835,11 +1810,7 @@ export class HubGeneratorService
       themeKey: d.themeKey,
       score: Number((d.card as { score?: unknown } | null)?.score) || 0,
     }));
-    const fit = fitWaitingCards(
-      waiting,
-      gate.accepted,
-      ctx.settings.candidatesPerRun,
-    );
+    const fit = fitWaitingCards(waiting, gate.accepted, L.CANDIDATES_LIST_MAX);
     const written = await this.store.transaction(async (m) => {
       await this.store.lapseCandidates(
         m,
@@ -1850,6 +1821,11 @@ export class HubGeneratorService
         run.id,
         fit.write,
         authors,
+      );
+      await this.store.keepNotes(
+        m,
+        out.map((w) => w.draftId),
+        fit.replaced.map((w) => w.id),
       );
       const byBucket: Record<string, number> = {};
       for (const c of fit.write)

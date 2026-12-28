@@ -104,26 +104,25 @@ def theme_of(payload: SubmitDrafts, note_id: str) -> List[str]:
 
 
 @pytest.mark.asyncio
-async def test_planted_week_themes_many_to_many_and_no_single_note_drafts(usage):
+async def test_planted_week_themes_many_to_many_and_one_persons_notes(usage):
     store = InMemoryStore()
     result, gw, _ = await run_week(store, week())
     assert result["status"] == "finished", result
     p = submitted(gw)
     keys = {d.theme_key for d in p.drafts}
-    # Themes found: several people, one pain -> one draft each.
-    assert keys == {"offline", "supervise"}, (keys, p.report)
+    # Themes found: several people, one pain -> one draft each. Calendar is one person
+    # three times, which is enough by itself since 12-28.
+    assert keys == {"offline", "supervise", "calendar"}, (keys, p.report)
     # Many-to-many: the note on both themes is cited by both drafts.
     assert set(theme_of(p, "n-both")) == {"offline", "supervise"}
-    # No single-note drafts: two people's or sources' signals at least.
-    for d in p.drafts:
-        assert len({s.source_ref for s in d.signals}) >= 2
-    # Dark mode (one note) and calendar (one person three times) stay under the bar.
-    below = {b["themeKey"] for b in p.report.below_bar}
-    assert {"darkmode", "calendar"} <= below
-    watched = {w.theme_key for w in p.watching}
-    assert {"darkmode", "calendar"} <= watched
+    # Dark mode (one note) is not short of evidence either: it lost on strategy, and
+    # the run says so.
+    assert not {"darkmode", "calendar"} & {b["themeKey"] for b in p.report.below_bar}
+    # The product owner reads that one person is behind it.
+    doubts = {d.theme_key: [x.check for x in d.doubts] for d in p.drafts}
+    assert "sources" in doubts["calendar"] and "sources" not in doubts["offline"]
     # The ally-be gate accepted everything it was sent.
-    assert gw.failures == [] and len(gw.written) == 2
+    assert gw.failures == [] and len(gw.written) == 3
 
 
 @pytest.mark.asyncio
@@ -136,8 +135,9 @@ async def test_each_topic_says_which_notes_it_held_and_what_came_of_it(usage):
     assert "n-both" in topics["offline"].note_ids
     assert "n-both" in topics["supervise"].note_ids
     dark = topics["darkmode"]
-    assert dark.outcome == "evidence" and len(dark.note_ids) == 1
-    assert dark.need_notes + dark.need_signals >= 1
+    # 12-28: a person's note is never told to wait for others.
+    assert dark.outcome != "evidence" and len(dark.note_ids) == 1
+    assert dark.need_notes + dark.need_signals == 0
     people = {n["id"] for n in week()["notes"] if n.get("person", True)}
     assert {i for t in p.note_topics for i in t.note_ids} <= people
 
@@ -151,7 +151,7 @@ async def test_drafts_the_agent_left_unreviewed_are_reviewed_in_code(usage):
     result, gw, _ = await run_week(store, week(), model)
     assert result["status"] == "finished", result
     p = submitted(gw)
-    assert {d.theme_key for d in p.drafts} == {"offline", "supervise"}, p.report
+    assert {d.theme_key for d in p.drafts} == {"offline", "supervise", "calendar"}
     assert not [d for d in p.report.dropped if d.reason.startswith("not reviewed")]
     assert all(d.reviewer for d in p.drafts)
 
@@ -192,7 +192,9 @@ async def test_no_duplicates_open_never_rejected_only_with_new_source(usage):
         }
     )
     _, gw2, _ = await run_week(InMemoryStore(), body)
-    assert "leaderboard" in {d.theme_key for d in submitted(gw2).drafts}
+    dropped = {d.theme_key: d.reason for d in submitted(gw2).report.dropped}
+    # Not for the rejection: it lost its place to the exploration share at most.
+    assert "rejected OPP-0011" not in dropped.get("leaderboard", "")
 
 
 @pytest.mark.asyncio
@@ -683,8 +685,8 @@ async def test_research_never_lifts_with_contradicting_evidence(usage, monkeypat
     _, gw, _ = await run_week(InMemoryStore(), week())
     p = submitted(gw)
     dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
-    assert dark["meetsBar"] is False
-    assert "darkmode" not in {d.theme_key for d in p.drafts}
+    # A person wrote it, so it goes on; what speaks against it counts for nothing.
+    assert dark["meetsBar"] is True and dark["signals"] == 1
 
 
 @pytest.mark.asyncio
@@ -774,7 +776,9 @@ def packed_week(**over: Any) -> Dict[str, Any]:
 
 @pytest.mark.asyncio
 async def test_every_source_can_start_a_theme(usage):
-    result, gw, _ = await run_week(InMemoryStore(), packed_week())
+    # One person's note may take the one exploration place, so there is room for both.
+    body = packed_week(maxDrafts=10, explorationShare=0.5)
+    result, gw, _ = await run_week(InMemoryStore(), body)
     assert result["status"] == "finished", result
     p = submitted(gw)
     drafts = [d for d in p.drafts if d.theme_key == "language"]
@@ -908,7 +912,7 @@ async def test_an_answer_that_fails_its_check_is_rewritten_once(
     model = RuleModel(first_unmet=["scope"], review_first_only=review_first_only)
     _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE), model)
     out = submitted(gw)
-    assert len(out.drafts) == 2, out.report
+    assert len(out.drafts) == 3, out.report
     for d in out.drafts:
         assert d.prd["scope"].endswith("now with the detail.")
         assert d.prd["pain"] == "pain: from the notes."  # the others are untouched
@@ -916,7 +920,7 @@ async def test_an_answer_that_fails_its_check_is_rewritten_once(
         new = [c for c in d.claims if c.section == "scope"]
         # A ref the draft doesn't have never gets through.
         assert len(new) == 1 and "nope" not in new[0].signal_refs
-    assert model.log.count("submit_rewrite") == 2
+    assert model.log.count("submit_rewrite") == 4  # one more was drafted
 
 
 @pytest.mark.asyncio
@@ -924,13 +928,13 @@ async def test_an_answer_that_still_fails_goes_out_marked_not_dropped(usage):
     model = RuleModel(never_met=["scope"])
     _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE), model)
     out = submitted(gw)
-    assert len(out.drafts) == 2, out.report
+    assert len(out.drafts) == 3, out.report
     for d in out.drafts:
         # The rewrite helped nothing, so the reviewed first answer stays.
         assert d.prd["scope"] == "scope: from the notes."
         scope = next(c for c in d.reviewer.checklist if c.key == "scope")
         assert not scope.met and scope.why == "scope is vague."
-    assert model.log.count("submit_rewrite") == 2  # once a draft, never again
+    assert model.log.count("submit_rewrite") == 4  # once a draft, never again
 
 
 @pytest.mark.asyncio
@@ -1060,12 +1064,14 @@ async def test_a_lookup_that_fails_or_costs_too_much_never_stops_the_draft(
 
     monkeypatch.setattr(lookup, "answer_graph", lambda: Down())
     result, gw, _ = await run_week(InMemoryStore(), week())
-    assert {d.theme_key for d in submitted(gw).drafts} == {"offline", "supervise"}
+    drafted = {"offline", "supervise", "calendar"}
+    assert {d.theme_key for d in submitted(gw).drafts} == drafted
     step = next(s for s in result["steps"] if s["name"] == "lookup:offline")
     assert step["status"] == "failed" and step["error"] == "RuntimeError"
     monkeypatch.setattr(lookup, "MIN_USD", 1e9)
     result, gw, _ = await run_week(InMemoryStore(), week())
-    assert {d.theme_key for d in submitted(gw).drafts} == {"offline", "supervise"}
+    drafted = {"offline", "supervise", "calendar"}
+    assert {d.theme_key for d in submitted(gw).drafts} == drafted
     assert not [s for s in result["steps"] if s["name"].startswith("lookup:")]
 
 

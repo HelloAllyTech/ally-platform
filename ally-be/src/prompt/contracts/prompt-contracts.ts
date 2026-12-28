@@ -3262,3 +3262,16 @@ export const COPILOT_VERIFY_LANGUAGE = definePrompt(
     output: 'structured',
   },
 );
+
+/** src/prompts/course_lab/course_builder.txt */
+export const COURSE_LAB_COURSE_BUILDER = definePrompt(
+  'course_lab_course_builder',
+  { item_types: 'required' },
+  {
+    name: 'Course Lab course builder',
+    description:
+      "Course Lab's build agent: writes a course file from a brief, runs the checks and loads a draft.",
+    category: 'Courses',
+    runtimes: ['ally-be'],
+  },
+);

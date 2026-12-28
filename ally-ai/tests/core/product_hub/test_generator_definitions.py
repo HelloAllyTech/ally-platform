@@ -40,7 +40,7 @@ async def test_a_draft_that_does_not_fit_is_not_proposed_but_watched(usage):  # 
         InMemoryStore(), week(definitions=DEFS), RuleModel(unfit=[OFFLINE])
     )
     p = submitted(gw)
-    assert {d.theme_key for d in p.drafts} == {"supervise"}
+    assert {d.theme_key for d in p.drafts} == {"supervise", "calendar"}
     reason = next(d.reason for d in p.report.dropped if d.theme_key == "offline")
     assert reason.endswith(TOO_SMALL)
     assert next(w for w in p.watching if w.theme_key == "offline").missing == TOO_SMALL
