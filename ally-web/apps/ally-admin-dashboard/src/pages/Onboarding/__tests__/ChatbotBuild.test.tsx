@@ -107,6 +107,25 @@ describe("Build for an existing chatbot", () => {
     expect(result.textContent).toContain(BUILD_COPY.goLive.languageStatus.off);
   });
 
+  it("SV3-49: a language passed but still with a reviewer is not a missed crisis reply", async () => {
+    h.test.mockResolvedValue({
+      results: [],
+      checklist: {
+        languages: [
+          { language: "en", status: "pass", checkedAt: null, passed: 8, total: 8 },
+          { language: "mr", status: "no_texts", checkedAt: null, passed: 8, total: 8 },
+        ],
+      },
+    });
+    render(<ChatbotBuild chatbotId="b1" canEdit archived={false} part="checkup" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: K.crisisRun }));
+    });
+    const result = await screen.findByTestId("crisis-result");
+    expect(result.textContent).toContain(K.crisisOk);
+    expect(result.textContent).not.toContain(K.crisisBad);
+  });
+
   it("shows what earlier test runs found when the tab opens", () => {
     h.goLive = {
       languages: [
