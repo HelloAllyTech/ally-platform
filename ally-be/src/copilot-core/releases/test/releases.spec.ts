@@ -8,7 +8,12 @@ import {
   turnDifference,
 } from '../behaviour-compare';
 import { pendingHashOf } from '../behaviour-diff.service';
-import { DiffCapService, MemoryDiffCapStore } from '../diff-cap';
+import {
+  DIFF_CEILING,
+  DIFF_DAILY_CAP,
+  DiffCapService,
+  MemoryDiffCapStore,
+} from '../diff-cap';
 import {
   changedParts,
   contentHash,
@@ -215,13 +220,15 @@ describe('AF3-L releases', () => {
     expect(pendingHashOf([x])).not.toBe(pendingHashOf([x, y]));
   });
 
-  it('holds a diff under the $2 day and gives back what it did not cost', async () => {
+  it('holds a diff under the day cap and gives back what it did not cost', async () => {
     const cap = DiffCapService.over(new MemoryDiffCapStore());
     const holds = [];
     for (let i = 0; i < 4; i++) holds.push(await cap.hold(7));
     expect(holds.map((h) => h.ok)).toEqual([true, true, true, false]);
     const first = holds[0] as Extract<(typeof holds)[0], { ok: true }>;
-    expect(await cap.settle(7, first, 0.1)).toBeCloseTo(2 - 0.1 - 0.6 - 0.6);
+    expect(await cap.settle(7, first, 0.1)).toBeCloseTo(
+      DIFF_DAILY_CAP - 0.1 - DIFF_CEILING - DIFF_CEILING,
+    );
   });
 
   it('runs a conversation started on an older release with that release, exact answers too', async () => {

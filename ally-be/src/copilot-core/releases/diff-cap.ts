@@ -6,10 +6,14 @@ import { capDay } from '../verify/verify-cap';
  * AF3-L (TEXTS-AF3 §11 q2, approved at Stop 2): behaviour diffs are Ally's money, capped at $2 a
  * builder a day (India's day), apart from AF2's $3 test limit. Before a diff its ceiling is held;
  * after it, the hold becomes what the diff cost. Kept in Redis by day: a counter, nothing more.
+ *
+ * SV3-51 (Shehbaz, 28 Dec, approved): a real check costs $1.11–$1.38, so a $0.60 ceiling under a
+ * $2 cap said "1 left" and then refused it, and an owner could publish one safety change a day.
+ * The ceiling now covers a real check and the cap fits three.
  */
-export const DIFF_DAILY_CAP = 2;
+export const DIFF_DAILY_CAP = 4.5;
 /** What one diff may cost at most; a diff is refused when this isn't left today. */
-export const DIFF_CEILING = 0.6;
+export const DIFF_CEILING = 1.5;
 
 const MICRO = 1_000_000;
 const DAY_SECONDS = 2 * 24 * 60 * 60;
