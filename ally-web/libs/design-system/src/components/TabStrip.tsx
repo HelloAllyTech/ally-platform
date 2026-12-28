@@ -63,7 +63,7 @@ export function TabStrip({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cx("flex", pill ? "gap-ds-1" : "gap-ds-5 border-b border-ds-line")}
+      className={cx("flex overflow-x-auto", pill ? "gap-ds-1" : "gap-ds-5 border-b border-ds-line")}
     >
       {items.map(t => {
         const selected = t.value === value;
@@ -83,7 +83,7 @@ export function TabStrip({
             disabled={t.disabled}
             onClick={() => onValueChange(t.value)}
             className={cx(
-              "inline-flex items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50",
+              "inline-flex shrink-0 items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50",
               "hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent",
               size === "sm" ? "ds-type-caption" : "ds-type-label",
               pill

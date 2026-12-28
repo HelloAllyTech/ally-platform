@@ -1,5 +1,7 @@
 import { FC } from "react";
 
+import { Check } from "lucide-react";
+
 import { VerticalStepperProps, Step } from "@components/types";
 
 const stepStatusMap = {
@@ -49,7 +51,7 @@ export const VerticalStepper: FC<VerticalStepperProps> = ({
 
     switch (status) {
       case stepStatusMap.completed:
-        return `${baseStyles} border-border-light`;
+        return `${baseStyles} border-primary-500 text-primary-600`;
       case stepStatusMap.active:
         return `${baseStyles} border-primary-500 bg-primary-500`;
       case stepStatusMap.pending:
@@ -80,10 +82,12 @@ export const VerticalStepper: FC<VerticalStepperProps> = ({
               key={step.id}
               className={`max-md:flex max-md:min-h-10 max-md:shrink-0 max-md:items-center ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
               onClick={() => !disabled && onStepClick?.(step.id)}
+              aria-current={status === stepStatusMap.active ? "step" : undefined}
             >
               <div className={getStepStyles(step, index)}>
                 <div className={getCircleStyles(step, index)}>
                   {status === stepStatusMap.active && <div className={getDotStyles(step, index)} />}
+                  {status === stepStatusMap.completed && <Check aria-hidden size={12} />}
                 </div>
                 <span className="text-xs lg:text-base max-md:whitespace-nowrap max-md:text-base">
                   {step.title}
