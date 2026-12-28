@@ -84,15 +84,22 @@ export const noteJourneyCopy = {
   stopped: "Taken off the Roadmap",
   next: "Next",
   /** What to expect now; nothing once it is released. */
-  comes: ({ status, reads, steps, bugAsked }: HubNoteJourney, mine: boolean): string | null => {
+  comes: (
+    { status, reads, steps, bugAsked }: HubNoteJourney,
+    mine: boolean,
+    /** Brought over from the old Roadmap: read a few at a time, so rarely on the very next run. */
+    fromOld = false,
+  ): string | null => {
     const now = steps[steps.length - 1]?.kind;
     switch (status) {
       case "unread":
         return reads === "off"
           ? "The Hub agent isn't reading notes right now. It will read this one when it's switched back on."
-          : reads === "daily"
-            ? "The Hub agent reads new notes every day. It will read this one on its next run."
-            : "The Hub agent reads new notes once a week. It will read this one on its next run.";
+          : fromOld
+            ? "The Hub agent reads old Roadmap ideas a few at a time. This one is still in line."
+            : reads === "daily"
+              ? "The Hub agent reads new notes every day. It will read this one on its next run."
+              : "The Hub agent reads new notes once a week. It will read this one on its next run.";
       case "read":
       case "watching":
         // 12-25: left out for good, so more notes alone wouldn't change it.

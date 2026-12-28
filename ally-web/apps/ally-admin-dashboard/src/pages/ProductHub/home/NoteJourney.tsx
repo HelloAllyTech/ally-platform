@@ -212,7 +212,7 @@ export const NoteJourney: React.FC<{ note: HubNote }> = ({ note }) => {
   if (!journey) return null;
   // A step this admin doesn't know yet (a newer ally-be) is left out.
   const steps = journey.steps.filter(s => KNOWN.has(s.kind));
-  const next = c.comes(journey, note.mine !== false);
+  const next = c.comes(journey, note.mine !== false, !!note.oldRoadmapCode);
   return (
     <section
       aria-labelledby="hub-note-journey"

@@ -42,6 +42,7 @@ const { CaptureKinds } = await import("../home/CaptureKinds");
 const { NoteReply } = await import("../home/NoteReply");
 const { NotePage } = await import("../home/NotePage");
 const { recentChats } = await import("../RecentChats");
+const { noteJourneyCopy } = await import("../home/noteJourneyCopy");
 
 const note = (over: Record<string, unknown> = {}) => ({
   id: "n1",
@@ -187,6 +188,12 @@ describe("a note opened", () => {
     );
     // Only for whoever ally-be says may.
     expect(screen.queryByRole("button", { name: "Move to Roadmap" })).toBeNull();
+  });
+
+  it("an unread old idea says it is in line, not on the next run (12-28)", () => {
+    const at = { status: "unread", reads: "daily", steps: [], bugAsked: false } as never;
+    expect(noteJourneyCopy.comes(at, true, true)).toMatch(/a few at a time.*still in line/);
+    expect(noteJourneyCopy.comes(at, true)).toMatch(/on its next run/);
   });
 
   it("an old idea of one line says it once", () => {
