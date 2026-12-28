@@ -1822,6 +1822,11 @@ export class HubGeneratorService
         fit.write,
         authors,
       );
+      await this.store.keepNotes(
+        m,
+        out.map((w) => w.draftId),
+        fit.replaced.map((w) => w.id),
+      );
       const byBucket: Record<string, number> = {};
       for (const c of fit.write)
         byBucket[c.bucket] = (byBucket[c.bucket] ?? 0) + 1;

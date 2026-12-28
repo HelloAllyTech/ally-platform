@@ -246,6 +246,7 @@ class FakeStore {
         return { themeKey: c.themeKey, draftId: row.id };
       }),
   );
+  keepNotes = jest.fn(async () => undefined);
   lapseCandidates = jest.fn(async (_m: unknown, ids: string[]) => {
     let n = 0;
     for (const d of this.drafts)

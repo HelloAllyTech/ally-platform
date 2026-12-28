@@ -169,6 +169,32 @@ def note_ids_of(refs: Iterable[str]) -> Set[str]:
     return out
 
 
+def own_key(
+    base: str,
+    known: Optional[str],
+    note_ids: Set[str],
+    taken: Iterable[str],
+    memory_themes: Dict[str, Dict[str, Any]],
+) -> str:
+    """The theme's key: ``known`` when it was recognised as a remembered theme, else
+    ``base``, numbered until it is this theme's own.
+
+    12-28: a key made from a note's first words says little ("courses-as-a-learner-i"),
+    so a remembered theme that has the key but none of these notes is another theme.
+    Taking its key replaced its card, and the idea behind that card was lost."""
+    notes = {n for n in note_ids if not n.startswith("sig:")}
+
+    def anothers(key: str) -> bool:
+        old = memory_themes.get(key)
+        return bool(notes and old and not notes & set(old.get("noteIds") or []))
+
+    start = known or base or "theme"
+    key, k = start, 2
+    while key in taken or (key != known and anothers(key)):
+        key, k = f"{start}-{k}", k + 1
+    return key
+
+
 def match_by_notes(
     memory_themes: Dict[str, Dict[str, Any]],
     note_ids: Set[str],

@@ -341,6 +341,15 @@ export interface GeneratorStorePort {
    * on the same theme, or pushed out of the 15 places by a stronger one. Only while unanswered.
    */
   lapseCandidates(m: EntityManager, ids: string[]): Promise<number>;
+  /**
+   * 12-28: a fresher card keeps the notes behind the one it replaced on the same theme, so
+   * nobody's note stops counting because this run cited others.
+   */
+  keepNotes(
+    m: EntityManager,
+    fresh: string[],
+    replaced: string[],
+  ): Promise<void>;
   /** Piece 9: candidates waiting for the owner's reaction, newest run first. */
   openCandidates(limit: number): Promise<GeneratedDraftRow[]>;
   /** Piece 9: one reaction, once; null when it was already reacted to. */
@@ -953,6 +962,26 @@ export class GeneratorStore implements GeneratorStorePort {
       [ids],
     );
     return returnedRows(out).length;
+  }
+
+  async keepNotes(m: EntityManager, fresh: string[], replaced: string[]) {
+    if (!fresh.length || !replaced.length) return;
+    await m.query(
+      `INSERT INTO "product_hub_draft_signals"
+         ("draftId", "ref", "source", "sourceRef", "noteId", "seenAt", "quote", "authorUserId")
+       SELECT DISTINCT ON (f."id", s."noteId")
+              f."id", s."ref", s."source", s."sourceRef", s."noteId", s."seenAt", s."quote", s."authorUserId"
+         FROM "product_hub_generated_drafts" f
+         JOIN "product_hub_generated_drafts" o
+           ON o."themeKey" = f."themeKey" AND o."id" = ANY($2::uuid[])
+         JOIN "product_hub_draft_signals" s ON s."draftId" = o."id"
+         JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
+        WHERE f."id" = ANY($1::uuid[])
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_draft_signals" x
+                           WHERE x."draftId" = f."id" AND x."noteId" = s."noteId")
+        ORDER BY f."id", s."noteId", s."createdAt"`,
+      [fresh, replaced],
+    );
   }
 
   openCandidates(limit: number): Promise<GeneratedDraftRow[]> {

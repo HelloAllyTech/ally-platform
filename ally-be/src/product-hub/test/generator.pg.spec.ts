@@ -211,6 +211,28 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
         expect.arrayContaining([up, down]),
       );
 
+      // 12-28: a fresher card on the theme keeps the note behind the one it replaced, once.
+      const [fresh] = (
+        await store.transaction((m) =>
+          store.insertCandidates(
+            m,
+            run!.id,
+            [{ ...cand('pg-extra'), signals: [] }],
+            new Map(),
+          ),
+        )
+      ).map((w) => w.draftId);
+      draftIds.push(fresh);
+      for (let i = 0; i < 2; i++)
+        await store.transaction((m) => store.keepNotes(m, [fresh], [extra]));
+      expect(await store.signals(fresh)).toEqual([
+        expect.objectContaining({ noteId: note, authorUserId: user }),
+      ]);
+      // Another theme's card gets nothing from it.
+      const before = (await store.signals(up)).length;
+      await store.transaction((m) => store.keepNotes(m, [up], [extra]));
+      expect(await store.signals(up)).toHaveLength(before);
+
       expect(
         await store.react(up, {
           reaction: 'up',
