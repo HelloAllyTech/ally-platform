@@ -1028,17 +1028,13 @@ function draftProblem(
       .filter((s) => s.noteId && ctx.notes.get(s.noteId)?.person)
       .map((s) => s.noteId),
   );
-  // 12-23 (Sandeep): a plan saved from Claude Code is already thought through, so a draft that
-  // cites one meets the bar by itself. Every other check still applies, and a product owner still
-  // decides on it.
-  const citesPlan = d.signals.some((s) => {
-    const note = s.noteId ? ctx.notes.get(s.noteId) : undefined;
-    return !!note?.person && !!note.plan;
-  });
+  // 12-28 (owner): a person's note meets the bar by itself (a saved plan did since 12-23): that
+  // nobody else noticed doesn't make it less useful. The bar holds for what no person wrote. Every
+  // other check still applies, and a product owner still decides on it.
   const picked = chosen && !chosen.get(d.candidateDraftId as string)?.byAgent;
   if (
     !picked &&
-    !citesPlan &&
+    !personNotes.size &&
     (distinct.size < ctx.settings.evidenceMinSignals ||
       personNotes.size < ctx.settings.evidenceMinPersonNotes)
   )

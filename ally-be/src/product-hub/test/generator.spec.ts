@@ -1544,9 +1544,9 @@ describe('Hub agent generator (chunk 13g)', () => {
       const single = {
         ...good,
         themeKey: 'one-note',
-        title: 'A thing from one note only',
-        signals: [good.signals[0]],
-        claims: [{ section: 'problem', text: 'x', signalRefs: ['s1'] }],
+        title: 'A thing from one bug finding only',
+        signals: [good.signals[1]],
+        claims: [{ section: 'problem', text: 'x', signalRefs: ['s2'] }],
       };
       const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
         {

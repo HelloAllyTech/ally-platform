@@ -26,17 +26,9 @@ export const noteJourneyCopy = {
       ? "Put under a topic: "
       : `Grouped with ${others} similar ${others === 1 ? "note" : "notes"}: `,
   others: (n: number) => (n === 1 ? "The other note" : `The other ${n} notes`),
-  notEnough: "Not enough yet to suggest an opportunity",
-  needs: ({ needNotes, needSignals }: { needNotes: number; needSignals: number }) => {
-    if (needNotes >= needSignals && needNotes > 0)
-      return needNotes === 1
-        ? "It needs 1 more note, from another person."
-        : `It needs ${needNotes} more notes, from other people.`;
-    const total = `It needs ${needSignals} more ${needSignals === 1 ? "source" : "sources"}`;
-    return needNotes > 0
-      ? `${total}, at least ${needNotes} of them a note from another person.`
-      : `${total}, such as another person's note.`;
-  },
+  notEnough: "Not suggested as an opportunity at the time",
+  /** Until 12-28 a note waited for a second person: only older runs say this. */
+  waited: "Only one person had raised it then. A note no longer has to wait for a second one.",
   bug: "It reads like a bug, not an opportunity",
   bugReported: (by: string | null) => `${some(by)} reported it as a bug.`,
   openReport: "See the report",

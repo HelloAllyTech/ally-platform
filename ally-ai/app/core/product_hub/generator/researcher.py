@@ -151,6 +151,8 @@ def build_researcher_graph(run: HubRun):
         step = (out.get("steps") or [{}])[-1]
         if outcome == "budget":
             run.stopped_for_budget = True
+        else:
+            run.researched.add(key)
         kept: List[Dict[str, Any]] = []
         have = set(theme["refs"])
         now = datetime.now(timezone.utc).isoformat()

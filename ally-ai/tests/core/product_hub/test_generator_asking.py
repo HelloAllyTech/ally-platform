@@ -121,6 +121,13 @@ def idea(n: int = 1, writers=("7", "8"), **over) -> Dict[str, Any]:
     }
 
 
+def thin(n: int = 1, **over) -> Dict[str, Any]:
+    """An idea no person wrote down, from one source: the bar still holds for it."""
+    ref = f"ux_signal:{n}"
+    one = {**signal(n, "7"), "ref": ref, "source": "ux_signals", "sourceRef": ref}
+    return idea(n, signals=[{**one, "noteId": None, "authorUserId": None}], **over)
+
+
 def body(*ideas, **over) -> Dict[str, Any]:
     return week(
         mode="draft_candidates",
@@ -153,10 +160,11 @@ def reasons(p) -> List[str]:
 
 @pytest.mark.asyncio
 async def test_too_few_people_asks_who_else_before_a_draft_is_paid_for():
-    p, model = await go(None, idea(writers=("7",)))
+    p, model = await go(None, thin())
     [h] = p.held
     assert (h.candidate_draft_id, h.waiting.kind) == ("d1", "evidence")
-    assert [r.user_id for r in h.questions[0].recipients] == ["7"]
+    # Nobody wrote it: ally-be finds who knows this area.
+    assert h.questions[0].recipients == []
     assert 2 <= len(h.questions[0].proposed_answers) <= 4
     assert h.waiting.missing == "How often it happens."
     assert h.waiting.understood == "Trainers retype scores."
@@ -166,7 +174,7 @@ async def test_too_few_people_asks_who_else_before_a_draft_is_paid_for():
 
 @pytest.mark.asyncio
 async def test_an_older_ally_be_drops_as_before():
-    p, _ = await go(None, idea(writers=("7",)), askLimits=None)
+    p, _ = await go(None, thin(), askLimits=None)
     assert p.held == [] and reasons(p)[0].startswith("below the evidence bar")
 
 
@@ -175,15 +183,15 @@ async def test_an_older_ally_be_drops_as_before():
     "said,drafted",
     [
         (answer(1, "We see it weekly"), True),
-        # The writer again, whether ally-be marks it or not: never a second source.
+        # Marked as about their own note: never a second source.
         (answer(1, "We see it weekly", ownNote=True), False),
-        (answer(1, "We see it weekly", user="7"), False),
         (answer(1, "Never seen it"), False),
     ],
 )
 async def test_someone_elses_answer_counts_once(planted, said, drafted):
     planted["reads"] = {"weekly": ("seen", 0.9)}
-    p, model = await go(None, idea(writers=("7",), answers=[said]))
+    bar = {"minSignals": 2, "minPersonNotes": 0}
+    p, model = await go(None, thin(answers=[said]), evidenceBar=bar)
     assert bool(p.drafts) == drafted, p.report
     if drafted:
         cited = {s.source_ref: s for s in p.drafts[0].signals}
@@ -194,20 +202,20 @@ async def test_someone_elses_answer_counts_once(planted, said, drafted):
 @pytest.mark.asyncio
 async def test_the_writer_named_nobody_so_someone_else_is_asked_once():
     own = answer(1, "Others too", user="7", ownNote=True)
-    p, model = await go(None, idea(writers=("7",), answers=[own]))
+    p, model = await go(None, thin(answers=[own]))
     [h] = p.held
     assert h.questions[0].recipients == []
     assert h.questions[0].text == "What would you add (2)?"
     assert "someone who did not write any" in model.asked["submit_question"][0]
     # Two questions is all an idea ever gets.
     more = [own, answer(2, "Never seen it", user="11")]
-    p, _ = await go(None, idea(writers=("7",), answers=more))
+    p, _ = await go(None, thin(answers=more))
     assert p.held == [] and reasons(p)[0].startswith("below the evidence bar")
 
 
 @pytest.mark.asyncio
 async def test_no_more_ideas_ask_than_one_run_may():
-    ideas = [idea(n, writers=(str(20 + n),)) for n in range(1, 6)]
+    ideas = [thin(n) for n in range(1, 6)]
     p, _ = await go(None, *ideas)
     assert len(p.held) == 3
     assert reasons(p) == [asking.ASK_LATER] * 2
@@ -224,6 +232,24 @@ async def test_what_was_proposed_or_turned_down_before_is_never_asked_about():
         )
         p, _ = await go(None, idea(writers=("7",)), store=store)
         assert p.held == [] and len(reasons(p)) == 1
+
+
+@pytest.mark.asyncio
+async def test_one_persons_idea_is_written_up_and_says_who_is_behind_it():
+    # 12-28: nobody is asked who else has it, and it is not dropped for being alone.
+    p, model = await go(None, idea(writers=("7",)))
+    assert p.held == [] and reasons(p) == [] and "submit_question" not in model.log
+    [d] = p.drafts
+    assert [x.check for x in d.doubts] == ["sources"]
+    assert d.doubts[0].text.startswith("One person raised this")
+
+
+@pytest.mark.asyncio
+async def test_a_vague_note_is_asked_about_to_the_person_who_wrote_it():
+    p, model = await go(RuleModel(say_no={"supported": 9}), idea(writers=("7",)))
+    [h] = p.held
+    assert [r.user_id for r in h.questions[0].recipients] == ["7"]
+    assert "short or unclear and askedOf wrote it" in model.asked["submit_question"][0]
 
 
 # --- What an answer ends --------------------------------------------------------------
@@ -362,7 +388,7 @@ async def test_two_failed_checks_together_can_still_be_asked_about():
 @pytest.mark.asyncio
 async def test_the_model_may_say_it_is_not_worth_asking_and_why():
     no = {"worthAsking": "no", "why": "The note is too vague to save."}
-    p, _ = await go(RuleModel(question=no), *[idea(n, ("7",)) for n in range(1, 4)])
+    p, _ = await go(RuleModel(question=no), *[thin(n) for n in range(1, 4)])
     assert p.held == [] and len(reasons(p)) == 3
     for r in reasons(p):
         assert r.startswith("below the evidence bar")
@@ -380,7 +406,7 @@ async def test_the_model_may_say_it_is_not_worth_asking_and_why():
     ],
 )
 async def test_a_question_people_could_not_read_is_not_sent(bad):
-    p, _ = await go(RuleModel(question=bad), idea(writers=("7",)))
+    p, _ = await go(RuleModel(question=bad), thin())
     # Not judged: ally-be puts it back in line.
     assert p.held == [] and reasons(p) == [asking.NOT_ASKED]
 
@@ -388,7 +414,7 @@ async def test_a_question_people_could_not_read_is_not_sent(bad):
 @pytest.mark.asyncio
 async def test_a_good_question_is_kept_when_what_is_missing_uses_system_words():
     said = {"missing": "One more signal from another source."}
-    p, _ = await go(RuleModel(question=said), idea(writers=("7",)))
+    p, _ = await go(RuleModel(question=said), thin())
     [held] = p.held
     assert held.waiting.missing == asking.MISSING[held.waiting.kind]
 
@@ -638,7 +664,7 @@ async def test_one_failing_idea_costs_only_itself(monkeypatch, step):
         idea(1, title="idea one"),
         idea(2, title="idea two"),
         idea(3, title="idea three"),
-        idea(4, writers=("7",), title="idea four"),
+        thin(4, title="idea four"),
     ]
     p, _ = await go(None, *ideas)
     assert len(p.drafts) == 2 and len(p.held) == 1

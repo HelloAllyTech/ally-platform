@@ -3403,7 +3403,8 @@ export const hubAgentCopy = {
       notes: "Of those, notes by people",
       waiting: "Waiting on a decision, at most",
       notesOverSources: "Notes by people can't be more than the sources that must agree.",
-      plans: "A plan saved from Claude Code is enough by itself.",
+      plans:
+        "This is for ideas the agent finds in the data. A note or a saved plan is enough by itself.",
       cards: "Ask product owners to pick from short cards first",
       cardsOff: "Off: the agent picks its strongest ideas and writes them up.",
       cardsOn: "On: it writes up only the ideas they pick.",

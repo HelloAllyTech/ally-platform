@@ -37,15 +37,18 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from app.core.llm import decision as dm
 from app.core.llm_usage.emitter import emit_llm_usage
 from app.core.product_hub.generator.decisions import BUG_HELD
+from app.core.product_hub.generator.researcher import read_tools
 from app.core.product_hub.generator.runtime import FEATURE, NOT_GOOD, USAGE_TASK, HubRun
 from app.core.product_hub.generator.signals import (
     CONTEXT_SOURCES,
     PERSON,
     SIZING_SOURCES,
+    WAITS,
     bar_counts,
     is_person_note,
     is_plan,
     rests_on_a_plan,
+    rests_on_one_note,
     source_of,
 )
 
@@ -70,6 +73,8 @@ OUTSIDE_STRATEGY = "Outside current strategy"
 NOBODY_RAISED = "No one on the team has raised this yet"
 #: 12-23: nothing else points the same way yet (a saved plan meets the bar alone).
 ONE_PLAN = "From one saved plan"
+#: 12-28: the same, for a note.
+ONE_PERSON = "From one person"
 
 #: How a source's signals read in the evidence line: (one, many).
 SOURCE_NOUNS: Dict[str, Tuple[str, str]] = {
@@ -437,6 +442,35 @@ def not_a_problem(signals: Sequence[Dict[str, Any]]) -> Optional[str]:
     return None
 
 
+def waits(
+    run: HubRun,
+    key: str,
+    signals: Dict[str, Dict[str, Any]],
+    memory_themes: Dict[str, Dict[str, Any]],
+) -> Optional[str]:
+    """12-28: a theme one person raised is proposed once, and only after it was looked
+    into. Without a new note its card is not written again: the first one holds what
+    the research found, and this run would replace it with less."""
+    if not rests_on_one_note(list(signals.values()), run.request.evidence_bar):
+        return None
+    notes = {s["noteId"] for s in signals.values() if s.get("noteId")}
+    proposed = {
+        n
+        for t in memory_themes.values()
+        if t.get("status") == "candidate"
+        for n in t.get("noteIds") or []
+    }
+    if notes <= proposed:
+        return f"{WAITS}: it was proposed already"
+    if (
+        read_tools(run)
+        and key not in run.researched
+        and not notes <= run.researched_notes
+    ):
+        return f"{WAITS}: not looked into yet"
+    return None
+
+
 def raw_title(theme: Dict[str, Any], signals: Dict[str, Dict[str, Any]]) -> bool:
     """Whether code named the theme from a signal's own words (`grouping.py`), which
     is no title for a card a product owner reads."""
@@ -470,6 +504,7 @@ async def propose(
             why_not = not_a_problem(list(signals.values())) or allowed_again(
                 memory_themes.get(key) or {}, signals
             )
+            why_not = why_not or waits(run, key, signals, memory_themes)
         if why_not:
             left_out.append({"themeKey": key, "reason": why_not})
             continue
@@ -513,6 +548,12 @@ async def propose(
         info[key] = {"bucket": bucket, "laneId": c.lane_id, "score": score}
 
     chosen = select(pools, max(0, req.max_candidates), req.bucket_shares.model_dump())
+    taken = {k for _, k in chosen}
+    left_out += [
+        {"themeKey": k, "reason": f"{WAITS}: this run proposed enough"}
+        for k in info
+        if k not in taken and any(is_person_note(s) for s in eligible[k].values())
+    ]
     items = []
     for bucket, key in chosen:
         t, signals = themes[key], eligible[key]
@@ -550,6 +591,8 @@ async def propose(
             labels.append(NOBODY_RAISED)
         if rests_on_a_plan(list(signals.values()), req.evidence_bar):
             labels.append(ONE_PLAN)
+        elif rests_on_one_note(list(signals.values()), req.evidence_bar):
+            labels.append(ONE_PERSON)
         candidates.append(
             {
                 "themeKey": key,

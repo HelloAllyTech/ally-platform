@@ -220,7 +220,7 @@ describe("a note opened", () => {
     expect(box.querySelectorAll("time")).toHaveLength(4);
     expect(box.textContent).toMatch(/You posted this note/);
     expect(box.textContent).toMatch(/Grouped with 1 similar note: Debrief on phones/);
-    expect(box.textContent).toMatch(/It needs 1 more note, from another person\./);
+    expect(box.textContent).toMatch(/Only one person had raised it then\./);
     expect(screen.getByRole("link", { name: "Same here", hidden: true }).getAttribute("href")).toBe(
       "/product-hub/notes/n2",
     );

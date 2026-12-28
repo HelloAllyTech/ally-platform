@@ -34,6 +34,7 @@ from app.core.product_hub.generator.decisions import words_key
 from app.core.product_hub.generator.drafter import build_drafter_graph
 from app.core.product_hub.generator.lesson_care import care
 from app.core.product_hub.generator.lessons import learn, lessons_of
+from app.core.product_hub.generator.researcher import build_researcher_graph, read_tools
 from app.core.product_hub.generator.reviewer import build_reviewer_graph, settled_first
 from app.core.product_hub.generator.runtime import Embedder, HubRun, build_run
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
@@ -42,6 +43,7 @@ from app.core.product_hub.generator.signals import (
     bar_counts,
     exploration_slots,
     input_signals,
+    rests_on_one_note,
 )
 from app.core.product_hub.generator.submit import (
     ALREADY_SUBMITTED,
@@ -112,6 +114,59 @@ def render_inputs(
         "This week's run. Follow your steps; the signals themselves are with the "
         "grouping subagent.\n\n" + json.dumps(body, ensure_ascii=False)
     )
+
+
+#: Notes on their own looked into after the agent finished, and how many at a time.
+RESEARCH_REST = 24
+RESEARCH_AT_ONCE = 8
+
+
+async def research_the_rest(run: HubRun, state: Dict[str, Any]) -> Dict[str, Any]:
+    """12-28 (owner): looks into every theme one person raised, once. The agent picks
+    what to research and always passed these by (none of 758 on prod), so code owns it;
+    the newest first, and what a run has no room for waits for the next one."""
+    themes = state.get("themes") or {}
+
+    def alone(t: Dict[str, Any]) -> bool:
+        signals = list(t["signals"].values())
+        notes = {s["noteId"] for s in signals if s.get("noteId")}
+        return (
+            not t.get("heldAsBug")
+            and rests_on_one_note(signals, run.request.evidence_bar)
+            and not notes <= run.researched_notes
+        )
+
+    keys = sorted(
+        (k for k, t in themes.items() if k not in run.researched and alone(t)),
+        key=lambda k: max(str(s["seenAt"]) for s in themes[k]["signals"].values()),
+        reverse=True,
+    )[:RESEARCH_REST]
+    if not keys or not read_tools(run):
+        return state
+    graph = build_researcher_graph(run)
+    found = dict(state.get("findings") or {})
+    themes = dict(themes)
+    for i in range(0, len(keys), RESEARCH_AT_ONCE):
+        if run.stopped_for_budget:
+            break
+        some = keys[i : i + RESEARCH_AT_ONCE]
+        try:
+            out = await graph.ainvoke(
+                {
+                    "messages": [HumanMessage(content="Research all of these.")],
+                    "themes": {k: themes[k] for k in some},
+                }
+            )
+        except Exception as e:  # noqa: BLE001 - these wait for the next run
+            logger.error(
+                "product hub generator %s research of the rest failed: %s",
+                run.request.run_id,
+                type(e).__name__,
+            )
+            break
+        themes.update(out.get("themes") or {})
+        found.update(out.get("findings") or {})
+    return {**state, "themes": themes, "findings": found}
 
 
 async def review_the_rest(
@@ -288,6 +343,7 @@ async def _run(
                     "rejectedAt": f.decided_at,
                 }
             unlearned.append({"f": f, "theme": theme})
+        run.researched_notes = set(await mem.researched_notes(store))
         run.single_kinds = await mem.single_kinds(store, words_key(req))
         new_notes = [k for k in mem.note_keys(req.notes) if k not in seen]
         drafting = req.mode == "draft_candidates"
@@ -354,6 +410,7 @@ async def _run(
                 state = dict((await agent.aget_state(config)).values or {})
                 status = "failed"
             if req.mode == "candidates":
+                state = await research_the_rest(run, state)
                 state = {**state, "proposal": await propose(run, state, memory_themes)}
             elif not run.stopped_for_budget:
                 state = await review_the_rest(run, state, memory_themes)
@@ -526,6 +583,15 @@ async def _remember(
     await _learn(store, run, unlearned)
     await mem.mark_seen(store, mem.note_keys(req.notes))
     await mem.put_single_kinds(store, words_key(req), run.single_kinds_read)
+    await mem.mark_researched(
+        store,
+        (
+            s["noteId"]
+            for k in run.researched
+            for s in (themes.get(k) or {}).get("signals", {}).values()
+            if s.get("noteId")
+        ),
+    )
     await mem.mark_signals_seen(store, [s.source_ref for s in req.signals])
 
 

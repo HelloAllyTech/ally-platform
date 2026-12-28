@@ -1,6 +1,6 @@
-"""12-23: a plan saved from Claude Code arrives as its author's note, marked. It is
-treated as a note in every way but one: it meets the evidence bar by itself (ally-be's
-gate holds the same rule). On the planted week, through the fake gateway."""
+"""12-23: a plan saved from Claude Code arrives as its author's note, marked. Since
+12-28 any person's note meets the evidence bar by itself, as a plan did (ally-be's gate
+holds the same rule). On the planted week, through the fake gateway."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from app.core.product_hub.generator.signals import (
     meets_bar,
     note_signal,
     rests_on_a_plan,
+    rests_on_one_note,
 )
 from app.core.product_hub.generator.submit import SIGNAL_FIELDS
 from tests.core.product_hub.generator_fakes import fake_same_change
@@ -73,10 +74,10 @@ def week_with_plan(note_id: str = "n-dark", **over: Any) -> Dict[str, Any]:
     return body
 
 
-def test_a_saved_plan_meets_the_bar_alone_and_a_note_does_not():
+def test_a_persons_note_meets_the_bar_alone_and_a_plan_is_marked():
     plan, note = note_signal(_note(plan=True)), note_signal(_note())
     assert is_plan(plan) and not is_plan(note)
-    assert meets_bar([note], BAR) == "1 more signal from another person or source"
+    assert meets_bar([note], BAR) is None and rests_on_one_note([note], BAR)
     assert meets_bar([plan], BAR) is None
     # It is still one note from one person: the counts say what is behind it.
     assert bar_counts([plan]) == {"signals": 1, "personNotes": 1, "sources": 1}
@@ -86,12 +87,13 @@ def test_a_saved_plan_meets_the_bar_alone_and_a_note_does_not():
     assert meets_bar([plan, other], BAR) is None
     assert not rests_on_a_plan([plan, other], BAR)
     assert not rests_on_a_plan([note, other], BAR)
+    assert not rests_on_one_note([note, other], BAR)
 
 
-def test_a_saved_plan_is_never_told_it_waits_for_more_evidence():
-    # 12-24: a note's page says what the bar still asks for. A plan asks for nothing.
+def test_nothing_a_person_wrote_is_told_it_waits_for_more_evidence():
+    # 12-24: a note's page says what the bar still asks for: nothing, since 12-28.
     plan, note = note_signal(_note(plan=True)), note_signal(_note())
-    assert bar_needs([note], BAR) == {"notes": 0, "signals": 1}
+    assert bar_needs([note], BAR) == {"notes": 0, "signals": 0}
     assert bar_needs([plan], BAR) == {"notes": 0, "signals": 0}
 
 
@@ -116,22 +118,13 @@ def test_the_evidence_line_names_a_saved_plan():
 
 
 @pytest.mark.asyncio
-async def test_one_saved_plan_is_drafted_and_one_note_is_not(usage):
-    # Dark mode is one note from one person: under the bar on the planted week.
-    _, gw, _ = await run_week(InMemoryStore(), week())
+@pytest.mark.parametrize("body", [week(), week_with_plan()])
+async def test_one_note_is_never_below_the_bar_plan_or_not(usage, body):
+    _, gw, _ = await run_week(InMemoryStore(), body)
     p = submitted(gw)
-    assert "darkmode" not in {d.theme_key for d in p.drafts}
-    assert "darkmode" in {b["themeKey"] for b in p.report.below_bar}
-
-    # The same words saved as a plan: drafted, citing only that note.
-    _, gw, _ = await run_week(InMemoryStore(), week_with_plan())
-    p = submitted(gw)
-    drafts = {d.theme_key: d for d in p.drafts}
-    assert "darkmode" in drafts, (set(drafts), p.report)
-    assert [s.note_id for s in drafts["darkmode"].signals] == ["n-dark"]
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["meetsBar"] is True and dark["signals"] == 1
     assert "darkmode" not in {b["themeKey"] for b in p.report.below_bar}
-    # One person repeating themselves in notes is still one note: calendar stays out.
-    assert "calendar" not in drafts
     assert gw.failures == []
 
 

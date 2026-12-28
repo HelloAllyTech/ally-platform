@@ -71,7 +71,7 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
         <OtherNotes others={step.others} />,
       );
     case "not_enough":
-      return line(c.notEnough, <p className={subCls}>{c.needs(step)}</p>);
+      return line(c.notEnough, <p className={subCls}>{c.waited}</p>);
     case "bug":
       return line(c.bug);
     case "bug_reported":

@@ -207,20 +207,31 @@ def _counted_needs(
 
 
 def bar_needs(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Dict[str, int]:
-    """How many more notes and signals the bar still asks for (0 = met). A saved plan
-    meets it by itself (12-23; ally-be's gate holds the same rule): it is already
-    thought through, and a product owner still decides on what comes of it."""
-    if any(is_plan(s) for s in signals):
+    """How many more notes and signals the bar still asks for (0 = met). A person's note
+    meets it by itself (12-28, owner; ally-be's gate holds the same rule): that nobody
+    else noticed doesn't make it less useful, and a product owner still decides. The two
+    numbers hold for what no person wrote."""
+    if any(is_person_note(s) for s in signals):
         return {"notes": 0, "signals": 0}
     return _counted_needs(signals, bar)
 
 
-def rests_on_a_plan(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool:
-    """Whether the theme meets the bar only because it holds a saved plan: said on
-    its card, so the product owner knows how much is behind it."""
-    return any(is_plan(s) for s in signals) and any(
+def rests_on_one_note(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool:
+    """Whether the theme meets the bar only because a person wrote it down: researched
+    once, and said on its card, so the product owner knows how much is behind it."""
+    return any(is_person_note(s) for s in signals) and any(
         _counted_needs(signals, bar).values()
     )
+
+
+def rests_on_a_plan(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool:
+    """The same, when that note is a saved plan."""
+    return any(is_plan(s) for s in signals) and rests_on_one_note(signals, bar)
+
+
+#: How the reason starts for a theme that is only waiting its turn: never a drop, so
+#: its notes are not told anything was decided (12-28).
+WAITS = "waits its turn"
 
 
 #: How a drop reason for too little evidence starts.

@@ -259,10 +259,10 @@ This idea can't go to the product owner yet: checkFailed says why. Decide whethe
 is worth a person's time to save it, and if so write the one question that would.
 
 worthAsking: yes when the notes show a real problem for someone Ally serves, and one \
-answer from someone who would know could settle what is missing. No when the notes \
-are vague or \
-thin on what goes wrong, when it would stay weak whatever they say, or when \
-answersSoFar already settle it. Say why in one sentence.
+answer from someone who would know could settle what is missing. Yes too when the \
+note is short or unclear and askedOf wrote it: ask what goes wrong, and for whom. No \
+when it would stay weak whatever they say, or when answersSoFar already settle it. \
+Say why in one sentence.
 
 kind: what exactly is missing, from kinds. As a guide:
 - evidence: too few people or sources. Useful: who else has it, or where it shows. \
