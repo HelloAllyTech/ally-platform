@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -59,13 +60,13 @@ export const OrgPickerHost = () => {
       <div data-testid="org-picker">
         <ul className="flex flex-col gap-2">
           {pending?.organisations.map(org => (
-            <li key={org.tenantId}>
+            <li key={org.tenantId} className="rounded-ds-control border border-ds-line-strong">
               <RowButton
                 onClick={() => pick(org.tenantId)}
                 disabled={!!choosing}
                 selected={choosing === org.tenantId}
               >
-                <span className="ds-type-label">
+                <span className="ds-type-label flex-1">
                   {org.name}
                   {choosing === org.tenantId && (
                     <span className="ml-2 ds-type-caption text-ds-muted">
@@ -73,6 +74,7 @@ export const OrgPickerHost = () => {
                     </span>
                   )}
                 </span>
+                <ChevronRight aria-hidden className="h-4 w-4 shrink-0 self-center text-ds-muted" />
               </RowButton>
             </li>
           ))}

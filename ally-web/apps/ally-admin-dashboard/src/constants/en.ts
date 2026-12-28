@@ -823,7 +823,7 @@ export const en = {
     emptyCourseDescription: "Search and select simulations to include in this course.",
     createCourse: "Create course",
     emptyTrackTitle: "No tracks yet",
-    emptyTrackDescription: "Tracks are made from the Create menu at the top of the page.",
+    emptyTrackDescription: "Tracks you or your team create will show up here.",
     simulation: "Simulation",
     unpublish: "Unpublish",
     duplicate: "Duplicate",
@@ -10657,6 +10657,7 @@ export const en = {
       leading: "You aren't building any ideas yet.",
       myTodo: "Nothing to do. No idea in play has you as its lead.",
       all: "No ideas yet.",
+      allHint: "Tap the lightbulb to add the first one.",
     },
     /** US-40: agent work in Needs you that is not an idea yet, and who acts on it. */
     needsYouAgents: {

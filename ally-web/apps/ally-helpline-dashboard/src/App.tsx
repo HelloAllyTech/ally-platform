@@ -1,5 +1,6 @@
 import { Toaster } from "sonner";
 
+import { useColorMode } from "@ally-ui-mono/design-system";
 import { AllyThemeProvider } from "@ally-ui-mono/ui-shared";
 import { ErrorBoundary } from "@components/error-boundary/ErrorBoundary";
 import { OrgPickerHost } from "@components/org-picker";
@@ -8,6 +9,7 @@ import RouteLayout from "@routes/RouteLayout";
 import { BrandingProvider } from "./branding";
 
 const App = () => {
+  const { isDark } = useColorMode();
   return (
     // Single centralised Carbon "White" design-system boundary (serif), shared
     // by every app via @ally-ui-mono/ui-shared. The previous per-user theme
@@ -15,6 +17,8 @@ const App = () => {
     <AllyThemeProvider>
       <Toaster
         position="bottom-right"
+        theme={isDark ? "dark" : "light"}
+        richColors
         closeButton
         toastOptions={{
           classNames: {
