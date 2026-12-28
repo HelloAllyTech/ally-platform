@@ -246,7 +246,7 @@ export const en = {
     BOT_PAGE_NOT_FOUND: "This chat link isn't available. It may have been turned off.",
     BOT_PAGE_BOT_CHECK_FAILED: "We couldn't confirm you're a person. Please try again.",
     BOT_PAGE_START_AGAIN: "Your session has ended. Please start again.",
-    // 28 Dec (Shehbaz): said at sign-in to a person who isn't invited. COPY: needs approval
+    // 28 Dec (Shehbaz): said at sign-in to a person who isn't invited. Approved 28 Dec.
     BOT_PAGE_NOT_ALLOWED: "You're not assigned to this bot. Ask the person who shared the link.",
     BOT_PAGE_CODE_WRONG: "That code isn't right. Please check it and try again.",
     BOT_PAGE_CODE_EXPIRED: "That code has expired. Ask for a new one.",
