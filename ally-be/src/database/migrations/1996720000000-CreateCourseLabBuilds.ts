@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * conversation, the course file it is writing, its last check report and the
  * draft it loaded. Staff-only, so no tenant column.
  */
-export class CreateCourseLabBuilds1996700000000 implements MigrationInterface {
-  name = 'CreateCourseLabBuilds1996700000000';
+export class CreateCourseLabBuilds1996720000000 implements MigrationInterface {
+  name = 'CreateCourseLabBuilds1996720000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

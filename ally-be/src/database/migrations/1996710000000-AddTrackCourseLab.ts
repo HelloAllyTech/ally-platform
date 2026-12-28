@@ -6,8 +6,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * purposes) so the Course Lab page can list it and re-run its checks.
  * NULL for every course made in the builder.
  */
-export class AddTrackCourseLab1996690000000 implements MigrationInterface {
-  name = 'AddTrackCourseLab1996690000000';
+export class AddTrackCourseLab1996710000000 implements MigrationInterface {
+  name = 'AddTrackCourseLab1996710000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
