@@ -108,6 +108,8 @@ READ_LABELS = {
     "analyze": "your bot's records",
     "my_bots": "your bots' numbers",
     "needs_you": "your bots' numbers",
+    #: SV3-32: the questions it couldn't answer.
+    "unanswered_questions": "the questions it couldn't answer",
     "my_reports": "your reports",
     "check_changes": "the behaviour check",
     "my_releases": "your bot's releases",

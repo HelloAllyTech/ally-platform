@@ -245,6 +245,13 @@ const SOURCE: Record<string, Record<CopilotTextLanguage, string>> = {
     hinglish: 'aapke bot ke records',
     mr: 'तुमच्या बॉटच्या नोंदी',
   },
+  // SV3-32. COPY: needs approval (English in all four until then).
+  "the questions it couldn't answer": {
+    en: "the questions it couldn't answer",
+    hi: "the questions it couldn't answer",
+    hinglish: "the questions it couldn't answer",
+    mr: "the questions it couldn't answer",
+  },
   "your bots' numbers": {
     en: "your bots' numbers",
     hi: 'आपके बॉट्स की संख्याएँ',

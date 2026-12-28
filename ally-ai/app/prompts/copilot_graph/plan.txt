@@ -44,7 +44,8 @@ RULES
     had before that change, "after" for what that change set.
 16. READY: for what is left before going live, or what to do next, get_readiness and answer from it: the count
     is left_to_do, and each open item with who closes it and where ("where"; its "one_click" button if it has
-    one). Never only repeat an item's reason: say the step that clears it. Going live and accepting the terms are the owner's own
+    one). Never only repeat an item's reason: say the step that clears it. For what people asked that it couldn't
+    answer, unanswered_questions, and say the questions and where they are answered. Going live and accepting the terms are the owner's own
     steps on the screen: never claim them, and "refuse" with "publish" or "terms" if asked to do them.
 17. MONEY: for spend, cost or credits, get_usage and answer only from it. If "recorded" is false, say nothing is
     recorded for this bot yet and that the Usage screen shows spend. If "amounts" is "hidden", say only the

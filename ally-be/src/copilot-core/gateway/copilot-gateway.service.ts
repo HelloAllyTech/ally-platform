@@ -128,6 +128,8 @@ export const COPILOT_LOOK_TOOLS = [
   'action_log',
   // AF3-R: what waits on the person across their bots, and their reports and watches.
   'needs_you',
+  // SV3-32 (E-30b): the questions it couldn't answer, in their own words (needs_you only counts).
+  'unanswered_questions',
   'my_reports',
   // AF3-L: start the behaviour diff (its card is posted when done) and list the releases.
   'check_changes',
@@ -801,6 +803,8 @@ export class CopilotGatewayService {
           return copilotFence(await actionLogTool(deps, claims, args));
         case 'needs_you':
           return copilotFence(await needsYouTool(deps, claims));
+        case 'unanswered_questions':
+          return copilotFence(await this.unansweredQuestions(deps, claims));
         case 'my_reports':
           return copilotFence(await myReportsTool(deps, claims));
         case 'check_changes':
@@ -996,6 +1000,30 @@ export class CopilotGatewayService {
    * This bot's spend this month from the usage records (§7d). Amounts go to its creator only; an
    * empty record is said as such, never filled in.
    */
+  /**
+   * SV3-32 (E-30b): the questions people asked that it couldn't answer, most asked first, as the
+   * Questions it can't answer yet screen lists them (personal details already hidden there).
+   */
+  private async unansweredQuestions(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+  ) {
+    await deps.access.assertMember(claims.chatbotId, claims.userId);
+    if (!deps.gaps) return { ok: true, available: false };
+    const real = (await deps.gaps.list(claims.chatbotId, claims.userId))
+      .filter((g) => g.kind === 'real')
+      .sort((a, b) => b.count - a.count);
+    return {
+      ok: true,
+      total: real.length,
+      questions: real
+        .slice(0, 10)
+        .map((g) => ({ question: g.question, times_asked: g.count })),
+      // COPY: needs approval (SV3-32)
+      where: 'Knowledge → Questions it can’t answer yet',
+    };
+  }
+
   private async getUsage(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
     const member = await deps.access.assertMember(
       claims.chatbotId,
