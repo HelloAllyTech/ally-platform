@@ -17,6 +17,8 @@ export interface PathwayListProps {
   pathways: ScenarioPath[];
   isCases?: boolean;
   footer?: React.ReactNode;
+  /** The Courses tab reuses this list; it names its empty state after courses. */
+  isCourses?: boolean;
   isLoading?: boolean;
   hasFilters?: boolean;
   onEdit?: (pathway: ScenarioPath) => void;
@@ -37,6 +39,7 @@ export interface PathwayListProps {
 export const PathwayList: React.FC<PathwayListProps> = ({
   pathways,
   isCases = false,
+  isCourses = false,
   footer,
   isLoading = false,
   hasFilters = false,
@@ -69,19 +72,34 @@ export const PathwayList: React.FC<PathwayListProps> = ({
     );
   }
   if (!isNonEmptyArray(pathways)) {
+    const empty = isCases
+      ? {
+          title: en.simulation.emptyCaseTitle,
+          description: en.simulation.emptyCaseDescription,
+          action: en.simulation.createCase,
+        }
+      : isCourses
+        ? {
+            title: en.simulation.emptyCourseTitle,
+            description: en.simulation.emptyCourseDescription,
+            action: en.simulation.createCourse,
+          }
+        : {
+            title: en.simulation.emptyTrackTitle,
+            description: en.simulation.emptyTrackDescription,
+            action: en.simulation.createPathway,
+          };
     return (
       <div className="flex font-primary items-center justify-center min-h-[60vh]">
         <div className="text-center max-w-md">
-          <h2 className="text-2xl text-typography-900 mb-4">
-            {en.simulation.createYourFirst} <span className="italic">{en.simulation.pathway}</span>
-          </h2>
+          <h2 className="text-2xl text-typography-900 mb-4">{empty.title}</h2>
           <p className="text-typography-600 text-base mb-8 leading-relaxed font-primary">
-            {en.simulation.newPathwayDescription}
+            {empty.description}
           </p>
           {onCreatePathway && (
             <div className="flex justify-center">
               <Button onClick={onCreatePathway} icon={<Add />}>
-                {en.simulation.createPathway}
+                {empty.action}
               </Button>
             </div>
           )}

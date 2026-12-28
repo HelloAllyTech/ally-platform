@@ -574,8 +574,16 @@ export const UserManagement: FC = () => {
               <UserListLoader />
             ) : users.length === 0 && !isUsersFetching ? (
               <EmptyState
-                title={en.userManagement.noUsers}
-                subtitle={en.userManagement.noUsersSubtitle}
+                title={
+                  search || filterChips.length > 0
+                    ? en.userManagement.noUsers
+                    : en.userManagement.noUsersYet
+                }
+                subtitle={
+                  search || filterChips.length > 0
+                    ? en.userManagement.noUsersSubtitle
+                    : en.userManagement.noUsersYetSubtitle
+                }
               />
             ) : (
               <UserList
