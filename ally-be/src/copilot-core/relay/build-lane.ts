@@ -971,7 +971,7 @@ export class BuildLane {
       // COPY: needs approval (build in minutes, 25 Dec)
       lead = `${lead} ${
         u.kept
-          ? // COPY: needs approval (SV3-46)
+          ? // SV3-46, approved 28 Dec
             `“${u.label}” already has an answer, so I left it as it is. Say “change ${u.label}” to replace it.`
           : u.missing
             ? `For “${u.label}”: ${u.missing}`
