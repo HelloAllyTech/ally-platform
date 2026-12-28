@@ -1711,7 +1711,7 @@ export const ApiEndpoints = {
     OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
     OWNER_DECISIONS_DECIDED: "/v1/product-hub/owner-decisions/decided",
     OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
-    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen") =>
+    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen" | "not-now") =>
       `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
     IDEA_OWNER_DECISION: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/owner-decision`,

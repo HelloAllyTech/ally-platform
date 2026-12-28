@@ -6,6 +6,7 @@ import {
 } from "@api/productHubGenerator";
 import { type HubNeedsYou, useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 import {
+  type HubDecisionWhy,
   useGetHubMyDecisionsQuery,
   useSeenHubOwnerDecisionMutation,
 } from "@api/productHubOwnerDecisions";
@@ -54,6 +55,9 @@ export interface DecisionRow {
   leader?: string | null;
   /** 12-24: decided on the card itself (Accept, Reject), by this product owner decision. */
   decide?: { id: string; by: "agent" | "person"; from: string; fromId?: number | null };
+  /** 12-28: why it stands where it does, and whether it was put off. */
+  place?: HubDecisionWhy | null;
+  notNow?: boolean;
 }
 
 /**
@@ -145,7 +149,7 @@ const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
 
 /**
  * 12-15 (plan.md HP11) and 12-19: everything that waits on me, as rows, oldest first within its
- * kind: product owner decisions first, then work assigned to me, then what Needs you always listed
+ * kind: product owner decisions first (12-28: the strongest first, as ally-be sorts them), then work assigned to me, then what Needs you always listed
  * (questions, decisions, edits to review, replies and mentions, ready to send again, stuck). Bugs
  * are not here (12-24): the Bugs tab counts and decides them. Decisions shows them one at a time (`NeedsHead`), never as a list.
  */
@@ -173,6 +177,8 @@ export const useDecisionRows = (
               context: r.summary || null,
               decide: { id: r.id, by: "agent", from: "" },
               sourcesOf: r.generatedDraftId,
+              place: r.why,
+              notNow: r.notNow,
               at: r.since,
               to: hubPath.generatedDraft(r.generatedDraftId),
               action: ACTION.generated,
@@ -192,6 +198,8 @@ export const useDecisionRows = (
                   ? r.summary
                   : null,
               decide: { id: r.id, by: "person", from: r.from?.name ?? "", fromId: r.from?.userId },
+              place: r.why,
+              notNow: r.notNow,
               at: r.since,
               to: hubPath.ownerDecision(r.id),
               action: ACTION.owner,

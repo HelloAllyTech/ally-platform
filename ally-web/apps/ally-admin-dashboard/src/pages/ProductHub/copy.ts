@@ -2917,6 +2917,46 @@ export const ownerDecisionCopy = {
   },
 };
 
+/** 12-28 (canvas "Product Hub · design", page Old ideas): the order of Decisions, and deciding fast. */
+export const decisionOrderCopy = {
+  strongest: "strongest first",
+  why: {
+    title: "Why it's here",
+    people: (n: number) => (n === 1 ? "One person raised it" : `${n} people raised it`),
+    alone: "nothing else points to it yet",
+    also: (n: number) =>
+      n === 1 ? "one other source points to it" : `${n} other sources point to it`,
+    found: (n: number) =>
+      n === 1 ? "The Hub agent found it in one source." : `The Hub agent found it in ${n} sources.`,
+    newNotes: (n: number) =>
+      n === 1
+        ? "A new note about it has come in since."
+        : `${n} new notes about it have come in since.`,
+    lane: (s: string) => `It fits our strategy: “${s}”`,
+    like: (t: string, accepted: boolean) =>
+      `It's like “${t}”, which was ${accepted ? "accepted" : "turned down"}.`,
+  },
+  notNow: "Not now",
+  putOff: "Put off earlier. Nothing new has come in since.",
+  putOffDone: "Moved to the back. It comes back up when something new supports it.",
+  undo: "Undo",
+  reject: {
+    why: "Why?",
+    reasons: {
+      not_priority: "Not a priority",
+      already_have: "We already have this",
+      off_strategy: "Doesn't fit our strategy",
+      unclear: "Too unclear",
+      other: "Other",
+    },
+    comment: "Add a comment (optional)",
+    words: "Say why",
+    go: "Reject",
+    going: "Rejecting…",
+    done: "Rejected. The Hub agent learns from your reason.",
+  },
+};
+
 /**
  * Chunk 13g: the Hub agent (canvas "Product Hub · design", page Agent-generated opportunities). It
  * proposes Opportunities as draft PRDs with questions; the product owners decide. Plain words only:

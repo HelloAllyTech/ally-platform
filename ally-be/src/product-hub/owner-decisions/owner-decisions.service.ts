@@ -27,7 +27,12 @@ import {
 } from '../opportunity-chat/opportunity-chat.writer';
 import { OPPORTUNITY_CHAT_LIMITS } from '../opportunity-chat/opportunity-chat.rules';
 import { PASS_LIMITS } from '../needs-you/needs-you.constants';
-import { OWNER_DECISION_LIMITS } from './owner-decisions.constants';
+import { byStrength, putOff } from '../ranking/ranking.rules';
+import { HubRankingService } from '../ranking/ranking.service';
+import {
+  OWNER_DECISION_LIMITS,
+  OWNER_REJECT_REASONS,
+} from './owner-decisions.constants';
 import {
   GENERATED_DRAFT_DECISIONS,
   type GeneratedDraftDecisionPort,
@@ -42,6 +47,13 @@ import {
 
 const NOT_FOUND = "We couldn't find that.";
 const OFF = 'The Product Hub is not on for you.';
+
+const placed = (r: OwnerDecisionListRow) => ({
+  rank: r.rank ?? null,
+  notNowAt: r.notNowAt ?? null,
+  supportedAt: r.supportedAt ?? null,
+  submittedAt: r.submittedAt,
+});
 
 /**
  * 12-15 (plan.md HP11): a manual Opportunity ends in the product owner's decision.
@@ -82,6 +94,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     @Optional()
     @Inject(GENERATED_DRAFT_DECISIONS)
     private readonly generated?: GeneratedDraftDecisionPort,
+    /** 12-28: judges what still waits again after each decision (absent in older specs). */
+    @Optional() private readonly ranking?: HubRankingService,
   ) {}
 
   // ── Sending ─────────────────────────────────────────────────────────────────
@@ -249,7 +263,10 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
             (r.origin === 'manual' && r.ideaState === 'in_interview') ||
             (r.origin === 'agent' && !!r.generatedDraftId),
         )
-        .map((r) => ({
+        // 12-28 (owner): the strongest first, what was put off last.
+        .map((r) => ({ r, p: placed(r) }))
+        .sort((a, b) => byStrength(a.p, b.p))
+        .map(({ r, p }) => ({
           id: r.id,
           origin: r.origin,
           ideaId: r.ideaId,
@@ -265,6 +282,16 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
               ? null
               : { userId: r.ownerUserId, name: r.ownerName },
           earlierFeedback: earlier.get(r.id)?.feedback ?? null,
+          notNow: putOff(p),
+          why: r.rank
+            ? {
+                people: r.rank.people,
+                sources: r.rank.sources,
+                lane: r.rank.lane,
+                like: r.rank.like,
+                newNotes: Number(r.newNotes ?? 0),
+              }
+            : null,
         })),
       assigned: assigned.map((r) => ({
         id: r.id,
@@ -405,6 +432,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(id);
+    this.ranking?.soon();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${id} idea=${ideaId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
     );
@@ -415,29 +443,51 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     };
   }
 
-  async reject(userId: number, id: string, body: { feedback?: unknown }) {
+  async reject(
+    userId: number,
+    id: string,
+    body: { reason?: unknown; feedback?: unknown },
+  ) {
     await this.assertHub(userId);
     await this.assertOwner(userId);
-    const feedback =
-      typeof body.feedback === 'string' ? body.feedback.trim() : '';
-    if (feedback.length < OWNER_DECISION_LIMITS.FEEDBACK_MIN)
+    const said = typeof body.feedback === 'string' ? body.feedback.trim() : '';
+    // Without a reason it is words alone, as before 12-28.
+    const reason =
+      body.reason === undefined || body.reason === null
+        ? null
+        : OWNER_REJECT_REASONS.find((r) => r.key === body.reason);
+    if (reason === undefined) throw new BadRequestException('Choose a reason.');
+    if (
+      (!reason || reason.key === 'other') &&
+      said.length < OWNER_DECISION_LIMITS.FEEDBACK_MIN
+    )
       throw new BadRequestException(
-        'Say why, so they know what to change. It is also kept for the weekly agent.',
+        'Say why, so they know what to change. The Hub agent learns from it too.',
       );
-    if (feedback.length > OWNER_DECISION_LIMITS.FEEDBACK_MAX)
+    if (said.length > OWNER_DECISION_LIMITS.FEEDBACK_MAX)
       throw new BadRequestException(
         `Keep it under ${OWNER_DECISION_LIMITS.FEEDBACK_MAX} characters.`,
       );
+    // Kept as words, so everything that reads feedback (its writer, the agent) reads the reason.
+    const feedback =
+      !reason || reason.key === 'other'
+        ? said
+        : [`${reason.label}.`, said].filter(Boolean).join(' ');
     const row = await this.store.one(id);
     if (!row) throw new NotFoundException(NOT_FOUND);
     if (row.origin === 'agent')
-      return this.rejectGenerated(row, userId, feedback);
+      return this.rejectGenerated(row, userId, feedback, reason?.key ?? null);
     const ideaId = row.ideaId!;
     const creator = row.ownerUserId;
     const decided = await this.store.decide(
       id,
       ideaId,
-      { status: 'rejected', decidedBy: userId, feedback },
+      {
+        status: 'rejected',
+        decidedBy: userId,
+        feedback,
+        reason: reason?.key ?? null,
+      },
       async (tx) => {
         const otx = tx.opportunity();
         await otx.setIdeaState('closed');
@@ -462,10 +512,23 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(id);
+    this.ranking?.soon();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] rejected decision=${id} idea=${ideaId} by=${userId}`,
     );
     return { status: 'rejected' as const };
+  }
+
+  /** 12-28 (owner): "Not now" moves it to the back; it comes up again when something new backs it. */
+  async notNow(userId: number, id: string, on: boolean) {
+    await this.assertHub(userId);
+    await this.assertOwner(userId);
+    if (!(await this.store.setNotNow(id, userId, on)))
+      throw await this.alreadyDecided(id);
+    this.logger.info(
+      `[PRODUCT_HUB_OWNER_DECISION] ${on ? 'put off' : 'brought back'} decision=${id} by=${userId}`,
+    );
+    return { notNow: on };
   }
 
   /** Accept on an `agent` row: the generator writes the Opportunity; there is no creator. */
@@ -493,6 +556,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(row.id);
+    this.ranking?.soon();
     port.afterAccept?.(decided.out);
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${row.id} draft=${draftId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
@@ -509,13 +573,14 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     row: OwnerDecisionListRow,
     userId: number,
     feedback: string,
+    reason: string | null,
   ) {
     const port = this.needGenerated();
     const draftId = row.generatedDraftId!;
     const decided = await this.store.decideGenerated(
       row.id,
       draftId,
-      { status: 'rejected', decidedBy: userId, feedback },
+      { status: 'rejected', decidedBy: userId, feedback, reason },
       (m) =>
         port.reject(m, {
           decisionId: row.id,
@@ -525,6 +590,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
         }),
     );
     if (!decided) throw await this.alreadyDecided(row.id);
+    this.ranking?.soon();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] rejected decision=${row.id} draft=${draftId} by=${userId}`,
     );

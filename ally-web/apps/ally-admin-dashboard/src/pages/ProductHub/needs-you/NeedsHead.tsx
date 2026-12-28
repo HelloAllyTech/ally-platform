@@ -1,11 +1,17 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import { Button } from "@ally-ui-mono/design-system";
+import { hubErrorMessage } from "@api/productHub";
+import {
+  type HubDecisionWhy,
+  useNotNowHubOwnerDecisionMutation,
+} from "@api/productHubOwnerDecisions";
 
 import { CardLabelled } from "../components/DecisionCard";
-import { needsHeadCopy as c, ownerDecisionCopy } from "../copy";
+import { needsHeadCopy as c, decisionOrderCopy, ownerDecisionCopy } from "../copy";
 import { ACTION, cardTag, DECISIONS_TAG_PARAM, type DecisionRow } from "./decisionRows";
 import { DecidedButton, DecisionsBar } from "./DecisionsBar";
 import { WhereFrom } from "./DraftSources";
@@ -19,12 +25,44 @@ import type { WaitingCard } from "./useWaitingCards";
 export type InlineCard = Pick<WaitingCard, "id" | "node">;
 
 const d = ownerDecisionCopy.decisions;
+const o = decisionOrderCopy;
+
+/** 12-28 (owner): what its place rests on, in a line or two; the sources beside it have the rest. */
+const WhyHere: React.FC<{ why: HubDecisionWhy }> = ({ why }) => {
+  const w = o.why;
+  const raised = why.people
+    ? `${w.people(why.people)}${
+        why.sources ? `, and ${w.also(why.sources)}.` : why.people === 1 ? `, and ${w.alone}.` : "."
+      }`
+    : why.sources
+      ? w.found(why.sources)
+      : null;
+  const lines = [
+    raised,
+    why.newNotes ? w.newNotes(why.newNotes) : null,
+    why.lane ? w.lane(why.lane) : null,
+    why.like ? w.like(why.like.title, why.like.accepted) : null,
+  ].filter((x): x is string => !!x);
+  if (!lines.length) return null;
+  return (
+    <div data-testid="hub-decision-why" className="flex max-w-[760px] flex-col gap-1 text-sm">
+      <h3 className="m-0 text-sm font-semibold text-typography-900">{w.title}</h3>
+      {lines.map(l => (
+        <p key={l} className="m-0 text-typography-700">
+          {l}
+        </p>
+      ))}
+    </div>
+  );
+};
 
 /** 12-24 (owner): an Opportunity is decided on its card; Context opens the full page. */
-const DecideHere: React.FC<{ to: string; decide: NonNullable<DecisionRow["decide"]> }> = ({
-  to,
-  decide,
-}) => {
+const DecideHere: React.FC<{
+  to: string;
+  decide: NonNullable<DecisionRow["decide"]>;
+  /** Left out for one already put off. */
+  onNotNow?: () => void;
+}> = ({ to, decide, onNotNow }) => {
   const [dialog, setDialog] = useState<"accept" | "reject" | null>(null);
   const navigate = useNavigate();
   const close = () => setDialog(null);
@@ -37,6 +75,11 @@ const DecideHere: React.FC<{ to: string; decide: NonNullable<DecisionRow["decide
       <Button variant="secondary" size="sm" onClick={() => setDialog("reject")}>
         {d.reject}
       </Button>
+      {onNotNow && (
+        <Button variant="secondary" size="sm" onClick={onNotNow}>
+          {o.notNow}
+        </Button>
+      )}
       <Button variant="ghost" size="sm" onClick={() => navigate(to)}>
         {d.contextButton}
       </Button>
@@ -57,10 +100,11 @@ const DecideHere: React.FC<{ to: string; decide: NonNullable<DecisionRow["decide
 };
 
 /** A kind that has no card of its own: it opens where the work is done (its page). */
-const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> = ({
-  row,
-  markSeen,
-}) => (
+const OpenCard: React.FC<{
+  row: DecisionRow;
+  markSeen: (id: string) => void;
+  onNotNow: () => void;
+}> = ({ row, markSeen, onNotNow }) => (
   <section
     data-testid="hub-decision-row"
     data-kind={row.kind}
@@ -83,6 +127,8 @@ const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> =
           {row.context}
         </p>
       )}
+      {row.place && <WhyHere why={row.place} />}
+      {row.notNow && <p className="m-0 text-sm text-typography-700">{o.putOff}</p>}
       {row.why && <p className="m-0 text-sm text-warning-600">{row.why}</p>}
       {row.hint && (
         <p data-testid="hub-decision-hint" className="m-0 text-sm text-typography-700">
@@ -106,7 +152,11 @@ const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> =
       )}
       <div className="mt-auto border-0 border-t border-solid border-border-light pt-4">
         {row.decide ? (
-          <DecideHere to={row.to} decide={row.decide} />
+          <DecideHere
+            to={row.to}
+            decide={row.decide}
+            onNotNow={row.notNow ? undefined : onNotNow}
+          />
         ) : (
           <Link
             to={row.to}
@@ -146,13 +196,31 @@ export const NeedsHead: React.FC<{
   /** The kinds that are answered in place. */
   inline: InlineCard[];
   markSeen: (id: string) => void;
-}> = ({ rows, inline, markSeen }) => {
+}> = ({ rows: given, inline, markSeen }) => {
   // Home's rows open Decisions on the first card with their tag (`?tag=Bug`), until I move. Worked
   // out each time, not once: some kinds of card load after the others.
   const [params] = useSearchParams();
-  const [moved, setAt] = useState<number | null>(null);
+  // 12-28: the order changes as decisions are learned from, so the card I am on is kept by what it
+  // is. Its number only says where to go on from once it is gone.
+  const [on, setOn] = useState<{ id: string | null; at: number } | null>(null);
+  const [notNow] = useNotNowHubOwnerDecisionMutation();
+  // Put off a moment ago: at the back at once, before the list is read again.
+  const [off, setOff] = useState<string | null>(null);
+  const wasPutOff = (r: DecisionRow) => r.decide?.id === off && !r.notNow;
+  const rows = [
+    ...given.filter(r => !wasPutOff(r)),
+    ...given.filter(wasPutOff).map(r => ({ ...r, notNow: true })),
+  ];
   const tag = params.get(DECISIONS_TAG_PARAM);
-  const at = moved ?? Math.max(0, tag ? rows.findIndex(r => cardTag(r).tag === tag) : 0);
+  const tagged = tag ? rows.findIndex(r => cardTag(r).tag === tag) : 0;
+  const kept = on?.id ? rows.findIndex(r => r.id === on.id) : -1;
+  const at = kept >= 0 ? kept : (on?.at ?? Math.max(0, tagged));
+  const shown = rows[Math.min(at, rows.length - 1)]?.id ?? null;
+  const settled = !!on || tagged >= 0;
+  useEffect(() => {
+    if (shown && settled)
+      setOn(now => (now?.id === shown && now.at === at ? now : { id: shown, at }));
+  }, [shown, settled, at]);
   if (!rows.length)
     return (
       <div className="flex justify-end">
@@ -164,6 +232,26 @@ export const NeedsHead: React.FC<{
   const head = rows[i];
   const n = rows.length;
   const card = inline.find(x => x.id === head.id);
+  const setAt = (next: number) => setOn({ id: rows[next]?.id ?? null, at: next });
+  const putOff = async (id: string) => {
+    try {
+      await notNow({ id, on: true }).unwrap();
+      // It is still in the list, at the back: go on from this place, not after it.
+      setOff(id);
+      setOn({ id: null, at: i < n - 1 ? i : 0 });
+      toast.success(o.putOffDone, {
+        action: {
+          label: o.undo,
+          onClick: () => {
+            setOff(null);
+            void notNow({ id, on: false });
+          },
+        },
+      });
+    } catch (e) {
+      toast.error(hubErrorMessage(e, ownerDecisionCopy.chat.failed));
+    }
+  };
   const wide = head.kind === "draftQuestion" && !!head.draftId;
 
   return (
@@ -171,6 +259,7 @@ export const NeedsHead: React.FC<{
       <DecisionsBar
         position={i + 1}
         total={n}
+        sorted={head.decide && !head.notNow ? o.strongest : undefined}
         onPrevious={n > 1 ? () => setAt(i - 1) : undefined}
         onNext={n > 1 ? () => setAt(i + 1 < n ? i + 1 : 0) : undefined}
       />
@@ -182,7 +271,11 @@ export const NeedsHead: React.FC<{
             {card.node(false)}
           </CardLabelled.Provider>
         ) : (
-          <OpenCard row={head} markSeen={markSeen} />
+          <OpenCard
+            row={head}
+            markSeen={markSeen}
+            onNotNow={() => head.decide && void putOff(head.decide.id)}
+          />
         )}
       </div>
     </div>

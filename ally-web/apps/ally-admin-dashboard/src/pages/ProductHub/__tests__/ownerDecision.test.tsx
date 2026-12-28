@@ -131,24 +131,27 @@ describe("the product owner decides (HP11)", () => {
     await waitFor(() => expect(api.toBuilder).toHaveBeenCalledWith({ code: "OPP-1042" }));
   });
 
-  it("Reject needs feedback, then goes back to Decisions", async () => {
+  it("Reject takes one click on a reason; Other needs words (12-28)", async () => {
     ownerApi.reject.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Reject…" }));
-    expect(screen.getByTestId("owner-reject-dialog").textContent).toMatch(
-      /Asha sees your feedback/,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Reject and send feedback" }));
-    expect(ownerApi.reject).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByTestId("owner-reject-feedback"), {
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toMatch(/Asha sees your feedback/);
+    const go = within(dialog).getByRole("button", { name: "Reject" });
+    expect(go).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Other" }));
+    expect(go).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText("Say why"), {
       target: { value: "Search alone fixes most of it." },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Reject and send feedback" }));
+    expect(go).not.toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Not a priority" }));
+    fireEvent.change(within(dialog).getByLabelText("Add a comment (optional)"), {
+      target: { value: " " },
+    });
+    fireEvent.click(go);
     await waitFor(() =>
-      expect(ownerApi.reject).toHaveBeenCalledWith({
-        id: "d1",
-        feedback: "Search alone fixes most of it.",
-      }),
+      expect(ownerApi.reject).toHaveBeenCalledWith({ id: "d1", reason: "not_priority" }),
     );
     await screen.findByText("decisions page");
   });

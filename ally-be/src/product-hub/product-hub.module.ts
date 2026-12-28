@@ -164,6 +164,9 @@ import {
 import { HUB_GENERATOR_GATEWAY } from './generator/generator-gateway.port';
 import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
 import { HubGeneratorService } from './generator/generator.service';
+import { RANKING_AI, RankingAiClient } from './ranking/ranking-ai.client';
+import { HubRankingService } from './ranking/ranking.service';
+import { RANKING_STORE, RankingStore } from './ranking/ranking.store';
 import { AgentLessonsService } from './generator/agent-lessons.service';
 import {
   AGENT_LESSONS_STORE,
@@ -386,6 +389,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     DecisionCardsService,
     StrategyDecisionBridge,
     PmDecisionBridge,
+    { provide: RANKING_STORE, useClass: RankingStore },
+    { provide: RANKING_AI, useClass: RankingAiClient },
+    HubRankingService,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },

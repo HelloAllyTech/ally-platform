@@ -22,6 +22,19 @@ export type OwnerDecisionOrigin = (typeof OWNER_DECISION_ORIGINS)[number];
 export const OWNER_DECISION_ASSIGNEES = ['person', 'builder'] as const;
 export type OwnerDecisionAssignee = (typeof OWNER_DECISION_ASSIGNEES)[number];
 
+/**
+ * 12-28 (owner): why something is turned down, in one click. A comment may be added; `other` needs
+ * one. `off_strategy` is the same key a candidate's 👎 uses, so both are learned from together.
+ */
+export const OWNER_REJECT_REASONS = [
+  { key: 'not_priority', label: 'Not a priority' },
+  { key: 'already_have', label: 'We already have this' },
+  { key: 'off_strategy', label: "Doesn't fit our strategy" },
+  { key: 'unclear', label: 'Too unclear' },
+  { key: 'other', label: 'Other' },
+] as const;
+export type OwnerRejectReason = (typeof OWNER_REJECT_REASONS)[number]['key'];
+
 export const OWNER_DECISION_LIMITS = {
   /** Rejection feedback, required. */
   FEEDBACK_MIN: 3,

@@ -5,6 +5,8 @@ import {
   CONTEXT_SOURCES,
   GENERATOR_LIMITS as L,
   GENERATOR_PRD_SECTIONS,
+  LANE_SECTIONS,
+  NON_GOAL_SECTION,
   HUB_AGENT_BOUNDS,
   HUB_AGENT_DEFAULTS,
   HUB_AGENT_SOURCES,
@@ -1138,7 +1140,7 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
  * an open or accepted Opportunity are dropped, as for drafts; at most `max`.
  */
 /**
- * 12-22 (Gopi): cards stay until someone answers them, and no more than `cap` wait at once.
+ * 12-22 (Gopi): cards stay until someone answers them. `cap` is only a safety limit (12-28).
  * A new card on a theme that already waits replaces the old one (fresher evidence). Otherwise
  * waiting and new cards compete on score for the places; an old card goes only when a stronger
  * new one takes its place, and a new card that can't beat the waiting ones isn't written.
@@ -1293,4 +1295,42 @@ export function pmFilingNote(card: {
     .filter(Boolean)
     .join('\n\n')
     .slice(0, L.NOTE_BODY_MAX);
+}
+
+/**
+ * Piece 8: the goal spec from the Strategy model. Lanes: the decided aspiration, bets and
+ * measures, plus hypothesis bets while Settings counts them (as Strategy fit does until Sandeep
+ * decides). Non-goals: the decided "What we won't do" statements.
+ */
+export function goalSpecOf(
+  statements: {
+    id: string;
+    section: string;
+    sectionKey?: string;
+    status: string;
+    statement: string;
+  }[],
+  s: Pick<HubAgentSettings, 'laneHypotheses'>,
+) {
+  const key = (x: { section: string; sectionKey?: string }) =>
+    x.sectionKey ?? x.section;
+  const lanes = statements
+    .filter(
+      (x) =>
+        (LANE_SECTIONS as readonly string[]).includes(key(x)) &&
+        (x.status === 'decided' ||
+          (s.laneHypotheses && x.status === 'hypothesis' && key(x) === 'bets')),
+    )
+    .slice(0, L.LANES_MAX)
+    .map((x) => ({
+      id: x.id,
+      statement: x.statement,
+      kind: key(x),
+      status: x.status,
+    }));
+  const nonGoals = statements
+    .filter((x) => key(x) === NON_GOAL_SECTION && x.status === 'decided')
+    .slice(0, L.NON_GOALS_MAX)
+    .map((x) => ({ id: x.id, statement: x.statement }));
+  return { lanes, nonGoals };
 }

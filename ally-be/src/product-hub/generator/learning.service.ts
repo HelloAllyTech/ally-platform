@@ -19,7 +19,8 @@ import {
   GENERATOR_LIMITS as L,
   type HubAgentSettings,
 } from './generator.constants';
-import { goalSpecOf, HubGeneratorService } from './generator.service';
+import { goalSpecOf } from './generator.rules';
+import { HubGeneratorService } from './generator.service';
 import {
   LEARNING,
   learningProposals,

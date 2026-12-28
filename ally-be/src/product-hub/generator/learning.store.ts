@@ -75,7 +75,10 @@ export class LearningStore implements LearningStorePort {
   // A 👍 by nobody is the agent's own pick (12-24), so it never counts as a person's.
   async decided(since: Date): Promise<DecidedItem[]> {
     const rows = await this.db.query(
-      `SELECT g."themeKey", g."bucket", g."laneId", g."reactionReason" AS "reason",
+      `SELECT g."themeKey", g."bucket", g."laneId",
+              COALESCE(g."reactionReason",
+                (SELECT d."reason" FROM "product_hub_owner_decisions" d
+                  WHERE d."generatedDraftId" = g."id" AND d."status" = 'rejected' LIMIT 1)) AS "reason",
               (g."state" = 'accepted'
                 OR (g."reaction" = 'up' AND g."reactedBy" IS NOT NULL AND g."state" NOT IN ('rejected', 'dropped'))) AS "liked",
               (SELECT count(DISTINCT s."sourceRef")::int

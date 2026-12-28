@@ -8,10 +8,8 @@ import {
 } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
-import {
-  goalSpecOf,
-  HubGeneratorService,
-} from '../generator/generator.service';
+import { goalSpecOf } from '../generator/generator.rules';
+import { HubGeneratorService } from '../generator/generator.service';
 import {
   STRATEGY_LINK,
   type StrategyLinkPort,

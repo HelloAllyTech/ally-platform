@@ -997,7 +997,8 @@ export class GeneratorStore implements GeneratorStorePort {
         WHERE "reaction" IS NULL AND "id" IN (
           SELECT g."id" FROM "product_hub_generated_drafts" g
            WHERE g."state" = 'candidate' AND g."reaction" IS NULL
-           ORDER BY COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
+           ORDER BY (g."rank"->>'score')::float DESC NULLS LAST,
+                    COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
            LIMIT $1)
         RETURNING "id"`,
       [limit],

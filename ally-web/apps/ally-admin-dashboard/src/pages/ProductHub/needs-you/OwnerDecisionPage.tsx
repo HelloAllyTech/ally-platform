@@ -3,12 +3,11 @@ import React, { useId, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Dialog, RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dialog, RadioGroup, Select } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   useAcceptHubOwnerDecisionMutation,
   useGetHubOwnerDecisionQuery,
-  useRejectHubOwnerDecisionMutation,
 } from "@api/productHubOwnerDecisions";
 import { useSendHubToBuilderMutation } from "@api/productHubRoadmap";
 import { ROUTES } from "@constants";
@@ -19,6 +18,7 @@ import { HubComposerBox, appendSpoken } from "../home/HubComposerBox";
 import { DraftChangeTurns, IdeaDraftDocument, useDraftChange } from "../home/OwnerDecision";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import { RejectDialog } from "./RejectDialog";
 import { useAcceptPerson } from "./useAcceptPerson";
 
 /** Radix Select cannot hold an empty value: "nobody picked yet" is this stand-in. */
@@ -300,59 +300,4 @@ export const OwnerRejectDialog: React.FC<{ id: string; creator: string; onClose:
   id,
   creator,
   onClose,
-}) => {
-  const [feedback, setFeedback] = useState("");
-  const [reject, rejecting] = useRejectHubOwnerDecisionMutation();
-  const navigate = useNavigate();
-  const ready = feedback.trim().length >= 3;
-  const go = async () => {
-    if (!ready || rejecting.isLoading) return;
-    try {
-      await reject({ id, feedback: feedback.trim() }).unwrap();
-      toast.success(d.rejected);
-      navigate(hubPath.needsYou());
-    } catch (e) {
-      toast.error(hubErrorMessage(e, ownerDecisionCopy.chat.failed));
-      onClose();
-    }
-  };
-  return (
-    <Dialog
-      open
-      title={d.rejectTitle}
-      size="sm"
-      onOpenChange={o => {
-        if (!o) onClose();
-      }}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {d.cancel}
-          </Button>
-          <Button
-            variant="danger"
-            disabled={!ready || rejecting.isLoading}
-            onClick={() => void go()}
-          >
-            {rejecting.isLoading ? d.rejecting : d.rejectGo}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3" data-testid="owner-reject-dialog">
-        <p className="m-0 text-sm text-typography-900">{d.rejectBody(creator)}</p>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-semibold">{d.feedback}</span>
-          <Textarea
-            data-testid="owner-reject-feedback"
-            value={feedback}
-            maxLength={2000}
-            rows={5}
-            onChange={e => setFeedback(e.target.value)}
-          />
-        </label>
-        <p className="m-0 text-xs text-typography-700">{d.feedbackNote}</p>
-      </div>
-    </Dialog>
-  );
-};
+}) => <RejectDialog id={id} title={d.rejectTitle} body={d.rejectBody(creator)} onClose={onClose} />;

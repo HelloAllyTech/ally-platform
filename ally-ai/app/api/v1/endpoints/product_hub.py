@@ -15,6 +15,7 @@ from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from app.core.product_hub.hub_agent import answer_graph
 from app.core.product_hub.hub_agent_runner import run_hub_agent
 from app.core.product_hub.interview import build_interview_graph
+from app.core.product_hub.ranking import RankRequest, RankResponse, rank
 from app.core.product_hub.runner import run_interview
 from app.core.product_hub.schemas import (
     HubAgentRunRequest,
@@ -70,3 +71,10 @@ async def generation_run(req: GeneratorRunRequest) -> dict:
         )
     start_generator_run(req, store=get_pm_agent_store())
     return {"accepted": True}
+
+
+@router.post("/ranking", response_model=RankResponse)
+async def ranking(req: RankRequest) -> RankResponse:
+    """12-28: strategy fit, impact and what the product owners would say of each
+    proposal, judged by what they decided before. ally-be weighs them and sorts."""
+    return await rank(req)

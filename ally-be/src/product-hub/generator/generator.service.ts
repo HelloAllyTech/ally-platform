@@ -77,8 +77,6 @@ import {
   toolsOfSource,
   CANDIDATE_DECLINE_REASONS,
   CANDIDATE_REACTIONS,
-  LANE_SECTIONS,
-  NON_GOAL_SECTION,
   type CandidateReaction,
   type GenerationTrigger,
   type HubAgentSettings,
@@ -99,6 +97,7 @@ import {
   fitWaitingCards,
   gateCandidates,
   gateDrafts,
+  goalSpecOf,
   hubAgentSettings,
   bugGroupsOf,
   noteTopicsOf,
@@ -120,6 +119,7 @@ import {
   type SourceItem,
 } from './generator.store';
 import { ASK_LIMITS } from './ask.constants';
+import { HubRankingService } from '../ranking/ranking.service';
 import {
   answerRef,
   noteAuthorsOf,
@@ -198,44 +198,6 @@ const afterAsking = (questions: DraftQuestion[]) =>
       : ('lapsed' as const);
 
 type RunMode = 'drafts' | 'candidates' | 'draft_candidates';
-
-/**
- * Piece 8: the goal spec from the Strategy model. Lanes: the decided aspiration, bets and
- * measures, plus hypothesis bets while Settings counts them (as Strategy fit does until Sandeep
- * decides). Non-goals: the decided "What we won't do" statements.
- */
-export function goalSpecOf(
-  statements: {
-    id: string;
-    section: string;
-    sectionKey?: string;
-    status: string;
-    statement: string;
-  }[],
-  s: Pick<HubAgentSettings, 'laneHypotheses'>,
-) {
-  const key = (x: { section: string; sectionKey?: string }) =>
-    x.sectionKey ?? x.section;
-  const lanes = statements
-    .filter(
-      (x) =>
-        (LANE_SECTIONS as readonly string[]).includes(key(x)) &&
-        (x.status === 'decided' ||
-          (s.laneHypotheses && x.status === 'hypothesis' && key(x) === 'bets')),
-    )
-    .slice(0, L.LANES_MAX)
-    .map((x) => ({
-      id: x.id,
-      statement: x.statement,
-      kind: key(x),
-      status: x.status,
-    }));
-  const nonGoals = statements
-    .filter((x) => key(x) === NON_GOAL_SECTION && x.status === 'decided')
-    .slice(0, L.NON_GOALS_MAX)
-    .map((x) => ({ id: x.id, statement: x.statement }));
-  return { lanes, nonGoals };
-}
 
 /** Piece 9: a 👎 in the words the next run reads. */
 export function declineFeedback(d: {
@@ -375,6 +337,8 @@ export class HubGeneratorService
     @Optional() @Inject(HUB_LESSONS) private readonly lessons?: LessonsPort,
     /** 12-25: what became of accepted proposals (absent in older specs). */
     @Optional() private readonly outcomes?: HubOutcomesService,
+    /** 12-28: keeps the strongest first (absent in older specs: the card's own score). */
+    @Optional() private readonly ranking?: HubRankingService,
   ) {}
 
   onModuleInit(): void {
@@ -467,6 +431,7 @@ export class HubGeneratorService
         `[PRODUCT_HUB_GENERATOR] drafts not moved on: ${(e as Error)?.message}`,
       ),
     );
+    await this.ranking?.refresh();
     const due = scheduledRunDue(now, s);
     if (due && !(await this.store.scheduledRunTaken('schedule', due))) {
       const run = await this.start('schedule', due, null, s, now);
@@ -862,6 +827,7 @@ export class HubGeneratorService
       // would log a skipped run.
       const spent = await this.store.spentSince(istMonthStart(now));
       if ('skip' in runBudget(live, spent)) return null;
+      await this.ranking?.refresh();
       if (await this.store.pickStrongest(room - liked.length))
         liked = await this.store.likedToDraft(room);
     }
@@ -1827,7 +1793,7 @@ export class HubGeneratorService
       (run.inputRefs?.notes ?? []).map((n) => [n.id, n.authorUserId]),
     );
     const agentReport = (input.report ?? {}) as Record<string, unknown>;
-    // 12-22: cards wait until answered; at most `candidatesPerRun` wait at once.
+    // 12-28: every card waits its turn; only a fresher one on the same theme replaces it.
     const waiting = (
       await this.store.openCandidates(L.CANDIDATES_LIST_MAX)
     ).map((d) => ({
@@ -1835,11 +1801,7 @@ export class HubGeneratorService
       themeKey: d.themeKey,
       score: Number((d.card as { score?: unknown } | null)?.score) || 0,
     }));
-    const fit = fitWaitingCards(
-      waiting,
-      gate.accepted,
-      ctx.settings.candidatesPerRun,
-    );
+    const fit = fitWaitingCards(waiting, gate.accepted, L.CANDIDATES_LIST_MAX);
     const written = await this.store.transaction(async (m) => {
       await this.store.lapseCandidates(
         m,
