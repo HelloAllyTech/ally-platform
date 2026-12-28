@@ -124,6 +124,9 @@ export const SpendCharts: React.FC<{ view: CreditAccountView; testId?: string }>
   const none = byTask.length === 0 && byChatbot.length === 0 && byDay.length === 0;
   return (
     <Card title={C.spend.title} testId={testId}>
+      <p className="ally-small" data-testid="credits-ally-pays">
+        {C.spend.allyPays}
+      </p>
       {none ? (
         <p className="ally-small" data-testid="credits-spend-empty">
           {C.spend.empty}

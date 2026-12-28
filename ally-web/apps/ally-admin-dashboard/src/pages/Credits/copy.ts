@@ -63,6 +63,10 @@ export const CREDITS_COPY = {
   },
   spend: {
     title: "Where credits went (last 90 days)",
+    // SV3-33 (E-33): the page did not explain why it shows less than the bots' model calls.
+    // COPY: needs approval (SV3-33)
+    allyPays:
+      "Ally pays for its own safety checks, such as checking each message for a crisis. They are not taken from your credits, so they are not counted here.",
     byTask: "By kind of work",
     /** UX3 (U21): the chart's plain names, by what the work was for. */
     kinds: {
