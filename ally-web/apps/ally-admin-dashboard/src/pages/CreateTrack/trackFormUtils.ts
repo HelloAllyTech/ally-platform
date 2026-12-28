@@ -838,7 +838,10 @@ const validateItem = (item: TrackItemFormValue): string[] => {
     case TrackItemType.ARTICLE: {
       const html = item.article?.html ?? "";
       const questions = item.article?.questions ?? [];
-      if (isBlank(stripHtml(html)) && questions.length === 0) {
+      // An image (an infographic, a diagram) is content on its own: stripping
+      // the tags would drop it and call an image-only article empty.
+      const hasImage = /<img\b[^>]*\bsrc\s*=\s*["']?[^"'\s>]/i.test(html);
+      if (isBlank(stripHtml(html)) && !hasImage && questions.length === 0) {
         errors.push("Article: content is required");
       }
       if (questions.length > MAX_ARTICLE_QUESTIONS) {
