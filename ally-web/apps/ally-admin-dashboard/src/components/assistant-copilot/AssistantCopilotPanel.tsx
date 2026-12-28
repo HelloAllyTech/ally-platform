@@ -56,6 +56,7 @@ import { WhyLink } from "./WhyLink";
 import { MESH3_COPY } from "../../pages/AssistantHome/copy/mesh3";
 import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
 import { KNOWLEDGE_FILE_ACCEPT } from "../knowledge-book/upload";
+import { languageName } from "../organization-access-details/text-helpline/helpers";
 
 import "./copilot.css";
 
@@ -141,6 +142,13 @@ const show = (value: unknown): string => {
 export const showPart = (field: string, value: unknown): string => {
   if (field === "purpose" && typeof value === "string") {
     return PURPOSE_WORDS[value] ?? value;
+  }
+  // SV3-53: the Languages card said "Was: en"; a language is named, never shown by its code.
+  if (field === "languages") {
+    if (typeof value === "string") return languageName(value);
+    if (Array.isArray(value) && value.every(v => typeof v === "string")) {
+      return value.map(v => languageName(v as string)).join(", ");
+    }
   }
   if (value && typeof value === "object" && !Array.isArray(value) && "name" in value) {
     const { name, nameInChat } = value as { name?: unknown; nameInChat?: unknown };
