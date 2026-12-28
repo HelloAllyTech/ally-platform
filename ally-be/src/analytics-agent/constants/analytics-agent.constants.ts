@@ -256,6 +256,15 @@ export const BIGQUERY_DENIED_TABLES: readonly string[] = Object.freeze([
 ]);
 
 /**
+ * Raw copies of Ally's own database, which the dbt models are built from. No allowed
+ * table is in here. Refused whole, because raw columns have names too general to deny
+ * one by one: a person's name is just `name` in the raw `users` table.
+ */
+export const BIGQUERY_DENIED_DATASETS: readonly string[] = Object.freeze([
+  'allypublic',
+]);
+
+/**
  * SQL that may never appear, whatever else the query does. The read-only
  * transaction already blocks writes; this list exists so a violation is
  * reported to the reader as "the agent tried to do X" rather than surfacing as
