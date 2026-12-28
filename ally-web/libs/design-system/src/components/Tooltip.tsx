@@ -35,12 +35,16 @@ export function HelpPopover({ label = "Help", children }: { label?: string; chil
     <PopoverPrimitive.Root>
       <PopoverPrimitive.Trigger
         aria-label={label}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-ds-full text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-ds-full text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
       >
         <HelpCircle aria-hidden className="h-4 w-4" />
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Content sideOffset={6} className={`${FLOAT} max-w-72 p-ds-3`}>
+        <PopoverPrimitive.Content
+          sideOffset={6}
+          collisionPadding={8}
+          className={`${FLOAT} max-w-72 p-ds-3`}
+        >
           {children}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
@@ -74,6 +78,7 @@ export function Popover({
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           sideOffset={6}
+          collisionPadding={8}
           align={align}
           side={side}
           className={`${FLOAT} max-w-80 p-ds-3`}

@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cx } from "../lib/cx";
+import { useRestoreFocus } from "../lib/useRestoreFocus";
 
 export interface OverlayProps {
   open: boolean;
@@ -23,7 +24,7 @@ const DIALOG_WIDTH = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-3xl" } as cons
 const PANEL_WIDTH = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-4xl" } as const;
 
 const SCRIM =
-  "fixed inset-0 z-40 bg-ds-ink opacity-40 data-[state=open]:animate-in data-[state=closed]:animate-out";
+  "fixed inset-0 z-40 bg-ds-immersive-bg opacity-60 data-[state=open]:animate-in data-[state=closed]:animate-out";
 const CLOSE =
   "absolute right-ds-3 top-ds-3 rounded-ds-sm p-ds-1 text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent";
 
@@ -37,12 +38,14 @@ function Shell({
   panel,
   closeLabel = "Close",
 }: OverlayProps & { panel: string }) {
+  const restoreFocus = useRestoreFocus(open);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={SCRIM} />
         <DialogPrimitive.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          onCloseAutoFocus={restoreFocus}
           className={cx(
             "fixed z-50 flex flex-col border border-ds-line bg-ds-surface text-ds-ink shadow-ds-float",
             panel,
@@ -91,7 +94,7 @@ export function SidePanel({
   return (
     <Shell
       {...props}
-      panel={`inset-y-0 ${side === "left" ? "left-0" : "right-0"} w-full ${PANEL_WIDTH[size]}`}
+      panel={`inset-y-0 ${side === "left" ? "left-0" : "right-0"} w-full md:max-w-[calc(100vw-4rem)] ${PANEL_WIDTH[size]}`}
     />
   );
 }
@@ -110,11 +113,15 @@ export interface FullScreenOverlayProps {
  * still closes it, focus stays inside while it is open, and `title` names it for screen readers.
  */
 export function FullScreenOverlay({ open, onOpenChange, title, children }: FullScreenOverlayProps) {
+  const restoreFocus = useRestoreFocus(open);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
+        {/* Invisible, but it is what makes the page behind stop scrolling. */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={restoreFocus}
           className="fixed inset-0 z-50 h-dvh w-screen max-w-full overflow-auto bg-ds-surface text-ds-ink"
         >
           <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>

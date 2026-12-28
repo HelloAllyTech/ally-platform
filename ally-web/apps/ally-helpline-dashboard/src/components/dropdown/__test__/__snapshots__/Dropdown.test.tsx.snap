@@ -35,54 +35,6 @@ exports[`Dropdown Component > should match snapshot with default props 1`] = `
           d="m6 9 6 6 6-6"
         />
       </svg>
-      <ul
-        class="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-ds-control border border-ds-line bg-ds-surface p-ds-1 shadow-ds-float"
-        hidden=""
-        id=":r0:"
-        role="listbox"
-      >
-        <li
-          aria-selected="true"
-          class="ds-type-body-compact flex cursor-pointer items-center justify-between rounded-ds-sm px-ds-2 py-ds-2 text-ds-ink bg-ds-sunken"
-          id=":r0:-A"
-          role="option"
-        >
-          Option A
-          <svg
-            aria-hidden="true"
-            class="lucide lucide-check h-4 w-4 text-ds-accent"
-            fill="none"
-            height="24"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M20 6 9 17l-5-5"
-            />
-          </svg>
-        </li>
-        <li
-          aria-selected="false"
-          class="ds-type-body-compact flex cursor-pointer items-center justify-between rounded-ds-sm px-ds-2 py-ds-2 text-ds-ink"
-          id=":r0:-B"
-          role="option"
-        >
-          Option B
-        </li>
-        <li
-          aria-selected="false"
-          class="ds-type-body-compact flex cursor-pointer items-center justify-between rounded-ds-sm px-ds-2 py-ds-2 text-ds-ink"
-          id=":r0:-C"
-          role="option"
-        >
-          Option C
-        </li>
-      </ul>
     </div>
   </div>
 </DocumentFragment>
