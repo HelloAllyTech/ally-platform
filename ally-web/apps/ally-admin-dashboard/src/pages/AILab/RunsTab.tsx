@@ -204,6 +204,7 @@ export const RunsTab: React.FC = () => {
             title={en.aiLab.runs.empty}
             subtitle={en.aiLab.runs.emptySubtitle}
             actionLabel={en.aiLab.runs.create}
+            hideActionButton
             onAction={() => setIsDrawerOpen(true)}
           />
         ) : (

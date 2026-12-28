@@ -119,6 +119,7 @@ export const QuestionSetsTab: React.FC = () => {
             title={en.aiLab.questionSets.empty}
             subtitle={en.aiLab.questionSets.emptySubtitle}
             actionLabel={en.aiLab.questionSets.create}
+            hideActionButton
             onAction={openCreate}
           />
         ) : (

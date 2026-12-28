@@ -200,6 +200,7 @@ export const SkillsTab: React.FC = () => {
             title={en.aiLab.skills.empty}
             subtitle={en.aiLab.skills.emptySubtitle}
             actionLabel={en.aiLab.skills.create}
+            hideActionButton
             onAction={openCreate}
           />
         ) : (

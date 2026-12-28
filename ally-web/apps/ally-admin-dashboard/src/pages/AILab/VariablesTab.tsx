@@ -129,6 +129,7 @@ export const VariablesTab: React.FC = () => {
             title={en.aiLab.variables.empty}
             subtitle={en.aiLab.variables.emptySubtitle}
             actionLabel={en.aiLab.variables.create}
+            hideActionButton
             onAction={openCreate}
           />
         ) : (

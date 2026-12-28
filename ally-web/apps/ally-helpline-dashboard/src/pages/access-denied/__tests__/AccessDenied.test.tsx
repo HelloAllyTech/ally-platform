@@ -73,7 +73,7 @@ describe("AccessDenied Component", () => {
   describe("Component Structure", () => {
     it("should render a wrapper div with correct height class", () => {
       const { container } = render(<AccessDenied />);
-      const wrapperDiv = container.querySelector("div.h-\\[90vh\\]");
+      const wrapperDiv = container.querySelector("div.min-h-dvh");
       expect(wrapperDiv).not.toBeNull();
     });
 
@@ -220,7 +220,7 @@ describe("AccessDenied Component", () => {
     it("should apply height viewport class to root div", () => {
       const { container } = render(<AccessDenied />);
       const rootDiv = container.firstChild as HTMLElement;
-      expect(rootDiv.className).toContain("h-[90vh]");
+      expect(rootDiv.className).toContain("min-h-dvh");
     });
 
     it("should apply flexbox centering classes", () => {
@@ -235,7 +235,7 @@ describe("AccessDenied Component", () => {
       const { container } = render(<AccessDenied />);
       const rootDiv = container.firstChild as HTMLElement;
       const classes = rootDiv.className.split(" ");
-      expect(classes).toContain("h-[90vh]");
+      expect(classes).toContain("min-h-dvh");
       expect(classes).toContain("flex");
       expect(classes).toContain("items-center");
       expect(classes).toContain("justify-center");

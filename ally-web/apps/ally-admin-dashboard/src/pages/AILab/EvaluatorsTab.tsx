@@ -184,6 +184,7 @@ export const EvaluatorsTab: React.FC = () => {
             title={en.aiLab.evaluators.empty}
             subtitle={en.aiLab.evaluators.emptySubtitle}
             actionLabel={en.aiLab.evaluators.create}
+            hideActionButton
             onAction={() => {
               setEmail("");
               setIsPanelOpen(true);
