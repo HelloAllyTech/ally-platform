@@ -344,16 +344,8 @@ const WHO_CAN_CHAT: LeverMerge = {
         label: ACCESS_LABELS[mode],
       })),
     },
-    {
-      key: 'chatPage',
-      // COPY: needs approval
-      label: 'On the chat page',
-      kind: 'choice',
-      choices: Object.values(BotPageAccess).map((access) => ({
-        value: access,
-        label: PAGE_ACCESS_LABELS[access],
-      })),
-    },
+    // SV3-14 (E-21; decision 2): who can open the chat page is set on Share alone, at once.
+    // Settings showed a second control here that waited for Publish and disagreed with it.
   ],
   compose: (v) => ({
     // WhatsApp checks its own column, else the bot's (`accessModeFor`, chatbot-audience.service.ts).
