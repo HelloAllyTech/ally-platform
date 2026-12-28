@@ -361,6 +361,15 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       expect(await store.hasNewNotes(since)).toBe(true);
       await turn(`"readByAgentAt" = now()`);
       expect(await store.hasNewNotes(since)).toBe(false);
+      // A run that finishes keeps what it read; one cut off hands the batch back.
+      const end = async (status: 'finished' | 'failed') => {
+        await turn(`"readByAgentAt" = '2099-01-06T04:00:01Z'`);
+        await at('running', 'new_notes');
+        await store.finishRun(run!.id, { status, stopReason: 'test' });
+        return store.hasNewNotes(since);
+      };
+      expect(await end('finished')).toBe(false);
+      expect(await end('failed')).toBe(true);
     } finally {
       await ds.query(`DELETE FROM "product_hub_notes" WHERE "id" = $1`, [
         note.id,

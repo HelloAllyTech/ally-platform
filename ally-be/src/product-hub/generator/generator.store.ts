@@ -738,12 +738,21 @@ export class GeneratorStore implements GeneratorStorePort {
     m?: EntityManager,
   ): Promise<boolean> {
     const out = await (m ?? this.db.manager).query(
-      `UPDATE "product_hub_generation_runs"
+      `WITH run AS (
+       UPDATE "product_hub_generation_runs"
           SET "status" = $2, "stopReason" = $3,
               "spendUsd" = COALESCE($4, "spendUsd"), "report" = COALESCE($5::jsonb, "report"),
               "finishedAt" = now()
         WHERE "id" = $1 AND "status" = 'running'
-        RETURNING "id"`,
+        RETURNING "id", "status", "startedAt"
+       ), back AS (
+       -- 12-28: a run cut off (a deploy, a model error) hands its old ideas back, so the batch
+       -- gets its turn again rather than counting as read.
+       UPDATE "product_hub_notes" n SET "readByAgentAt" = NULL
+         FROM run WHERE run."status" = 'failed' AND n."agentTurn" IS NOT NULL
+          AND n."readByAgentAt" >= run."startedAt"
+       )
+       SELECT "id" FROM run`,
       [
         id,
         patch.status,
