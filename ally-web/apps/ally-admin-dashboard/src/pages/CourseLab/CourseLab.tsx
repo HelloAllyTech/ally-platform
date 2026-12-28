@@ -18,9 +18,11 @@ import { en, ROUTES } from "@constants";
 
 const t = en.courseLab;
 
+// Not "neutral" for statuses a Lab course is usually in: a clickable table row turns
+// ds-sunken on hover, the neutral tag's own background, so the tag would vanish.
 const STATUS_TONE: Record<string, TagTone> = {
-  DRAFT: "neutral",
-  IN_REVIEW: "accent",
+  DRAFT: "accent",
+  IN_REVIEW: "warning",
   ACTIVE: "success",
   ARCHIVED: "neutral",
 };

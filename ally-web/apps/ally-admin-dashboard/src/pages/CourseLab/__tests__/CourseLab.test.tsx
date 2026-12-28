@@ -71,6 +71,8 @@ describe("CourseLab", () => {
     expect(screen.getByText("In review")).toBeTruthy();
     expect(screen.getByText("Checks: Reflecting Feelings")).toBeTruthy();
     expect(screen.getByTestId("course-lab-open").getAttribute("href")).toBe("/edit-track/c-ready");
+    // Draft is never the neutral tone: it would vanish on a hovered row.
+    expect(screen.getByText("Draft").getAttribute("class")).toContain("bg-ds-accent-soft");
   });
 
   it("shows a course's problems when its row is picked", () => {
