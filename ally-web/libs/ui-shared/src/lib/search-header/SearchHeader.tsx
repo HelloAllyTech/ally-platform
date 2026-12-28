@@ -24,14 +24,14 @@ const SearchHeader = ({
       <img
         src={allyIcon}
         alt={logoAlt || "Ally Logo"}
-        className="w-24 h-16"
+        className="w-24 h-16 [html.dark_&]:brightness-[2.2]"
         data-testid="search-header-logo"
       />
       <span
         data-testid="search-header-description"
         className={`${
           showDescriptionInMobile ? "block" : "hidden"
-        } sm:block text-[#000] text-center px-[10%]`}
+        } sm:block text-ds-ink text-center px-[10%]`}
       >
         {description || "Guidance, safety, and support — whenever you need it."}
       </span>

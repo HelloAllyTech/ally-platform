@@ -42,7 +42,7 @@ const MaturityDots: FC<{ level: number }> = ({ level }) => (
       <span
         key={stage.id}
         className={`h-1.5 w-1.5 rounded-full ${
-          index < level ? "bg-terracotta" : "border border-gray-400"
+          index < level ? "bg-terracotta" : "border border-ds-line-strong"
         }`}
       />
     ))}
@@ -56,7 +56,7 @@ const StageKey: FC = () => (
   >
     <h2
       id="roadmap-stages"
-      className="mb-2 text-xs italic text-gray-600 md:col-span-5 md:mb-0 xl:col-span-1 xl:self-end"
+      className="mb-2 text-xs italic text-ds-muted md:col-span-5 md:mb-0 xl:col-span-1 xl:self-end"
     >
       <span className="xl:hidden">Maturity, least to most</span>
       <span className="hidden xl:inline">Maturity →</span>
@@ -66,7 +66,7 @@ const StageKey: FC = () => (
         <li key={stage.id} className="flex items-baseline gap-2 md:block">
           <MaturityDots level={index + 1} />
           <span className="text-base md:mt-2 md:block">{stage.label}</span>
-          <span className="text-xs leading-snug text-gray-600 md:mt-0.5 md:block">
+          <span className="text-xs leading-snug text-ds-muted md:mt-0.5 md:block">
             {stage.description}
           </span>
         </li>
@@ -76,9 +76,9 @@ const StageKey: FC = () => (
 );
 
 const Card: FC<{ card: RoadmapCard }> = ({ card }) => (
-  <li className="rounded-md border border-gray-900/10 bg-white px-3 py-2.5">
-    <h4 className="text-base leading-snug text-gray-900">{card.title}</h4>
-    <p className="mt-1 ds-type-body-compact text-gray-700">{card.description}</p>
+  <li className="rounded-md border border-ds-line bg-ds-surface px-3 py-2.5">
+    <h4 className="text-base leading-snug text-ds-ink">{card.title}</h4>
+    <p className="mt-1 ds-type-body-compact text-ds-ink-2">{card.description}</p>
     {card.note && <p className={`mt-1.5 text-xs italic ${ACCENT_TEXT}`}>{card.note}</p>}
   </li>
 );
@@ -95,7 +95,7 @@ const CategoryRow: FC<{ category: CategoryInfo; number: number; grid: RoadmapGri
   return (
     <section
       aria-labelledby={headingId}
-      className={`${ROW} mt-6 border-t border-gray-900/10 pt-5 lg:mt-6 lg:pt-6`}
+      className={`${ROW} mt-6 border-t border-ds-line pt-5 lg:mt-6 lg:pt-6`}
     >
       <div className={`${LABEL_CELL} mb-4 lg:mb-1 xl:mb-0`}>
         <h2 id={headingId} className="flex items-baseline gap-2 text-2xl leading-tight">
@@ -104,11 +104,11 @@ const CategoryRow: FC<{ category: CategoryInfo; number: number; grid: RoadmapGri
           </span>
           {category.label}
         </h2>
-        <p className="mt-1 max-w-sm ds-type-body-compact text-gray-700">{category.description}</p>
+        <p className="mt-1 max-w-sm ds-type-body-compact text-ds-ink-2">{category.description}</p>
       </div>
 
       {isEmpty ? (
-        <p className="text-gray-700 lg:col-span-5">Nothing here yet.</p>
+        <p className="text-ds-ink-2 lg:col-span-5">Nothing here yet.</p>
       ) : (
         ROADMAP_STAGES.map(stage => {
           const cards = cells[stage.id];
@@ -155,22 +155,22 @@ export const Roadmap: FC = () => {
   const grid = groupIntoGrid(cards);
 
   return (
-    <div className="blog-serif flex min-h-dvh flex-col bg-gray-50 text-gray-900">
+    <div className="blog-serif flex min-h-dvh flex-col bg-ds-paper text-ds-ink">
       <BlogHeader containerClassName={CONTAINER} />
       <main className={`mx-auto w-full ${CONTAINER} flex-1 px-4 py-6 sm:px-6 sm:py-8`}>
         <h1 className="text-3xl leading-tight sm:text-4xl">{ROADMAP_HEADLINE}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-700 sm:text-base">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ds-ink-2 sm:text-base">
           {ROADMAP_INTRO}
         </p>
 
         {isLoading ? (
-          <p className="mt-8 text-gray-700">Loading…</p>
+          <p className="mt-8 text-ds-ink-2">Loading…</p>
         ) : isError ? (
-          <p className="mt-8 text-gray-700">
+          <p className="mt-8 text-ds-ink-2">
             Something went wrong loading the roadmap. Please try again later.
           </p>
         ) : cards.length === 0 ? (
-          <p className="mt-8 text-gray-700">Nothing on the roadmap yet. Check back soon!</p>
+          <p className="mt-8 text-ds-ink-2">Nothing on the roadmap yet. Check back soon!</p>
         ) : (
           <>
             <StageKey />

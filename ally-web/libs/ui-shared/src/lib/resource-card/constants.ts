@@ -8,9 +8,9 @@ export const resourceCardStyles = {
     showMoreLess: "text-[#faf9f5]",
   },
   [SearchVariant.LIGHT]: {
-    card: "bg-[#faf9f5] border border-[#DADCE1]",
-    title: "text-[#29261f]",
-    description: "text-[#565045]",
-    showMoreLess: "text-[#565045] hover:text-[#000]",
+    card: "bg-ds-surface border border-ds-line",
+    title: "text-ds-ink",
+    description: "text-ds-ink-2",
+    showMoreLess: "text-ds-ink-2 hover:text-ds-ink",
   },
 };

@@ -148,7 +148,7 @@ export const AudioCall: FunctionComponent = () => {
   };
 
   return (
-    <div className="h-dvh flex items-center justify-center bg-gray-50">
+    <div className="h-dvh flex items-center justify-center bg-ds-paper">
       <video src={MindfullnessVideo} preload="auto" className="hidden" />
       {getFallbackUI()}
       {shouldShowCallInterface && (

@@ -46,7 +46,7 @@ const ErrorScreen = ({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2 }}
-        className="text-white text-2xl text-center mt-1 font-secondary"
+        className="text-ds-immersive-ink text-2xl text-center mt-1 font-secondary"
       >
         {t(titleKey)}
       </motion.div>
@@ -55,7 +55,7 @@ const ErrorScreen = ({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.3 }}
-        className="text-white text-sm text-center mt-1 font-primary"
+        className="text-ds-immersive-ink text-sm text-center mt-1 font-primary"
       >
         {t(descriptionKey)}
       </motion.div>
@@ -68,7 +68,7 @@ const ErrorScreen = ({
       >
         <Button
           variant={ButtonVariant.SECONDARY}
-          className="text-white"
+          className="text-ds-immersive-ink"
           fullWidth
           onClick={() => window.history.back()}
         >

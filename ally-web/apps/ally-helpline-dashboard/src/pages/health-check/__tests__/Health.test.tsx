@@ -72,8 +72,7 @@ describe("Health Component", () => {
       const { container } = render(<Health />);
       const mainContainer = container.querySelector("div.min-h-dvh");
       expect(mainContainer).not.toBeNull();
-      expect(mainContainer?.className).toContain("bg-gray-100");
-      expect(mainContainer?.className).toContain("dark:bg-gray-900");
+      expect(mainContainer?.className).toContain("bg-ds-paper");
       expect(mainContainer?.className).toContain("flex");
       expect(mainContainer?.className).toContain("flex-col");
       expect(mainContainer?.className).toContain("items-center");
@@ -84,8 +83,7 @@ describe("Health Component", () => {
       const { container } = render(<Health />);
       const cardContainer = container.querySelector("div.max-w-md");
       expect(cardContainer).not.toBeNull();
-      expect(cardContainer?.className).toContain("bg-white");
-      expect(cardContainer?.className).toContain("dark:bg-gray-800");
+      expect(cardContainer?.className).toContain("bg-ds-surface");
       expect(cardContainer?.className).toContain("rounded-2xl");
       expect(cardContainer?.className).toContain("shadow-xl");
     });
@@ -135,7 +133,7 @@ describe("Health Component", () => {
       expect(checkIcon).not.toBeNull();
       expect(checkIcon.className).toContain("h-12");
       expect(checkIcon.className).toContain("w-12");
-      expect(checkIcon.className).toContain("text-green-500");
+      expect(checkIcon.className).toContain("text-tone-sage");
     });
   });
 
@@ -158,7 +156,7 @@ describe("Health Component", () => {
       expect(status).not.toBeNull();
       expect(status.className).toContain("text-4xl");
       expect(status.className).toContain("font-extrabold");
-      expect(status.className).toContain("text-green-500");
+      expect(status.className).toContain("text-ds-ink");
     });
 
     it("should display system status description", () => {
@@ -242,13 +240,13 @@ describe("Health Component", () => {
    * Verifies correct CSS classes are applied
    */
   describe("CSS Classes and Styling", () => {
-    it("should apply dark mode classes", () => {
+    it("should be drawn from the design system's tokens so it turns over in dark mode", () => {
       const { container } = render(<Health />);
       const mainContainer = container.querySelector("div.min-h-dvh");
       const cardContainer = container.querySelector("div.max-w-md");
 
-      expect(mainContainer?.className).toContain("dark:bg-gray-900");
-      expect(cardContainer?.className).toContain("dark:bg-gray-800");
+      expect(mainContainer?.className).toContain("bg-ds-paper");
+      expect(cardContainer?.className).toContain("bg-ds-surface");
     });
 
     it("should apply responsive design classes", () => {
