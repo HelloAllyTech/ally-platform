@@ -451,6 +451,15 @@ export const TrackPlayer: FC = () => {
                   </ErrorBoundary>
                 )}
               </div>
+            ) : nav.current?.item.type === TrackItemType.BUCKET_SORT ? (
+              <div
+                data-testid="track-item-scroll"
+                className="h-full min-h-0 touch-pan-y overflow-y-auto"
+              >
+                <ErrorBoundary variant="panel" resetKey={itemId}>
+                  {renderItem()}
+                </ErrorBoundary>
+              </div>
             ) : (
               <ErrorBoundary variant="panel" resetKey={itemId}>
                 {renderItem()}
