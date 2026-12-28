@@ -821,6 +821,12 @@ const AssistantCopilotThreadView: React.FC<
       skipTopic();
       return;
     }
+    // SV3-12 (E-18): a question typed while a card waits is a question, not its answer: it was
+    // stamped "Answered" on the languages card. The card stays open.
+    if (isTypedQuestion(text)) {
+      send(text);
+      return;
+    }
     const custom =
       question.allowCustom &&
       (question.kind === "singleSelect" ||
@@ -1144,3 +1150,16 @@ const AssistantCopilotThreadView: React.FC<
     </section>
   );
 };
+
+/**
+ * SV3-12: what reads as a question rather than an answer to a card: it ends in a question mark,
+ * or opens with a question word (English, Hinglish, Hindi, Marathi).
+ */
+export function isTypedQuestion(text: string): boolean {
+  const t = text.trim().toLowerCase();
+  if (!t) return false;
+  if (/[?？]$/.test(t)) return true;
+  if (/^(how|what|why|where|when|which|who)(\s|$)/.test(t)) return true;
+  // Hinglish, Hindi and Marathi put the question word mid-sentence ("ye kaise karun").
+  return /(^|\s)(kaise|kyun|kyon|kahan|कैसे|क्यों|कहाँ|कसे|कुठे|केव्हा)(\s|$)/.test(t);
+}
