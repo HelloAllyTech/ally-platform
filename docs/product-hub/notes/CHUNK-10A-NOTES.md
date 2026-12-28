@@ -70,6 +70,20 @@ ally-web admin (`apps/ally-admin-dashboard/src/`)
 - **Menu switch** lives in `deriveNavigationItems`: Roadmap is dropped and the Hub takes its slot in a
   saved order; nothing changes without `PRODUCT_HUB`. The old Roadmap route itself is untouched.
 
+## 2026-12-28: hand-set stages, PRDs and briefs
+
+- **A stage set by hand wins** (`decideLanding`, `stageOverride`): Released and Building land as an
+  Opportunity, Not pursuing and Archived as Closed, any other as open work whatever the row's own stage
+  says. Before, the copy read only the row's stage, so items marked released by hand came over as Not
+  started. The next Refresh corrects those it still owns.
+- **PRDs and briefs come across** as the idea's PRD document (`old-roadmap-prd.rules.ts`), one version
+  labelled "From the old Roadmap": the plan's PRD, then the brief, then the item's free text by its
+  headings, word for word and with no model call. Items copied earlier get theirs on the next Refresh. A
+  document the Hub or a person wrote is never touched, and the Hub's writer keeps this text as it keeps
+  a person's edit. End-person items bring none.
+- **Not carried:** the technical plan and design, test plans and UI notes, which the Hub's document has
+  no section for. They stay on the old item and its Builder session. Comments, too.
+
 ## How to test
 
 ```bash

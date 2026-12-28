@@ -36,7 +36,7 @@ export class OldRoadmapReader {
   /** Every non-deleted item, with the facts the landing rules need. One pass, no item text. */
   async listItems(query: ReadQuery = this.query): Promise<OldRoadmapRow[]> {
     const rows: any[] = await query(
-      `SELECT o."id", o."code", o."type", o."stage", o."planStage", o."reviewState", o."source",
+      `SELECT o."id", o."code", o."type", o."stage", o."planStage", o."stageOverride", o."reviewState", o."source",
               o."ownerUserId", o."createdBy", o."updatedAt",
               split_part(o."description", E'\\n', 1) AS "title",
               (o."brief" IS NOT NULL) AS "hasBrief",
@@ -89,6 +89,7 @@ export class OldRoadmapReader {
         facts: {
           stage: r.stage,
           planStage: r.planStage ?? null,
+          stageOverride: r.stageOverride ?? null,
           reviewState: r.reviewState ?? null,
           hasBrief: !!r.hasBrief,
           hasPrd: !!r.hasPrdText || !!r.hasPrdDoc,
@@ -124,7 +125,10 @@ export class OldRoadmapReader {
           ? query(
               `SELECT "draft"->'problem' AS "problem", "draft"->'usersAndContext' AS "usersAndContext",
                       "draft"->'goals' AS "goals", "draft"->'nonGoals' AS "nonGoals",
-                      "draft"->'requirements' AS "requirements",
+                      "draft"->'requirements' AS "requirements", "draft"->'summary' AS "summary",
+                      "draft"->'existingBehaviour' AS "existingBehaviour",
+                      "draft"->'assumptions' AS "assumptions",
+                      "draft"->'openQuestions' AS "openQuestions",
                       "draft"->'technicalDesign' AS "technicalDesign"
                  FROM "builder_prd_docs" WHERE "sessionId" = $1`,
               [sid],
@@ -189,12 +193,18 @@ export class OldRoadmapReader {
       prd: opp?.prd ?? null,
       planPrd: doc
         ? {
+            summary: doc.summary ?? undefined,
             problem: doc.problem ?? undefined,
+            existingBehaviour: doc.existingBehaviour ?? undefined,
             usersAndContext: doc.usersAndContext ?? undefined,
             goals: doc.goals ?? undefined,
             nonGoals: doc.nonGoals ?? undefined,
             requirements: Array.isArray(doc.requirements)
               ? doc.requirements
+              : [],
+            assumptions: Array.isArray(doc.assumptions) ? doc.assumptions : [],
+            openQuestions: Array.isArray(doc.openQuestions)
+              ? doc.openQuestions
               : [],
           }
         : null,

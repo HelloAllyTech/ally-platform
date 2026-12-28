@@ -58,6 +58,8 @@ export function factsHash(row: OldRoadmapRow, landing: OldRoadmapLanding) {
       row.ownerUserId,
       row.createdBy,
       landing,
+      // Only when set, so items nobody moved by hand keep the hash they were copied with.
+      ...(row.facts.stageOverride ? [row.facts.stageOverride] : []),
     ]),
   );
 }
