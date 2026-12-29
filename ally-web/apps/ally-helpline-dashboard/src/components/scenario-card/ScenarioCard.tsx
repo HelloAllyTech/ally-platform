@@ -3,7 +3,8 @@ import { FC, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
-import { ChipGroup, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
+import { ChipGroup } from "@ally-ui-mono/ui-shared";
 import { TickGreenBackground } from "@assets";
 import { CircularProgress } from "@components";
 

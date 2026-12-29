@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetRoadmapVotingQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, ScrollableChart, buildSource, stackedBarOpts } from "./chartKit";
+import { buildSource, ChartCard, px, ScrollableChart, stackedBarProps } from "./chartKit";
 import { monthLabel } from "./cohortChart";
 import {
   MAX_VOTER_BANDS,
@@ -65,7 +65,7 @@ export const RoadmapVotingCard = () => {
 
   const opts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Votes cast",
         bottomTitle: "Month",
         colorScale: scale,
@@ -109,7 +109,7 @@ export const RoadmapVotingCard = () => {
       >
         <div className="flex flex-col gap-4">
           <ScrollableChart data={series}>
-            <StackedBarChart data={series} options={opts} />
+            <ColumnChart {...opts} data={pointsFromRows(series)} />
           </ScrollableChart>
 
           <WhoVotedTable data={data} grid={grid} />
@@ -142,7 +142,7 @@ export const RoadmapVotingCard = () => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <StackedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

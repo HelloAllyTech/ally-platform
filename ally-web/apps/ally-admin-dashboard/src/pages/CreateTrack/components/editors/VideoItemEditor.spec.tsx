@@ -63,6 +63,8 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   TextArea: (props: any) => <textarea {...props} />,
   TextInput: (props: any) => <input {...props} />,
   Tooltip: ({ children }: any) => <div>{children}</div>,
+}));
+vi.mock("@ally-ui-mono/shared", () => ({
   htmlToPlainText: (html: string) => html.replace(/<[^>]*>/g, ""),
   escapeHtml: (text: string) => text,
 }));

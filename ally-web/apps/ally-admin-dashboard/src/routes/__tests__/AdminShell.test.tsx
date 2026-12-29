@@ -22,6 +22,9 @@ vi.mock("@components/command-palette/CommandPaletteProvider", () => ({
   CommandPaletteProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock("@components/notification-bell/NotificationBell", () => ({ NotificationBell: () => null }));
+vi.mock("@components/color-mode-toggle/ColorModeToggle", () => ({
+  ColorModeToggle: () => <button data-testid="color-mode-toggle" />,
+}));
 vi.mock("@components/report-upload-progress-dialog/ReportUploadProgressDialog", () => ({
   default: () => null,
 }));
@@ -95,6 +98,12 @@ describe("AdminShell", () => {
     renderShell("/manage-prompts");
     expect(document.querySelector(".h-dvh")).toHaveClass("bg-ds-paper", "font-ds-serif");
     expect(document.querySelector(".ds-v2-scope")).not.toBeNull();
+  });
+
+  it("keeps the light/dark switch in the phone app bar, beside the menu button", () => {
+    renderShell("/manage-prompts");
+    const bar = screen.getByTestId("admin-mobile-menu-button").closest("div[data-focus-hide]");
+    expect(bar).toContainElement(screen.getByTestId("color-mode-toggle"));
   });
 
   it("shows a signed-out visitor the login screen, not the page or the sidebar", () => {

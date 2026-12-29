@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@ally-ui-mono/design-system";
-import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { useSubmitInterjectionAnswerMutation } from "@api";
 import { SubmitInterjectionAnswerResponse, VideoInterjection } from "@types";
 

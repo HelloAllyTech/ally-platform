@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
+import { ComboChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetAssessmentAttemptsQuery } from "@api";
-import { ComboChart } from "@components/charts";
 
 import {
   ASSESSMENT_ATTEMPTS_NOTE,
@@ -13,7 +13,7 @@ import {
   formatPerUnit,
   formatShare,
 } from "./assessmentAttemptsChart";
-import { ChartCard, KpiTile, PALETTE, buildSource, comboOpts, context, single } from "./chartKit";
+import { ChartCard, KpiTile, PALETTE, buildSource, comboProps, context, single } from "./chartKit";
 
 const TITLE = "Single valid assessment attempts";
 
@@ -37,7 +37,7 @@ export const AssessmentAttemptsCard = () => {
 
   const opts = useMemo(
     () =>
-      comboOpts({
+      comboProps({
         barGroup: UNITS_GROUP,
         lineGroup: SHARE_GROUP,
         leftTitle: "Units",
@@ -45,30 +45,6 @@ export const AssessmentAttemptsCard = () => {
         bottomTitle: "Week of first valid attempt",
         colorScale,
         height: "300px",
-        extra: {
-          axes: {
-            left: {
-              mapsTo: "value",
-              scaleType: "linear",
-              title: "Units",
-              includeZero: true,
-              main: true,
-              correspondingDatasets: [UNITS_GROUP],
-            },
-            right: {
-              mapsTo: "value",
-              scaleType: "linear",
-              title: "Single valid attempt (%)",
-              domain: [0, 100],
-              correspondingDatasets: [SHARE_GROUP],
-            },
-            bottom: {
-              mapsTo: "key",
-              scaleType: "labels",
-              title: "Week of first valid attempt",
-            },
-          },
-        },
       }),
     [],
   );
@@ -120,7 +96,7 @@ export const AssessmentAttemptsCard = () => {
             nUnit="incomplete starts"
           />
         </div>
-        <ComboChart data={series} options={opts as never} />
+        <ComboChart {...opts} data={pointsFromRows(series)} />
         <p className="text-xs text-typography-500">{ASSESSMENT_ATTEMPTS_NOTE}</p>
       </div>
     </ChartCard>

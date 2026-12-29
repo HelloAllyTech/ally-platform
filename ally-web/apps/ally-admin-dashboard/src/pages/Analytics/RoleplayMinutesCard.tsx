@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetAnalyticsHighlightsQuery } from "@api";
-import { SimpleBarChart } from "@components/charts";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import {
@@ -15,7 +15,14 @@ import {
 } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, GroupingPicker, ScrollableChart, buildSource, timeBarOpts } from "./chartKit";
+import {
+  buildSource,
+  ChartCard,
+  GroupingPicker,
+  px,
+  ScrollableChart,
+  timeBarProps,
+} from "./chartKit";
 import {
   PRACTICE_SCALE,
   buildPracticeMinutesSeries,
@@ -72,7 +79,7 @@ export const RoleplayMinutesCard = () => {
 
   const opts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "Minutes",
         bottomTitle: bucketTitle(grain),
         colorScale: PRACTICE_SCALE,
@@ -138,7 +145,7 @@ export const RoleplayMinutesCard = () => {
         chartId="AAQ-002"
       >
         <ScrollableChart data={series}>
-          <SimpleBarChart data={series} options={opts} />
+          <ColumnChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -155,7 +162,7 @@ export const RoleplayMinutesCard = () => {
           exportContext={["Window: all time · platform-wide", groupingNote(grain)]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <SimpleBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

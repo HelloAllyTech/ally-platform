@@ -30,6 +30,8 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: string; size?: string }) => (
     <button type="button" {...props} />
   ),
+}));
+vi.mock("@ally-ui-mono/shared", () => ({
   useAnalytics: () => ({ track: mocks.track }),
   ANALYTICS_EVENTS: {
     IDEA_CAPTURE_SESSION_STARTED: "idea_capture_session_started",
@@ -95,6 +97,16 @@ describe("IdeaCaptureLauncher", () => {
   it("starts the mic as it opens", () => {
     render(<IdeaCaptureLauncher />);
     fireEvent.click(screen.getByTestId("idea-capture-button"));
+    expect(mocks.speech.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("can carry a visible caption under the icon, while the button keeps its accessible name", () => {
+    render(<IdeaCaptureLauncher size="lg" caption="New idea" />);
+    expect(screen.getByRole("button", { name: "New idea" })).toBeInTheDocument();
+    // Visible words for the eye; hidden from assistive tech so the name is not read twice.
+    const caption = screen.getByText("New idea");
+    expect(caption).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(screen.getByRole("button", { name: "New idea" }));
     expect(mocks.speech.start).toHaveBeenCalledTimes(1);
   });
 

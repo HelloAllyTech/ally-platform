@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 
-import { ANALYTICS_EVENTS, ANALYTICS_PROPS, captureEvent } from "@ally-ui-mono/ui-shared";
+import { ANALYTICS_EVENTS, ANALYTICS_PROPS, captureEvent } from "@ally-ui-mono/shared";
 
 import { useRoadmapRole } from "../RoadmapGate";
 

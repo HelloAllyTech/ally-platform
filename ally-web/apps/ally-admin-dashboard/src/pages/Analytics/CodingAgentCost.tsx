@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetCodingAgentCostQuery } from "@api";
-import { LineChart, SimpleBarChart } from "@components/charts";
 
 import { AnalyticsTabFilters, asOf, windowLabel } from "./analyticsFilters";
 import {
   CHART_HEIGHT,
   ChartCard,
   ScrollableChart,
-  barOpts,
+  barProps,
   buildSource,
-  lineOpts,
+  lineProps,
 } from "./chartKit";
 import { buildCodingAgentTrend, buildModelBreakdown, CODING_AGENT_SCALE } from "./codingAgentChart";
 import { buildColorScale, formatUsd, formatUsdCompact } from "./tokenChart";
@@ -47,30 +47,23 @@ export const CodingAgentCost = ({ query }: AnalyticsTabFilters) => {
   const grandTotal = totalCostUsd["bug-hunter"] + totalCostUsd.builder;
   const unpricedCalls = data?.unpricedCalls ?? 0;
 
-  // `extra` on the chartKit factories replaces a whole top-level key rather
-  // than deep-merging it, so a compact-currency tick formatter — the one
-  // thing every factory's defaults don't offer — has to be added by hand
-  // onto the built options' own `axes.left`, not passed through `extra`.
-  const withUsdTicks = <T extends { axes: { left: Record<string, unknown> } }>(options: T): T => ({
+  // Compact currency on the value axis and in the tooltip: costs here run from cents to hundreds.
+  const withUsdTicks = <T extends object>(options: T) => ({
     ...options,
-    axes: {
-      ...options.axes,
-      left: {
-        ...options.axes.left,
-        ticks: { formatter: (tick: number | Date) => formatUsdCompact(Number(tick)) },
-      },
-    },
+    formatY: (v: number) => formatUsdCompact(v),
   });
 
   const trendOptions = useMemo(
     () =>
-      withUsdTicks(lineOpts({ leftTitle: "Estimated cost (USD)", colorScale: CODING_AGENT_SCALE })),
+      withUsdTicks(
+        lineProps({ leftTitle: "Estimated cost (USD)", colorScale: CODING_AGENT_SCALE }),
+      ),
     [],
   );
 
   const breakdownOptionsFor = (data: { group: string; value: number }[]) =>
     withUsdTicks(
-      barOpts({
+      barProps({
         bottomTitle: "Model",
         colorScale: buildColorScale(data.map(d => d.group)),
       }),
@@ -110,7 +103,7 @@ export const CodingAgentCost = ({ query }: AnalyticsTabFilters) => {
         chartId="AAQ-126"
       >
         <ScrollableChart data={trendData}>
-          <LineChart data={trendData} options={trendOptions} />
+          <LineChart {...trendOptions} data={pointsFromRows(trendData)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -128,7 +121,10 @@ export const CodingAgentCost = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-127"
         >
           <ScrollableChart data={bugHunterModels} on="group">
-            <SimpleBarChart data={bugHunterModels} options={breakdownOptionsFor(bugHunterModels)} />
+            <ColumnChart
+              {...breakdownOptionsFor(bugHunterModels)}
+              data={pointsFromRows(bugHunterModels)}
+            />
           </ScrollableChart>
         </ChartCard>
 
@@ -145,7 +141,10 @@ export const CodingAgentCost = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-128"
         >
           <ScrollableChart data={builderModels} on="group">
-            <SimpleBarChart data={builderModels} options={breakdownOptionsFor(builderModels)} />
+            <ColumnChart
+              {...breakdownOptionsFor(builderModels)}
+              data={pointsFromRows(builderModels)}
+            />
           </ScrollableChart>
         </ChartCard>
       </div>

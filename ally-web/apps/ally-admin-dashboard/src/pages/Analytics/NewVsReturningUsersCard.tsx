@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetAnalyticsOverviewQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 import { AnalyticsGrain } from "@types";
 
 import { asOf, windowLabel } from "./analyticsFilters";
@@ -16,11 +16,12 @@ import {
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
+  px,
   ScrollableChart,
-  buildSource,
-  stackedBarOpts,
+  stackedBarProps,
 } from "./chartKit";
 import { RETENTION_SCALE, buildRetentionSeries } from "./highlightsChart";
 
@@ -66,7 +67,7 @@ export const NewVsReturningUsersCard = () => {
 
   const opts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Active users",
         bottomTitle: bucketTitle(grain),
         colorScale: RETENTION_SCALE,
@@ -112,7 +113,7 @@ export const NewVsReturningUsersCard = () => {
         chartId="AAQ-020"
       >
         <ScrollableChart data={series}>
-          <StackedBarChart data={series} options={opts} />
+          <ColumnChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -130,7 +131,7 @@ export const NewVsReturningUsersCard = () => {
           exportContext={["Window: all time · platform-wide", groupingNote(grain)]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <StackedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

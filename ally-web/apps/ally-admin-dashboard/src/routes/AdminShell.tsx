@@ -6,6 +6,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 // Direct paths, not the @components barrel: suites mock these two on their own.
 import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { AssistantOnlyHeader } from "@components/assistant-only/AssistantOnlyHeader";
+import { ColorModeToggle } from "@components/color-mode-toggle/ColorModeToggle";
 import { CommandPaletteProvider } from "@components/command-palette/CommandPaletteProvider";
 import { DesignSystemV2Scope } from "@components/design-system-v2/DesignSystemV2Scope";
 import { ErrorBoundary } from "@components/error-boundary";
@@ -177,7 +178,9 @@ const SignedInShell: React.FC = () => {
                       data-testid="admin-mobile-menu-button"
                       icon={<Menu size={24} aria-hidden="true" />}
                     />
-                    <div className="ml-auto">
+                    {/* Always visible on a phone, where the sidebar (and its own switch) is a drawer. */}
+                    <div className="ml-auto flex items-center gap-1">
+                      <ColorModeToggle />
                       <NotificationBell placement="below" />
                     </div>
                   </div>

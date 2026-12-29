@@ -27,7 +27,7 @@ export const OrbButton = forwardRef<HTMLButtonElement, OrbButtonProps>(
         transition: "transform 90ms linear, filter 500ms, opacity 500ms",
       }}
       className={cx(
-        "relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-ds-full bg-ds-immersive-accent text-ds-immersive-on-accent shadow-ds-float md:h-28 md:w-28",
+        "relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full bg-ds-immersive-accent text-ds-immersive-on-accent shadow-ds-float md:h-28 md:w-28",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ds-immersive-ink",
         "disabled:cursor-not-allowed",
         idle && "opacity-70 saturate-50",

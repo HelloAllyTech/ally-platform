@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetXpPerMinuteQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import {
@@ -16,11 +16,12 @@ import {
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
+  px,
   ScrollableChart,
-  buildSource,
-  stackedBarOpts,
+  stackedBarProps,
 } from "./chartKit";
 import {
   allTimeDescription,
@@ -82,7 +83,7 @@ export const XpPerMinuteCard = () => {
   const overall = data?.overall;
 
   const opts = useMemo(() => {
-    const base = stackedBarOpts({
+    const base = stackedBarProps({
       leftTitle: "XP per roleplay minute",
       bottomTitle: bucketTitle(grain),
       colorScale: scale,
@@ -149,7 +150,7 @@ export const XpPerMinuteCard = () => {
         chartId="AAQ-165"
       >
         <ScrollableChart data={series}>
-          <StackedBarChart data={series} options={opts} />
+          <ColumnChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -167,7 +168,7 @@ export const XpPerMinuteCard = () => {
           exportContext={["Window: all time · platform-wide", groupingNote(grain)]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <StackedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

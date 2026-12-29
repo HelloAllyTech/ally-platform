@@ -104,7 +104,11 @@ class HttpGitHubReader:
 
     def pull_request(self, number):
         pr = self._get(f"/repos/{self.repo}/pulls/{int(number)}")
-        out = {"state": pr.get("state"), "merged": bool(pr.get("merged"))}
+        out = {
+            "state": pr.get("state"),
+            "merged": bool(pr.get("merged")),
+            "merged_at": pr.get("merged_at"),
+        }
         if out["merged"]:
             commits = self._get(f"/repos/{self.repo}/pulls/{int(number)}/commits")
             out["authored_commits"] = sum(

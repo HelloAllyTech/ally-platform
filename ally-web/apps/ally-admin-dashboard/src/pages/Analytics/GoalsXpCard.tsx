@@ -1,14 +1,21 @@
 import { useMemo, useState } from "react";
 
 import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetGoalsXpQuery } from "@api";
 import { TooltipIcon } from "@assets";
-import { GroupedBarChart } from "@components/charts";
 
 import { GROUPINGS, GROUPING_LABEL } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, GroupingPicker, ScrollableChart, buildSource, timeBarOpts } from "./chartKit";
+import {
+  buildSource,
+  ChartCard,
+  GroupingPicker,
+  px,
+  ScrollableChart,
+  timeBarProps,
+} from "./chartKit";
 import {
   buildGoalsXpSeries,
   buildGoalsXpTable,
@@ -104,7 +111,7 @@ export const GoalsXpCard = () => {
 
   const opts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "XP",
         bottomTitle: GROUPING_LABEL[grain],
         colorScale: goalsXpScale,
@@ -173,7 +180,7 @@ export const GoalsXpCard = () => {
         chartId="AAQ-001"
       >
         <ScrollableChart data={series}>
-          <GroupedBarChart data={series} options={opts} />
+          <ColumnChart {...opts} mode="grouped" data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -193,7 +200,12 @@ export const GoalsXpCard = () => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <GroupedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart
+                {...opts}
+                height={px(height)}
+                mode="grouped"
+                data={pointsFromRows(series)}
+              />
             </ScrollableChart>
           )}
         />

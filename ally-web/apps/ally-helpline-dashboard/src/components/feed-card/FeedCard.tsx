@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
 import { Button, Tag } from "@ally-ui-mono/design-system";
-import { CustomImage, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
+import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useLazyGetGeneralCommentsOverviewQuery } from "@api";
 import { ReviewTranscript, ScribeImage } from "@assets";
 import { AudioTranscriptPlayer, ReactionsModal } from "@components";

@@ -183,3 +183,30 @@ describe("pointsFromRows", () => {
     ]);
   });
 });
+
+describe("line chart point labels", () => {
+  it("prints the label a screen asks for beside a point", () => {
+    // Recharts draws labels once its entrance animation ends; reduced motion skips it.
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes("reduce"),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      onchange: null,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    const { container } = render(
+      <LineChart
+        title="Scores"
+        data={data}
+        pointLabel={p => (p.series === "Chats" ? { text: `n=${p.y}` } : null)}
+        {...size}
+      />,
+    );
+    const labels = [...container.querySelectorAll("text")].map(t => t.textContent);
+    expect(labels).toEqual(expect.arrayContaining(["n=8", "n=12"]));
+    expect(labels.some(t => t === "n=1")).toBe(false);
+  });
+});

@@ -1,7 +1,7 @@
 Currently Tracked Events Reference
 
 > **Declared ≠ wired.** Every event below exists in
-> `libs/ui-shared/src/lib/analytics/constants/analyticsEvents.ts`, but a name in that file only
+> `libs/shared/src/analytics/constants/analyticsEvents.ts`, but a name in that file only
 > becomes data when some component calls it. Rows with a **Fires at** entry have a live call site;
 > rows without one are declared and not yet emitting anything, so a query against them returns
 > nothing. Anyone reasoning about what PostHog actually holds needs that distinction, and anyone

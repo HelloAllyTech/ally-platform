@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetRoleplaySessionCostQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import {
@@ -16,11 +16,12 @@ import {
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
+  px,
   ScrollableChart,
-  buildSource,
-  stackedBarOpts,
+  stackedBarProps,
 } from "./chartKit";
 import {
   buildPerMinuteStack,
@@ -85,26 +86,16 @@ export const RoleplaySessionCostCard = () => {
   const overall = data?.overall;
 
   const opts = useMemo(() => {
-    const base = stackedBarOpts({
+    const base = stackedBarProps({
       leftTitle: "USD per minute",
       bottomTitle: bucketTitle(grain),
       colorScale: scale,
       legend: true,
     });
-    // Per-minute figures are fractions of a cent: Carbon's default formatting
-    // rounds whole components to "0", so both the axis and the tooltip use the
-    // tiered formatter the rest of the cost charts use.
-    return {
-      ...base,
-      axes: {
-        ...base.axes,
-        left: {
-          ...base.axes.left,
-          ticks: { formatter: (v: number | Date) => formatUsd(Number(v)) },
-        },
-      },
-      tooltip: { valueFormatter: (v: number) => formatUsd(v) },
-    };
+    // Per-minute figures are fractions of a cent: default formatting would round whole
+    // components to "0", so both the axis and the tooltip use the tiered formatter the rest
+    // of the cost charts use.
+    return { ...base, formatY: (v: number) => formatUsd(v) };
   }, [grain, scale]);
 
   const loading = hydrating || (isLoading && !data);
@@ -166,7 +157,7 @@ export const RoleplaySessionCostCard = () => {
         chartId="AAQ-157"
       >
         <ScrollableChart data={series}>
-          <StackedBarChart data={series} options={opts} />
+          <ColumnChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -188,7 +179,7 @@ export const RoleplaySessionCostCard = () => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <StackedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />
