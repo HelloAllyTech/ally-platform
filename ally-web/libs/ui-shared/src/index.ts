@@ -4,7 +4,6 @@ import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
-import { ProgressVideoPlayer } from "./lib/progress-video";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
 import {
   SimulationPage,
@@ -29,11 +28,6 @@ export type {
   TurnIndicatorTranslations,
   TextChatTranslations,
 } from "./lib/simulation";
-export type {
-  ProgressVideoPlayerProps,
-  ProgressVideoPlayerProgress,
-  ProgressVideoPlayerHandle,
-} from "./lib/progress-video";
 export type {
   ArtifactUnit,
   ArtifactLabel,
@@ -69,7 +63,6 @@ export {
   CustomImage,
   MaxActiveUsersDialog,
   Pagination,
-  ProgressVideoPlayer,
   SuggestionsContainer,
   SimulationPage,
   SimulationEvents,
