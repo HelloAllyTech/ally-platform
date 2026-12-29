@@ -4,9 +4,13 @@ import {
   HttpStatus,
   Injectable,
 } from '@nestjs/common';
+import { PostHog } from 'posthog-node';
 import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
+import { LoggerService } from 'src/logger/logger.service';
+import { userDistinctId } from 'src/posthog/posthog.util';
 import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
+import { TRACK_ANALYTICS_EVENTS } from '../constants/track-analytics.constants';
 import { TrackItemType } from '../type/track.type';
 import { TrackEnrollmentService } from './track-enrollment.service';
 
@@ -31,10 +35,15 @@ const coded = (status: HttpStatus, code: string, message: string) =>
  */
 @Injectable()
 export class TrackJournalDictationService {
+  private readonly logger = LoggerService.getInstance(
+    TrackJournalDictationService.name,
+  );
+
   constructor(
     private readonly trackEnrollmentService: TrackEnrollmentService,
     private readonly transcription: RoadmapIdeaTranscriptionService,
     private readonly llmUsage: LlmUsageService,
+    private readonly posthog: PostHog,
   ) {}
 
   async dictate(
@@ -77,6 +86,10 @@ export class TrackJournalDictationService {
         'JOURNAL_DICTATION',
       );
     } catch (error) {
+      this.captureJournalDictation(progress.userId, item.id, durationMs, {
+        status: 'failed',
+        failure_reason: 'transcription_failed',
+      });
       if (error instanceof HttpException && error.getStatus() < 500) {
         throw error;
       }
@@ -99,6 +112,33 @@ export class TrackJournalDictationService {
         trackItemId: item.id,
       },
     });
+    this.captureJournalDictation(progress.userId, item.id, durationMs, {
+      status: 'success',
+    });
     return { text };
+  }
+
+  /** Analytics must never fail the transcription request. */
+  private captureJournalDictation(
+    userId: number,
+    itemId: string,
+    durationMs: number,
+    outcome: { status: 'success' | 'failed'; failure_reason?: string },
+  ): void {
+    try {
+      this.posthog.capture({
+        distinctId: userDistinctId(userId),
+        event: TRACK_ANALYTICS_EVENTS.JOURNAL_DICTATION_COMPLETED,
+        properties: {
+          item_id: itemId,
+          duration_ms: durationMs,
+          ...outcome,
+        },
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to capture ${TRACK_ANALYTICS_EVENTS.JOURNAL_DICTATION_COMPLETED} in PostHog: ${error}`,
+      );
+    }
   }
 }
