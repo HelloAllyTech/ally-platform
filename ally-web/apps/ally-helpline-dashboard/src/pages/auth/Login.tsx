@@ -7,8 +7,7 @@ import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
-import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, GoogleSignInButton } from "@ally-ui-mono/design-system";
 import {
   useGenerateOTPMutation,
   useGetPartnerSsoLoginStartQuery,

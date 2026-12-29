@@ -6,7 +6,6 @@ import { CustomImage } from "./lib/custom-image";
 import { CustomVideo } from "./lib/custom-video";
 import { Dropdown, DropdownField } from "./lib/dropdown-field";
 import GenericTable from "./lib/generic-table";
-import { GoogleSignInButton } from "./lib/google-sign-in-button";
 import { ImageUpload } from "./lib/image-upload";
 import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
@@ -37,7 +36,6 @@ export type { CarbonTokens } from "./tokens";
 
 export type { Resource, SearchVariant, SimulationDetailsModalProps } from "./types";
 export type { ChipItem, ChipGroupProps } from "./lib/chip-group";
-export type { GoogleSignInButtonProps } from "./lib/google-sign-in-button";
 export type { MaxActiveUsersDialogProps } from "./lib/max-active-users-dialog";
 export type {
   SimulationTranslations,
@@ -87,7 +85,6 @@ export {
   Dropdown,
   DropdownField,
   GenericTable,
-  GoogleSignInButton,
   MaxActiveUsersDialog,
   Pagination,
   ProgressVideoPlayer,
