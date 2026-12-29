@@ -614,7 +614,7 @@ export const Login: React.FC = () => {
 
   return (
     <div className="relative flex font-primary flex-col lg:flex-row min-h-dvh md:h-screen lg:p-8 bg-ds-paper text-ds-ink">
-      <div className="absolute right-3 top-3 z-10">
+      <div className="absolute right-3 top-3 z-10 rounded-ds-control border border-ds-line bg-ds-surface">
         <ColorModeToggle />
       </div>
       <div className="hidden md:block lg:max-w-[50%] flex-1 h-full relative">

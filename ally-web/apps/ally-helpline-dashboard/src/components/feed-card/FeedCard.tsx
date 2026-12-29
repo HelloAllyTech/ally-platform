@@ -291,12 +291,12 @@ const FeedCard: FC<FeedCardProps> = ({
               <div
                 ref={descriptionMeasureRef}
                 aria-hidden
-                className={`font-primary text-xs sm:text-sm text-black/60 sm:leading-[1.3] absolute left-0 right-0 top-0 opacity-0 pointer-events-none select-none ${descriptionMaxLines === 1 ? "line-clamp-1" : "line-clamp-2"}`}
+                className={`font-primary text-xs sm:text-sm text-ds-muted sm:leading-[1.3] absolute left-0 right-0 top-0 opacity-0 pointer-events-none select-none ${descriptionMaxLines === 1 ? "line-clamp-1" : "line-clamp-2"}`}
               >
                 {descriptionPlainText}
               </div>
               <div
-                className={`font-primary text-xs sm:text-sm text-black/60 sm:leading-[1.3] ${descriptionLineClampClass} ${isScribeReview ? "whitespace-pre-wrap" : ""}`}
+                className={`font-primary text-xs sm:text-sm text-ds-muted sm:leading-[1.3] ${descriptionLineClampClass} ${isScribeReview ? "whitespace-pre-wrap" : ""}`}
               >
                 {isScribeReview
                   ? `Date & time: ${formattedDateTime}   Duration: ${

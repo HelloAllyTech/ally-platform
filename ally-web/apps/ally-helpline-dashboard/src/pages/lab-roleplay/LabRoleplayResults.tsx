@@ -138,25 +138,23 @@ export const LabRoleplayResults: React.FC = () => {
         <h1 className="font-secondary text-2xl text-typography-900">{t.resultsTitle}</h1>
         <p className="text-typography-700">{data.title}</p>
         {data.durationS != null && (
-          <p className="text-xs text-typography-500">
-            {t.length(formatElapsed(data.durationS * 1000))}
-          </p>
+          <p className="text-xs text-ds-muted">{t.length(formatElapsed(data.durationS * 1000))}</p>
         )}
       </header>
 
       <section aria-label={t.score} className="flex flex-col gap-2">
-        <h2 className="text-sm text-typography-500">{t.score}</h2>
+        <h2 className="text-sm text-ds-muted">{t.score}</h2>
         <p
           className={`font-secondary text-5xl ${data.capped ? "text-destructive-700" : "text-typography-900"}`}
         >
           {data.score == null ? "—" : Math.round(data.score)}
-          <span className="ml-2 text-base text-typography-500">{t.outOf}</span>
+          <span className="ml-2 text-base text-ds-muted">{t.outOf}</span>
         </p>
         {data.capReason && <ErrorNote>{data.capReason}</ErrorNote>}
       </section>
 
       <section aria-label={t.safety} className="flex flex-col gap-1">
-        <h2 className="text-sm text-typography-500">{t.safety}</h2>
+        <h2 className="text-sm text-ds-muted">{t.safety}</h2>
         <p className={data.safety.asked ? "text-typography-900" : "text-destructive-700"}>
           {data.safety.line ?? t.safetyMissing}
         </p>
@@ -164,7 +162,7 @@ export const LabRoleplayResults: React.FC = () => {
 
       {data.skills.length > 0 && (
         <section aria-label={t.levels} className="flex flex-col gap-4">
-          <h2 className="text-sm text-typography-500">{t.levels}</h2>
+          <h2 className="text-sm text-ds-muted">{t.levels}</h2>
           {data.skills.map(skill => (
             <FocusSkillReport
               key={skill.skill}
@@ -186,13 +184,13 @@ export const LabRoleplayResults: React.FC = () => {
 
       {conversation.length > 0 && (
         <section aria-label={t.transcript} className="flex flex-col gap-3">
-          <h2 className="text-sm text-typography-500">{t.transcript}</h2>
+          <h2 className="text-sm text-ds-muted">{t.transcript}</h2>
           <ol className="flex flex-col gap-3">
             {conversation.map(item =>
               item.kind === "line" ? (
                 <li key={`line-${item.line.seq}`} className="text-sm">
                   <p
-                    className={`text-xs ${item.line.speaker === "you" ? "text-primary-600" : "text-typography-500"}`}
+                    className={`text-xs ${item.line.speaker === "you" ? "text-primary-600" : "text-ds-muted"}`}
                   >
                     {item.line.speaker === "you"
                       ? LAB_CALL_STRINGS.you

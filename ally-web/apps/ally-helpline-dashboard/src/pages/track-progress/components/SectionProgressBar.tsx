@@ -32,7 +32,7 @@ export const SectionProgressBar: FC<SectionProgressBarProps> = ({ section }) => 
         aria-label={section.title}
       >
         <div
-          className="h-full rounded-full bg-primary-500 transition-all duration-500 ease-out"
+          className="h-full rounded-full bg-ds-accent transition-all duration-500 ease-out"
           style={{ width: `${pct}%` }}
         />
       </div>

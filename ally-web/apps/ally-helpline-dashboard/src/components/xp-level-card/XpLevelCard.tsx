@@ -80,7 +80,7 @@ const XpLevelCard: FC<XpLevelCardProps> = ({ summary, onViewProgress, className 
       </div>
 
       <div
-        className="mt-4 h-2 w-full overflow-hidden rounded-full bg-primary-50"
+        className="mt-4 h-2 w-full overflow-hidden rounded-full bg-ds-accent-soft"
         role="progressbar"
         aria-valuenow={percent}
         aria-valuemin={0}
@@ -88,7 +88,7 @@ const XpLevelCard: FC<XpLevelCardProps> = ({ summary, onViewProgress, className 
         aria-label={t("progress.a11y.levelBar", { level: summary.level })}
       >
         <div
-          className="h-full rounded-full bg-primary-500 transition-[width] duration-500 ease-out"
+          className="h-full rounded-full bg-ds-accent transition-[width] duration-500 ease-out"
           style={{ width: `${percent}%` }}
         />
       </div>

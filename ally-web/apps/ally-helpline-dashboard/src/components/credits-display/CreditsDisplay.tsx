@@ -28,7 +28,7 @@ export const CreditsDisplay: FC<CreditsDisplayProps> = ({ className = "" }) => {
         <Bolt data-testid="credits-icon" className="h-4 w-4 flex-shrink-0" />
         <span
           data-testid="credits-consumed"
-          className={`font-primary font-bold text-lg ${limitReached ? "text-red-500" : "text-black"}`}
+          className={`font-primary font-bold text-lg ${limitReached ? "text-red-500" : "text-ds-ink"}`}
         >
           {credits?.consumedCredits ?? 0}
         </span>

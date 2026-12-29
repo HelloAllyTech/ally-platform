@@ -218,7 +218,7 @@ const AudioUploadInterface: FC<AudioUploadInterfaceProps> = ({
           </div>
           <div className="flex gap-2 w-full justify-between items-center font-primary">
             <div className="flex gap-2 items-center min-w-0">
-              <span className="text-xs text-black break-all">{audioFile?.name}</span>
+              <span className="text-xs text-ds-ink break-all">{audioFile?.name}</span>
               <span className="ds-type-caption text-typography-800 bg-ds-sunken rounded-ds-sm p-1">
                 {getFileSize()} MB
               </span>
