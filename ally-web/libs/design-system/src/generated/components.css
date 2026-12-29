@@ -72,6 +72,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .top-0 {
     top: 0px
 }
+.top-1 {
+    top: 0.25rem
+}
 .top-1\/2 {
     top: 50%
 }
@@ -762,8 +765,14 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .bg-ds-immersive-bg {
     background-color: var(--ds-immersive-bg)
 }
+.bg-ds-immersive-danger {
+    background-color: var(--ds-immersive-danger)
+}
 .bg-ds-immersive-live {
     background-color: var(--ds-immersive-live)
+}
+.bg-ds-immersive-surface {
+    background-color: var(--ds-immersive-surface)
 }
 .bg-ds-ink {
     background-color: var(--ds-ink)
@@ -999,6 +1008,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .text-ds-immersive-on-accent {
     color: var(--ds-immersive-on-accent)
+}
+.text-ds-immersive-on-danger {
+    color: var(--ds-immersive-on-danger)
 }
 .text-ds-ink {
     color: var(--ds-ink)
@@ -1263,6 +1275,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .hover\:bg-ds-accent-soft:hover {
     background-color: var(--ds-accent-soft)
 }
+.hover\:bg-ds-immersive-hover:hover {
+    background-color: var(--ds-immersive-hover)
+}
 .hover\:bg-ds-sunken:hover {
     background-color: var(--ds-sunken)
 }
@@ -1473,6 +1488,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .md\:max-w-\[calc\(100vw-4rem\)\] {
         max-width: calc(100vw - 4rem)
     }
+}
+.\[\&\>svg\]\:h-5>svg {
+    height: 1.25rem
+}
+.\[\&\>svg\]\:w-5>svg {
+    width: 1.25rem
 }
 .\[\&\[data-sticky\]_thead\]\:sticky[data-sticky] thead {
     position: sticky
