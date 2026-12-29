@@ -31,31 +31,51 @@ export interface FieldProps {
   /** Validation message. Setting it marks the control invalid. */
   error?: string;
   required?: boolean;
+  /** Sits right after the label, e.g. a help tooltip button. */
+  labelAddon?: ReactNode;
   /** Fixes the control's id (for tests and deep links); otherwise one is generated. */
   id?: string;
   children: ReactNode;
 }
 
 /** Label above, control, then hint or error: the one form-row layout. */
-export function Field({ label, hint, error, required = false, id: idProp, children }: FieldProps) {
+export function Field({
+  label,
+  hint,
+  error,
+  required = false,
+  labelAddon,
+  id: idProp,
+  children,
+}: FieldProps) {
   const generated = useId();
   const id = idProp ?? generated;
   const msgId = `${id}-msg`;
   const message = error ?? hint;
+  const labelEl = (
+    <label htmlFor={id} className="ds-type-label text-ds-ink">
+      {label}
+      {required && (
+        <span aria-hidden className="text-ds-danger">
+          {" "}
+          *
+        </span>
+      )}
+    </label>
+  );
   return (
     <Ctx.Provider
       value={{ id, describedBy: message ? msgId : undefined, invalid: Boolean(error), required }}
     >
       <div className="flex flex-col gap-ds-1">
-        <label htmlFor={id} className="ds-type-label text-ds-ink">
-          {label}
-          {required && (
-            <span aria-hidden className="text-ds-danger">
-              {" "}
-              *
-            </span>
-          )}
-        </label>
+        {labelAddon ? (
+          <span className="inline-flex items-center gap-ds-1">
+            {labelEl}
+            {labelAddon}
+          </span>
+        ) : (
+          labelEl
+        )}
         {children}
         {message && (
           <p

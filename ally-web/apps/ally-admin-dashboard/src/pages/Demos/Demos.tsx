@@ -1,11 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, Tabs } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, Tabs } from "@ally-ui-mono/design-system";
 import { useEnterDemoMutation, useGetDemosQuery, useMakeDemoMutation } from "@api";
 import type { DemoRow } from "@api";
 import { Input } from "@components/v2";
-
-import { ChoiceDropdown } from "../Contacts/ChoiceDropdown";
 
 import "../../components/v2/core/tokens.css";
 import "./demos.css";
@@ -157,30 +155,22 @@ export const Demos: React.FC = () => {
             data-testid="demos-search"
           />
         </div>
-        <ChoiceDropdown
-          id="demos-audience"
-          label="Who it's for"
-          choices={[
-            { value: ALL, label: "Everyone" },
-            ...audiences.map(a => ({ value: a, label: a })),
-          ]}
-          value={audience}
-          onChange={setAudience}
-        />
-        <ChoiceDropdown
-          id="demos-status"
-          label="Show"
-          choices={STATUSES}
-          value={status}
-          onChange={v => setStatus(v as Status)}
-        />
-        <ChoiceDropdown
-          id="demos-sort"
-          label="Sort by"
-          choices={SORTS}
-          value={sort}
-          onChange={v => setSort(v as Sort)}
-        />
+        <Field id="demos-audience" label="Who it's for">
+          <Dropdown
+            options={[
+              { value: ALL, label: "Everyone" },
+              ...audiences.map(a => ({ value: a, label: a })),
+            ]}
+            value={audience}
+            onValueChange={setAudience}
+          />
+        </Field>
+        <Field id="demos-status" label="Show">
+          <Dropdown options={STATUSES} value={status} onValueChange={v => setStatus(v as Status)} />
+        </Field>
+        <Field id="demos-sort" label="Sort by">
+          <Dropdown options={SORTS} value={sort} onValueChange={v => setSort(v as Sort)} />
+        </Field>
       </div>
 
       {!shown.length ? (

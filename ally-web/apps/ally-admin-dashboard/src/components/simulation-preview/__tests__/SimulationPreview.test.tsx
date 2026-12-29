@@ -86,15 +86,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       </div>
     ) : null,
   CustomImage: (props: any) => <img data-testid="custom-image" {...props} />,
-  MaxActiveUsersDialog: ({ open, onClose, onRetry, translations }: any) =>
-    open ? (
-      <div data-testid="max-active-users-dialog">
-        <h2>{translations.title}</h2>
-        <p>{translations.description}</p>
-        <button onClick={onRetry}>{translations.retry}</button>
-        <button onClick={onClose}>Close</button>
-      </div>
-    ) : null,
   FEATURE_FLAGS_MAP: {
     LANGUAGE_CAPABILITY_FLAG: true,
   },
@@ -146,6 +137,19 @@ vi.mock("@components", () => ({
 vi.mock("@hooks", () => ({
   useClickOutside: () => {},
   useUser: () => ({ user: { id: "test-user-id", name: "Test User" } }),
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  MaxActiveUsersDialog: ({ open, onClose, onRetry, translations }: any) =>
+    open ? (
+      <div data-testid="max-active-users-dialog">
+        <h2>{translations.title}</h2>
+        <p>{translations.description}</p>
+        <button onClick={onRetry}>{translations.retry}</button>
+        <button onClick={onClose}>Close</button>
+      </div>
+    ) : null,
 }));
 
 // Provide a minimal but sufficient constants mock to avoid loading the barrel

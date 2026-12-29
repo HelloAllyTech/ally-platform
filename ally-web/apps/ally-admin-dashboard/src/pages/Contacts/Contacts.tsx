@@ -2,6 +2,8 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import {
   Button as DsButton,
+  Dropdown,
+  Field,
   Input,
   RowButton,
   TableBody,
@@ -16,7 +18,6 @@ import { Button, EmptyState } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 
-import { ChoiceDropdown } from "./ChoiceDropdown";
 import {
   ContactFilters,
   DEFAULT_SORT,
@@ -165,33 +166,35 @@ export const Contacts: FC = () => {
           </div>
         </div>
         <div className="min-w-0 md:w-52">
-          <ChoiceDropdown
-            id="crm-filter-manager"
-            label={t.filters.manager}
-            choices={managerChoices}
-            value={filters.manager}
-            onChange={manager => setFilters(prev => ({ ...prev, manager }))}
-          />
+          <Field id="crm-filter-manager" label={t.filters.manager}>
+            <Dropdown
+              options={managerChoices}
+              value={filters.manager}
+              onValueChange={manager => setFilters(prev => ({ ...prev, manager }))}
+            />
+          </Field>
         </div>
         <div className="min-w-0 md:w-52">
-          <ChoiceDropdown
-            id="crm-filter-logged"
-            label={t.filters.logged}
-            choices={loggedChoices}
-            value={filters.logged}
-            onChange={logged => setFilters(prev => ({ ...prev, logged: logged as LoggedFilter }))}
-          />
+          <Field id="crm-filter-logged" label={t.filters.logged}>
+            <Dropdown
+              options={loggedChoices}
+              value={filters.logged}
+              onValueChange={logged =>
+                setFilters(prev => ({ ...prev, logged: logged as LoggedFilter }))
+              }
+            />
+          </Field>
         </div>
         {isMobile && (
           // Column headers do the sorting on a desktop table; a phone shows cards, so a dropdown.
           <div className="col-span-2">
-            <ChoiceDropdown
-              id="crm-sort"
-              label={t.filters.sortLabel}
-              choices={sortChoices}
-              value={sortToValue(sort)}
-              onChange={value => setSort(valueToSort(value))}
-            />
+            <Field id="crm-sort" label={t.filters.sortLabel}>
+              <Dropdown
+                options={sortChoices}
+                value={sortToValue(sort)}
+                onValueChange={value => setSort(valueToSort(value))}
+              />
+            </Field>
           </div>
         )}
         <div className="col-span-2 flex items-center justify-between gap-3 md:justify-start">

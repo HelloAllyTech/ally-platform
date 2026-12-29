@@ -127,6 +127,10 @@ export { GoogleSignInButton, type GoogleSignInButtonProps } from "./components/G
 export { SearchField, type SearchFieldProps } from "./components/SearchField";
 export { ExpandableCard, type ExpandableCardProps } from "./components/ExpandableCard";
 export { ImagePicker, type ImagePickerProps } from "./components/ImagePicker";
+export {
+  MaxActiveUsersDialog,
+  type MaxActiveUsersDialogProps,
+} from "./components/MaxActiveUsersDialog";
 export { Video, type VideoProps } from "./components/Video";
 export {
   BugReportForm,

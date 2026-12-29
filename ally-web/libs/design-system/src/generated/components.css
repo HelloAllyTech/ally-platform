@@ -193,6 +193,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .aspect-video {
     aspect-ratio: 16 / 9
 }
+.h-10 {
+    height: 2.5rem
+}
 .h-11 {
     height: 2.75rem
 }
