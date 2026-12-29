@@ -29,7 +29,7 @@ export type LabTone = "light" | "dark";
 
 const TONE: Record<LabTone, { meta: string; strong: string; body: string; you: string }> = {
   light: {
-    meta: "text-typography-500",
+    meta: "text-ds-muted",
     strong: "text-typography-700",
     body: "text-typography-900",
     you: "text-primary-600",
@@ -106,7 +106,7 @@ const ReportList: React.FC<{ title: string; items: string[]; quotes?: Record<str
 }) =>
   items.length > 0 ? (
     <div>
-      <h4 className="text-xs text-typography-500">{title}</h4>
+      <h4 className="text-xs text-ds-muted">{title}</h4>
       <ul className="flex flex-col gap-1 list-disc pl-4">
         {items.map(item => (
           <li key={item} className="text-sm text-typography-900">
@@ -136,13 +136,13 @@ export const FocusSkillReport: React.FC<{
     <section aria-label={skill.name || skill.skill} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm text-typography-900">{skill.name || skill.skill}</h3>
-        <span className="font-mono text-xs text-typography-500">{skill.skill}</span>
+        <span className="font-mono text-xs text-ds-muted">{skill.skill}</span>
       </div>
       <div>
         {skill.level ? (
           <Tag tone={LEVEL_TAG[skill.level]}>{t.level(skill.level, levelName)}</Tag>
         ) : (
-          <span className="text-xs text-typography-500">{t.noLevel}</span>
+          <span className="text-xs text-ds-muted">{t.noLevel}</span>
         )}
       </div>
       <ReportList title={t.shown} items={skill.shown} quotes={quotes} />
@@ -157,9 +157,7 @@ export const FocusSkillReport: React.FC<{
                 {moment.quote && (
                   <span className="block text-typography-700">{t.quote(moment.quote)}</span>
                 )}
-                {moment.note && (
-                  <span className="block text-xs text-typography-500">{moment.note}</span>
-                )}
+                {moment.note && <span className="block text-xs text-ds-muted">{moment.note}</span>}
               </li>
             ))}
           </ul>

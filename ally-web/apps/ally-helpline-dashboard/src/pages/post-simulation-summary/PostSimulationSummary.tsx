@@ -388,7 +388,7 @@ export const PostSimulationSummary: FC = () => {
         className="flex min-h-[100dvh] w-full flex-col items-center justify-center gap-4 bg-white px-6 text-center"
         data-testid="post-sim-submitted"
       >
-        <h1 className="font-secondary text-2xl sm:text-4xl text-black">
+        <h1 className="font-secondary text-2xl sm:text-4xl text-ds-ink">
           {t("postSim.assessmentSubmitted.title")}
         </h1>
         <p className="max-w-md font-primary text-sm text-typography-700">
@@ -463,7 +463,7 @@ export const PostSimulationSummary: FC = () => {
         <div
           className={`${trackContext ? "mt-2" : "mt-8"} flex w-full shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3`}
         >
-          <div className="flex flex-wrap items-center gap-2 text-black text-2xl sm:text-4xl font-normal text-left font-secondary">
+          <div className="flex flex-wrap items-center gap-2 text-ds-ink text-2xl sm:text-4xl font-normal text-left font-secondary">
             <DsButton
               variant="ghost"
               iconOnly

@@ -205,7 +205,7 @@ vi.mock("@components", () => ({
         <div data-testid="bolt-icon">⚡</div>
         <span
           data-testid="credits-consumed"
-          className={`font-primary font-bold text-lg ${limitReached ? "text-red-500" : "text-black"}`}
+          className={`font-primary font-bold text-lg ${limitReached ? "text-red-500" : "text-ds-ink"}`}
         >
           {credits.consumedCredits}
         </span>
@@ -498,7 +498,7 @@ describe("Learn Component", () => {
           <Learn />
         </TestWrapper>,
       );
-      const creditsText = container.querySelector(".text-black");
+      const creditsText = container.querySelector(".text-ds-ink");
       expect(creditsText).not.toBeNull();
     });
   });
