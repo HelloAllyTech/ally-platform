@@ -1,6 +1,6 @@
 """File-system tools: listings hide deny paths, reads are ranged and numbered,
-edit_file needs exactly one match, write_test_file never overwrites and only
-writes to test locations."""
+edit_file needs exactly one match, write_test_file never overwrites the app's own
+tests (only files it wrote in this run) and only writes to test locations."""
 
 from __future__ import annotations
 
@@ -129,8 +129,14 @@ def test_write_test_file_rules(ws: Workspace, worktree: Path) -> None:
     )
     assert out.startswith("wrote src/user/test/user.repro.spec.ts")
     assert (worktree / "ally-be/src/user/test/user.repro.spec.ts").exists()
-    with pytest.raises(FsError, match="never overwrites"):
-        ws.write_test_file("src/user/test/user.repro.spec.ts", "x")
+    # bug 181: a test this run wrote can be corrected
+    again = ws.write_test_file(
+        "src/user/test/user.repro.spec.ts", "it('b', () => {});\n"
+    )
+    assert again.startswith("rewrote src/user/test/user.repro.spec.ts")
+    assert (
+        "it('b'" in (worktree / "ally-be/src/user/test/user.repro.spec.ts").read_text()
+    )
     with pytest.raises(FsError, match="not a test location"):
         ws.write_test_file("src/user/helper.ts", "x")
     with pytest.raises(PathDenied):
@@ -143,3 +149,19 @@ def test_write_test_file_rules(ws: Workspace, worktree: Path) -> None:
     assert ws.write_test_file(
         "src/user/test/test_user_repro.py", "def test_x(): pass\n"
     ).startswith("wrote")
+
+
+def test_write_test_file_never_overwrites_an_existing_test(
+    ws: Workspace, worktree: Path
+) -> None:
+    existing = worktree / "ally-be/src/user/test/user.service.spec.ts"
+    existing.parent.mkdir(parents=True, exist_ok=True)
+    existing.write_text("it('original', () => {});\n")
+    with pytest.raises(FsError, match="never overwrites the app's own tests"):
+        ws.write_test_file("src/user/test/user.service.spec.ts", "x")
+    assert existing.read_text() == "it('original', () => {});\n"
+    # a fresh Workspace (another run) has written nothing, so it may not rewrite either
+    ws.write_test_file("src/user/test/mine.repro.spec.ts", "a")
+    other = Workspace(ws.worktree, ws.config, ws.app)
+    with pytest.raises(FsError, match="not written in this run"):
+        other.write_test_file("src/user/test/mine.repro.spec.ts", "b")

@@ -237,7 +237,8 @@ def write_tools(workspace: Workspace) -> list[StructuredTool]:
         _tool(
             workspace.write_test_file,
             "write_test_file",
-            "Create a new test file in the app's test location. Never overwrites.",
+            "Create a new test file in the app's test location, or rewrite one you "
+            "created earlier in this run. Never overwrites the app's own tests.",
             WriteTestFileArgs,
         ),
     ]

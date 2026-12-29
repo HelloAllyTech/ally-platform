@@ -64,6 +64,9 @@ class Workspace:
         self.policy = PathPolicy(
             self.worktree, config, app_roots={app: "" if rel_app == "." else rel_app}
         )
+        # test files this run created: only these may be rewritten (bug 181, 2026-12-29:
+        # a reproduction that got its first test wrong could not correct it)
+        self.written_tests: set[Path] = set()
 
     # --- helpers ---------------------------------------------------------------------
 
@@ -261,8 +264,12 @@ class Workspace:
         if not raw.is_absolute():
             raw = self._strip_app_prefix(raw)
         target = self.policy.resolve(raw if raw.is_absolute() else self.app_dir / raw)
-        if target.exists():
-            raise FsError(f"{path}: exists; write_test_file never overwrites")
+        rewrite = target in self.written_tests
+        if target.exists() and not rewrite:
+            raise FsError(
+                f"{path}: exists and was not written in this run; write_test_file "
+                "never overwrites the app's own tests (add a new file instead)"
+            )
         self.policy.check_write(target, self.app)
         if not self.policy.is_test_path(target, self.app):
             raise FsError(
@@ -278,8 +285,10 @@ class Workspace:
             )
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
+        self.written_tests.add(target)
         shown = self._display(target)
         return (
-            f"wrote {shown} ({len(content.splitlines())} lines); "
+            f"{'rewrote' if rewrite else 'wrote'} {shown} "
+            f"({len(content.splitlines())} lines); "
             f"run it with run_tests(target={shown!r})"
         )
