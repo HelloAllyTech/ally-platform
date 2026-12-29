@@ -104,6 +104,11 @@ export interface CourseCheckReport {
   /** Minutes the course takes by the guide's estimate, when it could be read. */
   estimatedMinutes: number | null;
   checks: CourseCheckResult[];
+  /**
+   * The file the Course Lab builder's model checks (4 and 9) read, by hash;
+   * they count only while the file is unchanged. Absent on code-only reports.
+   */
+  fileHash?: string;
 }
 
 /** What a course loaded from a file keeps on `tracks.courseLab`. */

@@ -3923,7 +3923,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'A tool loop per person message: up to 20 passes that write the course file, run the course ' +
       "checks, look up Lab roleplays, competencies and the Context Library's learning-design principles, " +
-      'and finally load the course as a draft. One llm_usage row per pass. Falls back to ' +
+      'call the answer-key check and the design review (course-copilot-answer-key-check, ' +
+      'course-copilot-review) as tools, and finally load the course as a draft. One llm_usage row per pass. Falls back to ' +
       'COURSE_LAB_BUILDER_FALLBACK_MODEL when the resolved provider has no key here.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -4917,11 +4918,13 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'Course Pilot checks a freshly written quiz answer key (COURSE_PILOT_ANSWER_CHECK)',
+      'Course Pilot checks a freshly written quiz answer key (COURSE_PILOT_ANSWER_CHECK), or the ' +
+      'Course Lab builder calls its check_answer_keys tool',
     detail:
       'Answers every choice and true/false question without the key; code compares with ' +
       'the key. Disputes go back to the quiz writer once, then a still-disputed question ' +
-      'is dropped. One call per quiz (two when repaired). JSON mode.',
+      'is dropped. One call per quiz (two when repaired). In Course Lab, disputes fail check 4 ' +
+      'and the builder fixes them itself. JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',
@@ -4950,11 +4953,14 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
     task: LlmTask.COURSE_COPILOT_REVIEW,
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
-    trigger: 'Course Copilot reviews a course it has just built',
+    trigger:
+      'Course Copilot reviews a course it has just built, or the Course Lab builder calls its ' +
+      'review_course tool',
     detail:
       'One critic pass after every build job settles: outcome coverage, ' +
       'difficulty progression, quiz keys against article facts, missing trigger ' +
-      'warnings. At most 10 findings, posted to the chat. JSON mode.',
+      'warnings. At most 10 findings, posted to the chat (in Course Lab, returned to the ' +
+      'builder as check 9, which never blocks). JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',

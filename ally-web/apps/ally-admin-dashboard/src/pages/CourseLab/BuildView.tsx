@@ -9,6 +9,7 @@ import {
   EmptyState,
   Field,
   InlineMessage,
+  Input,
   RowButton,
   Skeleton,
   Spinner,
@@ -52,19 +53,103 @@ const StatusTag: React.FC<{ status: CourseLabBuildStatus }> = ({ status }) => (
 const errorMessage = (error: unknown, fallback: string) =>
   (error as { data?: { message?: string } } | undefined)?.data?.message ?? fallback;
 
+/** The brief form's fields (ally-be `CourseLabBriefFieldsDto`); all optional. */
+interface BriefFields {
+  learners: string;
+  outcomes: string;
+  skills: string;
+  minutes: string;
+  languages: string;
+}
+
+const EMPTY_FIELDS: BriefFields = {
+  learners: "",
+  outcomes: "",
+  skills: "",
+  minutes: "",
+  languages: "",
+};
+
 const NewBuild: React.FC<{ onStarted: (id: string) => void }> = ({ onStarted }) => {
+  const [fields, setFields] = useState<BriefFields>(EMPTY_FIELDS);
   const [brief, setBrief] = useState("");
   const [create, { isLoading, error, isError }] = useCreateCourseLabBuildMutation();
-  const length = brief.trim().length;
+  const set = (key: keyof BriefFields) => (value: string) =>
+    setFields(current => ({ ...current, [key]: value }));
+  // What the server will build the brief from: every filled field plus the notes.
+  const length =
+    brief.trim().length +
+    (["learners", "outcomes", "skills", "languages"] as const).reduce(
+      (n, key) => n + fields[key].trim().length,
+      0,
+    );
+  const minutes = Number(fields.minutes);
 
   const start = async () => {
-    const result = await create({ brief: brief.trim() });
+    const sent = {
+      learners: fields.learners.trim() || undefined,
+      outcomes: fields.outcomes.trim() || undefined,
+      skills: fields.skills.trim() || undefined,
+      languages: fields.languages.trim() || undefined,
+      minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : undefined,
+    };
+    const anyField = Object.values(sent).some(value => value !== undefined);
+    const result = await create(
+      anyField ? { brief: brief.trim(), fields: sent } : { brief: brief.trim() },
+    );
     if ("data" in result && result.data) onStarted(result.data.id);
   };
 
   return (
     <section aria-label={t.briefTitle} className="flex flex-col gap-3">
       <h2 className="text-base font-semibold text-typography-900">{t.briefTitle}</h2>
+      <p className="text-sm text-typography-600">{t.briefIntro}</p>
+      <Field label={t.learnersLabel}>
+        <Input
+          maxLength={1000}
+          value={fields.learners}
+          placeholder={t.learnersPlaceholder}
+          onChange={event => set("learners")(event.target.value)}
+        />
+      </Field>
+      <Field label={t.outcomesLabel}>
+        <Textarea
+          rows={2}
+          maxLength={2000}
+          value={fields.outcomes}
+          placeholder={t.outcomesPlaceholder}
+          onChange={event => set("outcomes")(event.target.value)}
+        />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
+        <Field label={t.skillsLabel} hint={t.skillsHint}>
+          <Input
+            maxLength={1000}
+            value={fields.skills}
+            placeholder={t.skillsPlaceholder}
+            onChange={event => set("skills")(event.target.value)}
+          />
+        </Field>
+        <Field label={t.minutesLabel}>
+          <Input
+            type="number"
+            min={5}
+            max={600}
+            inputMode="numeric"
+            value={fields.minutes}
+            placeholder="20"
+            onChange={event => set("minutes")(event.target.value)}
+          />
+        </Field>
+      </div>
+      <Field label={t.languagesLabel} hint={t.languagesHint}>
+        <Input
+          maxLength={300}
+          value={fields.languages}
+          placeholder={t.languagesPlaceholder}
+          onChange={event => set("languages")(event.target.value)}
+        />
+      </Field>
       <Field
         label={t.briefLabel}
         hint={
@@ -72,7 +157,7 @@ const NewBuild: React.FC<{ onStarted: (id: string) => void }> = ({ onStarted }) 
         }
       >
         <Textarea
-          rows={8}
+          rows={4}
           maxLength={MAX_TEXT_CHARS}
           value={brief}
           placeholder={t.briefPlaceholder}
