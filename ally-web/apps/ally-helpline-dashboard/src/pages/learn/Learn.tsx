@@ -466,7 +466,7 @@ export const Learn: FC = () => {
   };
 
   return (
-    <div className="flex flex-col w-full bg-white px-4 py-[10px] sm:p-[24px] font-tertiary">
+    <div className="flex flex-col w-full bg-ds-paper px-4 py-[10px] sm:p-[24px] font-tertiary">
       {renderProgressionStrip()}
       {renderPageHeader()}
       <AnimatePresence mode="wait">{renderContent()}</AnimatePresence>

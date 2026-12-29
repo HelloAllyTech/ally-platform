@@ -1,8 +1,7 @@
 import { FC } from "react";
 
-import { Spinner } from "@ally-ui-mono/design-system";
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 
-import { Button } from "../button";
 import { FallbackUIProps } from "./types";
 
 const FallbackUI: FC<FallbackUIProps> = ({

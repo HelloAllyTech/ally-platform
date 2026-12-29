@@ -42,7 +42,7 @@ const StatCard: FC<StatCardProps> = ({ value, label, testId }) => (
     <div className="font-secondary text-2xl leading-none tabular-nums text-typography-900">
       {value}
     </div>
-    <div className="mt-2 text-xs text-typography-600">{label}</div>
+    <div className="mt-2 text-xs text-typography-700">{label}</div>
   </div>
 );
 

@@ -88,7 +88,7 @@ const NavbarWrapper: FC<{ children: React.ReactNode }> = ({ children }) => {
           onClose={toggleSidebar}
         />
       )}
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto bg-white custom-scrollbar">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto bg-ds-paper custom-scrollbar">
         {showNavbar && (
           <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b border-border-light bg-white px-2 md:hidden">
             {/* 44px target: the only way into navigation on a phone. */}

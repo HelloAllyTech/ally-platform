@@ -407,7 +407,7 @@ describe("Learn Component", () => {
       const mainContainer = container.querySelector("div.flex.flex-col");
       expect(mainContainer).not.toBeNull();
       expect(mainContainer?.className).toContain("w-full");
-      expect(mainContainer?.className).toContain("bg-white");
+      expect(mainContainer?.className).toContain("bg-ds-paper");
     });
 
     it("should render page description section", () => {

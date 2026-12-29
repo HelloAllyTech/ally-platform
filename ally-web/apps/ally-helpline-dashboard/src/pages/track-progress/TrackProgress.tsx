@@ -43,15 +43,16 @@ export const TrackProgress: FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-white">
+      <div className="flex min-h-full items-center justify-center bg-ds-paper">
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-primary-500" />
       </div>
     );
   }
 
-  if (isError || !dashboard) {
+  // A reply that is not a dashboard (an empty one, an older server) reads as no dashboard, not a crash.
+  if (isError || !dashboard || !Array.isArray(dashboard.sections)) {
     return (
-      <div className="flex min-h-full flex-col items-center justify-center bg-white px-6 text-center">
+      <div className="flex min-h-full flex-col items-center justify-center bg-ds-paper px-6 text-center">
         <div className="mb-4 text-lg text-typography-700">
           {t("tracks2.progressDashboard.notFound")}
         </div>
@@ -63,7 +64,7 @@ export const TrackProgress: FC = () => {
   }
 
   return (
-    <div className="mx-auto min-h-full w-full max-w-3xl bg-white px-4 pb-16 font-primary sm:px-6">
+    <div className="mx-auto min-h-full w-full max-w-3xl bg-ds-paper px-4 pb-16 font-primary sm:px-6">
       <div className="pt-4 pb-3 flex items-center gap-2 text-sm text-typography-700 min-w-0">
         <Button variant="link" size="sm" onClick={() => navigate(buildTrackRoute(trackId))}>
           {dashboard.title}
