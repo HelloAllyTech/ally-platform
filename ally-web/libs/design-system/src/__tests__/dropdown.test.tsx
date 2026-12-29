@@ -61,4 +61,42 @@ describe("Dropdown", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
   });
+
+  it("adds a clear option when asked, which reports an empty value", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Dropdown
+        aria-label="Language"
+        options={few}
+        value="en"
+        clearLabel="No language"
+        onValueChange={onValueChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
+    await userEvent.click(await screen.findByRole("option", { name: "No language" }));
+    expect(onValueChange).toHaveBeenCalledWith("");
+  });
+
+  it("shows a row's trailing control without picking the row when it is used", async () => {
+    const onValueChange = vi.fn();
+    const onPlay = vi.fn();
+    render(
+      <Dropdown
+        aria-label="Voice"
+        options={few.map(o => ({
+          ...o,
+          trailing: <button onClick={() => onPlay(o.value)}>{`Play ${o.label}`}</button>,
+        }))}
+        value="en"
+        onValueChange={onValueChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Voice" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Play Hindi" }));
+    expect(onPlay).toHaveBeenCalledWith("hi");
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("option", { name: /Kannada/ }));
+    expect(onValueChange).toHaveBeenCalledWith("kn");
+  });
 });

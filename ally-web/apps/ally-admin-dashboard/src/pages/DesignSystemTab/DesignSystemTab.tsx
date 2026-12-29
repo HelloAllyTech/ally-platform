@@ -325,7 +325,7 @@ export const DesignSystemTab = () => {
               <Field label="City (disabled)">
                 <Combobox options={cities} disabled onValueChange={() => undefined} />
               </Field>
-              <Field label="Language (Dropdown: under 8 options, a plain list)">
+              <Field label="Language (Dropdown: under 8 options, a plain list; clearLabel adds a “none” choice)">
                 <Dropdown
                   options={[
                     { value: "en", label: "English" },
@@ -334,6 +334,7 @@ export const DesignSystemTab = () => {
                   ]}
                   value={language}
                   onValueChange={setLanguage}
+                  clearLabel="No language"
                 />
               </Field>
               <Field label="Place (Dropdown: 8 or more, or searched on the server, becomes searchable)">

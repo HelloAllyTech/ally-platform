@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Dropdown, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCreateCharacterMutation,
   useGetAvailableLanguageVoicesQuery,
@@ -10,13 +10,7 @@ import {
   useUpdateCharacterMutation,
 } from "@api";
 import { DoubleArrowRight, Trash } from "@assets";
-import {
-  ActionConfirmationPopup,
-  Button,
-  CustomDropdownField,
-  DropdownField,
-  FileUpload,
-} from "@components";
+import { ActionConfirmationPopup, Button, CustomDropdownField, FileUpload } from "@components";
 import {
   IMAGE_STUDIO_COPY,
   LazyCastSheetsSection,
@@ -25,7 +19,7 @@ import {
 import { LanguageTabPanel } from "@components/language-tab-panel";
 import type { LanguageOption } from "@components/linguistic-style-samples/scenarioLanguageUtils";
 import { ButtonVariant } from "@components/types";
-import { createVoiceOptionRenderer } from "@components/voice-option";
+import { VoiceAuditionButton } from "@components/voice-option";
 import {
   en,
   GENDER_OPTIONS,
@@ -260,7 +254,7 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
     formData.gender,
     formData.age,
   );
-  const voiceOptions = voiceSearchTerm
+  const filteredVoiceOptions = voiceSearchTerm
     ? allVoiceOptions.filter(option =>
         option.label.toLowerCase().includes(voiceSearchTerm.toLowerCase()),
       )
@@ -268,6 +262,12 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
 
   const voicePreview = useVoicePreview();
   const activeVoiceId = activeLanguageId ? (formData.voices ?? {})[activeLanguageId] : undefined;
+  // The chosen voice stays in the list while it is searched, so its name stays visible.
+  const chosenVoice = allVoiceOptions.find(option => option.value === activeVoiceId);
+  const voiceOptions =
+    chosenVoice && !filteredVoiceOptions.includes(chosenVoice)
+      ? [chosenVoice, ...filteredVoiceOptions]
+      : filteredVoiceOptions;
   const activeSamples = activeLanguageId
     ? ((formData.linguisticStyleSamples ?? {})[activeLanguageId] ?? [])
     : [];
@@ -278,13 +278,19 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
    * backend's per-language sample when this tab has no lines yet.
    */
   const auditionText = activeSamples.map(sample => String(sample ?? "").trim()).find(Boolean);
-  const renderVoiceOption = createVoiceOptionRenderer({
-    playingVoiceId: voicePreview.playingVoiceId,
-    isLoading: voicePreview.isLoading,
-    selectedValue: activeVoiceId,
-    onPlay: voiceId => void voicePreview.play(voiceId, auditionText),
-    onPause: voicePreview.pause,
-  });
+  /** Each voice row carries its own play control, so the choice is made by ear. */
+  const voiceOptionsWithAudition = voiceOptions.map(option => ({
+    ...option,
+    trailing: (
+      <VoiceAuditionButton
+        label={option.label}
+        isPlaying={voicePreview.playingVoiceId === option.value && !voicePreview.isLoading}
+        isLoading={voicePreview.playingVoiceId === option.value && voicePreview.isLoading}
+        onPlay={() => void voicePreview.play(option.value, auditionText)}
+        onPause={voicePreview.pause}
+      />
+    ),
+  }));
 
   /** Merge one language's value into a per-language map field. */
   const setForActiveLanguage = <T,>(
@@ -619,17 +625,16 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
                           </p>
                         </div>
                       ) : (
-                        <DropdownField
+                        <Dropdown
                           id="character-voice"
-                          label={en.simulation.voice}
-                          isSearchable
-                          handleSearchTextChange={setVoiceSearchTerm}
-                          allowDeselect
-                          borderless
-                          options={voiceOptions}
-                          optionsRenderer={renderVoiceOption}
+                          aria-label={en.simulation.voice}
+                          onQueryChange={setVoiceSearchTerm}
+                          options={voiceOptionsWithAudition}
+                          clearLabel={en.simulation.selectVoice}
                           value={activeVoiceId || ""}
-                          onChange={value => setForActiveLanguage("voices", value || undefined)}
+                          onValueChange={value =>
+                            setForActiveLanguage("voices", value || undefined)
+                          }
                           placeholder={en.simulation.selectVoice}
                         />
                       )}
