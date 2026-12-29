@@ -187,7 +187,18 @@ function courseText(file: CourseFile): string {
   return parts.join('\n');
 }
 
-/** Check 7: sensitive courses carry content notes and a clinical sign-off. */
+const hasSignOff = (file: CourseFile): boolean => {
+  const signOff = file.lab?.clinicalSignOff;
+  return Boolean(signOff?.by && signOff?.on);
+};
+
+/**
+ * Check 7: sensitive courses carry a content note. The clinical sign-off they
+ * also need is a person's to give, so it is listed under check 10 (what
+ * publishing still needs) rather than here: a blocking check that only a
+ * person can clear would stop the builder from ever loading the draft the
+ * clinician is meant to review.
+ */
 export function checkSafety(file: CourseFile): CourseCheckResult {
   const base = { id: 7, name: 'Safety', blocking: true };
   const match = SENSITIVE.exec(courseText(file));
@@ -208,23 +219,22 @@ export function checkSafety(file: CourseFile): CourseCheckResult {
       `Mentions "${match[0]}" but has no content note (landingPage.contentNotes.extraNote)`,
     );
   }
-  const signOff = file.lab?.clinicalSignOff;
-  if (!signOff?.by || !signOff?.on) {
-    problems.push('Sensitive content needs lab.clinicalSignOff (who and when)');
-  }
   return {
     ...base,
     status: problems.length ? 'fail' : 'pass',
     problems,
-    note: `Sensitive topic found: "${match[0]}"`,
+    note: hasSignOff(file)
+      ? `Sensitive topic found: "${match[0]}"`
+      : `Sensitive topic found: "${match[0]}"; needs a clinical sign-off before publishing`,
   };
 }
 
 /** The checks that need a model or a person; listed so the report is whole. */
 /**
  * Check 10, report only: what publishing still needs, by the course builder's
- * own publish rule (TRACK_REQUIRED_FIELDS_FOR_PUBLISH). A file is loaded and
- * reviewed without a cover; a person picks one before it goes out.
+ * own publish rule (TRACK_REQUIRED_FIELDS_FOR_PUBLISH), plus the clinical
+ * sign-off a sensitive course needs. A file is loaded and reviewed without a
+ * cover or a sign-off; a person adds both before it goes out.
  */
 export function checkPublishReady(file: CourseFile): CourseCheckResult {
   const base = { id: 10, name: 'Ready to publish', blocking: false };
@@ -237,6 +247,12 @@ export function checkPublishReady(file: CourseFile): CourseCheckResult {
     const value = (file as unknown as Record<string, unknown>)[field];
     return typeof value !== 'string' || !value.trim();
   }).map((field) => `Needs ${missing[field] ?? field}`);
+  const sensitive = SENSITIVE.exec(courseText(file));
+  if (sensitive && !hasSignOff(file)) {
+    problems.push(
+      `Needs a clinical sign-off (lab.clinicalSignOff: who and when): it covers "${sensitive[0]}"`,
+    );
+  }
   return { ...base, status: problems.length ? 'fail' : 'pass', problems };
 }
 
