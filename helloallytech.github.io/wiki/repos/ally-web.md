@@ -183,7 +183,7 @@ Git hooks (Husky + lint-staged) auto-run ESLint and Prettier on staged files, pl
 - `apps/ally-admin-dashboard/src/design-system/README.md` — The rules every admin screen follows (enforced by the guard).
 - `docs/design-system/` (monorepo root) — `DECISIONS.md`, `COMPONENT-MAP.md` and `MIGRATION-PLAN.md`.
 - `libs/ui-shared/README.md` — The old shared UI library (being dismantled).
-- `libs/ui-shared/src/lib/*/*.md` — Component guides: `INFINITE_SCROLL.md`, `GENERIC_TABLE.md`, `RESOURCE_SEARCH.md`.
+- `libs/ui-shared/src/lib/*/*.md` — Component guides: `INFINITE_SCROLL.md`, `GENERIC_TABLE.md`.
 - `docs/colima.md` — Colima (Docker Desktop alternative) setup.
 - `docs/posthog-implementation-guide.md`, `docs/new-posthog-event-adding-guide.md`, `docs/current-posthog-events-traking-list.md` — PostHog analytics implementation and event tracking.
 - `scripts/README.md` — Helper scripts (`docker-switch.sh`, `i18n-sync.mjs`).
