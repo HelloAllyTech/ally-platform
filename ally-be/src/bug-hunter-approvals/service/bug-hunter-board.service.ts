@@ -616,7 +616,7 @@ export class BugHunterBoardService {
     return { id, queued: true };
   }
 
-  /** Merge an open PR (a person's click, never automatic); it records the verdict. */
+  /** Merge an open PR (a person's click, never automatic): approve it, merge it, record the verdict. */
   async merge(id: number, userId: number) {
     const { ds, bug } = await this.bugOr404(id);
     if (bug.status !== 'pr_open' || !bug.pr_number) {
@@ -630,14 +630,35 @@ export class BugHunterBoardService {
       .countAuthoredCommits(bug.app, Number(bug.pr_number))
       .catch(() => null);
     const added = authored && authored > 1 ? authored - 1 : 0;
+    // master needs an approving review (user, 2026-12-29: "Bug Hunter should be able to
+    // approve and merge from the portal"). The Merge click is that approval: it is given
+    // as the platform's GitHub account, which is not the bot that opened the PR. Not
+    // fatal on its own, so an account that can bypass the rules still merges.
+    const approval = await this.github
+      .approvePullRequest(
+        bug.app,
+        Number(bug.pr_number),
+        [
+          'Approved from the Bug Hunter portal: an Ally admin clicked Merge.',
+          '',
+          "Bug Hunter's failing test passes with this fix and its checks were green.",
+        ].join('\n'),
+      )
+      .catch((error: unknown) => ({
+        approved: false,
+        message: (error as Error)?.message ?? String(error),
+      }));
     const result = await this.github.mergePullRequest(
       bug.app,
       Number(bug.pr_number),
       `fix(${bug.app}): ${bug.title}`.slice(0, 120),
     );
     if (!result.merged) {
+      const why = approval.approved
+        ? ''
+        : ` (approving it also failed: ${approval.message ?? 'no reason given'})`;
       throw new ConflictException(
-        `GitHub did not merge PR #${bug.pr_number}: ${result.message ?? 'no reason given'}`,
+        `GitHub did not merge PR #${bug.pr_number}: ${result.message ?? 'no reason given'}${why}`,
       );
     }
     await ds.query(

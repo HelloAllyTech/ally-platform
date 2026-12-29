@@ -245,6 +245,7 @@ describe('BugHunterBoardService', () => {
   let fake: FakeBoardDb;
   let audit: { log: jest.Mock };
   let github: {
+    approvePullRequest: jest.Mock;
     mergePullRequest: jest.Mock;
     getPullRequest: jest.Mock;
     deleteBranch: jest.Mock;
@@ -258,6 +259,10 @@ describe('BugHunterBoardService', () => {
     fake = new FakeBoardDb();
     audit = { log: jest.fn() };
     github = {
+      approvePullRequest: jest.fn(async () => ({
+        approved: true,
+        message: null,
+      })),
       mergePullRequest: jest.fn(async () => ({ merged: true, message: null })),
       getPullRequest: jest.fn(async () => ({
         headRef: 'bughunter/ally-web/fix-it',
@@ -524,6 +529,42 @@ describe('BugHunterBoardService', () => {
         expect.objectContaining({ diagnosis: 'correct', fix: 'worked' }),
         7,
       );
+    });
+
+    it('Merge approves the PR before merging it (master needs a review)', async () => {
+      fake.bugs = [bug(1, 'pr_open', { pr_number: 42 })];
+      await service.merge(1, 7);
+      expect(github.approvePullRequest).toHaveBeenCalledWith(
+        'ally-web',
+        42,
+        expect.stringContaining('Bug Hunter portal'),
+      );
+      expect(
+        github.approvePullRequest.mock.invocationCallOrder[0],
+      ).toBeLessThan(github.mergePullRequest.mock.invocationCallOrder[0]);
+    });
+
+    it('a failed approval still tries the merge, and its reason is shown if the merge fails', async () => {
+      fake.bugs = [
+        bug(1, 'pr_open', { pr_number: 42 }),
+        bug(2, 'pr_open', { pr_number: 43 }),
+      ];
+      github.approvePullRequest.mockResolvedValueOnce({
+        approved: false,
+        message: 'Resource not accessible by integration',
+      });
+      await service.merge(1, 7);
+      expect(fake.bugs[0].status).toBe('merged');
+
+      github.approvePullRequest.mockRejectedValueOnce(new Error('GitHub down'));
+      github.mergePullRequest.mockResolvedValueOnce({
+        merged: false,
+        message: 'Repository rule violations found',
+      });
+      await expect(service.merge(2, 7)).rejects.toThrow(
+        'Repository rule violations found (approving it also failed: GitHub down)',
+      );
+      expect(fake.bugs[1].status).toBe('pr_open');
     });
 
     it('Merge records "fix needed edits" when people added commits first', async () => {
