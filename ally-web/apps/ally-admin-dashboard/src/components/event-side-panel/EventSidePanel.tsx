@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import { DoubleArrowRight, Trash } from "@assets";
 import {
   ActionConfirmationPopup,
@@ -315,13 +314,14 @@ export const EventSidePanel: React.FC<EventSidePanelProps> = ({
               />
             </Field>
             <Field label="Default real time feedback message" multiline={true}>
-              <AutoExpandableTextarea
-                maxLines={20}
-                minHeight={20}
+              <Textarea
+                autoGrow
+                bare
+                rows={1}
+                maxRows={20}
                 value={formData.message}
-                onChange={value => handleFieldChange("message", value)}
+                onChange={e => handleFieldChange("message", e.target.value)}
                 placeholder="Add message"
-                className="py-2 pt-[16px] px-0 border-none focus:outline-none text-base w-full resize-none overflow-y-auto custom-scrollbar"
               />
             </Field>
 

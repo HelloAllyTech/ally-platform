@@ -3,8 +3,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, RowButton, Select, Field, Input } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Field,
+  Input,
+  RowButton,
+  Select,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useAcceptGlossaryProposalMutation,
   useArchiveGlossarySectionMutation,
@@ -528,15 +534,16 @@ export const LanguageGlossary: React.FC = () => {
                 <div className="text-sm text-gray-600 mb-1">
                   Content (markdown — served to the agent as written)
                 </div>
-                <AutoExpandableTextarea
-                  maxLines={30}
-                  minHeight={200}
+                <Textarea
+                  autoGrow
+                  mono
+                  rows={8}
+                  maxRows={30}
                   value={draft.content}
-                  onChange={(text: string) => updateDraft({ content: text })}
+                  onChange={e => updateDraft({ content: e.target.value })}
                   placeholder={
                     '- worry: say "டென்ஷன்" (avoid: "பதட்டம்")\n- Always use colloquial spoken forms.\n  e.g. சாப்டீங்களா? (not சாப்பிட்டீர்களா?)'
                   }
-                  className="w-full border border-gray-200 rounded p-3 text-sm font-mono resize-none"
                 />
               </div>
 

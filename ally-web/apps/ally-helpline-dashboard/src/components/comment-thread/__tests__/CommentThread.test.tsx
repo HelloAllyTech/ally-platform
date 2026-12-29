@@ -108,15 +108,6 @@ vi.mock("@components", () => ({
 
 // Mock ui-shared
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder, className }: any) => (
-    <textarea
-      data-testid="comment-textarea"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      className={className}
-    />
-  ),
   InfiniteScroll: ({ children }: any) => <div data-testid="infinite-scroll">{children}</div>,
 }));
 
@@ -289,14 +280,14 @@ describe("CommentThread Component", () => {
 
       fireEvent.click(addButton);
 
-      expect(screen.getByTestId("comment-textarea")).toBeInTheDocument();
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
 
     it("should update textarea value when typing", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "New comment" } });
 
       expect(textarea).toHaveValue("New comment");
@@ -306,7 +297,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "New comment" } });
 
       const commentButton = screen
@@ -321,7 +312,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "New comment" } });
 
       const commentButton = screen
@@ -330,14 +321,14 @@ describe("CommentThread Component", () => {
       fireEvent.click(commentButton!);
 
       // After submitting, the comment box is hidden, so textarea should not be in the document
-      expect(screen.queryByTestId("comment-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
     it("should hide comment box when Cancel is clicked", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "New comment" } });
 
       const cancelButton = screen
@@ -345,7 +336,7 @@ describe("CommentThread Component", () => {
         .find(btn => btn.textContent === "Cancel");
       fireEvent.click(cancelButton!);
 
-      expect(screen.queryByTestId("comment-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
   });
 
@@ -403,7 +394,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "<script>alert('xss')</script>" } });
 
       const commentButton = screen
@@ -418,7 +409,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "Hello 👋 World 🌍" } });
 
       const commentButton = screen
@@ -433,7 +424,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "   " } });
 
       const commentButton = screen
@@ -451,7 +442,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       expect(textarea).toHaveValue("");
     });
 
@@ -459,7 +450,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
 
       fireEvent.change(textarea, { target: { value: "H" } });
       expect(textarea).toHaveValue("H");

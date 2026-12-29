@@ -15,17 +15,6 @@ vi.mock("@api", () => ({
 import * as api from "@api";
 import { ScenarioVoiceSidePanel } from "../ScenarioVoiceSidePanel";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder }: any) => (
-    <textarea
-      data-testid="auto-expandable-textarea"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-    />
-  ),
-}));
-
 // Mock components. TextDropdown is keyed by its placeholder so a test can
 // address the provider, language and gender dropdowns independently.
 vi.mock("@components", () => ({
@@ -997,7 +986,9 @@ describe("ScenarioVoiceSidePanel", () => {
       addKey("speed");
 
       expect(screen.getByLabelText("speed")).toBeInTheDocument();
-      expect(screen.queryByTestId("auto-expandable-textarea")).not.toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText("Enter configuration as JSON object"),
+      ).not.toBeInTheDocument();
     });
 
     it("says the new key is ignored at runtime", () => {
@@ -1070,10 +1061,12 @@ describe("ScenarioVoiceSidePanel", () => {
   describe("JSON escape hatch", () => {
     it("is off by default and toggles on", () => {
       render(<ScenarioVoiceSidePanel {...defaultProps} selectedVoice={sarvamVoice} />);
-      expect(screen.queryByTestId("auto-expandable-textarea")).not.toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText("Enter configuration as JSON object"),
+      ).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByText("Edit as JSON"));
-      expect(screen.getByTestId("auto-expandable-textarea")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Enter configuration as JSON object")).toBeInTheDocument();
     });
 
     it("opens showing the config the fields currently hold", () => {
@@ -1083,7 +1076,8 @@ describe("ScenarioVoiceSidePanel", () => {
       fireEvent.click(screen.getByText("Edit as JSON"));
 
       expect(
-        (screen.getByTestId("auto-expandable-textarea") as HTMLTextAreaElement).value,
+        (screen.getByPlaceholderText("Enter configuration as JSON object") as HTMLTextAreaElement)
+          .value,
       ).toContain("anushka");
     });
 
@@ -1091,7 +1085,7 @@ describe("ScenarioVoiceSidePanel", () => {
       render(<ScenarioVoiceSidePanel {...defaultProps} selectedVoice={sarvamVoice} />);
       fireEvent.click(screen.getByText("Edit as JSON"));
 
-      fireEvent.change(screen.getByTestId("auto-expandable-textarea"), {
+      fireEvent.change(screen.getByPlaceholderText("Enter configuration as JSON object"), {
         target: { value: "{ invalid }" },
       });
 
@@ -1103,7 +1097,7 @@ describe("ScenarioVoiceSidePanel", () => {
       render(<ScenarioVoiceSidePanel {...defaultProps} selectedVoice={sarvamVoice} />);
       fireEvent.click(screen.getByText("Edit as JSON"));
 
-      fireEvent.change(screen.getByTestId("auto-expandable-textarea"), {
+      fireEvent.change(screen.getByPlaceholderText("Enter configuration as JSON object"), {
         target: { value: "[1, 2]" },
       });
 
@@ -1116,7 +1110,7 @@ describe("ScenarioVoiceSidePanel", () => {
       render(<ScenarioVoiceSidePanel {...defaultProps} selectedVoice={sarvamVoice} />);
       fireEvent.click(screen.getByText("Edit as JSON"));
 
-      fireEvent.change(screen.getByTestId("auto-expandable-textarea"), {
+      fireEvent.change(screen.getByPlaceholderText("Enter configuration as JSON object"), {
         target: {
           value: JSON.stringify({ gender: "female", model: "bulbul:v2", speaker: "anushka" }),
         },

@@ -10,10 +10,10 @@ import {
   Input,
   RowButton,
   Slider,
+  Textarea,
   Tooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useGetPromptUsageQuery,
   useGetLlmModelsQuery,
@@ -139,21 +139,6 @@ interface FieldProps {
   label: string;
   children: React.ReactNode;
 }
-
-/**
- * Carbon "productive" text-input shape reused across every editable control
- * in the panel: gray-10 field fill (`$field-01`), a single bottom border that
- * thickens to the brand blue on focus (`$focus`), square corners, no rounding.
- * Applied to the model picker and the auto-expanding textarea so they
- * read as one Carbon form. `w-full` because the panel is single-column now
- * — the label sits above the control, both spanning the full drawer width.
- */
-// AutoExpandableTextarea bakes in `px-0 py-0` and a negative `mt-[-8px]`
-// (leftovers from the old borderless inline layout); `!` overrides are needed
-// for the Carbon padding/margin to win — the component already uses `!text-md`,
-// so this matches its own precedence strategy.
-const CARBON_FIELD_TEXTAREA =
-  "w-full rounded-none border-0 border-b border-border-dark bg-secondary-50 !px-3 !py-2 !mt-0 text-neutral-800 placeholder:text-typography-placeholder focus:outline-none focus:border-b-2 focus:border-primary-500 resize-none overflow-y-auto custom-scrollbar transition-colors";
 
 /**
  * Single-column field: Carbon-style label (12px, secondary text) stacked
@@ -433,13 +418,14 @@ const BlockEditorPopup: React.FC<{
               <span className="text-sm font-medium text-typography-600 block mb-2">
                 Block Content
               </span>
-              <AutoExpandableTextarea
-                maxLines={20}
-                minHeight={150}
+              <Textarea
+                autoGrow
+                mono
+                rows={6}
+                maxRows={20}
                 value={text}
-                onChange={setText}
+                onChange={e => setText(e.target.value)}
                 placeholder="Enter block content..."
-                className="w-full p-3 border rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none font-mono text-sm"
               />
             </div>
           </div>
@@ -1441,14 +1427,15 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
             </Field>
 
             <Field label={en.simulation.promptText}>
-              <AutoExpandableTextarea
-                maxLines={15}
-                minHeight={120}
+              <Textarea
+                autoGrow
+                bare
+                rows={5}
+                maxRows={15}
                 value={formData.prompt || ""}
-                onChange={value => handleFieldChange("prompt", value)}
+                onChange={e => handleFieldChange("prompt", e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={en.simulation.enterPrompt}
-                className={CARBON_FIELD_TEXTAREA}
               />
             </Field>
 

@@ -52,16 +52,6 @@ vi.mock("@store", () => ({
   store: { dispatch: vi.fn(), getState: () => ({}), subscribe: vi.fn() },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder }: any) => (
-    <textarea
-      aria-label={String(placeholder).startsWith("Describe") ? "actor" : "chat"}
-      value={value}
-      onChange={e => onChange(e.target.value)}
-    />
-  ),
-}));
-
 vi.mock("@icons", () => ({ CheckCircle: () => null, FailIcon: () => null }));
 
 vi.mock("react-hook-form", () => ({
@@ -162,18 +152,28 @@ beforeEach(() => {
   });
 });
 
+/** The chat box: the one textarea that is not the actor description. */
+const chatBox = () =>
+  screen
+    .getAllByRole("textbox")
+    .find(
+      el => !(el.getAttribute("placeholder") ?? "").startsWith("Describe the client"),
+    ) as HTMLElement;
+
 describe("AgentBuilderCopilotWizard suggestions", () => {
   it("offers actor ideas that fill the description, and hides them once there is text", () => {
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
     const idea = strings.ideas[0];
     fireEvent.click(screen.getByText(idea.label));
-    expect((screen.getByLabelText("actor") as HTMLTextAreaElement).value).toBe(idea.text);
+    expect((screen.getByPlaceholderText(/^Describe the client/) as HTMLTextAreaElement).value).toBe(
+      idea.text,
+    );
     expect(screen.queryByTestId("actor-ideas")).toBeNull();
   });
 
   it("pre-picks the recommended mode with its reason, then applies the chosen one", async () => {
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
-    fireEvent.change(screen.getByLabelText("actor"), {
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
       target: { value: "A cooperative student, the learner's first try" },
     });
     fireEvent.click(screen.getByText("Next"));
@@ -199,7 +199,9 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
   it("lists what to review once generation is done", async () => {
     mocks.generation = { phase: "done", tasks: [], checks: [] };
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
-    fireEvent.change(screen.getByLabelText("actor"), { target: { value: "Meera calls" } });
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
+      target: { value: "Meera calls" },
+    });
     fireEvent.click(screen.getByText("Next"));
     fireEvent.click(screen.getByText("Next"));
     await act(async () => {
@@ -238,7 +240,9 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
       missing: ["Opening dialogues (Hindi): 1 of 3", "Voice (Hindi): none"],
     };
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
-    fireEvent.change(screen.getByLabelText("actor"), { target: { value: "Meera calls" } });
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
+      target: { value: "Meera calls" },
+    });
     fireEvent.click(screen.getByText("Next"));
     fireEvent.click(screen.getByText("Next"));
     await act(async () => {
@@ -263,7 +267,9 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
   it("goes on without test cases when they can't be listed", async () => {
     mocks.goals = { data: undefined, isLoading: false, isError: true };
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
-    fireEvent.change(screen.getByLabelText("actor"), { target: { value: "Meera calls" } });
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
+      target: { value: "Meera calls" },
+    });
     fireEvent.click(screen.getByText("Next"));
     fireEvent.click(screen.getByText("Next"));
     await act(async () => {
@@ -284,7 +290,7 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
 
 describe("AgentBuilderCopilotWizard on a roleplay built without it", () => {
   const send = async (text: string) => {
-    fireEvent.change(screen.getByLabelText("chat"), { target: { value: text } });
+    fireEvent.change(chatBox(), { target: { value: text } });
     await act(async () => {
       fireEvent.click(screen.getByText(en.agentBuilderChatBox.send));
     });
@@ -809,7 +815,9 @@ describe("AgentBuilderCopilotWizard saved conversation", () => {
     expect(screen.queryByTestId("actor-ideas")).toBeNull();
 
     fireEvent.click(screen.getByText(en.agentBuilderRestored.startOver));
-    expect((screen.getByLabelText("actor") as HTMLTextAreaElement).value).toBe("Aarav, 15");
+    expect((screen.getByPlaceholderText(/^Describe the client/) as HTMLTextAreaElement).value).toBe(
+      "Aarav, 15",
+    );
   });
 
   it("saves the conversation on the form when generation finishes", () => {
@@ -827,7 +835,7 @@ describe("AgentBuilderCopilotWizard casting from the Character Library", () => {
 
   const toCharacterStep = async () => {
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
-    fireEvent.change(screen.getByLabelText("actor"), {
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
       target: { value: "A 52-year-old farmer near Mandya" },
     });
     fireEvent.click(screen.getByText("Next"));
@@ -919,7 +927,7 @@ describe("AgentBuilderCopilotWizard chat box", () => {
   const chat = en.agentBuilderChatBox;
 
   const send = async (text: string) => {
-    fireEvent.change(screen.getByLabelText("chat"), { target: { value: text } });
+    fireEvent.change(chatBox(), { target: { value: text } });
     await act(async () => {
       fireEvent.click(screen.getByText(chat.send));
     });
@@ -927,7 +935,9 @@ describe("AgentBuilderCopilotWizard chat box", () => {
 
   const toModeStep = () => {
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
-    fireEvent.change(screen.getByLabelText("actor"), { target: { value: "Meera calls" } });
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
+      target: { value: "Meera calls" },
+    });
     fireEvent.click(screen.getByText("Next"));
     fireEvent.click(screen.getByText("Next"));
   };
@@ -1057,7 +1067,9 @@ describe("AgentBuilderCopilotWizard languages and voices", () => {
 
   const toLanguagesStep = async () => {
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
-    fireEvent.change(screen.getByLabelText("actor"), { target: { value: "Meera calls" } });
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
+      target: { value: "Meera calls" },
+    });
     fireEvent.click(screen.getByText("Next"));
     fireEvent.click(screen.getByText("Next"));
     await act(async () => {
@@ -1133,7 +1145,9 @@ describe("AgentBuilderCopilotWizard layout", () => {
   it("shows where the trainer is in the six steps", () => {
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
     expect(screen.getByTestId("step-tracker").textContent).toContain("Step 1 of 6");
-    fireEvent.change(screen.getByLabelText("actor"), { target: { value: "Meera calls" } });
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
+      target: { value: "Meera calls" },
+    });
     fireEvent.click(screen.getByText("Next"));
     expect(screen.getByTestId("step-tracker").textContent).toContain("Step 2 of 6");
   });
@@ -1163,7 +1177,9 @@ describe("AgentBuilderCopilotWizard layout", () => {
         onGenerationStart={onGenerationStart}
       />,
     );
-    fireEvent.change(screen.getByLabelText("actor"), { target: { value: "Meera calls" } });
+    fireEvent.change(screen.getByPlaceholderText(/^Describe the client/), {
+      target: { value: "Meera calls" },
+    });
     fireEvent.click(screen.getByText("Next"));
     fireEvent.click(screen.getByText("Next"));
     for (let i = 0; i < 3; i++) {

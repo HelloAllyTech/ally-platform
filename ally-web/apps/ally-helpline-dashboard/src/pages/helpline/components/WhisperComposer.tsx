@@ -3,8 +3,7 @@ import { FC, KeyboardEvent, useState } from "react";
 import { MessageSquareLock, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 
 export const WHISPER_COMPOSER_ID = "helpline-whisper-composer";
@@ -59,14 +58,16 @@ export const WhisperComposer: FC<WhisperComposerProps> = ({ listenerName, onSend
       </label>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1 rounded-xl border border-border-medium bg-white px-3 pb-1 pt-3 focus-within:ring-2 focus-within:ring-primary-500">
-          <AutoExpandableTextarea
+          <Textarea
+            autoGrow
+            bare
+            rows={1}
+            maxRows={5}
             id={WHISPER_COMPOSER_ID}
             value={value}
-            onChange={next => setValue(next.slice(0, HELPLINE_LIMITS.WHISPER_MAX))}
+            onChange={e => setValue(e.target.value.slice(0, HELPLINE_LIMITS.WHISPER_MAX))}
             onKeyDown={onKeyDown}
             placeholder={t("helplineWorkspace.whisper.placeholder", { name: listenerName })}
-            minHeight={28}
-            maxLines={5}
           />
         </div>
         <Button

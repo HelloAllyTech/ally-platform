@@ -1,7 +1,6 @@
 import { FC } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
 import { AddItemButton, FormLabel } from "@components";
 import { AgentTestCaseRubric } from "@types";
 
@@ -53,13 +52,13 @@ export const RubricsEditor: FC<RubricsEditorProps> = ({ rubrics, onChange }) => 
 
             <div className="flex flex-col gap-1">
               <label className="text-xs text-typography-600">Scoring instructions</label>
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                rows={3}
+                maxRows={10}
                 value={row.scoringInstructions}
-                onChange={value => updateRow(index, { scoringInstructions: value })}
+                onChange={e => updateRow(index, { scoringInstructions: e.target.value })}
                 placeholder="How should this criteria be scored?"
-                minHeight={72}
-                maxLines={10}
-                className="w-full rounded border border-border-light px-3 py-2 bg-white text-base"
               />
             </div>
           </div>

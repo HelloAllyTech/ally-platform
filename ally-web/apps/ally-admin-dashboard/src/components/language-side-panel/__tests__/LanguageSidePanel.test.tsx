@@ -20,14 +20,6 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder }: any) => (
-    <textarea
-      value={value}
-      onChange={e => onChange?.(e.target.value)}
-      placeholder={placeholder}
-      data-testid="textarea"
-    />
-  ),
   TextInput: ({ labelText, hideLabel, ...props }: any) => (
     <input aria-label={labelText} {...props} />
   ),

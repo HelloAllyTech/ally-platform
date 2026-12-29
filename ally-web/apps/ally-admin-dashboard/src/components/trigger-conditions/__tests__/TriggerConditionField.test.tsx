@@ -70,16 +70,6 @@ vi.mock("../TriggerConditionDropdown", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder, disabled, className }: any) => (
-    <textarea
-      data-testid="auto-expandable-textarea"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      disabled={disabled}
-      className={className}
-    />
-  ),
   TextArea: ({ labelText, hideLabel, ...props }: any) => (
     <textarea data-testid="text-area" aria-label={labelText} {...props} />
   ),
@@ -396,7 +386,7 @@ describe("TriggerConditionField", () => {
       expect(textarea).toHaveValue("Hello\nWorld");
     });
 
-    it("renders AutoExpandableTextarea when isInTable is false", () => {
+    it("renders the textarea when isInTable is false", () => {
       render(
         <TriggerConditionField
           field={{ ...defaultField, type: "MULTILINE_TEXT" }}
@@ -406,7 +396,7 @@ describe("TriggerConditionField", () => {
         />,
       );
 
-      expect(screen.getByTestId("auto-expandable-textarea")).toBeInTheDocument();
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
 
     it("converts array value to newline-separated string for display", () => {
@@ -419,7 +409,7 @@ describe("TriggerConditionField", () => {
         />,
       );
 
-      const textarea = screen.getByTestId("auto-expandable-textarea");
+      const textarea = screen.getByRole("textbox");
       expect(textarea).toHaveValue("Sentence 1\nSentence 2\nSentence 3");
     });
 
@@ -433,7 +423,7 @@ describe("TriggerConditionField", () => {
         />,
       );
 
-      const textarea = screen.getByTestId("auto-expandable-textarea");
+      const textarea = screen.getByRole("textbox");
       expect(textarea).toHaveValue("");
     });
 
@@ -447,11 +437,11 @@ describe("TriggerConditionField", () => {
         />,
       );
 
-      const textarea = screen.getByTestId("auto-expandable-textarea");
+      const textarea = screen.getByRole("textbox");
       expect(textarea).toHaveValue("");
     });
 
-    it("calls onChange with array when AutoExpandableTextarea value changes", () => {
+    it("calls onChange with array when the textarea value changes", () => {
       render(
         <TriggerConditionField
           field={{ ...defaultField, type: "MULTILINE_TEXT" }}
@@ -461,7 +451,7 @@ describe("TriggerConditionField", () => {
         />,
       );
 
-      const textarea = screen.getByTestId("auto-expandable-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "Hello\nWorld\nTest" } });
 
       expect(mockOnChange).toHaveBeenCalledWith("test-field", ["Hello", "World", "Test"]);
@@ -477,7 +467,7 @@ describe("TriggerConditionField", () => {
         />,
       );
 
-      const textarea = screen.getByTestId("auto-expandable-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "" } });
 
       expect(mockOnChange).toHaveBeenCalledWith("test-field", [""]);

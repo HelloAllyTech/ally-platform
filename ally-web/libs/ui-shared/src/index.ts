@@ -1,5 +1,4 @@
 import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
-import { AutoExpandableTextarea } from "./lib/auto-expandable-textarea";
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { ChipGroup } from "./lib/chip-group";
@@ -107,7 +106,6 @@ export {
   SimulationDetailsModal,
   ImageUpload,
   Toggle,
-  AutoExpandableTextarea,
   Tabs,
   RichTextRenderer,
 };

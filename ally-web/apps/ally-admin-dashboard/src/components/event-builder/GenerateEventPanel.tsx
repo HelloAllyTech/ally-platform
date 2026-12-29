@@ -1,7 +1,12 @@
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
-import { Button as DsButton, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Input,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import type { EventBuilderField } from "@api";
 import { CheckCircle, DoubleArrowRight, FailIcon, Refresh, TooltipIcon } from "@assets";
 // Imported by path rather than through the `@components` / `@constants`
@@ -238,13 +243,13 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <AutoExpandableTextarea
+            <Textarea
+              autoGrow
+              rows={3}
+              maxRows={10}
               value={brief}
-              onChange={setBrief}
+              onChange={e => setBrief(e.target.value)}
               placeholder={BRIEF_PLACEHOLDER}
-              minHeight={72}
-              maxLines={10}
-              className="w-full rounded border border-border-light bg-white px-3 py-2 text-base"
             />
             <div className="flex justify-end">
               {isRunning ? (
@@ -330,13 +335,14 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
               onRegenerate={() => handleRegenerate("classifier")}
               regenerating={isRunning}
             >
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                bare
+                rows={1}
+                maxRows={8}
                 value={draft.className}
-                onChange={(value: string) => patchDraft({ className: value })}
+                onChange={e => patchDraft({ className: e.target.value })}
                 placeholder="Add classification"
-                minHeight={20}
-                maxLines={8}
-                className="custom-scrollbar w-full resize-none border-none px-0 py-2 text-base focus:outline-none"
               />
             </Field>
 
@@ -398,13 +404,14 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
             </Field>
 
             <Field label="Default real time feedback message" multiline>
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                bare
+                rows={1}
+                maxRows={20}
                 value={draft.message}
-                onChange={(value: string) => patchDraft({ message: value })}
+                onChange={e => patchDraft({ message: e.target.value })}
                 placeholder="Add message"
-                minHeight={20}
-                maxLines={20}
-                className="custom-scrollbar w-full resize-none overflow-y-auto border-none px-0 py-2 pt-[16px] text-base focus:outline-none"
               />
             </Field>
 
