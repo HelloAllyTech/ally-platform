@@ -11,8 +11,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useCreateAgentTestCaseMutation,
   useDeleteAgentTestCaseMutation,
@@ -284,25 +284,25 @@ export const AgentTestCases: FC = () => {
               <>
                 <div className="flex flex-col gap-2">
                   <FormLabel>Condition to simulate</FormLabel>
-                  <AutoExpandableTextarea
+                  <Textarea
+                    autoGrow
+                    rows={4}
+                    maxRows={12}
                     value={form.condition}
-                    onChange={value => setForm(prev => ({ ...prev, condition: value }))}
+                    onChange={e => setForm(prev => ({ ...prev, condition: e.target.value }))}
                     placeholder="The condition to simulate during the session."
-                    minHeight={96}
-                    maxLines={12}
-                    className="w-full rounded border border-border-light px-3 py-2 bg-white text-base"
                   />
                 </div>
 
                 <div className="flex flex-col gap-2">
                   <FormLabel>Test pass description</FormLabel>
-                  <AutoExpandableTextarea
+                  <Textarea
+                    autoGrow
+                    rows={4}
+                    maxRows={12}
                     value={form.test}
-                    onChange={value => setForm(prev => ({ ...prev, test: value }))}
+                    onChange={e => setForm(prev => ({ ...prev, test: e.target.value }))}
                     placeholder="What must the agent do to pass this condition?"
-                    minHeight={96}
-                    maxLines={12}
-                    className="w-full rounded border border-border-light px-3 py-2 bg-white text-base"
                   />
                 </div>
               </>

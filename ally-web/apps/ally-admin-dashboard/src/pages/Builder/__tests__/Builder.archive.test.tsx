@@ -74,13 +74,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   SkeletonText: () => <div>Loading…</div>,
   Tag: ({ children }: any) => <span>{children}</span>,
   Tile: ({ children, onClick }: any) => <div onClick={onClick}>{children}</div>,
-  AutoExpandableTextarea: ({ value, onChange, placeholder }: any) => (
-    <textarea
-      placeholder={placeholder}
-      value={value}
-      onChange={event => onChange(event.target.value)}
-    />
-  ),
 }));
 
 const getSessionsSpy = vi.fn();

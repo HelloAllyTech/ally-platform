@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { FIXED, FIXED_FONT, GOOD_BOTS_SERIF, PRESETS, isPreset } from "./presets";
-import { contrastRatio, isHexColour } from "../../utils/brandColour";
+import { contrastRatio, hexToRgb, isHexColour, rgbToHex } from "../../utils/brandColour";
 
 import type { BotPageBranding } from "../types";
 import type { FontId, Mode, PresetId, ThemeChoice } from "./presets";
@@ -21,6 +21,38 @@ export function textOnColour(hex: string): string | null {
   if (dark >= 4.5) return ON_LIGHT;
   if (white >= 4.5) return ON_DARK;
   return null;
+}
+
+const towards = (from: string, to: string, t: number): string => {
+  const a = hexToRgb(from);
+  const b = hexToRgb(to);
+  return rgbToHex([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+};
+
+/**
+ * The brand colour as TEXT (a link, a chip's label, an icon): the owner's colour, nudged toward the
+ * page's ink until it reads at 4.5:1 on every surface it sits on. A colour chosen to carry white
+ * text (a fill) is often too dark to be read on a dark page.
+ */
+export function accentAsText(accent: string, surfaces: string[], ink: string): string {
+  if (!isHexColour(accent) || !isHexColour(ink)) return accent;
+  const reads = (c: string) => surfaces.every(s => contrastRatio(c, s) >= 4.5);
+  for (let step = 0; step <= 20; step += 1) {
+    const c = step === 0 ? accent : towards(accent, ink, step * 0.05);
+    if (reads(c)) return c;
+  }
+  return ink;
+}
+
+/**
+ * The brand colour under the pointer: a little away from the text it carries (darker under white
+ * text, lighter under dark text), so the text still reads at 4.5:1. The colour itself when that
+ * cannot be had.
+ */
+export function accentHover(accent: string, onAccent: string): string {
+  if (!isHexColour(accent) || !isHexColour(onAccent)) return accent;
+  const hover = towards(accent, onAccent.toUpperCase() === ON_DARK ? "#000000" : "#FFFFFF", 0.15);
+  return contrastRatio(hover, onAccent) >= 4.5 ? hover : accent;
 }
 
 /** The Good Bots look every bot page uses: the warm preset, in its serif. */
@@ -112,6 +144,8 @@ export function lookProps(
   const c = r.mode === "light" ? GOOD_BOTS_LIGHT : p.dark;
   const f = { head: GOOD_BOTS_SERIF, body: GOOD_BOTS_SERIF };
   const fx = FIXED[r.mode];
+  // The brand colour is the fill of buttons; as text (links, chips, icons) it is nudged to read.
+  const accentText = accentAsText(r.accent, [c.surface, c.bg, c.tint], c.ink);
   const vars: Record<string, string> = {
     "--brand-bg": c.bg,
     "--brand-surface": c.surface,
@@ -124,6 +158,7 @@ export function lookProps(
     "--brand-tint": c.tint,
     "--brand-tint-ink": c.tintInk,
     "--brand-accent": r.accent,
+    "--brand-accent-text": accentText,
     "--brand-on-accent": r.onAccent,
     // The design system's own names, so library components wear this bot's colours.
     "--ds-paper": c.bg,
@@ -135,7 +170,9 @@ export function lookProps(
     "--ds-line": c.line,
     "--ds-line-strong": c.lineStrong,
     "--ds-accent": r.accent,
-    "--ds-accent-hover": `color-mix(in srgb, ${r.accent} 85%, ${c.ink})`,
+    "--ds-accent-hover": accentHover(r.accent, r.onAccent),
+    "--ds-accent-text": accentText,
+    "--ds-accent-text-hover": accentText,
     "--ds-accent-soft": c.tint,
     "--ds-on-accent": r.onAccent,
     "--bp-accent": r.accent,

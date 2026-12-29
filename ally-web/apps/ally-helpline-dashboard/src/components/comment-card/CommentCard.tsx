@@ -5,8 +5,7 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Image, InfiniteScroll } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Image, InfiniteScroll, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAddCommentReactionMutation,
   useToggleCommentVisibilityMutation,
@@ -448,14 +447,17 @@ const CommentCard = ({
             />
           </div>
           <div className="flex-1 mt-2">
-            <AutoExpandableTextarea
+            <Textarea
+              autoGrow
+              rows={2}
+              maxRows={10}
               id={`reply-textarea-${comment.id}`}
               autoFocus={true}
               value={replyText}
-              onChange={setReplyText}
+              onChange={e => setReplyText(e.target.value)}
               placeholder={t("review.details.replyPlaceholder")}
               maxLength={COMMENT_MAX_LENGTH}
-              className="w-full border rounded-sm text-sm !px-2 !py-2 mt-2 min-h-20"
+              counter
             />
             <div className="flex gap-2 flex-row mt-1 justify-end">
               <Button variant="secondary" className="py-0 h-8" onClick={handleCancelReply}>
@@ -492,13 +494,18 @@ const CommentCard = ({
     return (
       <div className="flex flex-col gap-2">
         <div className="ds-type-body-compact text-typography-900 font-primary border rounded-sm p-2 py-3">
-          <AutoExpandableTextarea
+          <Textarea
+            autoGrow
+            bare
+            rows={2}
+            maxRows={10}
             id={`comment-edit-textarea-${comment.id}`}
             value={commentContent}
             autoFocus={true}
-            onChange={(content: string) => setCommentContent(content)}
+            onChange={e => setCommentContent(e.target.value)}
             placeholder={t("review.details.editCommentPlaceholder")}
             maxLength={COMMENT_MAX_LENGTH}
+            counter
           />
         </div>
         <div className="flex gap-2 flex-row my-2 justify-end">

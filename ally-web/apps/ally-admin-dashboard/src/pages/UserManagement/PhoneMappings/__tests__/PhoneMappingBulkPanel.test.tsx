@@ -97,25 +97,6 @@ vi.mock("@components/types", () => ({
   ButtonVariant: { PRIMARY: "primary", SECONDARY: "secondary" },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({
-    value,
-    onChange,
-    placeholder,
-  }: {
-    value: string;
-    onChange: (value: string) => void;
-    placeholder?: string;
-  }) => (
-    <textarea
-      aria-label="numbers"
-      placeholder={placeholder}
-      value={value}
-      onChange={event => onChange(event.target.value)}
-    />
-  ),
-}));
-
 const { PhoneMappingBulkPanel } = await import("../PhoneMappingBulkPanel");
 const { en } = await import("@constants");
 
@@ -143,7 +124,9 @@ describe("PhoneMappingBulkPanel", () => {
    * test is the parse-and-report behaviour, not the keystrokes.
    */
   const paste = (text: string) =>
-    fireEvent.change(screen.getByLabelText("numbers"), { target: { value: text } });
+    fireEvent.change(screen.getByPlaceholderText("919876543210, Acme Health, Priya"), {
+      target: { value: text },
+    });
 
   const pickOrganisation = async (name: string) => {
     await userEvent.click(screen.getByRole("combobox", { name: strings.organisationLabel }));
@@ -213,7 +196,9 @@ describe("PhoneMappingBulkPanel", () => {
     // The conflict is named with its line, and the form is gone so the same list cannot be
     // uploaded twice by accident.
     expect(screen.getByText("Already mapped to Beacon Care")).toBeInTheDocument();
-    expect(screen.queryByLabelText("numbers")).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("919876543210, Acme Health, Priya"),
+    ).not.toBeInTheDocument();
     // The created row needs no line-by-line reading, so it is not in the attention list.
     expect(screen.queryByText("919876543210")).not.toBeInTheDocument();
   });

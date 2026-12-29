@@ -116,7 +116,6 @@ vi.mock("@components", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: () => null,
   ContentSwitcher: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Switch: () => null,
   TextInput: () => null,

@@ -2,8 +2,7 @@ import React, { useState, useCallback, useEffect, useMemo, useRef } from "react"
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetAvailableLanguageVoicesQuery,
   useSyncElevenLabsVoiceMutation,
@@ -953,13 +952,14 @@ export const ScenarioVoiceSidePanel: React.FC<ScenarioVoiceSidePanelProps> = ({
 
             {isJsonMode ? (
               <div className="w-full">
-                <AutoExpandableTextarea
-                  maxLines={20}
-                  minHeight={20}
+                <Textarea
+                  autoGrow
+                  bare
+                  rows={1}
+                  maxRows={20}
                   value={configText}
-                  onChange={handleConfigTextChange}
+                  onChange={e => handleConfigTextChange(e.target.value)}
                   placeholder="Enter configuration as JSON object"
-                  className="py-2 pt-[16px] px-0 border-none focus:outline-none text-base w-full resize-none overflow-y-auto custom-scrollbar"
                 />
                 {configError && (
                   <div className="text-red-600 text-sm mt-2 font-medium">⚠️ {configError}</div>

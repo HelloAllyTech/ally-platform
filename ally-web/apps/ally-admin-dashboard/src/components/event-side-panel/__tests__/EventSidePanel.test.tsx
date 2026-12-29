@@ -13,16 +13,6 @@ vi.mock("@assets", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder, disabled, className }: any) => (
-    <textarea
-      data-testid="auto-expandable-textarea"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      disabled={disabled}
-      className={className}
-    />
-  ),
   Tooltip: ({ children, label }: any) => (
     <span data-testid="tooltip" aria-label={label}>
       {children}

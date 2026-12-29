@@ -10,9 +10,9 @@ import {
   Checkbox,
   Skeleton,
   Tag,
+  Textarea,
   type TagTone,
 } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveBuilderSessionMutation,
   useCreateBuilderSessionMutation,
@@ -426,12 +426,15 @@ export const Builder: React.FC = () => {
           </p>
         ) : (
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
-            <AutoExpandableTextarea
+            <Textarea
+              autoGrow
+              bare
+              rows={2}
+              maxRows={4}
               id="builder-hero"
               value={heroValue}
-              onChange={setHeroValue}
+              onChange={e => setHeroValue(e.target.value)}
               placeholder={strings.heroPlaceholder}
-              maxLines={4}
               disabled={isCreating}
               onKeyDown={(event: React.KeyboardEvent<HTMLTextAreaElement>) => {
                 if (event.key === "Enter" && !event.shiftKey) {

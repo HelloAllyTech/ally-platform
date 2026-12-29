@@ -14,6 +14,8 @@ module.exports = {
           "muted": "var(--ds-muted)",
           "accent": "var(--ds-accent)",
           "accent-hover": "var(--ds-accent-hover)",
+          "accent-text": "var(--ds-accent-text)",
+          "accent-text-hover": "var(--ds-accent-text-hover)",
           "accent-soft": "var(--ds-accent-soft)",
           "on-accent": "var(--ds-on-accent)",
           "success": "var(--ds-success)",

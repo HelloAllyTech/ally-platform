@@ -11,6 +11,8 @@
   --ds-muted: #6b6254;
   --ds-accent: #264d8e;
   --ds-accent-hover: #1c3b6f;
+  --ds-accent-text: #264d8e;
+  --ds-accent-text-hover: #1c3b6f;
   --ds-accent-soft: #e6ecf7;
   --ds-on-accent: #ffffff;
   --ds-success: #1f6b3a;
@@ -54,6 +56,8 @@ html.dark,
   --ds-muted: #a89f90;
   --ds-accent: #8fb0ea;
   --ds-accent-hover: #a9c2f0;
+  --ds-accent-text: #8fb0ea;
+  --ds-accent-text-hover: #a9c2f0;
   --ds-accent-soft: #25314a;
   --ds-on-accent: #0f1726;
   --ds-success: #7fd19a;

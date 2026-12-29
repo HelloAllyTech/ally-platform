@@ -106,7 +106,6 @@ vi.mock("@components/types", () => ({
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   InlineNotification: ({ title }: { title: string }) => <div role="alert">{title}</div>,
   TextInput: () => null,
-  AutoExpandableTextarea: () => null,
   NumberInput: () => null,
   Select: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   SelectItem: () => null,

@@ -21,7 +21,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
       rel={target === "_blank" ? "noopener noreferrer" : rel}
       {...stripStyle(props)}
       className={cx(
-        "text-ds-accent underline underline-offset-4 hover:text-ds-accent-hover",
+        "text-ds-accent-text underline underline-offset-4 hover:text-ds-accent-text-hover",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent",
       )}
     >

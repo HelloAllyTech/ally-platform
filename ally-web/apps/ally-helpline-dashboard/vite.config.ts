@@ -51,7 +51,6 @@ export default defineConfig(({ mode }) => {
           assetFileNames: "assets/[name]-[hash].[ext]",
           manualChunks: {
             vendor: ["react", "react-dom"],
-            ui: ["@carbon/react", "@carbon/icons-react"],
           },
         },
       },

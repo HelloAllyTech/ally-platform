@@ -50,7 +50,9 @@ describe("sjt.css", () => {
     // button's font and colour, leaving .sjt-btn's label inheriting --ink onto
     // its own --ink background, invisible. `:where()` adds no specificity, so
     // the later component rules take over.
-    expect(CSS).toMatch(/\.sjt :where\(button\)\s*\{/);
+    // (A library button, which carries data-variant, is left out: the reset's `color: inherit`
+    // would turn its label ink on its own accent fill.)
+    expect(CSS).toMatch(/\.sjt :where\(button:not\(\[data-variant\]\)\)\s*\{/);
     expect(CSS).not.toMatch(/^\.sjt button\s*\{/m);
   });
 

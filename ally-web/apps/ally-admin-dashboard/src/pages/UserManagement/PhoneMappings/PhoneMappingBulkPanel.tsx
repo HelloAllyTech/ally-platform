@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Combobox, FilePicker, InlineMessage, Switch } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Combobox, FilePicker, InlineMessage, Switch, Textarea } from "@ally-ui-mono/design-system";
 import { useBulkCreateWaPhoneMappingsMutation, useGetTenantsQuery } from "@api";
 import { Button, EntityField, EntitySidePanel } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -198,11 +197,14 @@ export const PhoneMappingBulkPanel: React.FC<PhoneMappingBulkPanelProps> = ({
                   onFiles={([file]) => handleFile(file)}
                 />
               </div>
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                bare
+                rows={6}
+                maxRows={10}
                 value={text}
-                onChange={setText}
+                onChange={e => setText(e.target.value)}
                 placeholder={en.whatsappBot.phoneMappings.bulkPastePlaceholder}
-                minHeight={140}
               />
               <pre className="text-xs text-typography-400 whitespace-pre-wrap font-mono">
                 {en.whatsappBot.phoneMappings.bulkExample}

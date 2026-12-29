@@ -146,6 +146,10 @@ export type TextareaProps = NoStyle<TextareaHTMLAttributes<HTMLTextAreaElement>>
   ghost?: boolean;
   /** With `inherit`: fills the height of its parent instead of sizing by rows. */
   fill?: boolean;
+  /** Code-style text, for prompts, templates and other literal text. */
+  mono?: boolean;
+  /** With `maxLength`: a "n / max" count under the field, turning to the danger colour at the limit. */
+  counter?: boolean;
 };
 
 const FALLBACK_LINE_HEIGHT = 20;
@@ -160,6 +164,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps
     quiet = false,
     ghost = false,
     fill = false,
+    mono = false,
+    counter = false,
     ...props
   } = stripStyle(rawProps);
   const bare = bareProp || inherit;
@@ -193,7 +199,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps
     node.style.overflowY = capped ? "auto" : "hidden";
   }, [autoGrow, maxRows]);
   useLayoutEffect(resize, [resize, props.value]);
-  return (
+  const field = (
     <textarea
       ref={setRefs}
       id={f?.id}
@@ -220,13 +226,34 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps
               fill && "h-full",
             )
           : bare
-            ? cx(BARE, "min-h-0 py-0", autoGrow ? "resize-none" : "resize-y")
+            ? cx(
+                BARE,
+                "min-h-0 py-0",
+                autoGrow ? "resize-none" : "resize-y",
+                mono && "font-ds-mono",
+              )
             : cx(
                 CONTROL,
                 autoGrow ? "resize-none py-ds-2" : "min-h-24 resize-y py-ds-2",
                 border(Boolean(f?.invalid)),
+                mono && "font-ds-mono",
               )
       }
     />
+  );
+  if (!counter || props.maxLength == null) return field;
+  const length = String(props.value ?? "").length;
+  return (
+    <div className="flex w-full flex-col">
+      {field}
+      <div
+        className={cx(
+          "mt-ds-1 text-right ds-type-caption",
+          length >= props.maxLength ? "text-ds-danger" : "text-ds-muted",
+        )}
+      >
+        {length} / {props.maxLength}
+      </div>
+    </div>
   );
 });

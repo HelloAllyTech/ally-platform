@@ -5,8 +5,7 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Image, InfiniteScroll } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared/index";
+import { Image, InfiniteScroll, Textarea } from "@ally-ui-mono/design-system";
 import { useCreateCommentMutation, useGetReviewByIdQuery } from "@api";
 import { CommentCard } from "@components";
 import { Button } from "@components/button";
@@ -205,13 +204,16 @@ const GeneralCommentsToShow = ({
                 pointerEvents: isCreateCommentLoading ? "none" : "auto",
               }}
             >
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                rows={2}
+                maxRows={10}
                 value={comment}
-                onChange={setComment}
+                onChange={e => setComment(e.target.value)}
                 autoFocus={true}
                 placeholder={t("review.details.addCommentPlaceholder", "Add a comment")}
                 maxLength={COMMENT_MAX_LENGTH}
-                className="w-full border rounded-sm text-sm font-medium !px-2 !py-2 mt-2 min-h-20"
+                counter
               />
               <div className="flex gap-2 flex-row my-2 justify-end">
                 <Button variant="secondary" className="py-0" onClick={handleCancel}>
