@@ -3,9 +3,7 @@ import { useEffect, useMemo, useState, useRef, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
-import { Spinner } from "@ally-ui-mono/design-system";
-import { GenericTable } from "@ally-ui-mono/ui-shared";
-import { Column } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
+import { DataTable, type DataTableColumn, Spinner } from "@ally-ui-mono/design-system";
 import { useGetAdminCallLogsQuery, useGetCallLogsQuery } from "@api";
 import {
   NoResults,
@@ -236,11 +234,11 @@ const ArchivesLogsTable: FC<ArchivesLogsTableProps> = ({
     };
   };
 
-  const callColumns: Column<any>[] = [
+  const callColumns: DataTableColumn<any>[] = [
     {
       key: "callName",
       header: t("summary.fields.callName"),
-      style: { width: isOrgLogs ? "14%" : "17%" },
+      width: isOrgLogs ? "14%" : "17%",
       icon: <CallIdIcon />,
     },
     ...(isOrgLogs
@@ -248,7 +246,7 @@ const ArchivesLogsTable: FC<ArchivesLogsTableProps> = ({
           {
             key: "counsellorName",
             header: t("calls.table.counsellorName"),
-            style: { width: "14%" },
+            width: "14%",
             icon: <UserIcon />,
           },
         ]
@@ -256,40 +254,40 @@ const ArchivesLogsTable: FC<ArchivesLogsTableProps> = ({
     {
       key: "dateAndTime",
       header: t("calls.table.dateTime"),
-      style: { width: isOrgLogs ? "16%" : "20%" },
+      width: isOrgLogs ? "16%" : "20%",
       icon: <DateIcon />,
     },
     {
       key: "duration",
       header: t("common.duration"),
-      style: { width: isOrgLogs ? "10%" : "12%" },
+      width: isOrgLogs ? "10%" : "12%",
       icon: <TimerIcon />,
     },
     {
       key: "tags",
       header: t("common.tags"),
-      style: { width: isOrgLogs ? "16%" : "20%" },
+      width: isOrgLogs ? "16%" : "20%",
       render: (value: TagDisplay[]) => <TagGroup tags={value} />,
       icon: <TagsIcon />,
     },
     {
       key: "summaryStatus",
       header: t("calls.table.summaryStatus"),
-      style: { width: isOrgLogs ? "8%" : "10%" },
+      width: isOrgLogs ? "8%" : "10%",
       render: (_value, row) => <Chip config={getStatusChipConfig(row.raw.summaryStatus, t)} />,
       icon: <SummaryGenerationIcon />,
     },
     {
       key: "source",
       header: t("calls.table.source"),
-      style: { width: isOrgLogs ? "8%" : "10%" },
+      width: isOrgLogs ? "8%" : "10%",
       render: (_value, row) => <Chip config={getSourceChipConfig(row.provider, t)} />,
       icon: <SourceIcon />,
     },
     {
       key: "summary",
       header: t("common.summary"),
-      style: { width: isOrgLogs ? "5%" : "6%" },
+      width: isOrgLogs ? "5%" : "6%",
       render: (_value, row) => (
         <Button
           onClick={() => setSummary(row.raw)}
@@ -353,17 +351,18 @@ const ArchivesLogsTable: FC<ArchivesLogsTableProps> = ({
         className="rounded-xl w-full max-h-[calc(100dvh-10px)] overflow-y-hidden"
         data-testid="archives-logs-table-container"
       >
-        <GenericTable
-          ref={tableRef}
-          columns={callColumns}
-          data={displayData}
-          isLoading={isLoading}
-          handleLoadMore={logs?.length > 0 && hasMore ? handleLoadMore : undefined}
-          loadMoreLabel={t("common.loadMore")}
-          fallbackUI={renderFallbackUI()}
-          className={`min-w-full font-primary overflow-y-scroll text-sm text-typography-800 ${className}`}
-          data-testid="archives-logs-table"
-        />
+        <div className={`flex min-h-0 flex-col ${className}`}>
+          <DataTable
+            ref={tableRef}
+            caption={t("calls.archives.title")}
+            columns={callColumns}
+            data={displayData}
+            isLoading={isLoading}
+            onLoadMore={logs?.length > 0 && hasMore ? handleLoadMore : undefined}
+            loadMoreLabel={t("common.loadMore")}
+            empty={renderFallbackUI()}
+          />
+        </div>
       </div>
       {summary && summary.id && getSummarySideBar()}
     </>

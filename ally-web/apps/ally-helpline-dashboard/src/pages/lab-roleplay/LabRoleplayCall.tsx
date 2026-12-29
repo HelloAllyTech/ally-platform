@@ -128,7 +128,7 @@ export const LabRoleplayCall: React.FC = () => {
           <JoinScreen
             roleplay={roleplay}
             portraitSrc={portrait ?? null}
-            badge={<span className="text-xs text-typography-500">{LAB_ROLEPLAY_TEXT.badge}</span>}
+            badge={<span className="text-xs text-ds-muted">{LAB_ROLEPLAY_TEXT.badge}</span>}
             error={lab.errorDetail ? null : lab.error}
             onJoin={microphoneId => void lab.start(roleplay, { microphoneId })}
             onCancel={back}

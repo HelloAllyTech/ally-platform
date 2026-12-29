@@ -119,7 +119,6 @@
   "libs/ui-shared/src/lib/generic-table/SelectedFiltersView.tsx": 7,
   "libs/ui-shared/src/lib/generic-table/TableHeader.tsx": 13,
   "libs/ui-shared/src/lib/google-sign-in-button/GoogleSignInButton.tsx": 5,
-  "libs/ui-shared/src/lib/search-header/SearchHeader.tsx": 1,
   "libs/ui-shared/src/lib/simulation/SessionChecklist.tsx": 10,
   "libs/ui-shared/src/lib/simulation/SessionGoalTimer.tsx": 7,
   "libs/ui-shared/src/lib/simulation/SessionProgress.tsx": 8,

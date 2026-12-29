@@ -23,7 +23,6 @@ vi.mock("@hooks", async importOriginal => ({
   useAnalytics: () => ({ track: vi.fn() }),
 }));
 
-
 // ---------------------------------------------------------------------------
 // Module mocks
 // ---------------------------------------------------------------------------
@@ -31,11 +30,12 @@ vi.mock("@hooks", async importOriginal => ({
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   // Carbon Loading replaces MUI CircularProgress for the table spinner.
   Loading: () => <div data-testid="loading">Loading...</div>,
-  GenericTable: React.forwardRef(
-    (
-      { columns, data, isLoading, handleLoadMore, fallbackUI, className, onFilterChange }: any,
-      ref: any,
-    ) => {
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  DataTable: React.forwardRef(
+    ({ columns, data, isLoading, onLoadMore, empty, className, onFilterChange }: any, ref: any) => {
       // Mirror real GenericTable's mount-time onFilterChange fire (its
       // useEffect with [filter, sort] deps runs once on mount with the
       // empty initial filter). Consumers must not wipe state on this call.
@@ -47,7 +47,7 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       return (
         <div ref={ref} className={className} data-testid="generic-table">
           {isLoading && <div data-testid="table-loading">Loading...</div>}
-          {fallbackUI}
+          {empty}
           {data?.map((item: any, index: number) => (
             <div key={item.id || index} data-testid={`table-row-${index}`}>
               {columns.map((col: any) => (
@@ -57,8 +57,8 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
               ))}
             </div>
           ))}
-          {handleLoadMore && (
-            <button onClick={handleLoadMore} data-testid="load-more-button">
+          {onLoadMore && (
+            <button onClick={onLoadMore} data-testid="load-more-button">
               Load More
             </button>
           )}

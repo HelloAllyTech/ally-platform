@@ -291,7 +291,7 @@ describe("PostSimulationSummary Component", () => {
         hasNormalizedText(element, "Role play Summary"),
       );
       expect(title).not.toBeNull();
-      expect(title.className).toContain("text-black");
+      expect(title.className).toContain("text-ds-ink");
       expect(title.className).toContain("text-2xl");
       expect(title.className).toContain("sm:text-4xl");
       expect(title.className).toContain("font-normal");

@@ -50,14 +50,14 @@ const CommentItem: FC<CommentItemProps> = ({ comment }) => {
     return (
       <div className="flex flex-col gap-0.5 sm:gap-1">
         <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
-          <span className="font-primary font-medium text-xs sm:text-sm leading-[1.29] text-black/87">
+          <span className="font-primary font-medium text-xs sm:text-sm leading-[1.29] text-ds-ink">
             {createdBy?.name}
           </span>
-          <span className="font-primary ds-type-caption text-black/60">
+          <span className="font-primary ds-type-caption text-ds-muted">
             <Timer startTime={createdAt} />
           </span>
         </div>
-        <p className="font-primary ds-type-body-compact text-black/87 whitespace-pre-wrap">
+        <p className="font-primary ds-type-body-compact text-ds-ink whitespace-pre-wrap">
           {content}
         </p>
       </div>

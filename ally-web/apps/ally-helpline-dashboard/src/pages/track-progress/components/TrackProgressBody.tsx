@@ -50,7 +50,7 @@ export const TrackProgressBody: FC<TrackProgressBodyProps> = ({ dashboard, onCon
             aria-valuetext={`${dashboard.completionPct}%`}
           >
             <div
-              className="h-full rounded-full bg-primary-500 transition-all duration-500 ease-out"
+              className="h-full rounded-full bg-ds-accent transition-all duration-500 ease-out"
               style={{ width: `${dashboard.completionPct}%` }}
             />
           </div>

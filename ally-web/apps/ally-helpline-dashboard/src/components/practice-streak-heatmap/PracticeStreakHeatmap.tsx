@@ -526,7 +526,12 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
             expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
           )}
         >
-          <div className="min-h-0 min-w-0 overflow-hidden" aria-hidden={!expanded}>
+          <div
+            className="min-h-0 min-w-0 overflow-hidden"
+            aria-hidden={!expanded}
+            // Collapsed, the controls inside are hidden from sight and from the keyboard.
+            {...(expanded ? {} : ({ inert: "" } as Record<string, string>))}
+          >
             <div className="pt-4">
               {/* The grouping control lives with the timeline it controls. In the
                   header it competed with the state copy for width and offered a

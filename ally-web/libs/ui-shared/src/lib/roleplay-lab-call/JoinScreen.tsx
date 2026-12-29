@@ -98,7 +98,7 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
           </Field>
           <MicMeter level={level} label={j.micLevel} />
           {mic.problem && (
-            <p className="text-sm text-amber-700">
+            <p className="text-sm text-ds-warning">
               {mic.problem === "blocked" ? j.micBlocked : j.micUnavailable}
             </p>
           )}
@@ -115,7 +115,7 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
           </div>
         </div>
         <CallOverview roleplay={roleplay} />
-        <p className="text-xs text-typography-500 max-w-[65ch]">{j.hint}</p>
+        <p className="text-xs text-ds-muted max-w-[65ch]">{j.hint}</p>
         {error && <ErrorNote>{t.errors[error]}</ErrorNote>}
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" size="md" onClick={() => onJoin(mic.deviceId || undefined)}>

@@ -9,9 +9,9 @@ import type { LabCallRoleplay } from "./types";
 
 const TONE: Record<LabTone, { heading: string; body: string; meta: string }> = {
   light: {
-    heading: "text-xs text-typography-500",
+    heading: "text-xs text-ds-muted",
     body: "text-typography-900",
-    meta: "text-typography-600",
+    meta: "text-ds-muted",
   },
   dark: { heading: "text-xs text-white/60", body: "text-white", meta: "text-white/75" },
 };
