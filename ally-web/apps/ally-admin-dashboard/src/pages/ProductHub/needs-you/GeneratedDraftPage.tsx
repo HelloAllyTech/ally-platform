@@ -33,6 +33,7 @@ import {
   WhenAnswered,
   WrittenOrUnderstood,
 } from "./WaitingIdea";
+import { PrdPage } from "../shelf/PrdPage";
 
 const c = hubAgentCopy;
 /** Radix Select cannot hold an empty value: "nobody picked yet" is this stand-in. */
@@ -81,7 +82,8 @@ export const GeneratedDraftPage: React.FC = () => {
         failed={c.draft.notFound}
         notFound={<p className="p-6">{c.draft.notFound}</p>}
       >
-        {draft && (
+        {draft?.onePage && <PrdPage key={draft.id} draft={draft} page={draft.onePage} />}
+        {draft && !draft.onePage && (
           <>
             <DraftDocument draft={draft} />
             <aside className="contents md:flex md:min-h-0 md:flex-col border-0 border-solid border-border-light bg-white md:w-[min(480px,44%)] md:flex-none md:border-l">

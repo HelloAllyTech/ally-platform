@@ -4,6 +4,7 @@ import { useGetHubSettingsAccessQuery } from "@api/productHub";
 import { hubPath } from "../hubRoutes";
 import { type HubToolLink, useToolLinks } from "../HubTools";
 import { useManualAccess } from "../manual/access";
+import { useShelf } from "../shelf/useShelf";
 
 /** The tools in Settings' Tools menu, in its order (12-25). */
 const TOOL_ORDER = ["strategy", "manual", "pm-agent", "interviews", "updates"];
@@ -42,10 +43,13 @@ export const useSettingsHome = (): { home: string | null; known: boolean } => {
   const tools = useSettingsTools();
   const manual = useManualAccess();
   const { isLoading } = useGetRoadmapMeRoleQuery();
+  const { shelf, loading } = useShelf();
   if (mine) return { home: hubPath.settings("people"), known: true };
   return {
-    home: tools[0]?.to ?? (manual.manage ? hubPath.settings("manual") : null),
-    known: known && manual.known && !isLoading,
+    home:
+      tools[0]?.to ??
+      (manual.manage ? hubPath.settings("manual") : shelf ? hubPath.settings("metrics") : null),
+    known: known && !loading && manual.known && !isLoading,
   };
 };
 

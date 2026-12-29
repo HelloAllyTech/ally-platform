@@ -3,6 +3,7 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 import type { HubPrdDocument } from "./productHubRoadmap";
+import type { HubShelf } from "./productHubShelf";
 
 /**
  * 12-15 (plan.md HP11): a manual Opportunity ends in the product owner's decision. An idea whose
@@ -143,6 +144,19 @@ const P = ApiEndpoints.PRODUCT_HUB;
 
 export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
+    /** 12-29: the PRDs waiting for a decision, three at most. Off until there is a metric. */
+    getHubShelf: builder.query<HubShelf, void>({
+      query: () => ({ url: P.SHELF, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    sendBackHubOwnerDecision: builder.mutation<unknown, { id: string; comment: string }>({
+      query: ({ id, comment }) => ({
+        url: P.OWNER_DECISION_ACT(id, "send-back"),
+        method: HttpMethod.POST,
+        body: { comment },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
     getHubMyDecisions: builder.query<HubMyDecisions, null>({
       query: () => ({ url: P.OWNER_DECISIONS, method: HttpMethod.GET }),
       providesTags: all,
@@ -157,7 +171,13 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
     }),
     acceptHubOwnerDecision: builder.mutation<
       { code: string; opportunityId: string; assignee: "person" | "builder" },
-      { id: string; assignee: "person" | "builder"; assigneeUserId?: number }
+      {
+        id: string;
+        assignee: "person" | "builder";
+        assigneeUserId?: number;
+        /** 12-29: approve only these parts, by their place in `miniPrd.userStories`. */
+        keep?: number[];
+      }
     >({
       query: ({ id, ...body }) => ({
         url: P.OWNER_DECISION_ACT(id, "accept"),
@@ -233,6 +253,8 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
 });
 
 export const {
+  useGetHubShelfQuery,
+  useSendBackHubOwnerDecisionMutation,
   useGetHubMyDecisionsQuery,
   useGetHubOwnerDecidedQuery,
   useGetHubOwnerDecisionQuery,

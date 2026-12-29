@@ -4,6 +4,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ownerApi } from "./ownerDecisionsMock";
+import { shelfFixture } from "./shelfFixture";
+
 const api = vi.hoisted(() => {
   const mutation = () => {
     const fn = vi.fn();
@@ -350,6 +353,14 @@ describe("NeedsYouPage", () => {
     renderPage();
     expect(screen.getByTestId("product-hub-all-clear").textContent).toMatch(/You're all clear/);
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
+  });
+
+  it("with the shelf on, leaves what waits and what comes next to it (12-29)", () => {
+    ownerApi.shelf.current = shelfFixture({ canDecide: false });
+    api.data.current = page([]);
+    renderPage();
+    expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
+    ownerApi.shelf.current = { on: false };
   });
 
   it("says an old link to a decision already made isn't waiting any more (hub-fixes 12-10)", () => {

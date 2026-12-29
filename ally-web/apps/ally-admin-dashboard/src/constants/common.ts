@@ -1719,8 +1719,15 @@ export const ApiEndpoints = {
     OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
     OWNER_DECISIONS_DECIDED: "/v1/product-hub/owner-decisions/decided",
     OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
-    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen" | "not-now") =>
+    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen" | "not-now" | "send-back") =>
       `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
+    /** 12-29: the shelf of three one-page PRDs, and the metrics they are bets on. */
+    SHELF: "/v1/product-hub/shelf",
+    SHELF_PRD: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}`,
+    SHELF_PRD_TALK: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}/talk`,
+    METRICS: "/v1/product-hub/metrics",
+    METRIC: (id: string) => `/v1/product-hub/metrics/${encodeURIComponent(id)}`,
+    METRIC_VALUES: (id: string) => `/v1/product-hub/metrics/${encodeURIComponent(id)}/values`,
     IDEA_OWNER_DECISION: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/owner-decision`,
     IDEA_DRAFT: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft`,

@@ -4,6 +4,7 @@ import { type HubAgentToday, useGetHubAgentTodayQuery } from "@api/productHubGen
 
 import { todayShortCopy as c } from "../copy";
 import { hubWatch } from "../hubLive";
+import { useShelf } from "../shelf/useShelf";
 
 /** The groups named in the line; the rest are too small to help anyone. */
 const NAMED = 3;
@@ -39,7 +40,9 @@ export const todayShortLine = (t: HubAgentToday): string | null => {
  */
 export const TodayShort: React.FC = () => {
   const { data } = useGetHubAgentTodayQuery(undefined, hubWatch(false));
-  const line = data ? todayShortLine(data) : null;
+  // 12-29: with the shelf there is no least a day, and the shelf says what comes next.
+  const { shelf } = useShelf();
+  const line = data && !shelf ? todayShortLine(data) : null;
   return line ? (
     <p className="m-0 text-sm text-typography-700" data-testid="hub-today-short">
       {line}

@@ -1,0 +1,176 @@
+import React from "react";
+
+import { Link, useSearchParams } from "react-router-dom";
+
+import { Tag } from "@ally-ui-mono/design-system";
+import type { HubShelf, HubShelfItem } from "@api/productHubShelf";
+
+import { shortDate } from "../copy";
+import { HubLoadFailed, HubLoadingLine } from "../hubLive";
+import { hubPath } from "../hubRoutes";
+import { checkLabel, effortLabel, shelfCopy as c } from "./copy";
+import { betSentence, dayLabel, plainReason, withUnit } from "./prdWords";
+import { useShelf } from "./useShelf";
+import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM } from "../needs-you/needsModel";
+import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
+
+type AgentItem = Extract<HubShelfItem, { kind: "agent" }>;
+
+const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex flex-col gap-0.5">
+    <dt className="text-xs text-typography-700">{label}</dt>
+    <dd className="m-0 break-words text-sm text-typography-900">{children}</dd>
+  </div>
+);
+
+const metricMove = ({ bet, metric }: AgentItem) =>
+  bet.from === null || bet.to === null
+    ? `${metric.name}: not measured yet, should go ${metric.direction} by ${dayLabel(bet.by)}`
+    : `${metric.name}: ${withUnit(bet.from, metric.unit)} → ${withUnit(bet.to, metric.unit)} by ${dayLabel(bet.by)}`;
+
+const action =
+  "inline-flex min-h-10 items-center border border-solid px-4 text-sm no-underline max-md:min-h-11";
+
+/** One PRD on the shelf. It is decided on its page, once read, so the card only opens it. */
+const ShelfCard: React.FC<{ item: HubShelfItem; canDecide: boolean }> = ({ item, canDecide }) => {
+  const agent = item.kind === "agent";
+  // A person's PRD opens only for its author and the product owners (ally-be decides that).
+  const to = agent
+    ? hubPath.generatedDraft(item.draftId)
+    : canDecide
+      ? hubPath.ownerDecision(item.decisionId)
+      : null;
+  return (
+    <li
+      data-testid="hub-shelf-card"
+      className="flex min-w-0 flex-col gap-4 border border-solid border-border-medium bg-white p-4 sm:p-5"
+    >
+      <div className="flex flex-col items-start gap-2">
+        {agent && item.sentBackWith && <Tag tone="accent">{c.back}</Tag>}
+        {!agent && <Tag tone="success">{c.fromPerson(item.from)}</Tag>}
+        <h3 className="m-0 break-words text-lg font-semibold leading-snug text-typography-900">
+          {item.title}
+        </h3>
+      </div>
+      <p className="m-0 break-words text-base leading-relaxed text-typography-900">
+        {agent ? betSentence(item.bet, item.metric, true) : item.summary}
+      </p>
+      <dl className="m-0 mt-auto flex flex-col gap-3 border-0 border-t border-solid border-border-light pt-4">
+        {agent && (
+          <>
+            <Fact label={c.metric}>{metricMove(item)}</Fact>
+            <div className="grid grid-cols-2 gap-3">
+              <Fact label={c.effort}>{effortLabel[item.effort]}</Fact>
+              <Fact label={c.check}>{checkLabel[item.check]}</Fact>
+            </div>
+          </>
+        )}
+        <Fact label={c.waiting}>{c.since(shortDate(item.since) ?? "")}</Fact>
+      </dl>
+      {to ? (
+        <div>
+          <Link
+            to={to}
+            aria-label={`${canDecide ? c.decide : c.read}: ${item.title}`}
+            className={`${action} ${
+              canDecide
+                ? "border-transparent bg-primary-500 text-white hover:bg-primary-600"
+                : "border-border-medium bg-white text-typography-900 hover:bg-gray-50"
+            }`}
+          >
+            {canDecide ? c.decide : c.read}
+          </Link>
+        </div>
+      ) : (
+        <p className="m-0 text-sm text-typography-700">{c.personReader}</p>
+      )}
+    </li>
+  );
+};
+
+const FellOut: React.FC<{ items: HubShelf["fellOut"] }> = ({ items }) => (
+  <section
+    aria-label={c.fellOut.title}
+    data-testid="hub-shelf-fell-out"
+    className="flex flex-col border border-solid border-border-light bg-white px-4 py-4 sm:px-5"
+  >
+    <h3 className="m-0 text-base font-semibold text-typography-900">{c.fellOut.title}</h3>
+    <p className="m-0 pt-1 text-sm text-typography-700">{c.fellOut.about}</p>
+    <ul className="m-0 flex list-none flex-col p-0">
+      {items.map(x => (
+        <li
+          key={x.id}
+          className="mt-3 flex flex-col gap-2 border-0 border-t border-solid border-border-light pt-3"
+        >
+          <span className="text-sm font-semibold text-typography-900">{x.title}</span>
+          <dl className="m-0 flex flex-col gap-2">
+            <Fact label={c.fellOut.why}>{plainReason(x.reason) ?? c.fellOut.unknown}</Fact>
+            <Fact label={c.fellOut.comment}>{x.comment}</Fact>
+          </dl>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
+/**
+ * 12-29 (owner): the PRDs waiting for a decision, three at most, over everything else in
+ * Decisions. Everyone in the Hub sees it; a product owner decides. Under it, one line on what
+ * happens next, and the PRDs that were sent back and then failed the checks.
+ */
+export const Shelf: React.FC<{ shelf: HubShelf }> = ({ shelf }) => (
+  <section
+    aria-labelledby="hub-shelf-title"
+    data-testid="hub-shelf"
+    className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-4 pt-4 md:px-6 md:pt-5"
+  >
+    <div className="flex flex-col gap-1">
+      <h2 id="hub-shelf-title" className="m-0 font-serif text-xl font-normal text-typography-900">
+        {c.title}
+      </h2>
+      <p className="m-0 text-sm text-typography-700">{c.about(shelf.places)}</p>
+    </div>
+    {shelf.items.length ? (
+      <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 lg:grid-cols-3">
+        {shelf.items.map(item => (
+          <ShelfCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
+        ))}
+      </ul>
+    ) : (
+      <p className="m-0 border border-solid border-border-light bg-white px-4 py-5 text-base text-typography-900">
+        {c.empty}
+      </p>
+    )}
+    {shelf.next && (
+      <p role="status" data-testid="hub-shelf-next" className="m-0 text-sm text-typography-700">
+        {c.next[shelf.next]}
+      </p>
+    )}
+    {shelf.fellOut.length > 0 && <FellOut items={shelf.fellOut} />}
+  </section>
+);
+
+/** The addresses in Decisions that open one thing on its own: the shelf steps aside for them. */
+const FOCUSED = [NEEDS_QUESTION_PARAM, NEEDS_DECISION_PARAM, NEEDS_SHOW_PARAM, "decided"];
+
+/** Decisions: the shelf when it is on, then everything else that waits, as before. */
+export const DecisionsWithShelf: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { shelf, loading, failed, retry } = useShelf();
+  const [params] = useSearchParams();
+  if (loading) return <HubLoadingLine label={c.loading} className="p-6" />;
+  const focused = FOCUSED.some(p => params.get(p));
+  return (
+    <>
+      {failed && <HubLoadFailed label={c.loadFailed} onRetry={retry} className="px-6 pt-4" />}
+      {shelf && !focused ? (
+        <>
+          <Shelf shelf={shelf} />
+          {/* As tall as what is in it: these pages otherwise fill a screen, here an empty one. */}
+          <div>{children}</div>
+        </>
+      ) : (
+        children
+      )}
+    </>
+  );
+};

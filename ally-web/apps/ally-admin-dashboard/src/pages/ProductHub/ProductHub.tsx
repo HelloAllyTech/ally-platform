@@ -36,6 +36,7 @@ import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapBoard } from "./roadmap/RoadmapBoard";
 import { HubSettings } from "./settings/HubSettings";
 import { SettingsFrame } from "./settings/SettingsTabs";
+import { DecisionsWithShelf } from "./shelf/Shelf";
 import { ToolColumn } from "./ToolColumn";
 import { UpdatePage, UpdatesHome } from "./updates/UpdatesPages";
 
@@ -149,7 +150,11 @@ export const ProductHub: React.FC = () => {
             <Route element={<FocusMode />}>
               <Route
                 path={HUB_SEGMENTS.needsYou}
-                element={<DecisionStream whenEmpty={<NeedsYouPage />} />}
+                element={
+                  <DecisionsWithShelf>
+                    <DecisionStream whenEmpty={<NeedsYouPage />} />
+                  </DecisionsWithShelf>
+                }
               />
               {/* 12-15 (HP11): a product owner's decision, under Decisions. */}
               <Route path={`${HUB_SEGMENTS.needsYou}/decide/:id`} element={<OwnerDecisionPage />} />
