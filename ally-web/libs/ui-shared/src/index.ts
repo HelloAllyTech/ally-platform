@@ -2,7 +2,6 @@ import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFoote
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
-import { GoogleSignInButton } from "./lib/google-sign-in-button";
 import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
 import { ProgressVideoPlayer } from "./lib/progress-video";
@@ -24,7 +23,6 @@ export { carbonTokens } from "./tokens";
 export type { CarbonTokens } from "./tokens";
 
 export type { Resource, SearchVariant, SimulationDetailsModalProps } from "./types";
-export type { GoogleSignInButtonProps } from "./lib/google-sign-in-button";
 export type { MaxActiveUsersDialogProps } from "./lib/max-active-users-dialog";
 export type {
   SimulationTranslations,
@@ -69,7 +67,6 @@ export {
   Badge,
   ButtonGroup,
   CustomImage,
-  GoogleSignInButton,
   MaxActiveUsersDialog,
   Pagination,
   ProgressVideoPlayer,

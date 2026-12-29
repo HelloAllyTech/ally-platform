@@ -28,5 +28,8 @@
   },
   "sideEffects": [
     "**/*.css"
-  ]
+  ],
+  "peerDependencies": {
+    "@react-oauth/google": "^0.13.4"
+  }
 }

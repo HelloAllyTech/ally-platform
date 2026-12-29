@@ -17,7 +17,6 @@ vi.mock("@hooks", () => ({
 
 // Mock ui-shared to avoid fetching google-sign-in-button
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  GoogleSignInButton: () => <div data-testid="google-sign-in-button">Google Sign In</div>,
   FEATURE_FLAGS_MAP: {},
 }));
 
@@ -59,6 +58,11 @@ vi.mock("@assets/icons", () => ({
   SearchIcon: () => <div>SearchIcon</div>,
   CommunityIcon: () => <div>CommunityIcon</div>,
   LearnIcon: () => <div>LearnIcon</div>,
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  GoogleSignInButton: () => <div data-testid="google-sign-in-button">Google Sign In</div>,
 }));
 
 describe("StartSessionDialog", () => {
