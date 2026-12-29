@@ -37,6 +37,7 @@ export {
 } from "./lib/colorMode";
 export { ColorModeToggle, type ColorModeToggleProps } from "./components/ColorModeToggle";
 export { Tag, type TagTone } from "./components/Tag";
+export { TagList, type TagListItem, type TagListProps } from "./components/TagList";
 export { Avatar, initialsOf, type AvatarSize } from "./components/Avatar";
 export { Card, type CardProps } from "./components/Card";
 export {

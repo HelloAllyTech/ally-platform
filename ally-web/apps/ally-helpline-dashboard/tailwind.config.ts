@@ -56,7 +56,6 @@ export default {
       fontSize: {
         // Custom font sizes used throughout the application
         xs: ["12px", { lineHeight: "16px" }], // Extra small - labels, captions
-        chip: "11px", // ui-shared ChipGroup; admin pairs it at Carbon's 12px floor
         sm: ["13px", { lineHeight: "20px" }], // Small - table text, secondary content
         base: ["14px", { lineHeight: "24px" }], // Base - body text, form fields
         md: ["15px", { lineHeight: "24px" }], // Medium - tabs, emphasized text
