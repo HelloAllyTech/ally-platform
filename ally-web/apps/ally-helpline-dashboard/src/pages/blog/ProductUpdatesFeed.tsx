@@ -174,7 +174,9 @@ export const ProductUpdatesFeed: FC = () => {
 
   useEffect(() => {
     if (!currentData) return;
-    setUpdates(prev => (offset === 0 ? currentData.updates : [...prev, ...currentData.updates]));
+    // An empty or odd reply is an empty list, not a crash.
+    const arrived = Array.isArray(currentData.updates) ? currentData.updates : [];
+    setUpdates(prev => (offset === 0 ? arrived : [...prev, ...arrived]));
   }, [currentData, offset]);
 
   const chooseSurface = (next: ProductUpdateSurface | null) => {
