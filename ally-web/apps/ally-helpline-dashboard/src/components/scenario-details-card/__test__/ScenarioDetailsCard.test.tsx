@@ -57,11 +57,8 @@ vi.mock("@components", () => ({
   ButtonVariant: { PRIMARY: "primary", SECONDARY: "secondary" },
 }));
 
-// Mock CustomVideo, RichTextRenderer, and FEATURE_FLAGS_MAP from ui-shared
+// Mock RichTextRenderer and FEATURE_FLAGS_MAP from ui-shared
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomVideo: ({ src, alt, className }: any) => (
-    <video data-testid="custom-video" src={src} aria-label={alt} className={className} />
-  ),
   RichTextRenderer: ({ content }: { content?: string | null }) => (
     <div data-testid="rich-text-renderer">{content ?? ""}</div>
   ),

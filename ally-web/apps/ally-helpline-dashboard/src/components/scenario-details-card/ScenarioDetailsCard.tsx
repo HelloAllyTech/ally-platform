@@ -4,8 +4,8 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button as DsButton, Spinner, TagList } from "@ally-ui-mono/design-system";
-import { CustomVideo, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner, TagList, Video } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { ShareIcon, TickGreenBackground, TimerIcon } from "@assets";
 import { AppTooltip, Button, Chip, ConfirmationDialog, ButtonVariant } from "@components";
 import { TooltipLocation } from "@constants";
@@ -131,11 +131,9 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
     <div className="relative w-full shrink-0">
       {!imageError ? (
         coverVideo?.length > 0 ? (
-          <CustomVideo
-            src={coverVideo}
-            alt={`${title} scenario preview`}
-            className={`${mediaSizingClassName} object-cover`}
-          />
+          <div className={mediaSizingClassName}>
+            <Video src={coverVideo} alt={`${title} scenario preview`} />
+          </div>
         ) : (
           <img
             src={coverImage}
@@ -155,12 +153,14 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
       <div className="absolute right-3 top-3">
         <DsButton
           variant="secondary"
-          iconOnly
+          size="sm"
           onClick={handleShareScenario}
           aria-label={t("learn.scenario.shareAria")}
           title={t("learn.scenario.shareTitle")}
           icon={<ShareIcon className="h-[18px] w-[18px]" />}
-        />
+        >
+          {t("learn.scenario.share")}
+        </DsButton>
       </div>
     </div>
   );

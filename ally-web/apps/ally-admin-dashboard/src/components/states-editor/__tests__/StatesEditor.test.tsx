@@ -24,22 +24,21 @@ describe("StatesEditor", () => {
     const { result } = renderHook(() => useForm());
     render(<Wrapper id="states" label="States" formMethods={result.current} isMandatory={false} />);
 
-    const dropdown = screen.getByTestId("dialogue-length-dropdown");
-    expect(dropdown).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Dialogue Length" })).toBeInTheDocument();
   });
 
   it("should display the correct options in the dropdown", async () => {
     const { result } = renderHook(() => useForm());
     render(<Wrapper id="states" label="States" formMethods={result.current} isMandatory={false} />);
 
-    const dropdown = screen.getByText("No length rule");
+    const dropdown = screen.getByRole("combobox", { name: "Dialogue Length" });
+    expect(dropdown).toHaveTextContent("No length rule");
     fireEvent.click(dropdown);
-    screen.debug();
 
     await waitFor(() => {
-      expect(screen.getByText("Short")).toBeInTheDocument();
-      expect(screen.getByText("Medium")).toBeInTheDocument();
-      expect(screen.getByText("Long")).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "Short" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "Medium" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "Long" })).toBeInTheDocument();
     });
   });
 
@@ -49,10 +48,9 @@ describe("StatesEditor", () => {
 
     render(<Wrapper id="states" label="States" formMethods={result.current} isMandatory={false} />);
 
-    const dropdown = screen.getByText("No length rule");
-    fireEvent.click(dropdown);
+    fireEvent.click(screen.getByRole("combobox", { name: "Dialogue Length" }));
 
-    const shortOption = await screen.findByText("Short");
+    const shortOption = await screen.findByRole("option", { name: "Short" });
     fireEvent.click(shortOption);
 
     expect(setValue).toHaveBeenCalledWith("states", expect.any(Array), expect.any(Object));

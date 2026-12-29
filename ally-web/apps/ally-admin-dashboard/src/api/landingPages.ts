@@ -1,4 +1,8 @@
-import type { LandingBranding, LandingLanguage, LandingPageConfig } from "@ally-ui-mono/ui-shared";
+import type {
+  LandingBranding,
+  LandingLanguage,
+  LandingPageConfig,
+} from "@ally-ui-mono/design-system";
 import { HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";

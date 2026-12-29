@@ -21,7 +21,7 @@ vi.mock("@assets", () => ({
   TickGreenBackground: () => <span data-testid="tick-icon" />,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
+vi.mock("@components/progress-video-player", () => ({
   ProgressVideoPlayer: () => <div data-testid="progress-video-player" />,
 }));
 

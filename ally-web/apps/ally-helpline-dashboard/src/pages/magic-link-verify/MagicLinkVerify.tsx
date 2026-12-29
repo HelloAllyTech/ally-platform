@@ -86,18 +86,21 @@ export const MagicLinkVerify: React.FC = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-dvh bg-background p-4">
-      {(error || (!error && !isSuccess && isLoading)) && (
-        <div className="flex flex-col items-center gap-4 p-6 rounded-lg bg-white shadow-lg text-center sm:p-8">
-          {error && (
+    <div className="flex items-center justify-center min-h-dvh bg-ds-paper p-4">
+      {(error || !token || (!error && !isSuccess && isLoading)) && (
+        <div className="flex flex-col items-center gap-4 p-6 rounded-ds-card border border-ds-line bg-ds-surface shadow-ds-float text-center sm:p-8">
+          {(error || !token) && (
             <>
-              <div className="w-12 h-12 rounded-full bg-error-100 flex items-center justify-center">
-                <span className="text-2xl text-error-600">✕</span>
+              <div
+                className="w-12 h-12 rounded-full bg-ds-danger-bg flex items-center justify-center"
+                data-testid="magic-link-error"
+              >
+                <span className="text-2xl text-ds-danger" aria-hidden="true">
+                  ✕
+                </span>
               </div>
-              <h2 className="text-2xl font-secondary text-typography-900">
-                Invalid or Expired Link
-              </h2>
-              <p className="text-sm text-typography-600">Redirecting to login...</p>
+              <h2 className="text-2xl font-secondary text-ds-ink">Invalid or Expired Link</h2>
+              <p className="text-sm text-ds-ink-2">Redirecting to login...</p>
             </>
           )}
           {!error && !isSuccess && isLoading && (
@@ -107,10 +110,8 @@ export const MagicLinkVerify: React.FC = () => {
                 role="status"
                 aria-label="Verifying your magic link..."
               />
-              <h2 className="text-2xl font-secondary text-typography-900">
-                Verifying your magic link...
-              </h2>
-              <p className="text-sm text-typography-600">Please wait</p>
+              <h2 className="text-2xl font-secondary text-ds-ink">Verifying your magic link...</h2>
+              <p className="text-sm text-ds-ink-2">Please wait</p>
             </>
           )}
         </div>

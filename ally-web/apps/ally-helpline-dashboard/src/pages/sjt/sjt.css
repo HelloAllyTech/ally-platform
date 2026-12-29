@@ -23,7 +23,7 @@
   --ink-faint: rgb(var(--color-neutral-600));
 
   /* Grounds — page sits on the deeper cream, cards lift off it. */
-  --wash: rgb(var(--color-background-tertiary));
+  --wash: var(--ds-paper);
   --card: rgb(var(--color-background-DEFAULT));
   --card-raised: rgb(var(--color-background-raised));
 

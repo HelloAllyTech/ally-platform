@@ -226,7 +226,7 @@ export const VideoActorPicker: FC<VideoActorPickerProps> = ({
           // at all, so the absence is permanent and should look intentional
           // rather than like something still loading.
           <div
-            className="border-border-light text-typography-500 flex h-14 w-14 items-center justify-center rounded-md border border-dashed text-lg"
+            className="border-ds-line-strong text-typography-500 flex h-14 w-14 items-center justify-center rounded-md border border-dashed text-lg"
             aria-hidden="true"
           >
             {face.label.trim().charAt(0).toUpperCase() || "?"}

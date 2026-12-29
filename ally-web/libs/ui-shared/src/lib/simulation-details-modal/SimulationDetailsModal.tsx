@@ -2,10 +2,9 @@
 
 import { FC, useRef } from "react";
 
-import { TagList } from "@ally-ui-mono/design-system";
+import { TagList, Video } from "@ally-ui-mono/design-system";
 
 import { SimulationDetailsModalProps } from "../../types";
-import { CustomVideo } from "../custom-video";
 import { RichTextRenderer } from "../rich-text-renderer";
 
 export const SimulationDetailsModal: FC<SimulationDetailsModalProps> = ({
@@ -81,11 +80,7 @@ export const SimulationDetailsModal: FC<SimulationDetailsModalProps> = ({
                 className={`w-full min-h-[200px] h-[22vh] rounded-lg flex items-center justify-center relative overflow-hidden bg-background-secondary ${imageContainerClassName}`}
               >
                 {isNonEmptyString(coverVideoUrl) ? (
-                  <CustomVideo
-                    src={coverVideoUrl}
-                    alt={title}
-                    className="w-full h-full object-cover"
-                  />
+                  <Video src={coverVideoUrl} alt={title} />
                 ) : renderCustomImage ? (
                   renderCustomImage({
                     src: coverImageUrl,

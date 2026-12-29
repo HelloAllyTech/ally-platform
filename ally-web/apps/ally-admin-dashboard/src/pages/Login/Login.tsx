@@ -6,8 +6,12 @@ import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, Image } from "@ally-ui-mono/design-system";
-import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Checkbox,
+  GoogleSignInButton,
+  Image,
+} from "@ally-ui-mono/design-system";
 import { useGenerateOTPMutation, useVerifyOTPMutation, useGoogleSignInMutation } from "@api";
 import { BackCircle, LoginImage } from "@assets";
 import { OTP, TextField } from "@components";
@@ -364,7 +368,7 @@ export const Login: React.FC = () => {
                   onSuccess={handleGoogleSuccess}
                   onError={handleGoogleError}
                   text={copy.googleSignIn}
-                  className="!h-12 !w-full !px-6 [&_span]:!whitespace-nowrap [&_span]:!text-base"
+                  size="lg"
                 />
               </>
             )}

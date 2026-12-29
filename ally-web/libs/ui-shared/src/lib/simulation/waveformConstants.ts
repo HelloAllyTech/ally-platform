@@ -16,29 +16,6 @@ export const circleStyles = {
   BACKGROUND_COLOR: "#57585B",
 } as const;
 
-export const scoreLevels = [
-  {
-    level: "Very Low",
-    meterClassname: "bg-[#FF5454]",
-  },
-  {
-    level: "Low",
-    meterClassname: "bg-[#FF8A8A]",
-  },
-  {
-    level: "Neutral",
-    meterClassname: "bg-[#E8E8E8]",
-  },
-  {
-    level: "Good",
-    meterClassname: "bg-[#BAD4B8]",
-  },
-  {
-    level: "Very Good",
-    meterClassname: "bg-[#26AF6C]",
-  },
-];
-
 export const MAX_SESSION_MINUTES = 1200; // 20 mins
 export const WARNING_THRESHOLD = 30; // 30 seconds before end
 

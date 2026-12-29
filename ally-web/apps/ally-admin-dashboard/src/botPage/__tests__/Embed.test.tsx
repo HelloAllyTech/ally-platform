@@ -74,6 +74,8 @@ describe("the website widget's frame (chunk 13)", () => {
       expect(embedContext(framedWindow({ ancestors: [HOST] }))).toEqual({
         host: HOST,
         page: "https://sunrisemind.in/fees",
+        accent: null,
+        title: null,
       });
       expect(
         embedContext(framedWindow({ referrer: "https://sunrisemind.in/contact?x=1" }))?.host,
@@ -83,6 +85,19 @@ describe("the website widget's frame (chunk 13)", () => {
     it("finds no host when the browser names none: the page then refuses (fails closed)", () => {
       expect(embedContext(framedWindow({}))?.host).toBeNull();
       expect(embedContext(framedWindow({ referrer: "about:blank" }))?.host).toBeNull();
+    });
+
+    it("reads the bot's colour and name the loader passes, only if they are well formed", () => {
+      const ctx = embedContext(
+        framedWindow({
+          ancestors: [HOST],
+          search: "?embed=1&accent=%232f5d50&title=Sunrise%20Mind",
+        }),
+      );
+      expect(ctx).toMatchObject({ accent: "#2f5d50", title: "Sunrise Mind" });
+      expect(
+        embedContext(framedWindow({ ancestors: [HOST], search: "?accent=red%3Bcolor" }))?.accent,
+      ).toBeNull();
     });
 
     it("treats any framing as the widget, ?embed=1 or not", () => {
@@ -122,7 +137,13 @@ describe("the website widget's frame (chunk 13)", () => {
     it("skips the cover, checks cookies on this host first, and can close the panel", async () => {
       const user = userEvent.setup();
       const api = fakeApi();
-      render(<BotPageApp slug="sunrise-mind" api={api} embed={{ host: HOST, page: null }} />);
+      render(
+        <BotPageApp
+          slug="sunrise-mind"
+          api={api}
+          embed={{ host: HOST, page: null, accent: null, title: null }}
+        />,
+      );
       await screen.findByRole("heading", { name: "Confirm your email" });
       expect(api.startEmbed).toHaveBeenCalledWith("sunrise-mind", HOST, null);
       expect(screen.queryByRole("button", { name: "Start" })).not.toBeInTheDocument();
@@ -132,9 +153,37 @@ describe("the website widget's frame (chunk 13)", () => {
       expect(post).toHaveBeenCalledWith({ type: "ally:close" }, HOST);
     });
 
+    it("an offline error still has a Close, wears the bot's colour, and one theme", async () => {
+      const user = userEvent.setup();
+      const api = fakeApi({ page: vi.fn().mockRejectedValue(new Error("offline")) });
+      document.documentElement.classList.add("dark");
+      const { container } = render(
+        <BotPageApp
+          slug="sunrise-mind"
+          api={api}
+          embed={{ host: HOST, page: null, accent: "#2f5d50", title: "Sunrise Mind" }}
+        />,
+      );
+      await screen.findByRole("button", { name: "Try again" });
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(post).toHaveBeenCalledWith({ type: "ally:close" }, HOST);
+      const root = container.querySelector(".bp-root") as HTMLElement;
+      expect(root.classList.contains("bp-root--embed")).toBe(true);
+      // The panel and its buttons draw from the design system's mode and the bot's own colour.
+      expect(root.getAttribute("data-theme")).toBe("dark");
+      expect(root.style.getPropertyValue("--ds-accent").toLowerCase()).toBe("#2f5d50");
+      document.documentElement.classList.remove("dark");
+    });
+
     it("refuses when the browser named no host, with no way to retry", async () => {
       const api = fakeApi();
-      render(<BotPageApp slug="sunrise-mind" api={api} embed={{ host: null, page: null }} />);
+      render(
+        <BotPageApp
+          slug="sunrise-mind"
+          api={api}
+          embed={{ host: null, page: null, accent: null, title: null }}
+        />,
+      );
       expect(
         await screen.findByText("This chat isn't available on this website."),
       ).toBeInTheDocument();
@@ -146,7 +195,13 @@ describe("the website widget's frame (chunk 13)", () => {
       const api = fakeApi({
         session: vi.fn().mockRejectedValue(new BotPageApiError("BOT_PAGE_HOST_NOT_ALLOWED", 403)),
       });
-      render(<BotPageApp slug="sunrise-mind" api={api} embed={{ host: HOST, page: null }} />);
+      render(
+        <BotPageApp
+          slug="sunrise-mind"
+          api={api}
+          embed={{ host: HOST, page: null, accent: null, title: null }}
+        />,
+      );
       expect(
         await screen.findByText("This chat isn't available on this website."),
       ).toBeInTheDocument();
@@ -183,7 +238,13 @@ describe("the website widget's frame (chunk 13)", () => {
             }),
         ),
       });
-      render(<BotPageApp slug="sunrise-mind" api={api} embed={{ host: HOST, page: null }} />);
+      render(
+        <BotPageApp
+          slug="sunrise-mind"
+          api={api}
+          embed={{ host: HOST, page: null, accent: null, title: null }}
+        />,
+      );
       await screen.findByText("Hi");
       expect(screen.getByRole("button", { name: "Talk to a person" })).toBeInTheDocument();
 

@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo } from "react";
 
-import { UseFormReturn } from "react-hook-form";
+import { Controller, UseFormReturn } from "react-hook-form";
 
+import { Dropdown } from "@ally-ui-mono/design-system";
 import { useGetPromptsByTypeQuery } from "@api";
 import { DEFAULT_MAIN_AGENT_PROMPT_CODE } from "@constants";
 
-import { DropdownField } from "../dropdown-field";
 import { FormLabel } from "../form-label";
 
 interface MainAgentPromptPickerProps {
@@ -25,7 +25,7 @@ interface MainAgentPromptPickerProps {
 /**
  * Picks the main-agent prompt variant for the simulation. Pulls the list
  * from `GET /prompts/by-type/main_agent` and renders a deselectable
- * dropdown wired to RHF via DropdownField.
+ * dropdown wired to RHF via the library Dropdown.
  *
  * The selected value is the prompt's `promptCode` (string), which the
  * scenario service persists into `metadata.selectedMainPromptCode`. The
@@ -127,12 +127,20 @@ export const MainAgentPromptPicker: React.FC<MainAgentPromptPickerProps> = ({
         <FormLabel isMandatory={isMandatory}>{label}</FormLabel>
         {isFetching && <span className="text-sm text-typography-600">Loading variants…</span>}
       </div>
-      <DropdownField
-        id={id}
-        label={label}
-        formMethods={formMethods}
-        options={options}
-        isMandatory={isMandatory}
+      <Controller
+        name={id}
+        control={formMethods.control}
+        defaultValue={formMethods.getValues(id) ?? ""}
+        rules={{ required: isMandatory ? `${label} is required` : false }}
+        render={({ field }) => (
+          <Dropdown
+            id={id}
+            aria-label={label}
+            options={options}
+            value={field.value ?? ""}
+            onValueChange={field.onChange}
+          />
+        )}
       />
       {isOnHiddenVariant && (
         <p className="text-sm text-typography-600">

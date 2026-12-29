@@ -5,8 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Dropdown, Field } from "@ally-ui-mono/design-system";
-import { MaxActiveUsersDialog } from "@ally-ui-mono/ui-shared";
+import { Button, Dropdown, Field, MaxActiveUsersDialog } from "@ally-ui-mono/design-system";
 import {
   useEndSimulationMutation,
   useGetReviewsQuery,
@@ -302,7 +301,7 @@ export const Scenario: FC = () => {
 
   return (
     <AnimatePresence mode="wait">
-      <div className="h-full w-full flex flex-col bg-white" data-testid="scenario-page">
+      <div className="h-full w-full flex flex-col bg-ds-paper" data-testid="scenario-page">
         {scenario && isScenarioSuccess ? (
           <>
             {isAuthenticated() && (

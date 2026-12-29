@@ -388,7 +388,7 @@ out which meaning is in play before you change anything.
 **Also called:** campaign page, `/<tenant code>/<slug>` · **Not to be confused with:** a Track's course landing page (`tracks.landingPage`, the outline shown before a learner starts a course); the public `/blog` pages.
 **Composed of:** ally-be `landing-page` (one `landing_pages` row per page: `config` draft and `published_config` live copy, a normaliser that keeps text plain and image addresses to our own storage, publish checks, a signed-out read); one page component in `ui-shared` that both apps draw (three templates, five languages, click-to-edit text and images when `editable`); the consumer app route that serves a published page and hands any other two-part address to the app's own routes; the admin Landing pages tab, whose editor is the page itself under one toolbar (template, Save, Publish, Latest version / Live).
 **Status:** Dark — gate: `FeatureToggleKey.LANDING_PAGES` (platform-only: not for an admin limited to some organizations; on for SUPER_ADMIN and SUPER_DUPER_ADMIN by migration, granted to a PLATFORM_ADMIN from the Ally admins tab) plus permissions `view:landing-pages` / `edit:landing-page` / `delete:landing-page`; nothing links to a page until an admin publishes one. The sign-up switch on a page is stored but sign-up itself is not built.
-**Code:** `ally-be/src/landing-page/` · `ally-web/libs/ui-shared/src/lib/landing-page/` · `ally-web/apps/ally-helpline-dashboard/src/pages/landing-public/` · `ally-web/apps/ally-admin-dashboard/src/pages/LandingPages/`
+**Code:** `ally-be/src/landing-page/` · `ally-web/libs/design-system/src/components/landing/` · `ally-web/apps/ally-helpline-dashboard/src/pages/landing-public/` · `ally-web/apps/ally-admin-dashboard/src/pages/LandingPages/`
 **Deep doc:** [ally-be](../repos/ally-be.md)
 
 ### Notifications
@@ -698,7 +698,7 @@ out which meaning is in play before you change anything.
 **Not to be confused with:** the admin Inbox pages ([Good Bots](#good-bots)).
 **Composed of:** One shared web form (`ui-shared`) and the Flutter `bugreport` feature, both posting to the rate-limited `POST /v1/product-roadmap/bug-reports`. A report becomes a `bug`-type [Roadmap](#roadmap) opportunity and a [Bug Hunter](#bug-hunter) finding.
 **Status:** Live — gate: none (signed-in only)
-**Code:** `ally-mobile/lib/features/bugreport/` · `ally-web/libs/ui-shared/src/lib/bug-report-form/`
+**Code:** `ally-mobile/lib/features/bugreport/` · `ally-web/libs/design-system/src/components/BugReportForm.tsx`
 **Deep doc:** none yet
 
 ## Delivery & ops

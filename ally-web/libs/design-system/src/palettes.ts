@@ -33,3 +33,11 @@ export const signInArt = {
   /** White at 85% opacity, for blurbs on the accent card. */
   ivorySoft: "rgba(255,255,255,0.85)",
 } as const;
+
+/** The four brand colours of the Google "G" mark, which Google's sign-in guidelines fix. */
+export const googleMark = {
+  yellow: "#FFC107",
+  red: "#FF3D00",
+  green: "#4CAF50",
+  blue: "#1976D2",
+} as const;

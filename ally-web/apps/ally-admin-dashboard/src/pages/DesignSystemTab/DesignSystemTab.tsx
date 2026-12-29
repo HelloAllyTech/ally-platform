@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 
-import { X } from "lucide-react";
+import { Mic, X } from "lucide-react";
 
 import {
   Accordion,
@@ -8,7 +8,9 @@ import {
   Badge,
   BarChart,
   Banner,
+  BugReportForm,
   Button,
+  CallControlButton,
   CallRoom,
   Callout,
   ChatMessage,
@@ -28,10 +30,17 @@ import {
   FilePicker,
   FilterBar,
   InlineMessage,
+  GoogleSignInButton,
+  EventFeed,
+  ScoreMeter,
+  SessionTimeBar,
   Image,
   ImagePicker,
   InfiniteScroll,
+  MaxActiveUsersDialog,
   Input,
+  LandingPageView,
+  type LandingPageConfig,
   LiveBadge,
   MediaCard,
   Menu,
@@ -80,6 +89,7 @@ import {
   Textarea,
   Tooltip,
   TooltipProvider,
+  Video,
   ToastProvider,
   Upload,
   colorTokens,
@@ -147,6 +157,72 @@ const ToastDemo = () => {
   );
 };
 
+const BugReportDemo = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Report a problem
+      </Button>
+      <BugReportForm
+        open={open}
+        onClose={() => setOpen(false)}
+        onSubmit={() => Promise.resolve()}
+        onSuccess={() => setOpen(false)}
+      />
+    </>
+  );
+};
+
+const landingSample: LandingPageConfig = {
+  version: 1,
+  template: "standard",
+  languages: { enabled: ["en", "hi"], default: "en" },
+  signUp: { enabled: false },
+  logo: { source: "tenant", url: null, alt: {} },
+  headings: {
+    first: { en: "Practise hard conversations" },
+    second: { en: "Short courses and safe practice" },
+    third: {},
+  },
+  hero: { enabled: false, imageUrl: null, imageAlt: {} },
+  helpline: { enabled: true, text: { en: "In danger now? Call your local helpline." } },
+  slider: { enabled: false, slides: [] },
+  cards: {
+    enabled: true,
+    items: (["practice", "courses", "resources"] as const).map(key => ({
+      key,
+      enabled: true,
+      title: { en: key.charAt(0).toUpperCase() + key.slice(1) },
+      intro: { en: "What visitors find here." },
+      entries: [],
+    })),
+  },
+  footer: {
+    disclaimer: { enabled: true, text: { en: "Not an emergency service." } },
+    showAllyLogo: true,
+    showTenantLogo: false,
+    partners: [],
+  },
+};
+
+const LandingDemo = () => {
+  const [config, setConfig] = useState(landingSample);
+  const [language, setLanguage] = useState<LandingPageConfig["languages"]["default"]>("en");
+  return (
+    <LandingPageView
+      config={config}
+      branding={{ displayName: "Sample organization", logoUrl: null }}
+      language={language}
+      onLanguageChange={setLanguage}
+      section={null}
+      onSectionChange={() => undefined}
+      editable
+      onConfigChange={setConfig}
+    />
+  );
+};
+
 const people = [
   { id: "1", name: "Asha Rao", role: "Trainer" },
   { id: "2", name: "आशा राव", role: "Supervisor" },
@@ -168,6 +244,7 @@ export const DesignSystemTab = () => {
   const [option, setOption] = useState("a");
   const [pagerAt, setPagerAt] = useState(0);
   const [scrollCount, setScrollCount] = useState(8);
+  const [capacityOpen, setCapacityOpen] = useState(false);
   const [radioCard, setRadioCard] = useState("a");
   const [cardOpen, setCardOpen] = useState(false);
   const [strip, setStrip] = useState("a");
@@ -285,6 +362,9 @@ export const DesignSystemTab = () => {
                 </Button>
               </div>
             </Row>
+            <div className="w-72">
+              <GoogleSignInButton onSuccess={() => undefined} />
+            </div>
           </Section>
 
           <Section id="forms" title="Forms">
@@ -321,7 +401,7 @@ export const DesignSystemTab = () => {
               <Field label="City (disabled)">
                 <Combobox options={cities} disabled onValueChange={() => undefined} />
               </Field>
-              <Field label="Language (Dropdown: under 8 options, a plain list)">
+              <Field label="Language (Dropdown: under 8 options, a plain list; clearLabel adds a “none” choice)">
                 <Dropdown
                   options={[
                     { value: "en", label: "English" },
@@ -330,6 +410,7 @@ export const DesignSystemTab = () => {
                   ]}
                   value={language}
                   onValueChange={setLanguage}
+                  clearLabel="No language"
                 />
               </Field>
               <Field label="Place (Dropdown: 8 or more, or searched on the server, becomes searchable)">
@@ -458,6 +539,47 @@ export const DesignSystemTab = () => {
                 <Image src="" shape="circle" fallbackText="Circle" />
               </div>
             </Row>
+            <Button variant="secondary" onClick={() => setCapacityOpen(true)}>
+              Open the "at capacity" dialog
+            </Button>
+            <MaxActiveUsersDialog
+              open={capacityOpen}
+              onClose={() => setCapacityOpen(false)}
+              onRetry={() => undefined}
+              translations={{
+                title: "We're at capacity",
+                description: "Too many people are practising right now.",
+                retry: "Try again",
+                manualRetry: "Next try in {seconds} seconds",
+                autoRetry: "Trying again in {seconds} seconds",
+              }}
+            />
+            <div className="h-32 w-56">
+              <Video src="" alt="Video sample" />
+            </div>
+            <div className="flex flex-wrap items-start gap-ds-6 bg-ds-immersive-bg p-ds-6">
+              <ScoreMeter score={40} label="Points" />
+              <SessionTimeBar
+                startTime={new Date(Date.now() - 95_000).toISOString()}
+                maxTimeSeconds={600}
+              />
+              <div className="h-40 w-72">
+                <EventFeed
+                  events={[
+                    {
+                      emoji: "🙂",
+                      message: "Warm opening",
+                      timestamp: new Date(Date.now() - 180_000).toISOString(),
+                    },
+                    {
+                      emoji: "👍",
+                      message: "Good open question",
+                      timestamp: new Date().toISOString(),
+                    },
+                  ]}
+                />
+              </div>
+            </div>
             <ImagePicker
               title="Profile image"
               hint="PNG or JPG files only, square (max 2 MB)"
@@ -839,6 +961,21 @@ export const DesignSystemTab = () => {
             </div>
           </Section>
 
+          <Section id="call-controls" title="Call controls">
+            <CallRoom
+              title="Call controls"
+              controls={
+                <>
+                  <CallControlButton icon={<Mic aria-hidden />} label="Mute" />
+                  <CallControlButton icon={<Mic aria-hidden />} label="Coach" tone="active" />
+                  <CallControlButton icon={<X aria-hidden />} label="End call" tone="danger" />
+                </>
+              }
+            >
+              Stage
+            </CallRoom>
+          </Section>
+
           <Section id="tag-list" title="Tag list">
             <TagList
               aria-label="Trigger warnings"
@@ -853,6 +990,10 @@ export const DesignSystemTab = () => {
             />
           </Section>
 
+          <Section id="landing-page" title="Landing page (editable)">
+            <LandingDemo />
+          </Section>
+
           <Section id="feedback" title="Feedback and loading">
             <Banner tone="warning">Planned maintenance tonight at 22:00.</Banner>
             <InlineMessage tone="danger" title="Couldn't save">
@@ -861,6 +1002,7 @@ export const DesignSystemTab = () => {
             <InlineMessage tone="success">Saved.</InlineMessage>
             <Row>
               <ToastDemo />
+              <BugReportDemo />
               <Button variant="secondary" onClick={() => setOpen(true)}>
                 Open dialog
               </Button>

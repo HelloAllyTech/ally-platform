@@ -386,6 +386,25 @@ describe("UserInfo", () => {
       expect(logoutButton).toBeInTheDocument();
     });
 
+    it("names the collapsed avatar, and opens from the keyboard", () => {
+      renderComponent(mockUser, false);
+      const avatar = screen.getByTestId("user-info-trigger");
+      expect(avatar).toHaveAttribute("role", "button");
+      expect(avatar).toHaveAttribute("tabindex", "0");
+      expect(avatar).toHaveAttribute("aria-label");
+      expect(avatar).toHaveAttribute("title");
+      expect(avatar).toHaveAttribute("aria-expanded", "false");
+      fireEvent.keyDown(avatar, { key: "Enter" });
+      expect(avatar).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("leaves the expanded avatar to its visible name and email", () => {
+      renderComponent(mockUser, true);
+      const avatar = screen.getByTestId("user-info-trigger");
+      expect(avatar).not.toHaveAttribute("aria-label");
+      expect(avatar).not.toHaveAttribute("title");
+    });
+
     it("should have cursor pointer on clickable area", () => {
       const { container } = renderComponent();
 
