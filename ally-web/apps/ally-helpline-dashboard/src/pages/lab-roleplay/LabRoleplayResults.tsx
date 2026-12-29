@@ -3,13 +3,8 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
-import {
-  ErrorNote,
-  FocusSkillReport,
-  formatElapsed,
-  LAB_CALL_STRINGS,
-} from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+import { Button, ErrorNote, FocusSkillReport } from "@ally-ui-mono/design-system";
+import { formatElapsed, LAB_CALL_STRINGS } from "@ally-ui-mono/shared/lab-call";
 import { useGetLabRoleplayResultQuery } from "@api";
 import { ROUTES } from "@constants";
 import { useContinueTrack } from "@hooks";

@@ -1,5 +1,6 @@
 import type { MutableRefObject, ReactNode } from "react";
 
+import type { SupervisorNoteType } from "@ally-ui-mono/design-system";
 import type { MicrophoneError } from "@ally-ui-mono/shared";
 
 import { RoomStatus } from "./SimulationInterface";
@@ -142,25 +143,6 @@ export interface SimulationEventsProps {
   /** Suppress the "AI Feedback" header bar (redundant when rendered under a
    * tab already labeled "Live events"). */
   hideHeader?: boolean;
-}
-
-/**
- * One live supervisor note. `seq` is assigned per session by the agent and is
- * the note's identity (the client de-duplicates on it).
- */
-export interface SupervisorNoteType {
-  note: string;
-  seq: number;
-  turnIndex?: number;
-  timestamp?: string;
-}
-
-export interface SupervisorNotesProps {
-  notes: SupervisorNoteType[];
-  translations?: Pick<
-    SimulationTranslations,
-    "supervisorEmptyState" | "supervisorAiLabel" | "supervisorAiTooltip"
-  >;
 }
 
 /**
@@ -362,3 +344,5 @@ export interface StateScoreConfig {
   stateId: string;
   scoreRange: ScoreRange;
 }
+
+export type { SupervisorNoteType };

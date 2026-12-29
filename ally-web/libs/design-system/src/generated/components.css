@@ -32,6 +32,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .sticky {
     position: sticky
 }
+.-inset-3 {
+    inset: -0.75rem
+}
 .inset-0 {
     inset: 0px
 }
@@ -44,6 +47,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .bottom-0 {
     bottom: 0px
+}
+.bottom-3 {
+    bottom: 0.75rem
 }
 .bottom-ds-3 {
     bottom: var(--ds-space-3)
@@ -68,6 +74,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .right-1 {
     right: 0.25rem
+}
+.right-3 {
+    right: 0.75rem
 }
 .right-ds-1 {
     right: var(--ds-space-1)
@@ -162,6 +171,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .mb-ds-2 {
     margin-bottom: var(--ds-space-2)
+}
+.mb-ds-3 {
+    margin-bottom: var(--ds-space-3)
 }
 .mb-ds-4 {
     margin-bottom: var(--ds-space-4)
@@ -259,6 +271,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .h-3\.5 {
     height: 0.875rem
 }
+.h-32 {
+    height: 8rem
+}
+.h-36 {
+    height: 9rem
+}
 .h-4 {
     height: 1rem
 }
@@ -301,6 +319,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .max-h-\[340px\] {
     max-height: 340px
 }
+.max-h-\[45dvh\] {
+    max-height: 45dvh
+}
 .max-h-\[85vh\] {
     max-height: 85vh
 }
@@ -321,6 +342,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .min-h-96 {
     min-height: 24rem
+}
+.min-h-\[300px\] {
+    min-height: 300px
+}
+.min-h-\[560px\] {
+    min-height: 560px
 }
 .min-h-full {
     min-height: 100%
@@ -349,6 +376,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-24 {
     width: 6rem
 }
+.w-28 {
+    width: 7rem
+}
 .w-3 {
     width: 0.75rem
 }
@@ -357,6 +387,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .w-32 {
     width: 8rem
+}
+.w-36 {
+    width: 9rem
 }
 .w-4 {
     width: 1rem
@@ -490,6 +523,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .max-w-\[200px\] {
     max-width: 200px
 }
+.max-w-\[65ch\] {
+    max-width: 65ch
+}
 .max-w-\[85vw\] {
     max-width: 85vw
 }
@@ -596,6 +632,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .cursor-default {
     cursor: default
 }
+.cursor-help {
+    cursor: help
+}
 .cursor-not-allowed {
     cursor: not-allowed
 }
@@ -604,6 +643,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .cursor-text {
     cursor: text
+}
+.select-none {
+    user-select: none
 }
 .select-all {
     user-select: all
@@ -625,6 +667,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .snap-start {
     scroll-snap-align: start
+}
+.list-disc {
+    list-style-type: disc
 }
 .list-none {
     list-style-type: none
@@ -674,6 +719,15 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .gap-0\.5 {
     gap: 0.125rem
 }
+.gap-1 {
+    gap: 0.25rem
+}
+.gap-2 {
+    gap: 0.5rem
+}
+.gap-3 {
+    gap: 0.75rem
+}
 .gap-ds-1 {
     gap: var(--ds-space-1)
 }
@@ -688,6 +742,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .gap-ds-5 {
     gap: var(--ds-space-5)
+}
+.gap-ds-6 {
+    gap: var(--ds-space-6)
 }
 .gap-x-ds-3 {
     column-gap: var(--ds-space-3)
@@ -798,6 +855,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .border-ds-danger {
     border-color: var(--ds-danger)
 }
+.border-ds-immersive-accent {
+    border-color: var(--ds-immersive-accent)
+}
 .border-ds-immersive-line {
     border-color: var(--ds-immersive-line)
 }
@@ -846,6 +906,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .bg-ds-immersive-danger {
     background-color: var(--ds-immersive-danger)
 }
+.bg-ds-immersive-hover {
+    background-color: var(--ds-immersive-hover)
+}
 .bg-ds-immersive-live {
     background-color: var(--ds-immersive-live)
 }
@@ -863,6 +926,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .bg-ds-paper {
     background-color: var(--ds-paper)
+}
+.bg-ds-success {
+    background-color: var(--ds-success)
 }
 .bg-ds-success-bg {
     background-color: var(--ds-success-bg)
@@ -893,6 +959,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .p-0 {
     padding: 0px
+}
+.p-1 {
+    padding: 0.25rem
 }
 .p-ds-1 {
     padding: var(--ds-space-1)
@@ -974,6 +1043,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     padding-top: 1px;
     padding-bottom: 1px
 }
+.pb-28 {
+    padding-bottom: 7rem
+}
 .pb-ds-1 {
     padding-bottom: var(--ds-space-1)
 }
@@ -989,11 +1061,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .pb-ds-6 {
     padding-bottom: var(--ds-space-6)
 }
+.pl-4 {
+    padding-left: 1rem
+}
 .pl-ds-2 {
     padding-left: var(--ds-space-2)
 }
 .pl-ds-3 {
     padding-left: var(--ds-space-3)
+}
+.pl-ds-4 {
+    padding-left: var(--ds-space-4)
 }
 .pr-ds-1 {
     padding-right: var(--ds-space-1)
@@ -1043,12 +1121,27 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .font-ds-mono {
     font-family: var(--ds-font-mono)
 }
+.font-serif {
+    font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif
+}
 .text-3xl {
     font-size: 1.875rem;
     line-height: 2.25rem
 }
+.text-4xl {
+    font-size: 2.25rem;
+    line-height: 2.5rem
+}
+.text-5xl {
+    font-size: 3rem;
+    line-height: 1
+}
 .text-\[length\:inherit\] {
     font-size: inherit
+}
+.text-base {
+    font-size: 1rem;
+    line-height: 1.5rem
 }
 .font-medium {
     font-weight: 500
@@ -1072,11 +1165,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .leading-\[inherit\] {
     line-height: inherit
 }
+.leading-relaxed {
+    line-height: 1.625
+}
 .leading-snug {
     line-height: 1.375
 }
 .tracking-\[inherit\] {
     letter-spacing: inherit
+}
+.tracking-wide {
+    letter-spacing: 0.025em
 }
 .text-\[color\:inherit\] {
     color: inherit
@@ -1161,6 +1260,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .opacity-100 {
     opacity: 1
+}
+.opacity-30 {
+    opacity: 0.3
 }
 .opacity-40 {
     opacity: 0.4
@@ -1604,6 +1706,16 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     padding-top: var(--ds-space-1);
     padding-bottom: var(--ds-space-1)
 }
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes pulse {
+        50% {
+            opacity: .5
+        }
+    }
+    .motion-safe\:animate-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite
+    }
+}
 @media not all and (min-width: 768px) {
     .max-md\:sticky {
         position: sticky
@@ -1658,6 +1770,21 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
     .sm\:h-16 {
         height: 4rem
+    }
+    .sm\:h-40 {
+        height: 10rem
+    }
+    .sm\:h-48 {
+        height: 12rem
+    }
+    .sm\:w-32 {
+        width: 8rem
+    }
+    .sm\:w-40 {
+        width: 10rem
+    }
+    .sm\:w-48 {
+        width: 12rem
     }
     .sm\:max-w-16 {
         max-width: 4rem
@@ -1715,11 +1842,40 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .md\:h-28 {
         height: 7rem
     }
+    .md\:h-\[calc\(100dvh-220px\)\] {
+        height: calc(100dvh - 220px)
+    }
+    .md\:max-h-none {
+        max-height: none
+    }
     .md\:w-28 {
         width: 7rem
     }
+    .md\:w-\[340px\] {
+        width: 340px
+    }
     .md\:max-w-\[calc\(100vw-4rem\)\] {
         max-width: calc(100vw - 4rem)
+    }
+    .md\:flex-row {
+        flex-direction: row
+    }
+    .md\:pb-ds-8 {
+        padding-bottom: var(--ds-space-8)
+    }
+}
+@media (min-width: 1024px) {
+    .lg\:h-56 {
+        height: 14rem
+    }
+    .lg\:w-56 {
+        width: 14rem
+    }
+    .lg\:w-\[380px\] {
+        width: 380px
+    }
+    .lg\:grid-cols-\[minmax\(0\2c 5fr\)_minmax\(0\2c 6fr\)\] {
+        grid-template-columns: minmax(0,5fr) minmax(0,6fr)
     }
 }
 .\[\&\:\:-webkit-scrollbar\]\:hidden::-webkit-scrollbar {

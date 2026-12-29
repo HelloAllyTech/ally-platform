@@ -1,20 +1,11 @@
 import React from "react";
 
-import { characterName, overviewSkills } from "./labCall";
-import { LAB_CALL_STRINGS } from "./strings";
+import { characterName, overviewSkills } from "@ally-ui-mono/shared/lab-call/labCall";
+import type { LabVoiceInfo } from "@ally-ui-mono/shared/lab-call/labProtocol";
+import { LAB_CALL_STRINGS } from "@ally-ui-mono/shared/lab-call/strings";
+import type { LabCallRoleplay } from "@ally-ui-mono/shared/lab-call/types";
 
-import type { LabTone } from "./LabCallPanels";
-import type { LabVoiceInfo } from "./labProtocol";
-import type { LabCallRoleplay } from "./types";
-
-const TONE: Record<LabTone, { heading: string; body: string; meta: string }> = {
-  light: {
-    heading: "text-xs text-ds-muted",
-    body: "text-typography-900",
-    meta: "text-ds-muted",
-  },
-  dark: { heading: "text-xs text-white/60", body: "text-white", meta: "text-white/75" },
-};
+const HEADING = "ds-type-caption text-ds-muted";
 
 /**
  * What a counselor knows going into the call, on the join screen and in the call's Overview
@@ -25,31 +16,29 @@ const TONE: Record<LabTone, { heading: string; body: string; meta: string }> = {
 export const CallOverview: React.FC<{
   roleplay: LabCallRoleplay;
   voice?: LabVoiceInfo | null;
-  tone?: LabTone;
-}> = ({ roleplay, voice, tone = "light" }) => {
+}> = ({ roleplay, voice }) => {
   const t = LAB_CALL_STRINGS.overview;
-  const c = TONE[tone];
   const skills = overviewSkills(roleplay);
   return (
-    <div className="flex flex-col gap-4 text-sm">
+    <div className="ds-type-body-compact flex flex-col gap-ds-4">
       <section className="flex flex-col gap-1">
-        <h3 className={c.heading}>{t.whoIsCalling}</h3>
-        <p className={`${c.body} max-w-[65ch]`}>
+        <h3 className={HEADING}>{t.whoIsCalling}</h3>
+        <p className="max-w-[65ch] text-ds-ink">
           {roleplay.brief || t.noBrief(characterName(roleplay.title))}
         </p>
       </section>
       {skills.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className={c.heading}>{t.focusTitle}</h3>
+          <h3 className={HEADING}>{t.focusTitle}</h3>
           <ul className="flex flex-col gap-3">
             {skills.map(skill => (
               <li key={skill.code} className="flex flex-col gap-1">
-                <p className={c.body}>{skill.name}</p>
-                {skill.definition && <p className={c.meta}>{skill.definition}</p>}
+                <p className="text-ds-ink">{skill.name}</p>
+                {skill.definition && <p className="text-ds-muted">{skill.definition}</p>}
                 {skill.aimFor.length > 0 && (
                   <div>
-                    <p className={c.heading}>{t.aimFor}</p>
-                    <ul className={`list-disc pl-4 ${c.body}`}>
+                    <p className={HEADING}>{t.aimFor}</p>
+                    <ul className="list-disc pl-ds-4 text-ds-ink">
                       {skill.aimFor.map(item => (
                         <li key={item}>{item}</li>
                       ))}
@@ -62,10 +51,12 @@ export const CallOverview: React.FC<{
         </section>
       )}
       <section className="flex flex-col gap-1">
-        <h3 className={c.heading}>{t.safetyTitle}</h3>
-        <p className={c.body}>{t.safety}</p>
+        <h3 className={HEADING}>{t.safetyTitle}</h3>
+        <p className="text-ds-ink">{t.safety}</p>
       </section>
-      {voice && <p className={`text-xs ${c.meta}`}>{t.voice(voice.name, voice.provider)}</p>}
+      {voice && (
+        <p className="ds-type-caption text-ds-muted">{t.voice(voice.name, voice.provider)}</p>
+      )}
     </div>
   );
 };

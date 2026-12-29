@@ -152,3 +152,19 @@ export {
   LANGUAGE_NAMES_EN as LANDING_LANGUAGE_NAMES_EN,
 } from "./components/landing/languages";
 export * from "./components/landing/types";
+export {
+  SupervisorNotes,
+  type SupervisorNoteType,
+  type SupervisorNotesProps,
+} from "./components/SupervisorNotes";
+export { CallIcon, type CallIconName } from "./components/lab-call/CallIcons";
+export { CallScreen, type CallScreenProps } from "./components/lab-call/CallScreen";
+export { JoinScreen, MicMeter, type JoinScreenProps } from "./components/lab-call/JoinScreen";
+export {
+  ActivityList,
+  ConversationList,
+  ErrorNote,
+  FocusSkillReport,
+  useStickToBottom,
+} from "./components/lab-call/LabCallPanels";
+export { LabPortrait, type LabPortraitProps } from "./components/lab-call/LabPortrait";

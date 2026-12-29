@@ -1,4 +1,4 @@
-import type { LabCallRoleplay } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+import type { LabCallRoleplay } from "@ally-ui-mono/shared/lab-call";
 import type { LabRoleplayBrief } from "@api";
 
 /**
