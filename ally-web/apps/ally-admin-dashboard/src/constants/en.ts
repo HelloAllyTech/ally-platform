@@ -6754,6 +6754,9 @@ export const en = {
         "PDF, Word or EPUB, up to the usual size. It becomes knowledge this bot answers from.",
       link: (host: string) => `Add ${host} to the knowledge`,
       adding: "Adding…",
+      // Shown while a document is on its way in. COPY: needs approval
+      uploading: (title: string) => `Uploading “${title}”…`,
+      reading: (title: string) => `Reading “${title}”. This can take a minute…`,
       wrongType: "Only PDF, Word and EPUB documents can be added.",
       tooLarge: "That document is too large to add.",
       failed: "Couldn’t add that. Try again.",

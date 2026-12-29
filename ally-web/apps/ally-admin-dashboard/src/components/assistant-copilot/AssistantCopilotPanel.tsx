@@ -1130,6 +1130,11 @@ const AssistantCopilotThreadView: React.FC<
               <Loading label={activityLabel(stream.activity)} />
             </div>
           )}
+          {knowledge.progress && (
+            <div className="ally-copilot__status" data-testid="copilot-adding">
+              <Loading label={S.attach[knowledge.progress.step](knowledge.progress.title)} />
+            </div>
+          )}
           {knowledge.error && (
             <Notice kind="error" title={knowledge.error} onClose={knowledge.clearError} />
           )}
