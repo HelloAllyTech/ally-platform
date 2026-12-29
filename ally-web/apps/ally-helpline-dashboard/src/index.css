@@ -485,7 +485,7 @@
    * the default text colour is the ink ramp these typography tokens exist for.
    */
   body {
-    @apply bg-background text-typography-Default antialiased;
+    @apply bg-ds-paper text-typography-Default antialiased;
   }
 }
 
