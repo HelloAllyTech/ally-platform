@@ -53,7 +53,7 @@ import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Input, RowButton, TooltipProvider } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useAnalytics, ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@ally-ui-mono/ui-shared";
 import { useGetInboxCountsQuery } from "@api";
@@ -560,40 +560,52 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
           <div className="py-2 text-sm border-b border-transparent">&nbsp;</div>
         </div>
       )}
-      <nav aria-label={en.nav.mainNavLabel} className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext
-            items={displayedNavItems.map(item => item.id)}
-            strategy={verticalListSortingStrategy}
+      <nav
+        aria-label={en.nav.mainNavLabel}
+        className="custom-scrollbar flex-1 min-h-0 overflow-y-auto px-2 pb-4"
+      >
+        <TooltipProvider>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
           >
-            <ul>
-              {displayedNavItems.map(item => (
-                <SortableNavItem
-                  key={item.id}
-                  item={item}
-                  icon={renderUniformIcon(item.id)}
-                  isActive={isActive(item)}
-                  isExpanded={showExpanded}
-                  canReorder={canReorder && !isSearching}
-                  onNavigate={onMobileClose}
-                  badge={renderBadge(item.id)}
-                />
-              ))}
-            </ul>
-          </SortableContext>
-          {/* Signed in, permissions known, and no page to open: say so, not a blank sidebar. */}
-          {showExpanded &&
-            !isSearching &&
-            filteredNavigationItems.length === 0 &&
-            Boolean(permissions?.length) && (
-              <p data-testid="sidebar-no-access" className="px-3 py-2 text-sm text-typography-600">
-                {en.common.noMenuAccess}
-              </p>
+            <SortableContext
+              items={displayedNavItems.map(item => item.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <ul>
+                {displayedNavItems.map(item => (
+                  <SortableNavItem
+                    key={item.id}
+                    item={item}
+                    icon={renderUniformIcon(item.id)}
+                    isActive={isActive(item)}
+                    isExpanded={showExpanded}
+                    canReorder={canReorder && !isSearching}
+                    onNavigate={onMobileClose}
+                    badge={renderBadge(item.id)}
+                  />
+                ))}
+              </ul>
+            </SortableContext>
+            {/* Signed in, permissions known, and no page to open: say so, not a blank sidebar. */}
+            {showExpanded &&
+              !isSearching &&
+              filteredNavigationItems.length === 0 &&
+              Boolean(permissions?.length) && (
+                <p
+                  data-testid="sidebar-no-access"
+                  className="px-3 py-2 text-sm text-typography-600"
+                >
+                  {en.common.noMenuAccess}
+                </p>
+              )}
+            {showExpanded && isSearching && displayedNavItems.length === 0 && (
+              <p className="px-3 py-2 text-sm text-typography-600">{en.common.noMenuResults}</p>
             )}
-          {showExpanded && isSearching && displayedNavItems.length === 0 && (
-            <p className="px-3 py-2 text-sm text-typography-600">{en.common.noMenuResults}</p>
-          )}
-        </DndContext>
+          </DndContext>
+        </TooltipProvider>
       </nav>
     </div>
   );

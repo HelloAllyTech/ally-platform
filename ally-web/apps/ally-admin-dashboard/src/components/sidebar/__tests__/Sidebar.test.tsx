@@ -307,7 +307,7 @@ describe("Sidebar", () => {
     Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 800 });
     renderWithProvider(<Sidebar />);
 
-    const simItem = screen.getByTitle("Simulation Studio");
+    const simItem = screen.getByLabelText("Simulation Studio");
     expect(simItem).toBeInTheDocument();
     expect(simItem).toHaveAttribute("href", "/simulation-studio");
     // The collapsed rail has no text, so the link keeps its name for screen readers.
@@ -336,7 +336,7 @@ describe("Sidebar", () => {
 
     // After collapse, text should be hidden and only title remains
     expect(screen.queryByText("Simulation Studio")).not.toBeInTheDocument();
-    expect(screen.getByTitle("Simulation Studio")).toBeInTheDocument();
+    expect(screen.getByLabelText("Simulation Studio")).toBeInTheDocument();
   });
 
   it("carries the notification bell and light/dark switch in the primary nav, expanded or collapsed", () => {
@@ -515,7 +515,7 @@ describe("Sidebar", () => {
     Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 800 });
     renderWithProvider(<Sidebar />);
 
-    const voicesItem = screen.getByTitle("Scenario Voices");
+    const voicesItem = screen.getByLabelText("Scenario Voices");
     expect(voicesItem).toBeInTheDocument();
   });
 
@@ -641,7 +641,7 @@ describe("Sidebar", () => {
     it("R1: should render in collapsed state by default when feature is enabled", () => {
       renderWithProvider(<Sidebar />);
       expect(screen.queryByText("Simulation Studio")).not.toBeInTheDocument();
-      expect(screen.getByTitle("Simulation Studio")).toBeInTheDocument();
+      expect(screen.getByLabelText("Simulation Studio")).toBeInTheDocument();
     });
 
     it("R2: should expand on hover as an overlay and collapse on mouse leave", () => {
