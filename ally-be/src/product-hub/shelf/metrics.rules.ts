@@ -24,6 +24,36 @@ export interface HubMetricReadState {
   readProblem: ReadProblem | null;
 }
 
+/** 12-30: the Strategy statement a metric measures, for the people who keep the metrics. */
+export interface HubMetricGoal {
+  section: string | null;
+  /** What it says now; null once the statement is gone altogether. */
+  statement: string | null;
+  /** What it said when it was picked, if that differs or it has left the strategy. */
+  was: string | null;
+  /** Null: the strategy still says what it said. */
+  changed: 'changed' | 'removed' | null;
+}
+
+export interface MetricGoalRow {
+  was: string | null;
+  statement: string | null;
+  section: string | null;
+  inForce: boolean;
+}
+
+const plain = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+export function goalState(row: MetricGoalRow): HubMetricGoal {
+  const { was, statement, section, inForce } = row;
+  const changed = !inForce
+    ? 'removed'
+    : plain(was) !== plain(statement)
+      ? 'changed'
+      : null;
+  return { section, statement, was: changed ? was : null, changed };
+}
+
 export const METRIC_LIMITS = {
   NAME_MAX: 120,
   UNIT_MAX: 40,

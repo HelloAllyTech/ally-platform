@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import {
   Button,
+  Combobox,
   DateField,
   Dialog,
   Field,
@@ -16,6 +17,7 @@ import { hubErrorMessage } from "@api/productHub";
 import {
   type HubMetric,
   type HubMetricReading,
+  type HubMetrics,
   useAddHubMetricMutation,
   useChangeHubMetricMutation,
   useGetHubMetricsQuery,
@@ -31,6 +33,14 @@ import { dayLabel, today, withUnit } from "../shelf/prdWords";
 
 const f = c.form;
 const r = c.reads;
+const g = c.goal;
+/** A month and a half: a monthly number that is late. */
+const STALE_DAYS = 45;
+/** Kept by hand, and nobody has measured it lately. */
+const isStale = (m: HubMetric) =>
+  !m.reading &&
+  !!m.measuredOn &&
+  Date.parse(today()) - Date.parse(m.measuredOn) > STALE_DAYS * 86_400_000;
 
 type Open =
   | { what: "add" }
@@ -194,14 +204,19 @@ const useReading = (saved?: HubMetricReading | null) => {
 };
 
 /** Add a metric (its first value with it), or change what one says. */
-const MetricDialog: React.FC<{ metric?: HubMetric; onClose: () => void }> = ({
-  metric,
-  onClose,
-}) => {
+const MetricDialog: React.FC<{
+  metric?: HubMetric;
+  goals: HubMetrics["goals"];
+  onClose: () => void;
+}> = ({ metric, goals, onClose }) => {
   const [name, setName] = useState(metric?.name ?? "");
   const [unit, setUnit] = useState(metric?.unit ?? "");
   const [direction, setDirection] = useState<string>(metric?.direction ?? "up");
   const [how, setHow] = useState(metric?.how ?? "");
+  // One that has left the strategy is not on offer, so it starts empty.
+  const [goalId, setGoalId] = useState(
+    goals.some(x => x.id === metric?.goalId) ? (metric?.goalId ?? "") : "",
+  );
   const [value, setValue] = useState("");
   const [day, setDay] = useState(today());
   const [add] = useAddHubMetricMutation();
@@ -211,6 +226,8 @@ const MetricDialog: React.FC<{ metric?: HubMetric; onClose: () => void }> = ({
     unit: unit.trim(),
     direction: direction === "down" ? ("down" as const) : ("up" as const),
     how: how.trim(),
+    // Sent only when picked: sending it says the strategy was looked at.
+    ...(goalId !== (metric?.goalId ?? "") ? { goalId: goalId || null } : {}),
   };
   const first = numberOf(value);
   const { reading, changed, fields } = useReading(metric?.reading);
@@ -248,6 +265,19 @@ const MetricDialog: React.FC<{ metric?: HubMetric; onClose: () => void }> = ({
           { value: "down", label: c.down },
         ]}
       />
+      {goals.length > 0 && (
+        <Field label={g.title}>
+          <Combobox
+            options={[
+              { value: "", label: g.none },
+              ...goals.map(x => ({ value: x.id, label: `${x.section}: ${x.statement}` })),
+            ]}
+            value={goalId}
+            placeholder={g.pick}
+            onValueChange={setGoalId}
+          />
+        </Field>
+      )}
       {fields}
       {/* Ally says itself how it counts. */}
       {!reading && (
@@ -321,6 +351,54 @@ const RemoveDialog: React.FC<{ metric: HubMetric; last: boolean; onClose: () => 
   );
 };
 
+/** What it measures, and whether the strategy still says so. */
+const GoalPart: React.FC<{ metric: HubMetric }> = ({ metric: m }) => {
+  const [change, { isLoading }] = useChangeHubMetricMutation();
+  const goal = m.goal;
+  if (!goal) return null;
+  const keep = async () => {
+    try {
+      await change({ id: m.id, goalId: m.goalId }).unwrap();
+      toast.success(g.kept);
+    } catch (e) {
+      toast.error(hubErrorMessage(e, f.failed));
+    }
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <SubHead>{g.title}</SubHead>
+      {goal.changed === null && <Hint>{goal.statement}</Hint>}
+      {goal.changed && (
+        <InlineMessage tone="warning">
+          <div className="flex flex-col items-start gap-2">
+            <span>{goal.changed === "changed" ? g.changed : g.removed}</span>
+            {goal.was && (
+              <span>
+                <strong>{g.was}:</strong> {goal.was}
+              </span>
+            )}
+            {goal.changed === "changed" && (
+              <>
+                <span>
+                  <strong>{g.now}:</strong> {goal.statement}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={isLoading}
+                  onClick={() => void keep()}
+                >
+                  {g.keep}
+                </Button>
+              </>
+            )}
+          </div>
+        </InlineMessage>
+      )}
+    </div>
+  );
+};
+
 const MetricBlock: React.FC<{
   metric: HubMetric;
   canEdit: boolean;
@@ -332,8 +410,14 @@ const MetricBlock: React.FC<{
     <SettingsBlock
       testId="hub-metric"
       title={m.name}
-      summary={`${now} · ${m.direction === "up" ? c.up : c.down}`}
+      summary={[
+        now,
+        m.direction === "up" ? c.up : c.down,
+        ...(m.goal?.changed ? [g.flag] : []),
+        ...(isStale(m) ? [c.stale.flag] : []),
+      ].join(" · ")}
     >
+      <GoalPart metric={m} />
       <div className="flex flex-col gap-1">
         <SubHead>{c.how}</SubHead>
         {(m.how || !m.reading) && <Hint>{m.how || c.noHow}</Hint>}
@@ -350,6 +434,9 @@ const MetricBlock: React.FC<{
       </div>
       <div className="flex flex-col gap-2">
         <SubHead>{c.history}</SubHead>
+        {isStale(m) && (
+          <InlineMessage tone="info">{c.stale.says(dayLabel(m.measuredOn))}</InlineMessage>
+        )}
         <Table
           caption={`${c.history}: ${m.name}`}
           columns={[
@@ -393,6 +480,7 @@ export const MetricsSettings: React.FC = () => {
   const [open, setOpen] = useState<Open>(null);
   const metrics = query.data?.metrics ?? [];
   const canEdit = !!query.data?.canEdit;
+  const goals = query.data?.goals ?? [];
   const close = () => setOpen(null);
   return (
     <SettingsPage testId="hub-settings-metrics">
@@ -430,8 +518,8 @@ export const MetricsSettings: React.FC = () => {
           metrics.length > 0 && <Hint>{c.readOnly}</Hint>
         )}
       </HubQueryState>
-      {open?.what === "add" && <MetricDialog onClose={close} />}
-      {open?.what === "edit" && <MetricDialog metric={open.metric} onClose={close} />}
+      {open?.what === "add" && <MetricDialog goals={goals} onClose={close} />}
+      {open?.what === "edit" && <MetricDialog metric={open.metric} goals={goals} onClose={close} />}
       {open?.what === "value" && <ValueDialog metric={open.metric} onClose={close} />}
       {open?.what === "remove" && (
         <RemoveDialog metric={open.metric} last={open.last} onClose={close} />

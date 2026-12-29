@@ -323,6 +323,25 @@ export const metricsCopy = {
     "Adding the first metric switches the Hub to a shelf of three PRDs at a time, each a bet on one metric. The agent's PRDs waiting now are written again for it, and come back if they pass its checks.",
   emptyReader: "The people who look after Settings add them.",
   readOnly: "The people who look after Settings can change these.",
+  /** 12-30: the strategy statement a metric measures. */
+  goal: {
+    title: "Part of the strategy it measures",
+    none: "None",
+    pick: "Search the strategy…",
+    changed:
+      "The strategy has changed since this metric was set. Does it still measure the right thing?",
+    removed:
+      "The strategy no longer says this. Pick another part of it, or take the metric off the list.",
+    was: "Was",
+    now: "Now",
+    keep: "Still right",
+    kept: "Kept as it is.",
+    flag: "strategy changed",
+  },
+  stale: {
+    flag: "needs a new value",
+    says: (day: string) => `No new value since ${day}. Results of PRDs are judged on this number.`,
+  },
   /** 12-30: metrics Ally reads by itself. */
   reads: {
     who: "Who adds its values?",

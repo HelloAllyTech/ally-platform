@@ -220,6 +220,13 @@ export interface HubMetricValue {
 
 export interface HubMetric extends HubShelfMetric {
   goalId: string | null;
+  /** The strategy statement it measures; only for the people who keep the metrics. */
+  goal: {
+    section: string | null;
+    statement: string | null;
+    was: string | null;
+    changed: "changed" | "removed" | null;
+  } | null;
   /** Null: people add its values. */
   reading: HubMetricReading | null;
   /** Why the last weekly read gave no value. */
@@ -230,11 +237,14 @@ export interface HubMetric extends HubShelfMetric {
 
 export interface HubMetrics {
   canEdit: boolean;
+  /** What a metric may measure: the strategy as it stands. */
+  goals: { id: string; section: string; statement: string }[];
   metrics: HubMetric[];
 }
 
 export type HubMetricInput = Pick<HubShelfMetric, "name" | "unit" | "direction" | "how"> & {
   reading?: HubMetricReading | null;
+  goalId?: string | null;
 };
 
 const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;

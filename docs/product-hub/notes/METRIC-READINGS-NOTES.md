@@ -29,10 +29,17 @@ reading reads it at once.
 - **The rule for an active organisation lives in the database**, not here: it is strategy.
 - People can still add a value by hand to a metric Ally reads; the newest for a day wins.
 
+## Linked to the strategy (branch `feat/product-hub-metrics-follow-strategy`)
+A metric can name the strategy statement it measures. We keep what the statement said then; when it is reworded or
+leaves the strategy, the metric says so in its closed row, shows was and now, and offers **Still right**. Only that
+button, or picking a statement, counts as having looked. Statements go only to the people who may change metrics.
+A metric kept by hand with no value for 45 days says it needs one: results are checked by measuring repeatedly
+[FP-2276].
+
 ## Not done
 - Failed releases, known weaknesses in packages, bot repeat use, new bots that reach a real user, and spending on
   organisations' own keys have no reading yet.
-- A metric isn't checked against the strategy statement it came from when that statement changes.
+- Nothing outside Settings › Metrics says that a metric needs a look.
 
 ## Test
 `metric-readings.spec.ts`, `metric-readings.pg.spec.ts` (`PRODUCT_HUB_TEST_DB`), `metrics.test.tsx`.

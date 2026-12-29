@@ -11,8 +11,13 @@ import {
   type OwnerDecisionStorePort,
 } from '../owner-decisions/owner-decisions.store';
 import {
+  STRATEGY_LINK,
+  type StrategyLinkPort,
+} from '../interview/strategy-link.service';
+import {
   cleanMeasurement,
   cleanMetric,
+  goalState,
   istToday,
   METRIC_LIMITS,
   MetricRuleError,
@@ -36,6 +41,8 @@ export class HubMetricsService {
     @Inject(OWNER_DECISION_STORE)
     private readonly decisions: Pick<OwnerDecisionStorePort, 'ownerIds'>,
     private readonly readings: HubMetricReadingsService,
+    @Inject(STRATEGY_LINK)
+    private readonly strategy: Pick<StrategyLinkPort, 'statements'>,
   ) {}
 
   current(): Promise<HubMetric[]> {
@@ -45,16 +52,30 @@ export class HubMetricsService {
   async list(userId: number) {
     const metrics = await this.store.current();
     const ids = metrics.map((m) => m.id);
-    const [values, reads] = await Promise.all([
+    const canEdit = await this.canEdit(userId);
+    // The strategy's own words go only to the people who keep the metrics.
+    const [values, reads, goals, strategy] = await Promise.all([
       this.store.values(ids),
       this.store.readStates(ids),
+      canEdit ? this.store.goals(ids) : null,
+      canEdit ? this.strategy.statements() : null,
     ]);
+    const goalOf = (id: string) => {
+      const row = goals?.get(id);
+      return row ? goalState(row) : null;
+    };
     return {
-      canEdit: await this.canEdit(userId),
+      canEdit,
+      goals: (strategy?.statements ?? []).map((s) => ({
+        id: s.id,
+        section: s.section,
+        statement: s.statement,
+      })),
       metrics: metrics.map((m) => ({
         ...m,
         reading: reads.get(m.id)?.reading ?? null,
         readProblem: reads.get(m.id)?.readProblem ?? null,
+        goal: goalOf(m.id),
         values: values.get(m.id) ?? [],
       })),
     };

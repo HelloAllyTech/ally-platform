@@ -59,6 +59,44 @@ describePg('Metrics Ally reads by itself, in Postgres (12-30)', () => {
     expect(await store.claimDue(later(30))).toEqual([]);
   });
 
+  it('remembers what the strategy said when it was linked (12-30)', async () => {
+    const [section] = await q.query(
+      `INSERT INTO strategy_sections ("key", "title") VALUES ('goal-spec', 'Aims') RETURNING "key"`,
+    );
+    const [e] = await q.query(
+      `INSERT INTO strategy_elements ("sectionKey", "statement") VALUES ($1, 'Water more beds') RETURNING "id"`,
+      [section.key],
+    );
+    const id = await metrics.insert({ name: 'Beds', goalId: e.id }, 1);
+    const other = await metrics.insert({ name: 'No goal' }, 1);
+    const goal = async () => (await metrics.goals([id, other])).get(id);
+    expect(await goal()).toEqual({
+      was: 'Water more beds',
+      statement: 'Water more beds',
+      section: 'Aims',
+      inForce: true,
+    });
+    expect((await metrics.goals([id, other])).size).toBe(1);
+    const say = (statement: string) =>
+      q.query(`UPDATE strategy_elements SET "statement" = $2 WHERE "id" = $1`, [
+        e.id,
+        statement,
+      ]);
+    await say('Water fewer beds');
+    // Another change to the metric is not a look at the strategy.
+    await metrics.update(id, { name: 'Beds watered' });
+    expect((await goal())?.was).toBe('Water more beds');
+    await metrics.update(id, { goalId: e.id, unit: '%' });
+    expect((await goal())?.was).toBe('Water fewer beds');
+    await q.query(
+      `UPDATE strategy_elements SET "retiredAt" = now() WHERE "id" = $1`,
+      [e.id],
+    );
+    expect((await goal())?.inForce).toBe(false);
+    await metrics.update(id, { goalId: null });
+    expect(await goal()).toBeUndefined();
+  });
+
   it('a value Ally read names nobody', async () => {
     const id = await metrics.insert({ name: 'Cost' }, 1);
     await metrics.addValue(id, { value: 2, measuredOn: '2026-12-01' }, 1);

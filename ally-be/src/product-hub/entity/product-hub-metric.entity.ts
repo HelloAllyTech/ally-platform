@@ -37,6 +37,10 @@ export class ProductHubMetric {
   @Column({ type: 'varchar', length: 64, nullable: true })
   goalId?: string | null;
 
+  /** 12-30: what that statement said when it was picked, to tell when it has changed since. */
+  @Column({ type: 'text', nullable: true })
+  goalStatement?: string | null;
+
   /** 12-30: which number Ally reads by itself once a week. Null: people add its values. */
   @Column({ type: 'jsonb', nullable: true })
   reading?: MetricReading | null;

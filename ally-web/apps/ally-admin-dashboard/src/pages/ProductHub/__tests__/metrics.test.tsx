@@ -138,6 +138,52 @@ describe("Settings › Metrics (12-29)", () => {
     expect(screen.getByText(/isn't enough use yet/)).toBeTruthy();
   });
 
+  it("says when the strategy behind it changed, and lets you keep it (12-30)", async () => {
+    const goal = {
+      section: "Aims",
+      statement: "New aim",
+      was: "Old aim",
+      changed: "changed" as const,
+    };
+    shelfApi.metrics.current = {
+      canEdit: true,
+      goals: [],
+      metrics: [metricRow({ goalId: "s1", goal })],
+    };
+    render(<MetricsSettings />);
+    // Seen without opening it.
+    expect(screen.getByText(/Should go up · strategy changed/)).toBeTruthy();
+    openFirst();
+    expect(screen.getByText("Old aim")).toBeTruthy();
+    expect(screen.getByText("New aim")).toBeTruthy();
+    press("Still right");
+    await waitFor(() => expect(shelfApi.change).toHaveBeenCalledWith({ id: "m1", goalId: "s1" }));
+  });
+
+  it("one the strategy no longer says has nothing to keep", () => {
+    const goal = { section: null, statement: null, was: "Old aim", changed: "removed" as const };
+    shelfApi.metrics.current = { canEdit: true, goals: [], metrics: [metricRow({ goal })] };
+    render(<MetricsSettings />);
+    openFirst();
+    expect(screen.getByText(/The strategy no longer says this/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Still right" })).toBeNull();
+  });
+
+  it("asks for a new value only when people keep it and it is old", () => {
+    const old = { measuredOn: "2020-01-04" };
+    shelfApi.metrics.current = {
+      canEdit: true,
+      goals: [],
+      metrics: [
+        metricRow(old),
+        metricRow({ ...old, id: "m2", reading: { key: "practice_cost" } }),
+        metricRow({ id: "m3", measuredOn: "2099-01-04" }),
+      ],
+    };
+    render(<MetricsSettings />);
+    expect(screen.getAllByText(/needs a new value/)).toHaveLength(1);
+  });
+
   it("warns before the last one goes, and says why it was refused", async () => {
     shelfApi.remove.mockReturnValue(refused("Someone changed this list."));
     render(<MetricsSettings />);

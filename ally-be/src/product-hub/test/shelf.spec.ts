@@ -4,7 +4,11 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
-import { cleanMeasurement, cleanMetric } from '../shelf/metrics.rules';
+import {
+  cleanMeasurement,
+  cleanMetric,
+  goalState,
+} from '../shelf/metrics.rules';
 import { HubMetricsService } from '../shelf/metrics.service';
 import {
   applyEdit,
@@ -150,6 +154,15 @@ describe('Metrics (12-29)', () => {
       current: jest.fn(async () => [METRIC]),
       values: jest.fn(async () => new Map()),
       readStates: jest.fn(async () => new Map()),
+      goals: jest.fn(
+        async () =>
+          new Map([
+            [
+              METRIC.id,
+              { was: 'Old', statement: 'New', section: 'Aims', inForce: true },
+            ],
+          ]),
+      ),
       insert: jest.fn(async () => 'new'),
       update: jest.fn(async () => true),
       archive: jest.fn(async () => true),
@@ -163,9 +176,35 @@ describe('Metrics (12-29)', () => {
         store,
         { ownerIds: async () => (editor ? [1] : [9]) },
         { read } as never,
+        {
+          statements: async () => ({
+            version: 1,
+            statements: [
+              { id: 's', section: 'Aims', statement: 'New' } as never,
+            ],
+          }),
+        },
       ),
     };
   };
+
+  it('says when the strategy behind a metric changed, only to who keeps it (12-30)', async () => {
+    const goal = { was: 'A  b', statement: 'A b', section: 'S', inForce: true };
+    expect(goalState(goal)).toMatchObject({ changed: null, was: null });
+    expect(goalState({ ...goal, statement: 'C' })).toMatchObject({
+      changed: 'changed',
+      was: 'A  b',
+    });
+    expect(goalState({ ...goal, inForce: false }).changed).toBe('removed');
+    const keeper = await service(true).metrics.list(1);
+    expect(keeper.goals).toEqual([
+      { id: 's', section: 'Aims', statement: 'New' },
+    ]);
+    expect(keeper.metrics[0].goal?.changed).toBe('changed');
+    const reader = await service(false).metrics.list(1);
+    expect(reader.goals).toEqual([]);
+    expect(reader.metrics[0].goal).toBeNull();
+  });
 
   it('a metric set to read itself is read at once, and only when that is what changed (12-30)', async () => {
     const { metrics, store, read } = service(true);
