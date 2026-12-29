@@ -3,8 +3,8 @@ import { FC, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
-import { DropdownField, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Dropdown, Field, RowButton } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { useGetScenarioCaseDetailsQuery, useGetScenarioQuery, useGetScenariosQuery } from "@api";
 import { ArrowDownFilled, PlayIcon, Refresh, TickGreenBackground } from "@assets";
 import { ScenarioCard } from "@components";
@@ -402,13 +402,16 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
             )}
             {availableLanguages.length > 0 && (
               <div className="mt-6 w-full max-w-sm text-left">
-                <DropdownField
-                  label={t("tracks2.roleplay.language")}
-                  options={availableLanguages.map(lang => lang.label)}
-                  value={selectedLanguage?.label || ""}
-                  onChange={handleLanguageChange}
-                  valueClassName="text-typography-900 font-primary"
-                />
+                <Field label={t("tracks2.roleplay.language")}>
+                  <Dropdown
+                    options={availableLanguages.map(lang => ({
+                      value: lang.label,
+                      label: lang.label,
+                    }))}
+                    value={selectedLanguage?.label || ""}
+                    onValueChange={handleLanguageChange}
+                  />
+                </Field>
               </div>
             )}
 

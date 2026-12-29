@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TrackLanguageOption } from "@types";
@@ -43,9 +44,9 @@ const marathi: TrackLanguageOption = {
   isSource: false,
 };
 
-const openAndPick = (label: string) => {
-  fireEvent.click(screen.getByRole("button", { name: "Toggle options" }));
-  fireEvent.click(screen.getByRole("option", { name: label }));
+const openAndPick = async (label: string) => {
+  await userEvent.click(screen.getByRole("combobox", { name: "tracks2.language.title" }));
+  await userEvent.click(await screen.findByRole("option", { name: label }));
 };
 
 describe("CourseLanguagePicker", () => {
@@ -100,14 +101,14 @@ describe("CourseLanguagePicker", () => {
         onPreferredLanguageChange={onPreferred}
       />,
     );
-    openAndPick("मराठी");
+    await openAndPick("मराठी");
     await waitFor(() =>
       expect(mockSetTrackLanguage).toHaveBeenCalledWith({ trackId: "t1", languageCode: "mr" }),
     );
     expect(onPreferred).not.toHaveBeenCalled();
   });
 
-  it("keeps the choice locally before enrollment, since there is nothing to persist it on", () => {
+  it("keeps the choice locally before enrollment, since there is nothing to persist it on", async () => {
     const onPreferred = vi.fn();
     render(
       <CourseLanguagePicker
@@ -118,12 +119,12 @@ describe("CourseLanguagePicker", () => {
         onPreferredLanguageChange={onPreferred}
       />,
     );
-    openAndPick("हिंदी");
+    await openAndPick("हिंदी");
     expect(onPreferred).toHaveBeenCalledWith("hi");
     expect(mockSetTrackLanguage).not.toHaveBeenCalled();
   });
 
-  it("does nothing when the current language is re-selected", () => {
+  it("does nothing when the current language is re-selected", async () => {
     render(
       <CourseLanguagePicker
         trackId="t1"
@@ -133,7 +134,7 @@ describe("CourseLanguagePicker", () => {
         onPreferredLanguageChange={vi.fn()}
       />,
     );
-    openAndPick("हिंदी");
+    await openAndPick("हिंदी");
     expect(mockSetTrackLanguage).not.toHaveBeenCalled();
   });
 
@@ -148,7 +149,9 @@ describe("CourseLanguagePicker", () => {
         onPreferredLanguageChange={vi.fn()}
       />,
     );
-    openAndPick("हिंदी");
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("tracks2.language.changeFailed"));
+    await openAndPick("हिंदी");
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith("tracks2.language.changeFailed"),
+    );
   });
 });

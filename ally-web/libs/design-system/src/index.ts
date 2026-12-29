@@ -24,6 +24,7 @@ export {
   type SwitchProps,
 } from "./components/Choice";
 export { Select, type SelectOption, type SelectProps } from "./components/Select";
+export { Dropdown, type DropdownOption, type DropdownProps } from "./components/Dropdown";
 export { Tabs, type TabItem, type TabsProps } from "./components/Tabs";
 export { TabNav, type TabNavItem, type TabNavProps } from "./components/TabNav";
 export { HelpPopover, Popover, Tooltip, TooltipProvider } from "./components/Tooltip";

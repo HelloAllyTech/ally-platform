@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -183,8 +184,8 @@ describe("TrackOverview course language", () => {
 
   it("carries a pre-enrollment language choice into the detail query and enroll", async () => {
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Toggle options" }));
-    fireEvent.click(screen.getByRole("option", { name: "English" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "tracks2.language.title" }));
+    await userEvent.click(await screen.findByRole("option", { name: "English" }));
     await waitFor(() =>
       expect(mockUseGetLearnTrackDetailQuery).toHaveBeenLastCalledWith(
         { trackId: "t1", languageCode: "en" },

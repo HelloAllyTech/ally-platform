@@ -20,6 +20,7 @@ import {
   MultiCombobox,
   DateField,
   Dialog,
+  Dropdown,
   FullScreenOverlay,
   EmptyState,
   Field,
@@ -159,6 +160,8 @@ export const DesignSystemTab = () => {
   const [page, setPage] = useState(1);
   const [combo, setCombo] = useState<string>();
   const [kind, setKind] = useState("");
+  const [language, setLanguage] = useState("en");
+  const [place, setPlace] = useState("");
   const [level, setLevel] = useState(40);
   const [row, setRow] = useState("a");
   const [swatch, setSwatch] = useState("var(--ds-accent)");
@@ -320,6 +323,25 @@ export const DesignSystemTab = () => {
               </Field>
               <Field label="City (disabled)">
                 <Combobox options={cities} disabled onValueChange={() => undefined} />
+              </Field>
+              <Field label="Language (Dropdown: under 8 options, a plain list)">
+                <Dropdown
+                  options={[
+                    { value: "en", label: "English" },
+                    { value: "hi", label: "Hindi" },
+                    { value: "kn", label: "Kannada" },
+                  ]}
+                  value={language}
+                  onValueChange={setLanguage}
+                />
+              </Field>
+              <Field label="Place (Dropdown: 8 or more, or searched on the server, becomes searchable)">
+                <Dropdown
+                  options={cities}
+                  value={place}
+                  onValueChange={setPlace}
+                  onQueryChange={() => undefined}
+                />
               </Field>
               <Field label="City (searchable, 8 or more options)">
                 <Combobox

@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -128,11 +129,11 @@ describe("LandingPageView as a visitor sees it", () => {
     expect(screen.getByText("Get ready for a hard conversation")).toBeTruthy();
   });
 
-  it("switches language from the dropdown, and only when more than one is offered", () => {
+  it("switches language from the dropdown, and only when more than one is offered", async () => {
     const onLanguageChange = vi.fn();
     renderView({ onLanguageChange });
-    fireEvent.click(screen.getByRole("button", { name: "Toggle options" }));
-    fireEvent.click(screen.getByRole("option", { name: "हिन्दी" }));
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(await screen.findByRole("option", { name: "हिन्दी" }));
     expect(onLanguageChange).toHaveBeenCalledWith("hi");
   });
 
@@ -140,7 +141,7 @@ describe("LandingPageView as a visitor sees it", () => {
     const config = baseConfig();
     config.languages = { enabled: ["en"], default: "en" };
     renderView({ config });
-    expect(screen.queryByRole("button", { name: "Toggle options" })).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 
   it("links each card to its page, and opens it on a plain click", () => {

@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Image } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal, DropdownField } from "@ally-ui-mono/ui-shared";
+import { Button, Dropdown, Image } from "@ally-ui-mono/design-system";
+import { SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
 import {
   useGetScenarioPathwayDetailsQuery,
   useLazyGetScenarioSessionByPathItemQuery,
@@ -217,12 +217,11 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
       <div className="w-full flex justify-start">
         <div className="flex flex-col">
           <div className="relative w-48">
-            <DropdownField
-              options={languages.map(option => option.label)}
+            <Dropdown
+              aria-label={t("tracks2.roleplay.language")}
+              options={languages.map(option => ({ value: option.label, label: option.label }))}
               value={selectedLanguage?.label || languages[0]?.label || ""}
-              onChange={handleLanguageChange}
-              label=""
-              valueClassName="font-primary text-base text-typography-700"
+              onValueChange={handleLanguageChange}
             />
           </div>
         </div>
