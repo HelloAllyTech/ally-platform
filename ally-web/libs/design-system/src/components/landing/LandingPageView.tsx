@@ -1,9 +1,8 @@
 import { FC, MouseEvent, ReactNode } from "react";
 
-import "./landing-page.css";
+import { X } from "lucide-react";
 
-import { Dropdown } from "@ally-ui-mono/design-system";
-
+import { AllyLogo } from "./AllyLogo";
 import { Block } from "./BlockControls";
 import { cloneConfig, withText } from "./edit";
 import { EditableImage } from "./EditableImage";
@@ -21,7 +20,10 @@ import {
   LandingPageConfig,
   LANDING_PAGE_LIMITS,
 } from "./types";
-import { AllyLogo } from "../landing-page/AllyLogo";
+import { cx } from "../../lib/cx";
+import { Button } from "../Button";
+import { Checkbox } from "../Choice";
+import { Dropdown } from "../Dropdown";
 
 export interface LandingPageViewProps {
   config: LandingPageConfig;
@@ -47,6 +49,12 @@ export interface LandingPageViewProps {
    */
   fillScreen?: boolean;
 }
+
+const CARD =
+  "flex flex-col gap-ds-2 text-left text-ds-ink no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent";
+const PARTNER_LOGO = "block h-3.5 w-auto max-sm:h-3";
+const MAIN = "mx-auto flex w-full shrink-0 grow flex-col px-ds-4 pb-ds-6 max-sm:pb-ds-4";
+const MUTED_NOTE = "ds-type-caption text-ds-muted";
 
 /** A click that should open a new tab or window is left to the browser. */
 const isPlainClick = (event: MouseEvent) =>
@@ -77,6 +85,8 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
 }) => {
   const chrome = LANDING_CHROME[language];
   const languageName = LANGUAGE_NAMES_EN[language];
+  const split = config.template === "split";
+  const focus = config.template === "focus";
   const defaultLanguage = config.languages.default;
 
   const change = (edit: (draft: LandingPageConfig) => void) => {
@@ -108,11 +118,10 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
   const logoAlt = pickText(config.logo.alt, language, defaultLanguage) || branding.displayName;
 
   const header = (
-    <header className="lp-top">
-      <span className="lp-logo-slot">
+    <header className="flex items-center justify-between gap-ds-3 border-b border-ds-line bg-ds-surface px-ds-4 py-ds-3">
+      <span className="flex min-w-0 items-center gap-ds-3">
         <EditableImage
-          className="lp-logo"
-          imageClassName="lp-logo-img"
+          imageClassName="block h-10 w-auto max-w-[200px] object-contain max-sm:h-8"
           src={logoSrc}
           alt={logoAlt}
           editable={editable}
@@ -126,17 +135,17 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
             })
           }
         />
-        {!logoSrc && <span className="lp-logo-name">{branding.displayName}</span>}
+        {!logoSrc && <span className="ds-type-h4">{branding.displayName}</span>}
         {editable && logoSrc && config.logo.source === "tenant" && (
-          <span className="lp-logo-hint">Organization logo</span>
+          <span className={MUTED_NOTE}>Organization logo</span>
         )}
       </span>
-      <div className="lp-actions">
-        <button type="button" className="lp-btn" onClick={onLogIn} disabled={!onLogIn && !editable}>
+      <div className="flex items-center gap-ds-3">
+        <Button variant="secondary" onClick={onLogIn} disabled={!onLogIn && !editable}>
           {chrome.logIn}
-        </button>
+        </Button>
         {config.languages.enabled.length > 1 && (
-          <div className="lp-lang" aria-label={chrome.language}>
+          <div className="w-32" aria-label={chrome.language}>
             <Dropdown
               aria-label={chrome.language}
               value={LANGUAGE_LABELS[language]}
@@ -163,9 +172,11 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
       enabled={config.helpline.enabled}
       editable={editable}
       onToggle={next => change(draft => (draft.helpline.enabled = next))}
-      className="lp-helpline-wrap"
     >
-      <div className="lp-helpline" role="note">
+      <div
+        className="ds-type-body-compact border-b border-ds-line bg-ds-accent-soft px-ds-4 py-ds-3 text-center text-ds-accent-text"
+        role="note"
+      >
         <EditableText
           editable={editable}
           value={shown(config.helpline.text)}
@@ -181,11 +192,18 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
   // ---- landing page ------------------------------------------------------------
 
   const home = (
-    <main className="lp-main lp-home">
-      <section className="lp-hero">
-        <div className="lp-hero-text">
+    <main className={cx(MAIN, focus ? "max-w-2xl" : "max-w-4xl")}>
+      <section
+        className={cx(
+          "flex flex-col gap-ds-4 pb-ds-4 pt-ds-8 max-sm:pb-ds-2 max-sm:pt-ds-6",
+          focus ? "order-2 items-start text-left" : "order-1 items-center text-center",
+          split && "sm:flex-row sm:gap-ds-8 sm:text-left",
+        )}
+      >
+        <div className={split ? "sm:flex-1" : undefined}>
           <EditableText
             tag="h1"
+            className="ds-type-display m-0 mb-ds-2 max-sm:text-3xl"
             editable={editable}
             value={shown(config.headings.first)}
             placeholder={`Add the first heading in ${languageName}`}
@@ -197,7 +215,7 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
           />
           <EditableText
             tag="p"
-            className="lp-tagline"
+            className="ds-type-h3 m-0 mb-ds-2"
             editable={editable}
             value={shown(config.headings.second)}
             placeholder={`Add the second heading in ${languageName}`}
@@ -210,7 +228,7 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
           <EditableText
             tag="p"
             multiline
-            className="lp-sub"
+            className={cx("ds-type-body m-0 text-ds-ink-2", !split && !focus && "mx-auto max-w-md")}
             editable={editable}
             value={shown(config.headings.third)}
             placeholder={`Add the third heading in ${languageName}`}
@@ -227,10 +245,11 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
             enabled={config.hero.enabled}
             editable={editable}
             onToggle={next => change(draft => (draft.hero.enabled = next))}
-            className="lp-hero-image"
+            className={cx("w-full", split && "sm:flex-1")}
           >
             <EditableImage
-              imageClassName="lp-hero-img"
+              className="block w-full"
+              imageClassName="block max-h-[340px] w-full rounded-ds-card object-cover"
               src={config.hero.imageUrl}
               alt={pickText(config.hero.imageAlt, language, defaultLanguage)}
               editable={editable}
@@ -242,7 +261,7 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
         )}
       </section>
 
-      <div className="lp-slider-wrap">
+      <div className={split ? "order-3" : focus ? "order-1 mt-ds-4" : "order-2"}>
         <QuoteSlider
           enabled={config.slider.enabled}
           slides={config.slider.slides}
@@ -252,24 +271,39 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
           onToggle={next => change(draft => (draft.slider.enabled = next))}
           onSlidesChange={slides => change(draft => (draft.slider.slides = slides))}
           onUpload={onUploadImage}
+          tinted={focus}
         />
       </div>
 
-      <div className="lp-cards-wrap">
+      <div className={split ? "order-2" : "order-3"}>
         <Block
           label="Cards"
           enabled={config.cards.enabled}
           editable={editable}
           onToggle={next => change(draft => (draft.cards.enabled = next))}
         >
-          <section className="lp-options" aria-label={chrome.options}>
+          <section
+            className={cx(
+              "mt-ds-2 grid py-ds-4",
+              focus ? "grid-cols-1" : "gap-ds-3",
+              !focus && !split && "sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]",
+            )}
+            aria-label={chrome.options}
+          >
             {LANDING_CARD_KEYS.map(key => {
               const item = card(key);
               if (!editable && !item.enabled) return null;
+              const cardClass = cx(
+                CARD,
+                focus
+                  ? "border-b border-ds-line py-ds-4"
+                  : "rounded-ds-card border border-ds-line bg-ds-surface p-ds-5 max-sm:p-ds-4",
+                split && "sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-ds-6",
+              );
               const inner = (
                 <>
                   <EditableText
-                    className="lp-card-name"
+                    className={cx("ds-type-h4", split && "sm:basis-52")}
                     editable={editable}
                     stopClick
                     value={shown(item.title)}
@@ -282,7 +316,7 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
                     }
                   />
                   <EditableText
-                    className="lp-card-body"
+                    className={cx("ds-type-body-compact text-ds-ink-2", split && "sm:flex-1")}
                     multiline
                     editable={editable}
                     stopClick
@@ -299,23 +333,19 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
               );
               if (editable) {
                 return (
-                  <div key={key} className={`lp-card ${item.enabled ? "" : "is-hidden"}`}>
+                  <div key={key} className={cx(cardClass, !item.enabled && "opacity-50")}>
                     {inner}
-                    <span className="lp-card-tools">
-                      <button
-                        type="button"
-                        className="lp-link-btn"
-                        onClick={() => onSectionChange(key)}
-                      >
+                    <span className="mt-ds-2 flex gap-ds-3">
+                      <Button variant="link" size="sm" onClick={() => onSectionChange(key)}>
                         Edit this page ›
-                      </button>
-                      <button
-                        type="button"
-                        className="lp-link-btn"
+                      </Button>
+                      <Button
+                        variant="link"
+                        size="sm"
                         onClick={() => editCard(key, target => (target.enabled = !target.enabled))}
                       >
                         {item.enabled ? "Hide card" : "Show card"}
-                      </button>
+                      </Button>
                     </span>
                   </div>
                 );
@@ -323,7 +353,7 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
               return (
                 <a
                   key={key}
-                  className="lp-card"
+                  className={cx(cardClass, "hover:border-ds-accent")}
                   href={sectionHref?.(key) ?? "#"}
                   onClick={event => open(event, key)}
                 >
@@ -342,21 +372,31 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
   const sectionPage = (key: LandingCardKey) => {
     const item = card(key);
     return (
-      <main className="lp-main lp-section">
-        <nav className="lp-crumbs" aria-label={chrome.breadcrumb}>
-          <ol>
+      <main className={cx(MAIN, focus ? "max-w-2xl" : "max-w-4xl")}>
+        <nav className="ds-type-body-compact pb-ds-1 pt-ds-5" aria-label={chrome.breadcrumb}>
+          <ol className="m-0 flex list-none flex-wrap items-center gap-ds-2 p-0">
             <li>
-              <a href={sectionHref?.(null) ?? "#"} onClick={event => open(event, null)}>
+              <a
+                className="text-ds-accent-text"
+                href={sectionHref?.(null) ?? "#"}
+                onClick={event => open(event, null)}
+              >
                 {chrome.home}
               </a>
             </li>
-            <li aria-current="page">{shown(item.title) || (editable ? "Untitled" : "")}</li>
+            <li
+              aria-current="page"
+              className="text-ds-ink-2 before:mr-ds-2 before:text-ds-muted before:content-['/']"
+            >
+              {shown(item.title) || (editable ? "Untitled" : "")}
+            </li>
           </ol>
         </nav>
 
-        <header className="lp-section-head">
+        <header className="pb-ds-4 pt-ds-2">
           <EditableText
             tag="h1"
+            className="ds-type-h1 m-0 mb-ds-2"
             editable={editable}
             value={shown(item.title)}
             placeholder={`Add the page title in ${languageName}`}
@@ -367,6 +407,7 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
           <EditableText
             tag="p"
             multiline
+            className="ds-type-body m-0 max-w-xl text-ds-ink-2"
             editable={editable}
             value={shown(item.intro)}
             placeholder={`Add an intro in ${languageName}`}
@@ -376,12 +417,12 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
           />
         </header>
 
-        <ul className="lp-items">
+        <ul className="m-0 grid list-none gap-ds-3 p-0 pb-ds-4 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
           {item.entries.map((entry, index) => {
             const body = (
               <>
                 <EditableText
-                  className="lp-item-name"
+                  className="ds-type-h4"
                   editable={editable}
                   stopClick
                   value={shown(entry.title)}
@@ -399,7 +440,7 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
                   }
                 />
                 <EditableText
-                  className="lp-item-body"
+                  className="ds-type-body-compact text-ds-muted"
                   multiline
                   editable={editable}
                   stopClick
@@ -420,18 +461,23 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
               </>
             );
             return (
-              <li key={index} className="lp-item">
+              <li
+                key={index}
+                className="group/item relative flex flex-col items-start gap-ds-1 rounded-ds-card border border-ds-line bg-ds-surface p-ds-5 max-sm:p-ds-4"
+              >
                 {editable ? (
                   <>
-                    <button
-                      type="button"
-                      className="lp-remove"
-                      aria-label={`Remove entry ${index + 1}`}
-                      title="Remove this entry"
-                      onClick={() => editCard(key, target => target.entries.splice(index, 1))}
-                    >
-                      ×
-                    </button>
+                    <div className="absolute right-ds-2 top-ds-2 opacity-0 focus-within:opacity-100 group-hover/item:opacity-100">
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        iconOnly
+                        aria-label={`Remove entry ${index + 1}`}
+                        title="Remove this entry"
+                        icon={<X aria-hidden />}
+                        onClick={() => editCard(key, target => target.entries.splice(index, 1))}
+                      />
+                    </div>
                     {body}
                     <LinkField
                       label="Link"
@@ -442,7 +488,10 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
                     />
                   </>
                 ) : entry.linkUrl ? (
-                  <a className="lp-item-link" href={entry.linkUrl}>
+                  <a
+                    className="flex flex-col gap-ds-1 text-ds-ink no-underline"
+                    href={entry.linkUrl}
+                  >
                     {body}
                   </a>
                 ) : (
@@ -454,17 +503,19 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
         </ul>
 
         {editable && item.entries.length < LANDING_PAGE_LIMITS.ENTRIES_PER_CARD && (
-          <button
-            type="button"
-            className="lp-add"
-            onClick={() =>
-              editCard(key, target =>
-                target.entries.push({ title: {}, description: {}, linkUrl: null }),
-              )
-            }
-          >
-            + Add an entry
-          </button>
+          <div className="self-start">
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() =>
+                editCard(key, target =>
+                  target.entries.push({ title: {}, description: {}, linkUrl: null }),
+                )
+              }
+            >
+              + Add an entry
+            </Button>
+          </div>
         )}
       </main>
     );
@@ -473,7 +524,13 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
   // ---- footer ------------------------------------------------------------------
 
   const footer = (
-    <footer className="lp-foot">
+    <footer
+      className={cx(
+        "ds-type-caption w-full border-t border-ds-line bg-ds-surface px-ds-4 py-ds-3 text-center text-ds-muted max-sm:py-ds-2",
+        // Pinned for visitors. While editing, its controls are tall and would cover the work.
+        !editable && "sticky bottom-0 z-[1]",
+      )}
+    >
       <Block
         label="Disclaimer"
         enabled={config.footer.disclaimer.enabled}
@@ -483,7 +540,7 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
         <EditableText
           tag="p"
           multiline
-          className="lp-disclaimer"
+          className="m-0"
           editable={editable}
           value={shown(config.footer.disclaimer.text)}
           placeholder={`Add the disclaimer in ${languageName}`}
@@ -500,45 +557,41 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
         />
       </Block>
 
-      <div className="lp-foot-logos">
-        <div className="lp-foot-left">
+      <div className="mt-ds-3 flex items-center justify-between gap-ds-4 max-sm:mt-ds-2">
+        <div className="flex items-center gap-ds-4">
           {editable && (
-            <span className="lp-foot-switches">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={config.footer.showAllyLogo}
-                  onChange={event =>
-                    change(draft => (draft.footer.showAllyLogo = event.target.checked))
-                  }
-                />
-                Ally logo
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={config.footer.showTenantLogo}
-                  onChange={event =>
-                    change(draft => (draft.footer.showTenantLogo = event.target.checked))
-                  }
-                />
-                Organization logo
-              </label>
+            <span className="flex gap-ds-3">
+              <Checkbox
+                label="Ally logo"
+                checked={config.footer.showAllyLogo}
+                onCheckedChange={checked => change(draft => (draft.footer.showAllyLogo = checked))}
+              />
+              <Checkbox
+                label="Organization logo"
+                checked={config.footer.showTenantLogo}
+                onCheckedChange={checked =>
+                  change(draft => (draft.footer.showTenantLogo = checked))
+                }
+              />
             </span>
           )}
           {config.footer.showTenantLogo && tenantLogo && (
-            <img className="lp-foot-tenant" src={tenantLogo} alt={branding.displayName} />
+            <img className="block h-6 w-auto" src={tenantLogo} alt={branding.displayName} />
           )}
-          {config.footer.showAllyLogo && <AllyLogo className="lp-foot-ally" />}
+          {config.footer.showAllyLogo && (
+            <span className="block w-10 text-ds-ink max-sm:w-8 [&>svg]:h-auto [&>svg]:w-full">
+              <AllyLogo />
+            </span>
+          )}
         </div>
 
-        <div className="lp-foot-right">
+        <div className="flex flex-wrap items-center justify-end gap-ds-4">
           {config.footer.partners.map((partner, index) => (
-            <span key={index} className="lp-partner">
+            <span key={index} className="inline-flex flex-col items-end gap-ds-1">
               {editable ? (
                 <>
                   <EditableImage
-                    imageClassName="lp-foot-partner"
+                    imageClassName={PARTNER_LOGO}
                     src={partner.logoUrl}
                     alt={partner.name}
                     editable
@@ -552,7 +605,6 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
                     }
                   />
                   <EditableText
-                    className="lp-partner-name"
                     editable
                     value={partner.name}
                     placeholder="Partner name"
@@ -566,10 +618,10 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
                 </>
               ) : partner.linkUrl ? (
                 <a href={partner.linkUrl} target="_blank" rel="noreferrer">
-                  <img className="lp-foot-partner" src={partner.logoUrl} alt={partner.name} />
+                  <img className={PARTNER_LOGO} src={partner.logoUrl} alt={partner.name} />
                 </a>
               ) : (
-                <img className="lp-foot-partner" src={partner.logoUrl} alt={partner.name} />
+                <img className={PARTNER_LOGO} src={partner.logoUrl} alt={partner.name} />
               )}
             </span>
           ))}
@@ -596,7 +648,11 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
 
   return (
     <div
-      className="lp"
+      // `lp` styles nothing: the editor's layout and the tests find the page by it.
+      className={cx(
+        "lp ds-type-body flex flex-col bg-ds-paper text-ds-ink",
+        fillScreen ? "min-h-screen" : "min-h-full",
+      )}
       lang={language}
       data-template={config.template}
       data-editing={editable ? "true" : "false"}

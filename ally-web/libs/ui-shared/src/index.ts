@@ -14,8 +14,6 @@ import {
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
 import SuggestionsContainer from "./lib/suggestions-container";
 
-export * from "./lib/landing-page";
-
 // Central design system: JS token constants. Apps import these from
 // `@ally-ui-mono/ui-shared`.
 export { carbonTokens } from "./tokens";
