@@ -115,7 +115,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>((rawProps, ref) =>
       className={
         code
           ? cx(
-              "h-14 w-full max-w-14 rounded-none border-0 bg-ds-sunken px-0 text-center text-3xl font-medium text-ds-ink sm:h-16 sm:max-w-16",
+              "h-14 w-full max-w-14 rounded-none border border-ds-line bg-ds-surface px-0 text-center text-3xl font-medium text-ds-ink sm:h-16 sm:max-w-16",
               "placeholder:text-ds-muted placeholder:font-normal",
               "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent",
               "disabled:cursor-not-allowed disabled:opacity-60",
