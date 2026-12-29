@@ -448,6 +448,8 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
+  /* The wordmark is 20px of text: the link around it is still a 44px target. */
+  min-height: 44px;
 }
 .ally-topbar__link {
   display: inline-flex;

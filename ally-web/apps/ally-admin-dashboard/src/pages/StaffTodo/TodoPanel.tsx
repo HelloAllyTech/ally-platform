@@ -5,6 +5,8 @@ import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  Dropdown,
+  Field,
   Textarea,
   Tooltip,
   TooltipProvider,
@@ -22,7 +24,6 @@ import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup, Button, EntitySidePanel } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
-import { ChoiceDropdown } from "@pages/Contacts/ChoiceDropdown";
 import { formatTimestamp } from "@pages/Contacts/formatDay";
 import { useIsMobile } from "@pages/Contacts/useIsMobile";
 
@@ -192,17 +193,17 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
             </div>
 
             <div className="col-span-2 md:col-span-1">
-              <ChoiceDropdown
-                id="todo-status"
-                label={t.status}
-                choices={STATUSES.map(s => ({ value: s, label: en.staffTodo.status[s] }))}
-                value={values.status}
-                onChange={status => set("status", status as StaffTodoStatus)}
-              />
+              <Field id="todo-status" label={t.status}>
+                <Dropdown
+                  options={STATUSES.map(s => ({ value: s, label: en.staffTodo.status[s] }))}
+                  value={values.status}
+                  onValueChange={status => set("status", status as StaffTodoStatus)}
+                />
+              </Field>
             </div>
 
             <div className="col-span-2 md:col-span-1">
-              <ChoiceDropdown
+              <Field
                 id="todo-owner"
                 label={t.owner}
                 labelAddon={
@@ -218,10 +219,13 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
                     </Tooltip>
                   </TooltipProvider>
                 }
-                choices={ownerChoices}
-                value={values.ownerId}
-                onChange={ownerId => set("ownerId", ownerId)}
-              />
+              >
+                <Dropdown
+                  options={ownerChoices}
+                  value={values.ownerId}
+                  onValueChange={ownerId => set("ownerId", ownerId)}
+                />
+              </Field>
             </div>
 
             <div className="col-span-2 md:col-span-1">

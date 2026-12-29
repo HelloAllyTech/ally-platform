@@ -1,7 +1,6 @@
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
-import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
 import { ProgressVideoPlayer } from "./lib/progress-video";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
@@ -20,7 +19,6 @@ export { carbonTokens } from "./tokens";
 export type { CarbonTokens } from "./tokens";
 
 export type { Resource, SearchVariant, SimulationDetailsModalProps } from "./types";
-export type { MaxActiveUsersDialogProps } from "./lib/max-active-users-dialog";
 export type {
   SimulationTranslations,
   TurnIndicatorTranslations,
@@ -52,7 +50,6 @@ export {
   Badge,
   ButtonGroup,
   CustomImage,
-  MaxActiveUsersDialog,
   Pagination,
   ProgressVideoPlayer,
   SuggestionsContainer,

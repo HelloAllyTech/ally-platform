@@ -33,6 +33,7 @@ import {
   Image,
   ImagePicker,
   InfiniteScroll,
+  MaxActiveUsersDialog,
   Input,
   LandingPageView,
   type LandingPageConfig,
@@ -239,6 +240,7 @@ export const DesignSystemTab = () => {
   const [option, setOption] = useState("a");
   const [pagerAt, setPagerAt] = useState(0);
   const [scrollCount, setScrollCount] = useState(8);
+  const [capacityOpen, setCapacityOpen] = useState(false);
   const [radioCard, setRadioCard] = useState("a");
   const [cardOpen, setCardOpen] = useState(false);
   const [strip, setStrip] = useState("a");
@@ -533,6 +535,21 @@ export const DesignSystemTab = () => {
                 <Image src="" shape="circle" fallbackText="Circle" />
               </div>
             </Row>
+            <Button variant="secondary" onClick={() => setCapacityOpen(true)}>
+              Open the "at capacity" dialog
+            </Button>
+            <MaxActiveUsersDialog
+              open={capacityOpen}
+              onClose={() => setCapacityOpen(false)}
+              onRetry={() => undefined}
+              translations={{
+                title: "We're at capacity",
+                description: "Too many people are practising right now.",
+                retry: "Try again",
+                manualRetry: "Next try in {seconds} seconds",
+                autoRetry: "Trying again in {seconds} seconds",
+              }}
+            />
             <div className="h-32 w-56">
               <Video src="" alt="Video sample" />
             </div>
