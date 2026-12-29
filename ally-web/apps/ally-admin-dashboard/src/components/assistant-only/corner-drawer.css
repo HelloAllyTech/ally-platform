@@ -519,14 +519,15 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  height: 48px;
+  gap: 8px;
+  min-height: 48px;
   padding: 0 8px 0 16px;
 }
+/* A long address wraps under "Signed in as" instead of being cut with an ellipsis. */
 .corner-drawer__who {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
 }
 .corner-drawer__actions {
   display: flex;

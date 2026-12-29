@@ -3,11 +3,10 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { motion } from "framer-motion";
 
-import { SupervisorNotes } from "@ally-ui-mono/design-system";
+import { EventFeed, SupervisorNotes } from "@ally-ui-mono/design-system";
 
 import { SessionChecklist } from "./SessionChecklist";
 import { SessionProgress } from "./SessionProgress";
-import { SimulationEvents } from "./SimulationEvents";
 import { ChecklistMode, SessionSidebarProps } from "./types";
 import { RichTextRenderer } from "../rich-text-renderer";
 
@@ -194,7 +193,7 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
                 hideHeader
               />
             )}
-            {activeTab === SidebarTab.LIVE && <SimulationEvents events={events} hideHeader />}
+            {activeTab === SidebarTab.LIVE && <EventFeed events={events} hideHeader />}
             {activeTab === SidebarTab.SUPERVISOR && (
               <SupervisorNotes notes={supervisorNotes} translations={translations} />
             )}

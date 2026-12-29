@@ -61,6 +61,12 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByRole("link", { name: "Credits" })).not.toBeInTheDocument();
   });
 
+  it("keeps the light/dark switch in the bar, so a phone can change mode without opening the menu", () => {
+    renderAt("/assistants");
+    expect(screen.getByTestId("color-mode-toggle")).toBeVisible();
+    expect(screen.queryByTestId("corner-menu")).not.toBeInTheDocument();
+  });
+
   it("gives a creator four tabs, About, Change log, Terms and Privacy: Credits is on the home page now", () => {
     renderAt("/assistants");
     openMenu();
