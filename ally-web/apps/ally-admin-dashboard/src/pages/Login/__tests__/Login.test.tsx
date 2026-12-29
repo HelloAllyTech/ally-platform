@@ -186,6 +186,7 @@ vi.mock("@constants", () => ({
   ALLY_URL: "https://ally.com",
   ROUTES: { WHATSAPP_BOT: "/assistants", CHATBOT_NEW: "/assistants/new" },
   en: {
+    colorMode: { switchToDark: "Switch to dark mode", switchToLight: "Switch to light mode" },
     assistantsShell: {
       login: {
         headline: "Build and manage your own custom ",
