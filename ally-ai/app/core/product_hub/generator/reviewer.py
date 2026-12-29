@@ -77,14 +77,13 @@ from app.core.product_hub.generator.lessons import read_by_writer
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.mini_prd import ITEMS_MAX, STORIES_MAX
 from app.core.product_hub.generator.one_page import (
-    CHECKS,
     CRITIC_AGAIN,
     ONE_PAGE_FIX,
     ONE_PAGE_SCHEMA,
-    TEXT_MAX,
     critic_schema,
     metrics_shown,
     one_page_fault,
+    read_critique,
     read_one_page,
     today_utc,
 )
@@ -1236,33 +1235,17 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             run.step(f"critic:{key}", out.status, started, reason=why)
             return {"passed": False, "reason": reason}
 
-        def said(k: str) -> Dict[str, Any]:
-            return out.value[k] if isinstance(out.value.get(k), dict) else {}
-
-        words = {
-            k: str(said(k).get("evidence") or "").strip()[:TEXT_MAX] for k in CHECKS
-        }
         # After its one rewrite, a bet the critic still doubts is not worth reading.
-        may_be_open = [k for k in CHECKS if not (asked and k == "believable")]
-        no = [
-            k
-            for k in CHECKS
-            if said(k).get("answer")
-            not in (("yes", "fix") if k in may_be_open else ("yes",))
-        ]
-        wants = [
-            words[k] or f"The critic was not sure about {k}."
-            for k in CHECKS
-            if said(k).get("answer") != "yes"
-        ]
-        broken = wont_do.get(str(said("against").get("id")))
-        if broken:
+        said = read_critique(out.value, wont_do, last=bool(asked))
+        if said.broken:
             refusal = {
                 "failed": [WONT_DO],
-                "reason": f"we said we won't do this: \u201c{broken}\u201d",
+                "reason": f"we said we won't do this: \u201c{said.broken}\u201d",
             }
-        elif no:
-            why = " ".join(words[k] or f"The critic said no to {k}." for k in no)
+        elif said.stops:
+            why = " ".join(
+                said.words[k] or f"The critic said no to {k}." for k in said.stops
+            )
             refusal = {"failed": [CRITIC], "reason": f"the critic said no: {why}"}
         else:
             refusal = None
@@ -1272,21 +1255,15 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             started,
             cost_usd=round(out.cost_usd, 4),
             model=out.model,
-            reason=refusal["reason"] if refusal else " ".join(wants)[:300] or None,
+            reason=refusal["reason"] if refusal else " ".join(said.wants)[:300] or None,
         )
         if refusal:
-            return {**verdict, "passed": False, "critic_asked": wants, **refusal}
-        kept = {
-            "believable": words["believable"],
-            "objectionAnswered": words["objection_answered"],
-            "notBuilt": words["not_built"],
-            "checkable": words["checkable"],
-        }
+            return {**verdict, "passed": False, "critic_asked": said.wants, **refusal}
         return {
             **verdict,
-            "critic_asked": wants,
-            "doubted": said("believable").get("answer") != "yes",
-            "critic": {"model": out.model, **kept, "open": wants},
+            "critic_asked": said.wants,
+            "doubted": said.answers["believable"] != "yes",
+            "critic": {"model": out.model, **said.kept, "open": said.wants},
         }
 
     def report(state: SubagentState) -> Dict[str, Any]:

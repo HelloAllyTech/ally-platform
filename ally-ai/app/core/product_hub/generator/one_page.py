@@ -16,9 +16,16 @@ from __future__ import annotations
 import math
 import re
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Protocol
 
-from app.core.product_hub.generator.schemas import GeneratorRunRequest, MetricIn
+from app.core.product_hub.generator.schemas import MetricIn
+
+
+class HasMetrics(Protocol):
+    """A generator run, or the check of a person's page (`page_check.py`)."""
+
+    metrics: List[MetricIn]
+
 
 TEXT_MAX = 400
 SEES_MAX = 4
@@ -202,6 +209,56 @@ def critic_schema(wont_do: List[str]) -> Dict[str, Any]:
     }
 
 
+class Critique(NamedTuple):
+    """What the critic said, by code: the same reading for the agent's and people's."""
+
+    #: check -> yes, fix or no ("" when it did not say).
+    answers: Dict[str, str]
+    words: Dict[str, str]
+    #: What it wants better: every check that is not a yes.
+    wants: List[str]
+    #: The checks that stop it.
+    stops: List[str]
+    #: The "won't do" statement it plainly breaks.
+    broken: Optional[str]
+
+    @property
+    def kept(self) -> Dict[str, str]:
+        """Its words as the page keeps them."""
+        return {
+            "believable": self.words["believable"],
+            "objectionAnswered": self.words["objection_answered"],
+            "notBuilt": self.words["not_built"],
+            "checkable": self.words["checkable"],
+        }
+
+
+def read_critique(value: Any, wont_do: Dict[str, str], last: bool) -> Critique:
+    """`last`: no rewrite follows, so a bet it still doubts is not worth reading."""
+    said = {k: _dict(_dict(value).get(k)) for k in (*CHECKS, "against")}
+    answers = {
+        k: a if (a := said[k].get("answer")) in ("yes", "fix", "no") else ""
+        for k in CHECKS
+    }
+    words = {k: str(said[k].get("evidence") or "").strip()[:TEXT_MAX] for k in CHECKS}
+    must_hold = ("believable",) if last else ()
+    return Critique(
+        answers=answers,
+        words=words,
+        wants=[
+            words[k] or f"The critic was not sure about {k}."
+            for k in CHECKS
+            if answers[k] != "yes"
+        ],
+        stops=[
+            k
+            for k in CHECKS
+            if answers[k] not in (("yes",) if k in must_hold else ("yes", "fix"))
+        ],
+        broken=wont_do.get(str(said["against"].get("id"))),
+    )
+
+
 def _dict(raw: Any) -> Dict[str, Any]:
     return raw if isinstance(raw, dict) else {}
 
@@ -228,14 +285,14 @@ def _day(raw: Any) -> Optional[date]:
         return None
 
 
-def metric_of(req: GeneratorRunRequest, one_page: Any) -> Optional[MetricIn]:
+def metric_of(req: HasMetrics, one_page: Any) -> Optional[MetricIn]:
     wanted = _dict(_dict(one_page).get("bet")).get("metricId")
     return next((m for m in req.metrics if m.id == wanted), None)
 
 
 def read_one_page(
     raw: Any,
-    req: GeneratorRunRequest,
+    req: HasMetrics,
     refs: List[str],
     clean: Callable[[str], str],
 ) -> Dict[str, Any]:
@@ -286,7 +343,7 @@ def read_one_page(
 
 
 def one_page_fault(
-    req: GeneratorRunRequest, one_page: Any, today: Optional[date] = None
+    req: HasMetrics, one_page: Any, today: Optional[date] = None
 ) -> Optional[str]:
     """What code can see is wrong with it, in words the writer can act on."""
     v = _dict(one_page)
@@ -336,5 +393,5 @@ def today_utc() -> date:
     return datetime.now(timezone.utc).date()
 
 
-def metrics_shown(req: GeneratorRunRequest) -> List[Dict[str, Any]]:
+def metrics_shown(req: HasMetrics) -> List[Dict[str, Any]]:
     return [m.model_dump(by_alias=True) for m in req.metrics]

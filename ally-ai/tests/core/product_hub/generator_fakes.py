@@ -260,6 +260,18 @@ class RuleModel(BaseChatModel):
             return self._names(_payload(messages))
         if "submit_draft" in b:
             return self._draft(_payload(messages))
+        if "submit_one_page" in b:
+            p = _payload(messages)
+            over = self.better_page if p.get("whatWentWrong") else self.page
+            args = {
+                "onePage": one_page(p["metrics"], over),
+                "miniPrd": {
+                    "userStories": ["A trainer can export."],
+                    "existing": [],
+                    "notIncluded": ["Printing."],
+                },
+            }
+            return _ai(calls=[{"name": "submit_one_page", "args": args}])
         if "submit_critique" in b:
             args = {"against": {"id": self.breaks, "evidence": "It is this."}}
             for k in ("believable", "objection_answered", "not_built", "checkable"):
