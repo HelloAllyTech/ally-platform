@@ -453,6 +453,67 @@ describe('CourseLabBuilderToolsService', () => {
     expect(nine).toMatchObject({ blocking: false, status: 'fail' });
   });
 
+  it('runs the design review once per build: a second call repeats the findings without a model call', async () => {
+    const { service, reviewer } = setup(READY);
+    reviewer.review.mockResolvedValue([
+      { severity: 'fix', note: 'The quiz tests recall, not the skill' },
+    ]);
+    const b = build();
+    const first = await service.run(b, 'review_course', {});
+    expect(first.result).toContain('Do not review again');
+    b.report = first.patch!.report;
+
+    // The builder fixes what the review marked, which changes the file.
+    b.file = { title: 'Listening, revised', sections: b.file.sections };
+    const second = await service.run(b, 'review_course', {});
+    expect(reviewer.review).toHaveBeenCalledTimes(1);
+    expect(second.isError).toBeFalsy();
+    expect(second.patch).toBeUndefined();
+    expect(second.summary).toBe(
+      'Asked for a second review (it runs once per build)',
+    );
+    expect(second.result).toContain(
+      'Fix: The quiz tests recall, not the skill',
+    );
+    expect(second.result).toContain('Do not call review_course again');
+  });
+
+  it('keeps the review findings on the report after an edit, and never asks for another review', async () => {
+    const { service, reviewer } = setup(READY);
+    reviewer.review.mockResolvedValueOnce([
+      { severity: 'fix', note: 'The quiz tests recall, not the skill' },
+      { severity: 'consider', note: 'Shorten section 2' },
+    ]);
+    const b = build();
+    b.report = (await service.run(b, 'review_course', {})).patch!.report;
+
+    b.file = { title: 'Listening, revised', sections: b.file.sections };
+    const edited = await service.run(b, 'run_checks', {});
+    const nine = edited.patch!.report!.checks.find((c: any) => c.id === 9);
+    expect(nine).toMatchObject({
+      status: 'fail',
+      blocking: false,
+      note: 'From the one design review, on an earlier version of the file: 1 to fix, 1 to consider',
+    });
+    expect(nine!.problems).toHaveLength(2);
+    expect(edited.result).not.toContain('call review_course');
+    expect(edited.patch!.report!.ready).toBe(true);
+  });
+
+  it('lets the review run again after it failed, since nothing was reviewed', async () => {
+    const { service, reviewer } = setup(READY);
+    reviewer.review.mockRejectedValueOnce(new Error('model timeout'));
+    const b = build();
+    const failed = await service.run(b, 'review_course', {});
+    expect(failed.isError).toBe(true);
+    expect(failed.patch).toBeUndefined();
+    const again = await service.run(b, 'review_course', {});
+    expect(reviewer.review).toHaveBeenCalledTimes(2);
+    expect(again.summary).toBe(
+      'Reviewed the course: The reviewer found nothing to change',
+    );
+  });
+
   it('fails roleplay fit for a Lab roleplay that cannot be played, speaks no English, or trains other skills', async () => {
     const { service } = setup(READY);
     const roleplay = (key: string, lab: string, skills: string[]) => ({
