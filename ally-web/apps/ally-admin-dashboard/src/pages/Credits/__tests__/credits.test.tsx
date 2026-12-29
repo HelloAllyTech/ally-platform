@@ -26,8 +26,9 @@ const h = vi.hoisted(() => ({
   account: undefined as unknown,
 }));
 
-vi.mock("@components/charts", () => ({
-  SimpleBarChart: ({ data }: { data: unknown[] }) => (
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ColumnChart: ({ data }: { data: unknown[] }) => (
     <div data-testid="bar-chart" data-series={JSON.stringify(data)} />
   ),
 }));

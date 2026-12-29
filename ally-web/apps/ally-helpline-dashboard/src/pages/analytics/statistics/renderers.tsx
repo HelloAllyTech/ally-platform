@@ -12,7 +12,7 @@ import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { Button, Input, Select } from "@ally-ui-mono/design-system";
-import { LineChart } from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetStatisticsChartQuery } from "@api";
 import type {
   ActivationData,
@@ -63,7 +63,6 @@ import type {
   UsageOverTimeData,
 } from "@types";
 
-import { PALETTE, lineOpts } from "../chartKit";
 import { LearnerTable } from "./LearnerTable";
 import { useOpenChart, useShowFor } from "./navigation";
 import { StatCard } from "./StatCard";
@@ -486,16 +485,16 @@ const UsageOverTime = ({ entry, data }: DataRendererProps<UsageOverTimeData>) =>
         />
       </div>
       <LineChart
-        data={rows}
-        options={lineOpts({
-          leftTitle: seriesName,
-          bottomTitle: bucketTitle,
-          legend: false,
-          colorScale: { [seriesName]: PALETTE.blue },
-          // Straight segments: a smoothed curve would draw values between the
-          // weeks that were never measured.
-          extra: { curve: "curveLinear" },
-        })}
+        title={seriesName}
+        hideTitle
+        data={pointsFromRows(rows)}
+        series={{ [seriesName]: { tone: "accent" } }}
+        yTitle={seriesName}
+        xTitle={bucketTitle}
+        legend={false}
+        // Straight segments: a smoothed curve would draw values between the
+        // weeks that were never measured.
+        straight
       />
     </div>
   );
@@ -1670,13 +1669,13 @@ const CoursePerformance = ({ data }: DataRendererProps<CoursePerformanceData>) =
   return (
     <div data-testid="statistics-course-performance">
       <LineChart
-        data={rows}
-        options={lineOpts({
-          leftTitle: t("statisticsLibrary.performance.axis"),
-          bottomTitle: t("statisticsLibrary.performance.week"),
-          colorScale: { [started]: PALETTE.blue, [finished]: PALETTE.green },
-          extra: { curve: "curveLinear" },
-        })}
+        title={t("statisticsLibrary.performance.axis")}
+        hideTitle
+        data={pointsFromRows(rows)}
+        series={{ [started]: { tone: "accent" }, [finished]: { tone: "success" } }}
+        yTitle={t("statisticsLibrary.performance.axis")}
+        xTitle={t("statisticsLibrary.performance.week")}
+        straight
       />
     </div>
   );
@@ -1911,12 +1910,12 @@ const SkillTrend = ({ data }: DataRendererProps<SkillTrendData>) => {
   return (
     <div data-testid="statistics-skill-trend">
       <LineChart
-        data={rows}
-        options={lineOpts({
-          leftTitle: t("statisticsLibrary.skillTrend.level"),
-          bottomTitle: t("statisticsLibrary.skillTrend.slice"),
-          extra: { curve: "curveLinear" },
-        })}
+        title={t("statisticsLibrary.skillTrend.level")}
+        hideTitle
+        data={pointsFromRows(rows)}
+        yTitle={t("statisticsLibrary.skillTrend.level")}
+        xTitle={t("statisticsLibrary.skillTrend.slice")}
+        straight
       />
     </div>
   );
@@ -2076,12 +2075,12 @@ const UnhelpfulTrend = ({ data }: DataRendererProps<UnhelpfulTrendData>) => {
   return (
     <div data-testid="statistics-unhelpful-trend">
       <LineChart
-        data={rows}
-        options={lineOpts({
-          leftTitle: t("statisticsLibrary.unhelpful.share"),
-          bottomTitle: t("statisticsLibrary.unhelpful.slice"),
-          extra: { curve: "curveLinear" },
-        })}
+        title={t("statisticsLibrary.unhelpful.share")}
+        hideTitle
+        data={pointsFromRows(rows)}
+        yTitle={t("statisticsLibrary.unhelpful.share")}
+        xTitle={t("statisticsLibrary.unhelpful.slice")}
+        straight
       />
     </div>
   );

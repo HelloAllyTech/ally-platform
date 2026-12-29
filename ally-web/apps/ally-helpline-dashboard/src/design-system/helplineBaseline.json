@@ -11,9 +11,6 @@
   "components/input/Input.tsx": {
     "raw-<input>": 1
   },
-  "pages/analytics/chartKit.tsx": {
-    "hex-colour": 11
-  },
   "pages/book/book.css": {
     "custom-radius": 1,
     "custom-shadow": 11,

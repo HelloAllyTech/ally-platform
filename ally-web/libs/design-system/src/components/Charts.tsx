@@ -44,6 +44,29 @@ export interface ChartPoint {
   series?: string;
 }
 
+/** A row as a screen's data builder produces it: a category (`key`), a series (`group`) and a value. */
+export interface ChartRow {
+  group?: string;
+  key?: string | number;
+  value?: number | null;
+}
+
+/**
+ * Rows to chart points. A row with a `key` is a point of the series named by its `group`
+ * (x = key); a row with only a `group` is a category on its own (x = group). A row without a
+ * number is left out, so a missing value is a gap, not a zero.
+ */
+export const pointsFromRows = (rows: ReadonlyArray<ChartRow>): ChartPoint[] =>
+  rows.flatMap(r =>
+    typeof r.value === "number"
+      ? [
+          r.key !== undefined
+            ? { x: r.key, y: r.value, series: r.group ?? "" }
+            : { x: r.group ?? "", y: r.value },
+        ]
+      : [],
+  );
+
 /** A series colour: one of the eight chart colours, or one of the meaning colours. */
 export type ChartTone =
   | 1

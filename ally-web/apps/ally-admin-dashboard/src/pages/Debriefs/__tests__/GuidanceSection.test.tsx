@@ -17,7 +17,8 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetDebriefGuidanceMetricsQuery: (args: unknown) => h.q(args),
 }));
-vi.mock("@components/charts", () => ({
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   LineChart: ({ data }: any) => <div data-testid="line">{data.length}</div>,
 }));
 vi.mock("@hooks/useColorMode", () => ({ useColorMode: () => ({ isDark: false }) }));

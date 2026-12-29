@@ -8,7 +8,8 @@ import "@constants";
 const h = vi.hoisted(() => ({ metrics: vi.fn() }));
 
 // Carbon needs a real layout engine; the stubs expose what each chart was given.
-vi.mock("@components/charts", () => ({
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   LineChart: ({ data }: { data: unknown[] }) => (
     <div data-testid="line-chart" data-points={data.length} />
   ),

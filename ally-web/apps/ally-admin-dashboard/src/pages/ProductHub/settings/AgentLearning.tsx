@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 
 import { Button, Dialog, Spinner } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   type HubAgentLesson,
   type HubAgentLessonChange,
@@ -10,9 +11,7 @@ import {
   useRemoveHubAgentLessonMutation,
   useRestoreHubAgentLessonMutation,
 } from "@api/productHubGenerator";
-import { StackedBarChart } from "@components/charts";
 
-import { PALETTE, stackedBarOpts } from "../../Analytics/chartKit";
 import { hubAgentCopy, shortDate } from "../copy";
 import { type HubQueryLike, isNotFound } from "../hubLive";
 import { runHubSaveOk } from "./feedback";
@@ -200,11 +199,11 @@ export const LearnedBlock: React.FC<{ use: boolean; onUse: (use: boolean) => voi
 };
 
 const KINDS = ["accepted", "edited", "rejected"] as const;
-const COLOURS = {
-  [b.accepted]: PALETTE.blue,
-  [b.edited]: PALETTE.teal,
-  [b.rejected]: PALETTE.magenta,
-};
+const SERIES = {
+  [b.accepted]: { tone: "accent" },
+  [b.edited]: { tone: 5 },
+  [b.rejected]: { tone: 7 },
+} as const;
 const monthName = (month: string) =>
   new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", {
     month: "short",
@@ -212,13 +211,8 @@ const monthName = (month: string) =>
     timeZone: "UTC",
   });
 
-const bars = stackedBarOpts({ leftTitle: b.axis, colorScale: COLOURS, height: "240px" });
 /** Whole proposals only on the axis. */
-const wholeOnly = (tick: number | Date) => (Number.isInteger(Number(tick)) ? String(tick) : "");
-const OPTIONS = {
-  ...bars,
-  axes: { ...bars.axes, left: { ...bars.axes.left, ticks: { formatter: wholeOnly } } },
-};
+const wholeOnly = (tick: number) => (Number.isInteger(tick) ? String(tick) : "");
 
 /** 12-26: accepted, edited and rejected proposals, month by month. The whole agent, not lessons. */
 export const GettingBetterBlock: React.FC = () => {
@@ -226,8 +220,10 @@ export const GettingBetterBlock: React.FC = () => {
   const months = query.data?.months;
   const data = useMemo(
     () =>
-      (months ?? []).flatMap(m =>
-        KINDS.map(k => ({ group: b[k], key: monthName(m.month), value: m[k] })),
+      pointsFromRows(
+        (months ?? []).flatMap(m =>
+          KINDS.map(k => ({ group: b[k], key: monthName(m.month), value: m[k] })),
+        ),
       ),
     [months],
   );
@@ -237,7 +233,7 @@ export const GettingBetterBlock: React.FC = () => {
   return (
     <SettingsBlock
       title={b.title}
-      summary={months ? b.summary(data.reduce((n, d) => n + d.value, 0)) : ""}
+      summary={months ? b.summary(data.reduce((n, d) => n + d.y, 0)) : ""}
       testId="hub-block-better"
     >
       {!months ? (
@@ -248,7 +244,16 @@ export const GettingBetterBlock: React.FC = () => {
         <>
           <p className="m-0 text-base">{b.month(monthName(latest.month), latest)}</p>
           <div className="min-w-0 overflow-hidden" data-testid="hub-agent-better-chart">
-            <StackedBarChart data={data} options={OPTIONS as never} />
+            <ColumnChart
+              title={b.title}
+              hideTitle
+              mode="stacked"
+              height={240}
+              data={data}
+              series={SERIES}
+              yTitle={b.axis}
+              formatY={wholeOnly}
+            />
           </div>
           <Hint>{since ? b.since(shortDate(since) ?? "") : b.notSince}</Hint>
           <Hint>{b.note}</Hint>

@@ -10,6 +10,8 @@ import {
   Combobox,
   Select,
 } from "@ally-ui-mono/design-system";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
+import type { ChartTone } from "@ally-ui-mono/design-system/charts";
 import {
   useGetConversationDriftQuery,
   useGetDriftBackfillStatusQuery,
@@ -17,12 +19,10 @@ import {
   useGetSimulationsQuery,
   useStartDriftBackfillMutation,
 } from "@api";
-import { LineChart, SimpleBarChart } from "@components/charts";
 import { formatVersionLabel } from "@types";
 
 import { AnalyticsTabFilters } from "../Analytics/analyticsFilters";
-import { ChartCard, PALETTE, hBarOpts, lineOpts } from "../Analytics/chartKit";
-import { sequentialScale, stableScale } from "../Analytics/chartScales";
+import { ChartCard } from "../Analytics/chartKit";
 
 /** A short filter list as a select; eight or more entries (many scenarios) become a searchable list. */
 const FilterPicker = <T extends { id: string | number | null; label: string }>({
@@ -65,11 +65,6 @@ const SHOW_BACKFILL_BUTTON = false;
 
 // Two series — Live (pipeline) vs Historical (transcript) — like the
 // voice-latency chart's pipeline/transcript split.
-const trendOpts = lineOpts({
-  leftTitle: "Drift rate %",
-  bottomTitle: "Period",
-  colorScale: { Live: PALETTE.blue, Historical: PALETTE.gray },
-});
 
 // Session source → friendly series name for the trend.
 const SOURCE_LABEL: Record<string, string> = {
@@ -91,16 +86,6 @@ const DRIFT_KIND_LABEL: Record<string, string> = {
   role_slip: "Role slip",
   wrong_intent: "Wrong intent",
 };
-/**
- * Kinds of drift: ONE colour, because the chart measures one thing (sessions) and
- * the category is already on the axis. It previously used ten distinct hues with
- * the legend off, so colour encoded nothing the label did not already say — and
- * four of them were raw inline hexes with no name anyone could look up.
- */
-const kindsOpts = hBarOpts({
-  bottomTitle: "Sessions affected",
-  colorScale: {},
-});
 
 // "By experiment" is one chart with a dimension selector. Both the LLM and the
 // STT model can contribute to drift; provider is intentionally omitted.
@@ -131,17 +116,12 @@ const ROOT_CAUSE_LABEL: Record<string, string> = {
  * Root cause, grouped by family so the two camps read without the caption having
  * to explain the colour code in prose: LLM causes cool, STT causes warm.
  */
-const ROOT_CAUSE_COLOR: Record<string, string> = {
-  "LLM (direct)": PALETTE.blue,
-  "LLM: context lock-in": PALETTE.indigo,
-  "STT (direct)": PALETTE.orange,
-  "STT (cascade)": PALETTE.darkRed,
+const ROOT_CAUSE_TONE: Record<string, ChartTone> = {
+  "LLM (direct)": "accent",
+  "LLM: context lock-in": 4,
+  "STT (direct)": 2,
+  "STT (cascade)": "danger",
 };
-const rootCauseOpts = hBarOpts({
-  bottomTitle: "Sessions",
-  colorScale: ROOT_CAUSE_COLOR,
-  legend: true,
-});
 
 // STT input quality (counselor-side garble severity + error type) — a separate
 // concern from drift, shown across ALL sessions. Warm STT palette.
@@ -155,19 +135,6 @@ const STT_INPUT_LABEL: Record<string, string> = {
   code_mix_fail: "Code-mix fail",
   truncation: "Truncation",
 };
-/** Garble severity is an ORDERED pair, so saturation maps to severity. */
-const GARBLE_SEVERITY_SCALE = sequentialScale(["Garble: partial", "Garble: severe"]);
-
-const garbleOpts = hBarOpts({
-  bottomTitle: "Sessions",
-  colorScale: GARBLE_SEVERITY_SCALE,
-});
-
-/** STT error types are unordered, so they get stable per-name colours. */
-const sttErrorOpts = hBarOpts({
-  bottomTitle: "Sessions",
-  colorScale: stableScale(Object.values(STT_INPUT_LABEL)),
-});
 
 const ratePctBars = (rows: { key: string; driftRate: number }[] = []) =>
   rows.map(r => ({ group: r.key, value: Number((r.driftRate * 100).toFixed(1)) }));
@@ -428,7 +395,15 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 caption="% of sessions that drifted, per period — Live (real app runs) vs Historical (backfilled)"
                 empty={!data?.driftTrend?.length}
               >
-                <LineChart data={trendData} options={trendOpts} />
+                <LineChart
+                  title="Drift rate over time"
+                  hideTitle
+                  data={pointsFromRows(trendData)}
+                  series={{ Live: { tone: "accent" }, Historical: { tone: "muted" } }}
+                  xTitle="Period"
+                  yTitle="Drift rate %"
+                  straight
+                />
               </ChartCard>
             </div>
 
@@ -442,12 +417,12 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 caption="% of sessions that drifted, per language"
                 empty={!data?.driftRateByLanguage?.length}
               >
-                <SimpleBarChart
-                  data={driftRateBars}
-                  options={hBarOpts({
-                    bottomTitle: "Drift rate %",
-                    colorScale: stableScale(driftRateBars.map(b => b.group)),
-                  })}
+                <ColumnChart
+                  title="Drift rate by language"
+                  hideTitle
+                  horizontal
+                  data={pointsFromRows(driftRateBars)}
+                  yTitle="Drift rate %"
                 />
               </ChartCard>
             </div>
@@ -462,7 +437,13 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 caption="Among sessions that drifted, how many showed each kind. A session can show several kinds, so bars overlap. Empty when no session crossed the drift threshold."
                 empty={!data?.kindsOfDrift?.length}
               >
-                <SimpleBarChart data={kindsBars} options={kindsOpts} />
+                <ColumnChart
+                  title="Kinds of drift"
+                  hideTitle
+                  horizontal
+                  data={pointsFromRows(kindsBars)}
+                  yTitle="Sessions affected"
+                />
               </ChartCard>
             </div>
 
@@ -476,7 +457,18 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 caption="Among drifted sessions, what caused it — LLM (blue/purple) vs STT (red/orange). Empty when no session drifted."
                 empty={!data?.rootCause?.length}
               >
-                <SimpleBarChart data={rootCauseBars} options={rootCauseOpts} />
+                <ColumnChart
+                  title="Root cause"
+                  hideTitle
+                  horizontal
+                  mode="stacked"
+                  data={rootCauseBars.map(b => ({ x: b.group, y: b.value, series: b.group }))}
+                  series={Object.fromEntries(
+                    Object.entries(ROOT_CAUSE_TONE).map(([name, tone]) => [name, { tone }]),
+                  )}
+                  yTitle="Sessions"
+                  legend
+                />
               </ChartCard>
             </div>
 
@@ -495,7 +487,13 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 caption="How badly the counselor transcript was mangled (sessions with ≥1 partial / severe turn)."
                 empty={!garbleSeverityBars.length}
               >
-                <SimpleBarChart data={garbleSeverityBars} options={garbleOpts} />
+                <ColumnChart
+                  title="Garble severity"
+                  hideTitle
+                  horizontal
+                  data={pointsFromRows(garbleSeverityBars)}
+                  yTitle="Sessions"
+                />
               </ChartCard>
               <ChartCard
                 bare
@@ -504,7 +502,13 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 caption="What kind of STT mistake occurred — points at the fix (provider / language / biasing)."
                 empty={!data?.sttErrorTypeMix?.length}
               >
-                <SimpleBarChart data={errorTypeBars} options={sttErrorOpts} />
+                <ColumnChart
+                  title="STT error type"
+                  hideTitle
+                  horizontal
+                  data={pointsFromRows(errorTypeBars)}
+                  yTitle="Sessions"
+                />
               </ChartCard>
             </div>
 
@@ -533,12 +537,12 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
                 }
                 empty={expEmpty}
               >
-                <SimpleBarChart
-                  data={expBars}
-                  options={hBarOpts({
-                    bottomTitle: "Drift rate %",
-                    colorScale: stableScale(expBars.map(b => b.group)),
-                  })}
+                <ColumnChart
+                  title="Drift rate by experiment dimension"
+                  hideTitle
+                  horizontal
+                  data={pointsFromRows(expBars)}
+                  yTitle="Drift rate %"
                 />
               </ChartCard>
             </div>
