@@ -4,13 +4,13 @@ import { useTranslation } from "react-i18next";
 
 import {
   Button as DsButton,
+  DataTable,
+  type DataTableColumn,
   InlineMessage,
   Spinner,
   Tooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { GenericTable } from "@ally-ui-mono/ui-shared";
-import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { useGetCourseRemindersQuery, useGetCourseUsageTableQuery } from "@api";
 import { Download, NoResults } from "@assets";
 import { Button, Chip, ChipConfig, FallbackUI } from "@components";
@@ -180,15 +180,15 @@ export const CourseUsageTable: FunctionComponent = () => {
     downloadCsv("course-usage.csv", csv);
   };
 
-  // Column<any>[], matching LearnerUsageTable's convention — GenericTable's
+  // DataTableColumn<any>[], matching LearnerUsageTable's convention — GenericTable's
   // forwardRef generic doesn't infer cleanly from a concrete row type here.
-  const columns: Column<any>[] = [
+  const columns: DataTableColumn<any>[] = [
     {
       key: "title",
       header: t("organizationMetrics.courseUsage.columns.title"),
       sortable: true,
       filterable: true,
-      filterType: FilterType.TEXT,
+      filterType: "text",
     },
     {
       key: "status",
@@ -345,15 +345,15 @@ export const CourseUsageTable: FunctionComponent = () => {
           className="py-[60px]"
         />
       ) : (
-        <GenericTable
+        <DataTable
+          caption={t("organizationMetrics.courseUsage.title", "Course usage")}
           columns={columns}
           data={rows}
           isLoading={isFetching}
           showSelectedFilters
           onFilterChange={handleFilterChange}
-          handleLoadMore={hasMore ? handleLoadMore : undefined}
+          onLoadMore={hasMore ? handleLoadMore : undefined}
           loadMoreLabel={t("common.loadMore", "Load more")}
-          className="min-w-full font-secondary text-sm text-typography-800"
         />
       )}
       {reminderCourse && (

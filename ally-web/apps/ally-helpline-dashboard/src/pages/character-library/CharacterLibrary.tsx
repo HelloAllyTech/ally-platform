@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { GenericTable } from "@ally-ui-mono/ui-shared";
+import { Button, DataTable } from "@ally-ui-mono/design-system";
 import { useGetCharactersQuery } from "@api";
 import { CloseIcon, NoResults, SearchIcon, WandStars } from "@assets";
 import { FallbackUI, Input } from "@components";
@@ -209,15 +208,16 @@ export const CharacterLibrary: React.FC = () => {
         </div>
       </div>
 
-      <GenericTable
+      <DataTable
+        caption={strings.characters}
         columns={columns}
         data={characters}
         // isFetching, not isLoading: the spinner beside "Load more" is there
         // to acknowledge the pagination click, and isLoading is false by then.
         isLoading={isFetching}
-        handleLoadMore={characters.length > 0 && hasMore ? handleLoadMore : undefined}
+        onLoadMore={characters.length > 0 && hasMore ? handleLoadMore : undefined}
         loadMoreLabel={strings.loadMore}
-        fallbackUI={renderFallbackUI()}
+        empty={renderFallbackUI()}
         onRowClick={(character: CharacterData) => setViewingCharacter(character)}
       />
 
