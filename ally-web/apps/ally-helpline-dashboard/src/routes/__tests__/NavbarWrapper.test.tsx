@@ -340,7 +340,7 @@ describe("NavbarWrapper", () => {
     );
 
     const mainContent = container.querySelector(
-      ".flex.min-h-0.flex-1.flex-col.overflow-auto.bg-white.custom-scrollbar",
+      ".flex.min-h-0.flex-1.flex-col.overflow-auto.bg-ds-paper.custom-scrollbar",
     );
     expect(mainContent).toBeInTheDocument();
   });

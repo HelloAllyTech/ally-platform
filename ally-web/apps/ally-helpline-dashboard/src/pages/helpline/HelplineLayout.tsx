@@ -96,7 +96,7 @@ export const HelplineLayout: FC = () => {
       <HelplineAccessProvider value={access}>
         <HelplineRealtimeProvider enabled>
           <div
-            className="flex h-full min-h-0 flex-col bg-white"
+            className="flex h-full min-h-0 flex-col bg-ds-paper"
             data-testid="helpline-workspace"
             data-restricted="true"
           >
@@ -142,7 +142,7 @@ export const HelplineLayout: FC = () => {
   return (
     <HelplineAccessProvider value={access}>
       <HelplineRealtimeProvider enabled>
-        <div className="flex h-full min-h-0 flex-col bg-white" data-testid="helpline-workspace">
+        <div className="flex h-full min-h-0 flex-col bg-ds-paper" data-testid="helpline-workspace">
           <HelplineSubNav />
           <div className="min-h-0 flex-1">
             {/* Pages read the listener's profile from the same (cached) GET /me query. */}
