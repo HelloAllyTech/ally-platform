@@ -177,6 +177,12 @@ import { RANKING_AI, RankingAiClient } from './ranking/ranking-ai.client';
 import { HubRankingService } from './ranking/ranking.service';
 import { ProductHubShelfController } from './controller/product-hub-shelf.controller';
 import { ProductHubWatchListController } from './controller/product-hub-watch-list.controller';
+import { CostReportService } from 'src/billing/service/cost-report.service';
+import { HubMetricReadingsService } from './shelf/metric-readings.service';
+import {
+  METRIC_READINGS_STORE,
+  MetricReadingsStore,
+} from './shelf/metric-readings.store';
 import { HubMetricsService } from './shelf/metrics.service';
 import { WATCH_SEARCH, WatchSearch } from './watch-list/watch-search';
 import { HubWatchListService } from './watch-list/watch.service';
@@ -438,6 +444,10 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubRankingService,
     // 12-29: the shelf of three one-page PRDs, and the metrics they are bets on.
     { provide: METRICS_STORE, useClass: MetricsStore },
+    { provide: METRIC_READINGS_STORE, useClass: MetricReadingsStore },
+    // Needs only the database; the billing module would bring its whole graph.
+    CostReportService,
+    HubMetricReadingsService,
     HubMetricsService,
     { provide: WATCH_STORE, useClass: WatchStore },
     { provide: WATCH_SEARCH, useClass: WatchSearch },

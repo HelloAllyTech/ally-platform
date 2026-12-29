@@ -1,4 +1,10 @@
-import type { HubBetPart, HubCheckKind, HubEffortSize, HubShelfNext } from "@api/productHubShelf";
+import type {
+  HubBetPart,
+  HubCheckKind,
+  HubEffortSize,
+  HubMetricReading,
+  HubShelfNext,
+} from "@api/productHubShelf";
 
 /**
  * 12-29: every word of the shelf, the one-page PRD and the metrics. On screen these are only ever
@@ -317,6 +323,43 @@ export const metricsCopy = {
     "Adding the first metric switches the Hub to a shelf of three PRDs at a time, each a bet on one metric. The agent's PRDs waiting now are written again for it, and come back if they pass its checks.",
   emptyReader: "The people who look after Settings add them.",
   readOnly: "The people who look after Settings can change these.",
+  /** 12-30: metrics Ally reads by itself. */
+  reads: {
+    who: "Who adds its values?",
+    me: "People, by hand",
+    ally: "Ally, every week",
+    which: "Which number?",
+    same: "A value counted another way before this can't be compared with the new ones.",
+    options: {
+      active_orgs: "Active organisations",
+      learners_improving: "Learners who clearly improve (%)",
+      practice_rating: "Average practice rating (out of 5)",
+      practice_cost: "AI cost of a practice session ($)",
+      bot_chat_cost: "AI cost of a bot chat ($)",
+    },
+    ruleTitle: "An organisation counts when, in a week, enough of its learners practise.",
+    people: "At least this many learners",
+    share: "And at least this % of its learners",
+    weeks: "In at least this many weeks",
+    of: "Out of the last full weeks",
+    says: (r: HubMetricReading) =>
+      ({
+        active_orgs: `Organisations where at least ${r.people} ${r.people === 1 ? "learner" : "learners"}, and at least ${r.share}% of them, practised in ${r.weeks} or more of the last ${r.of} full weeks. Test organisations are left out.`,
+        learners_improving:
+          "Of the learners with enough practice to judge, the share whose helping skills rose by more than chance. All time, scored by AI. Test organisations are left out.",
+        practice_rating:
+          "The average rating learners gave practice in the last 90 days. Each organisation with 10 or more ratings counts once.",
+        practice_cost:
+          "What AI cost for the practice sessions of the last 30 days, debriefs included, divided by the sessions. Worked out from a price list, not a bill.",
+        bot_chat_cost:
+          "What AI cost for customers' chats with bots in the last 30 days, divided by the chats.",
+      })[r.key],
+    weekly: "Ally reads this every week.",
+    by: "Ally",
+    tooFew:
+      "Ally looked, but there isn't enough use yet to give a fair number. It looks again each week.",
+    failed: "Ally couldn't read this last time. It tries again within a day.",
+  },
   add: "Add a metric",
   edit: "Edit",
   addValue: "Add a value",

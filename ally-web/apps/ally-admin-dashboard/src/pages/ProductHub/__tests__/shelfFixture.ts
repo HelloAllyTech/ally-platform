@@ -162,9 +162,11 @@ export const shelfFixture = (over: Partial<HubShelf> = {}): HubShelf => ({
 export const metricRow = (over: Partial<HubMetric> = {}): HubMetric => ({
   ...metricFixture(),
   goalId: null,
+  reading: null,
+  readProblem: null,
   values: [
-    { value: 40, measuredOn: "2027-01-04", byName: "Asha" },
-    { value: 35, measuredOn: "2026-12-04", byName: null },
+    { value: 40, measuredOn: "2027-01-04", byName: "Asha", auto: false },
+    { value: 35, measuredOn: "2026-12-04", byName: null, auto: true },
   ],
   ...over,
 });

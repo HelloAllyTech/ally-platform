@@ -15,6 +15,7 @@ import {
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubMetric,
+  type HubMetricReading,
   useAddHubMetricMutation,
   useChangeHubMetricMutation,
   useGetHubMetricsQuery,
@@ -29,6 +30,7 @@ import { PickOne } from "../shelf/PickOne";
 import { dayLabel, today, withUnit } from "../shelf/prdWords";
 
 const f = c.form;
+const r = c.reads;
 
 type Open =
   | { what: "add" }
@@ -122,6 +124,75 @@ const ValueFields: React.FC<{
   </>
 );
 
+type ReadingKey = HubMetricReading["key"];
+const RULE = ["people", "share", "weeks", "of"] as const;
+const NUMBERS = Object.entries(r.options).map(([value, label]) => ({ value, label }));
+
+/** Which number Ally reads, and for organisations when one counts. Undefined while incomplete. */
+const useReading = (saved?: HubMetricReading | null) => {
+  const [byAlly, setByAlly] = useState(!!saved);
+  const [key, setKey] = useState<ReadingKey>(saved?.key ?? "active_orgs");
+  const [rule, setRule] = useState<Record<string, string>>(
+    Object.fromEntries(RULE.map(k => [k, saved?.[k] === undefined ? "" : String(saved[k])])),
+  );
+  const whole = (v: string) => {
+    const n = numberOf(v);
+    return n !== undefined && Number.isInteger(n) && n >= 0 ? n : undefined;
+  };
+  const numbers = RULE.map(k => [k, whole(rule[k])] as const);
+  const reading: HubMetricReading | null | undefined = !byAlly
+    ? null
+    : key !== "active_orgs"
+      ? { key }
+      : numbers.every(([, v]) => v !== undefined)
+        ? ({ key, ...Object.fromEntries(numbers) } as HubMetricReading)
+        : undefined;
+  const same = (a?: HubMetricReading | null) =>
+    a ? [a.key, ...RULE.map(k => a[k] ?? "")].join() : "";
+  return {
+    reading,
+    changed: reading !== undefined && same(reading) !== same(saved),
+    fields: (
+      <>
+        <PickOne
+          label={r.who}
+          value={byAlly ? "ally" : "me"}
+          onValueChange={v => setByAlly(v === "ally")}
+          options={[
+            { value: "me", label: r.me },
+            { value: "ally", label: r.ally },
+          ]}
+        />
+        {byAlly && (
+          <PickOne
+            label={r.which}
+            value={key}
+            onValueChange={v => setKey(v as ReadingKey)}
+            options={NUMBERS}
+          />
+        )}
+        {byAlly && key === "active_orgs" && (
+          <>
+            <Hint>{r.ruleTitle}</Hint>
+            {RULE.map(k => (
+              <Field key={k} label={r[k]} required>
+                <Input
+                  type="number"
+                  min={k === "share" ? 0 : 1}
+                  step={1}
+                  value={rule[k]}
+                  onChange={e => setRule(was => ({ ...was, [k]: e.target.value }))}
+                />
+              </Field>
+            ))}
+          </>
+        )}
+        {byAlly && reading && <Hint>{r.says(reading)}</Hint>}
+      </>
+    ),
+  };
+};
+
 /** Add a metric (its first value with it), or change what one says. */
 const MetricDialog: React.FC<{ metric?: HubMetric; onClose: () => void }> = ({
   metric,
@@ -142,17 +213,22 @@ const MetricDialog: React.FC<{ metric?: HubMetric; onClose: () => void }> = ({
     how: how.trim(),
   };
   const first = numberOf(value);
+  const { reading, changed, fields } = useReading(metric?.reading);
   return (
     <SaveDialog
       title={metric ? f.editTitle : f.addTitle}
-      ready={!!body.name && !!day}
+      ready={!!body.name && !!day && reading !== undefined}
       done={metric ? c.saved : c.added}
       save={() =>
         metric
-          ? change({ id: metric.id, ...body }).unwrap()
+          ? change({ id: metric.id, ...body, ...(changed ? { reading } : {}) }).unwrap()
           : add({
               ...body,
-              ...(first === undefined ? {} : { value: first, measuredOn: day }),
+              ...(reading
+                ? { reading }
+                : first === undefined
+                  ? {}
+                  : { value: first, measuredOn: day }),
             }).unwrap()
       }
       onClose={onClose}
@@ -172,10 +248,17 @@ const MetricDialog: React.FC<{ metric?: HubMetric; onClose: () => void }> = ({
           { value: "down", label: c.down },
         ]}
       />
-      <Field label={f.how} hint={f.howHint}>
-        <Textarea rows={3} value={how} maxLength={600} onChange={e => setHow(e.target.value)} />
-      </Field>
-      {!metric && (
+      {fields}
+      {/* Ally says itself how it counts. */}
+      {!reading && (
+        <Field label={f.how} hint={f.howHint}>
+          <Textarea rows={3} value={how} maxLength={600} onChange={e => setHow(e.target.value)} />
+        </Field>
+      )}
+      {metric && changed && metric.values.length > 0 && (
+        <InlineMessage tone="info">{r.same}</InlineMessage>
+      )}
+      {!metric && !reading && reading !== undefined && (
         <ValueFields
           optional
           label={f.value}
@@ -253,7 +336,17 @@ const MetricBlock: React.FC<{
     >
       <div className="flex flex-col gap-1">
         <SubHead>{c.how}</SubHead>
-        <Hint>{m.how || c.noHow}</Hint>
+        {(m.how || !m.reading) && <Hint>{m.how || c.noHow}</Hint>}
+        {m.reading && (
+          <Hint>
+            {r.weekly} {r.says(m.reading)}
+          </Hint>
+        )}
+        {m.readProblem && (
+          <InlineMessage tone={m.readProblem === "failed" ? "warning" : "info"}>
+            {m.readProblem === "failed" ? r.failed : r.tooFew}
+          </InlineMessage>
+        )}
       </div>
       <div className="flex flex-col gap-2">
         <SubHead>{c.history}</SubHead>
@@ -267,7 +360,7 @@ const MetricBlock: React.FC<{
               align: "right",
               render: v => withUnit(v.value, m.unit),
             },
-            { key: "by", header: c.columns.by, render: v => v.byName ?? "" },
+            { key: "by", header: c.columns.by, render: v => (v.auto ? r.by : (v.byName ?? "")) },
           ]}
           rows={m.values.map((v, i) => ({ ...v, i }))}
           rowKey={v => String(v.i)}

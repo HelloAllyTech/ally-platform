@@ -1,3 +1,9 @@
+import {
+  cleanReading,
+  type MetricReading,
+  type ReadProblem,
+} from './metric-readings.rules';
+
 /** 12-29: the metrics a PRD may promise to move. */
 export interface HubMetric {
   id: string;
@@ -10,6 +16,12 @@ export interface HubMetric {
   /** Today's value: the newest measurement. Null: nobody has measured it yet. */
   value: number | null;
   measuredOn: string | null;
+}
+
+/** 12-30: how a metric reads itself, for the Metrics page only. */
+export interface HubMetricReadState {
+  reading: MetricReading | null;
+  readProblem: ReadProblem | null;
 }
 
 export const METRIC_LIMITS = {
@@ -27,6 +39,8 @@ export interface MetricInput {
   direction?: 'up' | 'down';
   how?: string;
   goalId?: string | null;
+  /** Null: people add its values by hand. */
+  reading?: MetricReading | null;
 }
 
 export class MetricRuleError extends Error {}
@@ -51,6 +65,11 @@ export function cleanMetric(input: MetricInput, isNew: boolean): MetricInput {
   }
   if (input.goalId !== undefined)
     out.goalId = input.goalId ? input.goalId.slice(0, 64) : null;
+  if (input.reading !== undefined) {
+    const r = input.reading === null ? null : cleanReading(input.reading);
+    if (r && 'problem' in r) throw new MetricRuleError(r.problem);
+    out.reading = r;
+  }
   return out;
 }
 

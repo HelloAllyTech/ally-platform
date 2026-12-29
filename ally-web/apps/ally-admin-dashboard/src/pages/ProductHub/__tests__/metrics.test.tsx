@@ -89,6 +89,55 @@ describe("Settings › Metrics (12-29)", () => {
     expect(shelfApi.change.mock.calls[0][0]).toMatchObject({ id: "m1", unit: "beds" });
   });
 
+  it("lets Ally read one, once the whole rule is filled in (12-30)", async () => {
+    render(<MetricsSettings />);
+    press("Add a metric");
+    type(/^Name/, "Active gardens");
+    fireEvent.click(screen.getByLabelText("Ally, every week"));
+    // Its first value is read, not typed.
+    expect(screen.queryByLabelText("Value today")).toBeNull();
+    const save = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+    type(/^At least this many learners/, "2");
+    type(/^And at least this %/, "5");
+    type(/^In at least this many weeks/, "1");
+    type(/^Out of the last full weeks/, "4");
+    expect(screen.getByText(/at least 2 learners, and at least 5% of them/)).toBeTruthy();
+    press("Save");
+    await waitFor(() => expect(shelfApi.add).toHaveBeenCalled());
+    expect(shelfApi.add.mock.calls[0][0]).toMatchObject({
+      reading: { key: "active_orgs", people: 2, share: 5, weeks: 1, of: 4 },
+    });
+    expect(shelfApi.add.mock.calls[0][0]).not.toHaveProperty("value");
+  });
+
+  it("warns that a new way of counting can't be compared, and sends it only when it changed", async () => {
+    render(<MetricsSettings />);
+    openFirst();
+    press("Edit");
+    fireEvent.click(screen.getByLabelText("Ally, every week"));
+    fireEvent.click(screen.getByLabelText("AI cost of a practice session ($)"));
+    expect(screen.getByText(/can't be compared with the new ones/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("People, by hand"));
+    press("Save");
+    await waitFor(() => expect(shelfApi.change).toHaveBeenCalled());
+    expect(shelfApi.change.mock.calls[0][0]).not.toHaveProperty("reading");
+  });
+
+  it("says how Ally counts it, that Ally added a value, and when there was too little to go on", () => {
+    shelfApi.metrics.current = {
+      canEdit: true,
+      metrics: [metricRow({ reading: { key: "practice_cost" }, readProblem: "too_few" })],
+    };
+    render(<MetricsSettings />);
+    openFirst();
+    expect(
+      screen.getByText(/Ally reads this every week\. What AI cost for the practice/),
+    ).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Ally" })).toBeTruthy();
+    expect(screen.getByText(/isn't enough use yet/)).toBeTruthy();
+  });
+
   it("warns before the last one goes, and says why it was refused", async () => {
     shelfApi.remove.mockReturnValue(refused("Someone changed this list."));
     render(<MetricsSettings />);

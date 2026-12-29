@@ -19,6 +19,7 @@ import {
   type HubMetric,
   type MetricInput,
 } from './metrics.rules';
+import { HubMetricReadingsService } from './metric-readings.service';
 import { METRICS_STORE, type MetricsStorePort } from './metrics.store';
 
 const GONE = 'That metric is no longer on the list.';
@@ -34,6 +35,7 @@ export class HubMetricsService {
     @Inject(METRICS_STORE) private readonly store: MetricsStorePort,
     @Inject(OWNER_DECISION_STORE)
     private readonly decisions: Pick<OwnerDecisionStorePort, 'ownerIds'>,
+    private readonly readings: HubMetricReadingsService,
   ) {}
 
   current(): Promise<HubMetric[]> {
@@ -42,10 +44,19 @@ export class HubMetricsService {
 
   async list(userId: number) {
     const metrics = await this.store.current();
-    const values = await this.store.values(metrics.map((m) => m.id));
+    const ids = metrics.map((m) => m.id);
+    const [values, reads] = await Promise.all([
+      this.store.values(ids),
+      this.store.readStates(ids),
+    ]);
     return {
       canEdit: await this.canEdit(userId),
-      metrics: metrics.map((m) => ({ ...m, values: values.get(m.id) ?? [] })),
+      metrics: metrics.map((m) => ({
+        ...m,
+        reading: reads.get(m.id)?.reading ?? null,
+        readProblem: reads.get(m.id)?.readProblem ?? null,
+        values: values.get(m.id) ?? [],
+      })),
     };
   }
 
@@ -70,6 +81,7 @@ export class HubMetricsService {
       throw new ConflictException('A metric with that name is on the list.');
     const id = await this.store.insert(metric, userId);
     if (first) await this.store.addValue(id, first, userId);
+    if (metric.reading) await this.readings.read(id, metric.reading);
     return this.list(userId);
   }
 
@@ -78,6 +90,8 @@ export class HubMetricsService {
     const metric = this.checked(() => cleanMetric(input, false));
     if (!(await this.store.update(id, metric)))
       throw new NotFoundException(GONE);
+    // Its first value at once, so whoever set it sees that it works.
+    if (metric.reading) await this.readings.read(id, metric.reading);
     return this.list(userId);
   }
 

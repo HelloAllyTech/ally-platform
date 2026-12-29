@@ -200,15 +200,30 @@ export interface HubPrdTalk {
   createdAt: string;
 }
 
+/** 12-30: a number Ally reads by itself once a week (ally-be `metric-readings.rules.ts`). */
+export interface HubMetricReading {
+  key: "active_orgs" | "learners_improving" | "practice_rating" | "practice_cost" | "bot_chat_cost";
+  share?: number;
+  people?: number;
+  weeks?: number;
+  of?: number;
+}
+
 export interface HubMetricValue {
   value: number;
   /** YYYY-MM-DD. */
   measuredOn: string;
   byName: string | null;
+  /** Read by Ally itself. */
+  auto: boolean;
 }
 
 export interface HubMetric extends HubShelfMetric {
   goalId: string | null;
+  /** Null: people add its values. */
+  reading: HubMetricReading | null;
+  /** Why the last weekly read gave no value. */
+  readProblem: "too_few" | "failed" | null;
   /** Newest first. */
   values: HubMetricValue[];
 }
@@ -218,7 +233,9 @@ export interface HubMetrics {
   metrics: HubMetric[];
 }
 
-export type HubMetricInput = Pick<HubShelfMetric, "name" | "unit" | "direction" | "how">;
+export type HubMetricInput = Pick<HubShelfMetric, "name" | "unit" | "direction" | "how"> & {
+  reading?: HubMetricReading | null;
+};
 
 const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;
 const P = ApiEndpoints.PRODUCT_HUB;

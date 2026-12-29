@@ -149,18 +149,39 @@ describe('Metrics (12-29)', () => {
     const store = {
       current: jest.fn(async () => [METRIC]),
       values: jest.fn(async () => new Map()),
+      readStates: jest.fn(async () => new Map()),
       insert: jest.fn(async () => 'new'),
       update: jest.fn(async () => true),
       archive: jest.fn(async () => true),
       addValue: jest.fn(async () => true),
     };
+    const read = jest.fn(async () => undefined);
     return {
       store,
-      metrics: new HubMetricsService(store, {
-        ownerIds: async () => (editor ? [1] : [9]),
-      }),
+      read,
+      metrics: new HubMetricsService(
+        store,
+        { ownerIds: async () => (editor ? [1] : [9]) },
+        { read } as never,
+      ),
     };
   };
+
+  it('a metric set to read itself is read at once, and only when that is what changed (12-30)', async () => {
+    const { metrics, store, read } = service(true);
+    await metrics.change(1, METRIC.id, { name: 'x' });
+    expect(read).not.toHaveBeenCalled();
+    const reading = { key: 'practice_cost' as const };
+    await metrics.change(1, METRIC.id, { reading });
+    expect(store.update).toHaveBeenLastCalledWith(METRIC.id, { reading });
+    expect(read).toHaveBeenCalledWith(METRIC.id, reading);
+    await metrics.change(1, METRIC.id, { reading: null });
+    expect(store.update).toHaveBeenLastCalledWith(METRIC.id, { reading: null });
+    expect(read).toHaveBeenCalledTimes(1);
+    await expect(
+      metrics.change(1, METRIC.id, { reading: { key: 'mood' } as never }),
+    ).rejects.toThrow(/numbers Ally can read/);
+  });
 
   it('everyone reads them; only a product owner changes them', async () => {
     const { metrics, store } = service(false);

@@ -154,6 +154,7 @@ import {
   pickHubModel,
 } from '../hub-models';
 import type { HubMetric } from '../shelf/metrics.rules';
+import { HubMetricReadingsService } from '../shelf/metric-readings.service';
 import { HubMetricsService } from '../shelf/metrics.service';
 import { draftVersion, keepParts } from '../shelf/one-page.rules';
 import { IDEA_PAGE, SHELF } from '../shelf/shelf.constants';
@@ -381,6 +382,8 @@ export class HubGeneratorService
     @Optional() private readonly agents?: AgentsBudgetService,
     /** 12-30: the outside organisations it follows (absent in older specs). */
     @Optional() private readonly watch?: HubWatchListService,
+    /** 12-30: metrics Ally reads by itself (absent in older specs). */
+    @Optional() private readonly readings?: HubMetricReadingsService,
   ) {}
 
   private monthSpent(s: HubAgentSettings, now: Date, shown = false) {
@@ -465,6 +468,14 @@ export class HubGeneratorService
   // ── The tick ───────────────────────────────────────────────────────────────
 
   async tick(now = new Date()): Promise<{ started: string | null }> {
+    // Counts, not a model: metrics stay current while the agent is off.
+    await this.readings
+      ?.advance(now)
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] metrics not read: ${(e as Error)?.message}`,
+        ),
+      );
     const s = await this.live();
     if (!s) return { started: null };
     await this.sweepStale(now).catch((e) =>

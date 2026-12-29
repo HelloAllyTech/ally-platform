@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import {
   METRIC_LIMITS,
   type HubMetric,
+  type HubMetricReadState,
   type MetricInput,
 } from './metrics.rules';
 
@@ -10,12 +11,16 @@ export interface MetricMeasurement {
   value: number;
   measuredOn: string;
   byName: string | null;
+  /** Read by Ally itself. */
+  auto: boolean;
 }
 
 export interface MetricsStorePort {
   /** Every metric that isn't archived, with its newest value, oldest first. */
   current(): Promise<HubMetric[]>;
   values(metricIds: string[]): Promise<Map<string, MetricMeasurement[]>>;
+  /** Which metrics read themselves, and how the last try went. */
+  readStates(ids: string[]): Promise<Map<string, HubMetricReadState>>;
   insert(input: MetricInput, userId: number): Promise<string>;
   /** False when there is no such current metric. */
   update(id: string, input: MetricInput): Promise<boolean>;
@@ -23,7 +28,8 @@ export interface MetricsStorePort {
   addValue(
     id: string,
     v: { value: number; measuredOn: string },
-    userId: number,
+    /** Null: Ally read it itself. */
+    userId: number | null,
   ): Promise<boolean>;
 }
 
@@ -61,7 +67,7 @@ export class MetricsStore implements MetricsStorePort {
     const rows: (MetricMeasurement & { metricId: string })[] =
       await this.db.query(
         `SELECT d."metricId", d."value", to_char(d."measuredOn", 'YYYY-MM-DD') AS "measuredOn",
-                u."name" AS "byName"
+                u."name" AS "byName", d."createdBy" IS NULL AS "auto"
            FROM (SELECT DISTINCT ON (v."metricId", v."measuredOn") v.*
                    FROM "product_hub_metric_values" v WHERE v."metricId" = ANY($1::uuid[])
                   ORDER BY v."metricId", v."measuredOn" DESC, v."createdAt" DESC) d
@@ -77,10 +83,20 @@ export class MetricsStore implements MetricsStorePort {
     return out;
   }
 
+  async readStates(ids: string[]) {
+    const rows: (HubMetricReadState & { id: string })[] = ids.length
+      ? await this.db.query(
+          `SELECT "id", "reading", "readProblem" FROM "product_hub_metrics" WHERE "id" = ANY($1::uuid[])`,
+          [ids],
+        )
+      : [];
+    return new Map(rows.map(({ id, ...state }) => [id, state]));
+  }
+
   async insert(input: MetricInput, userId: number) {
     const [row] = await this.db.query(
-      `INSERT INTO "product_hub_metrics" ("name", "unit", "direction", "how", "goalId", "createdBy")
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING "id"`,
+      `INSERT INTO "product_hub_metrics" ("name", "unit", "direction", "how", "goalId", "createdBy", "reading")
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb) RETURNING "id"`,
       [
         input.name,
         input.unit ?? '',
@@ -88,6 +104,7 @@ export class MetricsStore implements MetricsStorePort {
         input.how ?? '',
         input.goalId ?? null,
         userId,
+        input.reading ? JSON.stringify(input.reading) : null,
       ],
     );
     return row.id as string;
@@ -97,9 +114,26 @@ export class MetricsStore implements MetricsStorePort {
     const set = COLUMNS.filter((c) => input[c] !== undefined);
     const out = await this.db.query(
       `UPDATE "product_hub_metrics"
-          SET ${[...set.map((c, i) => `"${c}" = $${i + 2}`), '"updatedAt" = now()'].join(', ')}
+          SET ${[
+            ...set.map((c, i) => `"${c}" = $${i + 2}`),
+            // Read another way from now on: due at once, and the last try no longer counts.
+            ...(input.reading === undefined
+              ? []
+              : [
+                  `"reading" = $${set.length + 2}::jsonb`,
+                  '"nextReadAt" = NULL',
+                  '"readProblem" = NULL',
+                ]),
+            '"updatedAt" = now()',
+          ].join(', ')}
         WHERE "id" = $1 AND "archivedAt" IS NULL RETURNING "id"`,
-      [id, ...set.map((c) => input[c])],
+      [
+        id,
+        ...set.map((c) => input[c]),
+        ...(input.reading === undefined
+          ? []
+          : [input.reading ? JSON.stringify(input.reading) : null]),
+      ],
     );
     return rowsOf(out).length > 0;
   }
@@ -116,7 +150,7 @@ export class MetricsStore implements MetricsStorePort {
   async addValue(
     id: string,
     v: { value: number; measuredOn: string },
-    userId: number,
+    userId: number | null,
   ) {
     const out = await this.db.query(
       `INSERT INTO "product_hub_metric_values" ("metricId", "value", "measuredOn", "createdBy")

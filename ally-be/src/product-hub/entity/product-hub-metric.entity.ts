@@ -5,6 +5,10 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type {
+  MetricReading,
+  ReadProblem,
+} from '../shelf/metric-readings.rules';
 
 /**
  * 12-29: a metric a PRD may promise to move. The Hub agent works the new way (a shelf of three
@@ -32,6 +36,17 @@ export class ProductHubMetric {
   /** The Strategy statement it measures, if any. */
   @Column({ type: 'varchar', length: 64, nullable: true })
   goalId?: string | null;
+
+  /** 12-30: which number Ally reads by itself once a week. Null: people add its values. */
+  @Column({ type: 'jsonb', nullable: true })
+  reading?: MetricReading | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  nextReadAt?: Date | null;
+
+  /** Why the last try gave no value: `too_few` or `failed`. */
+  @Column({ type: 'varchar', length: 12, nullable: true })
+  readProblem?: ReadProblem | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   archivedAt?: Date | null;

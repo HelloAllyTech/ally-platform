@@ -13,6 +13,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { METRIC_LIMITS } from '../shelf/metrics.rules';
+import type { MetricReading } from '../shelf/metric-readings.rules';
 import type { ShelfEdit } from '../shelf/one-page.rules';
 import { SHELF } from '../shelf/shelf.constants';
 
@@ -50,6 +51,14 @@ export class ProductHubMetricDto {
   @IsString()
   @MaxLength(64)
   goalId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Which number Ally reads by itself once a week; null to add values by hand. Checked in metric-readings.rules.ts',
+  })
+  @IsOptional()
+  @IsObject()
+  reading?: MetricReading | null;
 }
 
 export class ProductHubMetricValueDto {
