@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetBugHunterV2MetricsQuery } from "@api";
-import { SimpleBarChart, StackedBarChart } from "@components/charts";
 
 import {
   buildDiagnosisBars,
@@ -30,11 +30,11 @@ import {
   KpiTile,
   ScrollableChart,
   buildSource,
-  hBarOpts,
+  hBarProps,
   integerTickValues,
   single,
-  stackedBarOpts,
-  timeBarOpts,
+  stackedBarProps,
+  timeBarProps,
 } from "../chartKit";
 
 const sinceLabel = (iso: string | null | undefined) =>
@@ -194,9 +194,9 @@ export const BugAgentTab = () => {
         chartId="AAQ-264"
       >
         <ScrollableChart data={weekly} on="key">
-          <StackedBarChart
-            data={weekly}
-            options={stackedBarOpts({ leftTitle: "Bugs", colorScale: OUTCOME_SCALE })}
+          <ColumnChart
+            {...stackedBarProps({ leftTitle: "Bugs", colorScale: OUTCOME_SCALE })}
+            data={pointsFromRows(weekly)}
           />
         </ScrollableChart>
       </ChartCard>
@@ -210,9 +210,9 @@ export const BugAgentTab = () => {
         wide
         chartId="AAQ-265"
       >
-        <StackedBarChart
-          data={bySource}
-          options={stackedBarOpts({ leftTitle: "Bugs", colorScale: OUTCOME_SCALE })}
+        <ColumnChart
+          {...stackedBarProps({ leftTitle: "Bugs", colorScale: OUTCOME_SCALE })}
+          data={pointsFromRows(bySource)}
         />
       </ChartCard>
 
@@ -226,13 +226,13 @@ export const BugAgentTab = () => {
           height={CHART_HEIGHT}
           chartId="AAQ-266"
         >
-          <SimpleBarChart
-            data={diagnosis}
-            options={hBarOpts({
+          <ColumnChart
+            {...hBarProps({
               bottomTitle: "Verdicts",
               colorScale: DIAGNOSIS_SCALE,
               valueTicks: integerTickValues(maxVerdict),
             })}
+            data={pointsFromRows(diagnosis)}
           />
         </ChartCard>
         <ChartCard
@@ -244,13 +244,13 @@ export const BugAgentTab = () => {
           height={CHART_HEIGHT}
           chartId="AAQ-267"
         >
-          <SimpleBarChart
-            data={fix}
-            options={hBarOpts({
+          <ColumnChart
+            {...hBarProps({
               bottomTitle: "Verdicts",
               colorScale: FIX_SCALE,
               valueTicks: integerTickValues(maxVerdict),
             })}
+            data={pointsFromRows(fix)}
           />
         </ChartCard>
         <ChartCard
@@ -262,13 +262,13 @@ export const BugAgentTab = () => {
           height={CHART_HEIGHT}
           chartId="AAQ-268"
         >
-          <SimpleBarChart
-            data={needsYou}
-            options={hBarOpts({
+          <ColumnChart
+            {...hBarProps({
               bottomTitle: "Bugs",
               colorScale: NEEDS_YOU_SCALE,
               valueTicks: integerTickValues(maxBucket),
             })}
+            data={pointsFromRows(needsYou)}
           />
         </ChartCard>
         <ChartCard
@@ -281,9 +281,9 @@ export const BugAgentTab = () => {
           chartId="AAQ-269"
         >
           <ScrollableChart data={cost} on="key">
-            <SimpleBarChart
-              data={cost}
-              options={timeBarOpts({ leftTitle: "USD", colorScale: single("Spend") })}
+            <ColumnChart
+              {...timeBarProps({ leftTitle: "USD", colorScale: single("Spend") })}
+              data={pointsFromRows(cost)}
             />
           </ScrollableChart>
         </ChartCard>

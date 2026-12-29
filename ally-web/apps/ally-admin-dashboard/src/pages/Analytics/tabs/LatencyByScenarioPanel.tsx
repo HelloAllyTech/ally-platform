@@ -9,14 +9,14 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { AnalyticsWindowQuery, useGetVoiceLatencyByScenarioQuery } from "@api";
 import { Button } from "@components";
-import { SimpleBarChart } from "@components/charts";
 import { ButtonVariant } from "@components/types";
 import { formatDate } from "@utils";
 
 import { asOf, windowLabel } from "../analyticsFilters";
-import { ChartCard, buildSource, hBarOpts, single } from "../chartKit";
+import { buildSource, ChartCard, hBarProps, single } from "../chartKit";
 import { PALETTE } from "../chartScales";
 import { buildVoiceLatencyByScenarioBars } from "../latencyChart";
 import { formatMs } from "./LatencySessionsPanel";
@@ -72,12 +72,12 @@ export const LatencyByScenarioPanel = ({
   const totalTurns = rows.reduce((sum, r) => sum + r.turnCount, 0);
   const scenarioWindow = windowLabel(data?.window);
 
-  const responseLatencyOptions = hBarOpts({
+  const responseLatencyOptions = hBarProps({
     leftTitle: "",
     bottomTitle: "Seconds",
     colorScale: single("Avg response latency", PALETTE.red),
   });
-  const llmTtftOptions = hBarOpts({
+  const llmTtftOptions = hBarProps({
     leftTitle: "",
     bottomTitle: "Seconds",
     colorScale: single("Avg LLM TTFT", PALETTE.orange),
@@ -117,7 +117,7 @@ export const LatencyByScenarioPanel = ({
           empty={!isLoading && bars.avgResponseLatency.length === 0}
           chartId="AAQ-101"
         >
-          <SimpleBarChart data={bars.avgResponseLatency} options={responseLatencyOptions} />
+          <ColumnChart {...responseLatencyOptions} data={pointsFromRows(bars.avgResponseLatency)} />
         </ChartCard>
         <ChartCard
           title="Worst simulations — LLM TTFT"
@@ -131,7 +131,7 @@ export const LatencyByScenarioPanel = ({
           empty={!isLoading && bars.avgLlmTtft.length === 0}
           chartId="AAQ-102"
         >
-          <SimpleBarChart data={bars.avgLlmTtft} options={llmTtftOptions} />
+          <ColumnChart {...llmTtftOptions} data={pointsFromRows(bars.avgLlmTtft)} />
         </ChartCard>
       </div>
 

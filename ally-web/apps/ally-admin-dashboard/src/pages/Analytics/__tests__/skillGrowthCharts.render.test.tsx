@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { LineChart, StackedBarChart } from "../../../components/charts";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { render } from "@testing-library/react";
 
-import { lineOpts, stackedBarOpts } from "../chartKit";
+import { lineProps, stackedBarProps } from "../chartKit";
 import {
   KNOWLEDGE_SCALE,
   LEARNER_SCALE,
@@ -47,12 +47,12 @@ describe("skill growth charts render", () => {
     const data = buildLearnerCompositeSeries(sessions);
     const { container } = render(
       <LineChart
-        data={data}
-        options={lineOpts({
+        {...lineProps({
           leftTitle: "Helping-skills score (1–4)",
           colorScale: LEARNER_SCALE,
           domain: [1, 4],
         })}
+        data={pointsFromRows(data)}
       />,
     );
 
@@ -65,9 +65,9 @@ describe("skill growth charts render", () => {
       { month: "2026-02", improving: 1, flat: 0, declining: 2 },
     ]);
     const { container } = render(
-      <StackedBarChart
-        data={data}
-        options={stackedBarOpts({ leftTitle: "Learners", colorScale: TREND_SCALE })}
+      <ColumnChart
+        {...stackedBarProps({ leftTitle: "Learners", colorScale: TREND_SCALE })}
+        data={pointsFromRows(data)}
       />,
     );
 
@@ -93,12 +93,12 @@ describe("skill growth charts render", () => {
     ]);
     const { container } = render(
       <LineChart
-        data={data}
-        options={lineOpts({
+        {...lineProps({
           leftTitle: "Score %",
           colorScale: KNOWLEDGE_SCALE,
           domain: [0, 100],
         })}
+        data={pointsFromRows(data)}
       />,
     );
 

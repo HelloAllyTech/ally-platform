@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetCoachingLoopQuery, useGetScribeAdoptionQuery } from "@api";
-import { LineChart, SimpleBarChart } from "@components/charts";
 import { AnalyticsBucket, AnalyticsGrain } from "@types";
 
 import { AnalyticsTabFilters, asOf, windowLabel } from "../analyticsFilters";
@@ -19,13 +19,14 @@ import {
 } from "../analyticsGrouping";
 import { ChartDetailModal } from "../ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
   KpiTileProps,
+  lineProps,
+  px,
   ScrollableChart,
-  buildSource,
-  lineOpts,
-  timeBarOpts,
+  timeBarProps,
 } from "../chartKit";
 import {
   SCRIBE_ORGS_SCALE,
@@ -172,7 +173,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
 
   const sharedOpts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "Sessions shared",
         bottomTitle: bucketTitle(grain.coaching),
         colorScale: SHARED_SCALE,
@@ -181,7 +182,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const turnaroundOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Hours to first comment",
         bottomTitle: bucketTitle(grain.coaching),
         colorScale: TURNAROUND_SCALE,
@@ -191,7 +192,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const scribeOrgsOpts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "Organisations",
         bottomTitle: bucketTitle(grain.scribeAdoption),
         colorScale: SCRIBE_ORGS_SCALE,
@@ -200,7 +201,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const scribeSessionsOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Sessions",
         bottomTitle: bucketTitle(grain.scribeAdoption),
         colorScale: SCRIBE_SESSIONS_SCALE,
@@ -294,7 +295,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-063"
         >
           <ScrollableChart data={sharedSeries}>
-            <SimpleBarChart data={sharedSeries} options={sharedOpts} />
+            <ColumnChart {...sharedOpts} data={pointsFromRows(sharedSeries)} />
           </ScrollableChart>
         </ChartCard>
 
@@ -332,7 +333,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-064"
         >
           <ScrollableChart data={turnaroundSeries}>
-            <LineChart data={turnaroundSeries} options={turnaroundOpts} />
+            <LineChart {...turnaroundOpts} data={pointsFromRows(turnaroundSeries)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -364,7 +365,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-065"
         >
           <ScrollableChart data={scribeOrgsSeries}>
-            <SimpleBarChart data={scribeOrgsSeries} options={scribeOrgsOpts} />
+            <ColumnChart {...scribeOrgsOpts} data={pointsFromRows(scribeOrgsSeries)} />
           </ScrollableChart>
         </ChartCard>
 
@@ -387,7 +388,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-066"
         >
           <ScrollableChart data={scribeSessionsSeries}>
-            <LineChart data={scribeSessionsSeries} options={scribeSessionsOpts} />
+            <LineChart {...scribeSessionsOpts} data={pointsFromRows(scribeSessionsSeries)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -406,7 +407,7 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
           asOf: asOf(cl?.window),
         })}
         render={({ height }) => (
-          <SimpleBarChart data={sharedSeries} options={{ ...sharedOpts, height }} />
+          <ColumnChart {...sharedOpts} height={px(height)} data={pointsFromRows(sharedSeries)} />
         )}
         table={{
           columns: [
@@ -451,7 +452,11 @@ export const CoachingSupportSubTab = ({ query }: AnalyticsTabFilters) => {
           asOf: asOf(sa?.window),
         })}
         render={({ height }) => (
-          <SimpleBarChart data={scribeOrgsSeries} options={{ ...scribeOrgsOpts, height }} />
+          <ColumnChart
+            {...scribeOrgsOpts}
+            height={px(height)}
+            data={pointsFromRows(scribeOrgsSeries)}
+          />
         )}
         table={{
           columns: [bucketTitle(grain.scribeAdoption), "Orgs", "Counsellors", "Sessions"],

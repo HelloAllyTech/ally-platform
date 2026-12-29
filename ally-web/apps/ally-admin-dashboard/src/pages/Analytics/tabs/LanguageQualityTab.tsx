@@ -15,23 +15,22 @@ import {
   Button,
   Select,
 } from "@ally-ui-mono/design-system";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetLanguageQualityQuery, useSetLanguageReferenceMutation } from "@api";
-import { LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
 import { ROUTES } from "@constants";
 import { LanguageRateByExperiment } from "@types";
 
 import { AnalyticsTabFilters, windowLabel } from "../analyticsFilters";
 import {
-  ChartCard,
-  ScrollableChart,
   buildSource,
-  hBarOpts,
-  lineOpts,
-  stackedBarOpts,
+  ChartCard,
+  hBarProps,
+  lineProps,
+  ScrollableChart,
+  stackedBarProps,
 } from "../chartKit";
 import {
   SEVERITY_SCALE,
-  VERDICT_SCALE,
   formatDelta,
   languageScale,
   sequentialScale,
@@ -448,12 +447,12 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
             empty={!languageBars.length}
             chartId="AAQ-113"
           >
-            <SimpleBarChart
-              data={languageBars}
-              options={hBarOpts({
+            <ColumnChart
+              {...hBarProps({
                 bottomTitle: "Weighted errors / 100 turns",
                 colorScale: languageScale(languageBars.map(b => b.group)),
               })}
+              data={pointsFromRows(languageBars)}
             />
           </ChartCard>
         </div>
@@ -568,35 +567,23 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
               empty={!data?.werByVoice?.length}
               chartId="AAQ-114"
             >
-              <SimpleBarChart
-                data={(data?.werByVoice ?? []).map(v => ({
-                  group: v.voiceName ?? v.voiceId ?? "unknown",
-                  value: v.avgRoundTripWerPct,
-                }))}
-                options={hBarOpts({
+              <ColumnChart
+                {...hBarProps({
                   bottomTitle: "Round-trip WER %",
                   colorScale: stableScale(
                     (data?.werByVoice ?? []).map(v => v.voiceName ?? v.voiceId ?? "unknown"),
                   ),
-                  extra: {
-                    axes: {
-                      left: { mapsTo: "group", scaleType: "labels", title: "" },
-                      bottom: {
-                        mapsTo: "value",
-                        scaleType: "linear",
-                        title: "Round-trip WER %",
-                        thresholds: [
-                          { value: 20, label: "20 — warn above", fillColor: VERDICT_SCALE.warn },
-                          {
-                            value: 30,
-                            label: "30 — critical above",
-                            fillColor: VERDICT_SCALE.critical,
-                          },
-                        ],
-                      },
-                    },
-                  },
+                  thresholds: [
+                    { value: 20, label: "20 — warn above", tone: "warning" },
+                    { value: 30, label: "30 — critical above", tone: "danger" },
+                  ],
                 })}
+                data={pointsFromRows(
+                  (data?.werByVoice ?? []).map(v => ({
+                    group: v.voiceName ?? v.voiceId ?? "unknown",
+                    value: v.avgRoundTripWerPct,
+                  })),
+                )}
               />
             </ChartCard>
           </div>
@@ -648,12 +635,12 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
           empty={!hasAnyError}
           chartId="AAQ-115"
         >
-          <StackedBarChart
-            data={dimensionBars}
-            options={stackedBarOpts({
+          <ColumnChart
+            {...stackedBarProps({
               leftTitle: "Weighted errors / 100 turns",
               colorScale: SEVERITY_SCALE,
             })}
+            data={pointsFromRows(dimensionBars)}
           />
         </ChartCard>
         {/* FR16: improvement / regression / stale vs the pinned reference */}
@@ -694,8 +681,7 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
         >
           <ScrollableChart data={trendLines}>
             <LineChart
-              data={trendLines}
-              options={lineOpts({
+              {...lineProps({
                 leftTitle: "Weighted errors / 100 turns",
                 bottomTitle: "Week",
                 colorScale: sequentialScale([
@@ -704,6 +690,7 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
                   LAYER_LABEL.appropriateness,
                 ]),
               })}
+              data={pointsFromRows(trendLines)}
             />
           </ScrollableChart>
         </ChartCard>
@@ -735,12 +722,12 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
           empty={!experimentBars.length}
           chartId="AAQ-117"
         >
-          <SimpleBarChart
-            data={experimentBars}
-            options={hBarOpts({
+          <ColumnChart
+            {...hBarProps({
               bottomTitle: "Weighted errors / 100 turns",
               colorScale: stableScale(experimentBars.map(b => b.group)),
             })}
+            data={pointsFromRows(experimentBars)}
           />
         </ChartCard>
         {/* FR18: changed_from_prev — which config element each scenario
@@ -790,12 +777,12 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
           empty={!categoryBars.length}
           chartId="AAQ-118"
         >
-          <SimpleBarChart
-            data={categoryBars}
-            options={hBarOpts({
+          <ColumnChart
+            {...hBarProps({
               bottomTitle: "Weighted count",
               colorScale: stableScale(categoryBars.map(b => b.group)),
             })}
+            data={pointsFromRows(categoryBars)}
           />
         </ChartCard>
         <ChartCard
@@ -807,12 +794,12 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
           empty={!basisBars.length}
           chartId="AAQ-119"
         >
-          <SimpleBarChart
-            data={basisBars}
-            options={hBarOpts({
+          <ColumnChart
+            {...hBarProps({
               bottomTitle: "Annotations",
               colorScale: stableScale(basisBars.map(b => b.group)),
             })}
+            data={pointsFromRows(basisBars)}
           />
         </ChartCard>
       </div>

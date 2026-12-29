@@ -17,9 +17,9 @@ own catalogue in the admin **Design System** tab, `pages/AssistantsAdmin/designS
 
 Screens import the library directly: there are no adapters and no old-name wrappers left for
 buttons, fields, selects, checkboxes, switches, tags, tooltips, dialogs, loaders, notices,
-skeletons or tabs. Icons are `lucide-react`. Charts come from `@components/charts` (Carbon-shaped
-options drawn by the design-system charts) or straight from `@ally-ui-mono/design-system/charts`;
-never import Carbon charts. Screens that still draw old Carbon controls (`libs/ui-shared`) are
+skeletons or tabs. Icons are `lucide-react`. Charts come straight from
+`@ally-ui-mono/design-system/charts`; the Analytics screens build their props with the helpers in
+`pages/Analytics/chartProps.ts`. Never import Carbon charts. Screens that still draw old Carbon controls (`libs/ui-shared`) are
 being moved; do not add new uses.
 
 Do not edit the library, the tokens or `adminBaseline.json` to make your screen work. If the system

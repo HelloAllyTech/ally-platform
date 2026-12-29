@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 
 import { Select } from "@ally-ui-mono/design-system";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetOrgEngagementQuery,
   useGetOrgHealthQuery,
   useGetOrgSessionDistributionQuery,
 } from "@api";
-import { LineChart, SimpleBarChart } from "@components/charts";
 
 import { asOfStamp, PLATFORM_WIDE_NOTE } from "../analyticsFilters";
 import { ChartDetailModal } from "../ChartDetailModal";
@@ -14,10 +14,10 @@ import {
   ChartCard,
   KpiTile,
   ScrollableChart,
-  barOpts,
+  barProps,
   buildSource,
   integerTickValues,
-  lineOpts,
+  lineProps,
 } from "../chartKit";
 import { sequentialScale } from "../chartScales";
 import {
@@ -195,8 +195,7 @@ export const OrgEngagementSubTab = () => {
         >
           <ScrollableChart data={activity.counts}>
             <LineChart
-              data={activity.counts}
-              options={lineOpts({
+              {...lineProps({
                 colorScale: ORG_ACTIVITY_SCALE,
                 leftTitle: "Orgs",
                 bottomTitle: "Month",
@@ -205,6 +204,7 @@ export const OrgEngagementSubTab = () => {
                   Math.max(0, ...activity.counts.map(d => d.value ?? 0)),
                 ),
               })}
+              data={pointsFromRows(activity.counts)}
             />
           </ScrollableChart>
         </ChartCard>
@@ -232,13 +232,13 @@ export const OrgEngagementSubTab = () => {
         >
           <ScrollableChart data={activity.shares}>
             <LineChart
-              data={activity.shares}
-              options={lineOpts({
+              {...lineProps({
                 colorScale: ORG_SHARE_SCALE,
                 leftTitle: "% of orgs",
                 bottomTitle: "Month",
                 domain: [0, 100],
               })}
+              data={pointsFromRows(activity.shares)}
             />
           </ScrollableChart>
         </ChartCard>
@@ -280,9 +280,9 @@ export const OrgEngagementSubTab = () => {
           emptyText="No orgs with learners yet"
           chartId="AAQ-073"
         >
-          <SimpleBarChart
-            data={minutesBars}
-            options={barOpts({ leftTitle: "Orgs", colorScale: minutesScale })}
+          <ColumnChart
+            {...barProps({ leftTitle: "Orgs", colorScale: minutesScale })}
+            data={pointsFromRows(minutesBars)}
           />
         </ChartCard>
 
@@ -307,9 +307,9 @@ export const OrgEngagementSubTab = () => {
           emptyText="No orgs with learners yet"
           chartId="AAQ-074"
         >
-          <SimpleBarChart
-            data={sessionsBars}
-            options={barOpts({ leftTitle: "Orgs", colorScale: sessionsScale })}
+          <ColumnChart
+            {...barProps({ leftTitle: "Orgs", colorScale: sessionsScale })}
+            data={pointsFromRows(sessionsBars)}
           />
         </ChartCard>
       </div>
@@ -326,25 +326,25 @@ export const OrgEngagementSubTab = () => {
         render={({ height }) =>
           expanded === "share" ? (
             <LineChart
-              data={activity.shares}
-              options={lineOpts({
+              {...lineProps({
                 colorScale: ORG_SHARE_SCALE,
                 leftTitle: "% of orgs",
                 bottomTitle: "Month",
                 domain: [0, 100],
                 height,
               })}
+              data={pointsFromRows(activity.shares)}
             />
           ) : (
             <LineChart
-              data={activity.counts}
-              options={lineOpts({
+              {...lineProps({
                 colorScale: ORG_ACTIVITY_SCALE,
                 leftTitle: "Orgs",
                 bottomTitle: "Month",
                 legend: true,
                 height,
               })}
+              data={pointsFromRows(activity.counts)}
             />
           )
         }

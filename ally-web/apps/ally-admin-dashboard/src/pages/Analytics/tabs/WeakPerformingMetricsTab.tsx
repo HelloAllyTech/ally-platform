@@ -20,9 +20,9 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetWeakPerformingMetricsQuery } from "@api";
 import { TooltipIcon } from "@assets";
-import { LineChart, SimpleBarChart } from "@components/charts";
 import { ROUTES } from "@constants";
 import {
   AnalyticsRange,
@@ -37,7 +37,7 @@ import {
 import { AnalyticsTabFilters } from "../analyticsFilters";
 import { Jargon } from "../analyticsGlossary";
 import { inProgressCaption, isInProgress, withoutInProgress } from "../analyticsGrouping";
-import { ChartCard, buildSource, lineOpts, single, timeBarOpts } from "../chartKit";
+import { ChartCard, buildSource, lineProps, single, timeBarProps } from "../chartKit";
 import { PALETTE } from "../chartScales";
 import { TabControls } from "../tabControlsSlot";
 
@@ -363,19 +363,18 @@ const SeriesCard: FC<{
         </p>
       ) : form === "line" ? (
         <LineChart
-          data={points}
-          options={lineOpts({
+          {...lineProps({
             leftTitle: UNIT_SUFFIX[series.unit]?.trim() || "Value",
             bottomTitle: BUCKET_NOUN[bucket].title,
             colorScale: single(series.label, series.state === "none" ? PALETTE.gray : PALETTE.blue),
             legend: false,
           })}
+          data={pointsFromRows(points)}
         />
       ) : form === "stat" ? (
         <>
-          <SimpleBarChart
-            data={points}
-            options={timeBarOpts({
+          <ColumnChart
+            {...timeBarProps({
               leftTitle: UNIT_SUFFIX[series.unit]?.trim() || "Value",
               bottomTitle: BUCKET_NOUN[bucket].title,
               colorScale: single(
@@ -384,6 +383,7 @@ const SeriesCard: FC<{
               ),
               legend: false,
             })}
+            data={pointsFromRows(points)}
           />
           <p style={{ margin: "0.25rem 0 0", fontSize: "0.75rem", opacity: 0.7 }}>
             {/* Names the WINDOW, not the data. "2 months of data so far" reads

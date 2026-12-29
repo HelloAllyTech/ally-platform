@@ -1,13 +1,21 @@
 import {
+  ColumnChart,
   LineChart,
   ScatterChart,
-  SimpleBarChart,
-  StackedBarChart,
-} from "../../../components/charts";
+  pointsFromRows,
+} from "@ally-ui-mono/design-system/charts";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { barOpts, hBarOpts, lineOpts, scatterOpts, stackedBarOpts, timeBarOpts } from "../chartKit";
+import {
+  barProps,
+  hBarProps,
+  lineProps,
+  scatterPoints,
+  scatterProps,
+  stackedBarProps,
+  timeBarProps,
+} from "../chartKit";
 import {
   COMPLETION_SCALE,
   PCT_DOMAIN,
@@ -58,8 +66,8 @@ describe("Testing tab charts render with server-shaped data", () => {
     ]);
     const { container } = render(
       <LineChart
-        data={series}
-        options={lineOpts({ leftTitle: "Learners", colorScale: PRACTISING_SCALE, legend: false })}
+        {...lineProps({ leftTitle: "Learners", colorScale: PRACTISING_SCALE, legend: false })}
+        data={pointsFromRows(series)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -73,13 +81,13 @@ describe("Testing tab charts render with server-shaped data", () => {
     expect(series.some(d => d.value === null)).toBe(true);
     const { container } = render(
       <LineChart
-        data={series}
-        options={lineOpts({
+        {...lineProps({
           leftTitle: "Completed of started (%)",
           colorScale: COMPLETION_SCALE,
           legend: false,
           domain: PCT_DOMAIN,
         })}
+        data={pointsFromRows(series)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -103,13 +111,13 @@ describe("Testing tab charts render with server-shaped data", () => {
     );
     const { container } = render(
       <LineChart
-        data={series}
-        options={lineOpts({
+        {...lineProps({
           leftTitle: "Helping-skills score (1–4)",
           bottomTitle: "Learner's Nth scored slice",
           colorScale: SKILL_GROWTH_SCALE,
           domain: [1, 4],
         })}
+        data={pointsFromRows(series)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -122,8 +130,8 @@ describe("Testing tab charts render with server-shaped data", () => {
     ]);
     const { container } = render(
       <LineChart
-        data={series}
-        options={lineOpts({ colorScale: SKILL_GROWTH_SCALE, domain: SCORE_DOMAIN })}
+        {...lineProps({ colorScale: SKILL_GROWTH_SCALE, domain: SCORE_DOMAIN })}
+        data={pointsFromRows(series)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -143,13 +151,13 @@ describe("Testing tab charts render with server-shaped data", () => {
     };
     const bars = buildTimeToFirstBars(ttf);
     const { container } = render(
-      <SimpleBarChart
-        data={bars}
-        options={barOpts({
+      <ColumnChart
+        {...barProps({
           leftTitle: "Learners",
           bottomTitle: "Days to first session",
           colorScale: buildTimeToFirstScale(ttf),
         })}
+        data={pointsFromRows(bars)}
       />,
     );
     expect(bars[bars.length - 1].group).toBe(TESTING_GROUPS.neverPractised);
@@ -170,13 +178,13 @@ describe("Testing tab charts render with server-shaped data", () => {
       },
     ]);
     const { container } = render(
-      <StackedBarChart
-        data={series}
-        options={stackedBarOpts({
+      <ColumnChart
+        {...stackedBarProps({
           leftTitle: "Share of ratings (%)",
           colorScale: RATING_BAND_SCALE,
           domain: PCT_DOMAIN,
         })}
+        data={pointsFromRows(series)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -193,13 +201,13 @@ describe("Testing tab charts render with server-shaped data", () => {
       [{ bucket: "2026-06-01", sessions: 50 }],
     );
     const { container } = render(
-      <StackedBarChart
-        data={series}
-        options={stackedBarOpts({
+      <ColumnChart
+        {...stackedBarProps({
           leftTitle: "Share of sessions (%)",
           colorScale: buildLanguageMixScale(labels),
           domain: PCT_DOMAIN,
         })}
+        data={pointsFromRows(series)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -242,14 +250,14 @@ describe("Testing tab charts render with server-shaped data", () => {
     ]);
     const { container } = render(
       <ScatterChart
-        data={points}
-        options={scatterOpts({
+        {...scatterProps({
           leftTitle: "Mean skill level (1–4)",
           bottomTitle: "Completed sessions",
           colorScale: competencyScale(points),
           domain: [1, 4],
           extra: { tooltip: { groupLabel: "Skill" } },
         })}
+        data={scatterPoints(points)}
       />,
     );
     expect(points).toHaveLength(2);
@@ -277,13 +285,13 @@ describe("Testing tab charts render with server-shaped data", () => {
     ];
     const bars = buildItemTypeBars(rows);
     const { container } = render(
-      <SimpleBarChart
-        data={bars}
-        options={hBarOpts({
+      <ColumnChart
+        {...hBarProps({
           bottomTitle: "Completed of reached (%)",
           colorScale: buildItemTypeScale(bars),
           domain: PCT_DOMAIN,
         })}
+        data={pointsFromRows(bars)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -295,12 +303,12 @@ describe("Testing tab charts render with server-shaped data", () => {
       { group: "unrealistic client", value: 5 },
     ];
     const { container } = render(
-      <SimpleBarChart
-        data={bars}
-        options={hBarOpts({
+      <ColumnChart
+        {...hBarProps({
           bottomTitle: "Low-rated sessions",
           colorScale: buildRankedBarScale(bars),
         })}
+        data={pointsFromRows(bars)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -324,13 +332,13 @@ describe("Testing tab charts render with server-shaped data", () => {
     ]);
     const { container } = render(
       <div>
-        <SimpleBarChart
-          data={shared}
-          options={timeBarOpts({ leftTitle: "Sessions shared", colorScale: SHARED_SCALE })}
+        <ColumnChart
+          {...timeBarProps({ leftTitle: "Sessions shared", colorScale: SHARED_SCALE })}
+          data={pointsFromRows(shared)}
         />
-        <SimpleBarChart
-          data={scribe}
-          options={timeBarOpts({ leftTitle: "Organisations", colorScale: SCRIBE_ORGS_SCALE })}
+        <ColumnChart
+          {...timeBarProps({ leftTitle: "Organisations", colorScale: SCRIBE_ORGS_SCALE })}
+          data={pointsFromRows(scribe)}
         />
       </div>,
     );

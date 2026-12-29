@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetActivationQuery,
   useGetPracticeStickinessQuery,
   useGetQualifiedSessionsQuery,
 } from "@api";
-import { SimpleBarChart } from "@components/charts";
 
 import { AnalyticsTabFilters, asOfStamp, windowLabel } from "../analyticsFilters";
 import {
@@ -19,15 +19,16 @@ import {
 import { defaultControlsFor, RANGE_SHORT, RangePicker, useChartControls } from "../chartControls";
 import { ChartDetailModal } from "../ChartDetailModal";
 import {
+  barProps,
+  buildSource,
   ChartCard,
   GroupingPicker,
-  KpiTileProps,
-  ScrollableChart,
-  barOpts,
-  buildSource,
   integerTickValues,
+  KpiTileProps,
+  px,
+  ScrollableChart,
   single,
-  timeBarOpts,
+  timeBarProps,
 } from "../chartKit";
 import { buildStickinessStages, stickinessPlateau } from "../engagementChart";
 import { FunnelBars } from "../FunnelBars";
@@ -156,7 +157,7 @@ export const UsageLevelsSubTab = ({ query }: AnalyticsTabFilters) => {
   const ttfScale = useMemo(() => buildTimeToFirstScale(act?.timeToFirstPractice), [act]);
   const ttfOpts = useMemo(
     () =>
-      barOpts({
+      barProps({
         leftTitle: "Learners",
         bottomTitle: "Days to first session",
         colorScale: ttfScale,
@@ -200,7 +201,7 @@ export const UsageLevelsSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-036"
         >
           <ScrollableChart data={ttfBars} on="group">
-            <SimpleBarChart data={ttfBars} options={ttfOpts} />
+            <ColumnChart {...ttfOpts} data={pointsFromRows(ttfBars)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -304,14 +305,14 @@ export const UsageLevelsSubTab = ({ query }: AnalyticsTabFilters) => {
         chartId="AAQ-041"
       >
         <ScrollableChart data={sessionSeries}>
-          <SimpleBarChart
-            data={sessionSeries}
-            options={timeBarOpts({
+          <ColumnChart
+            {...timeBarProps({
               colorScale: single("Sessions of 5+ min"),
               leftTitle: "Sessions",
               bottomTitle: bucketTitle(sessionControls.grain),
               valueTicks: integerTickValues(Math.max(0, ...sessionSeries.map(d => d.value ?? 0))),
             })}
+            data={pointsFromRows(sessionSeries)}
           />
         </ScrollableChart>
       </ChartCard>
@@ -327,14 +328,14 @@ export const UsageLevelsSubTab = ({ query }: AnalyticsTabFilters) => {
         title={`Roleplay sessions of ${q?.qualifyingMinutes ?? 5}+ minutes`}
         caption="Qualifying sessions against all completed ones, so a fall can be read."
         render={({ height }) => (
-          <SimpleBarChart
-            data={sessionSeries}
-            options={timeBarOpts({
+          <ColumnChart
+            {...timeBarProps({
               colorScale: single("Sessions of 5+ min"),
               leftTitle: "Sessions",
               bottomTitle: bucketTitle(sessionControls.grain),
               height,
             })}
+            data={pointsFromRows(sessionSeries)}
           />
         )}
         table={{
@@ -368,7 +369,9 @@ export const UsageLevelsSubTab = ({ query }: AnalyticsTabFilters) => {
           nUnit: "learner accounts",
           asOf: asOfStamp(act?.computedAt),
         })}
-        render={({ height }) => <SimpleBarChart data={ttfBars} options={{ ...ttfOpts, height }} />}
+        render={({ height }) => (
+          <ColumnChart {...ttfOpts} height={px(height)} data={pointsFromRows(ttfBars)} />
+        )}
         table={{
           columns: ["Days to first session", "Learners", "Cumulative activated", "% activated"],
           rows: [

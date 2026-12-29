@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
+import { ComboChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetAllyGuideAnalyticsCoursesQuery,
   useGetAllyGuideAnalyticsSummaryQuery,
@@ -17,7 +18,6 @@ import {
   useGetAllyGuideEngagementVsLearningQuery,
   useGetTenantsQuery,
 } from "@api";
-import { ComboChart, LineChart } from "@components/charts";
 import { en } from "@constants";
 import { AllyRate, AllyWeek } from "@types";
 
@@ -38,7 +38,7 @@ import {
 } from "../allyGuideChart";
 import { asOfStamp, AnalyticsTabFilters, windowLabel } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";
-import { buildSource, ChartCard, ChartIdBadge, comboOpts, KpiTile, lineOpts } from "../chartKit";
+import { buildSource, ChartCard, ChartIdBadge, comboProps, KpiTile, lineProps } from "../chartKit";
 import { ColorScale } from "../chartScales";
 import { ChartDatum } from "../engagementChart";
 import { TabControls } from "../tabControlsSlot";
@@ -81,23 +81,14 @@ const LineCard = ({
   const strings = en.allyAnalytics;
   const opts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle,
         bottomTitle: strings.weekAxis,
         colorScale,
         legend,
         ...(percent ? { domain: PERCENT_DOMAIN } : {}),
-        extra: {
-          points: { enabled: true, radius: 4 },
-          tooltip: {
-            valueFormatter: (value: unknown) =>
-              typeof value === "number"
-                ? percent
-                  ? formatPercentValue(value)
-                  : formatFigure(value, 2)
-                : String(value),
-          },
-        },
+        dots: true,
+        formatY: (value: number) => (percent ? formatPercentValue(value) : formatFigure(value, 2)),
       }),
     [leftTitle, colorScale, legend, percent, strings.weekAxis],
   );
@@ -117,7 +108,7 @@ const LineCard = ({
       // Activity whose every rate was withheld is not "no activity".
       emptyText={withheldNote ?? strings.states.empty}
     >
-      <LineChart data={data} options={opts} />
+      <LineChart {...opts} data={pointsFromRows(data)} />
     </ChartCard>
   );
 };
@@ -186,13 +177,13 @@ export const AllyGuideTab = ({ query }: AnalyticsTabFilters) => {
   const flagged = useMemo(() => flaggedWeeks(paired.data?.weeks ?? []), [paired.data]);
 
   const pairedOpts = (leftTitle: string, colorScale: ColorScale, percent: boolean) =>
-    lineOpts({
+    lineProps({
       leftTitle,
       bottomTitle: strings.weekAxis,
       colorScale,
       height: "220px",
       ...(percent ? { domain: PERCENT_DOMAIN } : {}),
-      extra: { points: { enabled: true, radius: 4 } },
+      dots: true,
     });
 
   const comboData: ChartDatum[] = useMemo(
@@ -336,16 +327,12 @@ export const AllyGuideTab = ({ query }: AnalyticsTabFilters) => {
               {strings.paired.engagementHeading}
             </h4>
             <LineChart
-              data={[...pairedSeries.items]}
-              options={pairedOpts(
-                strings.paired.axisEngagement,
-                single(strings.paired.items),
-                false,
-              )}
+              {...pairedOpts(strings.paired.axisEngagement, single(strings.paired.items), false)}
+              data={pointsFromRows([...pairedSeries.items])}
             />
             <LineChart
-              data={[...pairedSeries.thumbs]}
-              options={pairedOpts(strings.paired.axisThumbs, single(strings.paired.thumbs), true)}
+              {...pairedOpts(strings.paired.axisThumbs, single(strings.paired.thumbs), true)}
+              data={pointsFromRows([...pairedSeries.thumbs])}
             />
           </div>
           <div>
@@ -353,8 +340,8 @@ export const AllyGuideTab = ({ query }: AnalyticsTabFilters) => {
               {strings.paired.learningHeading}
             </h4>
             <LineChart
-              data={[...learningSeries]}
-              options={pairedOpts(strings.paired.axisLearning, single(strings.paired.pass), true)}
+              {...pairedOpts(strings.paired.axisLearning, single(strings.paired.pass), true)}
+              data={pointsFromRows([...learningSeries])}
             />
           </div>
           <div data-testid="ally-paired-flags">
@@ -470,8 +457,7 @@ export const AllyGuideTab = ({ query }: AnalyticsTabFilters) => {
           emptyText={strings.states.empty}
         >
           <ComboChart
-            data={comboData}
-            options={comboOpts({
+            {...comboProps({
               barGroup: strings.appointments.set,
               lineGroup: strings.appointments.kept,
               leftTitle: strings.appointments.axisLeft,
@@ -479,6 +465,7 @@ export const AllyGuideTab = ({ query }: AnalyticsTabFilters) => {
               bottomTitle: strings.weekAxis,
               colorScale: comboScale,
             })}
+            data={pointsFromRows(comboData)}
           />
         </ChartCard>
         <LineCard

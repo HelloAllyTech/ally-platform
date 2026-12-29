@@ -2,6 +2,12 @@ import { ReactNode, useMemo, useState } from "react";
 
 import { Button as DsButton, Combobox, InlineMessage, Select } from "@ally-ui-mono/design-system";
 import {
+  AreaChart,
+  ColumnChart,
+  DonutChart,
+  pointsFromRows,
+} from "@ally-ui-mono/design-system/charts";
+import {
   useGetFoundationalSkillsAdvancedBehavioursQuery,
   useGetFoundationalSkillsBehavioursQuery,
   useGetFoundationalSkillsBenchmarkQuery,
@@ -9,14 +15,23 @@ import {
   useGetFoundationalSkillsProgressQuery,
   useGetTenantsQuery,
 } from "@api";
-import { AreaChart, DonutChart, StackedBarChart } from "@components/charts";
 
 import { asOfStamp } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";
 import { BenchmarkSlope } from "../BenchmarkSlope";
 import { ChangeWhiskers } from "../ChangeWhiskers";
 import { ChartDetailModal } from "../ChartDetailModal";
-import { ChartCard, KpiTile, ScrollableChart, buildSource, donutOpts, lineOpts } from "../chartKit";
+import {
+  buildSource,
+  ChartCard,
+  donutData,
+  donutProps,
+  KpiTile,
+  lineProps,
+  px,
+  ScrollableChart,
+  seriesOf,
+} from "../chartKit";
 import { CONTEXT, ColorScale, PALETTE } from "../chartScales";
 import {
   HABIT_FILTER_LABELS,
@@ -115,39 +130,28 @@ const SORT_ITEMS: { id: SortKey; label: string }[] = [
   { id: "name", label: "Name" },
 ];
 
-/** A Carbon area chart with a 95% band (`min`..`max`) around the line. */
+/** A line over the cuts, with a dot on every cut. */
 const bandOpts = (leftTitle: string, colorScale: ColorScale, domain: [number, number]) =>
-  lineOpts({
+  lineProps({
     leftTitle,
     bottomTitle: "Cut (* = warm-up)",
     colorScale,
     domain,
     legend: false,
-    extra: {
-      bounds: { upperBoundMapsTo: "max", lowerBoundMapsTo: "min" },
-      points: { enabled: true, radius: 4 },
-      tooltip: {
-        valueFormatter: (v: unknown) => (typeof v === "number" ? v.toFixed(2) : "—"),
-      },
-    },
+    dots: true,
   });
 
 /** Horizontal stacked bars: one row per skill (`key`), segments by `group`. */
 const hStackedOpts = (bottomTitle: string, colorScale: ColorScale, domain?: [number, number]) => ({
-  height: SKILL_ROWS_HEIGHT,
-  axes: {
-    left: { mapsTo: "key", scaleType: "labels", title: "" },
-    bottom: {
-      mapsTo: "value",
-      scaleType: "linear",
-      stacked: true,
-      title: bottomTitle,
-      ...(domain ? { domain } : { includeZero: true }),
-    },
-  },
-  color: { scale: colorScale },
-  legend: { enabled: true },
-  toolbar: { enabled: false },
+  title: bottomTitle,
+  hideTitle: true as const,
+  height: px(SKILL_ROWS_HEIGHT) ?? 300,
+  horizontal: true as const,
+  mode: "stacked" as const,
+  series: seriesOf(colorScale),
+  yTitle: bottomTitle,
+  yDomain: domain,
+  legend: true,
 });
 
 const Section = ({
@@ -822,7 +826,7 @@ export const FoundationalSkillsSubTab = () => {
             chartId="AAQ-172"
           >
             <ScrollableChart data={compositeBand}>
-              <AreaChart data={compositeBand} options={compositeOpts} />
+              <AreaChart {...compositeOpts} data={pointsFromRows(compositeBand)} />
             </ScrollableChart>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-xs">
@@ -864,7 +868,7 @@ export const FoundationalSkillsSubTab = () => {
             chartId="AAQ-173"
           >
             <ScrollableChart data={unhelpfulBand}>
-              <AreaChart data={unhelpfulBand} options={unhelpfulOpts} />
+              <AreaChart {...unhelpfulOpts} data={pointsFromRows(unhelpfulBand)} />
             </ScrollableChart>
           </ChartCard>
         </div>
@@ -948,7 +952,7 @@ export const FoundationalSkillsSubTab = () => {
             onExpand={() => setExpanded("skills")}
             chartId="AAQ-177"
           >
-            <StackedBarChart data={levelMix} options={levelMixOpts} />
+            <ColumnChart {...levelMixOpts} data={pointsFromRows(levelMix)} />
           </ChartCard>
 
           <ChartCard
@@ -962,7 +966,7 @@ export const FoundationalSkillsSubTab = () => {
             onExpand={() => setExpanded("skills")}
             chartId="AAQ-178"
           >
-            <StackedBarChart data={opportunity} options={opportunityOpts} />
+            <ColumnChart {...opportunityOpts} data={pointsFromRows(opportunity)} />
           </ChartCard>
 
           <ChartCard
@@ -1309,8 +1313,8 @@ export const FoundationalSkillsSubTab = () => {
             chartId="AAQ-181"
           >
             <DonutChart
-              data={trendMix}
-              options={donutOpts({ centerLabel: "learners", colorScale: TREND_SCALE })}
+              {...donutProps({ centerLabel: "learners" })}
+              data={donutData(trendMix, TREND_SCALE)}
             />
           </ChartCard>
 
@@ -1460,7 +1464,7 @@ export const FoundationalSkillsSubTab = () => {
         caption={`Overall, tiers, unhelpful rate and every skill at each cut, with 95% intervals. Blank = fewer than ${floor} learners.`}
         source={panelSource}
         render={({ height }) => (
-          <AreaChart data={compositeBand} options={{ ...compositeOpts, height }} />
+          <AreaChart {...compositeOpts} height={px(height)} data={pointsFromRows(compositeBand)} />
         )}
         table={cutTable}
         exportContext={exportContext}

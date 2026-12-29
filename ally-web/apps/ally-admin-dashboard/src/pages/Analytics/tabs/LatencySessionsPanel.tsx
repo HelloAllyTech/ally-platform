@@ -13,13 +13,13 @@ import {
   InlineMessage,
   Skeleton,
 } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { AnalyticsWindowQuery, useGetSimulationsQuery } from "@api";
 import { Button, EmptyState } from "@components";
-import { LineChart } from "@components/charts";
 import { ButtonVariant } from "@components/types";
 import { formatDate } from "@utils";
 
-import { ChartCard, ScrollableChart, lineOpts } from "../chartKit";
+import { ChartCard, lineProps, ScrollableChart } from "../chartKit";
 import { LATENCY_STAT_SCALE, buildVoiceLatencySessionSeries } from "../latencyChart";
 import { useLatencySessions } from "./useLatencySessions";
 
@@ -95,7 +95,7 @@ export const LatencySessionsPanel = ({
 
   const trendSeries = useMemo(() => buildVoiceLatencySessionSeries(rows), [rows]);
   const trendOptions = useMemo(
-    () => lineOpts({ leftTitle: "Seconds", colorScale: LATENCY_STAT_SCALE }),
+    () => lineProps({ leftTitle: "Seconds", colorScale: LATENCY_STAT_SCALE }),
     [],
   );
 
@@ -165,7 +165,7 @@ export const LatencySessionsPanel = ({
               <>
                 {trendSeries.length > 0 && (
                   <ScrollableChart data={trendSeries}>
-                    <LineChart data={trendSeries} options={trendOptions} />
+                    <LineChart {...trendOptions} data={pointsFromRows(trendSeries)} />
                   </ScrollableChart>
                 )}
                 <TableFrame aria-label="Latency by session" bare>

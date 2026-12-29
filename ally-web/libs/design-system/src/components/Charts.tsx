@@ -40,7 +40,8 @@ import { useReducedMotion } from "../motion/useReducedMotion";
 /** One point. Points that share a `series` are drawn as one line, one set of bars, one area. */
 export interface ChartPoint {
   x: string | number;
-  y: number;
+  /** `null` is a period that was not measured: a line breaks there and a bar is left out, never a zero. */
+  y: number | null;
   series?: string;
 }
 
@@ -53,19 +54,17 @@ export interface ChartRow {
 
 /**
  * Rows to chart points. A row with a `key` is a point of the series named by its `group`
- * (x = key); a row with only a `group` is a category on its own (x = group). A row without a
- * number is left out, so a missing value is a gap, not a zero.
+ * (x = key); a row with only a `group` is a category on its own (x = group). A keyed row whose
+ * value is `null` stays as a gap in its series; a category without a number is left out.
  */
 export const pointsFromRows = (rows: ReadonlyArray<ChartRow>): ChartPoint[] =>
-  rows.flatMap(r =>
-    typeof r.value === "number"
-      ? [
-          r.key !== undefined
-            ? { x: r.key, y: r.value, series: r.group ?? "" }
-            : { x: r.group ?? "", y: r.value },
-        ]
-      : [],
-  );
+  rows.flatMap<ChartPoint>(r => {
+    if (r.key !== undefined) {
+      // A keyed row with no number is a gap in its series; the x stays on the axis.
+      return r.value === undefined ? [] : [{ x: r.key, y: r.value, series: r.group ?? "" }];
+    }
+    return typeof r.value === "number" ? [{ x: r.group ?? "", y: r.value }] : [];
+  });
 
 /** A series colour: one of the eight chart colours, or one of the meaning colours. */
 export type ChartTone =
@@ -171,7 +170,7 @@ const pivot = (data: ChartPoint[], series: ResolvedSeries[]) => {
   });
   const byName = new Map(series.map(s => [s.name, s.id]));
   return xs.map(x => {
-    const row: Record<string, string | number | undefined> = { x };
+    const row: Record<string, string | number | null | undefined> = { x };
     data.forEach(p => {
       if (p.x === x) row[byName.get(p.series ?? "") ?? "s0"] = p.y;
     });
@@ -418,16 +417,21 @@ const axes = (c: ReturnType<typeof useCartesian>, horizontal = false) => (
   </>
 );
 
-const thresholdLines = (list: ChartThreshold[] | undefined, formatY: (y: number) => string) =>
+const thresholdLines = (
+  list: ChartThreshold[] | undefined,
+  formatY: (y: number) => string,
+  /** Bars run sideways, so the value axis is the horizontal one and a threshold is a vertical line. */
+  horizontal = false,
+) =>
   (list ?? []).map(t => (
     <ReferenceLine
       key={`${t.value}-${t.label ?? ""}`}
-      y={t.value}
+      {...(horizontal ? { x: t.value } : { y: t.value })}
       stroke={toneColour(t.tone ?? "danger")}
       strokeDasharray="4 4"
       label={{
         value: t.label ?? formatY(t.value),
-        position: "insideTopRight",
+        position: horizontal ? "insideTopLeft" : "insideTopRight",
         fill: "var(--ds-muted)",
         fontSize: 12,
       }}
@@ -598,7 +602,7 @@ export function ColumnChart(props: ColumnChartProps) {
           barCategoryGap="30%"
         >
           {axes(c, horizontal)}
-          {!horizontal && thresholdLines(props.thresholds, c.formatY)}
+          {thresholdLines(props.thresholds, c.formatY, horizontal)}
           {c.series.map(s => (
             <Bar
               key={s.id}
@@ -729,8 +733,8 @@ export function ComboChart(props: ComboChartProps) {
 }
 
 export interface ScatterChartProps extends Omit<ChartBaseProps, "thresholds"> {
-  /** `x` must be a number for a scatter chart. */
-  data: Array<ChartPoint & { x: number }>;
+  /** Both coordinates must be numbers for a scatter chart. */
+  data: Array<{ x: number; y: number; series?: string }>;
   /** Fix the horizontal axis range instead of fitting it to the data. */
   xDomain?: [number, number];
 }
