@@ -26,11 +26,12 @@ vi.mock("../SessionSidebar", () => ({
 vi.mock("../ActorVideo", () => ({
   ActorVideo: () => <div data-testid="simulation-actor-video" />,
 }));
-vi.mock("../UserCallCard", () => ({
-  UserCallCard: (props: any) => (
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  ParticipantCard: (props: any) => (
     <div
       data-testid={props.compact ? "user-call-card-local" : "user-call-card-remote"}
-      data-name={props.userData?.name}
+      data-name={props.name}
     />
   ),
 }));

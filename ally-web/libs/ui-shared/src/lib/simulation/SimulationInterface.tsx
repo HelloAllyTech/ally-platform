@@ -9,13 +9,13 @@ import {
 } from "@livekit/components-react";
 import { AnimatePresence, motion } from "framer-motion";
 
+import { ParticipantCard, TurnState } from "@ally-ui-mono/design-system";
 import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/shared";
 import type { MicrophoneError, MicrophoneErrorKind } from "@ally-ui-mono/shared";
 
 import { ActorVideo } from "./ActorVideo";
 import { SessionSidebar } from "./SessionSidebar";
 import { TextChatPanel } from "./TextChatPanel";
-import { TurnState } from "./TurnIndicator";
 import {
   SimulationEventType,
   ChecklistItem,
@@ -25,7 +25,6 @@ import {
   SupervisorNoteType,
   SessionSidebarExtraTab,
 } from "./types";
-import { UserCallCard } from "./UserCallCard";
 import { TextChatController } from "./useTextChat";
 
 export enum RoomStatus {
@@ -340,14 +339,12 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
             data-testid="simulation-middle-column"
             className="order-1 relative flex-1 min-w-0 h-full min-h-[240px]"
           >
-            <UserCallCard
-              userData={{
-                name: roomData?.remoteParticipant?.name,
-                coverImageUrl: roomData?.remoteParticipant?.coverImageUrl,
-              }}
-              isSpeaking={remoteParticipant?.isSpeaking}
+            <ParticipantCard
+              name={roomData?.remoteParticipant?.name ?? ""}
+              imageUrl={roomData?.remoteParticipant?.coverImageUrl}
+              speaking={remoteParticipant?.isSpeaking}
               turnState={FEATURE_FLAGS_MAP.TURN_INDICATOR_FLAG ? remoteTurnState : undefined}
-              turnIndicatorTranslations={translations?.turnIndicator}
+              turnLabels={translations?.turnIndicator}
             />
             {/* Mounted only for a roleplay that opted in, so the track
               subscription inside it never runs for anyone else. Absolutely
@@ -363,15 +360,13 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
               data-testid="simulation-pip-self-view"
               className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 w-24 h-32 sm:w-28 sm:h-36 md:w-32 md:h-40 lg:w-36 lg:h-44 rounded-xl overflow-hidden border-2 border-[#3D4045] shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
             >
-              <UserCallCard
-                userData={{
-                  name: roomData?.localParticipant?.name || "You",
-                  coverImageUrl: roomData?.localParticipant?.coverImageUrl || null,
-                }}
-                isSpeaking={localParticipant.isSpeaking}
-                isMuted={isMuted}
+              <ParticipantCard
+                name={roomData?.localParticipant?.name || "You"}
+                imageUrl={roomData?.localParticipant?.coverImageUrl || undefined}
+                speaking={localParticipant.isSpeaking}
+                muted={isMuted}
                 turnState={FEATURE_FLAGS_MAP.TURN_INDICATOR_FLAG ? localTurnState : undefined}
-                turnIndicatorTranslations={translations?.turnIndicator}
+                turnLabels={translations?.turnIndicator}
                 compact
               />
             </div>

@@ -1,27 +1,18 @@
 import type { MutableRefObject, ReactNode } from "react";
 
+import { ChecklistMode, type ChecklistItem } from "@ally-ui-mono/design-system";
 import type { MicrophoneError } from "@ally-ui-mono/shared";
 
 import { RoomStatus } from "./SimulationInterface";
+
+export { ChecklistMode };
+export type { ChecklistItem };
 
 export type AgentTurnStatus = "thinking" | "speaking" | "user_turn";
 
 export interface StateInstruction {
   name: string;
   stateId: string;
-}
-
-export interface SessionProgressProps {
-  stateNames: StateInstruction[];
-  difficultyLevel: string;
-  score: number;
-  startTime?: string;
-  maxTimeSeconds?: number;
-  isPaused?: boolean;
-  pausedOffsetMs?: number;
-  /** Suppress the title row + time bar (used when the timer is shown
-   * elsewhere, e.g. the page header) and render only the state-name stepper. */
-  hideTimeBar?: boolean;
 }
 
 export interface TurnIndicatorTranslations {
@@ -190,14 +181,6 @@ export interface SessionSidebarProps {
   translations?: SimulationTranslations;
 }
 
-export interface SessionGoalTimerProps {
-  startTime: string;
-  maxTimeSeconds: number;
-  isPaused?: boolean;
-  pausedOffsetMs?: number;
-  translations?: Pick<SimulationTranslations, "sessionTimer" | "timeRemaining" | "min" | "sec">;
-}
-
 export interface RenderControlsParams {
   isMuted: boolean;
   isEndingSession: boolean;
@@ -300,21 +283,6 @@ export interface BottomSectionProps {
   /** False for a text chat: there is no microphone to mute. Default true. */
   showMuteButton?: boolean;
   translations?: SimulationTranslations;
-}
-
-export enum ChecklistMode {
-  GUIDED = "GUIDED",
-  UNGUIDED = "UNGUIDED",
-  LIST = "LIST",
-  OFF = "OFF",
-}
-
-export interface ChecklistItem {
-  id: string;
-  name?: string;
-  rank?: number;
-  score?: number;
-  message?: string;
 }
 
 export enum DifficultyLevel {
