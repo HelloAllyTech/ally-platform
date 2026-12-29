@@ -34,9 +34,6 @@ vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
       data-name={props.name}
     />
   ),
-}));
-
-vi.mock("../TextChatPanel", () => ({
   TextChatPanel: (props: any) => (
     <div
       data-testid="text-chat-panel"

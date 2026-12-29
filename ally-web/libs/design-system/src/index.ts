@@ -176,3 +176,11 @@ export {
   type ChecklistLabels,
   type ChecklistProps,
 } from "./components/Checklist";
+export { CallControls, type CallControl, type CallControlsProps } from "./components/CallControls";
+export { CallSidebar, type CallSidebarProps, type CallSidebarTab } from "./components/CallSidebar";
+export {
+  TextChatPanel,
+  type TextChatLabels,
+  type TextChatMessage as TextChatPanelMessage,
+  type TextChatPanelProps,
+} from "./components/TextChatPanel";

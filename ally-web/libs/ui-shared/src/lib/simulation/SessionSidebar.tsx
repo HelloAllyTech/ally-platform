@@ -1,9 +1,7 @@
 "use client";
-import { FC, useEffect, useMemo, useState } from "react";
+import { FC, ReactNode, useEffect, useMemo, useState } from "react";
 
-import { motion } from "framer-motion";
-
-import { Checklist, EventFeed, StateStepper } from "@ally-ui-mono/design-system";
+import { CallSidebar, Checklist, EventFeed, StateStepper } from "@ally-ui-mono/design-system";
 
 import { SupervisorNotes } from "./SupervisorNotes";
 import { ChecklistMode, SessionSidebarProps } from "./types";
@@ -71,27 +69,14 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
           id: SidebarTab.SUPERVISOR,
           label: translations?.supervisorTab ?? "Supervisor",
         },
-        // Host tabs last, so adding one never moves the tab a learner lands on.
-        ...extraTabs.map(({ id, label }) => ({ id, label })),
       ].filter(Boolean) as { id: string; label: string }[],
-    [
-      showReminders,
-      showDescription,
-      showChecklist,
-      showLive,
-      showSupervisor,
-      extraTabs,
-      translations,
-    ],
+    [showReminders, showDescription, showChecklist, showLive, showSupervisor, translations],
   );
-
-  const [selectedTab, setSelectedTab] = useState<string | null>(null);
-  const activeTab =
-    selectedTab && tabs.some(t => t.id === selectedTab) ? selectedTab : (tabs[0]?.id ?? null);
 
   // Unread count for the Supervisor tab. A badge is the whole notification
   // mechanism — no toast, no sound: the learner is mid-conversation and gets to
   // decide when to look. Anything read while the tab is open counts as seen.
+  const [activeTab, setActiveTab] = useState<string | null>(null);
   const [seenNoteCount, setSeenNoteCount] = useState(0);
   const isSupervisorActive = activeTab === SidebarTab.SUPERVISOR;
   useEffect(() => {
@@ -99,118 +84,75 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
   }, [isSupervisorActive, supervisorNotes.length]);
   const unreadNotes = Math.max(0, supervisorNotes.length - seenNoteCount);
 
-  if (tabs.length === 0 && !showStepper) return null;
+  if (tabs.length === 0 && extraTabs.length === 0 && !showStepper) return null;
+
+  const content: Record<string, ReactNode> = {
+    [SidebarTab.REMINDERS]: (
+      <div className="space-y-ds-3">
+        {reminders.map((reminder, index) => (
+          <div
+            key={index}
+            className="ds-type-body rounded-ds-card bg-ds-immersive-bg p-ds-4 text-ds-immersive-ink"
+          >
+            {reminder}
+          </div>
+        ))}
+      </div>
+    ),
+    [SidebarTab.DESCRIPTION]: (
+      <RichTextRenderer
+        content={description}
+        className="ds-type-body !text-ds-immersive-ink [&_blockquote]:!text-ds-immersive-muted [&_blockquote]:border-ds-immersive-line [&_hr]:border-ds-immersive-line"
+      />
+    ),
+    [SidebarTab.CHECKLIST]: (
+      <Checklist
+        mode={checklistMode}
+        items={checklistItems}
+        triggeredIds={detectedEventIds || []}
+        labels={{
+          title: translations?.sessionChecklist,
+          progress: translations?.progress,
+          of: translations?.of,
+          completed: translations?.completed,
+        }}
+        hideHeader
+      />
+    ),
+    [SidebarTab.LIVE]: <EventFeed events={events} hideHeader />,
+    [SidebarTab.SUPERVISOR]: (
+      <SupervisorNotes notes={supervisorNotes} translations={translations} />
+    ),
+  };
 
   return (
-    <motion.div
-      data-testid="session-sidebar"
-      layout
-      initial={{ width: 0, opacity: 0 }}
-      animate={{ width: "100%", opacity: 1 }}
-      className="overflow-hidden bg-[#1d2020] flex flex-col flex-1 min-h-0 w-full rounded-lg p-4 font-sans gap-4"
-    >
-      {showStepper && (
-        <StateStepper
-          states={stateNames.map(({ stateId, name }) => ({ id: stateId, name }))}
-          currentIndex={getCurrentStateIndex(score, difficultyLevel)}
-          startTime={startTime}
-          maxTimeSeconds={maxTimeSeconds}
-          isPaused={isPaused}
-          pausedOffsetMs={pausedOffsetMs}
-          hideTimeBar
-        />
-      )}
-
-      {activeTab && (
-        <>
-          {/* Tab header */}
-          <div className="flex gap-2 overflow-x-auto border-b border-[#3D4045]" role="tablist">
-            {tabs.map(tab => {
-              const isActive = activeTab === tab.id;
-              const badgeCount = tab.id === SidebarTab.SUPERVISOR && !isActive ? unreadNotes : 0;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  data-testid={`session-sidebar-tab-${tab.id}`}
-                  onClick={() => setSelectedTab(tab.id)}
-                  className={`relative shrink-0 whitespace-nowrap px-3 py-2 text-[14px] font-medium transition-colors ${
-                    isActive ? "text-white" : "text-[#9CA3AF] hover:text-white"
-                  }`}
-                >
-                  {tab.label}
-                  {badgeCount > 0 && (
-                    <span
-                      data-testid="session-sidebar-supervisor-badge"
-                      aria-label={`${badgeCount} unread`}
-                      className="ml-1.5 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-[11px] font-semibold text-white align-middle"
-                    >
-                      {badgeCount}
-                    </span>
-                  )}
-                  {isActive && (
-                    <span
-                      aria-hidden
-                      className="absolute bottom-0 left-0 h-[2px] w-full rounded-t bg-primary-500"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Tab content */}
-          <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-            {activeTab === SidebarTab.REMINDERS && (
-              <div data-testid="session-sidebar-reminders" className="space-y-3">
-                {reminders.map((reminder, index) => (
-                  <div
-                    key={index}
-                    className="bg-[#282B31] rounded-2xl p-4 text-[14px] text-white leading-relaxed"
-                  >
-                    {reminder}
-                  </div>
-                ))}
-              </div>
-            )}
-            {activeTab === SidebarTab.DESCRIPTION && (
-              <div data-testid="session-sidebar-description">
-                <RichTextRenderer
-                  content={description}
-                  className="!text-[#D9D9DC] text-[14px] [&_blockquote]:!text-[#9CA3AF] [&_blockquote]:border-[#3D4045] [&_hr]:border-[#3D4045]"
-                />
-              </div>
-            )}
-            {activeTab === SidebarTab.CHECKLIST && (
-              <Checklist
-                mode={checklistMode}
-                items={checklistItems}
-                triggeredIds={detectedEventIds || []}
-                labels={{
-                  title: translations?.sessionChecklist,
-                  progress: translations?.progress,
-                  of: translations?.of,
-                  completed: translations?.completed,
-                }}
-                hideHeader
-              />
-            )}
-            {activeTab === SidebarTab.LIVE && <EventFeed events={events} hideHeader />}
-            {activeTab === SidebarTab.SUPERVISOR && (
-              <SupervisorNotes notes={supervisorNotes} translations={translations} />
-            )}
-            {extraTabs.map(tab =>
-              activeTab === tab.id ? (
-                <div key={tab.id} data-testid={`session-sidebar-${tab.id}`} className="h-full">
-                  {tab.content}
-                </div>
-              ) : null,
-            )}
-          </div>
-        </>
-      )}
-    </motion.div>
+    <CallSidebar
+      onActiveChange={setActiveTab}
+      testId="session-sidebar"
+      header={
+        showStepper && (
+          <StateStepper
+            states={stateNames.map(({ stateId, name }) => ({ id: stateId, name }))}
+            currentIndex={getCurrentStateIndex(score, difficultyLevel)}
+            startTime={startTime}
+            maxTimeSeconds={maxTimeSeconds}
+            isPaused={isPaused}
+            pausedOffsetMs={pausedOffsetMs}
+            hideTimeBar
+          />
+        )
+      }
+      tabs={[
+        ...tabs.map(tab => ({
+          ...tab,
+          content: content[tab.id],
+          ...(tab.id === SidebarTab.SUPERVISOR && {
+            badge: unreadNotes,
+            badgeTestId: "session-sidebar-supervisor-badge",
+          }),
+        })),
+        ...extraTabs.map(({ id, label, content: extra }) => ({ id, label, content: extra })),
+      ]}
+    />
   );
 };

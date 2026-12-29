@@ -5,7 +5,6 @@ export { SimulationControls } from "./SimulationControls";
 export { BottomSection } from "./SimulationBottomSection";
 export { SessionSidebar } from "./SessionSidebar";
 export { SupervisorNotes } from "./SupervisorNotes";
-export { TextChatPanel } from "./TextChatPanel";
 export * from "./useTextChat";
 export * from "./utils";
 export * from "./types";

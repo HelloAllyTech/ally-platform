@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 
-import { Mic, X } from "lucide-react";
+import { Mic, Pause, Square, X } from "lucide-react";
 
 import {
   Accordion,
@@ -34,6 +34,9 @@ import {
   EventFeed,
   ScoreMeter,
   ParticipantCard,
+  CallControls,
+  CallSidebar,
+  TextChatPanel,
   StateStepper,
   Checklist,
   ChecklistMode,
@@ -612,6 +615,47 @@ export const DesignSystemTab = () => {
                     { id: "b", name: "Asks an open question" },
                   ]}
                   triggeredIds={["a"]}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-start gap-ds-6 bg-ds-immersive-bg p-ds-6">
+              <CallControls
+                controls={[
+                  { id: "mute", label: "Mute", icon: <Mic />, onClick: () => undefined },
+                  { id: "pause", label: "Pause", icon: <Pause />, onClick: () => undefined },
+                  {
+                    id: "end",
+                    label: "End session",
+                    icon: <Square />,
+                    tone: "danger",
+                    onClick: () => undefined,
+                  },
+                ]}
+              />
+              <div className="flex h-56 w-64">
+                <CallSidebar
+                  tabs={[
+                    { id: "reminders", label: "Reminders", content: <p>Stay calm</p> },
+                    { id: "live", label: "Live events", content: <p>Nothing yet</p>, badge: 2 },
+                  ]}
+                />
+              </div>
+              <div className="h-72 w-80">
+                <TextChatPanel
+                  clientName="Asha"
+                  maxLength={2000}
+                  isClientTyping
+                  onSend={() => undefined}
+                  onRetry={() => undefined}
+                  messages={[
+                    {
+                      id: "1",
+                      role: "client",
+                      text: "Hello, I'm not sure why I'm here.",
+                      status: "sent",
+                    },
+                    { id: "2", role: "learner", text: "I'm glad you reached out.", status: "sent" },
+                  ]}
                 />
               </div>
             </div>
