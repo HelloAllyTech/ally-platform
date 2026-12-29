@@ -2,7 +2,8 @@ import { FC, MouseEvent, ReactNode } from "react";
 
 import "./landing-page.css";
 
-import { DropdownField } from "../dropdown-field";
+import { Dropdown } from "@ally-ui-mono/design-system";
+
 import { Block } from "./BlockControls";
 import { cloneConfig, withText } from "./edit";
 import { EditableImage } from "./EditableImage";
@@ -136,17 +137,19 @@ export const LandingPageView: FC<LandingPageViewProps> = ({
         </button>
         {config.languages.enabled.length > 1 && (
           <div className="lp-lang" aria-label={chrome.language}>
-            <DropdownField
+            <Dropdown
+              aria-label={chrome.language}
               value={LANGUAGE_LABELS[language]}
-              options={config.languages.enabled.map(code => LANGUAGE_LABELS[code])}
-              onChange={label =>
+              options={config.languages.enabled.map(code => ({
+                value: LANGUAGE_LABELS[code],
+                label: LANGUAGE_LABELS[code],
+              }))}
+              onValueChange={label =>
                 onLanguageChange(
                   config.languages.enabled.find(code => LANGUAGE_LABELS[code] === label) ??
                     defaultLanguage,
                 )
               }
-              valueClassName="text-sm font-medium"
-              hideSearch
             />
           </div>
         )}

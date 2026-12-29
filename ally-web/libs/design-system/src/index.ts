@@ -24,6 +24,7 @@ export {
   type SwitchProps,
 } from "./components/Choice";
 export { Select, type SelectOption, type SelectProps } from "./components/Select";
+export { Dropdown, type DropdownOption, type DropdownProps } from "./components/Dropdown";
 export { Tabs, type TabItem, type TabsProps } from "./components/Tabs";
 export { TabNav, type TabNavItem, type TabNavProps } from "./components/TabNav";
 export { HelpPopover, Popover, Tooltip, TooltipProvider } from "./components/Tooltip";
@@ -57,6 +58,16 @@ export {
 } from "./components/Feedback";
 export { EmptyState, LoadingRegion, Skeleton, Spinner } from "./components/Loading";
 export { Table, type Column, type TableProps } from "./components/Table";
+export {
+  DataTable,
+  type DataTableColumn,
+  type DataTableFilter,
+  type DataTableFilterOption,
+  type DataTableFilterType,
+  type DataTableProps,
+  type DataTableSort,
+  type DataTableSortDirection,
+} from "./components/DataTable";
 export {
   TableFrame,
   TableHead,
@@ -114,3 +125,4 @@ export { Image, type ImageFit, type ImageProps, type ImageShape } from "./compon
 export { InfiniteScroll, type InfiniteScrollProps } from "./components/InfiniteScroll";
 export { SearchField, type SearchFieldProps } from "./components/SearchField";
 export { ExpandableCard, type ExpandableCardProps } from "./components/ExpandableCard";
+export { ImagePicker, type ImagePickerProps } from "./components/ImagePicker";

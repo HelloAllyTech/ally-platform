@@ -1,4 +1,4 @@
-import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
+import type { DataTableColumn, DataTableFilterType } from "@ally-ui-mono/design-system";
 import { CustomFieldDefinition, CustomFieldType } from "@types";
 
 import { renderCustomFieldCell } from "./renderCustomFieldCell";
@@ -14,23 +14,23 @@ const defIdFromKey = (key: string): string | null =>
   key.startsWith(CF_FILTER_PREFIX) ? key.slice(CF_FILTER_PREFIX.length) : null;
 
 /**
- * Maps a field's data type to the generic-table filter UI it should use.
+ * Maps a field's data type to the table filter UI it should use.
  * SELECT/BOOLEAN fields filter as a multi-select (match any of the chosen
  * options); NUMBER/DATE use range pickers; everything else is a text search.
  */
-export function filterTypeForFieldType(fieldType: CustomFieldType): FilterType {
+export function filterTypeForFieldType(fieldType: CustomFieldType): DataTableFilterType {
   switch (fieldType) {
     case CustomFieldType.SINGLE_SELECT:
     case CustomFieldType.MULTI_SELECT:
     case CustomFieldType.BOOLEAN:
-      return FilterType.MULTISELECT;
+      return "multiselect";
     case CustomFieldType.DATE:
-      return FilterType.DATE;
+      return "date";
     case CustomFieldType.NUMBER:
-      return FilterType.NUMBER;
+      return "number";
     case CustomFieldType.TEXT:
     default:
-      return FilterType.TEXT;
+      return "text";
   }
 }
 
@@ -56,7 +56,7 @@ function filterOptionsForDef(
 }
 
 /** The filter-specific column props for a field, or `{}` if not filterable. */
-function filterPropsForDef(def: CustomFieldDefinition): Partial<Column<any>> {
+function filterPropsForDef(def: CustomFieldDefinition): Partial<DataTableColumn<any>> {
   if (def.filterable === false) return {};
   return {
     filterable: true,
@@ -71,13 +71,14 @@ function filterPropsForDef(def: CustomFieldDefinition): Partial<Column<any>> {
  * - hidden filter-only columns for filterable fields that aren't shown, so a
  *   default/hidden field can still be filtered from the "Add filter" menu.
  */
-export function buildCustomFieldColumns(defs: CustomFieldDefinition[]): Column<any>[] {
+export function buildCustomFieldColumns(defs: CustomFieldDefinition[]): DataTableColumn<any>[] {
   const visible = defs
     .filter(def => def.showInTable !== false)
-    .map<Column<any>>(def => ({
+    .map<DataTableColumn<any>>(def => ({
       key: `${CF_FILTER_PREFIX}${def.id}`,
       header: def.name,
-      style: { width: "10%", minWidth: 100 },
+      width: "10%",
+      minWidth: "100px",
       render: (_value: any, row: any) =>
         renderCustomFieldCell(def, row.raw?.customFieldValues ?? []),
       ...filterPropsForDef(def),
@@ -85,7 +86,7 @@ export function buildCustomFieldColumns(defs: CustomFieldDefinition[]): Column<a
 
   const hiddenFilterOnly = defs
     .filter(def => def.showInTable === false && def.filterable !== false)
-    .map<Column<any>>(def => ({
+    .map<DataTableColumn<any>>(def => ({
       key: `${CF_FILTER_PREFIX}${def.id}`,
       header: def.name,
       hidden: true,

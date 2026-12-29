@@ -2,12 +2,8 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import {
-  SimulationDetailsModal,
-  CustomImage,
-  DropdownField,
-  MaxActiveUsersDialog,
-} from "@ally-ui-mono/ui-shared";
+import { Dropdown } from "@ally-ui-mono/design-system";
+import { SimulationDetailsModal, CustomImage, MaxActiveUsersDialog } from "@ally-ui-mono/ui-shared";
 import { useEndScenarioPreviewMutation, useScenarioPreviewMutation } from "@api";
 import { ActionConfirmationPopup } from "@components";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
@@ -175,23 +171,24 @@ export const SimulationPreview: FC<SimulationPreviewProps> = ({ simulation, isOp
         <div className="flex flex-row flex-wrap gap-3">
           {showLanguages && (
             <div className="relative w-48">
-              <DropdownField
-                options={languageOptions.map(option => option.label)}
+              <Dropdown
+                aria-label="Language"
+                options={languageOptions.map(option => ({
+                  value: option.label,
+                  label: option.label,
+                }))}
                 value={selectedLanguageLabel || languageOptions[0]?.label || ""}
-                onChange={handleLanguageChange}
-                label=""
-                valueClassName="font-primary text-base text-typography-700"
+                onValueChange={handleLanguageChange}
               />
             </div>
           )}
           {offersTextChat && (
             <div className="relative w-48" data-testid="preview-mode-select">
-              <DropdownField
-                options={modeOptions}
+              <Dropdown
+                aria-label="Preview mode"
+                options={modeOptions.map(label => ({ value: label, label }))}
                 value={previewMode === "TEXT" ? modeOptions[1] : modeOptions[0]}
-                onChange={label => setPreviewMode(label === modeOptions[1] ? "TEXT" : "VOICE")}
-                label=""
-                valueClassName="font-primary text-base text-typography-700"
+                onValueChange={label => setPreviewMode(label === modeOptions[1] ? "TEXT" : "VOICE")}
               />
             </div>
           )}

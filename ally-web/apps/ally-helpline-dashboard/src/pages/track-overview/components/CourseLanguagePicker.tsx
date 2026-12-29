@@ -3,7 +3,7 @@ import { FC, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { DropdownField } from "@ally-ui-mono/ui-shared";
+import { Dropdown } from "@ally-ui-mono/design-system";
 import { useSetTrackLanguageMutation } from "@api";
 import { TrackLanguageOption } from "@types";
 
@@ -104,14 +104,12 @@ export const CourseLanguagePicker: FC<CourseLanguagePickerProps> = ({
     >
       <span>{t("tracks2.language.readingIn", { language: current.label })}</span>
       <div className="min-w-[140px] max-w-[220px]">
-        <DropdownField
-          label={undefined}
+        <Dropdown
+          aria-label={t("tracks2.language.title")}
           value={current.label}
-          valueClassName="text-sm font-medium text-primary-600"
-          onChange={handleChange}
-          options={labelled.map(({ label }) => label)}
+          onValueChange={handleChange}
+          options={labelled.map(({ label }) => ({ value: label, label }))}
           disabled={isLoading}
-          hideSearch
         />
       </div>
     </div>

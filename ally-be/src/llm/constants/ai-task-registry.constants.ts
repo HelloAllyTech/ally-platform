@@ -4723,6 +4723,24 @@ const BUILDER_TASKS: AiTaskEntry[] = [
     defaultModel: 'gemini-3.1-pro-preview',
     configuredBy: 'BUILDER_MAP_MODEL (scripts/builder/refresh-repo-map.sh)',
   },
+  {
+    id: 'security-audit-review',
+    // Records no usage: the runner posts only its findings, and no cost.
+    task: null,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'The weekly security check reviews each service (Sundays 21:17 UTC)',
+    detail:
+      'One read-only agentic opencode run per service (five) in ' +
+      '.github/workflows/security-audit.yml, over the last 7 days of changes unless run as a ' +
+      'deep check. Its findings are filed as Product Hub notes. A model opencode does not know, ' +
+      'or a run that leaves no findings list, falls back to the default here.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3.1-pro-preview',
+    configuredBy:
+      'SECURITY_AUDIT_MODEL (Actions variable on the monorepo, read by .github/workflows/security-audit.yml)',
+  },
 ];
 
 /* ─────────────────────────────────────────────────────────────────────────────
