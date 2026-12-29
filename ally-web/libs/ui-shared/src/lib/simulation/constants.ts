@@ -1,11 +1,5 @@
 import { DifficultyLevel, StateScoreConfig } from "./types";
 
-export const STATE_COLORS = {
-  active: "#10B981",
-  completed: "#10B981",
-  inactive: "#4B5563",
-};
-
 export const DIFFICULTY_STATE_SCORE_MAP: Record<DifficultyLevel, StateScoreConfig[]> = {
   [DifficultyLevel.EASY]: [
     { stateId: "1", scoreRange: { max: -50 } },
