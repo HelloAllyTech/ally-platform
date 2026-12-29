@@ -156,12 +156,12 @@ describe('Metrics (12-29)', () => {
     return {
       store,
       metrics: new HubMetricsService(store, {
-        looksAfterSettings: async () => editor,
-      } as never),
+        ownerIds: async () => (editor ? [1] : [9]),
+      }),
     };
   };
 
-  it('everyone reads them; only who looks after Settings changes them', async () => {
+  it('everyone reads them; only a product owner changes them', async () => {
     const { metrics, store } = service(false);
     expect(await metrics.list(2)).toMatchObject({
       canEdit: false,
@@ -214,11 +214,12 @@ describe('The shelf (12-29)', () => {
       writesSince: jest.fn(async () => o.writes ?? 0),
       backlog: jest.fn(async () => o.backlog ?? 9),
       fellOut: jest.fn(async () => []),
-      saveEdit: jest.fn(async () => o.saved ?? true),
+      saveEdit: jest.fn(o.save ?? (async () => true)),
       talk: jest.fn(async () => talk),
       ask: jest.fn(async (_d: string, userId: number, body: string) => {
+        if (o.askSays) return o.askSays;
         talk.push({ id: 't1', userId, kind: 'question', body, reply: null });
-        return 't1';
+        return { id: 't1' };
       }),
       answer: jest.fn(async (_id: string, reply: string | null) => {
         talk[0].reply = reply;
@@ -322,6 +323,39 @@ describe('The shelf (12-29)', () => {
     await expect(
       service.edit(OWNER, 'a', { bet: { to: 1 } }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("keeps someone else's change made in between, and gives up after a few", async () => {
+    const d = draftOf('a');
+    let first = true;
+    const { service, store } = world({
+      drafts: [d],
+      save: async () => {
+        if (!first) return true;
+        first = false;
+        d.title = 'Theirs';
+        return false;
+      },
+    });
+    await service.edit(OWNER, 'a', { bet: { to: 60 } });
+    expect(store.saveEdit.mock.calls[1]).toMatchObject([
+      'a',
+      { title: 'Theirs', onePage: { bet: { to: 60 } } },
+      { before: { title: 'Theirs' } },
+    ]);
+    const busy = world({ drafts: [draftOf('a')], save: async () => false });
+    await expect(
+      busy.service.edit(OWNER, 'a', { bet: { to: 60 } }),
+    ).rejects.toThrow(/Someone else/);
+  });
+
+  it.each([
+    ['busy', /still being answered/],
+    ['day_done', /tomorrow/],
+  ])('asks no model when the store says %s', async (askSays, words) => {
+    const { service, answerer } = world({ drafts: [draftOf('a')], askSays });
+    await expect(service.ask(OWNER, 'a', 'Why?')).rejects.toThrow(words);
+    expect(answerer.answer).not.toHaveBeenCalled();
   });
 
   it('answers a question from the PRD and its sources, and marks a failed one', async () => {

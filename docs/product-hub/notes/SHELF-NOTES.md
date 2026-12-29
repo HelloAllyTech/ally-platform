@@ -4,7 +4,7 @@ Branch `feat/product-hub-new-loop`. Stage 1 of the owner's plan (kept privately,
 
 ## What changed
 - **Metrics** (`product_hub_metrics`, `product_hub_metric_values`): name, unit, which way is better, how it
-  is measured, and every value with its day. Read by everyone in the Hub, changed by whoever looks after Settings.
+  is measured, and every value with its day. Read by everyone in the Hub, changed by a product owner only.
 - **The switch is the first metric.** With none, everything runs as before. With one or more:
   - at most three PRDs wait (`SHELF.PLACES`); people's own count and come first;
   - one PRD is written at a time, about 20 seconds after a decision or at the next tick, so the last

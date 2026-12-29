@@ -143,7 +143,7 @@ import { HUB_LESSONS, type LessonsPort } from './lessons.port';
 import { HubModelsService, pickHubModel } from '../hub-models';
 import type { HubMetric } from '../shelf/metrics.rules';
 import { HubMetricsService } from '../shelf/metrics.service';
-import { keepParts } from '../shelf/one-page.rules';
+import { draftVersion, keepParts } from '../shelf/one-page.rules';
 import { SHELF } from '../shelf/shelf.constants';
 import { SHELF_STORE, type ShelfStorePort } from '../shelf/shelf.store';
 import { directVendorFor } from 'src/llm/router/openrouter-model';
@@ -467,7 +467,12 @@ export class HubGeneratorService
     );
     const shelf = await this.betMetrics();
     if (shelf) {
-      const n = await this.shelf!.recheckOld();
+      const n = await this.shelf!.recheckOld().catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] old proposals not sent back: ${(e as Error)?.message}`,
+        );
+        return 0;
+      });
       if (n)
         this.logger.info(
           `[PRODUCT_HUB_GENERATOR] ${n} proposals from before the shelf go through its checks`,
@@ -747,7 +752,7 @@ export class HubGeneratorService
       },
       inputRefs: packed.refs,
     });
-    if (!run) return null; // this week's or today's scheduled run already exists
+    if (!run) return null; // this week's or today's scheduled run exists, or another is going
     // 12-22: the run's input included these notes, so their authors can no longer withdraw them.
     await this.notes.markReadByAgent(
       packed.notes
@@ -877,6 +882,10 @@ export class HubGeneratorService
         stopReason: 'start_failed',
         report: { error: (e as Error)?.message?.slice(0, 300) ?? 'failed' },
       });
+      // Not taken because ally-ai was down says nothing about the idea. A refused request (4xx)
+      // does, so that one keeps counting its tries.
+      if (!(e as { refused?: boolean })?.refused)
+        await this.store.releaseRun(run.id);
       this.logger.warn(
         `[PRODUCT_HUB_GENERATOR] run ${run.id} did not start: ${(e as Error)?.message}`,
       );
@@ -2313,7 +2322,10 @@ export class HubGeneratorService
     if ((await this.settings()).autoDraft || (await this.betMetrics()))
       return [];
     const out = [];
-    for (const c of await this.store.openCandidates(L.CANDIDATES_LIST_MAX)) {
+    for (const c of await this.store.openCandidates(
+      L.CANDIDATES_LIST_MAX,
+      true,
+    )) {
       const signals = await this.store.signals(c.id);
       out.push({
         id: c.id,
@@ -2339,8 +2351,10 @@ export class HubGeneratorService
   async candidateCount(userId: number): Promise<number> {
     if (!(await this.hasHub(userId))) return 0;
     if (!(await this.ownersWithHub()).includes(userId)) return 0;
-    if ((await this.settings()).autoDraft) return 0;
-    return (await this.store.openCandidates(L.CANDIDATES_LIST_MAX)).length;
+    if ((await this.settings()).autoDraft || (await this.betMetrics()))
+      return 0;
+    return (await this.store.openCandidates(L.CANDIDATES_LIST_MAX, true))
+      .length;
   }
 
   /** The 👎 reasons a card offers. */
@@ -2836,6 +2850,8 @@ export class HubGeneratorService
       prd: d.prd,
       miniPrd: d.miniPrd ?? null,
       onePage: d.onePage ?? null,
+      /** Sent back with an approval, so it covers what was read. */
+      version: draftVersion(d),
       /** 12-29: it was sent back with this, and written again. */
       sentBackWith: d.againComment ?? null,
       canDecide: owner && !!decisionRow,
@@ -2905,12 +2921,17 @@ export class HubGeneratorService
       decidedBy: number;
       leaderUserId: number;
       keep?: number[];
+      version?: string;
     },
   ) {
     const draft = await this.store.draft(o.generatedDraftId);
     if (!draft || draft.state !== 'with_owner')
       throw new ConflictException(
         'That draft is no longer waiting for a decision.',
+      );
+    if (o.version && o.version !== draftVersion(draft))
+      throw new ConflictException(
+        'It changed since you opened it. Look again, then decide.',
       );
     const kept = o.keep ? keepParts(draft.miniPrd, o.keep) : null;
     if (typeof kept === 'string') throw new BadRequestException(kept);

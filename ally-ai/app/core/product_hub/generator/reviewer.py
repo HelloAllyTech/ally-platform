@@ -183,6 +183,9 @@ MAY_KNOW = ("empty", "unsourced", "bar")
 #: 12-29: refusals of the one page. The writer may fix the first two; nobody is asked.
 BET, CRITIC, WONT_DO = "bet", "critic", "wont_do"
 ONE_PAGE_CHECKS = (BET, CRITIC, WONT_DO)
+#: How a reason starts when no model read the draft; ally-be tries those again
+#: (`neverJudged`).
+UNREAD = "not reviewed"
 
 
 def review_schema(
@@ -854,6 +857,15 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             out.update(retry(key, fault))
         return out
 
+    def doubted(verdict: Dict[str, Any]) -> Dict[str, Any]:
+        said = " ".join(verdict["critic_asked"])
+        return {
+            **verdict,
+            "passed": False,
+            "failed": [CRITIC],
+            "reason": f"the critic said no: {said}",
+        }
+
     def settle(state: ReviewState) -> Dict[str, Any]:
         """Which version goes on; a refused one may still be asked about."""
         key, draft, why = state["key"], state["draft"], state.get("why")
@@ -875,18 +887,21 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 )
             )
             if not helped:
-                draft, verdict = first["draft"], old
+                draft, verdict, reread = first["draft"], old, verdict or {}
                 if old["passed"] and old.get("doubted"):
-                    # Falling back is for a good draft, not one the critic doubted.
-                    said = " ".join(old["critic_asked"])
-                    verdict = {
-                        **old,
-                        "passed": False,
-                        "failed": [CRITIC],
-                        "reason": f"the critic said no: {said}",
-                    }
+                    # Falling back is for a good draft, not one the critic doubted. A
+                    # rewrite nobody read is not a no: it is tried again another day.
+                    unread = not why and str(reread.get("reason")).startswith(UNREAD)
+                    verdict = reread if unread else doubted(old)
         elif why:
             verdict, empty = {"passed": False, "reason": why}, empty_answers(draft)
+        elif verdict["passed"] and verdict.get("doubted"):
+            # No rewrite came of it: its call failed, or the one try went elsewhere.
+            verdict = (
+                {"passed": False, "reason": f"{UNREAD} (the rewrite failed)"}
+                if state.get("fault")
+                else doubted(verdict)
+            )
         if verdict["passed"]:
             passed = {"retries": {key: True}} if helped else {}
             return {"draft": draft, "verdict": verdict, "asks": False, **passed}
@@ -1216,7 +1231,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         if out.status != "ok" or not out.value:
             if out.status == "budget":
                 run.stopped_for_budget = True
-            reason = f"not reviewed ({out.status})"
+            reason = f"{UNREAD} ({out.status})"
             why = f"{reason}: {out.error or ''}"[:300]
             run.step(f"critic:{key}", out.status, started, reason=why)
             return {"passed": False, "reason": reason}

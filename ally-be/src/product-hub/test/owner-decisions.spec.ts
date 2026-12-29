@@ -762,9 +762,26 @@ describe('Product owner decisions (HP11)', () => {
         assignee: 'person',
         assigneeUserId: BUILDER_PERSON,
         keep: [1],
+        version: 'v1',
       });
-      expect(w.draftCalls[0].o).toMatchObject({ keep: [1] });
+      expect(w.draftCalls[0].o).toMatchObject({ keep: [1], version: 'v1' });
     });
+
+    it.each([
+      ['sent_back', 'It was sent back to be written again.'],
+      ['recheck', 'It was sent back to be written again.'],
+      [null, 'It was withdrawn.'],
+    ])(
+      '12-29: one gone from the list (%s) says what became of it',
+      async (reason, words) => {
+        const w = world({ generated: true });
+        const g = w.addAgentRow();
+        Object.assign(g, { status: 'withdrawn', reason });
+        await expect(
+          w.service.reject(OWNER, g.id, { feedback: 'No thanks' }),
+        ).rejects.toThrow(words);
+      },
+    );
 
     it('reads rejection feedback since a time, for both origins, with the decision id', async () => {
       const w = world({ generated: true });

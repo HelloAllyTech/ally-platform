@@ -31,6 +31,8 @@ export interface GeneratedDraftDecisionPort {
       leaderUserId: number;
       /** 12-29: the parts approved, by their place in `miniPrd.userStories` (absent: all). */
       keep?: number[];
+      /** 12-29: `version` of the draft as the product owner read it; refused when it changed since. */
+      version?: string;
     },
   ): Promise<{
     opportunityId: string;

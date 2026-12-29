@@ -121,6 +121,36 @@ async def test_a_bet_the_critic_still_doubts_is_dropped():
     assert p.drafts == [] and "believable is weak." in reasons(p)[0]
 
 
+class Down(RuleModel):
+    """A model whose `down` call fails after answering it `after` times."""
+
+    down: str = ""
+    after: int = 0
+
+    def _generate(self, messages, stop=None, run_manager=None, **kw):
+        if self.down in self.bound and self.log.count(self.down) >= self.after:
+            raise RuntimeError("down")
+        return super()._generate(messages, stop, run_manager, **kw)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("down,after", [("submit_rewrite", 0), ("submit_critique", 1)])
+async def test_a_failed_call_neither_passes_a_doubted_bet_nor_refuses_it(down, after):
+    fakes = Down(critic_no={"believable": 1}, critic_word="fix", down=down, after=after)
+    p, _ = await run(fakes, idea())
+    # ally-be tries again what starts this way (`neverJudged`).
+    assert p.drafts == [] and reasons(p)[0].startswith("not reviewed")
+
+
+@pytest.mark.asyncio
+async def test_a_doubted_bet_is_dropped_when_its_one_rewrite_went_elsewhere():
+    fakes = RuleModel(
+        critic_no={"believable": 9}, critic_word="fix", bare="Nobody said this."
+    )
+    p, _ = await run(fakes, idea())
+    assert p.drafts == [] and "believable is weak." in reasons(p)[0]
+
+
 @pytest.mark.asyncio
 async def test_the_writer_and_the_critic_know_what_day_it_is():
     _, model = await run(RuleModel(critic_no={"believable": 1}), idea())

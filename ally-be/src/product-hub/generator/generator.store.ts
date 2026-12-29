@@ -360,7 +360,10 @@ export interface GeneratorStorePort {
     replaced: string[],
   ): Promise<void>;
   /** Piece 9: candidates waiting for the owner's reaction, newest run first. */
-  openCandidates(limit: number): Promise<GeneratedDraftRow[]>;
+  /** `again`: also the ones waiting to be written again, which a new run leaves alone. */
+  openCandidates(limit: number, again?: boolean): Promise<GeneratedDraftRow[]>;
+  /** ally-ai never took the run: what it picked is free again at once. */
+  releaseRun(runId: string): Promise<void>;
   /** Piece 9: one reaction, once; null when it was already reacted to. */
   react(
     id: string,
@@ -725,27 +728,42 @@ export class GeneratorStore implements GeneratorStorePort {
   }
 
   async insertRun(row: Parameters<GeneratorStorePort['insertRun']>[0]) {
-    const out = await this.db.query(
-      `INSERT INTO "product_hub_generation_runs"
+    const insert = (db: Pick<EntityManager, 'query'>) =>
+      db.query(
+        `INSERT INTO "product_hub_generation_runs"
          ("trigger", "scheduledFor", "requestedBy", "status", "stopReason", "capUsd", "maxDrafts",
           "inputCounts", "inputRefs", "settings", "finishedAt")
-       VALUES ($1, $2::date, $3, $4::varchar, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb,
-               CASE WHEN $4::varchar = 'running' THEN NULL ELSE now() END)
+       SELECT $1::varchar, $2::date, $3::int, $4::varchar, $5::varchar, $6::numeric, $7::int,
+              $8::jsonb, $9::jsonb, $10::jsonb,
+              CASE WHEN $4::varchar = 'running' THEN NULL ELSE now() END
+        WHERE $4::varchar <> 'running' OR NOT EXISTS (
+          SELECT 1 FROM "product_hub_generation_runs" WHERE "status" = 'running')
        ON CONFLICT DO NOTHING
        RETURNING "id"`,
-      [
-        row.trigger,
-        row.scheduledFor,
-        row.requestedBy,
-        row.status,
-        row.stopReason ?? null,
-        row.capUsd,
-        row.maxDrafts,
-        JSON.stringify(row.inputCounts),
-        JSON.stringify(row.inputRefs),
-        JSON.stringify(row.settings),
-      ],
-    );
+        [
+          row.trigger,
+          row.scheduledFor,
+          row.requestedBy,
+          row.status,
+          row.stopReason ?? null,
+          row.capUsd,
+          row.maxDrafts,
+          JSON.stringify(row.inputCounts),
+          JSON.stringify(row.inputRefs),
+          JSON.stringify(row.settings),
+        ],
+      );
+    // One run at a time, also when two servers start one in the same moment.
+    const out =
+      row.status === 'running'
+        ? await this.db.transaction(async (m) => {
+            await m.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [
+              IDEA_LOCK_NAMESPACE,
+              'generation_run',
+            ]);
+            return insert(m);
+          })
+        : await insert(this.db);
     const id = returnedRows<{ id: string }>(out)[0]?.id;
     return id ? this.run(id) : null;
   }
@@ -994,15 +1012,23 @@ export class GeneratorStore implements GeneratorStorePort {
     );
   }
 
-  openCandidates(limit: number): Promise<GeneratedDraftRow[]> {
+  async releaseRun(runId: string) {
+    await this.db.query(
+      `UPDATE "product_hub_generated_drafts" SET "draftRunId" = NULL
+        WHERE "draftRunId" = $1 AND "state" = 'candidate'`,
+      [runId],
+    );
+  }
+
+  openCandidates(limit: number, again = false): Promise<GeneratedDraftRow[]> {
     return this.db.query(
       `${DRAFT_SELECT} WHERE g."state" = 'candidate' AND g."reaction" IS NULL
           -- 12-29: one waiting to be written again keeps its place whatever a new run finds.
-          AND g."againAt" IS NULL
+          AND ($2::boolean OR g."againAt" IS NULL)
         ORDER BY g."createdAt" DESC,
                  COALESCE((g."card"->>'score')::float, 0) DESC
         LIMIT $1`,
-      [limit],
+      [limit, again],
     );
   }
 
@@ -1084,6 +1110,8 @@ export class GeneratorStore implements GeneratorStorePort {
          FROM (SELECT c."id",
                       (SELECT count(*) FROM "product_hub_generation_runs" x
                         WHERE x."inputRefs"->'candidates' ? c."id"::text
+                          AND NOT (x."stopReason" IS NOT DISTINCT FROM 'start_failed'
+                                   AND x."id" <> c."draftRunId")
                           AND x."startedAt" >= COALESCE(
                             GREATEST((c."waiting"->>'answeredAt')::timestamptz, c."againAt"),
                             '-infinity')) AS "n"

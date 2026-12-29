@@ -44,6 +44,15 @@ export class ProductHubOwnerAcceptDto {
   @IsInt({ each: true })
   @Min(0, { each: true })
   keep?: number[];
+
+  @ApiPropertyOptional({
+    description:
+      "The PRD's `version` as you read it; refused if someone changed it since",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  version?: string;
 }
 
 export class ProductHubOwnerSendBackDto {

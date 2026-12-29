@@ -6,7 +6,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductHubAccessService } from '../service/product-hub-access.service';
+import {
+  OWNER_DECISION_STORE,
+  type OwnerDecisionStorePort,
+} from '../owner-decisions/owner-decisions.store';
 import {
   cleanMeasurement,
   cleanMetric,
@@ -21,14 +24,16 @@ import { METRICS_STORE, type MetricsStorePort } from './metrics.store';
 const GONE = 'That metric is no longer on the list.';
 
 /**
- * 12-29 (owner): the metrics a PRD may promise to move. Everyone in the Hub reads them; whoever
- * looks after Settings changes them. Each value is kept, so a PRD's "from" is one we measured.
+ * 12-29 (owner): the metrics a PRD may promise to move. Everyone in the Hub reads them; only a
+ * product owner changes them, as they say what gets built. Each value is kept, so a PRD's "from" is
+ * one we measured.
  */
 @Injectable()
 export class HubMetricsService {
   constructor(
     @Inject(METRICS_STORE) private readonly store: MetricsStorePort,
-    private readonly access: ProductHubAccessService,
+    @Inject(OWNER_DECISION_STORE)
+    private readonly decisions: Pick<OwnerDecisionStorePort, 'ownerIds'>,
   ) {}
 
   current(): Promise<HubMetric[]> {
@@ -39,7 +44,7 @@ export class HubMetricsService {
     const metrics = await this.store.current();
     const values = await this.store.values(metrics.map((m) => m.id));
     return {
-      canEdit: await this.access.looksAfterSettings(userId),
+      canEdit: await this.canEdit(userId),
       metrics: metrics.map((m) => ({ ...m, values: values.get(m.id) ?? [] })),
     };
   }
@@ -107,10 +112,14 @@ export class HubMetricsService {
     }
   }
 
+  private async canEdit(userId: number) {
+    return (await this.decisions.ownerIds()).includes(userId);
+  }
+
   private async assertEdit(userId: number) {
-    if (!(await this.access.looksAfterSettings(userId)))
+    if (!(await this.canEdit(userId)))
       throw new ForbiddenException(
-        "You don't look after Settings, so you can't change the metrics.",
+        'Only a product owner can change the metrics.',
       );
   }
 }

@@ -22,6 +22,8 @@ export interface FellOut {
   reason: string | null;
   comment: string;
   at: Date;
+  /** It waits for someone's answer before it is written again: not lost. */
+  waiting: boolean;
 }
 
 export interface ShelfStorePort {
@@ -43,19 +45,35 @@ export interface ShelfStorePort {
     comment: string,
     userId: number,
   ): Promise<boolean>;
-  /** Sent back, then failed the checks when it was written again. */
+  /** Sent back, and not on the shelf again: it failed the checks, ended, or waits for an answer. */
   fellOut(since: Date): Promise<FellOut[]>;
-  /** Only while it waits for the product owner. False: it was decided or sent back. */
+  /**
+   * Only while it waits for the product owner and still reads as `by.before`. False: it was decided,
+   * sent back, or someone else changed it first.
+   */
   saveEdit(
     draftId: string,
     e: EditedDraft,
-    by: { userId: number; before: Record<string, unknown> },
+    by: { userId: number; before: DraftText },
   ): Promise<boolean>;
   /** Approving part of it: what was kept, in the decision's `m`. */
   saveParts(m: EntityManager, draftId: string, mini: MiniPrd): Promise<void>;
   talk(draftId: string): Promise<TalkRow[]>;
-  ask(draftId: string, userId: number, body: string): Promise<string>;
+  /** `busy`: one is still being answered. `day_done`: enough for today (`since`). */
+  ask(
+    draftId: string,
+    userId: number,
+    body: string,
+    since: Date,
+  ): Promise<{ id: string } | 'busy' | 'day_done'>;
   answer(id: string, reply: string | null): Promise<void>;
+}
+
+/** What a person can change by hand. */
+export interface DraftText {
+  title: string;
+  onePage: unknown;
+  miniPrd: unknown;
 }
 
 export const SHELF_STORE = Symbol('SHELF_STORE');
@@ -63,6 +81,9 @@ export const SHELF_STORE = Symbol('SHELF_STORE');
 /** TypeORM gives `[rows, count]` for an UPDATE … RETURNING. */
 const rowsOf = <T = unknown>(out: unknown): T[] =>
   (Array.isArray(out) && Array.isArray(out[0]) ? out[0] : out) as T[];
+
+/** An absent page is NULL, not JSON's null. */
+const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
 
 @Injectable()
 export class ShelfStore implements ShelfStorePort {
@@ -88,7 +109,9 @@ export class ShelfStore implements ShelfStorePort {
   async writesSince(since: Date) {
     const [row] = await this.db.query(
       `SELECT count(*)::int AS "n" FROM "product_hub_generation_runs"
-        WHERE "trigger" = 'candidate' AND "status" <> 'skipped' AND "startedAt" >= $1`,
+        WHERE "trigger" = 'candidate' AND "status" <> 'skipped' AND "startedAt" >= $1
+          -- ally-ai was down: nothing was written, so it takes nothing from the day.
+          AND "stopReason" IS DISTINCT FROM 'start_failed'`,
       [since],
     );
     return Number(row?.n ?? 0);
@@ -96,23 +119,27 @@ export class ShelfStore implements ShelfStorePort {
 
   async recheckOld() {
     return this.db.transaction(async (m) => {
+      // The decision first, as a decision being made does, so the two never wait on each other.
+      await m.query(
+        `UPDATE "product_hub_owner_decisions"
+            SET "status" = 'withdrawn', "reason" = $1, "decidedAt" = now(), "updatedAt" = now()
+          WHERE "status" = 'waiting' AND "generatedDraftId" IN (
+            SELECT "id" FROM "product_hub_generated_drafts"
+             WHERE "state" = 'with_owner' AND "onePage" IS NULL)`,
+        [LEFT_SHELF.RECHECK],
+      );
       const rows = rowsOf<{ id: string }>(
         await m.query(
-          `UPDATE "product_hub_generated_drafts"
+          `UPDATE "product_hub_generated_drafts" g
               SET "state" = 'candidate', "reaction" = NULL, "reactedBy" = NULL, "reactedAt" = NULL,
                   "draftRunId" = NULL, "withOwnerAt" = NULL, "againAt" = now(),
                   "againComment" = NULL, "updatedAt" = now()
             WHERE "state" IN ('asking', 'with_owner') AND "onePage" IS NULL
+              AND NOT EXISTS (SELECT 1 FROM "product_hub_owner_decisions" d
+                               WHERE d."generatedDraftId" = g."id" AND d."status" = 'waiting')
             RETURNING "id"`,
         ),
       );
-      if (rows.length)
-        await m.query(
-          `UPDATE "product_hub_owner_decisions"
-              SET "status" = 'withdrawn', "reason" = $2, "decidedAt" = now(), "updatedAt" = now()
-            WHERE "generatedDraftId" = ANY($1::uuid[]) AND "status" = 'waiting'`,
-          [rows.map((r) => r.id), LEFT_SHELF.RECHECK],
-        );
       return rows.length;
     });
   }
@@ -136,9 +163,15 @@ export class ShelfStore implements ShelfStorePort {
 
   fellOut(since: Date): Promise<FellOut[]> {
     return this.db.query(
-      `SELECT "id", "title", "dropReason" AS "reason", "againComment" AS "comment", "updatedAt" AS "at"
+      `SELECT "id", "title", "againComment" AS "comment", "updatedAt" AS "at",
+              "state" = 'waiting' AS "waiting",
+              CASE WHEN "state" = 'waiting' THEN NULL
+                   WHEN "dropReason" LIKE 'stopped:same_as:%' THEN 'Someone said it is the same as other work.'
+                   WHEN "dropReason" LIKE 'stopped:%' THEN 'Someone said it is not a problem.'
+                   WHEN "state" = 'lapsed' THEN 'Nobody could answer the question it needed.'
+                   ELSE "dropReason" END AS "reason"
          FROM "product_hub_generated_drafts"
-        WHERE "state" = 'dropped' AND "againComment" IS NOT NULL AND "updatedAt" >= $1
+        WHERE "state" IN ('dropped', 'lapsed', 'waiting') AND "againComment" IS NOT NULL AND "updatedAt" >= $1
         ORDER BY "updatedAt" DESC LIMIT 5`,
       [since],
     );
@@ -147,7 +180,7 @@ export class ShelfStore implements ShelfStorePort {
   async saveEdit(
     draftId: string,
     e: EditedDraft,
-    by: { userId: number; before: Record<string, unknown> },
+    by: { userId: number; before: DraftText },
   ) {
     return this.db.transaction(async (m) => {
       await m.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [
@@ -157,12 +190,18 @@ export class ShelfStore implements ShelfStorePort {
       const out = await m.query(
         `UPDATE "product_hub_generated_drafts"
             SET "title" = $2, "onePage" = $3::jsonb, "miniPrd" = $4::jsonb, "updatedAt" = now()
-          WHERE "id" = $1 AND "state" = 'with_owner' RETURNING "id"`,
+          WHERE "id" = $1 AND "state" = 'with_owner' AND "title" = $5
+            AND "onePage" IS NOT DISTINCT FROM $6::jsonb
+            AND "miniPrd" IS NOT DISTINCT FROM $7::jsonb
+          RETURNING "id"`,
         [
           draftId,
           e.title,
-          JSON.stringify(e.onePage),
-          JSON.stringify(e.miniPrd),
+          json(e.onePage),
+          json(e.miniPrd),
+          by.before.title,
+          json(by.before.onePage),
+          json(by.before.miniPrd),
         ],
       );
       if (!rowsOf(out).length) return false;
@@ -203,13 +242,29 @@ export class ShelfStore implements ShelfStorePort {
     return rows.reverse();
   }
 
-  async ask(draftId: string, userId: number, body: string) {
-    const [row] = await this.db.query(
-      `INSERT INTO "product_hub_draft_talk" ("draftId", "userId", "kind", "body", "status")
-       VALUES ($1, $2, 'question', $3, 'working') RETURNING "id"`,
-      [draftId, userId, body],
-    );
-    return row.id as string;
+  async ask(draftId: string, userId: number, body: string, since: Date) {
+    return this.db.transaction(async (m) => {
+      // One at a time across the Hub, so two clicks can't both pass the checks below.
+      await m.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [
+        IDEA_LOCK_NAMESPACE,
+        'draft_talk',
+      ]);
+      const [n] = await m.query(
+        `SELECT count(*) FILTER (WHERE "createdAt" >= $2)::int AS "today",
+                count(*) FILTER (WHERE "draftId" = $1 AND "status" = 'working'
+                                   AND "createdAt" >= $3)::int AS "working"
+           FROM "product_hub_draft_talk" WHERE "kind" = 'question'`,
+        [draftId, since, new Date(Date.now() - SHELF.TALK_STALE_MS)],
+      );
+      if (n.working) return 'busy' as const;
+      if (n.today >= SHELF.ASKS_PER_DAY) return 'day_done' as const;
+      const [row] = await m.query(
+        `INSERT INTO "product_hub_draft_talk" ("draftId", "userId", "kind", "body", "status")
+         VALUES ($1, $2, 'question', $3, 'working') RETURNING "id"`,
+        [draftId, userId, body],
+      );
+      return { id: row.id as string };
+    });
   }
 
   async answer(id: string, reply: string | null) {

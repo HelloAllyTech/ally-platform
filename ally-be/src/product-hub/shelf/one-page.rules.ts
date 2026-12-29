@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { MiniPrd } from '../generator/mini-prd.rules';
 import type { HubMetric } from './metrics.rules';
 
@@ -287,6 +288,17 @@ export function applyEdit(
     .map(([k]) => k as string);
   return { title, onePage: page, miniPrd, changed };
 }
+
+/** Changes when a person changes the PRD, so an approval covers what its reader saw. */
+export const draftVersion = (d: {
+  title: string;
+  onePage?: unknown;
+  miniPrd?: unknown;
+}): string =>
+  createHash('sha256')
+    .update(JSON.stringify([d.title, d.onePage ?? null, d.miniPrd ?? null]))
+    .digest('hex')
+    .slice(0, 16);
 
 /**
  * Approving part of it: the parts not kept go to "Not included", so the PRD says they were left

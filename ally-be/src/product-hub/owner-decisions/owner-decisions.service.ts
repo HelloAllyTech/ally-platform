@@ -367,7 +367,12 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
   async accept(
     userId: number,
     id: string,
-    body: { assignee?: unknown; assigneeUserId?: unknown; keep?: number[] },
+    body: {
+      assignee?: unknown;
+      assigneeUserId?: unknown;
+      keep?: number[];
+      version?: string;
+    },
   ) {
     await this.assertHub(userId);
     await this.assertOwner(userId);
@@ -395,13 +400,10 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     }
     const leaderUserId = assigneeUserId ?? userId;
     if (row.origin === 'agent')
-      return this.acceptGenerated(
-        row,
-        userId,
-        assignee,
-        assigneeUserId,
-        body.keep,
-      );
+      return this.acceptGenerated(row, userId, assignee, assigneeUserId, {
+        keep: body.keep,
+        version: body.version,
+      });
     const ideaId = row.ideaId!;
     const decided = await this.store.decide(
       id,
@@ -592,7 +594,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     userId: number,
     assignee: 'person' | 'builder',
     assigneeUserId: number | null,
-    keep?: number[],
+    read: { keep?: number[]; version?: string } = {},
   ) {
     const port = this.needGenerated();
     const draftId = row.generatedDraftId!;
@@ -606,7 +608,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
           generatedDraftId: draftId,
           decidedBy: userId,
           leaderUserId: assigneeUserId ?? userId,
-          ...(keep ? { keep } : {}),
+          ...(read.keep ? { keep: read.keep } : {}),
+          ...(read.version ? { version: read.version } : {}),
         });
         await this.store.setOpportunity(m, row.id, out.opportunityId);
         return out;
@@ -870,9 +873,12 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
         ? `${who} already accepted it.`
         : now.status === 'rejected'
           ? `${who} already sent it back.`
-          : now.origin === 'agent'
-            ? 'It was sent back to be written again.'
-            : 'It was withdrawn by its creator.',
+          : now.origin !== 'agent'
+            ? 'It was withdrawn by its creator.'
+            : now.reason === LEFT_SHELF.SENT_BACK ||
+                now.reason === LEFT_SHELF.RECHECK
+              ? 'It was sent back to be written again.'
+              : 'It was withdrawn.',
     );
   }
 

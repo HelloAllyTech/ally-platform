@@ -216,15 +216,26 @@ describePg('The shelf, in Postgres (12-29)', () => {
       miniPrd: mini,
       changed: ['title', 'the bet'],
     };
-    const by = { userId: user, before: { title: 't' } };
+    const by = {
+      userId: user,
+      before: { title: 't', onePage: page, miniPrd: null },
+    };
     expect(await shelf.saveEdit(id, edited, by)).toBe(true);
+    // Made on a version that is no longer there: refused, and what is there stays.
+    expect(await shelf.saveEdit(id, { ...edited, title: 'Late' }, by)).toBe(
+      false,
+    );
     expect(await generator.draft(id)).toMatchObject({
       title: 'New',
       onePage: { bet: { to: 60 } },
       miniPrd: mini,
     });
-    const asked = await shelf.ask(id, user, 'Why?');
-    await shelf.answer(asked, 'Because.');
+    const since = new Date(Date.now() - 60_000);
+    const ask = async (body: string) =>
+      shelf.ask(id, user, body, since) as Promise<{ id: string }>;
+    const asked = await ask('Why?');
+    expect(await ask('And?')).toBe('busy');
+    await shelf.answer(asked.id, 'Because.');
     expect(
       (await shelf.talk(id)).map((t) => [t.kind, t.body, t.status, t.reply]),
     ).toEqual(
@@ -234,7 +245,7 @@ describePg('The shelf, in Postgres (12-29)', () => {
       ]),
     );
     // Cut short by a deploy: it reads as failed, not as working for ever.
-    const cut = await shelf.ask(id, user, 'Lost?');
+    const { id: cut } = await ask('Lost?');
     await q.query(
       `UPDATE "product_hub_draft_talk" SET "createdAt" = now() - interval '1 hour' WHERE "id" = $1`,
       [cut],
@@ -246,6 +257,99 @@ describePg('The shelf, in Postgres (12-29)', () => {
     expect((await generator.draft(id))!.miniPrd!.notIncluded).toEqual(['b']);
     const decided = await draft('accepted', page);
     expect(await shelf.saveEdit(decided, edited, by)).toBe(false);
+    await q.query(
+      `INSERT INTO "product_hub_draft_talk" ("draftId", "userId", "kind", "body", "status")
+       SELECT $1, $2, 'question', 'x', 'done' FROM generate_series(1, 40)`,
+      [id, user],
+    );
+    expect(await ask('One more?')).toBe('day_done');
+  });
+
+  it('says why one sent back is not on the shelf again', async () => {
+    const at = async (state: string, dropReason: string | null) => {
+      const id = await draft(state, page);
+      await q.query(
+        `UPDATE "product_hub_generated_drafts"
+            SET "againComment" = 'c', "dropReason" = $2, "updatedAt" = now() WHERE "id" = $1`,
+        [id, dropReason],
+      );
+      return id;
+    };
+    const ids = [
+      await at('waiting', 'x'),
+      await at('lapsed', null),
+      await at('lapsed', 'stopped:not_a_problem:q1:'),
+      await at('dropped', 'It has no source.'),
+    ];
+    const out = await shelf.fellOut(new Date(Date.now() - 60_000));
+    expect(
+      ids.map((id) => {
+        const f = out.find((x) => x.id === id)!;
+        return [f.waiting, f.reason];
+      }),
+    ).toEqual([
+      [true, null],
+      [false, 'Nobody could answer the question it needed.'],
+      [false, 'Someone said it is not a problem.'],
+      [false, 'It has no source.'],
+    ]);
+  });
+
+  it('a run ally-ai never took costs the day and the idea nothing', async () => {
+    const id = await draft('candidate', null);
+    const day = new Date(Date.now() - 86_400_000);
+    const before = await shelf.writesSince(day);
+    const runs: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const r = await run('candidate');
+      runs.push(r);
+      await q.query(
+        `UPDATE "product_hub_generation_runs"
+            SET "status" = 'failed', "stopReason" = $3, "startedAt" = now() - interval '2 hours',
+                "inputRefs" = jsonb_build_object('candidates', jsonb_build_array($2::text))
+          WHERE "id" = $1`,
+        [r, id, i < 3 ? 'start_failed' : 'error'],
+      );
+    }
+    expect(await shelf.writesSince(day)).toBe(before + 1);
+    const take = (r: string) =>
+      q.query(
+        `UPDATE "product_hub_generated_drafts" SET "reaction" = 'up', "draftRunId" = $2 WHERE "id" = $1`,
+        [id, r],
+      );
+    await take(runs[0]);
+    await generator.releaseRun(runs[0]);
+    expect(
+      (await row('product_hub_generated_drafts', id)).draftRunId,
+    ).toBeNull();
+    // One real try of three: it goes back in line, not out.
+    await take(runs[3]);
+    await generator.putBackStranded(3, 'gone');
+    expect(await row('product_hub_generated_drafts', id)).toMatchObject({
+      state: 'candidate',
+      draftRunId: null,
+    });
+  });
+
+  it('starts no run while another is going', async () => {
+    await q.query(
+      `UPDATE "product_hub_generation_runs" SET "status" = 'failed' WHERE "status" = 'running'`,
+    );
+    const start = (status: 'running' | 'skipped') =>
+      generator.insertRun({
+        trigger: 'candidate',
+        scheduledFor: null,
+        requestedBy: user,
+        settings: {},
+        status,
+        capUsd: 1.5,
+        maxDrafts: 1,
+        inputCounts: {},
+        inputRefs: {},
+      });
+    expect(await start('running')).toMatchObject({ status: 'running' });
+    expect(await start('running')).toBeNull();
+    expect(await start('skipped')).toMatchObject({ status: 'skipped' });
   });
 
   it('counts what waits: people’s own, unwritten problems, and the day’s writing', async () => {

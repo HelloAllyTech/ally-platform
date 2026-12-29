@@ -30,7 +30,12 @@ import {
 } from '../owner-decisions/owner-decisions.store';
 import { byStrength } from '../ranking/ranking.rules';
 import { HubMetricsService } from './metrics.service';
-import { applyEdit, betSentence, type ShelfEdit } from './one-page.rules';
+import {
+  applyEdit,
+  betSentence,
+  type ShelfEdit,
+  draftVersion,
+} from './one-page.rules';
 import { SHELF } from './shelf.constants';
 import { SHELF_ANSWERER, type ShelfAnswererPort } from './shelf-answerer';
 import { SHELF_STORE, type ShelfStorePort } from './shelf.store';
@@ -130,6 +135,8 @@ export class HubShelfService {
         check: d.onePage.check.kind,
         since: r.submittedAt,
         sentBackWith: d.againComment ?? null,
+        /** Sent back with an approval, so it covers what was read. */
+        version: draftVersion(d),
       });
     }
     return {
@@ -162,22 +169,27 @@ export class HubShelfService {
   // ── Changing it by hand, and asking about it ───────────────────────────────
 
   async edit(userId: number, draftId: string, edit: ShelfEdit) {
-    const d = await this.waiting(userId, draftId);
-    const out = applyEdit(
-      { title: d.title, onePage: d.onePage!, miniPrd: d.miniPrd ?? null },
-      edit,
+    // Someone else's change in between is kept: this one is made again on top of it.
+    for (let tries = 0; tries < 3; tries++) {
+      const d = await this.waiting(userId, draftId);
+      const before = {
+        title: d.title,
+        onePage: d.onePage!,
+        miniPrd: d.miniPrd ?? null,
+      };
+      const out = applyEdit(before, edit);
+      if (typeof out === 'string') throw new BadRequestException(out);
+      if (!out.changed.length) return { changed: [] };
+      if (await this.store.saveEdit(draftId, out, { userId, before })) {
+        this.logger.info(
+          `[PRODUCT_HUB_SHELF] edited draft=${draftId} by=${userId} parts=${out.changed.length}`,
+        );
+        return { changed: out.changed };
+      }
+    }
+    throw new ConflictException(
+      'Someone else is changing it too. Look again, then save.',
     );
-    if (typeof out === 'string') throw new BadRequestException(out);
-    if (!out.changed.length) return { changed: [] };
-    const saved = await this.store.saveEdit(draftId, out, {
-      userId,
-      before: { title: d.title, onePage: d.onePage, miniPrd: d.miniPrd },
-    });
-    if (!saved) throw new ConflictException(DECIDED);
-    this.logger.info(
-      `[PRODUCT_HUB_SHELF] edited draft=${draftId} by=${userId} parts=${out.changed.length}`,
-    );
-    return { changed: out.changed };
   }
 
   /** The questions and changes on it, oldest first, for everyone who sees the page. */
@@ -191,7 +203,19 @@ export class HubShelfService {
     const d = await this.waiting(userId, draftId);
     const question = questionIn.trim();
     if (!question) throw new BadRequestException('Write your question first.');
-    const id = await this.store.ask(draftId, userId, question);
+    const asked = await this.store.ask(
+      draftId,
+      userId,
+      question,
+      istDayStartOf(new Date()),
+    );
+    if (asked === 'busy')
+      throw new ConflictException('The last question is still being answered.');
+    if (asked === 'day_done')
+      throw new ConflictException(
+        `That is ${SHELF.ASKS_PER_DAY} questions today. Ask again tomorrow.`,
+      );
+    const { id } = asked;
     const run = this.reply(id, d, question).catch((e) =>
       this.logger.warn(
         `[PRODUCT_HUB_SHELF] question ${id} not answered: ${(e as Error)?.message}`,

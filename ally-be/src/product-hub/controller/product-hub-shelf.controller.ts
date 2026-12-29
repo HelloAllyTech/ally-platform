@@ -33,8 +33,8 @@ type AuthedRequest = { user: { id: number } };
 
 /**
  * 12-29: the shelf of three one-page PRDs and the metrics they are bets on. Every route needs
- * PRODUCT_HUB (class level); deciding needs a product owner and changing a metric needs whoever
- * looks after Settings, both checked in the services.
+ * PRODUCT_HUB (class level); deciding and changing a metric need a product owner, checked in the
+ * services.
  */
 @ApiTags('Product Hub')
 @Controller('v1/product-hub')

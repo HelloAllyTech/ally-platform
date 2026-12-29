@@ -216,8 +216,12 @@ export class GeneratorAiClient implements GeneratorAiPort {
       });
     } catch (thrown) {
       const status = (thrown as AxiosError)?.response?.status;
-      throw new Error(
-        `ally-ai did not start the Hub agent run (${status ?? (thrown as Error)?.message})`,
+      throw Object.assign(
+        new Error(
+          `ally-ai did not start the Hub agent run (${status ?? (thrown as Error)?.message})`,
+        ),
+        // It read the request and won't take it: trying again changes nothing.
+        { refused: status === 400 || status === 422 },
       );
     }
   }

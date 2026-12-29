@@ -301,6 +301,10 @@ class FakeStore {
         return d.id;
       }),
   );
+  releaseRun = jest.fn(async (runId: string) => {
+    for (const d of this.drafts)
+      if (d.draftRunId === runId) d.draftRunId = null;
+  });
   putBackStranded = jest.fn(async () => 0);
   writeCandidateDraft = jest.fn(
     async (_m: unknown, id: string, draft: any, questions: DraftQuestion[]) => {
@@ -2776,6 +2780,63 @@ describe('The shelf of three (12-29)', () => {
     await w.service.tick(NOW);
     expect(recheckOld).not.toHaveBeenCalled();
     for (const b of w.posted) expect(b.metrics).toBeUndefined();
+  });
+
+  it('ally-ai down: the idea is free again at once; a refused request keeps its try', async () => {
+    for (const [error, free] of [
+      [new Error('down'), true],
+      [Object.assign(new Error('422'), { refused: true }), false],
+    ] as const) {
+      const w = shelfWorld();
+      w.ai.start.mockRejectedValueOnce(error);
+      await w.service.tick(NOW);
+      expect(w.store.runs[0]).toMatchObject({ stopReason: 'start_failed' });
+      expect(w.store.drafts.some((d) => d.draftRunId)).toBe(!free);
+    }
+  });
+
+  it('old proposals that cannot be sent back do not stop the tick', async () => {
+    const w = shelfWorld({
+      recheckOld: jest.fn(async () => {
+        throw new Error('deadlock');
+      }),
+    });
+    await w.service.tick(NOW);
+    expect(w.posted).toHaveLength(1);
+  });
+
+  it('no badge for cards nobody can see', async () => {
+    const w = shelfWorld();
+    expect(await w.service.candidatesFor(OWNER)).toEqual([]);
+    expect(await w.service.candidateCount(OWNER)).toBe(0);
+    const old = world({ candidates: true, metrics: [] });
+    old.store.drafts.push(candidate(1));
+    expect(await old.service.candidateCount(OWNER)).toBe(1);
+  });
+
+  it('an approval covers what its reader saw', async () => {
+    const w = shelfWorld();
+    const d = candidate(9, {
+      state: 'with_owner',
+      onePage: rawPage(),
+      miniPrd: { userStories: ['a'], existing: [], notIncluded: [] },
+    });
+    w.store.drafts.push(d);
+    const { version } = await w.service.draft(OWNER, d.id);
+    const o = {
+      decisionId: 'x',
+      generatedDraftId: d.id,
+      decidedBy: OWNER,
+      leaderUserId: OWNER,
+      version,
+    };
+    d.title = 'Changed by someone';
+    await expect(w.service.accept({} as never, o)).rejects.toThrow(
+      /changed since/,
+    );
+    d.title = 'Problem 9';
+    const again = await w.service.accept({} as never, o).catch((e) => e);
+    expect(String(again)).not.toMatch(/changed since/);
   });
 
   it('the critic runs on a model from another company than the drafter', async () => {

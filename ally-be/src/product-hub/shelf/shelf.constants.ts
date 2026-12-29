@@ -15,6 +15,8 @@ export const SHELF = {
   /** How long one that was sent back and then failed its checks is shown with why. */
   FELL_OUT_DAYS: 14,
   TALK_MAX: 60,
+  /** Questions about PRDs in a day, everyone's together: each one is a model call. */
+  ASKS_PER_DAY: 40,
   /** An answer still being worked out after this was cut (a deploy, a crash). */
   TALK_STALE_MS: 5 * 60_000,
 } as const;

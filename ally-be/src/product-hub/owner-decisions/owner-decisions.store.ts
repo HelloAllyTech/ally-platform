@@ -28,6 +28,8 @@ export interface OwnerDecisionRow {
   assigneeUserId: number | null;
   assigneeSeenAt: Date | null;
   feedback: string | null;
+  /** 12-28: the quick reason of a no; 12-29: also why it left the shelf undecided. */
+  reason?: string | null;
   opportunityId: string | null;
 }
 
@@ -190,7 +192,7 @@ export const OWNER_DECISION_STORE = Symbol('OWNER_DECISION_STORE');
 const LIST_SQL = `
   SELECT d."id", d."origin", d."ideaId", d."generatedDraftId", d."round", d."submittedBy", d."submittedAt", d."status",
          d."decidedBy", d."decidedAt", d."assignee", d."assigneeUserId", d."assigneeSeenAt",
-         d."feedback", d."opportunityId",
+         d."feedback", d."reason", d."opportunityId",
          COALESCE(i."title", g."title") AS "title", g."summary" AS "draftSummary", left(i."words", 400) AS "ideaWords",
          i."state" AS "ideaState", i."ownerUserId",
          ou."name" AS "ownerName", du."name" AS "decidedByName", au."name" AS "assigneeName",
