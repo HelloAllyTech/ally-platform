@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetActivationQuery,
   useGetAnalyticsHighlightsQuery,
@@ -8,7 +9,6 @@ import {
   useGetLearnerKpisQuery,
   useGetXpGrowthQuery,
 } from "@api";
-import { LineChart, SimpleBarChart } from "@components/charts";
 import { AnalyticsBucket, AnalyticsGrain } from "@types";
 
 import {
@@ -34,17 +34,18 @@ import {
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";
 import { ChartDetailModal } from "../ChartDetailModal";
 import {
-  ChartCard,
-  GroupingPicker,
-  KpiTile,
-  KpiTileProps,
-  MIN_N_FOR_SCORE,
-  ScrollableChart,
   boundedDomainNote,
   buildSource,
-  hBarOpts,
-  lineOpts,
-  timeBarOpts,
+  ChartCard,
+  GroupingPicker,
+  hBarProps,
+  KpiTile,
+  KpiTileProps,
+  lineProps,
+  MIN_N_FOR_SCORE,
+  px,
+  ScrollableChart,
+  timeBarProps,
 } from "../chartKit";
 import { CONTEXT, PALETTE } from "../chartScales";
 import { CohortRetentionCard } from "../CohortRetentionCard";
@@ -657,7 +658,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
 
   const xpOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "XP",
         bottomTitle: bucketTitle(grain.xp),
         colorScale: CUMULATIVE_XP_SCALE,
@@ -667,7 +668,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const simsOpts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "Completed",
         bottomTitle: bucketTitle(grain.sims),
         colorScale: { Simulations: CONTEXT.line },
@@ -676,7 +677,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const rolesOpts = useMemo(
     () =>
-      hBarOpts({
+      hBarProps({
         bottomTitle: "Users",
         colorScale: {
           ...roles.bars.reduce(
@@ -689,7 +690,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const csatOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Rating",
         bottomTitle: bucketTitle(grain.csat),
         colorScale: CSAT_SCALE,
@@ -700,7 +701,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const csatZoomedOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Rating",
         bottomTitle: bucketTitle(grain.csat),
         colorScale: CSAT_SCALE,
@@ -710,7 +711,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const orgsOpts = useMemo(
     () =>
-      hBarOpts({
+      hBarProps({
         bottomTitle: "Completed simulations",
         colorScale: topOrgs.reduce(
           (acc, b, i) => ({ ...acc, [b.group]: i === 0 ? PALETTE.blue : CONTEXT.line }),
@@ -721,7 +722,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const costPerSimOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "USD per simulation",
         bottomTitle: bucketTitle(grain.costPerSim),
         colorScale: COST_PER_SIM_SCALE,
@@ -731,7 +732,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const totalCostOpts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "USD",
         bottomTitle: bucketTitle(grain.totalCost),
         colorScale: TOTAL_COST_SCALE,
@@ -740,7 +741,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const wplOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Learners",
         bottomTitle: bucketTitle(grain.wpl),
         colorScale: PRACTISING_SCALE,
@@ -750,7 +751,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const completionOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Completed of started (%)",
         bottomTitle: bucketTitle(grain.completion),
         colorScale: COMPLETION_SCALE,
@@ -761,7 +762,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const completionZoomedOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Completed of started (%)",
         bottomTitle: bucketTitle(grain.completion),
         colorScale: COMPLETION_SCALE,
@@ -771,7 +772,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const learnerSignupOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "New learners",
         legend: false,
         colorScale: { "New learners": PALETTE.blue },
@@ -933,7 +934,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-015"
         >
           <ScrollableChart data={wplSeries}>
-            <LineChart data={wplSeries} options={wplOpts} />
+            <LineChart {...wplOpts} data={pointsFromRows(wplSeries)} />
           </ScrollableChart>
         </ChartCard>
 
@@ -972,7 +973,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-016"
         >
           <ScrollableChart data={completionSeries}>
-            <LineChart data={completionSeries} options={completionOpts} />
+            <LineChart {...completionOpts} data={pointsFromRows(completionSeries)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -1006,7 +1007,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
             empty={!overviewLoading && roles.bars.length === 0}
             chartId="AAQ-021"
           >
-            <SimpleBarChart data={roles.bars} options={rolesOpts} />
+            <ColumnChart {...rolesOpts} data={pointsFromRows(roles.bars)} />
           </ChartCard>
         </div>
       )}
@@ -1076,7 +1077,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-025"
         >
           <ScrollableChart data={learnerSignupSeries}>
-            <LineChart data={learnerSignupSeries} options={learnerSignupOpts} />
+            <LineChart {...learnerSignupOpts} data={pointsFromRows(learnerSignupSeries)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -1106,7 +1107,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
             chartId="AAQ-027"
           >
             <ScrollableChart data={sims}>
-              <SimpleBarChart data={sims} options={simsOpts} />
+              <ColumnChart {...simsOpts} data={pointsFromRows(sims)} />
             </ScrollableChart>
           </ChartCard>
         )}
@@ -1161,7 +1162,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-028"
         >
           <ScrollableChart data={cumulativeXp}>
-            <LineChart data={cumulativeXp} options={xpOpts} />
+            <LineChart {...xpOpts} data={pointsFromRows(cumulativeXp)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -1206,14 +1207,14 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
             >
               <ScrollableChart data={m.series}>
                 <LineChart
-                  data={m.series}
-                  options={lineOpts({
+                  {...lineProps({
                     leftTitle: "Distinct users",
                     bottomTitle: "Day",
                     colorScale: m.scale,
                     legend: false,
-                    extra: { points: { enabled: false } },
+                    dots: false,
                   })}
+                  data={pointsFromRows(m.series)}
                 />
               </ScrollableChart>
             </ChartCard>
@@ -1255,7 +1256,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-030"
         >
           <ScrollableChart data={csat}>
-            <LineChart data={csat} options={csatOpts} />
+            <LineChart {...csatOpts} data={pointsFromRows(csat)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -1312,7 +1313,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
             wide
             chartId="AAQ-032"
           >
-            <SimpleBarChart data={topOrgs} options={orgsOpts} />
+            <ColumnChart {...orgsOpts} data={pointsFromRows(topOrgs)} />
           </ChartCard>
         </>
       )}
@@ -1354,7 +1355,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-033"
             >
               <ScrollableChart data={costPerSim}>
-                <LineChart data={costPerSim} options={costPerSimOpts} />
+                <LineChart {...costPerSimOpts} data={pointsFromRows(costPerSim)} />
               </ScrollableChart>
             </ChartCard>
 
@@ -1384,7 +1385,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-034"
             >
               <ScrollableChart data={totalCost}>
-                <SimpleBarChart data={totalCost} options={totalCostOpts} />
+                <ColumnChart {...totalCostOpts} data={pointsFromRows(totalCost)} />
               </ScrollableChart>
             </ChartCard>
           </div>
@@ -1431,7 +1432,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           )}
           render={({ height }) => (
             <ScrollableChart data={cumulativeXp}>
-              <LineChart data={cumulativeXp} options={{ ...xpOpts, height }} />
+              <LineChart {...xpOpts} height={px(height)} data={pointsFromRows(cumulativeXp)} />
             </ScrollableChart>
           )}
         />
@@ -1454,7 +1455,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           exportContext={exportLines(windowLabel(simsQ.data?.window), grain.sims, simsInProgress)}
           render={({ height }) => (
             <ScrollableChart data={sims}>
-              <SimpleBarChart data={sims} options={{ ...simsOpts, height }} />
+              <ColumnChart {...simsOpts} height={px(height)} data={pointsFromRows(sims)} />
             </ScrollableChart>
           )}
         />
@@ -1488,8 +1489,9 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           render={({ height, zoomed }) => (
             <ScrollableChart data={csat}>
               <LineChart
-                data={csat}
-                options={{ ...(zoomed ? csatZoomedOpts : csatOpts), height }}
+                {...(zoomed ? csatZoomedOpts : csatOpts)}
+                height={px(height)}
+                data={pointsFromRows(csat)}
               />
             </ScrollableChart>
           )}
@@ -1532,7 +1534,11 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           )}
           render={({ height }) => (
             <ScrollableChart data={costPerSim}>
-              <LineChart data={costPerSim} options={{ ...costPerSimOpts, height }} />
+              <LineChart
+                {...costPerSimOpts}
+                height={px(height)}
+                data={pointsFromRows(costPerSim)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1563,7 +1569,11 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           )}
           render={({ height }) => (
             <ScrollableChart data={totalCost}>
-              <SimpleBarChart data={totalCost} options={{ ...totalCostOpts, height }} />
+              <ColumnChart
+                {...totalCostOpts}
+                height={px(height)}
+                data={pointsFromRows(totalCost)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1581,7 +1591,9 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
             extra: groupingNote(grain.wpl),
             asOf: asOf(a?.window),
           })}
-          render={({ height }) => <LineChart data={wplSeries} options={{ ...wplOpts, height }} />}
+          render={({ height }) => (
+            <LineChart {...wplOpts} height={px(height)} data={pointsFromRows(wplSeries)} />
+          )}
           table={{
             columns: [bucketTitle(grain.wpl), "Learners", "Sessions"],
             rows: (a?.practisingLearners ?? []).map(p => [
@@ -1611,8 +1623,9 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
           zoomNote="Axis zoomed to the data range — magnifies small changes; the tile shows the full 0–100% scale."
           render={({ height, zoomed }) => (
             <LineChart
-              data={completionSeries}
-              options={{ ...(zoomed ? completionZoomedOpts : completionOpts), height }}
+              {...(zoomed ? completionZoomedOpts : completionOpts)}
+              height={px(height)}
+              data={pointsFromRows(completionSeries)}
             />
           )}
           table={{

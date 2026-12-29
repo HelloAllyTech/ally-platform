@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetAgentJoinReliabilityQuery,
   useGetFillerQualityQuery,
   useGetStartLatencyQuery,
   useGetVoiceLatencyQuery,
 } from "@api";
-import { LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
 import { AnalyticsBucket, AnalyticsGrain } from "@types";
 
 import { AnalyticsTabFilters, asOf, windowLabel } from "../analyticsFilters";
@@ -15,15 +15,16 @@ import { ChartDetailModal, ChartTableData } from "../ChartDetailModal";
 import { LatencyByScenarioPanel } from "./LatencyByScenarioPanel";
 import { LatencySessionsPanel } from "./LatencySessionsPanel";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
+  hBarProps,
+  lineProps,
+  px,
   ScrollableChart,
-  buildSource,
-  hBarOpts,
-  lineOpts,
-  stackedBarOpts,
+  stackedBarProps,
 } from "../chartKit";
-import { CONTEXT, PALETTE, languageScale } from "../chartScales";
+import { CONTEXT, languageScale } from "../chartScales";
 import {
   FILLER_CONFIG_SCALE,
   FILLER_DIVERSITY_SCALE,
@@ -96,33 +97,7 @@ const FAILURE_RATE_TARGET_PCT = 2;
 const threshold = (value: number, label: string) => ({
   value,
   label,
-  fillColor: PALETTE.green,
-});
-
-/** Axis block with a threshold, replacing the factory's own `axes`. */
-const axesWithThreshold = ({
-  leftTitle,
-  bottomTitle,
-  thresholdValue,
-  thresholdLabel,
-  stacked = false,
-}: {
-  leftTitle: string;
-  bottomTitle: string;
-  thresholdValue: number;
-  thresholdLabel: string;
-  stacked?: boolean;
-}) => ({
-  axes: {
-    left: {
-      mapsTo: "value",
-      scaleType: "linear",
-      title: leftTitle,
-      ...(stacked ? { stacked: true } : {}),
-      thresholds: [threshold(thresholdValue, thresholdLabel)],
-    },
-    bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
-  },
+  tone: "success" as const,
 });
 
 /**
@@ -241,26 +216,21 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
 
   const llmTtftOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Seconds",
         bottomTitle: axisTitle,
         colorScale: LATENCY_STAT_SCALE,
-        extra: axesWithThreshold({
-          leftTitle: "Seconds",
-          bottomTitle: axisTitle,
-          thresholdValue: llmTtftTargetSec,
-          thresholdLabel: `Target ${llmTtftTargetSec}s or under`,
-        }),
+        thresholds: [threshold(llmTtftTargetSec, `Target ${llmTtftTargetSec}s or under`)],
       }),
     [axisTitle, llmTtftTargetSec],
   );
 
   // No threshold line yet — same posture the LLM TTFT chart itself shipped
-  // with before a target was set. Add one via axesWithThreshold, the same
+  // with before a target was set. Add one via `thresholds`, the same
   // way llmTtftTargetMs does, once product sets a target hit-rate.
   const cacheHitRateOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Percent of turns",
         bottomTitle: axisTitle,
         colorScale: CACHE_HIT_RATE_SCALE,
@@ -273,7 +243,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
   // reads as "all turns" to anyone not checking the ticks.
   const firstAudioMixOptions = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Percent of turns",
         bottomTitle: axisTitle,
         colorScale: FIRST_AUDIO_SCALE,
@@ -286,7 +256,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
   // band means the same thing on both; only the x-axis changes.
   const voiceModelOptions = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Percent of turns",
         bottomTitle: "Voice model",
         colorScale: FIRST_AUDIO_SCALE,
@@ -299,16 +269,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
   // what spoke, so the target has to sit in the same place on both.
   const firstAudioLatencyOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Seconds",
         bottomTitle: axisTitle,
         colorScale: FIRST_AUDIO_SCALE,
-        extra: axesWithThreshold({
-          leftTitle: "Seconds",
-          bottomTitle: axisTitle,
-          thresholdValue: targetSec,
-          thresholdLabel: `Target ${targetSec}s or under`,
-        }),
+        thresholds: [threshold(targetSec, `Target ${targetSec}s or under`)],
       }),
     [axisTitle, targetSec],
   );
@@ -319,16 +284,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
   // difference in kind rather than the gap that masking opens up.
   const replyLatencyOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Seconds",
         bottomTitle: axisTitle,
         colorScale: LATENCY_STAT_SCALE,
-        extra: axesWithThreshold({
-          leftTitle: "Seconds",
-          bottomTitle: axisTitle,
-          thresholdValue: targetSec,
-          thresholdLabel: `Target ${targetSec}s or under`,
-        }),
+        thresholds: [threshold(targetSec, `Target ${targetSec}s or under`)],
       }),
     [axisTitle, targetSec],
   );
@@ -338,7 +298,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
   // reference would invite the reader to assume one was measured.
   const fillerFindingOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Findings per 100 played fillers",
         bottomTitle: axisTitle,
         colorScale: FILLER_FINDING_SCALE,
@@ -348,7 +308,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
 
   const fillerDiversityOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Percent of played fillers",
         bottomTitle: axisTitle,
         colorScale: FILLER_DIVERSITY_SCALE,
@@ -359,7 +319,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
 
   const fillerUnconfiguredOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Findings per 100 played fillers",
         bottomTitle: axisTitle,
         colorScale: FILLER_CONFIG_SCALE,
@@ -372,7 +332,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
   // competing with the live chart for attention.
   const historyOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Seconds",
         bottomTitle: axisTitle,
         colorScale: {
@@ -392,7 +352,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
   // Both by-language charts share ONE language colour scale, so a language is
   // the same colour in the avg chart and the p95 chart beside it.
   const languageBarOptions = useMemo(
-    () => hBarOpts({ bottomTitle: "Seconds", leftTitle: "", colorScale: languageColors }),
+    () => hBarProps({ bottomTitle: "Seconds", leftTitle: "", colorScale: languageColors }),
     [languageColors],
   );
 
@@ -413,24 +373,18 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
 
   const startSegmentOptions = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Seconds",
         bottomTitle: startAxisTitle,
         colorScale: START_SEGMENT_SCALE,
-        extra: axesWithThreshold({
-          leftTitle: "Seconds",
-          bottomTitle: startAxisTitle,
-          thresholdValue: startTargetSec,
-          thresholdLabel: `Target ${startTargetSec}s or under`,
-          stacked: true,
-        }),
+        thresholds: [threshold(startTargetSec, `Target ${startTargetSec}s or under`)],
       }),
     [startAxisTitle, startTargetSec],
   );
 
   const startTotalOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Seconds",
         bottomTitle: startAxisTitle,
         colorScale: START_TOTAL_SCALE,
@@ -456,23 +410,23 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
 
   const rateOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Percent of sessions",
         bottomTitle: reliabilityAxisTitle,
         colorScale: RELIABILITY_SCALE,
-        extra: axesWithThreshold({
-          leftTitle: "Percent of sessions",
-          bottomTitle: reliabilityAxisTitle,
-          thresholdValue: FAILURE_RATE_TARGET_PCT,
-          thresholdLabel: `Ceiling ${FAILURE_RATE_TARGET_PCT}% (service objective)`,
-        }),
+        thresholds: [
+          threshold(
+            FAILURE_RATE_TARGET_PCT,
+            `Ceiling ${FAILURE_RATE_TARGET_PCT}% (service objective)`,
+          ),
+        ],
       }),
     [reliabilityAxisTitle],
   );
 
   const joinLatencyOptions = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Seconds",
         bottomTitle: reliabilityAxisTitle,
         colorScale: JOIN_LATENCY_SCALE,
@@ -604,7 +558,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-085"
       >
         <ScrollableChart data={firstAudioMixSeries}>
-          <StackedBarChart data={firstAudioMixSeries} options={firstAudioMixOptions} />
+          <ColumnChart {...firstAudioMixOptions} data={pointsFromRows(firstAudioMixSeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -633,7 +587,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-167"
       >
         <ScrollableChart data={voiceModelSeries}>
-          <StackedBarChart data={voiceModelSeries} options={voiceModelOptions} />
+          <ColumnChart {...voiceModelOptions} data={pointsFromRows(voiceModelSeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -667,7 +621,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-086"
       >
         <ScrollableChart data={fillerFindingSeries}>
-          <LineChart data={fillerFindingSeries} options={fillerFindingOptions} />
+          <LineChart {...fillerFindingOptions} data={pointsFromRows(fillerFindingSeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -690,7 +644,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-087"
       >
         <ScrollableChart data={fillerDiversitySeries}>
-          <LineChart data={fillerDiversitySeries} options={fillerDiversityOptions} />
+          <LineChart {...fillerDiversityOptions} data={pointsFromRows(fillerDiversitySeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -715,7 +669,10 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-088"
       >
         <ScrollableChart data={fillerUnconfiguredSeries}>
-          <LineChart data={fillerUnconfiguredSeries} options={fillerUnconfiguredOptions} />
+          <LineChart
+            {...fillerUnconfiguredOptions}
+            data={pointsFromRows(fillerUnconfiguredSeries)}
+          />
         </ScrollableChart>
       </ChartCard>
 
@@ -738,7 +695,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-089"
       >
         <ScrollableChart data={firstAudioLatencySeries}>
-          <LineChart data={firstAudioLatencySeries} options={firstAudioLatencyOptions} />
+          <LineChart {...firstAudioLatencyOptions} data={pointsFromRows(firstAudioLatencySeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -761,7 +718,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-090"
       >
         <ScrollableChart data={replyLatencySeries}>
-          <LineChart data={replyLatencySeries} options={replyLatencyOptions} />
+          <LineChart {...replyLatencyOptions} data={pointsFromRows(replyLatencySeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -779,7 +736,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-091"
       >
         <ScrollableChart data={llmTtftSeries}>
-          <LineChart data={llmTtftSeries} options={llmTtftOptions} />
+          <LineChart {...llmTtftOptions} data={pointsFromRows(llmTtftSeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -797,7 +754,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-092"
       >
         <ScrollableChart data={cacheHitRateSeries}>
-          <LineChart data={cacheHitRateSeries} options={cacheHitRateOptions} />
+          <LineChart {...cacheHitRateOptions} data={pointsFromRows(cacheHitRateSeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -819,7 +776,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           chartId="AAQ-093"
         >
           <ScrollableChart data={historySeries}>
-            <LineChart data={historySeries} options={historyOptions} />
+            <LineChart {...historyOptions} data={pointsFromRows(historySeries)} />
           </ScrollableChart>
         </ChartCard>
       )}
@@ -843,7 +800,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           onExpand={() => setExpanded("byLanguage")}
           chartId="AAQ-094"
         >
-          <SimpleBarChart data={byLanguageBars.avg} options={languageBarOptions} />
+          <ColumnChart {...languageBarOptions} data={pointsFromRows(byLanguageBars.avg)} />
         </ChartCard>
         <ChartCard
           title="p95 latency by language"
@@ -863,7 +820,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           onExpand={() => setExpanded("byLanguage")}
           chartId="AAQ-095"
         >
-          <SimpleBarChart data={byLanguageBars.p95} options={languageBarOptions} />
+          <ColumnChart {...languageBarOptions} data={pointsFromRows(byLanguageBars.p95)} />
         </ChartCard>
         <ChartCard
           title="STT finalize time by language"
@@ -883,7 +840,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           onExpand={() => setExpanded("byLanguage")}
           chartId="AAQ-096"
         >
-          <SimpleBarChart data={byLanguageBars.sttFinalize} options={languageBarOptions} />
+          <ColumnChart {...languageBarOptions} data={pointsFromRows(byLanguageBars.sttFinalize)} />
         </ChartCard>
       </div>
 
@@ -907,7 +864,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-097"
       >
         <ScrollableChart data={startSegments}>
-          <StackedBarChart data={startSegments} options={startSegmentOptions} />
+          <ColumnChart {...startSegmentOptions} data={pointsFromRows(startSegments)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -931,7 +888,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-098"
       >
         <ScrollableChart data={startTotals}>
-          <LineChart data={startTotals} options={startTotalOptions} />
+          <LineChart {...startTotalOptions} data={pointsFromRows(startTotals)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -955,7 +912,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-099"
       >
         <ScrollableChart data={joinLatencySeries}>
-          <LineChart data={joinLatencySeries} options={joinLatencyOptions} />
+          <LineChart {...joinLatencyOptions} data={pointsFromRows(joinLatencySeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -979,7 +936,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
         chartId="AAQ-100"
       >
         <ScrollableChart data={rateSeries}>
-          <LineChart data={rateSeries} options={rateOptions} />
+          <LineChart {...rateOptions} data={pointsFromRows(rateSeries)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -1005,9 +962,10 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${voiceWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={firstAudioMixSeries}>
-              <StackedBarChart
-                data={firstAudioMixSeries}
-                options={{ ...firstAudioMixOptions, height }}
+              <ColumnChart
+                {...firstAudioMixOptions}
+                height={px(height)}
+                data={pointsFromRows(firstAudioMixSeries)}
               />
             </ScrollableChart>
           )}
@@ -1025,7 +983,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${voiceWindow}`]}
           render={({ height }) => (
             <ScrollableChart data={voiceModelSeries}>
-              <StackedBarChart data={voiceModelSeries} options={{ ...voiceModelOptions, height }} />
+              <ColumnChart
+                {...voiceModelOptions}
+                height={px(height)}
+                data={pointsFromRows(voiceModelSeries)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1042,7 +1004,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${voiceWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={fillerFindingSeries}>
-              <LineChart data={fillerFindingSeries} options={{ ...fillerFindingOptions, height }} />
+              <LineChart
+                {...fillerFindingOptions}
+                height={px(height)}
+                data={pointsFromRows(fillerFindingSeries)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1060,8 +1026,9 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           render={({ height }) => (
             <ScrollableChart data={fillerDiversitySeries}>
               <LineChart
-                data={fillerDiversitySeries}
-                options={{ ...fillerDiversityOptions, height }}
+                {...fillerDiversityOptions}
+                height={px(height)}
+                data={pointsFromRows(fillerDiversitySeries)}
               />
             </ScrollableChart>
           )}
@@ -1080,8 +1047,9 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           render={({ height }) => (
             <ScrollableChart data={fillerUnconfiguredSeries}>
               <LineChart
-                data={fillerUnconfiguredSeries}
-                options={{ ...fillerUnconfiguredOptions, height }}
+                {...fillerUnconfiguredOptions}
+                height={px(height)}
+                data={pointsFromRows(fillerUnconfiguredSeries)}
               />
             </ScrollableChart>
           )}
@@ -1100,8 +1068,9 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           render={({ height }) => (
             <ScrollableChart data={firstAudioLatencySeries}>
               <LineChart
-                data={firstAudioLatencySeries}
-                options={{ ...firstAudioLatencyOptions, height }}
+                {...firstAudioLatencyOptions}
+                height={px(height)}
+                data={pointsFromRows(firstAudioLatencySeries)}
               />
             </ScrollableChart>
           )}
@@ -1119,7 +1088,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${voiceWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={replyLatencySeries}>
-              <LineChart data={replyLatencySeries} options={{ ...replyLatencyOptions, height }} />
+              <LineChart
+                {...replyLatencyOptions}
+                height={px(height)}
+                data={pointsFromRows(replyLatencySeries)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1136,7 +1109,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${voiceWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={llmTtftSeries}>
-              <LineChart data={llmTtftSeries} options={{ ...llmTtftOptions, height }} />
+              <LineChart
+                {...llmTtftOptions}
+                height={px(height)}
+                data={pointsFromRows(llmTtftSeries)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1153,7 +1130,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${voiceWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={cacheHitRateSeries}>
-              <LineChart data={cacheHitRateSeries} options={{ ...cacheHitRateOptions, height }} />
+              <LineChart
+                {...cacheHitRateOptions}
+                height={px(height)}
+                data={pointsFromRows(cacheHitRateSeries)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1174,7 +1155,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${voiceWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={historySeries}>
-              <LineChart data={historySeries} options={{ ...historyOptions, height }} />
+              <LineChart
+                {...historyOptions}
+                height={px(height)}
+                data={pointsFromRows(historySeries)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1204,7 +1189,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           }}
           exportContext={[`Window: ${voiceWindow}`]}
           render={({ height }) => (
-            <SimpleBarChart data={byLanguageBars.avg} options={{ ...languageBarOptions, height }} />
+            <ColumnChart
+              {...languageBarOptions}
+              height={px(height)}
+              data={pointsFromRows(byLanguageBars.avg)}
+            />
           )}
         />
       )}
@@ -1224,7 +1213,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${startWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={startSegments}>
-              <StackedBarChart data={startSegments} options={{ ...startSegmentOptions, height }} />
+              <ColumnChart
+                {...startSegmentOptions}
+                height={px(height)}
+                data={pointsFromRows(startSegments)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1245,7 +1238,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${startWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={startTotals}>
-              <LineChart data={startTotals} options={{ ...startTotalOptions, height }} />
+              <LineChart
+                {...startTotalOptions}
+                height={px(height)}
+                data={pointsFromRows(startTotals)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1266,7 +1263,11 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${reliabilityWindow}`, `Granularity: ${bucket}`]}
           render={({ height }) => (
             <ScrollableChart data={joinLatencySeries}>
-              <LineChart data={joinLatencySeries} options={{ ...joinLatencyOptions, height }} />
+              <LineChart
+                {...joinLatencyOptions}
+                height={px(height)}
+                data={pointsFromRows(joinLatencySeries)}
+              />
             </ScrollableChart>
           )}
         />
@@ -1309,7 +1310,7 @@ export const LatencyTab = ({ query, language }: AnalyticsTabFilters) => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={rateSeries}>
-              <LineChart data={rateSeries} options={{ ...rateOptions, height }} />
+              <LineChart {...rateOptions} height={px(height)} data={pointsFromRows(rateSeries)} />
             </ScrollableChart>
           )}
         />
