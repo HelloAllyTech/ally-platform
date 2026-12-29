@@ -58,6 +58,16 @@ export {
 export { EmptyState, LoadingRegion, Skeleton, Spinner } from "./components/Loading";
 export { Table, type Column, type TableProps } from "./components/Table";
 export {
+  DataTable,
+  type DataTableColumn,
+  type DataTableFilter,
+  type DataTableFilterOption,
+  type DataTableFilterType,
+  type DataTableProps,
+  type DataTableSort,
+  type DataTableSortDirection,
+} from "./components/DataTable";
+export {
   TableFrame,
   TableHead,
   TableBody,

@@ -37,6 +37,7 @@ import {
   Link,
   Popover,
   PageHeader,
+  DataTable,
   Pagination,
   Progress,
   Prose,
@@ -481,6 +482,42 @@ export const DesignSystemTab = () => {
                 ))}
               </TableBody>
             </TableFrame>
+            <DataTable<{ name: string; status: string; minutes: number }>
+              caption="Calls, sortable and filterable"
+              showSelectedFilters
+              data={[
+                { name: "Asha Rao", status: "done", minutes: 12 },
+                { name: "Ravi Kumar", status: "open", minutes: 45 },
+              ]}
+              columns={[
+                {
+                  key: "name",
+                  header: "Name",
+                  sortable: true,
+                  filterable: true,
+                  filterType: "text",
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  filterable: true,
+                  filterType: "multiselect",
+                  filterOptions: [
+                    { label: "Done", value: "done" },
+                    { label: "Open", value: "open" },
+                  ],
+                },
+                {
+                  key: "minutes",
+                  header: "Minutes",
+                  sortable: true,
+                  filterable: true,
+                  filterType: "number",
+                  tooltip: "Practice time in minutes",
+                },
+              ]}
+              onLoadMore={() => undefined}
+            />
             <Pagination page={page} pageCount={5} onPageChange={setPage} />
             <div className="grid gap-ds-3 md:grid-cols-3">
               <StatTile label="Chats this week" value="1,204" delta="+12%" tone="good" />

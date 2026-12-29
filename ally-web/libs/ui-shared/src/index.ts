@@ -4,7 +4,6 @@ import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import { CustomVideo } from "./lib/custom-video";
 import { Dropdown, DropdownField } from "./lib/dropdown-field";
-import GenericTable from "./lib/generic-table";
 import { GoogleSignInButton } from "./lib/google-sign-in-button";
 import { ImageUpload } from "./lib/image-upload";
 import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
@@ -76,7 +75,6 @@ export {
   CustomVideo,
   Dropdown,
   DropdownField,
-  GenericTable,
   GoogleSignInButton,
   MaxActiveUsersDialog,
   Pagination,
