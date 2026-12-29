@@ -41,6 +41,12 @@
   --ds-immersive-live: #7fd19a;
   --ds-immersive-danger: #f2958f;
   --ds-immersive-on-danger: #2a0f0d;
+  --ds-immersive-warning: #e8b93c;
+  --ds-immersive-score-very-low: #ff5454;
+  --ds-immersive-score-low: #ff8a8a;
+  --ds-immersive-score-neutral: #e8e8e8;
+  --ds-immersive-score-good: #bad4b8;
+  --ds-immersive-score-very-good: #26af6c;
   --ds-shadow-float: 0 8px 24px rgba(31, 27, 22, 0.12), 0 2px 6px rgba(31, 27, 22, 0.08);
 }
 
@@ -86,6 +92,12 @@ html.dark,
   --ds-immersive-live: #7fd19a;
   --ds-immersive-danger: #f2958f;
   --ds-immersive-on-danger: #2a0f0d;
+  --ds-immersive-warning: #e8b93c;
+  --ds-immersive-score-very-low: #ff5454;
+  --ds-immersive-score-low: #ff8a8a;
+  --ds-immersive-score-neutral: #e8e8e8;
+  --ds-immersive-score-good: #bad4b8;
+  --ds-immersive-score-very-good: #26af6c;
   --ds-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 

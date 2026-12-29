@@ -43,7 +43,13 @@ module.exports = {
           "immersive-on-accent": "var(--ds-immersive-on-accent)",
           "immersive-live": "var(--ds-immersive-live)",
           "immersive-danger": "var(--ds-immersive-danger)",
-          "immersive-on-danger": "var(--ds-immersive-on-danger)"
+          "immersive-on-danger": "var(--ds-immersive-on-danger)",
+          "immersive-warning": "var(--ds-immersive-warning)",
+          "immersive-score-very-low": "var(--ds-immersive-score-very-low)",
+          "immersive-score-low": "var(--ds-immersive-score-low)",
+          "immersive-score-neutral": "var(--ds-immersive-score-neutral)",
+          "immersive-score-good": "var(--ds-immersive-score-good)",
+          "immersive-score-very-good": "var(--ds-immersive-score-very-good)"
         }
       },
       "borderRadius": {
