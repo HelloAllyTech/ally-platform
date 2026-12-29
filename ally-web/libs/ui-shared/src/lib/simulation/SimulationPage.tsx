@@ -7,13 +7,12 @@ import { motion } from "framer-motion";
 import { RoomEvent } from "livekit-client";
 import { toast } from "sonner";
 
+import { ScoreMeter, SessionTimeBar } from "@ally-ui-mono/design-system";
 import { isTextChatSession } from "@ally-ui-mono/shared";
 
 import { countLearnerTurns, formatTurnCounter, useVoiceLearnerTurns } from "./learnerTurns";
-import { SessionTimeBar } from "./SessionTimeBar";
 import { BottomSection } from "./SimulationBottomSection";
 import { RoomStatus, SimulationInterface } from "./SimulationInterface";
-import { SimulationScoreMeter } from "./SimulationScoreMeter";
 import { SimulationPageProps, TriggerWarning, ChecklistMode } from "./types";
 import { useTextChat } from "./useTextChat";
 import { StartSimulation, EndSimulation } from "../../assets/audios";
@@ -514,9 +513,7 @@ export const SimulationPage: FC<SimulationPageProps> = ({
           translations={translations}
         />
       </motion.div>
-      {roomData?.showScoreMeter && (
-        <SimulationScoreMeter score={score} translations={translations} />
-      )}
+      {roomData?.showScoreMeter && <ScoreMeter score={score} label={translations?.points} />}
 
       <BottomSection
         isWarning={isWarning}
