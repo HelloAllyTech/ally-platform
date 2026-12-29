@@ -26,6 +26,8 @@ export type HubAgentSource =
   | "hub_questions"
   | "quality_judges"
   | "org_usage"
+  | "ai_costs"
+  | "unused_code"
   | "analytics"
   | "codebase";
 
@@ -62,6 +64,8 @@ export interface HubAgentSettings {
   autoDraft?: boolean;
   /** 12-25: lessons and accepted examples are read when it writes (older ally-be: absent). */
   useLessons?: boolean;
+  /** 12-30: it does the PM Agent's work, which then starts nothing (absent from an older ally-be). */
+  runsPmJobs?: boolean;
   candidatesPerRun?: number;
   /** The split in percent; the three add up to 100. */
   bucketLane?: number;

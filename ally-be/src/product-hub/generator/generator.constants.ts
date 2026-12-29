@@ -94,6 +94,11 @@ export const HUB_AGENT_SOURCES = [
    * merged lately. Looked up just before a draft is written; context, never evidence.
    */
   'codebase',
+  // 12-30: from the PM Agent's lanes, so that one agent reads everything. Packed as signals.
+  /** What each AI job costs to run: totals only. */
+  'ai_costs',
+  /** The weekly report of unused code, by part. */
+  'unused_code',
 ] as const;
 
 export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
@@ -260,6 +265,8 @@ const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   hub_questions: null,
   quality_judges: null,
   org_usage: null,
+  ai_costs: null,
+  unused_code: null,
   analytics: GENERATOR_TOOLS.ANALYTICS,
   codebase: GENERATOR_TOOLS.CODEBASE,
 };
@@ -290,6 +297,8 @@ export const SOURCE_REF_PREFIX = {
   hub_questions: 'hub_question',
   quality_judges: 'judge',
   org_usage: 'org_usage',
+  ai_costs: 'ai_cost',
+  unused_code: 'unused_code',
   analytics: 'analytics',
   codebase: 'codebase',
 } as const;
@@ -314,6 +323,11 @@ export const HUB_AGENT_DEFAULTS = {
    * without them. Lessons are collected either way.
    */
   useLessons: true,
+  /**
+   * 12-30 (owner): this agent does the PM Agent's work, so the PM Agent starts nothing while both
+   * this and `enabled` are on (`pm-agent/service/pm-agent-takeover.service.ts`).
+   */
+  runsPmJobs: false,
   /**
    * Piece 9 (design, 12-18): each weekly run proposes one-card candidates; only the ones a product
    * owner gives a 👍 are drafted. Off = the run writes drafts directly, as before.
@@ -396,6 +410,8 @@ export const HUB_AGENT_DEFAULTS = {
     hub_questions: true,
     quality_judges: true,
     org_usage: true,
+    ai_costs: true,
+    unused_code: true,
     analytics: true,
     codebase: true,
   } as Record<HubAgentSource, boolean>,

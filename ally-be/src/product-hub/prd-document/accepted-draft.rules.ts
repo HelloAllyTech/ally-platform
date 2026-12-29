@@ -107,7 +107,12 @@ export function signalText(s: AcceptedDraftSignal): string {
 }
 
 const BUGS = new Set(['bug_hunter', 'issue_reports']);
-const MEASURED = new Set(['analytics', 'org_usage', 'quality_judges']);
+const MEASURED = new Set([
+  'analytics',
+  'org_usage',
+  'quality_judges',
+  'ai_costs',
+]);
 
 /** A signal as a source people read; its key says whether it can stand as evidence. */
 export function signalSource(s: AcceptedDraftSignal, day: string): DocSource {

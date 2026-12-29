@@ -168,6 +168,14 @@ export class ProductHubHubAgentSettingsDto {
 
   @ApiPropertyOptional({
     description:
+      "This agent does the PM Agent's work: the PM Agent starts no runs while this agent is on",
+  })
+  @IsOptional()
+  @IsBoolean()
+  runsPmJobs?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       'The agent writes up its strongest ideas; off, product owners pick from short cards first',
   })
   @IsOptional()

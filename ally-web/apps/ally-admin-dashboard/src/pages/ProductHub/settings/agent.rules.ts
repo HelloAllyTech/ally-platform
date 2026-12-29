@@ -70,6 +70,7 @@ const SWITCH_NAMES: Record<string, string> = {
   dailyNotes: c.when.dailyNotes,
   laneHypotheses: c.fine.undecidedBets,
   useLessons: c.learned.use,
+  runsPmJobs: c.pmJobs.tick,
   composerAgent: c.when.readsEach,
   researchWebSearch: c.when.web,
   composerReportsBugs: c.when.bugs,

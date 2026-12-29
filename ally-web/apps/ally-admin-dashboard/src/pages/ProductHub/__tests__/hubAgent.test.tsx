@@ -648,6 +648,18 @@ describe("Hub agent (chunk 13g)", () => {
     await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ sharedMonthlyUsd: 200 }));
   });
 
+  it("Settings › Agent takes over the PM Agent's work with one switch (12-30)", async () => {
+    generatorApi.runs.current = noRuns;
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    openAgent({ runsPmJobs: false });
+    block("reads");
+    expect(screen.getByLabelText("AI costs")).toBeTruthy();
+    expect(screen.getByLabelText("Unused code")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Do the PM Agent's work too"));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ runsPmJobs: true }));
+  });
+
   it("Settings › Agent says whether it is on; switching it on saves with the page", async () => {
     generatorApi.runs.current = noRuns;
     generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
@@ -667,7 +679,7 @@ describe("Hub agent (chunk 13g)", () => {
     openAgent({ minPerDay: 5, maxPerDay: 20 });
     expect(screen.getByText("5 to 20 a day")).toBeTruthy();
     expect(screen.getByText("Every day at 09:00, up to $30 a month")).toBeTruthy();
-    expect(screen.getByText("15 of 15 sources")).toBeTruthy();
+    expect(screen.getByText("17 of 17 sources")).toBeTruthy();
     expect(screen.getByText("Models on their defaults")).toBeTruthy();
     expect(screen.queryByRole("spinbutton")).toBeNull();
   });

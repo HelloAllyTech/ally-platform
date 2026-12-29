@@ -58,7 +58,16 @@ const SOURCE_GROUPS: { name: string; sources: HubAgentSource[] }[] = [
   { name: c.groups.people, sources: ["notes", "draft_answers", "hub_questions", "issue_reports"] },
   {
     name: c.groups.tools,
-    sources: ["pm_agent", "bug_hunter", "ux_signals", "quality_judges", "org_usage", "analytics"],
+    sources: [
+      "pm_agent",
+      "bug_hunter",
+      "ux_signals",
+      "quality_judges",
+      "org_usage",
+      "analytics",
+      "ai_costs",
+      "unused_code",
+    ],
   },
   {
     name: c.groups.plans,
@@ -352,6 +361,15 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
           ))}
         </div>
         <Hint>{c.reads.note}</Hint>
+        {values.runsPmJobs !== undefined && (
+          <Tick
+            id="hub-agent-runsPmJobs"
+            label={c.pmJobs.tick}
+            note={c.pmJobs.note}
+            checked={values.runsPmJobs}
+            onChange={runsPmJobs => set({ runsPmJobs })}
+          />
+        )}
       </SettingsBlock>
 
       <SettingsBlock

@@ -234,4 +234,6 @@ export enum PmStopReason {
   ABANDONED = 'abandoned',
   /** Chunk 13g G6: the LangGraph port ran this run's lanes (PM_AGENT_PORT_PRIMARY). */
   HANDED_OFF = 'handed_off',
+  /** 12-30: the Hub agent does this agent's work (Product Hub › Settings › Agent). */
+  REPLACED = 'replaced',
 }

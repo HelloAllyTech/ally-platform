@@ -120,6 +120,7 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
         ? HUB_AGENT_DEFAULTS.candidateCards
         : r.candidateCards === true,
     useLessons: r.useLessons !== false,
+    runsPmJobs: r.runsPmJobs === true,
     dailyNotes:
       r.dailyNotes === undefined
         ? HUB_AGENT_DEFAULTS.dailyNotes
@@ -208,7 +209,8 @@ export function patchHubAgentSettings(
       key === 'candidateCards' ||
       key === 'laneHypotheses' ||
       key === 'dailyNotes' ||
-      key === 'useLessons'
+      key === 'useLessons' ||
+      key === 'runsPmJobs'
     ) {
       if (typeof value !== 'boolean') fail('That switch must be on or off.');
       next[key] = value as boolean;

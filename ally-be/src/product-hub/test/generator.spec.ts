@@ -835,6 +835,8 @@ describe('Hub agent generator (chunk 13g)', () => {
           'org_usage',
           'analytics',
           'codebase',
+          'ai_costs',
+          'unused_code',
         ],
         strategy: { goals: [{ id: 'g1', statement: 'Grow India' }] },
         gatewayUrl: 'http://be/api/v1/internal/agent-gateway',

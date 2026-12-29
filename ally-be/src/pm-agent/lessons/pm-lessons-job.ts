@@ -70,6 +70,8 @@ export interface PmLessonsStore {
   monthCommittedUsd(now: Date): Promise<number>;
   /** What the budget for every agent leaves; absent or Infinity: no such budget. */
   sharedRoomUsd?(now: Date): Promise<number>;
+  /** 12-30: the Hub agent does this agent's work now; absent: it does not. */
+  takenOver?(): Promise<boolean>;
   tenantNames(): Promise<string[]>;
   saveLastRun(summary: PmLessonsRunSummary): Promise<void>;
 }
@@ -195,7 +197,7 @@ export class PmLessonsJob {
     settings: PmAgentSettings,
     now: Date = this.now(),
   ): Promise<{ reason: PmLessonsSkipReason | null; capUsd: number }> {
-    if (!settings.enabled) {
+    if (!settings.enabled || (await this.deps.store.takenOver?.())) {
       return { reason: PmLessonsSkipReason.DISABLED, capUsd: 0 };
     }
     if (settings.lessonsEnabled === false) {

@@ -3242,6 +3242,8 @@ export const hubAgentCopy = {
       hub_questions: "Asked in the Hub",
       quality_judges: "Quality judges",
       org_usage: "Usage by organisation",
+      ai_costs: "AI costs",
+      unused_code: "Unused code",
       analytics: "Analytics",
       codebase: "Code and docs",
     } as Record<string, string>,
@@ -3264,6 +3266,8 @@ export const hubAgentCopy = {
         hub_questions: ["question asked in the Hub", "questions asked in the Hub"],
         quality_judges: ["quality figure", "quality figures"],
         org_usage: ["usage change", "usage changes"],
+        ai_costs: ["AI cost figure", "AI cost figures"],
+        unused_code: ["unused code report", "unused code reports"],
         analytics: ["Analytics figure", "Analytics figures"],
         codebase: ["fact from the code or docs", "facts from the code or docs"],
       }[kind] ?? ["source", "sources"];
@@ -3497,6 +3501,10 @@ export const hubAgentCopy = {
       note: "From reported issues, quality judges, usage and analytics it reads only titles and totals: never who reported something, a person or a session. Code and docs show what Ally already has, and don't count as evidence.",
     },
     groups: { people: "People", tools: "Our tools", plans: "Plans and product" },
+    pmJobs: {
+      tick: "Do the PM Agent's work too",
+      note: "The PM Agent stops its daily runs while this agent is on. Its past cards stay, and you can switch it back any time.",
+    },
     sources: {
       notes: "Notes people write",
       pm_agent: "PM Agent findings",
@@ -3511,6 +3519,8 @@ export const hubAgentCopy = {
       hub_questions: "Questions people ask the Hub",
       quality_judges: "Quality judges",
       org_usage: "Usage by organisation",
+      ai_costs: "AI costs",
+      unused_code: "Unused code",
       analytics: "Analytics",
       codebase: "Code and docs",
     } as Record<string, string>,

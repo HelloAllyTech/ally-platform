@@ -218,6 +218,8 @@ export interface PmPipelineStore {
   monthCommittedUsd(now: Date): Promise<number>;
   /** What the budget for every agent leaves; absent or Infinity: no such budget. */
   sharedRoomUsd?(now: Date): Promise<number>;
+  /** 12-30: the Hub agent does this agent's work now; absent: it does not. */
+  takenOver?(): Promise<boolean>;
   pendingFeedback(limit: number, onlyId?: string): Promise<PmFeedbackTask[]>;
   /** Conditional status move; false when the row was not in `from`. */
   moveFeedback(

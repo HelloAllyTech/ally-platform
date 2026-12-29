@@ -161,6 +161,9 @@ export class PmRunPipeline {
         options.trigger !== PmRunTrigger.SCHEDULED,
       );
     }
+    if (await store.takenOver?.()) {
+      return skip('replaced', PmStopReason.REPLACED, false);
+    }
     if (await store.findRunning()) {
       return { runId: null, started: false, reason: 'already_running' };
     }

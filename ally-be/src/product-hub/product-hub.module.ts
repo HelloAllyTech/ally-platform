@@ -214,6 +214,8 @@ import { ShippedConnector } from './generator/connectors/shipped.connector';
 import { DraftAnswersConnector } from './generator/connectors/draft-answers.connector';
 import { HubQuestionsConnector } from './generator/connectors/hub-questions.connector';
 import { QualityJudgesConnector } from './generator/connectors/quality-judges.connector';
+import { AiCostsConnector } from './generator/connectors/ai-costs.connector';
+import { UnusedCodeConnector } from './generator/connectors/unused-code.connector';
 import { OrgUsageConnector } from './generator/connectors/org-usage.connector';
 import { StrategyQuestionsConnector } from './generator/connectors/strategy-questions.connector';
 import { HUB_SIGNAL_CONNECTORS } from './generator/signal-connectors';
@@ -455,6 +457,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubQuestionsConnector,
     QualityJudgesConnector,
     OrgUsageConnector,
+    AiCostsConnector,
+    UnusedCodeConnector,
     {
       provide: HUB_SIGNAL_CONNECTORS,
       useFactory: (...connectors: unknown[]) => connectors,
@@ -465,6 +469,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
         HubQuestionsConnector,
         QualityJudgesConnector,
         OrgUsageConnector,
+        AiCostsConnector,
+        UnusedCodeConnector,
       ],
     },
     HubGeneratorService,
