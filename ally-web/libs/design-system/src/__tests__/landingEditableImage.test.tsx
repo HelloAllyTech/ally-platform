@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { EditableImage } from "../EditableImage";
+import { EditableImage } from "../components/landing/EditableImage";
 
 const file = () => new File(["x"], "hero.png", { type: "image/png" });
 const chooseFile = (input: HTMLInputElement) =>

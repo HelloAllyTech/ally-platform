@@ -10,11 +10,6 @@ export interface Resource {
   score: number;
 }
 
-export enum SearchVariant {
-  DARK = "dark",
-  LIGHT = "light",
-}
-
 export interface triggerWarning {
   id: string;
   name: string;

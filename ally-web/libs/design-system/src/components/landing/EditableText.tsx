@@ -1,5 +1,7 @@
 import { ClipboardEvent, createElement, FC, KeyboardEvent, useEffect, useRef } from "react";
 
+import { cx } from "../../lib/cx";
+
 /**
  * `innerText` keeps line breaks; where a browser lacks it (a test DOM) `textContent`
  * stands in. Typed loosely because the type system says every element has it.
@@ -14,6 +16,12 @@ const writeText = (element: HTMLElement, text: string) => {
   if (hasInnerText(element)) element.innerText = text;
   else element.textContent = text;
 };
+
+const EDITABLE = cx(
+  "min-w-[2ch] cursor-text rounded-ds-sm outline-dashed outline-1 outline-offset-4 outline-transparent hover:outline-ds-line-strong",
+  "focus:bg-ds-accent-soft focus:outline-2 focus:[outline-style:solid] focus:outline-ds-accent",
+  "empty:before:pointer-events-none empty:before:italic empty:before:text-ds-muted empty:before:content-[attr(data-placeholder)]",
+);
 
 interface EditableTextProps {
   /** The text in the language being shown. */
@@ -93,7 +101,7 @@ export const EditableText: FC<EditableTextProps> = ({
 
   return createElement(tag, {
     ref,
-    className: `lp-editable ${className ?? ""}`.trim(),
+    className: cx(EDITABLE, className),
     contentEditable: true,
     suppressContentEditableWarning: true,
     role: "textbox",

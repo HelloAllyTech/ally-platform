@@ -1,5 +1,8 @@
 import { FC, useState } from "react";
 
+import { Button } from "../Button";
+import { Input } from "../Field";
+
 interface LinkFieldProps {
   value: string | null;
   onChange: (next: string | null) => void;
@@ -32,9 +35,10 @@ export const LinkField: FC<LinkFieldProps> = ({ value, onChange, label }) => {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className="lp-link-btn"
+      <Button
+        variant="link"
+        size="sm"
+        wrap
         onClick={event => {
           event.stopPropagation();
           setDraft(value ?? "");
@@ -42,32 +46,37 @@ export const LinkField: FC<LinkFieldProps> = ({ value, onChange, label }) => {
         }}
       >
         {value ? `${label}: ${value}` : `Add ${label.toLowerCase()}`}
-      </button>
+      </Button>
     );
   }
 
   return (
-    <span className="lp-link-edit" onClick={event => event.stopPropagation()}>
-      <input
-        type="url"
-        value={draft}
-        placeholder="https://… or /path"
-        aria-label={label}
-        autoFocus
-        onChange={event => setDraft(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            save();
-          }
-          if (event.key === "Escape") setOpen(false);
-        }}
-      />
-      <button type="button" className="lp-link-btn" onClick={save}>
+    <span
+      className="flex flex-wrap items-center gap-ds-2"
+      onClick={event => event.stopPropagation()}
+    >
+      <span className="w-52">
+        <Input
+          type="url"
+          value={draft}
+          placeholder="https://… or /path"
+          aria-label={label}
+          autoFocus
+          onChange={event => setDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              save();
+            }
+            if (event.key === "Escape") setOpen(false);
+          }}
+        />
+      </span>
+      <Button variant="link" size="sm" onClick={save}>
         Save
-      </button>
+      </Button>
       {error && (
-        <span className="lp-image-error" role="alert">
+        <span className="ds-type-caption text-ds-danger" role="alert">
           {error}
         </span>
       )}

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import ResourceSearch from "../ResourceSearch";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  SuggestionsContainer: ({ isRow, isCenter }: { isRow?: boolean; isCenter?: boolean }) => (
+vi.mock("../SuggestionsContainer", () => ({
+  default: ({ isRow, isCenter }: { isRow?: boolean; isCenter?: boolean }) => (
     <div>
       Suggestions-{String(isRow)}-{String(isCenter)}
     </div>

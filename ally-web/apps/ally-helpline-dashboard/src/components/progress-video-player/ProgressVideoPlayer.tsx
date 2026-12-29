@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useCallback, useEffect, useImperativeHandle, useRef } from "react";
 
 /**
@@ -18,7 +16,6 @@ export interface ProgressVideoPlayerProgress {
 
 export interface ProgressVideoPlayerProps {
   src: string;
-  className?: string;
   /** Poster image shown before playback. */
   poster?: string;
   /**
@@ -49,7 +46,7 @@ export interface ProgressVideoPlayerHandle {
 export const ProgressVideoPlayer = React.forwardRef<
   ProgressVideoPlayerHandle,
   ProgressVideoPlayerProps
->(({ src, className = "", poster, onProgress, onPauseOrEnd, durationSeconds }, ref) => {
+>(({ src, poster, onProgress, onPauseOrEnd, durationSeconds }, ref) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const watchedSecondsRef = useRef<Set<number>>(new Set());
   const lastSampleRef = useRef<number | null>(null);
@@ -134,7 +131,7 @@ export const ProgressVideoPlayer = React.forwardRef<
       controlsList="nodownload"
       playsInline
       preload="metadata"
-      className={`w-full h-full bg-black ${className}`}
+      className="h-full w-full bg-ds-immersive-bg"
       onTimeUpdate={handleTimeUpdate}
       onSeeked={handleSeeked}
       onPause={handlePauseOrEnd}
@@ -145,5 +142,3 @@ export const ProgressVideoPlayer = React.forwardRef<
 });
 
 ProgressVideoPlayer.displayName = "ProgressVideoPlayer";
-
-export default ProgressVideoPlayer;

@@ -131,7 +131,7 @@ export const PartnerSsoComplete: React.FC = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-dvh bg-background p-4">
+    <div className="flex items-center justify-center min-h-dvh bg-ds-paper p-4">
       <div
         className="flex flex-col items-center gap-4 p-6 rounded-lg bg-white shadow-lg text-center sm:p-8 max-w-md"
         aria-live="polite"

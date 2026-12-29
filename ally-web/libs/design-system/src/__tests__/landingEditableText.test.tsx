@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { EditableText } from "../EditableText";
+import { EditableText } from "../components/landing/EditableText";
 
 describe("EditableText", () => {
   it("is plain text for a visitor", () => {

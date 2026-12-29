@@ -39,6 +39,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     top: 0px;
     bottom: 0px
 }
+.-top-4 {
+    top: -1rem
+}
+.bottom-0 {
+    bottom: 0px
+}
 .bottom-ds-3 {
     bottom: var(--ds-space-3)
 }
@@ -54,6 +60,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .left-1\/2 {
     left: 50%
 }
+.left-ds-2 {
+    left: var(--ds-space-2)
+}
 .right-0 {
     right: 0px
 }
@@ -62,6 +71,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .right-ds-1 {
     right: var(--ds-space-1)
+}
+.right-ds-2 {
+    right: var(--ds-space-2)
 }
 .right-ds-3 {
     right: var(--ds-space-3)
@@ -87,6 +99,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .top-ds-1 {
     top: var(--ds-space-1)
 }
+.top-ds-2 {
+    top: var(--ds-space-2)
+}
 .top-ds-3 {
     top: var(--ds-space-3)
 }
@@ -104,6 +119,18 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .z-50 {
     z-index: 50
+}
+.z-\[1\] {
+    z-index: 1
+}
+.order-1 {
+    order: 1
+}
+.order-2 {
+    order: 2
+}
+.order-3 {
+    order: 3
 }
 .m-0 {
     margin: 0px
@@ -133,6 +160,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .mb-ds-2 {
     margin-bottom: var(--ds-space-2)
 }
+.mb-ds-4 {
+    margin-bottom: var(--ds-space-4)
+}
 .ml-1 {
     margin-left: 0.25rem
 }
@@ -159,6 +189,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .mt-ds-2 {
     margin-top: var(--ds-space-2)
+}
+.mt-ds-3 {
+    margin-top: var(--ds-space-3)
+}
+.mt-ds-4 {
+    margin-top: var(--ds-space-4)
 }
 .line-clamp-2 {
     overflow: hidden;
@@ -262,6 +298,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .max-h-72 {
     max-height: 18rem
 }
+.max-h-\[340px\] {
+    max-height: 340px
+}
 .max-h-\[85vh\] {
     max-height: 85vh
 }
@@ -285,6 +324,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .min-h-\[50px\] {
     min-height: 50px
+}
+.min-h-full {
+    min-height: 100%
+}
+.min-h-screen {
+    min-height: 100vh
 }
 .w-1 {
     width: 0.25rem
@@ -325,6 +370,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-5 {
     width: 1.25rem
 }
+.w-52 {
+    width: 13rem
+}
 .w-6 {
     width: 1.5rem
 }
@@ -357,6 +405,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .w-\[var\(--radix-popover-trigger-width\)\] {
     width: var(--radix-popover-trigger-width)
+}
+.w-auto {
+    width: auto
 }
 .w-ds-12 {
     width: var(--ds-space-12)
@@ -403,6 +454,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .min-w-\[280px\] {
     min-width: 280px
 }
+.min-w-\[2ch\] {
+    min-width: 2ch
+}
 .min-w-\[var\(--radix-select-trigger-width\)\] {
     min-width: var(--radix-select-trigger-width)
 }
@@ -439,6 +493,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .max-w-\[10rem\] {
     max-width: 10rem
 }
+.max-w-\[200px\] {
+    max-width: 200px
+}
 .max-w-\[85vw\] {
     max-width: 85vw
 }
@@ -474,6 +531,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .shrink-0 {
     flex-shrink: 0
+}
+.grow {
+    flex-grow: 1
+}
+.basis-full {
+    flex-basis: 100%
 }
 .border-collapse {
     border-collapse: collapse
@@ -545,6 +608,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .cursor-pointer {
     cursor: pointer
 }
+.cursor-text {
+    cursor: text
+}
 .select-all {
     user-select: all
 }
@@ -557,11 +623,20 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .resize {
     resize: both
 }
+.snap-x {
+    scroll-snap-type: x var(--tw-scroll-snap-strictness)
+}
+.snap-mandatory {
+    --tw-scroll-snap-strictness: mandatory
+}
 .snap-start {
     scroll-snap-align: start
 }
 .list-none {
     list-style-type: none
+}
+.grid-cols-1 {
+    grid-template-columns: repeat(1, minmax(0, 1fr))
 }
 .grid-cols-7 {
     grid-template-columns: repeat(7, minmax(0, 1fr))
@@ -636,6 +711,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .divide-ds-line > :not([hidden]) ~ :not([hidden]) {
     border-color: var(--ds-line)
+}
+.self-start {
+    align-self: flex-start
+}
+.self-end {
+    align-self: flex-end
 }
 .overflow-auto {
     overflow: auto
@@ -935,6 +1016,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .pb-ds-5 {
     padding-bottom: var(--ds-space-5)
 }
+.pb-ds-6 {
+    padding-bottom: var(--ds-space-6)
+}
 .pl-ds-2 {
     padding-left: var(--ds-space-2)
 }
@@ -958,6 +1042,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .pt-ds-4 {
     padding-top: var(--ds-space-4)
+}
+.pt-ds-5 {
+    padding-top: var(--ds-space-5)
+}
+.pt-ds-8 {
+    padding-top: var(--ds-space-8)
 }
 .text-left {
     text-align: left
@@ -1001,6 +1091,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .capitalize {
     text-transform: capitalize
+}
+.italic {
+    font-style: italic
 }
 .tabular-nums {
     --tw-numeric-spacing: tabular-nums;
@@ -1075,6 +1168,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .underline {
     text-decoration-line: underline
 }
+.no-underline {
+    text-decoration-line: none
+}
 .underline-offset-4 {
     text-underline-offset: 4px
 }
@@ -1122,14 +1218,26 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .outline {
     outline-style: solid
 }
+.outline-dashed {
+    outline-style: dashed
+}
+.outline-1 {
+    outline-width: 1px
+}
 .outline-2 {
     outline-width: 2px
 }
 .-outline-offset-2 {
     outline-offset: -2px
 }
+.outline-offset-4 {
+    outline-offset: 4px
+}
 .outline-ds-accent {
     outline-color: var(--ds-accent)
+}
+.outline-transparent {
+    outline-color: transparent
 }
 .ring {
     --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
@@ -1254,6 +1362,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .ease-ds-standard {
     transition-timing-function: var(--ds-ease-standard)
 }
+.\[scrollbar-width\:none\] {
+    scrollbar-width: none
+}
 .placeholder\:font-normal::placeholder {
     font-weight: 400
 }
@@ -1265,6 +1376,18 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .placeholder\:opacity-40::placeholder {
     opacity: 0.4
+}
+.before\:mr-ds-2::before {
+    content: var(--tw-content);
+    margin-right: var(--ds-space-2)
+}
+.before\:text-ds-muted::before {
+    content: var(--tw-content);
+    color: var(--ds-muted)
+}
+.before\:content-\[\'\/\'\]::before {
+    --tw-content: '/';
+    content: var(--tw-content)
 }
 .after\:absolute::after {
     content: var(--tw-content);
@@ -1281,8 +1404,27 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .last\:border-b-0:last-child {
     border-bottom-width: 0px
 }
+.empty\:before\:pointer-events-none:empty::before {
+    content: var(--tw-content);
+    pointer-events: none
+}
+.empty\:before\:italic:empty::before {
+    content: var(--tw-content);
+    font-style: italic
+}
+.empty\:before\:text-ds-muted:empty::before {
+    content: var(--tw-content);
+    color: var(--ds-muted)
+}
+.empty\:before\:content-\[attr\(data-placeholder\)\]:empty::before {
+    --tw-content: attr(data-placeholder);
+    content: var(--tw-content)
+}
 .focus-within\:border-ds-accent:focus-within {
     border-color: var(--ds-accent)
+}
+.focus-within\:opacity-100:focus-within {
+    opacity: 1
 }
 .hover\:-translate-y-0:hover {
     --tw-translate-y: -0px;
@@ -1291,6 +1433,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .hover\:-translate-y-0\.5:hover {
     --tw-translate-y: -0.125rem;
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+}
+.hover\:border-ds-accent:hover {
+    border-color: var(--ds-accent)
 }
 .hover\:border-ds-line-strong:hover {
     border-color: var(--ds-line-strong)
@@ -1319,9 +1464,24 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .hover\:opacity-90:hover {
     opacity: 0.9
 }
+.hover\:outline-ds-line-strong:hover {
+    outline-color: var(--ds-line-strong)
+}
+.focus\:bg-ds-accent-soft:focus {
+    background-color: var(--ds-accent-soft)
+}
 .focus\:outline-none:focus {
     outline: 2px solid transparent;
     outline-offset: 2px
+}
+.focus\:outline-2:focus {
+    outline-width: 2px
+}
+.focus\:outline-ds-accent:focus {
+    outline-color: var(--ds-accent)
+}
+.focus\:\[outline-style\:solid\]:focus {
+    outline-style: solid
 }
 .focus-visible\:outline-none:focus-visible {
     outline: 2px solid transparent;
@@ -1386,6 +1546,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .group:focus-within .group-focus-within\:underline {
     text-decoration-line: underline
 }
+.group\/img:focus-within .group-focus-within\/img\:opacity-100 {
+    opacity: 1
+}
 .group:focus-within .group-focus-within\:opacity-100 {
     opacity: 1
 }
@@ -1394,6 +1557,18 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .group:hover .group-hover\:bg-ds-muted {
     background-color: var(--ds-muted)
+}
+.group\/block:hover .group-hover\/block\:opacity-100 {
+    opacity: 1
+}
+.group\/img:hover .group-hover\/img\:opacity-100 {
+    opacity: 1
+}
+.group\/item:hover .group-hover\/item\:opacity-100 {
+    opacity: 1
+}
+.group\/quote:hover .group-hover\/quote\:opacity-100 {
+    opacity: 1
 }
 .group:hover .group-hover\:opacity-100 {
     opacity: 1
@@ -1474,6 +1649,43 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
         width: calc(100vw - 4rem)
     }
 }
+@media not all and (min-width: 640px) {
+    .max-sm\:mt-ds-2 {
+        margin-top: var(--ds-space-2)
+    }
+    .max-sm\:h-3 {
+        height: 0.75rem
+    }
+    .max-sm\:h-8 {
+        height: 2rem
+    }
+    .max-sm\:w-8 {
+        width: 2rem
+    }
+    .max-sm\:p-ds-4 {
+        padding: var(--ds-space-4)
+    }
+    .max-sm\:p-ds-5 {
+        padding: var(--ds-space-5)
+    }
+    .max-sm\:py-ds-2 {
+        padding-top: var(--ds-space-2);
+        padding-bottom: var(--ds-space-2)
+    }
+    .max-sm\:pb-ds-2 {
+        padding-bottom: var(--ds-space-2)
+    }
+    .max-sm\:pb-ds-4 {
+        padding-bottom: var(--ds-space-4)
+    }
+    .max-sm\:pt-ds-6 {
+        padding-top: var(--ds-space-6)
+    }
+    .max-sm\:text-3xl {
+        font-size: 1.875rem;
+        line-height: 2.25rem
+    }
+}
 @media (min-width: 640px) {
     .sm\:block {
         display: block
@@ -1493,17 +1705,41 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .sm\:max-w-\[80\%\] {
         max-width: 80%
     }
+    .sm\:flex-1 {
+        flex: 1 1 0%
+    }
+    .sm\:basis-52 {
+        flex-basis: 13rem
+    }
     .sm\:grid-cols-\[26px_minmax\(0\2c 1fr\)_auto\] {
         grid-template-columns: 26px minmax(0,1fr) auto
+    }
+    .sm\:grid-cols-\[repeat\(auto-fit\2c minmax\(220px\2c 1fr\)\)\] {
+        grid-template-columns: repeat(auto-fit,minmax(220px,1fr))
     }
     .sm\:flex-row {
         flex-direction: row
     }
+    .sm\:flex-wrap {
+        flex-wrap: wrap
+    }
+    .sm\:items-baseline {
+        align-items: baseline
+    }
     .sm\:gap-ds-2 {
         gap: var(--ds-space-2)
     }
+    .sm\:gap-ds-8 {
+        gap: var(--ds-space-8)
+    }
+    .sm\:gap-x-ds-6 {
+        column-gap: var(--ds-space-6)
+    }
     .sm\:p-ds-4 {
         padding: var(--ds-space-4)
+    }
+    .sm\:text-left {
+        text-align: left
     }
 }
 @media (min-width: 768px) {
@@ -1528,6 +1764,15 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .md\:max-w-\[calc\(100vw-4rem\)\] {
         max-width: calc(100vw - 4rem)
     }
+}
+.\[\&\:\:-webkit-scrollbar\]\:hidden::-webkit-scrollbar {
+    display: none
+}
+.\[\&\>svg\]\:h-auto>svg {
+    height: auto
+}
+.\[\&\>svg\]\:w-full>svg {
+    width: 100%
 }
 .\[\&\[data-sticky\]_thead\]\:sticky[data-sticky] thead {
     position: sticky

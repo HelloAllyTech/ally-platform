@@ -136,3 +136,18 @@ export { ScoreMeter, type ScoreMeterProps } from "./components/ScoreMeter";
 export { SessionTimer, type SessionTimerProps } from "./components/SessionTimer";
 export { SessionTimeBar, type SessionTimeBarProps } from "./components/SessionTimeBar";
 export { EventFeed, type EventFeedItem, type EventFeedProps } from "./components/EventFeed";
+export {
+  BugReportForm,
+  BUG_REPORT_DESCRIPTION_MAX,
+  DEFAULT_BUG_REPORT_LABELS,
+  type BugReportFormLabels,
+  type BugReportFormProps,
+  type BugReportSubmitError,
+} from "./components/BugReportForm";
+export { LandingPageView, type LandingPageViewProps } from "./components/landing/LandingPageView";
+export { AllyLogo } from "./components/landing/AllyLogo";
+export {
+  LANGUAGE_LABELS as LANDING_LANGUAGE_LABELS,
+  LANGUAGE_NAMES_EN as LANDING_LANGUAGE_NAMES_EN,
+} from "./components/landing/languages";
+export * from "./components/landing/types";
