@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from langchain_core.language_models import BaseChatModel
@@ -152,6 +153,28 @@ def _question(p: Dict[str, Any]) -> Dict[str, Any]:
 TOO_SMALL = "This looks too small, because one click fixes it."
 
 
+def one_page(metrics: List[Dict[str, Any]], over: Dict[str, Any]) -> Dict[str, Any]:
+    """A page that passes, with `over` laid on its bet."""
+    by = datetime.now(timezone.utc).date() + timedelta(days=60)
+    return {
+        "bet": {
+            "build": "An export to a sheet",
+            "who": "Trainers",
+            "metricId": metrics[0]["id"],
+            "to": "45%",
+            "by": by.isoformat(),
+            "because": "Retyping is what stops them.",
+            "becauseRefs": ["made-up"],
+            "collect": "",
+            **over,
+        },
+        "objection": {"text": "Few would use it.", "answer": "Six asked for it."},
+        "effort": {"size": "small", "why": "One button."},
+        "sees": ["An Export button on the scores page."],
+        "check": {"kind": "before_after", "why": "Few people.", "how": "Four weeks."},
+    }
+
+
 class RuleModel(BaseChatModel):
     """Answers from the bound tools and the conversation, like a careful agent."""
 
@@ -180,6 +203,12 @@ class RuleModel(BaseChatModel):
     #: The new words for a lesson that is rewritten or merged.
     new_lesson: str = ""
     asked: Dict[str, List[str]] = Field(default_factory=dict)
+    #: 12-29: changes to the first one page and to the rewritten one; what the critic
+    #: says no to (check -> how many times), and the non-goal it says this breaks.
+    page: Dict[str, Any] = Field(default_factory=dict)
+    better_page: Dict[str, Any] = Field(default_factory=dict)
+    critic_no: Dict[str, int] = Field(default_factory=dict)
+    breaks: str = "none"
 
     @property
     def _llm_type(self) -> str:
@@ -190,6 +219,7 @@ class RuleModel(BaseChatModel):
         clone.bound = [convert_to_openai_tool(t)["function"]["name"] for t in tools]
         clone.log = self.log
         clone.asked, clone.say_no = self.asked, self.say_no
+        clone.critic_no = self.critic_no
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -228,6 +258,17 @@ class RuleModel(BaseChatModel):
             return self._names(_payload(messages))
         if "submit_draft" in b:
             return self._draft(_payload(messages))
+        if "submit_critique" in b:
+            args = {"against": {"id": self.breaks, "evidence": "It is this."}}
+            for k in ("believable", "objection_answered", "not_built", "checkable"):
+                no = self.critic_no.get(k, 0) > 0
+                if no:
+                    self.critic_no[k] -= 1
+                args[k] = {
+                    "answer": "no" if no else "yes",
+                    "evidence": f"{k} is weak." if no else f"{k} holds.",
+                }
+            return _ai(calls=[{"name": "submit_critique", "args": args}])
         if "submit_rewrite" in b:
             p = _payload(messages)
             return _ai(
@@ -241,6 +282,11 @@ class RuleModel(BaseChatModel):
                                 if f["key"] not in self.empty
                             },
                             "notIncluded": ["The rest of the work."],
+                            **(
+                                {"onePage": one_page(p["metrics"], self.better_page)}
+                                if p.get("metrics")
+                                else {}
+                            ),
                             "claims": [
                                 {
                                     "section": p["failed"][0]["key"],
@@ -452,6 +498,8 @@ class RuleModel(BaseChatModel):
                 ),
             ],
         }
+        if p.get("metrics"):
+            args["onePage"] = one_page(p["metrics"], self.page)
         return _ai(calls=[{"name": "submit_draft", "args": args}])
 
     def _research(self, messages) -> AIMessage:

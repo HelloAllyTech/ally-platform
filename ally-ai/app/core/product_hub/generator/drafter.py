@@ -41,6 +41,15 @@ from app.core.product_hub.generator.mini_prd import (
     read_mini_prd,
     rejections_for,
 )
+from app.core.product_hub.generator.one_page import (
+    AGAIN_ASK,
+    ONE_PAGE_ASK,
+    ONE_PAGE_SCHEMA,
+    RECHECK_ASK,
+    metric_of,
+    metrics_shown,
+    read_one_page,
+)
 from app.core.product_hub.generator.prompts import GO_ON_ASK, READ_ASK
 from app.core.product_hub.generator.runtime import (
     RETRY,
@@ -70,6 +79,7 @@ def draft_schema(
     sections: List[str],
     labels: Optional[Dict[str, str]] = None,
     type_keys: Optional[List[str]] = None,
+    one_page: bool = False,
 ) -> Dict[str, Any]:
     labels = labels or {}
     question_props: Dict[str, Any] = {
@@ -155,6 +165,9 @@ def draft_schema(
             "description": "The idea type this is.",
         }
         schema["required"].append("typeKey")
+    if one_page:
+        schema["properties"]["onePage"] = ONE_PAGE_SCHEMA
+        schema["required"].append("onePage")
     return schema
 
 
@@ -287,6 +300,14 @@ async def past_rejections(run: HubRun, theme: Dict[str, Any]) -> List[Dict[str, 
     return rejections_for(past, [cosine(vectors[0], v) for v in vectors[1:]])
 
 
+def again_ask(c: Optional[CandidateIn], one_page: bool) -> str:
+    if c is None:
+        return ""
+    if c.owner_comment:
+        return AGAIN_ASK
+    return RECHECK_ASK if one_page else ""
+
+
 async def _nothing_settled(c: CandidateIn, theme: Dict[str, Any]) -> bool:
     return False
 
@@ -394,7 +415,7 @@ def build_drafter_graph(
         role = run.roles["drafter"].model_copy(
             update={
                 "answer_schema": draft_schema(
-                    sections, labels, [t.key for t in req.types]
+                    sections, labels, [t.key for t in req.types], bool(req.metrics)
                 ),
                 "schema_name": "submit_draft",
             }
@@ -446,6 +467,13 @@ def build_drafter_graph(
         body.update(learned)
         before = ideas.get(key)
         answered = bool(before and before.answers)
+        again = bool(before and before.again and before.draft)
+        if req.metrics:
+            body["metrics"] = metrics_shown(req)
+        if again:
+            body["earlierVersion"] = before.draft.model_dump(by_alias=True)
+            if before.owner_comment:
+                body["ownerComment"] = before.owner_comment
         if answered:
             body["answersFromPeople"] = [
                 {"asked": a.question, "answer": a.answer, "by": a.name, "on": a.at[:10]}
@@ -459,6 +487,8 @@ def build_drafter_graph(
             "Write the draft Opportunity for this theme."
             + (GO_ON_ASK if answered else "")
             + (READ_ASK if learned else "")
+            + (ONE_PAGE_ASK if req.metrics else "")
+            + again_ask(before if again else None, bool(req.metrics))
             + "\n\n"
             + json.dumps(body, ensure_ascii=False),
         )
@@ -524,6 +554,17 @@ def build_drafter_graph(
             "exploration": goal not in goal_ids,
             "similar": similar,
         }
+        if req.metrics:
+            draft["onePage"] = read_one_page(
+                v.get("onePage"),
+                req,
+                [r for r, s in signals.items() if s.get("bears") != "contradicts"],
+                lambda t: readable_ids(t, goal_words),
+            )
+            metric = metric_of(req, draft["onePage"])
+            # The metric says which goal it serves, when the writer named none.
+            if not draft["strategyGoalId"] and metric and metric.goal_id in goal_ids:
+                draft.update(strategyGoalId=metric.goal_id, exploration=False)
         return {"drafts": {key: draft}}
 
     def report(state: SubagentState) -> Dict[str, Any]:
