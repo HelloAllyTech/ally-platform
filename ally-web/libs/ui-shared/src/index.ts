@@ -1,8 +1,6 @@
-import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import Pagination from "./lib/pagination";
-import { ProgressVideoPlayer } from "./lib/progress-video";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
 import {
   SimulationPage,
@@ -26,11 +24,6 @@ export type {
   TextChatTranslations,
 } from "./lib/simulation";
 export type {
-  ProgressVideoPlayerProps,
-  ProgressVideoPlayerProgress,
-  ProgressVideoPlayerHandle,
-} from "./lib/progress-video";
-export type {
   ArtifactUnit,
   ArtifactLabel,
   ArtifactMark,
@@ -47,23 +40,10 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export type {
-  BugReportFormProps,
-  BugReportFormLabels,
-  BugReportSubmitError,
-} from "./lib/bug-report-form/BugReportForm";
 export {
-  BugReportForm,
-  BUG_REPORT_DESCRIPTION_MAX,
-  DEFAULT_BUG_REPORT_LABELS,
-} from "./lib/bug-report-form/BugReportForm";
-
-export {
-  ActionDialogFooter,
   ButtonGroup,
   CustomImage,
   Pagination,
-  ProgressVideoPlayer,
   SimulationPage,
   SimulationEvents,
   SimulationTimer,

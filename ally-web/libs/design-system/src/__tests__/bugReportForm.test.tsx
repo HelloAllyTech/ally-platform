@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { BugReportForm } from "../BugReportForm";
+import { BugReportForm } from "../components/BugReportForm";
 
 describe("BugReportForm", () => {
   it("is a small dialog by default and takes over the viewport when fullScreen", () => {

@@ -185,6 +185,12 @@ describe("MagicLinkVerify Component", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/login");
     });
 
+    it("shows a clear error screen, not a blank page, when no token is provided", () => {
+      renderWithRouter(["/auth/verify"]);
+      expect(screen.getByTestId("magic-link-error")).toBeInTheDocument();
+      expect(screen.getByText("Invalid or Expired Link")).toBeInTheDocument();
+    });
+
     it("should not call verifyMagicLink when no token is provided", () => {
       renderWithRouter(["/auth/verify"]);
       expect(mockVerifyMagicLink).not.toHaveBeenCalled();
