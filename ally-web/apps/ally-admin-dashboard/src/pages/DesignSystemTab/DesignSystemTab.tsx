@@ -28,7 +28,9 @@ import {
   FilePicker,
   FilterBar,
   InlineMessage,
+  GoogleSignInButton,
   Image,
+  ImagePicker,
   InfiniteScroll,
   Input,
   LiveBadge,
@@ -284,6 +286,9 @@ export const DesignSystemTab = () => {
                 </Button>
               </div>
             </Row>
+            <div className="w-72">
+              <GoogleSignInButton onSuccess={() => undefined} />
+            </div>
           </Section>
 
           <Section id="forms" title="Forms">
@@ -458,6 +463,15 @@ export const DesignSystemTab = () => {
                 <Image src="" shape="circle" fallbackText="Circle" />
               </div>
             </Row>
+            <ImagePicker
+              title="Profile image"
+              hint="PNG or JPG files only, square (max 2 MB)"
+              buttonLabel="Upload"
+              removeLabel="Remove image"
+              shape="circle"
+              onFile={() => undefined}
+              onRemove={() => undefined}
+            />
             <div
               className="h-24 w-64 overflow-y-auto border border-ds-line p-ds-2 ds-type-body-compact text-ds-ink"
               aria-label="Infinite scroll sample"

@@ -153,6 +153,12 @@ module.exports = {
       "minHeight": {
         "ds-control": "var(--ds-control-height)"
       },
+      "width": {
+        "ds-control": "var(--ds-control-height)"
+      },
+      "minWidth": {
+        "ds-control": "var(--ds-control-height)"
+      },
       "transitionDuration": {
         "ds-instant": "var(--ds-motion-instant)",
         "ds-fast": "var(--ds-motion-fast)",
