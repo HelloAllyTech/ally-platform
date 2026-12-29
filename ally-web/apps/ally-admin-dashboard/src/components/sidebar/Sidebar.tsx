@@ -567,7 +567,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       )}
       <nav
         aria-label={en.nav.mainNavLabel}
-        className="custom-scrollbar flex-1 min-h-0 overflow-y-auto px-2 pb-4"
+        // The last 24px fade out, so a list cut off at the bottom reads as scrollable, not finished.
+        className="custom-scrollbar flex-1 min-h-0 overflow-y-auto px-2 pb-8 [-webkit-mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)] [mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]"
       >
         <TooltipProvider>
           <DndContext
@@ -647,7 +648,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
           aria-label={user?.name ? `${user.name}, account menu` : "Account menu"}
           data-testid="sidebar-profile-trigger"
         >
-          <div className="flex w-full flex-row items-center justify-between">
+          <div className="flex w-full flex-row items-center justify-between gap-2">
             <div className="flex gap-2 items-center w-full justify-center object-cover">
               <div className="w-[40px] h-[40px] rounded-full overflow-hidden flex items-center justify-center">
                 {user?.profileImageUrl ? (
@@ -665,7 +666,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
               {showExpanded && (
                 <div className="flex-1 min-w-0 text-left">
                   <div className="text-lg text-typography-900 truncate">{user?.name}</div>
-                  <div className="text-xs mb-1 text-typography-800 truncate">{user?.email}</div>
+                  <div className="text-xs mb-1 text-typography-800 break-all">{user?.email}</div>
                 </div>
               )}
             </div>

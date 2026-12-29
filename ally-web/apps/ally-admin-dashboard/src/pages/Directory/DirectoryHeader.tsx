@@ -3,6 +3,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@ally-ui-mono/design-system";
+import { ColorModeToggle } from "@components/color-mode-toggle/ColorModeToggle";
 import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
 
@@ -28,6 +29,7 @@ export const DirectoryHeader: React.FC = () => {
       <span className="ml-auto ally-small text-typography-600 max-md:hidden">
         {user?.email ?? ""}
       </span>
+      <ColorModeToggle />
       <Button variant="ghost" onClick={() => logout()} data-testid="directory-logout">
         {DIR.logOut}
       </Button>
