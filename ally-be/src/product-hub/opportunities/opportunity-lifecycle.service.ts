@@ -32,7 +32,7 @@ import {
 
 const SIZES = Object.values(RoadmapOpportunityEffort) as string[];
 const NO_RIGHTS =
-  "Only this Opportunity's owner, its leader or the person who chooses leaders can change it.";
+  'Only its leader, or someone who updates the Roadmap, can change it. You can still comment.';
 const RACE = 'Someone changed this Opportunity just now. Look again and retry.';
 
 const stopReasonOf = (raw: unknown): StopReason | null => {

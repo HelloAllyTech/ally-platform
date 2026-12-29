@@ -142,6 +142,7 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
     maxPerDay: num('maxPerDay'),
     questionsMin: num('questionsMin'),
     questionsMax: num('questionsMax'),
+    questionsPerDay: num('questionsPerDay'),
     // Settings saved before the daily maximum existed held 5 waiting, which would stop the day at 5.
     queueMax:
       r.maxPerDay === undefined
@@ -179,6 +180,7 @@ export function patchHubAgentSettings(
     maxPerDay: 'Opportunities a day, at most',
     questionsMin: 'Questions per opportunity, at least',
     questionsMax: 'Questions per opportunity, at most',
+    questionsPerDay: 'Questions a day',
     queueMax: 'Drafts waiting at once',
     monthlyUsd: 'The monthly budget',
     evidenceMinSignals: 'Signals needed',

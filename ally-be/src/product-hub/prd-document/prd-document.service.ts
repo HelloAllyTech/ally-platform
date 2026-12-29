@@ -18,6 +18,8 @@ import {
 } from '../interview/strategy-link.service';
 import {
   documentFileName,
+  leaderDecider,
+  mayUpdateRoadmap,
   prdSectionLabel,
 } from '../opportunities/opportunities.rules';
 import {
@@ -875,16 +877,24 @@ export class PrdDocumentService implements PrdDocumentHook {
     return { fileName: view.fileName, markdown: view.markdown };
   }
 
-  /** Who may edit an Opportunity's PRD: the idea's owner, its leader, the product owner. */
+  /** Who may edit an Opportunity's PRD: whoever may change it on the Roadmap, and the product owner. */
   private async mayEdit(
     userId: number,
     opp: { ownerUserId: number; leaderUserId?: number | null },
   ): Promise<boolean> {
-    if (userId === opp.ownerUserId || userId === opp.leaderUserId) return true;
+    if (userId === opp.leaderUserId) return true;
     const settings = await this.opportunities
       .leaderSettings()
       .catch(() => null);
-    return settings?.productOwnerUserId === userId;
+    if (!settings) return userId === opp.ownerUserId;
+    const decider = leaderDecider(settings.jobs, {
+      ideaOwnerId: opp.ownerUserId,
+      leaderUserId: opp.leaderUserId,
+    });
+    return (
+      mayUpdateRoadmap(userId, decider, opp.leaderUserId) ||
+      settings.productOwnerUserId === userId
+    );
   }
 
   private async forChange(userId: number, code: string, key: string) {
@@ -892,7 +902,7 @@ export class PrdDocumentService implements PrdDocumentHook {
     const opp = await this.byCode(code);
     if (!(await this.mayEdit(userId, opp)))
       throw new ForbiddenException(
-        "Only the idea's owner, the Opportunity's leader or the product owner can edit the PRD.",
+        'Only its leader, or someone who updates the Roadmap, can edit the PRD.',
       );
     if (!(PRD_ALL_SECTIONS as readonly string[]).includes(key))
       throw new BadRequestException('That section is not in the PRD.');

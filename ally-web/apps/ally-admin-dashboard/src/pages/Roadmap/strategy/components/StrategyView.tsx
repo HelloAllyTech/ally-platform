@@ -16,6 +16,7 @@ import { InfoTip } from "../../../../components/ally-guide/InfoTip";
 import { copy } from "../copy";
 import { changesSince, shortDate } from "../format";
 import { EvidenceDialog } from "./Evidence";
+import { RemovedStatements } from "./RemovedStatements";
 import { ScoreTrend } from "./ScoreTrend";
 import { SectionBlock } from "./SectionBlock";
 import { VersionHistory } from "./VersionHistory";
@@ -211,6 +212,7 @@ export const StrategyView: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
         </aside>
       </div>
 
+      <RemovedStatements isOwner={isOwner} sectionTitles={sectionTitles} />
       <VersionHistory versions={versions ?? []} sectionTitles={sectionTitles} />
       <EvidenceDialog id={evidenceId} onClose={() => setEvidenceId(null)} />
     </div>

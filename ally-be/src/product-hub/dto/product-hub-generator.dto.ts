@@ -76,6 +76,16 @@ export class ProductHubHubAgentSettingsDto {
   questionsMax?: number;
 
   @ApiPropertyOptional({
+    description:
+      'Questions a day for whoever decides, from every agent and person together',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.questionsPerDay[0])
+  @Max(HUB_AGENT_BOUNDS.questionsPerDay[1])
+  questionsPerDay?: number;
+
+  @ApiPropertyOptional({
     description: 'Drafts waiting at once; a full queue skips the run',
   })
   @IsOptional()

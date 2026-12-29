@@ -46,6 +46,7 @@ import {
   feedStatus,
   mayAddSection,
   mayChooseLeader,
+  mayUpdateRoadmap,
   prdMarkdown,
   prdSectionLabel,
   PRD_TITLE,
@@ -385,10 +386,7 @@ export class OpportunitiesService {
         ? null
         : { userId: Number(id), name: lifecycleNames.get(Number(id)) ?? null };
     const mayAct =
-      !old &&
-      (userId === facts.ownerUserId ||
-        userId === facts.leaderUserId ||
-        mayChooseLeader(userId, decider));
+      !old && mayUpdateRoadmap(userId, decider, facts.leaderUserId);
 
     return {
       code: facts.code,
@@ -980,8 +978,7 @@ export class OpportunitiesService {
     if (facts.imported) throw new BadRequestException(OLD_OWNS);
     const decider = await this.decider(facts);
     const chooses = mayChooseLeader(userId, decider);
-    const mayAct =
-      userId === facts.ownerUserId || userId === facts.leaderUserId || chooses;
+    const mayAct = mayUpdateRoadmap(userId, decider, facts.leaderUserId);
     const mayRelease = !!facts.leaderUserId && userId === facts.leaderUserId;
     return { facts, mayAct, mayRelease, chooses };
   }

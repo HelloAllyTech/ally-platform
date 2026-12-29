@@ -100,7 +100,7 @@ describePg('Settings › People, in Postgres (12-25)', () => {
     });
     expect(v.roles).toHaveLength(2);
     expect(v.roles[1].userIds).toEqual([ids[3]]);
-    expect(v.jobs).toHaveLength(11);
+    expect(v.jobs).toHaveLength(12);
     const jobs = await loadHubJobs(qr);
     for (const j of v.jobs) expect(jobs.covered(j.key)).toBe(true);
     expect(jobs.ids('told_build')).toEqual([ids[2]]);

@@ -25,6 +25,7 @@ vi.mock("@api/productHubBetDecisions", () => ({
   useDecideHubBetMutation: () => [api.decide, { isLoading: false }],
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
+  useGetHubNeedsYouQuery: () => ({ data: undefined }),
   useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useReadHubUpdatesMutation: () => [vi.fn(), { isLoading: false }],
   useNotSureHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],

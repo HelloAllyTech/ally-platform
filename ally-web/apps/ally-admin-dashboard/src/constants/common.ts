@@ -948,6 +948,10 @@ export const ApiEndpoints = {
     ANSWER: (id: string) => `/v1/strategy-agent/questions/${encodeURIComponent(id)}/answer`,
     REFRESH: "/v1/strategy-agent/refresh",
     SECTION_EDIT: (key: string) => `/v1/strategy-agent/sections/${encodeURIComponent(key)}/edit`,
+    REMOVED: "/v1/strategy-agent/removed",
+    ELEMENT_REMOVE: (id: string) => `/v1/strategy-agent/elements/${encodeURIComponent(id)}/remove`,
+    ELEMENT_RESTORE: (id: string) =>
+      `/v1/strategy-agent/elements/${encodeURIComponent(id)}/restore`,
     SECTION_COMMENT: (key: string) =>
       `/v1/strategy-agent/sections/${encodeURIComponent(key)}/comment`,
     SETTINGS: "/v1/strategy-agent/settings",

@@ -270,6 +270,11 @@ export const peopleCopy = {
       name: "Picks an opportunity's leader",
       about: "Who chooses who leads an opportunity.",
     },
+    update_roadmap: {
+      name: "Updates the Roadmap",
+      about:
+        "Who changes an opportunity's stage and details, archives it, edits its PRD and sends it to be built. Its leader and whoever decides opportunities always can. Everyone else reads and comments.",
+    },
     reopen_piece: {
       name: "Reopens an agreed piece",
       about: "Who can open a piece again after it was agreed.",
@@ -3444,6 +3449,10 @@ export const hubAgentCopy = {
       sources: "Sources that must agree",
       notes: "Of those, notes by people",
       waiting: "Waiting on a decision, at most",
+      asks: "Questions to whoever decides",
+      questionsPerDay: "Questions a day, at most",
+      asksNote:
+        "From every agent and person together, the most useful first. The rest wait for another day. PRDs don't count.",
       notesOverSources: "Notes by people can't be more than the sources that must agree.",
       plans:
         "This is for ideas the agent finds in the data. A note or a saved plan is enough by itself.",
@@ -3716,6 +3725,9 @@ export const hubAgentCopy = {
 
 /** 12-25: why the Hub agent proposed fewer today than Settings asks for, as one line. */
 export const todayShortCopy = {
+  /** 12-30: the day's questions are used up and more wait. */
+  more: (waiting: number, limit: number) =>
+    `${waiting} more ${waiting === 1 ? "question waits" : "questions wait"} for another day. You get at most ${limit} a day, the most useful first.`,
   count: (sent: number, min: number) =>
     `The agent proposed ${sent || "no"} ${sent === 1 ? "opportunity" : "opportunities"} today, fewer than the ${min} it aims for.`,
   waiting_full: "As many as allowed are already waiting for a decision.",

@@ -217,6 +217,13 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
           </div>
           <Hint>{c.many.plans}</Hint>
         </div>
+        {values.questionsPerDay !== undefined && (
+          <div className="flex flex-col gap-3">
+            <SubHead>{c.many.asks}</SubHead>
+            <div className={GRID}>{num("questionsPerDay")}</div>
+            <Hint>{c.many.asksNote}</Hint>
+          </div>
+        )}
         <Tick
           id="hub-agent-cards"
           label={c.many.cards}

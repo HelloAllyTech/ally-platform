@@ -122,6 +122,8 @@ import {
   type SourceItem,
 } from './generator.store';
 import { ASK_LIMITS } from './ask.constants';
+import { QUESTION_RANK } from '../question-budget/question-budget.rules';
+import { QuestionBudgetService } from '../question-budget/question-budget.service';
 import { HubRankingService } from '../ranking/ranking.service';
 import {
   answerRef,
@@ -271,6 +273,10 @@ const matches = (query: string, ...fields: unknown[]): boolean => {
   return words.some((w) => hay.includes(w));
 };
 
+/** A draft's question, told apart from another draft's (`question-budget/`). */
+const draftQuestionId = (q: { draftId: string; questionId: string }) =>
+  `${q.draftId}:${q.questionId}`;
+
 /**
  * Chunk 13g (plan.md HP12): the weekly Opportunity generator, ally-be's side. ally-be decides what
  * goes in and does every write; the Hub agent in ally-ai only reads and proposes.
@@ -359,6 +365,8 @@ export class HubGeneratorService
     /** 12-29: the shelf (both absent in older specs, and with no metric: drafts as before). */
     @Optional() private readonly metrics?: HubMetricsService,
     @Optional() @Inject(SHELF_STORE) private readonly shelf?: ShelfStorePort,
+    /** 12-29: the day's questions for whoever decides (absent in older specs: no limit). */
+    @Optional() private readonly budget?: QuestionBudgetService,
   ) {}
 
   /** Writes the next PRD in a moment, once several decisions in a row are made. */
@@ -380,6 +388,14 @@ export class HubGeneratorService
   }
 
   onModuleInit(): void {
+    this.budget?.registerSource('hub-drafts', async (userId) =>
+      (await this.openQuestions(userId)).map((q) => ({
+        kind: 'draft' as const,
+        id: draftQuestionId(q),
+        rank: QUESTION_RANK.normal,
+        since: q.since,
+      })),
+    );
     scheduledTaskRegistry.register(
       GENERATOR_TICK.interval,
       GENERATOR_TICK.task,
@@ -2459,6 +2475,14 @@ export class HubGeneratorService
 
   /** The questions on generated drafts that wait on me, oldest first (Decisions). */
   async questionsFor(userId: number) {
+    const open = await this.openQuestions(userId);
+    return this.budget
+      ? this.budget.only(userId, 'draft', open, draftQuestionId)
+      : open;
+  }
+
+  /** Every one of them, whatever the day's limit. */
+  private async openQuestions(userId: number) {
     if (!(await this.hasHub(userId))) return [];
     const out: {
       draftId: string;

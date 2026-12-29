@@ -163,6 +163,11 @@ export interface HubNeedsYou {
   /** Revamp R8 (older ally-be: absent). */
   ready?: HubReadyIdea[];
   stuck?: HubStuckOpportunity[];
+  /**
+   * 12-30: the day's questions, from every agent and person together, for someone who decides
+   * (null for everyone else, absent on an older ally-be).
+   */
+  questionDay?: { limit: number; asked: number; waiting: number } | null;
   secondsPerCard: number;
   updates: HubUpdate[];
   unread: number;

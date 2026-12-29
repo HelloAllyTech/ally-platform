@@ -42,6 +42,8 @@ export interface HubAgentSettings {
   maxPerDay?: number;
   questionsMin?: number;
   questionsMax?: number;
+  /** 12-30: questions a day for whoever decides, from everyone together (older ally-be: absent). */
+  questionsPerDay?: number;
   queueMax: number;
   monthlyUsd: number;
   evidenceMinSignals: number;

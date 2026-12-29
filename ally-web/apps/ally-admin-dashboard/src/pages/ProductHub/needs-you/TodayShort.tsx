@@ -1,6 +1,7 @@
 import React from "react";
 
 import { type HubAgentToday, useGetHubAgentTodayQuery } from "@api/productHubGenerator";
+import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
 import { todayShortCopy as c } from "../copy";
 import { hubWatch } from "../hubLive";
@@ -37,15 +38,26 @@ export const todayShortLine = (t: HubAgentToday): string | null => {
 /**
  * 12-25 (owner): on a day short of its least, how many the Hub agent proposed and why. Nothing on
  * any other day, while it still looks, or for someone who doesn't decide opportunities.
+ * 12-30: and, when more questions wait than a day allows, how many.
  */
 export const TodayShort: React.FC = () => {
   const { data } = useGetHubAgentTodayQuery(undefined, hubWatch(false));
   // 12-29: with the shelf there is no least a day, and the shelf says what comes next.
   const { shelf } = useShelf();
   const line = data && !shelf ? todayShortLine(data) : null;
-  return line ? (
-    <p className="m-0 text-sm text-typography-700" data-testid="hub-today-short">
-      {line}
-    </p>
-  ) : null;
+  const day = useGetHubNeedsYouQuery(undefined, hubWatch(true, 120_000)).data?.questionDay;
+  return (
+    <>
+      {line && (
+        <p className="m-0 text-sm text-typography-700" data-testid="hub-today-short">
+          {line}
+        </p>
+      )}
+      {!!day?.waiting && (
+        <p className="m-0 text-sm text-typography-700" data-testid="hub-questions-wait">
+          {c.more(day.waiting, day.limit)}
+        </p>
+      )}
+    </>
+  );
 };

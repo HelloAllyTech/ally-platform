@@ -81,6 +81,15 @@ export interface StrategyDocumentResponse {
   ownerSeenVersion: number | null;
 }
 
+/** A statement taken out of the strategy; it is kept, and its owner can put it back. */
+export interface StrategyRemovedStatement {
+  id: string;
+  sectionKey: string;
+  statement: string;
+  status: StrategyElementStatus;
+  removedAt: string;
+}
+
 export interface StrategyVersionSummary {
   version: number;
   score: number | null;

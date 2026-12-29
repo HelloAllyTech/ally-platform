@@ -177,6 +177,11 @@ import { SHELF_STORE, ShelfStore } from './shelf/shelf.store';
 import { HubIdeaPageService } from './shelf/idea-page.service';
 import { IDEA_PAGE_STORE, IdeaPageStore } from './shelf/idea-page.store';
 import { PAGE_CHECK_AI, PageCheckAiClient } from './shelf/page-check-ai.client';
+import { QuestionBudgetService } from './question-budget/question-budget.service';
+import {
+  QUESTION_BUDGET_STORE,
+  QuestionBudgetStore,
+} from './question-budget/question-budget.store';
 import { RANKING_STORE, RankingStore } from './ranking/ranking.store';
 import { AgentLessonsService } from './generator/agent-lessons.service';
 import {
@@ -399,6 +404,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: INTERVIEW_WRITER, useClass: LlmInterviewWriter },
     PrdDocumentService,
     { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
+    // 12-29: at most ten questions a day for whoever decides, across every agent and person.
+    { provide: QUESTION_BUDGET_STORE, useClass: QuestionBudgetStore },
+    QuestionBudgetService,
     { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },
     DecisionCardsService,
     StrategyDecisionBridge,

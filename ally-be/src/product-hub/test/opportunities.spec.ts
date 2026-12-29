@@ -1802,6 +1802,36 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           );
         });
 
+        it('12-30: with builders named, its idea’s owner reads and comments, and builders change it', async () => {
+          holders = [ME, OTHER, PO, OUTSIDER];
+          oppStore.leader = defaultLeaderSettings({
+            pick_leader: [PO_ROLE],
+            update_roadmap: [
+              { kind: 'auto', auto: 'opportunity_leader' },
+              { kind: 'person', userId: OTHER },
+            ],
+          });
+          for (const call of [
+            () => life.setStage(ME, 'OPP-0142', 'accepted'),
+            () => life.notPursuing(ME, 'OPP-0142', 'No'),
+            () => life.archive(ME, 'OPP-0142'),
+            () => life.patch(ME, 'OPP-0142', { size: 's' }),
+            () => service.chooseLeader(ME, 'OPP-0142', ME),
+            // A builder moves it, but does not choose who builds it.
+            () => service.chooseLeader(OTHER, 'OPP-0142', OTHER),
+          ])
+            await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+          expect((await service.detail(ME, 'OPP-0142')).can.edit).toBe(false);
+          await life.comment(ME, 'OPP-0142', 'I would start with Hindi.', []);
+          expect(
+            (await life.setStage(OTHER, 'OPP-0142', 'building')).stage,
+          ).toBe('building');
+          // Whoever decides opportunities always can.
+          expect((await life.setStage(PO, 'OPP-0142', 'to_build')).stage).toBe(
+            'to_build',
+          );
+        });
+
         it('hands it over (they are told) and removes the leader, both logged', async () => {
           await service.chooseLeader(ME, 'OPP-0142', OTHER);
           await expect(

@@ -91,6 +91,7 @@ export const deciderFrom = (
         userIds: [facts.ideaOwnerId],
         userId: facts.ideaOwnerId,
         reason: 'idea_owner',
+        updaterIds: [facts.ideaOwnerId],
       };
 
 /**

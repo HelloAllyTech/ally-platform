@@ -29,6 +29,9 @@ vi.mock("@api/productHubDecisionCards", () => ({
   useSkipHubDecisionCardMutation: () => [api.skip, { isLoading: false }],
   useReopenHubDecisionCardMutation: () => [api.reopen, { isLoading: false }],
 }));
+vi.mock("@api/productHubNeedsYou", () => ({
+  useGetHubNeedsYouQuery: () => ({ data: undefined }),
+}));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );

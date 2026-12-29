@@ -1,3 +1,4 @@
+import { ProductHubAskedQuestion } from './product-hub-asked-question.entity';
 import { ProductHubDraftTalk } from './product-hub-draft-talk.entity';
 import { ProductHubMetric } from './product-hub-metric.entity';
 import { ProductHubMetricValue } from './product-hub-metric-value.entity';
@@ -138,4 +139,5 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubMetricValue,
   ProductHubDraftTalk,
   ProductHubDecisionCard,
+  ProductHubAskedQuestion,
 ];

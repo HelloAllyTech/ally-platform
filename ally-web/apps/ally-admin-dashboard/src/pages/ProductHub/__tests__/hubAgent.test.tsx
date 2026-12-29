@@ -10,6 +10,10 @@ import { ownerApi } from "./ownerDecisionsMock";
 import { pickOption } from "@src/test-utils/dsPick";
 
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
+const needs = vi.hoisted(() => ({ day: null as unknown }));
+vi.mock("@api/productHubNeedsYou", () => ({
+  useGetHubNeedsYouQuery: () => ({ data: { questionDay: needs.day } }),
+}));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -690,6 +694,30 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.getByLabelText(/^Days its questions wait/)).toBeTruthy();
     fireEvent.click(saveButton());
     await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ autoDraft: false }));
+  });
+
+  it("says how many questions wait for another day, and nothing when none do (12-30)", () => {
+    generatorApi.today.current = { sent: 5, min: 5, max: 20, short: null, leftOut: [] };
+    needs.day = { limit: 10, asked: 10, waiting: 0 };
+    const { rerender } = render(<TodayShort />);
+    expect(screen.queryByTestId("hub-questions-wait")).toBeNull();
+    needs.day = { limit: 10, asked: 10, waiting: 3 };
+    rerender(<TodayShort key="b" />);
+    expect(screen.getByTestId("hub-questions-wait").textContent).toBe(
+      "3 more questions wait for another day. You get at most 10 a day, the most useful first.",
+    );
+    needs.day = null;
+  });
+
+  it("the questions a day are set in Settings (12-30)", async () => {
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    openAgent({ questionsPerDay: 10 });
+    block("many");
+    fireEvent.change(screen.getByLabelText(/^Questions a day, at most/), {
+      target: { value: "6" },
+    });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ questionsPerDay: 6 }));
   });
 
   it("a day short of its least says how many and why, and other days say nothing (12-25)", () => {

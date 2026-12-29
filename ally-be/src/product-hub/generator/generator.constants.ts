@@ -363,6 +363,11 @@ export const HUB_AGENT_DEFAULTS = {
    */
   questionsMin: 0,
   questionsMax: 5,
+  /**
+   * 12-29 (owner): questions a day put in front of someone who decides, from every agent and
+   * colleague together (`question-budget/`). The rest wait and compete again the next day.
+   */
+  questionsPerDay: 10,
   /** At least `maxPerDay` unless someone set it lower (it was 5 until 12-25). */
   queueMax: 20,
   monthlyUsd: 30,
@@ -432,6 +437,7 @@ export const HUB_AGENT_BOUNDS = {
   maxPerDay: [1, 20],
   questionsMin: [0, 5],
   questionsMax: [1, 20],
+  questionsPerDay: [1, 30],
   queueMax: [1, 50],
   monthlyUsd: [0, 200],
   evidenceMinSignals: [2, 10],
