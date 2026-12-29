@@ -21,13 +21,13 @@ vi.mock("@api", () => ({
 
 vi.mock("@ally-ui-mono/design-system", () => ({
   Spinner: () => <div data-testid="spinner" />,
+  DataTable: ({ data }: any) => (
+    <div data-testid="generic-table" data-row-count={data?.length ?? 0} />
+  ),
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  GenericTable: ({ data }: any) => (
-    <div data-testid="generic-table" data-row-count={data?.length ?? 0} />
-  ),
 }));
 
 vi.mock("@assets", () => {

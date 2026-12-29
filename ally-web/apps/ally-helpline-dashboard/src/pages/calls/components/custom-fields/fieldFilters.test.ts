@@ -1,4 +1,3 @@
-import { FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { describe, expect, it } from "vitest";
 
 import { CustomFieldType } from "@types";
@@ -21,15 +20,15 @@ const def = (overrides: any = {}) => ({
 
 describe("filterTypeForFieldType", () => {
   it("maps SELECT and BOOLEAN types to multiselect", () => {
-    expect(filterTypeForFieldType(CustomFieldType.SINGLE_SELECT)).toBe(FilterType.MULTISELECT);
-    expect(filterTypeForFieldType(CustomFieldType.MULTI_SELECT)).toBe(FilterType.MULTISELECT);
-    expect(filterTypeForFieldType(CustomFieldType.BOOLEAN)).toBe(FilterType.MULTISELECT);
+    expect(filterTypeForFieldType(CustomFieldType.SINGLE_SELECT)).toBe("multiselect");
+    expect(filterTypeForFieldType(CustomFieldType.MULTI_SELECT)).toBe("multiselect");
+    expect(filterTypeForFieldType(CustomFieldType.BOOLEAN)).toBe("multiselect");
   });
 
   it("maps NUMBER, DATE, and TEXT to their pickers", () => {
-    expect(filterTypeForFieldType(CustomFieldType.NUMBER)).toBe(FilterType.NUMBER);
-    expect(filterTypeForFieldType(CustomFieldType.DATE)).toBe(FilterType.DATE);
-    expect(filterTypeForFieldType(CustomFieldType.TEXT)).toBe(FilterType.TEXT);
+    expect(filterTypeForFieldType(CustomFieldType.NUMBER)).toBe("number");
+    expect(filterTypeForFieldType(CustomFieldType.DATE)).toBe("date");
+    expect(filterTypeForFieldType(CustomFieldType.TEXT)).toBe("text");
   });
 });
 

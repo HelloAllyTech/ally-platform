@@ -33,13 +33,17 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   // Carbon Loading replaces MUI CircularProgress for the table spinner.
   Loading: () => <div data-testid="loading">Loading...</div>,
   Tooltip: ({ children }: any) => <>{children}</>,
-  GenericTable: React.forwardRef((props: any, ref: any) => {
-    const { columns, data, isLoading, handleLoadMore, fallbackUI, className } = props;
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  DataTable: React.forwardRef((props: any, ref: any) => {
+    const { columns, data, isLoading, onLoadMore, empty, className } = props;
     tableProps.current = props;
     return (
       <div ref={ref} className={className} data-testid="generic-table">
         {isLoading && <div data-testid="table-loading">Loading...</div>}
-        {fallbackUI}
+        {empty}
         <div data-testid="table-header">
           {columns
             .filter((col: any) => !col.hidden)
@@ -60,8 +64,8 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
               ))}
           </div>
         ))}
-        {handleLoadMore && (
-          <button onClick={handleLoadMore} data-testid="load-more-button">
+        {onLoadMore && (
+          <button onClick={onLoadMore} data-testid="load-more-button">
             Load More
           </button>
         )}

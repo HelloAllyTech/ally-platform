@@ -4,9 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 
-import { RowButton, Spinner } from "@ally-ui-mono/design-system";
-import { GenericTable } from "@ally-ui-mono/ui-shared";
-import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
+import { DataTable, type DataTableColumn, RowButton, Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetCallLogsQuery,
   useGetSimulationLogsQuery,
@@ -339,79 +337,79 @@ const UserLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className,
     };
   };
 
-  const customFieldColumns: Column<any>[] = buildCustomFieldColumns(customFieldDefs);
+  const customFieldColumns: DataTableColumn<any>[] = buildCustomFieldColumns(customFieldDefs);
 
-  const callColumns: Column<any>[] = [
+  const callColumns: DataTableColumn<any>[] = [
     {
       key: "callName",
       header: t("summary.fields.callName"),
-      style: { width: "17%" },
+      width: "17%",
       icon: <CallIdIcon />,
       filterable: true,
-      filterType: FilterType.TEXT,
+      filterType: "text",
     },
     {
       key: "dateAndTime",
       header: t("calls.table.dateTime"),
-      style: { width: "18%" },
+      width: "18%",
       icon: <DateIcon />,
       filterable: true,
-      filterType: FilterType.DATE,
+      filterType: "date",
       filterOptions: [],
     },
     {
       key: "duration",
       header: t("common.duration"),
-      style: { width: "10%" },
+      width: "10%",
       icon: <TimerIcon />,
       filterable: true,
-      filterType: FilterType.NUMBER,
+      filterType: "number",
     },
     {
       key: "mode",
       header: t("calls.table.mode", "Mode"),
-      style: { width: "10%" },
+      width: "10%",
       render: (_value, row) => <Chip config={getModeChipConfig(row.mode, t)} />,
       icon: <ScribeIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: getModeFilterOptions(t),
     },
     {
       key: "tags",
       header: t("common.tags"),
-      style: { width: "22%" },
+      width: "22%",
       render: (value: TagDisplay[]) => <TagGroup tags={value} />,
       icon: <TagsIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: tagsData?.data?.map(tag => ({ label: tag, value: tag })) || [],
     },
     {
       key: "summaryStatus",
       header: t("calls.table.summaryStatus"),
-      style: { width: "10%" },
+      width: "10%",
       render: (_value, row) => <Chip config={getStatusChipConfig(row.raw.summaryStatus, t)} />,
       icon: <SummaryGenerationIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: getStatusFilterOptions(t),
     },
     {
       key: "source",
       header: t("calls.table.source"),
-      style: { width: "10%" },
+      width: "10%",
       render: (_value, row) => <Chip config={getSourceChipConfig(row.provider, t)} />,
       icon: <SourceIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: getChannelFilterOptions(t),
     },
     ...customFieldColumns,
     {
       key: "summary",
       header: t("common.summary"),
-      style: { width: "6%" },
+      width: "6%",
       render: (_value, row) => (
         <Button
           onClick={() => setSummary(row.raw)}
@@ -455,41 +453,41 @@ const UserLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className,
     setSummary(row.raw);
   };
 
-  const simulationColumns: Column<any>[] = [
+  const simulationColumns: DataTableColumn<any>[] = [
     {
       key: "sessionId",
       header: t("summary.fields.callId"),
-      style: { width: "20%" },
+      width: "20%",
       icon: <CallIdIcon />,
     },
     {
       key: "scenarioTitle",
       header: t("calls.table.scenario"),
-      style: { width: "20%" },
+      width: "20%",
       icon: <ScenarioIcon />,
     },
     {
       key: "dateAndTime",
       header: t("calls.table.dateTime"),
-      style: { width: "20%" },
+      width: "20%",
       icon: <DateIcon />,
     },
     {
       key: "duration",
       header: t("common.duration"),
-      style: { width: "15%" },
+      width: "15%",
       icon: <TimerIcon />,
     },
     {
       key: "sessionScore",
       header: t("calls.table.sessionScore"),
-      style: { width: "15%" },
+      width: "15%",
       icon: <SessionScoreIcon />,
     },
     {
       key: "summary",
       header: t("common.summary"),
-      style: { width: "10%" },
+      width: "10%",
       render: (_value, row) => (
         <Button
           onClick={() => openSimulationSummary(row)}
@@ -636,19 +634,20 @@ const UserLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className,
         className="rounded-xl w-full max-h-[calc(100dvh-10px)] overflow-y-hidden"
         data-testid="user-logs-table-container"
       >
-        <GenericTable
-          ref={tableRef}
-          columns={isCall ? callColumns : simulationColumns}
-          data={displayData}
-          isLoading={isLoading}
-          showSelectedFilters={isCall}
-          handleLoadMore={logs?.length > 0 && hasMore && handleLoadMore}
-          loadMoreLabel={t("common.loadMore")}
-          fallbackUI={renderFallbackUI()}
-          className={`min-w-full font-primary overflow-y-scroll text-sm text-typography-800 ${className}`}
-          data-testid="user-logs-table"
-          onFilterChange={isCall ? handleFilterChange : undefined}
-        />
+        <div className={`flex min-h-0 flex-col ${className}`}>
+          <DataTable
+            ref={tableRef}
+            caption={t("calls.userLogs.caption", "My logs")}
+            columns={isCall ? callColumns : simulationColumns}
+            data={displayData}
+            isLoading={isLoading}
+            showSelectedFilters={isCall}
+            onLoadMore={logs?.length > 0 && hasMore ? handleLoadMore : undefined}
+            loadMoreLabel={t("common.loadMore")}
+            empty={renderFallbackUI()}
+            onFilterChange={isCall ? handleFilterChange : undefined}
+          />
+        </div>
       </div>
       {summary && summary.id && getSummarySideBar()}
     </>

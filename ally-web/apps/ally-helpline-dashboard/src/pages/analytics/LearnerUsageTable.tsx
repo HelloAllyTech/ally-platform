@@ -4,13 +4,13 @@ import { useTranslation } from "react-i18next";
 
 import {
   Button as DsButton,
+  DataTable,
+  type DataTableColumn,
   InlineMessage,
   Spinner,
   Tooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { GenericTable } from "@ally-ui-mono/ui-shared";
-import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { useGetLearnerUsageTableQuery } from "@api";
 import { Download, NoResults } from "@assets";
 import { Button, Chip, ChipConfig, FallbackUI } from "@components";
@@ -269,15 +269,15 @@ export const LearnerUsageTable: FunctionComponent<LearnerUsageTableProps> = ({ r
     downloadCsv("learner-usage.csv", csv);
   };
 
-  // Column<any>[], matching AdminLogsTable's convention — GenericTable's
+  // DataTableColumn<any>[], matching AdminLogsTable's convention — GenericTable's
   // forwardRef generic doesn't infer cleanly from a concrete row type here.
-  const columns: Column<any>[] = [
+  const columns: DataTableColumn<any>[] = [
     {
       key: "name",
       header: t("organizationMetrics.learnerUsage.columns.name"),
       sortable: true,
       filterable: true,
-      filterType: FilterType.TEXT,
+      filterType: "text",
     },
     {
       key: "email",
@@ -293,7 +293,7 @@ export const LearnerUsageTable: FunctionComponent<LearnerUsageTableProps> = ({ r
       tooltip: t("organizationMetrics.learnerUsage.tooltips.status"),
       sortable: true,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: LEARNER_USAGE_STATUSES.map(status => ({
         label: t(`organizationMetrics.learnerUsage.status.${STATUS_LABEL_KEY[status]}`),
         value: status,
@@ -497,15 +497,15 @@ export const LearnerUsageTable: FunctionComponent<LearnerUsageTableProps> = ({ r
           className="py-[60px]"
         />
       ) : (
-        <GenericTable
+        <DataTable
+          caption={t("organizationMetrics.learnerUsage.title", "Learner usage")}
           columns={columns}
           data={rows}
           isLoading={isFetching}
           showSelectedFilters
           onFilterChange={handleFilterChange}
-          handleLoadMore={hasMore ? handleLoadMore : undefined}
+          onLoadMore={hasMore ? handleLoadMore : undefined}
           loadMoreLabel={t("common.loadMore", "Load more")}
-          className="min-w-full font-secondary text-sm text-typography-800"
         />
       )}
 

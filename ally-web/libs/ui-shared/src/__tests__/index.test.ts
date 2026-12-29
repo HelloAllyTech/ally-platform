@@ -5,9 +5,7 @@ import * as pkg from "../index";
 describe("ui-shared index exports", () => {
   it("exports expected components", () => {
     expect(pkg.Badge).toBeDefined();
-    expect(pkg.GenericTable).toBeDefined();
     expect(pkg.Pagination).toBeDefined();
-    expect(pkg.SearchHeader).toBeDefined();
     expect(pkg.SuggestionsContainer).toBeDefined();
   });
 });
