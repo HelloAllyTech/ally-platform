@@ -82,6 +82,7 @@ import {
   Textarea,
   Tooltip,
   TooltipProvider,
+  Video,
   ToastProvider,
   Upload,
   colorTokens,
@@ -480,6 +481,9 @@ export const DesignSystemTab = () => {
                 autoRetry: "Trying again in {seconds} seconds",
               }}
             />
+            <div className="h-32 w-56">
+              <Video src="" alt="Video sample" />
+            </div>
             <ImagePicker
               title="Profile image"
               hint="PNG or JPG files only, square (max 2 MB)"

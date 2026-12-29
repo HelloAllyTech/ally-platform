@@ -401,7 +401,7 @@ describe("Scenario Component", () => {
       expect(mainContainer?.className).toContain("w-full");
       expect(mainContainer?.className).toContain("flex");
       expect(mainContainer?.className).toContain("flex-col");
-      expect(mainContainer?.className).toContain("bg-white");
+      expect(mainContainer?.className).toContain("bg-ds-paper");
     });
 
     it("should render AnimatePresence wrapper", () => {

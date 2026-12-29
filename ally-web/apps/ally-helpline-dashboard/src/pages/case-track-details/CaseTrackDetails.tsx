@@ -255,7 +255,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-full bg-white">
+      <div className="flex items-center justify-center min-h-full bg-ds-paper">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500" />
       </div>
     );
@@ -263,7 +263,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
 
   if (!data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-full bg-white px-4 text-center">
+      <div className="flex flex-col items-center justify-center min-h-full bg-ds-paper px-4 text-center">
         <div className="text-typography-700 text-lg mb-4">{currentLabels.notFound}</div>
         <Button onClick={() => navigate(ROUTES.LEARN)}>{t("common.backToLearn")}</Button>
       </div>
@@ -383,7 +383,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
 
   return (
     <>
-      <div className="min-h-full w-full max-w-3xl mx-auto bg-white px-4 sm:px-6 font-primary">
+      <div className="min-h-full w-full max-w-3xl mx-auto bg-ds-paper px-4 sm:px-6 font-primary">
         {renderHeaderSection()}
         {renderScenariosList()}
       </div>

@@ -131,3 +131,4 @@ export {
   MaxActiveUsersDialog,
   type MaxActiveUsersDialogProps,
 } from "./components/MaxActiveUsersDialog";
+export { Video, type VideoProps } from "./components/Video";
