@@ -7,7 +7,7 @@ import pytest
 from app.core.product_hub.generator.one_page import read_critique
 from app.core.product_hub.page_check import PageCheckRequest, check_page
 from tests.core.product_hub.generator_fakes import RuleModel, one_page
-from tests.core.product_hub.test_generator_one_page import METRIC, UNMEASURED
+from tests.core.product_hub.test_generator_one_page import METRIC, PAST, UNMEASURED
 
 WONT = [{"id": "w1", "statement": "We don't build payroll."}]
 
@@ -89,6 +89,13 @@ async def test_something_we_said_we_wont_do_names_the_statement():
 async def test_nobody_judging_it_is_not_a_no():
     out, _ = await check(budgetUsd=0)
     assert out.status == "budget" and not out.passed and out.checks == []
+
+
+@pytest.mark.asyncio
+async def test_a_persons_page_is_judged_by_the_same_record():
+    _, model = await check(pastBets=[PAST])
+    for step in ("submit_one_page", "submit_critique"):
+        assert "People muted it." in model.asked[step][0]
 
 
 def test_a_check_left_out_is_not_a_yes():

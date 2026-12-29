@@ -658,7 +658,13 @@ describe("Roadmap feed", () => {
       items: [
         // An imported old-Roadmap release: no stage history, only its release date.
         row({ code: "OPP-0001", title: "Old import", stage: "released", releasedAt: daysAgo(400) }),
-        row({ code: "OPP-0002", title: "Last week", stage: "released", releasedAt: daysAgo(7) }),
+        row({
+          code: "OPP-0002",
+          title: "Last week",
+          stage: "released",
+          releasedAt: daysAgo(7),
+          result: { state: "done", verdict: "worked" },
+        }),
         row({ code: "OPP-0003", title: "Undated", stage: "released" }),
         row({ code: "OPP-0004", title: "Yesterday", stage: "released", releasedAt: daysAgo(1) }),
         row({ code: "OPP-0005", title: "Last year", stage: "released", releasedAt: daysAgo(300) }),
@@ -678,6 +684,8 @@ describe("Roadmap feed", () => {
     fireEvent.click(within(released).getByRole("button", { name: "+ 2 more" }));
     expect(titles()).toEqual(["Yesterday", "Last week", "Last year", "Old import", "Undated"]);
     expect(released.textContent).toMatch(/Live, newest first/);
+    // 12-30: whether it paid off, on the card.
+    expect(within(released).getAllByText("Paid off")).toHaveLength(1);
     // An old release carries its year; a released item without a leader is not flagged red.
     const old = within(released).getAllByTestId("hub-board-card")[3];
     expect(old.textContent).toMatch(

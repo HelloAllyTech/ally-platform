@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { AppConfigService } from 'src/config/config.service';
 import type { GenerationRunRequest } from '../generator/generator-ai.client';
+import type { PastBet } from '../outcomes/bet-result.rules';
 import type { MiniPrd } from '../generator/mini-prd.rules';
 import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import type { IdeaPageCheck } from './idea-page.store';
@@ -25,6 +26,8 @@ export interface PageCheckAsk {
   onePage?: OnePage;
   miniPrd?: MiniPrd | null;
   askedFor?: string[];
+  /** 12-30: what became of earlier released PRDs. */
+  pastBets?: PastBet[];
   writer: RoleModel;
   critic: RoleModel;
   prices: NonNullable<GenerationRunRequest['prices']>;

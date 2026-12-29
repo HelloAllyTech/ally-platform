@@ -39,6 +39,8 @@ const ok = (v: unknown = {}) => ({ unwrap: () => Promise.resolve(v) });
 
 // Chunk 10c: the page shows the Opportunity's activity log from the front door.
 // 12-15: a Hub-born Opportunity's page has its chat beside the PRD; its own suite covers the chat.
+import { betFixture, metricFixture } from "./shelfFixture";
+
 vi.mock("../home/OpportunityChat", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/OpportunityChat")>()),
   OpportunityChat: () => <div data-testid="workspace-chat-mock" />,
@@ -580,6 +582,59 @@ describe("A Hub-born Opportunity", () => {
     expect(waiting).toContain("Asked 20 Dec. No answer yet.");
     expect(waiting).toContain("No figureAnalytics has no figure for this.");
     expect(waiting).not.toContain("Other things");
+  });
+
+  it("shows the bet, what its metric did and the builder's report (12-30)", () => {
+    const view = {
+      bet: betFixture(),
+      metric: metricFixture(),
+      check: "before_after",
+      state: "done",
+      verdict: "partly",
+      dueOn: "2027-03-31",
+      before: { value: 42, measuredOn: "2027-01-09" },
+      after: { value: 50, measuredOn: "2027-04-01" },
+      why: "It moved 8 points of the 20 promised.",
+    };
+    const check = {
+      round: 1,
+      status: "answered",
+      askedAt: "2027-04-02T10:00:00Z",
+      figureAfter: null,
+      answer: "yes",
+      note: "Fewer beds were missed.",
+      answeredBy: { userId: 8, name: "James Okafor" },
+      answeredAt: "2027-04-03T10:00:00Z",
+    };
+    const show = (bet: object, checks: object[] = []) => {
+      api.opportunity.current = hubBorn({ bet, outcome: { figureBefore: null, checks } });
+      const { unmount } = renderPage("OPP-0995");
+      const text = screen.getByTestId("opportunity-bet").textContent ?? "";
+      expect(screen.queryByTestId("opportunity-outcome")).toBeNull();
+      unmount();
+      return text;
+    };
+    const done = show(view, [check]);
+    for (const part of [
+      "Partly paid off",
+      "If we build a morning watering list for garden volunteers",
+      "Before42%9 Jan 2027",
+      "After release50%1 Apr 2027",
+      "Should get to60%31 Mar 2027",
+      "It moved 8 points of the 20 promised. Other things may have moved it too.",
+      "Fewer beds were missed.",
+      "James Okafor",
+    ])
+      expect(done).toContain(part);
+    const running = show({ ...view, state: "running", verdict: null, after: null });
+    expect(running).toContain("Result to come");
+    expect(running).toContain("Not yetRead on 31 Mar 2027");
+    expect(running).not.toContain("Other things");
+    const before = show({ ...view, state: "not_released", verdict: null, dueOn: null });
+    expect(before).not.toContain("After release");
+    const test = show({ ...view, check: "ab_test", verdict: "worked" }, [check]);
+    expect(test).toContain("The change won");
+    expect(test).not.toContain("Other things");
   });
 
   it("offers Reopen and Un-archive once it's settled that way", () => {

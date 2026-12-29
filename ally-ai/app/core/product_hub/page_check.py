@@ -25,16 +25,18 @@ from app.core.product_hub.generator.one_page import (
     ONE_PAGE_ASK,
     ONE_PAGE_FIX,
     ONE_PAGE_SCHEMA,
+    PAST_ASK,
     Critique,
     critic_schema,
     metric_of,
     one_page_fault,
+    past_shown,
     read_critique,
     read_one_page,
     today_utc,
 )
 from app.core.product_hub.generator.runtime import DEFAULT_PRICES, FEATURE, USAGE_TASK
-from app.core.product_hub.generator.schemas import GoalIn, MetricIn, _Camel
+from app.core.product_hub.generator.schemas import GoalIn, MetricIn, PastBetIn, _Camel
 from app.core.strategy_agent.guard import RunGuard, default_models_factory
 from app.core.strategy_agent.schemas import ModelPrice, RoleSpec
 
@@ -102,6 +104,8 @@ class PageCheckRequest(_Camel):
     mini_prd: Optional[MiniPrdText] = None
     #: What the critic asked for last time, so it does not raise new points.
     asked_for: List[str] = Field(default_factory=list)
+    #: 12-30: what earlier released PRDs promised, and what happened.
+    past_bets: List[PastBetIn] = Field(default_factory=list)
     writer: RoleModel
     critic: RoleModel
     prices: Dict[str, ModelPrice] = Field(default_factory=dict)
@@ -179,12 +183,13 @@ async def _write(
         "requirements": req.prd,
         "today": today_utc().isoformat(),
         "metrics": [m.model_dump(by_alias=True) for m in req.metrics],
+        **past_shown(req.past_bets),
         **({"yourLastVersion": before, "whatWentWrong": wrong} if wrong else {}),
     }
     role = _role(
         req,
         WRITER_TASK_ID,
-        WRITER_SYSTEM + ONE_PAGE_ASK + MINI_ASK,
+        WRITER_SYSTEM + ONE_PAGE_ASK + (PAST_ASK if req.past_bets else "") + MINI_ASK,
         WRITER_SCHEMA,
         req.writer,
         6000,
@@ -219,6 +224,7 @@ async def _criticise(
         "today": today_utc().isoformat(),
         "metric": metric.model_dump(by_alias=True) if metric else None,
         "wontDo": [{"id": i, "statement": s} for i, s in wont_do.items()],
+        **past_shown(req.past_bets),
         **({"youAskedFor": asked} if asked else {}),
         "signals": [
             {"ref": f"r{i}", "source": "codebase", "text": f"Released: {t}"}

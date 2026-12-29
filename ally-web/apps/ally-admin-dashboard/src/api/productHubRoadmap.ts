@@ -2,6 +2,8 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
 
+import type { HubBet, HubCheckKind, HubShelfMetric } from "./productHubShelf";
+
 /**
  * The Hub's Roadmap: Opportunities, their case, documents and leader (docs/product-hub/chunks/
  * chunk-08.md; CHUNK-08-NOTES.md). ally-be `src/product-hub/opportunities`,
@@ -76,6 +78,8 @@ export interface HubOpportunityRow {
   stageSince?: string | null;
   releasedAt?: string | null;
   goalId?: string | null;
+  /** 12-30: a released one's result; null with no bet. */
+  result?: { state: HubBetState; verdict: HubBetVerdict | null } | null;
   /** 12-15: its Builder session, once sent. */
   build?: HubBuild | null;
   /**
@@ -117,6 +121,22 @@ export interface HubOutcomeFigure {
 }
 
 /** 12-25: an accepted proposal's figures, and each time it was asked whether it solved the problem. */
+export type HubBetVerdict = "worked" | "partly" | "no" | "cant_tell";
+export type HubBetState = "not_released" | "running" | "waiting_value" | "done";
+
+/** 12-30: the bet a PRD was approved on, and what its metric did after release. */
+export interface HubBetView {
+  bet: HubBet;
+  metric: HubShelfMetric;
+  check: HubCheckKind;
+  state: HubBetState;
+  verdict: HubBetVerdict | null;
+  dueOn: string | null;
+  before: { value: number; measuredOn: string } | null;
+  after: { value: number; measuredOn: string } | null;
+  why: string;
+}
+
 export interface HubOutcome {
   figureBefore: HubOutcomeFigure | null;
   checks: {
@@ -199,6 +219,8 @@ export interface HubOpportunity {
   generatedDraftId?: string | null;
   /** 12-25: only an accepted proposal of the Hub agent's (absent from an older ally-be). */
   outcome?: HubOutcome | null;
+  /** Absent from an older ally-be; null when it was approved without a bet. */
+  bet?: HubBetView | null;
   documents: {
     pieceKey: string;
     name: string;

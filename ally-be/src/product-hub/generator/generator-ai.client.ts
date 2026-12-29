@@ -1,3 +1,4 @@
+import type { PastBet } from '../outcomes/bet-result.rules';
 import type { OnePage } from '../shelf/one-page.rules';
 import type { MiniPrd } from './mini-prd.rules';
 import { Injectable } from '@nestjs/common';
@@ -109,6 +110,8 @@ export interface GenerationRunRequest {
     how: string;
     goalId: string | null;
   }[];
+  /** 12-30: with `metrics`, what became of earlier released PRDs, newest first. */
+  pastBets?: PastBet[];
   maxCandidates?: number;
   bucketShares?: { lane: number; emerging: number; wildcard: number };
   sourceWeights?: Record<string, number>;

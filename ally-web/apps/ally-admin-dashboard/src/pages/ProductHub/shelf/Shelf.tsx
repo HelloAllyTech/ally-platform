@@ -122,6 +122,23 @@ const SentBack: React.FC<{
   </section>
 );
 
+/** Two numbers, side by side and never blended: many yeses can hide PRDs that moved nothing. */
+const ShelfRecord: React.FC<{ record: NonNullable<HubShelf["record"]> }> = ({ record: r }) => (
+  <dl
+    aria-label={c.record.label}
+    data-testid="hub-shelf-record"
+    className="m-0 grid grid-cols-2 gap-3 border border-solid border-border-light bg-white px-4 py-4 sm:px-5"
+  >
+    <Fact label={c.record.approved}>{c.record.of(r.approved, r.decided)}</Fact>
+    <Fact label={c.record.paidOff}>
+      {r.judged ? c.record.of(r.paidOff, r.judged) : c.record.none}
+      {r.cantTell > 0 && (
+        <span className="block text-xs text-typography-700">{c.record.cantTell(r.cantTell)}</span>
+      )}
+    </Fact>
+  </dl>
+);
+
 /**
  * 12-29 (owner): the PRDs waiting for a decision, three at most, under
  * Decisions › PRDs. Everyone in the Hub sees it; a product owner decides. Under it, one line on what
@@ -167,6 +184,7 @@ export const Shelf: React.FC<{ shelf: HubShelf; action?: React.ReactNode }> = ({
           {c.next[shelf.next]}
         </p>
       )}
+      {!!shelf.record?.decided && <ShelfRecord record={shelf.record} />}
       {asked.length > 0 && (
         <SentBack items={asked} words={c.sentBackWaiting} testId="hub-shelf-sent-back-waiting" />
       )}

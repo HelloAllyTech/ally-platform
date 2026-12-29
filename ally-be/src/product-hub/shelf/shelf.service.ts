@@ -29,6 +29,7 @@ import {
   type OwnerDecisionListRow,
   type OwnerDecisionStorePort,
 } from '../owner-decisions/owner-decisions.store';
+import { HubBetResultsService } from '../outcomes/bet-result.service';
 import { byStrength } from '../ranking/ranking.rules';
 import { IDEA_PAGE_STORE, type IdeaPageStorePort } from './idea-page.store';
 import { HubMetricsService } from './metrics.service';
@@ -80,6 +81,8 @@ export class HubShelfService {
     @Optional()
     @Inject(IDEA_PAGE_STORE)
     private readonly pages?: Pick<IdeaPageStorePort, 'one'>,
+    /** 12-30: how often PRDs were approved, and paid off (absent in older specs). */
+    @Optional() private readonly bets?: HubBetResultsService,
   ) {}
 
   /** `on: false`: no metric yet, so the Hub still works the old way. */
@@ -171,6 +174,7 @@ export class HubShelfService {
       places: SHELF.PLACES,
       items,
       next: await this.next(items.length, now),
+      record: (await this.bets?.record(now)) ?? null,
       fellOut: await this.store.fellOut(
         new Date(now.getTime() - SHELF.FELL_OUT_DAYS * DAY_MS),
       ),

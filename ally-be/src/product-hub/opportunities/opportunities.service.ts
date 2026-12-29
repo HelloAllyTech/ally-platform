@@ -67,6 +67,7 @@ import {
   OUTCOME_STORE,
   type OutcomeStorePort,
 } from '../outcomes/outcomes.store';
+import { HubBetResultsService } from '../outcomes/bet-result.service';
 import type { StrategyStatement } from '../interview/interview.rules';
 import {
   STRATEGY_LINK,
@@ -137,6 +138,8 @@ export class OpportunitiesService {
     @Optional()
     @Inject(OUTCOME_STORE)
     private readonly outcomes?: Pick<OutcomeStorePort, 'of'>,
+    /** 12-30: whether each released PRD's bet paid off (absent in older specs). */
+    @Optional() private readonly bets?: HubBetResultsService,
   ) {}
 
   /** Linked sessions' build state; empty when Builder can't be read (the page still renders). */
@@ -150,6 +153,24 @@ export class OpportunitiesService {
       );
       return new Map<string, HubBuildState>();
     });
+  }
+
+  /** Each released PRD's result by its code; empty when they can't be read (the board still renders). */
+  private async results() {
+    const all = await this.bets?.all().catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_OPPORTUNITY] results unavailable: ${(e as Error)?.message}`,
+      );
+      return [];
+    });
+    return new Map(
+      (all ?? [])
+        .filter((x) => x.bet.releasedAt)
+        .map(({ bet, result }) => [
+          bet.code,
+          { state: result.state, verdict: result.verdict },
+        ]),
+    );
   }
 
   /** The Opportunity's build as the page and board show it (null until it is sent). */
@@ -186,6 +207,7 @@ export class OpportunitiesService {
     const builds = await this.builds(
       rows.filter((r) => !r.imported).map((r) => r.builderSessionId),
     );
+    const results = await this.results();
     const items = rows.map((r) => {
       const o = r.imported ? old.get(r.code.toUpperCase()) : undefined;
       const build = r.builderSessionId
@@ -248,6 +270,8 @@ export class OpportunitiesService {
         stageSince: o ? null : stageSince(r),
         releasedAt: o ? o.releasedAt : (r.releasedAt ?? null),
         goalId: o ? null : (r.goalId ?? null),
+        /** 12-30: whether its bet paid off; null while it is open, or with no bet. */
+        result: stage === 'released' ? (results.get(r.code) ?? null) : null,
         /** 12-15: its Builder session, once sent: status, PRs, and whether to offer Mark released. */
         build: o ? null : this.buildView(stage, build),
       };
@@ -348,9 +372,10 @@ export class OpportunitiesService {
       ? null
       : await this.store.generatedDraftOf(facts.id);
     const events = await this.store.events(facts.id);
-    const outcomeChecks = generatedDraftId
-      ? ((await this.outcomes?.of(facts.id)) ?? [])
-      : [];
+    const outcomeChecks = facts.imported
+      ? []
+      : ((await this.outcomes?.of(facts.id)) ?? []);
+    const read = facts.imported ? null : await this.bets?.one(facts.id);
     const leaderSettings = await this.store.leaderSettings();
     const old = facts.imported ? await this.oldItem(userId, facts.code) : null;
     const build = old
@@ -530,6 +555,15 @@ export class OpportunitiesService {
         facts.figureBefore || outcomeChecks.length
           ? { figureBefore: facts.figureBefore ?? null, checks: outcomeChecks }
           : null,
+      /** 12-30: the bet it was approved on and what its metric did since. */
+      bet: read
+        ? {
+            bet: read.bet.page.bet,
+            metric: read.bet.page.metric,
+            check: read.bet.page.check.kind,
+            ...read.result,
+          }
+        : null,
       /** Each interviewed piece the idea needs, as before (an older admin build reads it). */
       documents: this.sections(loaded)
         .filter((s) => s.needed)

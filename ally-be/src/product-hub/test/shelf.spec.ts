@@ -1,3 +1,4 @@
+import { hubDateWords } from '../hub-day';
 import {
   BadRequestException,
   ConflictException,
@@ -73,7 +74,7 @@ describe('The one page a run sends (12-29)', () => {
   it('says the bet in one sentence, and puts it first under how we know it worked', () => {
     const p = page();
     expect(betSentence(p)).toBe(
-      `If we build a shorter setup for new operators, “${METRIC.name}” should go from 40% to 55% by ${p.bet.by}, because most people stop at step three.`,
+      `If we build a shorter setup for new operators, “${METRIC.name}” should go from 40% to 55% by ${hubDateWords(p.bet.by)}, because most people stop at step three.`,
     );
     const s = withOnePage({ success: 'old', problem: 'p' }, p);
     expect(s.problem).toBe('p');

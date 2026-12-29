@@ -104,6 +104,14 @@ export interface HubShelf {
   places: number;
   items: HubShelfItem[];
   next: HubShelfNext | null;
+  /** 12-30: how PRDs have done. Absent from an older ally-be. */
+  record?: {
+    approved: number;
+    decided: number;
+    judged: number;
+    paidOff: number;
+    cantTell: number;
+  } | null;
   /** Sent back and not on the shelf again: it failed the checks, or waits for an answer first. */
   fellOut: {
     id: string;

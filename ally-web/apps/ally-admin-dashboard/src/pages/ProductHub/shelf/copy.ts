@@ -40,6 +40,14 @@ export const shelfCopy = {
     budget_spent: "This month's budget is spent, so the next PRD waits until next month.",
     off: "The agent is off, so no new PRDs are coming.",
   } satisfies Record<HubShelfNext, string>,
+  record: {
+    label: "How PRDs have done",
+    approved: "Approved",
+    paidOff: "Paid off after release",
+    of: (n: number, all: number) => `${n} of ${all}`,
+    none: "No results yet",
+    cantTell: (n: number) => `Can't tell for ${n}`,
+  },
   fellOut: {
     title: "Sent back, then didn't pass the checks",
     about: "Each was written again after a comment. The new version failed, so it isn't shown.",

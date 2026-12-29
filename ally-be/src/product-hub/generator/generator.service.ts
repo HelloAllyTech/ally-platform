@@ -37,6 +37,8 @@ import { waitedLongEnough } from '../needs-you/needs-you.rules';
 import { type BatchNote, NotesService } from '../notes/notes.service';
 import { CASE_PIECE_KEY } from '../opportunities/opportunities.constants';
 import { HubBugQuestionsService } from '../bug-questions/bug-questions.service';
+import type { PastBet } from '../outcomes/bet-result.rules';
+import { HubBetResultsService } from '../outcomes/bet-result.service';
 import { HubOutcomesService } from '../outcomes/outcomes.service';
 import { PlanImportService } from '../plans/plan-import.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
@@ -367,6 +369,8 @@ export class HubGeneratorService
     @Optional() @Inject(SHELF_STORE) private readonly shelf?: ShelfStorePort,
     /** 12-29: the day's questions for whoever decides (absent in older specs: no limit). */
     @Optional() private readonly budget?: QuestionBudgetService,
+    /** 12-30: whether earlier PRDs paid off (absent in older specs). */
+    @Optional() private readonly bets?: HubBetResultsService,
   ) {}
 
   /** Writes the next PRD in a moment, once several decisions in a row are made. */
@@ -884,6 +888,7 @@ export class HubGeneratorService
                       how: m.how,
                       goalId: m.goalId,
                     })),
+                    pastBets: await this.pastBets(),
                   }
                 : {}),
             }
@@ -1059,6 +1064,25 @@ export class HubGeneratorService
   }
 
   /** 12-25: the lessons a run reads and must not learn again, and what good proposals look like. */
+  /** 12-30: results of released PRDs, for the writer and the critic; none when they can't be read. */
+  async pastBets(): Promise<PastBet[]> {
+    const past = await this.bets?.past().catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] past results not read: ${(e as Error)?.message}`,
+      );
+      return [];
+    });
+    return (past ?? []).map((b) => ({
+      title: b.title,
+      metricId: b.metricId,
+      metric: b.metric,
+      promised: b.promised,
+      happened: b.happened,
+      result: b.result,
+      report: b.report,
+    }));
+  }
+
   private async learned(
     mode: RunMode,
   ): Promise<
@@ -3127,6 +3151,7 @@ export class HubGeneratorService
       released: opportunities
         .filter((o) => o.stage === 'released')
         .map((o) => o.title),
+      pastBets: await this.pastBets(),
       budgetUsd: budget.budgetUsd,
     };
   }

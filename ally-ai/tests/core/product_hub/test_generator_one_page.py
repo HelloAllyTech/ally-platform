@@ -185,6 +185,28 @@ async def test_one_sent_back_is_written_again_with_the_comment():
     assert p.drafts == []
 
 
+PAST = {
+    "title": "Weekly nudge",
+    "metricId": "m1",
+    "metric": "Weekly practice",
+    "promised": "From 20% to 40% by 2026-10-01.",
+    "happened": "From 20% to 21%.",
+    "result": "no",
+    "report": "People muted it.",
+}
+
+
+@pytest.mark.asyncio
+async def test_the_writer_and_the_critic_read_what_became_of_earlier_bets():
+    _, model = await run(None, idea(), pastBets=[PAST])
+    for step in ("submit_draft", "submit_critique"):
+        assert "People muted it." in model.asked[step][0]
+    assert "pastBets is what earlier PRDs promised" in model.asked["submit_draft"][0]
+    # With none, the writer is not told about a record that isn't there.
+    _, model = await run(None, idea())
+    assert "pastBets" not in model.asked["submit_draft"][0]
+
+
 def test_a_metric_that_should_fall_must_fall():
     req = GeneratorRunRequest.model_validate(
         {

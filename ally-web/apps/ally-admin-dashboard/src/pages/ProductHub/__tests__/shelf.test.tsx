@@ -35,6 +35,23 @@ beforeEach(() => {
 });
 
 describe("the shelf of three (12-29)", () => {
+  it("shows yeses and pay-offs as two numbers, once something was decided (12-30)", () => {
+    const record = { approved: 4, decided: 9, judged: 0, paidOff: 0, cantTell: 0 };
+    const show = (r: object | null) => {
+      ownerApi.shelf.current = shelfFixture({ record: r } as never);
+      const { unmount } = open();
+      const text = screen.queryByTestId("hub-shelf-record")?.textContent ?? null;
+      unmount();
+      return text;
+    };
+    expect(show(null)).toBeNull();
+    expect(show({ ...record, decided: 0 })).toBeNull();
+    expect(show(record)).toBe("Approved4 of 9Paid off after releaseNo results yet");
+    expect(show({ ...record, judged: 3, paidOff: 1, cantTell: 2 })).toContain(
+      "1 of 3Can't tell for 2",
+    );
+  });
+
   it("has the PRDs one card at a time while there is no metric, or no shelf in ally-be", () => {
     ownerApi.mine.current = { owner: [], assigned: [] };
     const { unmount } = open();

@@ -1,3 +1,4 @@
+import { hubDateWords } from '../hub-day';
 import { createHash } from 'node:crypto';
 import type { MiniPrd } from '../generator/mini-prd.rules';
 import type { HubMetric } from './metrics.rules';
@@ -190,8 +191,8 @@ export function betSentence(p: OnePage): string {
   const { bet, metric } = p;
   const goes =
     bet.from === null || bet.to === null
-      ? `“${metric.name}” should go ${metric.direction} by ${bet.by}`
-      : `“${metric.name}” should go from ${withUnit(bet.from, metric.unit)} to ${withUnit(bet.to, metric.unit)} by ${bet.by}`;
+      ? `“${metric.name}” should go ${metric.direction} by ${hubDateWords(bet.by)}`
+      : `“${metric.name}” should go from ${withUnit(bet.from, metric.unit)} to ${withUnit(bet.to, metric.unit)} by ${hubDateWords(bet.by)}`;
   const first = `If we build ${stop(bet.build)} for ${stop(bet.who)}, ${goes}, because ${stop(bet.because)}.`;
   return bet.collect && bet.from === null
     ? `${first} It has no value yet: ${stop(bet.collect)}.`
@@ -200,7 +201,13 @@ export function betSentence(p: OnePage): string {
 
 /** How the result is checked, in one line. */
 export const checkSentence = (p: OnePage): string =>
-  `${p.check.kind === 'ab_test' ? 'A/B test' : 'Before and after'}: ${p.check.how}`;
+  p.check.kind === 'ab_test'
+    ? `A/B test: ${stop(p.check.how)}. ${TEST_ENDS(p.bet.by)}`
+    : `Before and after: ${p.check.how}`;
+
+/** 12-30 (owner): a yes to a test is a yes to its end, so nobody is asked again. */
+const TEST_ENDS = (by: string) =>
+  `It ends by ${hubDateWords(by)}. A clear winner stays on for everyone by itself. Otherwise the test and its code are removed.`;
 
 /** The accepted PRD keeps the bet and its check under "How we'll know it worked". */
 export function withOnePage(

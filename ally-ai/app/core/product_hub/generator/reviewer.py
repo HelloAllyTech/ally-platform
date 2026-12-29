@@ -83,6 +83,7 @@ from app.core.product_hub.generator.one_page import (
     critic_schema,
     metrics_shown,
     one_page_fault,
+    past_shown,
     read_critique,
     read_one_page,
     today_utc,
@@ -601,6 +602,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                             "onePage": draft.get("onePage"),
                             "today": today_utc().isoformat(),
                             "metrics": metrics_shown(req),
+                            **past_shown(req.past_bets),
                         }
                         if req.metrics
                         else {}
@@ -1213,6 +1215,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             "today": today_utc().isoformat(),
             "metric": next(m for m in metrics_shown(req) if m["id"] == metric),
             "wontDo": [{"id": i, "statement": s} for i, s in wont_do.items()],
+            **past_shown(req.past_bets),
             **({"youAskedFor": asked} if asked else {}),
             "signals": [
                 {"ref": s["ref"], "source": s.get("source"), "text": shown(s)}

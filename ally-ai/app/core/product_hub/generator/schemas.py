@@ -193,6 +193,19 @@ class MetricIn(_Camel):
     goal_id: Optional[str] = None
 
 
+class PastBetIn(_Camel):
+    """12-30: what became of an earlier PRD's bet, once released."""
+
+    title: str
+    metric_id: str = ""
+    metric: str = ""
+    promised: str = ""
+    happened: str = ""
+    result: str = "cant_tell"
+    #: What its builder said.
+    report: str = ""
+
+
 class BucketShares(_Camel):
     """Piece 8: each week's split (a setting people change on purpose; feedback never
     moves it)."""
@@ -392,6 +405,8 @@ class GeneratorRunRequest(_Camel):
     #: 12-29 (additive): when sent, each draft gets a one-page PRD built on one of
     #: these, and the critic. Empty: drafts are as before.
     metrics: List[MetricIn] = Field(default_factory=list)
+    #: 12-30 (additive): newest first; only with `metrics`.
+    past_bets: List[PastBetIn] = Field(default_factory=list)
     bucket_shares: BucketShares = Field(default_factory=BucketShares)
     #: How much one signal of each source counts when ranking (missing = 1.0).
     source_weights: Dict[str, float] = Field(default_factory=dict)

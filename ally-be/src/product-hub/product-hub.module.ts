@@ -20,6 +20,8 @@ import {
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
 import { ProductHubNotesController } from './controller/product-hub-notes.controller';
+import { HubBetResultsService } from './outcomes/bet-result.service';
+import { BET_RESULT_STORE, BetResultStore } from './outcomes/bet-result.store';
 import { HubOutcomesService } from './outcomes/outcomes.service';
 import { OUTCOME_STORE, OutcomeStore } from './outcomes/outcomes.store';
 import { NoteMoveService } from './notes/note-move.service';
@@ -374,6 +376,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubBugQuestionsService,
     // 12-25: what became of accepted proposals: figures, and "Did this solve the problem?".
     { provide: OUTCOME_STORE, useClass: OutcomeStore },
+    { provide: BET_RESULT_STORE, useClass: BetResultStore },
+    HubBetResultsService,
     HubOutcomesService,
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
