@@ -12,6 +12,7 @@ import { bridge, type EmbedContext, type ToLoader } from "./embed";
 import { useLiveSteps } from "./liveSteps";
 import { loadFont, loadScriptsFor } from "./look/fonts";
 import { resolveLook } from "./look/style";
+import { GOOD_BOTS_ACCENT, GOOD_BOTS_FONT } from "./look/style";
 import { useDeviceDark } from "./look/useDeviceDark";
 import { useVisitorMode } from "./look/useVisitorMode";
 import { AccessCode, AccessEmail, AccessWhatsApp } from "./screens/Access";
@@ -24,11 +25,20 @@ import { clearUnsent, dropUnsent, keepUnsent, withUnsent } from "./unsent";
 
 import type {
   BlockedState,
+  BotPageBranding,
   PublicBotPage,
   PublicMessage,
   PublicSession,
   PublicShare,
 } from "./types";
+
+/** What a page that has not loaded wears: the Good Bots look, in its own colour. */
+const NO_PAGE_BRANDING: BotPageBranding = {
+  logoUrl: null,
+  accentColour: GOOD_BOTS_ACCENT,
+  title: "",
+  assistantName: "",
+};
 
 /** What loading the page found: the page, and where the visit picks up. */
 interface Loaded {
@@ -150,9 +160,10 @@ export function BotPageApp({
   const visitor = useVisitorMode(
     page ? resolveLook(page.branding, deviceDark).mode === "dark" : false,
   );
-  const font = page ? resolveLook(page.branding).font : null;
+  // Before the page loads (an off link, a bad link) the screen still wears the Good Bots look.
+  const font = page ? resolveLook(page.branding).font : GOOD_BOTS_FONT;
   useEffect(() => {
-    if (font) loadFont(font);
+    loadFont(font);
   }, [font]);
   useEffect(() => {
     if (!page) return;
@@ -452,7 +463,10 @@ export function BotPageApp({
     // branding yet, but the screen still sits on the page's surface: its fonts, colours, sizes.
     if (stage.kind === "error") {
       return (
-        <div className="brand-surface bp-root">
+        <div
+          {...surfaceProps(NO_PAGE_BRANDING, deviceDark, visitor.visitorMode)}
+          className="brand-surface bp-root"
+        >
           <ErrorState
             copy={copy}
             message={stage.message}
@@ -464,7 +478,10 @@ export function BotPageApp({
       );
     }
     return (
-      <div className="brand-surface bp-root">
+      <div
+        {...surfaceProps(NO_PAGE_BRANDING, deviceDark, visitor.visitorMode)}
+        className="brand-surface bp-root"
+      >
         <p role="status" className="bp-screen bp-pad bp-muted" style={{ justifyContent: "center" }}>
           {copy.loading}
         </p>

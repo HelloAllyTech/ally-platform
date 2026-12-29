@@ -117,6 +117,8 @@
 }
 .bp-reply-row .bp-bubble {
   max-width: 100%;
+  /* A flex item will not shrink below its longest word unless told it may. */
+  min-width: 0;
 }
 .bp-avatar {
   flex: none;

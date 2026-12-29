@@ -392,7 +392,7 @@ export const Login: FunctionComponent = () => {
             <div className="mb-3">
               <div className="flex items-center mb-3">
                 <div className="flex-grow border-t border-gray-300" />
-                <span className="mx-3 text-xs text-gray-500">{t("auth.login.divider")}</span>
+                <span className="mx-3 text-xs text-typography-700">{t("auth.login.divider")}</span>
                 <div className="flex-grow border-t border-gray-300" />
               </div>
               {import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID ? (
@@ -536,7 +536,7 @@ export const Login: FunctionComponent = () => {
           />
         </div>
       </div>
-      <div className="w-full static grow shrink-0 sm:absolute sm:flex-1 min-h-[35vh] p-5 rounded-ds-card sm:bottom-[10%] sm:right-[25%] sm:left-[25%] lg:static bg-white  flex flex-col items-center justify-center md:min-h-auto">
+      <div className="w-full sm:w-auto lg:w-full static grow shrink-0 sm:absolute sm:flex-1 min-h-[35vh] p-5 rounded-ds-card sm:bottom-[10%] sm:right-[25%] sm:left-[25%] lg:static bg-white  flex flex-col items-center justify-center md:min-h-auto">
         <div className="w-full max-w-md flex flex-col gap-6">
           <div className="flex flex-col">
             <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>

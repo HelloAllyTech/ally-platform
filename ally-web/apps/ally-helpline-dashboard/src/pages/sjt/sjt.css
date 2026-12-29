@@ -71,7 +71,9 @@
  * .sjt-btn's label would inherit --ink onto its own --ink background and
  * disappear. .sjt-opt and .sjt-rev-head set no font of their own and still
  * rely on this. */
-.sjt :where(button) {
+/* A library button (it carries data-variant) keeps its own font and colours: this reset is for the
+ * page's own plain buttons. */
+.sjt :where(button:not([data-variant])) {
   font: inherit;
   color: inherit;
   cursor: pointer;
