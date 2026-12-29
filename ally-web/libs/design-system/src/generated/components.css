@@ -888,6 +888,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .text-ds-accent {
     color: var(--ds-accent)
 }
+.text-ds-accent-text {
+    color: var(--ds-accent-text)
+}
 .text-ds-danger {
     color: var(--ds-danger)
 }
@@ -1159,8 +1162,8 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .hover\:bg-ds-sunken:hover {
     background-color: var(--ds-sunken)
 }
-.hover\:text-ds-accent-hover:hover {
-    color: var(--ds-accent-hover)
+.hover\:text-ds-accent-text-hover:hover {
+    color: var(--ds-accent-text-hover)
 }
 .hover\:text-ds-ink:hover {
     color: var(--ds-ink)
