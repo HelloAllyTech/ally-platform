@@ -71,7 +71,6 @@ vi.mock("../analytics", () => ({
 
 // Mock CSS / SCSS imports
 vi.mock("../index.css", () => ({}));
-vi.mock("@ally-ui-mono/ui-shared/styles/carbon-serif.scss", () => ({}));
 
 // Mock App component
 vi.mock("../App.tsx", () => ({
