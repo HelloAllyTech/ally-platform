@@ -1,12 +1,13 @@
 import { FC, useRef, useCallback, useEffect, useState } from "react";
 
 import { ExpandableCard, InfiniteScroll, SearchField, Spinner } from "@ally-ui-mono/design-system";
-import { SearchHeader, SuggestionsContainer } from "@ally-ui-mono/ui-shared";
+import { SuggestionsContainer } from "@ally-ui-mono/ui-shared";
 import { Resource } from "@ally-ui-mono/ui-shared/types";
 
 import { sampleSuggestions } from "./constants";
 import ResourceTabs from "./ResourceTabs";
 import ResultsSkeleton from "./ResultsSkeleton";
+import SearchPageHeader from "./SearchPageHeader";
 
 export interface ResourceSearchProps {
   selectedCategory?: string;
@@ -179,7 +180,7 @@ const ResourceSearch: FC<ResourceSearchProps> = ({
       <div className="w-full min-w-0 md:min-w-0 lg:min-w-[300px] flex flex-col items-center mb-32">
         <div className="w-full flex flex-col gap-2 items-center justify-center px-4 mb-2 md:px-4 lg:px-0">
           {showHeader && (
-            <SearchHeader
+            <SearchPageHeader
               showDescriptionInMobile={showHeaderDescriptionInMobile}
               description={headerDescription}
               logoAlt={logoAlt}
