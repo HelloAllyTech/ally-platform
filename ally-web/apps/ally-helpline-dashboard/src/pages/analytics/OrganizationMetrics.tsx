@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import {
   LineChart,
   SimpleBarChart,

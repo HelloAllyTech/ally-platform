@@ -56,7 +56,7 @@ vi.mock("lucide-react", () => ({
 }));
 
 // Mock @ally-ui-mono/ui-shared/logger
-vi.mock("@ally-ui-mono/ui-shared/logger", () => ({
+vi.mock("@ally-ui-mono/shared", () => ({
   logger: {
     error: vi.fn(),
     info: vi.fn(),

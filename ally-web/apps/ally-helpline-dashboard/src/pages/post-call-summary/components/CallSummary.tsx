@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import {
   useGetSummaryFieldsQuery,
   useUpdateCallSummaryMutation,

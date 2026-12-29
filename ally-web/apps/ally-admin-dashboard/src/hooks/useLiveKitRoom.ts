@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Room, RoomEvent, Participant } from "livekit-client";
 import { useParams, useNavigate } from "react-router-dom";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import { AutoTermination } from "@ally-ui-mono/ui-shared/assets";
 import { useDispatchPreviewAgentMutation, useEndScenarioPreviewMutation } from "@api";
 import {

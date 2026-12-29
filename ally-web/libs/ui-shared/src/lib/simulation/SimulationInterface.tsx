@@ -9,6 +9,8 @@ import {
 } from "@livekit/components-react";
 import { AnimatePresence, motion } from "framer-motion";
 
+import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/shared";
+
 import { ActorVideo } from "./ActorVideo";
 import { SessionSidebar } from "./SessionSidebar";
 import { TextChatPanel } from "./TextChatPanel";
@@ -24,7 +26,6 @@ import {
 } from "./types";
 import { UserCallCard } from "./UserCallCard";
 import { TextChatController } from "./useTextChat";
-import { FEATURE_FLAGS_MAP } from "../../featureFlag";
 
 import type { MicrophoneError, MicrophoneErrorKind } from "./microphoneError";
 

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import { useLazyGetSimulationSummaryQuery } from "@api";
 import { SimulationSummary as SimulationSummaryType } from "@types";
 

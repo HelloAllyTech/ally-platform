@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { io, Socket } from "socket.io-client";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import { HELPLINE_SOCKET_EVENTS, HELPLINE_SOCKET_NAMESPACE, HELPLINE_TIMINGS } from "@constants";
 import type { HelplineAck } from "@types";
 

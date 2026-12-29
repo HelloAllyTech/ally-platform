@@ -3,7 +3,7 @@ import { useCallback, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import {
   useLazyGetUserQuery,
   useLazyGetPermissionsQuery,

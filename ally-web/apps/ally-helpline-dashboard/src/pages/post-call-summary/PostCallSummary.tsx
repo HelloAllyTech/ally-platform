@@ -6,7 +6,7 @@ import { useSearchParams, useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button, TabStrip, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/ui-shared";
+import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/shared";
 import {
   useCreateScribeReviewMutation,
   useGetCallSummaryQuery,

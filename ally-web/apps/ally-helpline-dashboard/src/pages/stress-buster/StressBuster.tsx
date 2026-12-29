@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { logger } from "@ally-ui-mono/ui-shared/logger";
+import { logger } from "@ally-ui-mono/shared";
 import { BackgroundGradientBlue } from "@assets";
 import { BoxBreathing } from "@components";
 import { RootState } from "@store";

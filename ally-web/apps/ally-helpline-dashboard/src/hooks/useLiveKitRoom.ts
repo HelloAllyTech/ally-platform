@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Room, RoomEvent, Participant, RemoteTrackPublication, Track } from "livekit-client";
 import { useParams, useNavigate } from "react-router-dom";
 
-import { classifyMicrophoneError, logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
+import { classifyMicrophoneError } from "@ally-ui-mono/ui-shared";
 import type { MicrophoneError } from "@ally-ui-mono/ui-shared";
 import { AutoTermination } from "@ally-ui-mono/ui-shared/assets";
 import { LIVEKIT_CONFIG, ROUTES } from "@constants";

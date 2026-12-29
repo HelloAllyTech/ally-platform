@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/ui-shared";
+import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/shared";
 import { useGetScenariosQuery, useGetSimulationLogsQuery } from "@api";
 import { SimulationSummary } from "@types";
 import { getNextChallenge, NextChallengeRecommendation, readTrackContext } from "@utils";

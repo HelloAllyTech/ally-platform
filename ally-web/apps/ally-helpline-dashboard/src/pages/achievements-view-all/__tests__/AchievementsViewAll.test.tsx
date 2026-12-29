@@ -60,7 +60,7 @@ vi.mock("@api", () => ({
 }));
 
 // Mock feature flags
-vi.mock("@ally-ui-mono/ui-shared/featureFlag", () => ({
+vi.mock("@ally-ui-mono/shared", () => ({
   FEATURE_FLAGS_MAP: mockFeatureFlags,
 }));
 

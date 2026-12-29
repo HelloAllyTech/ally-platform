@@ -114,6 +114,10 @@ jobs:
         run: npx tsc --noEmit -p apps/ally-helpline-dashboard/tsconfig.app.json
       - name: Typecheck ui-shared
         run: npx tsc --noEmit -p libs/ui-shared/tsconfig.lib.json
+      - name: Typecheck and test shared
+        run: |
+          npx tsc --noEmit -p libs/shared/tsconfig.lib.json
+          npx nx test shared
 
   bot-page-budget:
     # Agents v2 chunk 20d: the public bot page stays within 100 KB of JS and 25 KB of CSS gzipped (raised from 70 KB for the design-system components)

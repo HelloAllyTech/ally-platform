@@ -2,7 +2,7 @@ import { FunctionComponent, Suspense, lazy, useEffect, useMemo, useState } from 
 
 import { useTranslation } from "react-i18next";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import {
   useGetStatisticsChartLibraryQuery,
   useLazyGetDashboardsQuery,
