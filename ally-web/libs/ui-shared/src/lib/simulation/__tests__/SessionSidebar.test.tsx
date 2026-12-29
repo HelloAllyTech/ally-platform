@@ -11,18 +11,14 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-vi.mock("../SessionProgress", () => ({
-  SessionProgress: (props: any) => (
-    <div data-testid="session-progress" data-hide-time-bar={String(!!props.hideTimeBar)} />
-  ),
-}));
-vi.mock("../SessionChecklist", () => ({
-  SessionChecklist: (props: any) => (
-    <div data-testid="session-checklist" data-hide-header={String(!!props.hideHeader)} />
-  ),
-}));
 vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
   ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  StateStepper: (props: any) => (
+    <div data-testid="session-progress" data-hide-time-bar={String(!!props.hideTimeBar)} />
+  ),
+  Checklist: (props: any) => (
+    <div data-testid="session-checklist" data-hide-header={String(!!props.hideHeader)} />
+  ),
   EventFeed: (props: any) => (
     <div data-testid="simulation-events" data-hide-header={String(!!props.hideHeader)} />
   ),
