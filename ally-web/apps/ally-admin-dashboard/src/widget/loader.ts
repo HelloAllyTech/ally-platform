@@ -171,6 +171,9 @@ export async function mountWidget(options: {
     const src = new URL(config.pageUrl);
     src.searchParams.set("embed", "1");
     src.searchParams.set("page", `${win.location.origin}${win.location.pathname}`);
+    // What the bot looks like, so its offline screen wears the same colour and name as the bubble.
+    if (/^#[0-9a-f]{6}$/i.test(config.accent)) src.searchParams.set("accent", config.accent);
+    src.searchParams.set("title", config.title);
     frame.src = src.toString();
     frame.title = chatWith(config.title);
     // No camera, microphone or other features; and a referrer (the host's origin) even on sites

@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Dropdown } from "@ally-ui-mono/design-system";
 import { useDeleteComponentTemplatesMutation, useGetComponentTemplatesQuery } from "@api";
 import { Trash } from "@assets";
-import { ActionConfirmationPopup, DropdownField, ListToolbar, NotionTable } from "@components";
+import { ActionConfirmationPopup, ListToolbar, NotionTable } from "@components";
 import { ButtonVariant } from "@components/types";
 import {
   COMPONENT_LIBRARY_SUPPORTED_TYPES,
@@ -230,14 +230,13 @@ export const ComponentLibrary: React.FC<EmbeddedProps> = ({ embedded = false }) 
             placeholder={en.componentLibrary.searchPlaceholder}
             action={listToolbarAction}
             filter={
-              <DropdownField
+              <Dropdown
                 id="component-library-type-filter"
-                label="Type"
+                aria-label="Type"
                 options={TYPE_FILTER_OPTIONS}
                 value={typeFilter}
-                onChange={onTypeFilterChange}
-                allowDeselect
-                borderless
+                onValueChange={onTypeFilterChange}
+                clearLabel={en.componentLibrary.allTypes}
                 placeholder={en.componentLibrary.allTypes}
               />
             }
