@@ -112,7 +112,8 @@ def make_reproduce_node(deps: GraphDeps):
             func=write_test_file,
             name="write_test_file",
             description=(
-                "Create a new test file in the app's test location. Never overwrites."
+                "Create a new test file in the app's test location, or rewrite one "
+                "you created earlier in this run. Never overwrites the app's own tests."
             ),
             args_schema=WriteTestFileArgs,
         ),
