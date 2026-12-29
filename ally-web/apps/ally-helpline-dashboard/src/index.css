@@ -221,7 +221,7 @@
     --color-typography-400: rgba(41, 38, 31, 0.24);
     --color-typography-500: rgba(41, 38, 31, 0.32);
     --color-typography-600: rgba(41, 38, 31, 0.46);
-    --color-typography-700: rgba(41, 38, 31, 0.62);
+    --color-typography-700: rgba(41, 38, 31, 0.66);
     --color-typography-800: rgba(41, 38, 31, 0.72);
     --color-typography-900: rgba(41, 38, 31, 0.9);
 
@@ -670,4 +670,9 @@
 /* The sidebar's icons are drawn in a fixed dark ink; in dark mode flip them to light so they can be seen. */
 html.dark [data-testid^="nav-tab-icon-"] {
   filter: invert(1);
+}
+
+/* The library's error toast is 4.3:1 (#e60000 on #fff0f0); a darker red reads at 4.5:1 or better. */
+html:not(.dark) [data-rich-colors="true"][data-sonner-toast][data-type="error"] {
+  --error-text: #b00000;
 }

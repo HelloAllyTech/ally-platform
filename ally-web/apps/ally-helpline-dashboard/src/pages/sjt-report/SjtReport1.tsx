@@ -220,8 +220,8 @@ const cellStyle = (v: number) => {
   const a = Math.min(1, Math.abs(v) / 40);
   const col = v >= 0 ? "var(--ready)" : "var(--need)";
   return {
-    background: `color-mix(in srgb, ${col} ${Math.round(a * 80)}%, var(--surface))`,
-    ...(a > 0.55 ? { color: "var(--on-strong)" } : {}),
+    // Tint only as far as the ink on it still reads (--cell-tint, set per theme in the CSS).
+    background: `color-mix(in srgb, ${col} calc(var(--cell-tint) * ${a.toFixed(3)}), var(--surface))`,
   };
 };
 
@@ -484,7 +484,7 @@ export const SjtReport1: FC = () => {
                 </Button>
               ))}
             </div>
-            <div className="tablewrap">
+            <div className="tablewrap" tabIndex={0} role="region" aria-label="Results by group">
               <table>
                 <thead>
                   <tr>
@@ -589,7 +589,7 @@ export const SjtReport1: FC = () => {
                 This report currently shows sample data. Load a CSV file with one row per teacher
                 and these columns:
               </p>
-              <pre>
+              <pre tabIndex={0}>
                 {
                   "teacher_id,gender,grade,tenure_years,experience_years,prior_training,active_listening,recognise,self_regulation,risk_and_handoff,safety_first_response"
                 }
