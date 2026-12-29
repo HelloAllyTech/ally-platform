@@ -1,6 +1,7 @@
 import React from "react";
 
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import { SimulationPreview } from "../SimulationPreview";
@@ -85,35 +86,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       </div>
     ) : null,
   CustomImage: (props: any) => <img data-testid="custom-image" {...props} />,
-  DropdownField: ({ options, value, onChange, valueClassName }: any) => (
-    <div className="w-full relative">
-      {/* Test handle for choosing an option; invisible to the assertions below. */}
-      <select
-        data-testid="dropdown-select"
-        value={value}
-        onChange={e => onChange?.(e.target.value)}
-        hidden
-      >
-        {options?.map((option: string) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-      <div className="w-full flex gap-2 items-center">
-        <span className={valueClassName}>{value}</span>
-        <svg
-          aria-hidden="true"
-          className="w-4 h-4 cursor-pointer rotate-90"
-          data-testid="dropdown-arrow-icon"
-          focusable="false"
-          viewBox="0 0 24 24"
-        >
-          <path d="M8 5v14l11-7z" />
-        </svg>
-      </div>
-    </div>
-  ),
   MaxActiveUsersDialog: ({ open, onClose, onRetry, translations }: any) =>
     open ? (
       <div data-testid="max-active-users-dialog">
@@ -533,10 +505,10 @@ describe("SimulationPreview", () => {
       );
       const setItemSpy = vi.spyOn(window.localStorage, "setItem");
 
-      const modeSelect = within(screen.getByTestId("preview-mode-select")).getByTestId(
-        "dropdown-select",
+      await userEvent.click(
+        within(screen.getByTestId("preview-mode-select")).getByRole("combobox"),
       );
-      fireEvent.change(modeSelect, { target: { value: "Text chat" } });
+      await userEvent.click(await screen.findByRole("option", { name: "Text chat" }));
       await startPreview();
 
       expect(scenarioPreviewTrigger).toHaveBeenCalledWith(

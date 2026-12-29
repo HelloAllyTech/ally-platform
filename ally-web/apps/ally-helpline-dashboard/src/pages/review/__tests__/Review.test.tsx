@@ -18,6 +18,7 @@
 import React from "react";
 
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import { Permissions } from "@constants";
@@ -47,24 +48,12 @@ vi.mock("@api", () => ({
     mockUseGetScribeReviewsQuery(params, options),
 }));
 
-const mockDropdownField = ({ value, options, onChange }: any) => (
-  <select data-testid="sort-dropdown" value={value} onChange={e => onChange(e.target.value)}>
-    {options?.map((opt: string) => (
-      <option key={opt} value={opt}>
-        {opt}
-      </option>
-    ))}
-  </select>
-);
-
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   FEATURE_FLAGS_MAP: mockFeatureFlags,
-  DropdownField: (props: any) => mockDropdownField(props),
 }));
 
 vi.mock("@ally-ui-mono/ui-shared/index", () => ({
   FEATURE_FLAGS_MAP: mockFeatureFlags,
-  DropdownField: (props: any) => mockDropdownField(props),
   InfiniteScroll: ({ children, onInfiniteScroll, isLoading }: any) => (
     <div data-testid="infinite-scroll" data-is-loading={isLoading}>
       {children}
@@ -304,6 +293,13 @@ const TestWrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 // --------------------- Tests --------------------- //
+
+// The sort picker is the design system's Dropdown: a listbox opened from its trigger.
+const sortPicker = () => screen.getByRole("combobox", { name: /sort/i });
+const pickSort = async (label: string) => {
+  await userEvent.click(sortPicker());
+  await userEvent.click(await screen.findByRole("option", { name: label }));
+};
 
 describe("Review Component", () => {
   beforeEach(() => {
@@ -1090,7 +1086,7 @@ describe("Review Component", () => {
         </MemoryRouter>,
       );
 
-      expect(screen.getByTestId("sort-dropdown")).toBeInTheDocument();
+      expect(sortPicker()).toBeInTheDocument();
     });
 
     it("defaults sort dropdown to LATEST", () => {
@@ -1100,8 +1096,7 @@ describe("Review Component", () => {
         </MemoryRouter>,
       );
 
-      const dropdown = screen.getByTestId("sort-dropdown") as HTMLSelectElement;
-      expect(dropdown.value).toBe("Latest First");
+      expect(sortPicker()).toHaveTextContent("Latest First");
     });
 
     it("changes read filter to READ when clicked", () => {
@@ -1129,34 +1124,28 @@ describe("Review Component", () => {
       expect(screen.getByTestId("filter-UNREAD")).toHaveClass("active");
     });
 
-    it("changes sort to MOST_VIEWED when selected from dropdown", () => {
+    it("changes sort to MOST_VIEWED when selected from dropdown", async () => {
       render(
         <MemoryRouter initialEntries={["/review?tab=SIMULATION"]}>
           <Review />
         </MemoryRouter>,
       );
 
-      fireEvent.change(screen.getByTestId("sort-dropdown"), {
-        target: { value: "Most Viewed First" },
-      });
+      await pickSort("Most Viewed First");
 
-      const dropdown = screen.getByTestId("sort-dropdown") as HTMLSelectElement;
-      expect(dropdown.value).toBe("Most Viewed First");
+      expect(sortPicker()).toHaveTextContent("Most Viewed First");
     });
 
-    it("changes sort to MOST_COMMENTED when selected from dropdown", () => {
+    it("changes sort to MOST_COMMENTED when selected from dropdown", async () => {
       render(
         <MemoryRouter initialEntries={["/review?tab=SIMULATION"]}>
           <Review />
         </MemoryRouter>,
       );
 
-      fireEvent.change(screen.getByTestId("sort-dropdown"), {
-        target: { value: "Most Commented First" },
-      });
+      await pickSort("Most Commented First");
 
-      const dropdown = screen.getByTestId("sort-dropdown") as HTMLSelectElement;
-      expect(dropdown.value).toBe("Most Commented First");
+      expect(sortPicker()).toHaveTextContent("Most Commented First");
     });
 
     it("shows sort dropdown on Scribe tab", () => {
@@ -1166,7 +1155,7 @@ describe("Review Component", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("sort-dropdown")).toBeInTheDocument();
+      expect(sortPicker()).toBeInTheDocument();
     });
   });
 });
