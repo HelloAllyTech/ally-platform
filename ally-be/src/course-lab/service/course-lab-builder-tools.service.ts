@@ -28,6 +28,24 @@ import {
 } from 'src/track/type/course-file.type';
 import { AgentToolDefinition } from 'src/llm-agent/type/agent-llm.type';
 import { CourseLabBuild } from '../entity/course-lab-build.entity';
+import { fillMissingContentIds } from 'src/track/service/track-course-file.service';
+import { RoleplayLabAvailabilityService } from 'src/roleplay-lab-release/service/roleplay-lab-availability.service';
+import {
+  AnswerKeyCheckSpecialist,
+  AnswerKeyDispute,
+} from 'src/course-copilot/service/specialists/answer-key-check.specialist';
+import { CourseReviewSpecialist } from 'src/course-copilot/service/specialists/course-review.specialist';
+import { QuizContent } from 'src/track/type/quiz.type';
+import {
+  LabRoleplayFacts,
+  answerKeyResult,
+  builderReport,
+  checkRoleplayFit,
+  courseFileDigest,
+  designReviewResult,
+  keyedQuizzes,
+} from '../util/course-lab-checks.util';
+import { courseBriefOf } from '../util/course-lab-brief.util';
 
 /** What a tool did, for the model and for the person watching. */
 export interface CourseLabToolOutcome {
@@ -65,7 +83,27 @@ export const COURSE_LAB_TOOL_DEFINITIONS: AgentToolDefinition[] = [
     name: 'run_checks',
     description:
       "Run Course Lab's checks on the saved course file: loads cleanly, skill coverage, " +
-      'length, pass marks, safety. Writes nothing.',
+      'length, roleplay fit, pass marks, safety. Writes nothing. Answer keys (4) and the ' +
+      'design review (9) count only after check_answer_keys and review_course ran on this ' +
+      'same version of the file.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'check_answer_keys',
+    description:
+      'Check 4: a second model answers every choice and true/false quiz question without ' +
+      'the key, and code compares. Lists each question whose key it disputes or calls ' +
+      'ambiguous. Run it once the quizzes are final; any edit to the file means running ' +
+      'it again before load_draft. Costs a model call per quiz.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'review_course',
+    description:
+      "Check 9: Course Pilot's reviewer reads the whole course against the brief (outcome " +
+      'coverage, difficulty progression, quiz facts, trigger warnings) and lists what to fix ' +
+      'or consider. Report only: it never blocks loading, but fix what it marks Fix. Run it ' +
+      'once, near the end, before load_draft. Costs one model call.',
     input_schema: { type: 'object', properties: {} },
   },
   {
@@ -175,6 +213,9 @@ export class CourseLabBuilderToolsService {
     private readonly courseFiles: TrackCourseFileService,
     private readonly guidance: ContextToolsService,
     private readonly imageStudio: ImageStudioService,
+    private readonly labAvailability: RoleplayLabAvailabilityService,
+    private readonly answerKeys: AnswerKeyCheckSpecialist,
+    private readonly reviewer: CourseReviewSpecialist,
   ) {}
 
   async run(
@@ -199,6 +240,10 @@ export class CourseLabBuilderToolsService {
             };
       case 'run_checks':
         return this.check(build);
+      case 'check_answer_keys':
+        return this.checkAnswerKeys(build);
+      case 'review_course':
+        return this.reviewCourse(build);
       case 'find_roleplays':
         return this.findRoleplays(String(input?.query ?? ''));
       case 'list_competencies':
@@ -256,13 +301,125 @@ export class CourseLabBuilderToolsService {
         summary: 'Ran the checks (no file yet)',
       };
     }
-    const report = await this.courseFiles.checkCourse(build.file);
+    const report = await this.report(build);
     const toFix = failing(report);
     return {
       result: reportText(report),
       summary: report.ready
         ? `Ran the checks: ready for review, about ${report.estimatedMinutes} min`
         : `Ran the checks: ${toFix} to fix`,
+      patch: { report },
+    };
+  }
+
+  /**
+   * The builder's report on its file: the code checks, roleplay fit (5), and
+   * the model checks (4, 9) kept from an earlier run on this same file, plus
+   * any `fresh` ones just run.
+   */
+  private async report(
+    build: CourseLabBuild,
+    fresh: CourseCheckReport['checks'] = [],
+  ): Promise<CourseCheckReport> {
+    const file = build.file!;
+    const code = await this.courseFiles.checkCourse(file);
+    const fit = checkRoleplayFit(file, await this.labCatalog());
+    return builderReport(code, file, build.report, fit, fresh);
+  }
+
+  /** The Lab catalog by roleplay code, for check 5; null when it can't be read. */
+  private async labCatalog(): Promise<Map<string, LabRoleplayFacts> | null> {
+    const digests = await this.labAvailability.digests().catch(() => null);
+    if (!digests) return null;
+    const out = new Map<string, LabRoleplayFacts>();
+    for (const d of digests.values()) {
+      if (!d.code) continue;
+      out.set(d.code.toUpperCase(), {
+        code: d.code,
+        playable: !!d.gate?.ok,
+        languages: d.languages ?? [],
+        focusSkills: (d.focusSkills ?? []).map((f) => f.code),
+      });
+    }
+    return out;
+  }
+
+  private usage(build: CourseLabBuild) {
+    return { feature: 'course-lab', buildId: build.id };
+  }
+
+  /** Check 4: every keyed quiz answered blind, disputes listed. */
+  private async checkAnswerKeys(
+    build: CourseLabBuild,
+  ): Promise<CourseLabToolOutcome> {
+    if (!build.file) {
+      return {
+        result: 'There is no course file to check yet.',
+        isError: true,
+        summary: 'Checked answer keys (no file yet)',
+      };
+    }
+    const quizzes = keyedQuizzes(build.file);
+    const brief = courseBriefOf(build.brief);
+    const disputes: { itemKey: string; dispute: AnswerKeyDispute }[] = [];
+    for (const item of quizzes) {
+      // The file marks right answers with `correct: true`; the solver reads ids.
+      const content = structuredClone(item.content) as QuizContent;
+      fillMissingContentIds(content);
+      const found = await this.answerKeys.check(content, brief, {
+        ...this.usage(build),
+        itemKey: item.key,
+      });
+      for (const dispute of found)
+        disputes.push({ itemKey: item.key, dispute });
+    }
+    const four = answerKeyResult(disputes, quizzes.length);
+    const report = await this.report(build, [four]);
+    return {
+      result: quizzes.length
+        ? disputes.length
+          ? `Answer keys: ${disputes.length} disputed. Fix each key, or reword the question so only the keyed answer is right, then run check_answer_keys again.\n${four.problems.map((p) => `- ${p}`).join('\n')}`
+          : `Answer keys: all ${quizzes.length} quizzes agree with a blind solver.`
+        : 'There are no quizzes with answer keys to check.',
+      summary: quizzes.length
+        ? `Checked answer keys: ${disputes.length ? `${disputes.length} disputed` : 'all agree'}`
+        : 'Checked answer keys: no quizzes',
+      patch: { report },
+    };
+  }
+
+  /** Check 9: Course Pilot's reviewer on the whole course; report only. */
+  private async reviewCourse(
+    build: CourseLabBuild,
+  ): Promise<CourseLabToolOutcome> {
+    if (!build.file) {
+      return {
+        result: 'There is no course file to review yet.',
+        isError: true,
+        summary: 'Asked for a review (no file yet)',
+      };
+    }
+    let nine;
+    try {
+      const findings = await this.reviewer.review({
+        sessionId: `course-lab:${build.id}`,
+        brief: courseBriefOf(build.brief),
+        courseDigest: courseFileDigest(build.file),
+        referenceMaterial: null,
+        usageMetadata: this.usage(build),
+      });
+      nine = designReviewResult(findings);
+    } catch (err) {
+      return {
+        result: `The review failed (${(err as Error).message}); carry on without it.`,
+        isError: true,
+        summary: 'Asked for a review (it failed)',
+      };
+    }
+    const report = await this.report(build, [nine]);
+    return {
+      result: `Design review (report only): ${nine.note}\n${nine.problems.map((p) => `- ${p}`).join('\n')}`,
+      summary: `Reviewed the course: ${nine.note}`,
       patch: { report },
     };
   }
@@ -387,7 +544,7 @@ export class CourseLabBuilderToolsService {
         summary: 'Tried to load with no file',
       };
     }
-    const report = await this.courseFiles.checkCourse(build.file);
+    const report = await this.report(build);
     if (!report.ready) {
       return {
         result: `Not loaded: fix the blocking checks first.\n${reportText(report)}`,

@@ -9,7 +9,6 @@ export {
   AreaChart,
   ComboChart,
   DonutChart,
-  GroupedBarChart,
   LineChart,
   ScatterChart,
   SimpleBarChart,

@@ -1,7 +1,6 @@
 export * from "./agent-avatar";
 export * from "./app-tooltip";
 export * from "./button";
-export * from "./input";
 export * from "./text-field";
 export * from "./otp";
 export * from "./sidebar";

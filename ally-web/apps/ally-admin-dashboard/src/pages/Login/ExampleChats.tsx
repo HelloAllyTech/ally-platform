@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, PagerDots } from "@ally-ui-mono/design-system";
 
 import { LANDING } from "./heroCopy";
 
@@ -38,7 +38,6 @@ export const ExampleChats: React.FC<{
       aria-label={E.label}
       data-testid="landing-example"
       data-playing={!paused && !engaged}
-      style={{ "--landing-dwell": `${DWELL_S}s` } as React.CSSProperties}
       onMouseEnter={() => setEngaged(true)}
       onMouseLeave={() => setEngaged(false)}
       onFocusCapture={() => setEngaged(true)}
@@ -110,25 +109,20 @@ export const ExampleChats: React.FC<{
             </svg>
           </Button>
         )}
-        <div className="ally-landing__dots" role="group" aria-label={E.pick}>
-          {E.chats.map((chat, i) => (
-            <button
-              key={chat.name}
-              type="button"
-              className="ally-landing__dot"
-              aria-label={chat.tag}
-              aria-current={i === index}
-              data-testid={`landing-example-dot-${i}`}
-              onClick={() => setIndex(i)}
-            >
-              <span
-                className="ally-landing__dot-fill"
-                data-testid={i === index ? "landing-example-timer" : undefined}
-                onAnimationEnd={i === index ? next : undefined}
-              />
-            </button>
-          ))}
-        </div>
+        <PagerDots
+          aria-label={E.pick}
+          items={E.chats.map((chat, i) => ({
+            key: chat.name,
+            label: chat.tag,
+            "data-testid": `landing-example-dot-${i}`,
+          }))}
+          current={index}
+          onSelect={setIndex}
+          dwellMs={DWELL_S * 1000}
+          onElapsed={next}
+          paused={paused || engaged}
+          data-fill-testid="landing-example-timer"
+        />
         <Button
           variant="ghost"
           size="sm"

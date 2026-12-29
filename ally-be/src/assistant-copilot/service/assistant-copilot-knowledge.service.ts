@@ -32,6 +32,45 @@ export interface KnowledgeChunkView {
   text: string;
 }
 
+/** Where a source is on its way to being knowledge the bot answers from. */
+export type KnowledgeSourceState =
+  | 'ready'
+  | 'being_read'
+  | 'failed'
+  | 'waiting_for_review';
+
+/** A source the words name by its title, with its first passages once it is read. */
+export interface KnowledgeNamedSource {
+  title: string;
+  state: KnowledgeSourceState;
+  passages: KnowledgeChunkView[];
+}
+
+/** A title or a query as bare words: "harbour-dental-price-list.pdf" → "harbour dental price list pdf". */
+const bareWords = (text: string): string =>
+  String(text ?? '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** The words name this title: one holds the other whole (never a two-letter scrap). */
+export function namesTitle(query: string, title: string): boolean {
+  const q = bareWords(query);
+  const t = bareWords(title);
+  if (t.length < 3 || q.length < 3) return false;
+  return (
+    ` ${q} `.includes(` ${t} `) ||
+    (q.length >= 4 && ` ${t} `.includes(` ${q} `))
+  );
+}
+
+const sourceState = (source: KnowledgeSourceView): KnowledgeSourceState => {
+  if (source.heldForReview || source.status === 'needs_review')
+    return 'waiting_for_review';
+  if (source.status === 'failed') return 'failed';
+  return source.status === 'indexed' ? 'ready' : 'being_read';
+};
+
 export interface KnowledgeChapterView {
   id: string;
   title: string;
@@ -135,6 +174,55 @@ export class AssistantCopilotKnowledgeService {
       sourceTitle: maskPersonalText(String(row.title ?? '')),
       held: row.pii_review === 'needs_review',
     };
+  }
+
+  /**
+   * The sources the words name by title, each with how far its reading has got and, once read, its
+   * first passages. A search matches passage text only, so "what does <file name> cover?" found
+   * nothing: a file's name is rarely in its own words, and a file just added has no passages yet.
+   */
+  async named(
+    chatbotId: string,
+    query: string,
+    limit: number = ASSISTANT_COPILOT_LIMITS.researchChunks,
+  ): Promise<KnowledgeNamedSource[]> {
+    // The same file added twice has two sources of one title: the newest is the one meant.
+    const titles = new Set<string>();
+    const sources = (await this.outline(chatbotId))
+      .filter((source) => namesTitle(query, source.title))
+      .reverse()
+      .filter(
+        (source) =>
+          !titles.has(bareWords(source.title)) &&
+          titles.add(bareWords(source.title)),
+      )
+      .slice(0, 3);
+    const out: KnowledgeNamedSource[] = [];
+    for (const source of sources) {
+      const state = sourceState(source);
+      const rows: Record<string, any>[] =
+        state === 'ready'
+          ? await this.dataSource.query(
+              `SELECT c.id, c.document_id, c.section_path, c.text, c.chapter_id,
+                      ch.title AS chapter_title, d.title, d.pii_review
+                 FROM kb_document_chunks c JOIN kb_documents d ON d.id = c.document_id
+                 LEFT JOIN kb_chapters ch ON ch.id = c.chapter_id
+                WHERE ${AssistantCopilotKnowledgeService.SCOPE}
+                  AND c.document_id = $2 AND c.state = 'live'
+                ORDER BY c.chunk_index ASC
+                LIMIT $3`,
+              [chatbotId, source.id, Math.min(Math.max(1, limit), 30)],
+            )
+          : [];
+      out.push({
+        title: source.title,
+        state,
+        passages: rows.map((row) =>
+          chunkView(row, ASSISTANT_COPILOT_LIMITS.researchChunkChars),
+        ),
+      });
+    }
+    return out;
   }
 
   /**

@@ -16,7 +16,8 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetDebriefNightlyQuery: () => h.nightly(),
 }));
-vi.mock("@components/charts", () => ({
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   LineChart: ({ data }: any) => <div data-testid="line">{data.length}</div>,
 }));
 vi.mock("../../Analytics/chartKit", () => ({

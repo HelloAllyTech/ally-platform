@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetQualityDistributionQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 
 import { windowLabel } from "./analyticsFilters";
 import {
@@ -16,12 +16,13 @@ import {
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
   MIN_N_FOR_SCORE,
+  px,
   ScrollableChart,
-  buildSource,
-  stackedBarOpts,
+  stackedBarProps,
 } from "./chartKit";
 import {
   PCT_DOMAIN,
@@ -79,7 +80,7 @@ export const SatisfactionMixCard = () => {
 
   const opts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Share of ratings (%)",
         bottomTitle: bucketTitle(grain),
         colorScale: RATING_BAND_SCALE,
@@ -156,7 +157,7 @@ export const SatisfactionMixCard = () => {
         chartId="AAQ-005"
       >
         <ScrollableChart data={series}>
-          <StackedBarChart data={series} options={opts} />
+          <ColumnChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -197,7 +198,7 @@ export const SatisfactionMixCard = () => {
           exportFilename="satisfaction-mix"
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <StackedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetQualityDistributionQuery } from "@api";
-import { LineChart } from "@components/charts";
 
 import { windowLabel } from "./analyticsFilters";
 import {
@@ -15,8 +15,7 @@ import {
 } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, GroupingPicker, ScrollableChart, buildSource, lineOpts } from "./chartKit";
-import { PointCountLabels } from "./PointCountLabels";
+import { buildSource, ChartCard, GroupingPicker, lineProps, px, ScrollableChart } from "./chartKit";
 import {
   AVG_RATING_SCALE,
   RATING_DOMAIN,
@@ -31,12 +30,6 @@ const TITLE = "Average Rating";
 
 /** A label above a point near the top of the 1–5 axis would run into the legend. */
 const LABEL_BELOW_FROM = 4.6;
-
-const nLabel = (datum: Record<string, unknown>): string | null =>
-  typeof datum.responses === "number" ? `n=${datum.responses.toLocaleString()}` : null;
-
-const labelAbove = (datum: Record<string, unknown>): boolean =>
-  typeof datum.value !== "number" || datum.value < LABEL_BELOW_FROM;
 
 /**
  * The mean post-session rating (1–5) per period, beside the Satisfaction Mix
@@ -78,22 +71,21 @@ export const AverageRatingCard = () => {
 
   const opts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Average rating (1–5)",
         bottomTitle: bucketTitle(grain),
         colorScale: AVG_RATING_SCALE,
         domain: RATING_DOMAIN,
         legend: false,
-        extra: {
-          // PointCountLabels reads the dots' positions; mid-transition they are stale.
-          animations: false,
-          points: { enabled: true, radius: 4 },
-          tooltip: {
-            valueFormatter: (v: unknown) => (typeof v === "number" ? v.toFixed(2) : String(v)),
-          },
+        dots: true,
+        pointLabel: p => {
+          const row = series.find(r => r.key === p.x && r.group === p.series);
+          return typeof row?.responses === "number"
+            ? { text: `n=${row.responses.toLocaleString()}`, below: p.y >= LABEL_BELOW_FROM }
+            : null;
         },
       }),
-    [grain],
+    [grain, series],
   );
 
   const loading = hydrating || (isLoading && !data);
@@ -116,9 +108,11 @@ export const AverageRatingCard = () => {
 
   const chart = (height?: string) => (
     <ScrollableChart data={series}>
-      <PointCountLabels countOf={nLabel} above={labelAbove}>
-        <LineChart data={series} options={height ? { ...opts, height } : opts} />
-      </PointCountLabels>
+      <LineChart
+        {...opts}
+        {...(height ? { height: px(height) } : {})}
+        data={pointsFromRows(series)}
+      />
     </ScrollableChart>
   );
 

@@ -17,6 +17,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .visible {
     visibility: visible
 }
+.invisible {
+    visibility: hidden
+}
 .fixed {
     position: fixed
 }
@@ -42,11 +45,20 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .left-0 {
     left: 0px
 }
+.left-1 {
+    left: 0.25rem
+}
 .left-1\/2 {
     left: 50%
 }
 .right-0 {
     right: 0px
+}
+.right-1 {
+    right: 0.25rem
+}
+.right-ds-1 {
+    right: var(--ds-space-1)
 }
 .right-ds-3 {
     right: var(--ds-space-3)
@@ -60,8 +72,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .top-1\/2 {
     top: 50%
 }
+.top-2 {
+    top: 0.5rem
+}
+.top-2\.5 {
+    top: 0.625rem
+}
 .top-24 {
     top: 6rem
+}
+.top-ds-1 {
+    top: var(--ds-space-1)
 }
 .top-ds-3 {
     top: var(--ds-space-3)
@@ -153,6 +174,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .h-12 {
     height: 3rem
 }
+.h-14 {
+    height: 3.5rem
+}
 .h-2 {
     height: 0.5rem
 }
@@ -183,6 +207,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .h-8 {
     height: 2rem
 }
+.h-\[3px\] {
+    height: 3px
+}
 .h-auto {
     height: auto
 }
@@ -210,6 +237,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .min-h-0 {
     min-height: 0px
 }
+.min-h-12 {
+    min-height: 3rem
+}
+.min-h-14 {
+    min-height: 3.5rem
+}
 .min-h-24 {
     min-height: 6rem
 }
@@ -234,11 +267,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-2\/3 {
     width: 66.666667%
 }
+.w-24 {
+    width: 6rem
+}
 .w-3 {
     width: 0.75rem
 }
 .w-3\.5 {
     width: 0.875rem
+}
+.w-32 {
+    width: 8rem
 }
 .w-4 {
     width: 1rem
@@ -264,6 +303,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-96 {
     width: 24rem
 }
+.w-\[26px\] {
+    width: 26px
+}
 .w-\[280px\] {
     width: 280px
 }
@@ -288,6 +330,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-screen {
     width: 100vw
 }
+.min-w-0 {
+    min-width: 0px
+}
 .min-w-4 {
     min-width: 1rem
 }
@@ -311,6 +356,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .max-w-0 {
     max-width: 0px
+}
+.max-w-14 {
+    max-width: 3.5rem
 }
 .max-w-2xl {
     max-width: 42rem
@@ -393,6 +441,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     --tw-translate-x: 0.125rem;
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
 }
+.scale-x-0 {
+    --tw-scale-x: 0;
+    transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+}
+.scale-x-100 {
+    --tw-scale-x: 1;
+    transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+}
+.transform {
+    transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+}
 @keyframes pulse {
     50% {
         opacity: .5
@@ -427,11 +486,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .resize {
     resize: both
 }
+.snap-start {
+    scroll-snap-align: start
+}
 .list-none {
     list-style-type: none
 }
 .grid-cols-7 {
     grid-template-columns: repeat(7, minmax(0, 1fr))
+}
+.grid-cols-\[minmax\(0\2c 1fr\)_auto\] {
+    grid-template-columns: minmax(0,1fr) auto
 }
 .flex-col {
     flex-direction: column
@@ -460,6 +525,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .justify-between {
     justify-content: space-between
 }
+.gap-0 {
+    gap: 0px
+}
+.gap-0\.5 {
+    gap: 0.125rem
+}
 .gap-ds-1 {
     gap: var(--ds-space-1)
 }
@@ -474,6 +545,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .gap-ds-5 {
     gap: var(--ds-space-5)
+}
+.gap-x-ds-3 {
+    column-gap: var(--ds-space-3)
 }
 .gap-x-ds-4 {
     column-gap: var(--ds-space-4)
@@ -523,6 +597,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .rounded-full {
     border-radius: 9999px
+}
+.rounded-none {
+    border-radius: 0px
 }
 .border {
     border-width: 1px
@@ -599,6 +676,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .bg-ds-danger-bg {
     background-color: var(--ds-danger-bg)
 }
+.bg-ds-immersive-accent {
+    background-color: var(--ds-immersive-accent)
+}
 .bg-ds-immersive-bg {
     background-color: var(--ds-immersive-bg)
 }
@@ -607,6 +687,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .bg-ds-ink {
     background-color: var(--ds-ink)
+}
+.bg-ds-ink-2 {
+    background-color: var(--ds-ink-2)
 }
 .bg-ds-line-strong {
     background-color: var(--ds-line-strong)
@@ -668,6 +751,10 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .px-0 {
     padding-left: 0px;
     padding-right: 0px
+}
+.px-ds-1 {
+    padding-left: var(--ds-space-1);
+    padding-right: var(--ds-space-1)
 }
 .px-ds-2 {
     padding-left: var(--ds-space-2);
@@ -763,6 +850,16 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .align-middle {
     vertical-align: middle
 }
+.font-\[inherit\] {
+    font-family: inherit
+}
+.text-3xl {
+    font-size: 1.875rem;
+    line-height: 2.25rem
+}
+.text-\[length\:inherit\] {
+    font-size: inherit
+}
 .font-medium {
     font-weight: 500
 }
@@ -776,6 +873,18 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     --tw-numeric-spacing: tabular-nums;
     font-variant-numeric: var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)
 }
+.leading-\[inherit\] {
+    line-height: inherit
+}
+.leading-snug {
+    line-height: 1.375
+}
+.tracking-\[inherit\] {
+    letter-spacing: inherit
+}
+.text-\[color\:inherit\] {
+    color: inherit
+}
 .text-ds-accent {
     color: var(--ds-accent)
 }
@@ -787,6 +896,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .text-ds-immersive-muted {
     color: var(--ds-immersive-muted)
+}
+.text-ds-immersive-on-accent {
+    color: var(--ds-immersive-on-accent)
 }
 .text-ds-ink {
     color: var(--ds-ink)
@@ -812,11 +924,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .text-ds-success {
     color: var(--ds-success)
 }
+.text-ds-surface {
+    color: var(--ds-surface)
+}
 .text-ds-warning {
     color: var(--ds-warning)
 }
 .text-inherit {
     color: inherit
+}
+.text-transparent {
+    color: transparent
 }
 .underline {
     text-decoration-line: underline
@@ -824,11 +942,20 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .underline-offset-4 {
     text-underline-offset: 4px
 }
+.caret-ds-ink {
+    caret-color: var(--ds-ink)
+}
 .accent-ds-accent {
     accent-color: var(--ds-accent)
 }
+.opacity-0 {
+    opacity: 0
+}
 .opacity-10 {
     opacity: 0.1
+}
+.opacity-100 {
+    opacity: 1
 }
 .opacity-40 {
     opacity: 0.4
@@ -873,8 +1000,36 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);
     box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)
 }
+.ring-1 {
+    --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+    --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+    box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)
+}
+.ring-2 {
+    --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+    --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+    box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)
+}
+.ring-ds-accent {
+    --tw-ring-color: var(--ds-accent)
+}
+.ring-ds-ink {
+    --tw-ring-color: var(--ds-ink)
+}
+.ring-offset-2 {
+    --tw-ring-offset-width: 2px
+}
+.saturate-50 {
+    --tw-saturate: saturate(.5);
+    filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)
+}
 .filter {
     filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)
+}
+.transition {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms
 }
 .transition-\[background-color\2c border-color\] {
     transition-property: background-color,border-color;
@@ -926,6 +1081,11 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms
 }
+.transition-opacity {
+    transition-property: opacity;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms
+}
 .transition-transform {
     transition-property: transform;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -949,8 +1109,29 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .ease-ds-standard {
     transition-timing-function: var(--ds-ease-standard)
 }
+.placeholder\:font-normal::placeholder {
+    font-weight: 400
+}
+.placeholder\:text-current::placeholder {
+    color: currentColor
+}
 .placeholder\:text-ds-muted::placeholder {
     color: var(--ds-muted)
+}
+.placeholder\:opacity-40::placeholder {
+    opacity: 0.4
+}
+.after\:absolute::after {
+    content: var(--tw-content);
+    position: absolute
+}
+.after\:inset-0::after {
+    content: var(--tw-content);
+    inset: 0px
+}
+.after\:content-\[\'\'\]::after {
+    --tw-content: '';
+    content: var(--tw-content)
 }
 .last\:border-b-0:last-child {
     border-bottom-width: 0px
@@ -990,6 +1171,10 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .hover\:opacity-90:hover {
     opacity: 0.9
 }
+.focus\:outline-none:focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px
+}
 .focus-visible\:outline-none:focus-visible {
     outline: 2px solid transparent;
     outline-offset: 2px
@@ -1009,8 +1194,14 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .focus-visible\:outline-offset-2:focus-visible {
     outline-offset: 2px
 }
+.focus-visible\:outline-offset-4:focus-visible {
+    outline-offset: 4px
+}
 .focus-visible\:outline-ds-accent:focus-visible {
     outline-color: var(--ds-accent)
+}
+.focus-visible\:outline-ds-immersive-ink:focus-visible {
+    outline-color: var(--ds-immersive-ink)
 }
 .active\:translate-y-px:active {
     --tw-translate-y: 1px;
@@ -1021,6 +1212,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .disabled\:bg-ds-sunken:disabled {
     background-color: var(--ds-sunken)
+}
+.disabled\:text-ds-line-strong:disabled {
+    color: var(--ds-line-strong)
 }
 .disabled\:opacity-25:disabled {
     opacity: 0.25
@@ -1041,11 +1235,26 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     --tw-translate-y: 0px;
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
 }
+.group:focus-within .group-focus-within\:underline {
+    text-decoration-line: underline
+}
+.group:hover .group-hover\:bg-ds-muted {
+    background-color: var(--ds-muted)
+}
 .has-\[\[data-state\=checked\]\]\:border-ds-accent:has([data-state=checked]) {
     border-color: var(--ds-accent)
 }
 .has-\[\[data-state\=checked\]\]\:bg-ds-accent-soft:has([data-state=checked]) {
     background-color: var(--ds-accent-soft)
+}
+.has-\[\:focus-visible\]\:outline:has(:focus-visible) {
+    outline-style: solid
+}
+.has-\[\:focus-visible\]\:outline-2:has(:focus-visible) {
+    outline-width: 2px
+}
+.has-\[\:focus-visible\]\:outline-ds-accent:has(:focus-visible) {
+    outline-color: var(--ds-accent)
 }
 .data-\[state\=checked\]\:translate-x-\[18px\][data-state=checked] {
     --tw-translate-x: 18px;
@@ -1090,6 +1299,15 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     padding-bottom: var(--ds-space-1)
 }
 @media (min-width: 640px) {
+    .sm\:h-16 {
+        height: 4rem
+    }
+    .sm\:max-w-16 {
+        max-width: 4rem
+    }
+    .sm\:grid-cols-\[26px_minmax\(0\2c 1fr\)_auto\] {
+        grid-template-columns: 26px minmax(0,1fr) auto
+    }
     .sm\:flex-row {
         flex-direction: row
     }
@@ -1106,6 +1324,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
     .md\:hidden {
         display: none
+    }
+    .md\:h-28 {
+        height: 7rem
+    }
+    .md\:w-28 {
+        width: 7rem
     }
     .md\:max-w-\[calc\(100vw-4rem\)\] {
         max-width: calc(100vw - 4rem)

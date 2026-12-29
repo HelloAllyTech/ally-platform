@@ -211,39 +211,6 @@ export const buildLearnerCompositeSeries = (
     skills: skillLevelsText(s.skillLevels),
   }));
 
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-/** Scenario titles are author-written; they go into tooltip HTML escaped. */
-export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, c => HTML_ESCAPES[c]);
-
-const isSliceDatum = (d: unknown): d is LearnerSliceDatum =>
-  typeof d === "object" && d !== null && "skills" in d;
-
-/**
- * Carbon `tooltip.customHTML` for the learner line: the default score row, then
- * the slice's scenarios and skill levels. The scenario is the known confound of
- * a raw-score timeline, so a dip has to be readable against a scenario change
- * at the point itself.
- */
-export const learnerSliceTooltip = (data: unknown, defaultHTML: string): string => {
-  const items = Array.isArray(data) ? data : [data];
-  const d = items.find(isSliceDatum);
-  if (!d) return defaultHTML;
-  const lines = [
-    d.scenarios ? `Scenarios: ${d.scenarios}` : null,
-    d.skills ? `Skill levels: ${d.skills}` : "No skill had an opportunity in this slice",
-  ].filter((l): l is string => l !== null);
-  return `${defaultHTML}<div style="max-width:18rem;padding:4px 8px 6px;font-size:12px;line-height:1.4">${lines
-    .map(l => `<p>${escapeHtml(l)}</p>`)
-    .join("")}</div>`;
-};
-
 /**
  * Quiz and annotation attempts as two series over submission date.
  *

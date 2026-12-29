@@ -170,14 +170,40 @@ describe('Course Lab checks', () => {
       expect(checkSafety(course()).status).toBe('pass');
     });
 
-    it('asks for a content note and a sign-off when a topic is sensitive', () => {
+    it('blocks on a missing content note when a topic is sensitive', () => {
       const file = course();
       file.sections[0].items[0].content = {
         body: '<p>When a caller talks about suicide…</p>',
       };
       const result = checkSafety(file);
       expect(result.status).toBe('fail');
-      expect(result.problems).toHaveLength(2);
+      expect(result.blocking).toBe(true);
+      expect(result.problems).toEqual([
+        'Mentions "suicide" but has no content note (landingPage.contentNotes.extraNote)',
+      ]);
+    });
+
+    it('leaves the sign-off to publishing, so the builder can still load the draft', () => {
+      const file = course({
+        description: '<p>About</p>',
+        coverImageUrl: 'https://img',
+        landingPage: {
+          contentNotes: { extraNote: 'Discusses suicide.' },
+        } as any,
+      });
+      file.sections[0].items[0].content = {
+        body: '<p>When a caller talks about suicide…</p>',
+      };
+      const safety = checkSafety(file);
+      expect(safety.status).toBe('pass');
+      expect(safety.note).toMatch(
+        /needs a clinical sign-off before publishing/,
+      );
+      const publish = checkPublishReady(file);
+      expect(publish.blocking).toBe(false);
+      expect(publish.problems).toEqual([
+        'Needs a clinical sign-off (lab.clinicalSignOff: who and when): it covers "suicide"',
+      ]);
     });
 
     it('passes a sensitive course that has both', () => {
@@ -189,6 +215,9 @@ describe('Course Lab checks', () => {
         lab: { clinicalSignOff: { by: 'Clinical lead', on: '2026-12-28' } },
       });
       expect(checkSafety(file).status).toBe('pass');
+      expect(checkPublishReady(file).problems.join(' ')).not.toMatch(
+        /sign-off/,
+      );
     });
   });
 });

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { Combobox } from "@ally-ui-mono/design-system";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetPracticeQualityQuery, useGetScenarioLanguagesQuery } from "@api";
-import { LineChart, SimpleBarChart } from "@components/charts";
 
 import { asOfStamp, windowLabel } from "./analyticsFilters";
 import {
@@ -15,14 +15,15 @@ import {
 import { RANGE_SHORT, RangePicker, defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  boundedDomainNote,
+  buildSource,
   ChartCard,
   GroupingPicker,
   KpiTileProps,
+  lineProps,
+  px,
   ScrollableChart,
-  boundedDomainNote,
-  buildSource,
-  lineOpts,
-  timeBarOpts,
+  timeBarProps,
 } from "./chartKit";
 import {
   LEARNER_TURNS_SCALE,
@@ -127,30 +128,30 @@ export const PracticeQualitySection = ({ tenantId }: { tenantId?: string }) => {
 
   const talkOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Learner share of talk (%)",
         bottomTitle: bucketTitle(controls.grain),
         colorScale: TALK_SHARE_SCALE,
         domain: PCT_DOMAIN,
-        extra: { points: { enabled: true } },
+        dots: true,
       }),
     [controls.grain],
   );
   const turnsOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Learner turns",
         bottomTitle: bucketTitle(controls.grain),
         colorScale: LEARNER_TURNS_SCALE,
         legend: false,
         height: TURNS_HEIGHT,
-        extra: { points: { enabled: true } },
+        dots: true,
       }),
     [controls.grain],
   );
   const practiceOpts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "Count as practice (%)",
         bottomTitle: bucketTitle(controls.grain),
         colorScale: PRACTICE_SHARE_SCALE,
@@ -286,13 +287,13 @@ export const PracticeQualitySection = ({ tenantId }: { tenantId?: string }) => {
           chartId="AAQ-208"
         >
           <ScrollableChart data={talkSeries}>
-            <LineChart data={talkSeries} options={talkOpts} />
+            <LineChart {...talkOpts} data={pointsFromRows(talkSeries)} />
           </ScrollableChart>
           <p className="mt-3 text-xs font-medium text-typography-600">
             Median learner turns per session
           </p>
           <ScrollableChart data={turnsSeries}>
-            <LineChart data={turnsSeries} options={turnsOpts} />
+            <LineChart {...turnsOpts} data={pointsFromRows(turnsSeries)} />
           </ScrollableChart>
         </ChartCard>
 
@@ -325,7 +326,7 @@ export const PracticeQualitySection = ({ tenantId }: { tenantId?: string }) => {
           chartId="AAQ-209"
         >
           <ScrollableChart data={practiceBars}>
-            <SimpleBarChart data={practiceBars} options={practiceOpts} />
+            <ColumnChart {...practiceOpts} data={pointsFromRows(practiceBars)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -336,7 +337,9 @@ export const PracticeQualitySection = ({ tenantId }: { tenantId?: string }) => {
         title="Learner talk share per session"
         caption="Median talk share with its 25th–75th percentiles, and median learner turns, per period. Blank cells are periods below the sample floor; the current period is flagged."
         source={talkSource}
-        render={({ height }) => <LineChart data={talkSeries} options={{ ...talkOpts, height }} />}
+        render={({ height }) => (
+          <LineChart {...talkOpts} height={px(height)} data={pointsFromRows(talkSeries)} />
+        )}
         table={table}
         exportContext={exportContext}
         exportFilename="learner-talk-share"
@@ -349,7 +352,7 @@ export const PracticeQualitySection = ({ tenantId }: { tenantId?: string }) => {
         caption="Share of sessions meeting every practice rule, per period, beside the talk-share figures from the same sessions."
         source={practiceSource}
         render={({ height }) => (
-          <SimpleBarChart data={practiceBars} options={{ ...practiceOpts, height }} />
+          <ColumnChart {...practiceOpts} height={px(height)} data={pointsFromRows(practiceBars)} />
         )}
         table={table}
         exportContext={exportContext}

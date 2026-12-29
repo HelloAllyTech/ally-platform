@@ -41,7 +41,7 @@ export function AreaChart(p: CarbonChartProps) {
   return <LibAreaChart {...t} hideTitle stacked={stacked} />;
 }
 
-const bar = (mode: "simple" | "grouped" | "stacked") =>
+const bar = (mode: "simple" | "stacked") =>
   function BarChart(p: CarbonChartProps) {
     // Category labels down the left, values along the bottom: a horizontal bar chart.
     const left = optsOf(p).axes?.left;
@@ -51,7 +51,6 @@ const bar = (mode: "simple" | "grouped" | "stacked") =>
   };
 
 export const SimpleBarChart = bar("simple");
-export const GroupedBarChart = bar("grouped");
 export const StackedBarChart = bar("stacked");
 
 export function ComboChart(p: CarbonChartProps) {

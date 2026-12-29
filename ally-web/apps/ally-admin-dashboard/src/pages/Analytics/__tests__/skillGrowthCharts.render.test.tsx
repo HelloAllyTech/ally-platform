@@ -11,7 +11,6 @@ import {
   buildKnowledgeSeries,
   buildLearnerCompositeSeries,
   buildTrendMixSeries,
-  learnerSliceTooltip,
 } from "../skillGrowthChart";
 
 /**
@@ -44,7 +43,7 @@ const sessions = [
 ];
 
 describe("skill growth charts render", () => {
-  it("renders the learner slice line on the 1–4 scale with the slice tooltip", () => {
+  it("renders the learner slice line on the 1–4 scale ", () => {
     const data = buildLearnerCompositeSeries(sessions);
     const { container } = render(
       <LineChart
@@ -53,7 +52,6 @@ describe("skill growth charts render", () => {
           leftTitle: "Helping-skills score (1–4)",
           colorScale: LEARNER_SCALE,
           domain: [1, 4],
-          extra: { tooltip: { customHTML: learnerSliceTooltip } },
         })}
       />,
     );

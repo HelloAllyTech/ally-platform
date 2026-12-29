@@ -1175,8 +1175,8 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     return (
       <div className="flex flex-col h-full min-h-0">
         {layout === "focus" && (
-          <div className="shrink-0 flex items-start justify-between gap-3 pb-3">
-            <div>
+          <div className="shrink-0 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 pb-3">
+            <div className="min-w-0 flex-1 basis-56">
               <h2 className="text-lg font-medium text-typography-900">{wizardStrings.title}</h2>
               <p className="text-sm text-typography-600">{interviewStrings.subtitle}</p>
             </div>
@@ -1205,8 +1205,8 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   return (
     <div className="flex flex-col h-full min-h-0">
       {layout === "focus" && (
-        <div className="shrink-0 flex items-start justify-between gap-3 pb-3">
-          <div>
+        <div className="shrink-0 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 pb-3">
+          <div className="min-w-0 flex-1 basis-56">
             <h2 className="text-lg font-medium text-typography-900">{wizardStrings.title}</h2>
             <p className="text-sm text-typography-600">{wizardStrings.subtitle}</p>
           </div>

@@ -11,6 +11,8 @@ export interface FileInputProps {
   disabled?: boolean;
   onFiles: (files: File[]) => void;
   "aria-label"?: string;
+  /** The input's id, for a label or a test to find it. */
+  id?: string;
   /** Forwarded to the hidden input, so tests can reach it with `userEvent.upload`. */
   "data-testid"?: string;
 }
@@ -20,7 +22,7 @@ export interface FileInputProps {
  *  visible. The input is reset after each pick so the same file can be chosen twice. */
 export const FileInput = forwardRef<FileInputHandle, FileInputProps>(
   (
-    { accept, multiple, disabled, onFiles, "aria-label": ariaLabel, "data-testid": testId },
+    { accept, multiple, disabled, onFiles, id, "aria-label": ariaLabel, "data-testid": testId },
     ref,
   ) => {
     const input = useRef<HTMLInputElement>(null);
@@ -28,6 +30,7 @@ export const FileInput = forwardRef<FileInputHandle, FileInputProps>(
     return (
       <input
         ref={input}
+        id={id}
         type="file"
         hidden
         tabIndex={-1}

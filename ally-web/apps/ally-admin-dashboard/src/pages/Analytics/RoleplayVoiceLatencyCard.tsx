@@ -1,15 +1,14 @@
 import { useMemo, useState } from "react";
 
 import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetVoiceLatencyQuery } from "@api";
-import { LineChart } from "@components/charts";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import { GROUPINGS, bucketTitle, grainAsBucket, groupingNote } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal, ChartTableData } from "./ChartDetailModal";
-import { ChartCard, GroupingPicker, ScrollableChart, buildSource, lineOpts } from "./chartKit";
-import { PALETTE } from "./chartScales";
+import { buildSource, ChartCard, GroupingPicker, lineProps, px, ScrollableChart } from "./chartKit";
 import {
   LATENCY_GROUPS,
   LATENCY_GROUP_HELP,
@@ -129,29 +128,12 @@ export const RoleplayVoiceLatencyCard = () => {
 
   const opts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Seconds",
         bottomTitle: axisTitle,
         colorScale: LATENCY_STAT_SCALE,
         legend: false,
-        extra: {
-          axes: {
-            left: {
-              mapsTo: "value",
-              scaleType: "linear",
-              title: "Seconds",
-              includeZero: true,
-              thresholds: [
-                {
-                  value: targetSec,
-                  label: `Target ${targetSec}s or under`,
-                  fillColor: PALETTE.green,
-                },
-              ],
-            },
-            bottom: { mapsTo: "key", scaleType: "labels", title: axisTitle },
-          },
-        },
+        thresholds: [{ value: targetSec, label: `Target ${targetSec}s or under`, tone: "success" }],
       }),
     [axisTitle, targetSec],
   );
@@ -223,7 +205,7 @@ export const RoleplayVoiceLatencyCard = () => {
         chartId="AAQ-003"
       >
         <ScrollableChart data={shown}>
-          <LineChart data={shown} options={opts} />
+          <LineChart {...opts} data={pointsFromRows(shown)} />
         </ScrollableChart>
         {!isAllTime && series.length > 0 && (
           <LatencyLegend visible={visible} onToggle={toggleGroup} />
@@ -242,7 +224,7 @@ export const RoleplayVoiceLatencyCard = () => {
           render={({ height }) => (
             <>
               <ScrollableChart data={shown}>
-                <LineChart data={shown} options={{ ...opts, height }} />
+                <LineChart {...opts} height={px(height)} data={pointsFromRows(shown)} />
               </ScrollableChart>
               <LatencyLegend visible={visible} onToggle={toggleGroup} />
             </>

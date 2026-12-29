@@ -1,7 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { AreaChart, ColumnChart, ComboChart, DonutChart, LineChart, ScatterChart } from "../charts";
+import {
+  AreaChart,
+  ColumnChart,
+  ComboChart,
+  DonutChart,
+  LineChart,
+  ScatterChart,
+  pointsFromRows,
+} from "../charts";
 
 const data = [
   { x: "Mon", y: 8, series: "Chats" },
@@ -158,5 +166,47 @@ describe("charts: axis range and second axis", () => {
       />,
     );
     expect(container.querySelectorAll(".recharts-area").length).toBe(2);
+  });
+});
+
+describe("pointsFromRows", () => {
+  it("turns keyed rows into series points, lone groups into categories, and drops gaps", () => {
+    expect(
+      pointsFromRows([
+        { group: "Chats", key: "Mon", value: 8 },
+        { group: "Chats", key: "Tue", value: null },
+        { group: "English", value: 3 },
+      ]),
+    ).toEqual([
+      { x: "Mon", y: 8, series: "Chats" },
+      { x: "English", y: 3 },
+    ]);
+  });
+});
+
+describe("line chart point labels", () => {
+  it("prints the label a screen asks for beside a point", () => {
+    // Recharts draws labels once its entrance animation ends; reduced motion skips it.
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes("reduce"),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      onchange: null,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    const { container } = render(
+      <LineChart
+        title="Scores"
+        data={data}
+        pointLabel={p => (p.series === "Chats" ? { text: `n=${p.y}` } : null)}
+        {...size}
+      />,
+    );
+    const labels = [...container.querySelectorAll("text")].map(t => t.textContent);
+    expect(labels).toEqual(expect.arrayContaining(["n=8", "n=12"]));
+    expect(labels.some(t => t === "n=1")).toBe(false);
   });
 });

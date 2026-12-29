@@ -15,7 +15,17 @@ import {
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsString } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { composeBrief } from '../util/course-lab-brief.util';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
@@ -25,9 +35,25 @@ import {
   CourseLabBuildView,
 } from '../type/course-lab-build.type';
 
+/** The Build tab's brief form; each field is optional. */
+class CourseLabBriefFieldsDto {
+  @IsOptional() @IsString() @MaxLength(1_000) learners?: string;
+  @IsOptional() @IsString() @MaxLength(2_000) outcomes?: string;
+  @IsOptional() @IsString() @MaxLength(1_000) skills?: string;
+  @IsOptional() @IsInt() @Min(5) @Max(600) minutes?: number;
+  @IsOptional() @IsString() @MaxLength(300) languages?: string;
+}
+
 class CreateCourseLabBuildDto {
+  /** Free text; with `fields`, the notes written under the form's lines. */
+  @IsOptional()
   @IsString()
-  brief!: string;
+  brief?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CourseLabBriefFieldsDto)
+  fields?: CourseLabBriefFieldsDto;
 }
 
 class SayToCourseLabBuildDto {
@@ -67,7 +93,10 @@ export class CourseLabBuildController {
     @CurrentUser() user: TokenUser,
     @Body() body: CreateCourseLabBuildDto,
   ): Promise<CourseLabBuildView> {
-    return this.builds.create(body.brief, user);
+    const brief = body.fields
+      ? composeBrief({ ...body.fields, notes: body.brief })
+      : (body.brief ?? '');
+    return this.builds.create(brief, user);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {

@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 
 import { InlineMessage, SidePanel, Skeleton } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetSkillGrowthLearnerSeriesQuery } from "@api/analytics";
-import { LineChart } from "@components/charts";
 
 import { useAnalyticsOrgScope } from "./analyticsOrgScope";
-import { CHART_HEIGHT, ScrollableChart, boundedDomainNote, lineOpts } from "./chartKit";
+import { CHART_HEIGHT, ScrollableChart, boundedDomainNote, lineProps } from "./chartKit";
 import {
   KNOWLEDGE_SCALE,
   LEARNER_SCALE,
@@ -13,7 +13,6 @@ import {
   buildKnowledgeSeries,
   buildLearnerCompositeSeries,
   learnerName,
-  learnerSliceTooltip,
   learnerTakeaway,
   skillLevelsText,
 } from "./skillGrowthChart";
@@ -86,31 +85,27 @@ export const LearnerSkillPanel = ({
 
   const compositeOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: `Helping-skills score (${domain[0]}–${domain[1]})`,
         bottomTitle: "Scored slice",
         colorScale: LEARNER_SCALE,
         legend: false,
         domain,
         height: CHART_HEIGHT,
-        extra: {
-          points: { enabled: true },
-          // The scenarios and skill levels of the slice under the cursor.
-          tooltip: { customHTML: learnerSliceTooltip },
-        },
+        dots: true,
       }),
     [domain],
   );
 
   const knowledgeOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Score %",
         bottomTitle: "Submitted",
         colorScale: KNOWLEDGE_SCALE,
         domain: knowledgeDomain,
         height: CHART_HEIGHT,
-        extra: { points: { enabled: true } },
+        dots: true,
       }),
     [knowledgeDomain],
   );
@@ -164,7 +159,7 @@ export const LearnerSkillPanel = ({
             </p>
             {composite.length ? (
               <ScrollableChart data={composite}>
-                <LineChart data={composite} options={compositeOpts} />
+                <LineChart {...compositeOpts} data={pointsFromRows(composite)} />
               </ScrollableChart>
             ) : (
               <EmptyBlock text="No scored slices yet" />
@@ -180,7 +175,7 @@ export const LearnerSkillPanel = ({
             </p>
             {knowledge.length ? (
               <ScrollableChart data={knowledge}>
-                <LineChart data={knowledge} options={knowledgeOpts} />
+                <LineChart {...knowledgeOpts} data={pointsFromRows(knowledge)} />
               </ScrollableChart>
             ) : (
               <EmptyBlock text="No scored quiz or annotation attempts yet" />

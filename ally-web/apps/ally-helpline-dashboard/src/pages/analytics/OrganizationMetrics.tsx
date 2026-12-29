@@ -21,11 +21,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { logger } from "@ally-ui-mono/shared";
-import {
-  LineChart,
-  SimpleBarChart,
-} from "@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts";
 import {
   useGetOrganizationMetricsQuery,
   useGetUserPreferencesQuery,
@@ -36,7 +33,7 @@ import { ANALYTICS_EVENTS, ANALYTICS_PROPS, Permissions } from "@constants";
 import { useAnalytics, useUser } from "@hooks";
 import { OrganizationMetricsRange, ORGANIZATION_METRICS_RANGES } from "@types";
 
-import { ChartCard, PALETTE, lineOpts, timeBarOpts } from "./chartKit";
+import { ChartCard } from "./chartKit";
 import { CourseUsageTable } from "./CourseUsageTable";
 import { LearnerUsageTable } from "./LearnerUsageTable";
 import { SortableMetricBlock } from "./SortableMetricBlock";
@@ -312,13 +309,13 @@ export const OrganizationMetrics: FunctionComponent = () => {
           empty={!simulationsData.some(point => point.value > 0)}
           {...chartStates}
         >
-          <SimpleBarChart
-            data={simulationsData}
-            options={timeBarOpts({
-              leftTitle: t("organizationMetrics.charts.axis.simulations"),
-              bottomTitle: bucketTitle,
-              colorScale: { [simulationsSeries]: PALETTE.blue },
-            })}
+          <ColumnChart
+            title={t("organizationMetrics.charts.simulationsTrend")}
+            hideTitle
+            data={pointsFromRows(simulationsData)}
+            series={{ [simulationsSeries]: { tone: "accent" } }}
+            yTitle={t("organizationMetrics.charts.axis.simulations")}
+            xTitle={bucketTitle}
           />
         </ChartCard>
       </div>
@@ -332,13 +329,14 @@ export const OrganizationMetrics: FunctionComponent = () => {
           {...chartStates}
         >
           <LineChart
-            data={activeUsersData}
-            options={lineOpts({
-              leftTitle: t("organizationMetrics.charts.axis.users"),
-              bottomTitle: bucketTitle,
-              legend: false,
-              colorScale: { [activeUsersSeries]: PALETTE.purple },
-            })}
+            title={t("organizationMetrics.charts.activeUsersTrend")}
+            hideTitle
+            data={pointsFromRows(activeUsersData)}
+            series={{ [activeUsersSeries]: { tone: 4 } }}
+            yTitle={t("organizationMetrics.charts.axis.users")}
+            xTitle={bucketTitle}
+            legend={false}
+            straight
           />
         </ChartCard>
       </div>
@@ -351,13 +349,13 @@ export const OrganizationMetrics: FunctionComponent = () => {
           empty={!newLearnersData.some(point => point.value > 0)}
           {...chartStates}
         >
-          <SimpleBarChart
-            data={newLearnersData}
-            options={timeBarOpts({
-              leftTitle: t("organizationMetrics.charts.axis.newLearners"),
-              bottomTitle: bucketTitle,
-              colorScale: { [newLearnersSeries]: PALETTE.teal },
-            })}
+          <ColumnChart
+            title={t("organizationMetrics.charts.newLearnersTrend")}
+            hideTitle
+            data={pointsFromRows(newLearnersData)}
+            series={{ [newLearnersSeries]: { tone: 5 } }}
+            yTitle={t("organizationMetrics.charts.axis.newLearners")}
+            xTitle={bucketTitle}
           />
         </ChartCard>
       </div>

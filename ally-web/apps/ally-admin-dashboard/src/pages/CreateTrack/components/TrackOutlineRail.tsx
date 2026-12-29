@@ -142,7 +142,7 @@ export const outlineDrop = (
   };
 };
 
-/** Left rail: Track settings node + dnd-sortable sections with their items. */
+/** Left rail: Course settings node + dnd-sortable sections with their items. */
 export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
   sections,
   selection,
@@ -202,7 +202,7 @@ export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
           icon={<Settings className="w-4 h-4" />}
           onClick={onSelectSettings}
         >
-          Track settings
+          Course settings
           {settingsHasError && <WarningAlt className="w-3.5 h-3.5 text-destructive-500" />}
         </Button>
       </div>

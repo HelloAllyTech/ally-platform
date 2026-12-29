@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { Locked, Timer } from "@icons";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, OptionCard, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AnswerBuilderDecisionRequest, BuilderDecision, BuilderDecisionOption } from "@types";
 
@@ -356,26 +356,16 @@ export const NowCard: React.FC<NowCardProps> = ({
             const filled = option.recommended && !isMulti;
             return (
               <li key={option.id}>
-                <button
+                <OptionCard
                   ref={isArmed ? armedRef : undefined}
-                  type="button"
                   disabled={locked}
-                  aria-pressed={isPicked}
+                  selected={isPicked}
+                  emphasis={filled}
+                  armed={isArmed}
+                  keyed={showKeys}
+                  roomy={compact}
                   data-option={option.id}
                   onClick={() => press(option, true)}
-                  className={[
-                    "relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border px-4 text-left transition-colors",
-                    showKeys ? "sm:grid-cols-[26px_minmax(0,1fr)_auto]" : "",
-                    compact ? "min-h-[52px] py-3.5" : "min-h-[48px] py-3",
-                    "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2",
-                    "disabled:cursor-not-allowed",
-                    filled
-                      ? "border-primary-600 bg-primary-600 text-white hover:bg-primary-700"
-                      : isPicked
-                        ? "border-typography-900 bg-primary-50 ring-1 ring-typography-900"
-                        : "border-neutral-500 bg-white hover:bg-neutral-100",
-                    isArmed ? "ring-2 ring-typography-900 ring-offset-2" : "",
-                  ].join(" ")}
                 >
                   {showKeys && (
                     <kbd
@@ -431,7 +421,7 @@ export const NowCard: React.FC<NowCardProps> = ({
                       {option.consequence}
                     </span>
                   )}
-                </button>
+                </OptionCard>
               </li>
             );
           })}

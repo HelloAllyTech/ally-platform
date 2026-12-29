@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 
-import { AreaChart } from "@components/charts";
+import { AreaChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { en } from "@constants";
 import {
   DebriefFilterOptions,
@@ -14,24 +14,9 @@ import {
 import { NumbersTable, RateDots, RateRow } from "./metricsCharts";
 import { niceCeiling, rangeOf, rateBand, rateWithRange, sumRates } from "./metricsData";
 import { SegmentBar } from "./MetricsFilterBar";
-import { ChartCard, lineOpts, PALETTE } from "../../Analytics/chartKit";
+import { ChartCard } from "../../Analytics/chartKit";
 import { languageLabel } from "../consoleLabels";
 import { SectionHeading, fixed, pct } from "./metricsShared";
-
-export const bandChartOpts = (title: string, color: string, domain: [number, number]) =>
-  lineOpts({
-    leftTitle: `${title} (%)`,
-    colorScale: { [title]: color },
-    domain,
-    legend: false,
-    extra: {
-      bounds: { upperBoundMapsTo: "max", lowerBoundMapsTo: "min" },
-      points: { enabled: true, radius: 4 },
-      tooltip: {
-        valueFormatter: (v: unknown) => (typeof v === "number" ? `${v}%` : "—"),
-      },
-    },
-  });
 
 /**
  * A breakdown group's name as people read it. Step-model groups arrive as "<step>: <model>", so the
@@ -126,8 +111,14 @@ export const QualitySection: React.FC<{
             >
               <div data-testid="metrics-hard-fail-by-week">
                 <AreaChart
-                  data={hardBand}
-                  options={bandChartOpts(c.hardFailRate, PALETTE.orange, [0, hardMax])}
+                  title={c.hardFailRate}
+                  hideTitle
+                  data={pointsFromRows(hardBand)}
+                  series={{ [c.hardFailRate]: { tone: 2 } }}
+                  yTitle={`${c.hardFailRate} (%)`}
+                  yDomain={[0, hardMax]}
+                  formatY={v => `${v}%`}
+                  legend={false}
                 />
               </div>
             </ChartCard>

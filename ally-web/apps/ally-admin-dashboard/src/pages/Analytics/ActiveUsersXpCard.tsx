@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetActiveUsersXpQuery } from "@api";
-import { SimpleBarChart } from "@components/charts";
 import { AnalyticsBucket } from "@types";
 
 import {
@@ -15,12 +15,13 @@ import {
 import { bucketTitle, withoutInProgress } from "./analyticsGrouping";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
-  ScrollableChart,
-  buildSource,
   integerTickValues,
-  timeBarOpts,
+  px,
+  ScrollableChart,
+  timeBarProps,
 } from "./chartKit";
 
 const EMPTY_POINTS = [];
@@ -78,7 +79,7 @@ export const ActiveUsersXpCard = () => {
 
   const opts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "Active learners",
         bottomTitle: bucketTitle(grain),
         colorScale: ACTIVE_USERS_XP_SCALE,
@@ -128,7 +129,7 @@ export const ActiveUsersXpCard = () => {
         chartId="AAQ-006"
       >
         <ScrollableChart data={series}>
-          <SimpleBarChart data={series} options={opts} />
+          <ColumnChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -146,7 +147,7 @@ export const ActiveUsersXpCard = () => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <SimpleBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

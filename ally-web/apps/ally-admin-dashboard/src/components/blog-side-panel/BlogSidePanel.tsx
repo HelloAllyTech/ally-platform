@@ -3,7 +3,14 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
-import { Button as DsButton, FilePicker, Input, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  FilePicker,
+  Input,
+  Swatch,
+  Textarea,
+  blogCoverColors,
+} from "@ally-ui-mono/design-system";
 import { BlogPost, useGetBlogImageUploadUrlMutation } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
@@ -41,17 +48,9 @@ const ACCEPTED_IMAGE_TYPES = [
 ];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // keep in sync with the backend cap
 
-// Fills the public blog shows in place of a header image: the blog's four warm
-// cover tones, plus its clay accent and umber text colour. The first is the
-// default — keep it in sync with BLOG_DEFAULT_COVER_COLOR in ally-be.
-export const BLOG_COVER_COLORS = [
-  { value: "#8B9A6D", name: "Sage" },
-  { value: "#D8CFC0", name: "Stone" },
-  { value: "#B9A489", name: "Sand" },
-  { value: "#E4D7BC", name: "Parchment" },
-  { value: "#D97757", name: "Clay" },
-  { value: "#565045", name: "Umber" },
-] as const;
+// Fills the public blog shows in place of a header image; the first is the default. The colours
+// live in the design-system library (kept in step with BLOG_DEFAULT_COVER_COLOR in ally-be).
+export const BLOG_COVER_COLORS = blogCoverColors;
 
 const DEFAULT_COVER_COLOR = BLOG_COVER_COLORS[0].value;
 
@@ -364,27 +363,17 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
             label="Cover colour"
             hint="Fills the cover on the blog when the post has no header image."
           >
-            <div role="radiogroup" aria-label="Cover colour" className="flex flex-wrap gap-2">
-              {BLOG_COVER_COLORS.map(({ value, name }) => {
-                const isSelected = form.coverColor.toLowerCase() === value.toLowerCase();
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    aria-label={name}
-                    title={name}
-                    onClick={() => setField("coverColor", value)}
-                    className={`h-8 w-8 border transition-shadow ${
-                      isSelected
-                        ? "border-typography-900 ring-2 ring-typography-900 ring-offset-2"
-                        : "border-border-light hover:ring-2 hover:ring-border-light hover:ring-offset-1"
-                    }`}
-                    style={{ backgroundColor: value }}
-                  />
-                );
-              })}
+            <div role="group" aria-label="Cover colour" className="flex flex-wrap gap-2">
+              {BLOG_COVER_COLORS.map(({ value, name }) => (
+                <Swatch
+                  key={value}
+                  color={value}
+                  aria-label={name}
+                  title={name}
+                  selected={form.coverColor.toLowerCase() === value.toLowerCase()}
+                  onClick={() => setField("coverColor", value)}
+                />
+              ))}
             </div>
           </Field>
 

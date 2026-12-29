@@ -1,10 +1,10 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 
 import axios from "axios";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
 import { CustomVideo, CustomImage } from "@ally-ui-mono/ui-shared";
 import {
   useGetCoverImageUrlMutation,
@@ -300,9 +300,11 @@ export const FileUpload = ({
     [handleFileSelect],
   );
 
-  const handleManualChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    handleFileSelect(e.target.files?.[0] as File);
-  };
+  const fileInputRef = useRef<FileInputHandle>(null);
+  // Registers the field with the form (its value is set by `setValue`, not typed).
+  useEffect(() => {
+    register(id, { required: requiredErrorMessage });
+  }, [register, id, requiredErrorMessage]);
 
   const handleImageLibrarySelect = useCallback(
     (imageUrl: string) => {
@@ -380,7 +382,7 @@ export const FileUpload = ({
   };
 
   // Dropzone setup
-  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
+  const { getRootProps, isDragActive } = useDropzone({
     onDrop,
     noClick: true,
     noKeyboard: true,
@@ -429,7 +431,7 @@ export const FileUpload = ({
     return (
       <div
         className="cursor-pointer flex flex-col items-center justify-center h-full"
-        onClick={open}
+        onClick={() => fileInputRef.current?.open()}
       >
         {fileType === FILE_TYPE.VIDEO ? <VideoCamera /> : <DragUpload />}
         <div className="mt-4 text-typography-600">
@@ -505,16 +507,12 @@ export const FileUpload = ({
           ${!isNonEmptyString(uploadedFileUrl) && "border-2 border-dashed border-border-light hover:border-primary"}
           ${isDragActive && "border-primary-500 bg-primary-50"}`}
         >
-          <input
-            {...register(id, { required: requiredErrorMessage })}
+          <FileInput
+            ref={fileInputRef}
             id={id}
-            type="file"
             accept={getAcceptAttribute()}
-            onChange={handleManualChange}
-            className="hidden"
+            onFiles={files => handleFileSelect(files[0])}
           />
-
-          <input {...getInputProps()} />
 
           {!isNonEmptyString(uploadedFileUrl) && !isUploading && renderUploadPlaceholder()}
           {isUploading && renderUploadPlaceholder()}

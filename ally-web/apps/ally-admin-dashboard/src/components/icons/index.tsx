@@ -272,12 +272,12 @@ export const WarningAlt = createIcon(LTriangleAlert);
 
 export const AddBlue = createIcon(LPlus, { className: "text-blue-600" });
 export const BlueAdd = createIcon(LPlus, { className: "text-blue-600" });
-export const CloseRed = createIcon(LX, { className: "text-[#F93535]" });
-export const TrashRed = createIcon(LTrash2, { className: "text-[#FE6F64]" });
+export const CloseRed = createIcon(LX, { className: "text-ds-danger" });
+export const TrashRed = createIcon(LTrash2, { className: "text-ds-danger" });
 export const BookWhite = createIcon(LBook, { className: "text-white" });
 export const BlackTick = createIcon(LCheck, { className: "text-typography-900" });
 export const TickGreenBackground = createIcon(LCircleCheck, {
-  className: "text-[#66BB6A] stroke-white",
+  className: "text-ds-success stroke-white",
   fill: "currentColor",
 });
 

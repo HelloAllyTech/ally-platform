@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 
 import { Combobox, Select } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetScenarioCalibrationQuery,
   useGetScenarioOpportunityCoverageQuery,
   useGetScenarioProgressionQuery,
   useGetScenarioRepeatImprovementQuery,
 } from "@api";
-import { StackedBarChart } from "@components/charts";
 import { AnalyticsGrain } from "@types";
 
 import { AnalyticsTabFilters, asOfStamp, windowLabel } from "./analyticsFilters";
@@ -15,11 +15,11 @@ import { bucketTitle, grainAsBucket, groupingNote, inProgressCaption } from "./a
 import { RangePicker, defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
   ScrollableChart,
-  buildSource,
-  stackedBarOpts,
+  stackedBarProps,
 } from "./chartKit";
 import { CONTEXT, PALETTE } from "./chartScales";
 import { changeColor, pct } from "./foundationalSkillsProgressChart";
@@ -502,7 +502,7 @@ export const ScenarioContentSection = ({ query }: Pick<AnalyticsTabFilters, "que
   const progThin = prog ? thinBuckets(prog) : 0;
   const progUntracked = prog ? untrackedNote(prog) : null;
   const progOptions = (height?: string) =>
-    stackedBarOpts({
+    stackedBarProps({
       leftTitle: "Share of tracked sessions (%)",
       bottomTitle: bucketTitle(progBucket),
       colorScale: PROGRESSION_SCALE,
@@ -732,7 +732,7 @@ export const ScenarioContentSection = ({ query }: Pick<AnalyticsTabFilters, "que
       >
         <div className="flex flex-col gap-2">
           <ScrollableChart data={progSeries}>
-            <StackedBarChart data={progSeries} options={progOptions()} />
+            <ColumnChart {...progOptions()} data={pointsFromRows(progSeries)} />
           </ScrollableChart>
           {progThin > 0 && (
             <p className="text-xs text-typography-500">
@@ -806,7 +806,9 @@ export const ScenarioContentSection = ({ query }: Pick<AnalyticsTabFilters, "que
         title="Did the learner move the client?"
         caption="By scenario over the whole period. Sessions without a usable state are counted, not shared out."
         source={progressionSource}
-        render={({ height }) => <StackedBarChart data={progSeries} options={progOptions(height)} />}
+        render={({ height }) => (
+          <ColumnChart {...progOptions(height)} data={pointsFromRows(progSeries)} />
+        )}
         table={prog ? progressionTable(prog) : undefined}
         exportContext={[
           `Window: ${windowLabel(prog?.window)}`,

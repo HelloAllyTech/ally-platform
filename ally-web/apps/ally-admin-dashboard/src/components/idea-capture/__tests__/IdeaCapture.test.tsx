@@ -100,6 +100,16 @@ describe("IdeaCaptureLauncher", () => {
     expect(mocks.speech.start).toHaveBeenCalledTimes(1);
   });
 
+  it("can carry a visible caption under the icon, while the button keeps its accessible name", () => {
+    render(<IdeaCaptureLauncher size="lg" caption="New idea" />);
+    expect(screen.getByRole("button", { name: "New idea" })).toBeInTheDocument();
+    // Visible words for the eye; hidden from assistive tech so the name is not read twice.
+    const caption = screen.getByText("New idea");
+    expect(caption).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(screen.getByRole("button", { name: "New idea" }));
+    expect(mocks.speech.start).toHaveBeenCalledTimes(1);
+  });
+
   it("can wear a label instead of the icon, and still opens the same capture", () => {
     render(<IdeaCaptureLauncher label="Start new draft" />);
     expect(screen.queryByRole("button", { name: "New idea" })).not.toBeInTheDocument();

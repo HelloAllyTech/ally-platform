@@ -29,6 +29,7 @@ const mockEn = vi.hoisted(() => ({
     publishing: "Publishing",
     preview: "Preview",
     rolePlays: "Roleplays",
+    backTo: (place: string) => `Back to ${place.toLowerCase()}`,
     editSimulation: "Edit Simulation",
     createNewSimulation: "Create Simulation",
     liveUnpublishedChanges: "Unpublished changes — Publish to apply them",
@@ -470,7 +471,7 @@ describe("CreateSimulation", () => {
     it("should navigate back without popup when no changes", () => {
       renderCreateSimulation();
 
-      const backButton = screen.getByText("Roleplays");
+      const backButton = screen.getByText("Back to roleplays");
       fireEvent.click(backButton);
 
       expect(mockNavigate).toHaveBeenCalledWith(-1);
@@ -480,7 +481,7 @@ describe("CreateSimulation", () => {
       mockFormMethods.formState.dirtyFields = { title: true };
       renderCreateSimulation();
 
-      const backButton = screen.getByText("Roleplays");
+      const backButton = screen.getByText("Back to roleplays");
       fireEvent.click(backButton);
 
       expect(screen.getByTestId("confirmation-popup")).toBeInTheDocument();
@@ -491,7 +492,7 @@ describe("CreateSimulation", () => {
       mockFormMethods.formState.dirtyFields = { title: true };
       renderCreateSimulation();
 
-      const backButton = screen.getByText("Roleplays");
+      const backButton = screen.getByText("Back to roleplays");
       fireEvent.click(backButton);
 
       const discardButton = screen.getByText("Discard Changes");
@@ -504,7 +505,7 @@ describe("CreateSimulation", () => {
       mockFormMethods.formState.dirtyFields = { title: true };
       renderCreateSimulation();
 
-      const backButton = screen.getByText("Roleplays");
+      const backButton = screen.getByText("Back to roleplays");
       fireEvent.click(backButton);
 
       const closeButton = screen.getByText("Close");
@@ -779,7 +780,7 @@ describe("CreateSimulation", () => {
     it("asks the same question when the author saves and exits a live roleplay", async () => {
       openRoleplay("ACTIVE");
 
-      fireEvent.click(screen.getByText("Roleplays"));
+      fireEvent.click(screen.getByText("Back to roleplays"));
       fireEvent.click(screen.getByText("Save and Exit"));
       expect(screen.getByText("Take this roleplay")).toBeInTheDocument();
       expect(mockUpdateSimulation).not.toHaveBeenCalled();

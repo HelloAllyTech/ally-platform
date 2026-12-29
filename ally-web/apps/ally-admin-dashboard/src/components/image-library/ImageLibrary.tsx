@@ -1,8 +1,8 @@
 import { FC, useState, useCallback, useMemo, useEffect, useRef } from "react";
 
+import { PickTile } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared/index";
 import { useGetImageLibraryQuery } from "@api";
-import { CheckCircle } from "@assets";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
@@ -115,25 +115,14 @@ const ImageGrid: FC<ImageGridProps> = ({ images, selectedImage, onImageClick }) 
 };
 
 const ImageCard: FC<ImageCardProps> = ({ image, isSelected, onClick }) => (
-  <button
-    type="button"
-    onClick={() => onClick(image.imageUrl)}
-    className="flex items-center justify-center rounded-md overflow-hidden relative hover:opacity-90 transition-opacity"
-  >
-    <div
-      className={`absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity duration-200 ${
-        isSelected ? "opacity-100" : "opacity-0"
-      }`}
-    >
-      <CheckCircle />
-    </div>
+  <PickTile selected={isSelected} onClick={() => onClick(image.imageUrl)}>
     <CustomImage
       src={image.imageUrl}
       alt="Library image"
       className="w-full h-full object-cover aspect-video"
       containerClassName="min-h-[70px] min-w-[100px]"
     />
-  </button>
+  </PickTile>
 );
 
 const Footer: FC<FooterProps> = ({ onClose, onSelect, isDisabled }) => (

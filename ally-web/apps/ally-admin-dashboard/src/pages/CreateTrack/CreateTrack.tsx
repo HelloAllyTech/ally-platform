@@ -27,7 +27,13 @@ import { ActionConfirmationPopup, Button, Header } from "@components";
 import { CourseImageContext, CourseImageContextValue } from "@components/image-studio";
 import { getConsumerAppUrl } from "@components/organization-access-details/text-helpline/helpers";
 import { ButtonVariant } from "@components/types";
-import { DEFAULT_TRACK_FORM_VALUES, ROUTES, TRACK_ENTITY_LABEL, en } from "@constants";
+import {
+  DEFAULT_TRACK_FORM_VALUES,
+  ROUTES,
+  TRACK_ENTITY_LABEL,
+  TRACK_SETTINGS_NODE_KEY,
+  en,
+} from "@constants";
 import { useAllyGuideAccess, useCanUseCourseCopilot, useContentAuthoring } from "@hooks";
 import {
   CompletionCriteria,
@@ -463,9 +469,13 @@ export const CreateTrack: FC = () => {
 
   /* -------------------------------- Render ------------------------------- */
 
+  // The same words as the shell's breadcrumb above the page ("New course" / "Edit course"), so the
+  // trail and the heading never name the page two ways.
   const title = id
-    ? `${isViewOnly ? "View" : "Edit"} ${TRACK_ENTITY_LABEL}`
-    : `Create ${TRACK_ENTITY_LABEL}`;
+    ? isViewOnly
+      ? `View ${TRACK_ENTITY_LABEL.toLowerCase()}`
+      : en.nav.pages.editTrack
+    : en.nav.pages.newTrack;
   const sections = watchedValues.sections ?? [];
 
   const renderCanvas = () => {
@@ -656,30 +666,85 @@ export const CreateTrack: FC = () => {
       </TooltipProvider>
     ) : undefined;
 
+  // Where a publish problem is, in the outline's own words, and a way to open it.
+  const issueTarget = (nodeKey: string): { where: string; select: (() => void) | undefined } => {
+    if (nodeKey === TRACK_SETTINGS_NODE_KEY) {
+      return {
+        where: en.simulation.publishIssueSettings(TRACK_ENTITY_LABEL),
+        select: () => setSelection("settings"),
+      };
+    }
+    const item = /^item:(\d+):(\d+)$/.exec(nodeKey);
+    if (item) {
+      const sectionIndex = Number(item[1]);
+      const itemIndex = Number(item[2]);
+      const name = sections[sectionIndex]?.items?.[itemIndex]?.title?.trim();
+      return {
+        where: `${sectionName(sectionIndex)} › ${name || `Component ${itemIndex + 1}`}`,
+        select: () => setSelection({ sectionIndex, itemIndex }),
+      };
+    }
+    const section = /^section:(\d+)$/.exec(nodeKey);
+    const sectionIndex = section ? Number(section[1]) : null;
+    const hasItems = sectionIndex !== null && (sections[sectionIndex]?.items?.length ?? 0) > 0;
+    return {
+      where: sectionIndex !== null ? sectionName(sectionIndex) : nodeKey,
+      select:
+        sectionIndex !== null && hasItems
+          ? () => setSelection({ sectionIndex, itemIndex: 0 })
+          : undefined,
+    };
+  };
+
   // Under Save and Publish, inside the header row (see Header's `actionsFooter`), so it can never
-  // sit on top of the buttons it is about.
+  // sit on top of the buttons it is about. It says plainly that publishing is blocked; each problem
+  // says what is wrong and where, with a link that opens that part of the course.
   const publishIssues = canPublish ? undefined : (
     <div className="relative">
       <DsButton
         variant="ghost"
         size="sm"
         icon={<WarningAlt className="w-4 h-4" />}
+        aria-expanded={showErrorPopover}
         onClick={() => setShowErrorPopover(prev => !prev)}
       >
-        {publishErrors.length} issue{publishErrors.length === 1 ? "" : "s"} to fix before publishing
+        {en.simulation.publishBlockedSummary(publishErrors.length)}
       </DsButton>
       {showErrorPopover && (
-        <div className="absolute left-0 md:left-auto md:right-0 mt-1 w-80 max-w-[calc(100vw-2rem)] max-h-72 overflow-y-auto bg-white border border-border-light rounded-md shadow-lg p-3 z-30">
-          <ul className="flex flex-col gap-1.5">
-            {publishErrors.map((error, index) => (
-              <li
-                key={`${error.nodeKey}-${index}`}
-                className="text-xs text-typography-700 flex gap-1.5"
-              >
-                <WarningAlt className="w-3.5 h-3.5 text-destructive-500 flex-shrink-0 mt-0.5" />
-                {error.message}
-              </li>
-            ))}
+        <div
+          role="region"
+          aria-label={en.simulation.publishBlockedTitle}
+          className="absolute left-0 md:left-auto md:right-0 mt-1 w-80 max-w-[calc(100vw-2rem)] max-h-72 overflow-y-auto bg-white border border-border-light rounded-md shadow-lg p-3 z-30"
+        >
+          <p className="m-0 mb-2 text-xs font-semibold text-typography-900">
+            {en.simulation.publishBlockedTitle}
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {publishErrors.map((error, index) => {
+              const target = issueTarget(error.nodeKey);
+              return (
+                <li key={`${error.nodeKey}-${index}`} className="text-xs text-typography-700">
+                  <span className="flex gap-1.5">
+                    <WarningAlt className="w-3.5 h-3.5 text-destructive-500 flex-shrink-0 mt-0.5" />
+                    {error.message}
+                  </span>
+                  {target.select ? (
+                    <DsButton
+                      variant="link"
+                      size="sm"
+                      onClick={() => {
+                        target.select?.();
+                        setShowErrorPopover(false);
+                      }}
+                    >
+                      {en.simulation.publishIssueGoTo(target.where)}
+                    </DsButton>
+                  ) : (
+                    <span className="block text-typography-500">{target.where}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
