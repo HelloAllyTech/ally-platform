@@ -21,6 +21,8 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   RichTextRenderer: ({ content }: { content: string }) => (
     <div data-testid="rich-text">{content}</div>
   ),
+}));
+vi.mock("@ally-ui-mono/shared", () => ({
   htmlToPlainText: (html: string) => html.replace(/<[^>]*>/g, ""),
 }));
 

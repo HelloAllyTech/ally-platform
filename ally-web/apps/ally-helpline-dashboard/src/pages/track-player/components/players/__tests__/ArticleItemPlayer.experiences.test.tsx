@@ -26,6 +26,8 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   RichTextRenderer: ({ content }: { content: string }) => (
     <div dangerouslySetInnerHTML={{ __html: content }} />
   ),
+}));
+vi.mock("@ally-ui-mono/shared", () => ({
   htmlToPlainText: (html: string) => html.replace(/<[^>]*>/g, ""),
 }));
 
