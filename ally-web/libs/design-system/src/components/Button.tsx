@@ -95,7 +95,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             ? "relative inline align-baseline"
             : "relative inline-flex items-center",
           align === "start" ? "justify-start" : "justify-center",
-          "gap-ds-2 overflow-hidden rounded-ds-control",
+          "gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0",
           wrap ? "whitespace-normal" : "whitespace-nowrap",
           "transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard",
           "active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0",
