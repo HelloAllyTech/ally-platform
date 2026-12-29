@@ -19,6 +19,8 @@ export function useVisitorMode(ownerSeesDark: boolean) {
   const visitorMode = picked() ? mode : undefined;
   const showingDark = visitorMode ? visitorMode === "dark" : ownerSeesDark;
   return {
+    /** The design system's mode right now: what its tokens are drawing. */
+    mode,
     visitorMode,
     showingDark,
     toggle: () => setColorMode(showingDark ? "light" : "dark"),

@@ -11,6 +11,7 @@ export function ErrorState({
   actionLabel,
   onAction,
   crisis,
+  embedded = false,
 }: {
   copy: BotPageCopy;
   message: string;
@@ -18,9 +19,18 @@ export function ErrorState({
   crisis?: PublicBotPage["crisis"];
   actionLabel?: string;
   onAction?(): void;
+  /** In the website widget: starts at the top, below the close button, not centred in the panel. */
+  embedded?: boolean;
 }) {
   return (
-    <main className="bp-screen bp-pad" style={{ justifyContent: "center", gap: 24 }}>
+    <main
+      className="bp-screen bp-pad"
+      style={
+        embedded
+          ? { justifyContent: "flex-start", gap: 24, paddingTop: 64 }
+          : { justifyContent: "center", gap: 24 }
+      }
+    >
       <span className="ally-orb" aria-hidden="true" style={{ width: 48, height: 48 }} />
       {/* TF1 F11: an off message's first line is the heading; the crisis lines follow it. */}
       <ScreenHeading className="bp-error-heading">{message.split("\n")[0]}</ScreenHeading>

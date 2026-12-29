@@ -32,13 +32,14 @@ import type {
   PublicShare,
 } from "./types";
 
-/** What a page that has not loaded wears: the Good Bots look, in its own colour. */
-const NO_PAGE_BRANDING: BotPageBranding = {
+/** What a page that has not loaded wears: the Good Bots look, in the bot's colour when the website
+ *  widget knows it (its bubble does), else the Good Bots colour. */
+const noPageBranding = (embed: EmbedContext | null): BotPageBranding => ({
   logoUrl: null,
-  accentColour: GOOD_BOTS_ACCENT,
-  title: "",
-  assistantName: "",
-};
+  accentColour: embed?.accent ?? GOOD_BOTS_ACCENT,
+  title: embed?.title ?? "",
+  assistantName: embed?.title ?? "",
+});
 
 /** What loading the page found: the page, and where the visit picks up. */
 interface Loaded {
@@ -314,6 +315,14 @@ export function BotPageApp({
     loader.current?.post({ type: "ally:unread", count: unread.current });
   }, []);
   const closePanel = embed ? () => loader.current?.post({ type: "ally:close" }) : undefined;
+  // In the widget every screen has a way to close (there is no bubble to tap on a phone): the chat
+  // has it in its header, every other screen, an error or a loading one too, this floating button.
+  const closeButton = closePanel && (
+    <button type="button" className="bp-close bp-close--float" onClick={closePanel}>
+      <span aria-hidden="true">×</span>
+      <span className="ally-sr-only">{copy.embed.close}</span>
+    </button>
+  );
   // No cover in the widget: the bubble was the invitation. A public page that needs the bot check
   // still shows it, since the check lives there.
   const startRef = useRef<(() => void) | null>(null);
@@ -461,27 +470,32 @@ export function BotPageApp({
   if (!page || stage.kind === "loading") {
     // TF1 round 2: before the page loads (an off or paused link, a bad link) there is no
     // branding yet, but the screen still sits on the page's surface: its fonts, colours, sizes.
+    // The surface follows the design system's own mode when the visitor has not picked one, so
+    // its fill and its buttons come from one theme.
+    const bare = surfaceProps(
+      noPageBranding(embed),
+      deviceDark,
+      visitor.visitorMode ?? visitor.mode,
+    );
+    const rootClass = `brand-surface bp-root${embed ? " bp-root--embed" : ""}`;
     if (stage.kind === "error") {
       return (
-        <div
-          {...surfaceProps(NO_PAGE_BRANDING, deviceDark, visitor.visitorMode)}
-          className="brand-surface bp-root"
-        >
+        <div {...bare} className={rootClass}>
+          {closeButton}
           <ErrorState
             copy={copy}
             message={stage.message}
             actionLabel={copy.errors.tryAgain}
             onAction={stage.final ? undefined : reload}
             crisis={page?.crisis}
+            embedded={Boolean(embed)}
           />
         </div>
       );
     }
     return (
-      <div
-        {...surfaceProps(NO_PAGE_BRANDING, deviceDark, visitor.visitorMode)}
-        className="brand-surface bp-root"
-      >
+      <div {...bare} className={rootClass}>
+        {closeButton}
         <p role="status" className="bp-screen bp-pad bp-muted" style={{ justifyContent: "center" }}>
           {copy.loading}
         </p>
@@ -957,12 +971,7 @@ export function BotPageApp({
         </div>
       )}
       {/* In the widget, every screen but the chat (whose header has it) gets a way to close. */}
-      {closePanel && stage.kind !== "chat" && (
-        <button type="button" className="bp-close bp-close--float" onClick={closePanel}>
-          <span aria-hidden="true">×</span>
-          <span className="ally-sr-only">{copy.embed.close}</span>
-        </button>
-      )}
+      {stage.kind !== "chat" && closeButton}
       {screen}
     </div>
   );
