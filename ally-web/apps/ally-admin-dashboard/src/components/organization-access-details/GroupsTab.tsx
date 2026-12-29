@@ -3,6 +3,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button as DsButton, Select, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { Input } from "@ally-ui-mono/design-system";
 import {
   useGetCohortsQuery,
   useCreateCohortMutation,
@@ -12,7 +13,7 @@ import {
   useMoveCohortMembersMutation,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button, DeletePopup, Input, ListToolbar } from "@components";
+import { Button, DeletePopup, ListToolbar } from "@components";
 import { ButtonVariant } from "@components/types";
 import { Cohort, UNASSIGNED_COHORT_ID } from "@types";
 import { getErrorMessage } from "@utils";

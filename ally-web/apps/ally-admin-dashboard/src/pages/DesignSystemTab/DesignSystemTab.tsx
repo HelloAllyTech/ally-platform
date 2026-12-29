@@ -48,6 +48,15 @@ import {
   StatTile,
   Streak,
   Swatch,
+  SwipeAction,
+  BarButton,
+  OptionCard,
+  OrbButton,
+  PagerDots,
+  PickTile,
+  RadioCard,
+  StepButton,
+  StretchedButton,
   Switch,
   Table,
   TableBody,
@@ -146,6 +155,9 @@ export const DesignSystemTab = () => {
   const [level, setLevel] = useState(40);
   const [row, setRow] = useState("a");
   const [swatch, setSwatch] = useState("var(--ds-accent)");
+  const [option, setOption] = useState("a");
+  const [pagerAt, setPagerAt] = useState(0);
+  const [radioCard, setRadioCard] = useState("a");
   const [strip, setStrip] = useState("a");
   const [pill, setPill] = useState("a");
   const [seats, setSeats] = useState<number | null>(3);
@@ -645,6 +657,65 @@ export const DesignSystemTab = () => {
                 <Input placeholder="Search bots" />
               </Field>
             </FilterBar>
+          </Section>
+
+          <Section id="choice-cards" title="Choice cards and small controls">
+            <div className="flex flex-col gap-ds-2">
+              {["a", "b"].map(id => (
+                <OptionCard key={id} selected={option === id} onClick={() => setOption(id)}>
+                  <span className="font-medium">Option {id.toUpperCase()}</span>
+                  <span />
+                  <span className="ds-type-body-compact col-start-1 text-ds-muted">
+                    A choice with a description line.
+                  </span>
+                </OptionCard>
+              ))}
+              <OptionCard emphasis>
+                <span className="font-medium">Recommended option</span>
+              </OptionCard>
+            </div>
+            <div role="radiogroup" aria-label="Style" className="flex gap-ds-3">
+              {["a", "b"].map(id => (
+                <RadioCard
+                  key={id}
+                  name="ds-style"
+                  value={id}
+                  checked={radioCard === id}
+                  onChange={setRadioCard}
+                >
+                  <span className="block h-16 w-full bg-ds-sunken" />
+                  <span className="ds-type-caption px-ds-2 py-ds-1">Style {id.toUpperCase()}</span>
+                </RadioCard>
+              ))}
+            </div>
+            <div className="flex w-40">
+              <PickTile selected aria-label="Picked image">
+                <span className="block aspect-video w-full bg-ds-sunken" />
+              </PickTile>
+            </div>
+            <PagerDots
+              aria-label="Pager"
+              items={["One", "Two", "Three"].map(l => ({ key: l, label: l }))}
+              current={pagerAt}
+              onSelect={setPagerAt}
+              dwellMs={6000}
+              onElapsed={() => setPagerAt(i => (i + 1) % 3)}
+            />
+            <div className="flex items-center gap-ds-4">
+              <StretchedButton>Row link</StretchedButton>
+              <StepButton direction="up" aria-label="Up" />
+              <StepButton direction="down" aria-label="Down" />
+              <div className="h-12 w-32">
+                <SwipeAction>Mark read</SwipeAction>
+              </div>
+              <div className="flex w-24 border border-ds-line">
+                <BarButton active>Queue</BarButton>
+                <BarButton>More</BarButton>
+              </div>
+              <div className="bg-ds-immersive-bg p-ds-6">
+                <OrbButton aria-label="Record" />
+              </div>
+            </div>
           </Section>
 
           <Section id="feedback" title="Feedback and loading">

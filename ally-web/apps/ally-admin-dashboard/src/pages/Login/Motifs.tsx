@@ -1,27 +1,9 @@
 import React, { useId } from "react";
 
-/** The colours the assistants login is drawn in. */
-export const PALETTE = {
-  /** Warm espresso ink: text and the few solid shapes. */
-  ink: "#2B2520",
-  /** The page: a lavender-tinted white. */
-  cream: "#FAF6EE",
-  /** White: panels, bubbles, text on the accent. */
-  ivory: "#FFFDF9",
-  /** Clay: the accent. */
-  accent: "#C4532D",
-  peach: "#F8D9C0",
-  butter: "#F6E3A8",
-  mint: "#CFE3CF",
-  lilac: "#E3D8EE",
-  pink: "#F5CFD0",
-  sky: "#4F7C8A",
-  rose: "#C95F6E",
-  /** The sun in the helpline motif. */
-  sun: "#E8794A",
-  /** A quiet tile fill. */
-  sand: "#EDE5D6",
-} as const;
+import { signInArt } from "@ally-ui-mono/design-system";
+
+/** The colours the assistants login is drawn in: the library's sign-in art palette. */
+export const PALETTE = signInArt;
 
 export interface Tone {
   /** Card and panel-header background. */
@@ -32,11 +14,11 @@ export interface Tone {
   soft: string;
 }
 
-const onPastel = (bg: string): Tone => ({ bg, fg: PALETTE.ink, soft: "rgba(43,37,32,0.75)" });
+const onPastel = (bg: string): Tone => ({ bg, fg: PALETTE.ink, soft: PALETTE.inkSoft });
 
 export const TONES: Record<string, Tone> = {
   helpline: onPastel(PALETTE.peach),
-  services: { bg: PALETTE.accent, fg: PALETTE.ivory, soft: "rgba(255,255,255,0.85)" },
+  services: { bg: PALETTE.accent, fg: PALETTE.ivory, soft: PALETTE.ivorySoft },
   supporters: onPastel(PALETTE.butter),
   training: onPastel(PALETTE.mint),
   updates: onPastel(PALETTE.pink),

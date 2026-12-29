@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AnimatePresence, PanInfo, motion, useAnimationControls } from "framer-motion";
 
-import { RowButton, Tag, type TagTone } from "@ally-ui-mono/design-system";
+import { RowButton, SwipeAction, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
@@ -183,14 +183,11 @@ export const QueueRow: React.FC<QueueRowProps> = ({
             className="absolute inset-y-0 right-0 flex items-center"
             aria-hidden={revealed !== "left"}
           >
-            <button
-              type="button"
-              tabIndex={revealed === "left" ? 0 : -1}
-              onClick={act(onMarkRead)}
-              className="flex h-full w-[132px] flex-col items-center justify-center gap-1 bg-neutral-700 text-sm text-white"
-            >
-              {copy.row.markRead}
-            </button>
+            <div className="h-full w-[132px]">
+              <SwipeAction tabIndex={revealed === "left" ? 0 : -1} onClick={act(onMarkRead)}>
+                {copy.row.markRead}
+              </SwipeAction>
+            </div>
           </div>
         </>
       )}

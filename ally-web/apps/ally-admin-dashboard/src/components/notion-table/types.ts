@@ -28,8 +28,6 @@ export interface NumberInputProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
-  inputClassName?: string;
-  spinnerClassName?: string;
   size?: "sm" | "md" | "lg";
 }
 

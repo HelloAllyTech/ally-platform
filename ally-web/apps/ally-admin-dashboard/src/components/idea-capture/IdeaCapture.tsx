@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { Button, OrbButton, Textarea, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS, useAnalytics } from "@ally-ui-mono/ui-shared";
 import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
@@ -397,8 +397,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                     <span className="idea-ripple idea-ripple-3" />
                   </>
                 )}
-                <button
-                  type="button"
+                <OrbButton
                   onClick={() =>
                     isListening ? speech.pause() : canMic ? speech.start() : undefined
                   }
@@ -410,13 +409,9 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                         ? "Resume recording"
                         : "Start recording"
                   }
-                  className={`relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full bg-ds-immersive-accent text-ds-immersive-on-accent shadow-ds-float transition-[filter,opacity] duration-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-not-allowed md:h-28 md:w-28 ${
-                    isListening ? "" : "opacity-70 saturate-50"
-                  } ${status === "paused" ? "idea-breathe" : ""}`}
-                  style={{
-                    transform: `scale(${orbScale})`,
-                    transition: "transform 90ms linear, filter 500ms, opacity 500ms",
-                  }}
+                  scale={orbScale}
+                  idle={!isListening}
+                  breathing={status === "paused"}
                 >
                   {isListening ? (
                     <svg
@@ -432,7 +427,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                   ) : (
                     <MicBulbIcon size={38} />
                   )}
-                </button>
+                </OrbButton>
               </div>
 
               <h2
@@ -468,19 +463,23 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                     </span>
                   </div>
                 )}
-                <textarea
-                  ref={textareaRef}
-                  value={text}
-                  onChange={event => setText(event.target.value.slice(0, textMax))}
-                  onScroll={syncMirror}
-                  placeholder={
-                    showDots && !text
-                      ? ""
-                      : "Your idea appears here as you speak. You can edit it, or just type."
-                  }
-                  aria-label="Your idea"
-                  className="relative h-full w-full resize-none bg-transparent text-lg leading-relaxed text-white outline-none placeholder:text-white/30 md:text-xl"
-                />
+                <div className="h-full w-full text-lg leading-relaxed text-white md:text-xl">
+                  <Textarea
+                    ref={textareaRef}
+                    inherit
+                    quiet
+                    fill
+                    value={text}
+                    onChange={event => setText(event.target.value.slice(0, textMax))}
+                    onScroll={syncMirror}
+                    placeholder={
+                      showDots && !text
+                        ? ""
+                        : "Your idea appears here as you speak. You can edit it, or just type."
+                    }
+                    aria-label="Your idea"
+                  />
+                </div>
               </div>
               <span className="sr-only" aria-live="polite">
                 {showDots ? "Transcribing" : ""}

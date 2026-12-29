@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { RadioCard } from "@ally-ui-mono/design-system";
 import { ImageStyle } from "@types";
 
 import { IMAGE_STUDIO_COPY as copy } from "./copy";
@@ -75,26 +76,16 @@ export const StyleGallery: FC<StyleGalleryProps> = ({
         {styles.map(style => {
           const checked = style.id === value;
           return (
-            <label
+            <RadioCard
               key={style.id}
+              name={name}
+              value={style.id}
+              checked={checked}
+              disabled={disabled}
+              onChange={onChange}
               title={style.description}
-              className={`relative flex shrink-0 snap-start cursor-pointer flex-col overflow-hidden rounded-md border bg-white transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-400 ${
-                compact ? "w-24" : "w-32"
-              } ${
-                checked
-                  ? "border-primary-500 ring-1 ring-primary-500"
-                  : "border-border-light hover:bg-secondary-50"
-              } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
+              compact={compact}
             >
-              <input
-                type="radio"
-                name={name}
-                value={style.id}
-                checked={checked}
-                disabled={disabled}
-                onChange={() => onChange(style.id)}
-                className="sr-only"
-              />
               <StyleThumbnail style={style} className={compact ? "h-16 w-full" : "h-20 w-full"} />
               <span className="flex flex-col gap-0.5 px-2 py-1.5">
                 <span className="text-xs font-semibold leading-tight text-typography-900">
@@ -104,15 +95,7 @@ export const StyleGallery: FC<StyleGalleryProps> = ({
                   <span className="ds-type-caption text-primary-600">{copy.courseStyleBadge}</span>
                 )}
               </span>
-              {checked && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary-500 ds-type-caption text-white"
-                >
-                  ✓
-                </span>
-              )}
-            </label>
+            </RadioCard>
           );
         })}
       </div>

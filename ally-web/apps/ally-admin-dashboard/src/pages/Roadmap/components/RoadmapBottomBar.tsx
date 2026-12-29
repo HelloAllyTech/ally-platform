@@ -4,6 +4,7 @@ import { Debug, Document, List, ThreeDot } from "@icons";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
+import { BarButton } from "@ally-ui-mono/design-system";
 import { IdeaCaptureLauncher } from "@components/idea-capture/IdeaCapture";
 import { ROUTES, en } from "@constants";
 import { hubTakesOverOldRoadmap } from "@utils";
@@ -105,16 +106,14 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
           </li>
         )}
         <li className="flex flex-1">
-          <button
-            type="button"
+          <BarButton
             onClick={() => setMoreOpen(true)}
-            className={`${item} text-typography-secondary`}
             tabIndex={hidden ? -1 : 0}
             aria-haspopup="dialog"
           >
             <ThreeDot size={20} aria-hidden />
             {en.roadmapV2Tools.tabs.more}
-          </button>
+          </BarButton>
         </li>
       </ul>
       <BottomSheet
