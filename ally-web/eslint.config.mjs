@@ -177,9 +177,8 @@ export default [
       "react/no-unescaped-entities": "off",
       "no-console": "error",
 
-      // Central design system: MUI/Emotion and Carbon (react, styles, icons) are removed;
-      // screens use @ally-ui-mono/design-system. (@carbon/motion is still allowed until
-      // the Bug Hunter rail moves onto the library's motion tokens.)
+      // Central design system: MUI/Emotion and every @carbon package are removed;
+      // screens use @ally-ui-mono/design-system.
       "no-restricted-imports": [
         "error",
         {
@@ -190,14 +189,7 @@ export default [
                 "MUI/Emotion are removed. Import UI primitives from @ally-ui-mono/ui-shared instead.",
             },
             {
-              group: [
-                "@carbon/react",
-                "@carbon/react/*",
-                "@carbon/styles",
-                "@carbon/styles/*",
-                "@carbon/icons-react",
-                "@carbon/icons-react/*",
-              ],
+              group: ["@carbon/*"],
               message:
                 "Carbon is removed. Use @ally-ui-mono/design-system (components) and lucide-react (icons).",
             },
@@ -241,14 +233,7 @@ export default [
               message: "MUI/Emotion are removed from the design system.",
             },
             {
-              group: [
-                "@carbon/react",
-                "@carbon/react/*",
-                "@carbon/styles",
-                "@carbon/styles/*",
-                "@carbon/icons-react",
-                "@carbon/icons-react/*",
-              ],
+              group: ["@carbon/*"],
               message: "Carbon is removed. Use @ally-ui-mono/design-system.",
             },
           ],
