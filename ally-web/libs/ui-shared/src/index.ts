@@ -1,5 +1,4 @@
 import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
-import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import Pagination from "./lib/pagination";
@@ -12,7 +11,6 @@ import {
   SimulationScoreMeter,
 } from "./lib/simulation";
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
-import SuggestionsContainer from "./lib/suggestions-container";
 
 export * from "./lib/landing-page";
 
@@ -21,7 +19,7 @@ export * from "./lib/landing-page";
 export { carbonTokens } from "./tokens";
 export type { CarbonTokens } from "./tokens";
 
-export type { Resource, SearchVariant, SimulationDetailsModalProps } from "./types";
+export type { Resource, SimulationDetailsModalProps } from "./types";
 export type {
   SimulationTranslations,
   TurnIndicatorTranslations,
@@ -62,12 +60,10 @@ export {
 
 export {
   ActionDialogFooter,
-  Badge,
   ButtonGroup,
   CustomImage,
   Pagination,
   ProgressVideoPlayer,
-  SuggestionsContainer,
   SimulationPage,
   SimulationEvents,
   SimulationTimer,
