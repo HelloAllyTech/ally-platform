@@ -26,8 +26,12 @@ import {
   isTool,
   parseToolResult,
 } from './analytical-agent-trace';
-import { createDatalyzeTaskTokenMiddleware } from '../util/datalyze-task-token.util';
 import { analyticsGoogleAuthOptions } from '../util/analytics-google-credentials.util';
+import {
+  createDatalyzeSkillMiddleware,
+  DATALYZE_SKILL_NAME,
+} from '../util/datalyze-skill.util';
+import { createPersonalDataGuardMiddleware } from '../util/personal-data-guard.util';
 
 const logger = new Logger('AnalyticalAgent');
 
@@ -145,13 +149,9 @@ function buildMcpClient(): MultiServerMCPClient {
         url: 'https://api.githubcopilot.com/mcp/readonly',
         headers: { 'X-MCP-Toolsets': 'repos,git' },
         authProvider: githubAuthProvider,
-      },
-      datalyze: {
-        transport: 'http',
-        url: 'https://www.joindatalyze.com/api/datalyze/mcp',
-        headers: {
-          Authorization: `Bearer ${process.env.DATALYZE_MCP_KEY}`,
-        },
+        // `get_file_contents` returns the file as an embedded resource block. The adapter's default
+        // puts those in the artifact, so the model would see only "successfully downloaded text file".
+        outputHandling: { resource: 'content' },
       },
     },
   });
@@ -444,7 +444,6 @@ export const AVAILABLE_TABLES = {
     'stg_user_groups_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_user_progress':
     'stg_user_progress_pk_test.yml',
-  'ally-analytics-prod.dbt_dev_staging.stg_users': 'stg_users_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_wm_recall_judgments':
     'stg_wm_recall_judgments_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_wm_recall_selections':
@@ -464,7 +463,9 @@ export const AVAILABLE_TABLES = {
     'posthog_property_catalog.csv',
 };
 
-const RECURSION_LIMIT = 100;
+// Counts graph steps, not model calls. A round is three steps: the skills middleware's
+// before-model hook, the model, its tools. So this allows about 50 rounds.
+const RECURSION_LIMIT = 150;
 
 export type AnalyticalAgentHistoryTurn = {
   question: string;
@@ -499,7 +500,8 @@ function buildInputMessages(
   return [
     new HumanMessage(
       'Earlier in this conversation (context only - use it to resolve references like "that" or "the same period"; ' +
-        're-run queries rather than reusing numbers from it):\n\n' +
+        're-run queries rather than reusing numbers from it. If an earlier answer was questions put to the user and the current ' +
+        'question is their reply, what the reply says is settled: do not ask about it again):\n\n' +
         `${transcript}\n\n---\n\nCurrent question: ${query}`,
     ),
   ];
@@ -562,9 +564,11 @@ function logRunSummary(
   const steps = trace.steps;
   const byServer = new Map<string, number>();
   for (const step of steps) {
-    const server = step.toolName.includes('_')
-      ? step.toolName.split('_')[0]
-      : 'other';
+    const server = ['read_file', 'grep'].includes(step.toolName)
+      ? 'skill'
+      : step.toolName.includes('_')
+        ? step.toolName.split('_')[0]
+        : 'other';
     byServer.set(server, (byServer.get(server) ?? 0) + 1);
   }
   const inTools = steps.reduce((n, step) => n + (step.durationMs ?? 0), 0);
@@ -625,14 +629,21 @@ export async function invokeAnalyticalAgent(
   const systemPrompt = AGENT_SYSTEM_PROMPT.replace(
     '{{AVAILABLE_TABLES}}',
     Object.keys(AVAILABLE_TABLES).join('\n'),
+  ).replace('{{TODAY}}', () =>
+    // IST, the zone the warehouse's *_date_ist columns use; en-CA formats as YYYY-MM-DD.
+    new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
   );
   const agent = createAgent({
     model: getLlm(),
     systemPrompt,
     responseFormat: toolStrategy(outputSchema),
     tools,
-    // Fills in Datalyze's task token itself; a hand-copied token kept failing its signature check.
-    middleware: [createDatalyzeTaskTokenMiddleware()],
+    // The Datalyze analytics method, as a skill. Plus the personal-data guard: no name or
+    // contact details leave through a query, whoever asks.
+    middleware: [
+      ...createDatalyzeSkillMiddleware(),
+      createPersonalDataGuardMiddleware(),
+    ],
   });
 
   const inputMessages = buildInputMessages(query, history);
@@ -642,6 +653,7 @@ export async function invokeAnalyticalAgent(
     answer = await agent.invoke(
       {
         messages: inputMessages,
+        pinnedSkills: [DATALYZE_SKILL_NAME],
       },
       {
         recursionLimit: RECURSION_LIMIT,

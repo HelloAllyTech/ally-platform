@@ -32,6 +32,7 @@ import {
   getLlm,
   getMcpClient,
 } from './new-analytical-agent.service';
+import { createPersonalDataGuardMiddleware } from '../util/personal-data-guard.util';
 
 const auditSchema = z.object({
   verdict: z.enum(['correct', 'minor_issues', 'incorrect', 'unverifiable']),
@@ -50,10 +51,9 @@ type AgentTools = Awaited<
 type AuditAgent = ReturnType<typeof createAgent>;
 
 /**
- * The shared MCP client's servers the auditor connects to. Datalyze — the
- * analytics agent's own method server — is left out on purpose: the auditor
- * checks results against the data, the dbt docs and the product source, and
- * never connects to it.
+ * The shared MCP client's servers the auditor connects to, named so that a
+ * server added for the analytics agent does not reach the auditor by default:
+ * it checks results against the data, the dbt docs and the product source.
  */
 const AUDIT_MCP_SERVERS = ['bigQuery', 'github'] as const;
 
@@ -430,6 +430,8 @@ export class AnalyticsAuditAgentService {
       ),
       responseFormat: toolStrategy(auditSchema),
       tools,
+      // The auditor re-runs queries too, so it gets the same personal-data guard.
+      middleware: [createPersonalDataGuardMiddleware()],
     });
   }
 
