@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button as DsButton, Dialog, Field, Input } from "@ally-ui-mono/design-system";
-import { ImageUpload } from "@ally-ui-mono/ui-shared";
 
 import { profileSettingsProps } from "./types";
+import { ImageUploadField } from "../image-upload-field/ImageUploadField";
 
 export const ProfileSettings: FC<profileSettingsProps> = ({
   isOpen,
@@ -43,7 +43,7 @@ export const ProfileSettings: FC<profileSettingsProps> = ({
     >
       <div className="flex flex-col">
         <div className="flex flex-col gap-3">
-          <ImageUpload
+          <ImageUploadField
             formMethods={formMethods}
             uploadId="profileImageUrl"
             uploadButtonName={t("profile.settings.upload_image")}

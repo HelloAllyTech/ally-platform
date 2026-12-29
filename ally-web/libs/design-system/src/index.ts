@@ -114,3 +114,4 @@ export { Image, type ImageFit, type ImageProps, type ImageShape } from "./compon
 export { InfiniteScroll, type InfiniteScrollProps } from "./components/InfiniteScroll";
 export { SearchField, type SearchFieldProps } from "./components/SearchField";
 export { ExpandableCard, type ExpandableCardProps } from "./components/ExpandableCard";
+export { ImagePicker, type ImagePickerProps } from "./components/ImagePicker";

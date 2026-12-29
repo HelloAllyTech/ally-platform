@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { Controller } from "react-hook-form";
 
 import { Input, TabStrip, Textarea } from "@ally-ui-mono/design-system";
-import { ImageUpload } from "@ally-ui-mono/ui-shared";
 import {
   Button,
   DropdownwithTag,
@@ -15,6 +14,7 @@ import {
 import { en, FieldOptions, KeyboardKeys, USER_MODAL_FIELDS_IDS, UserRole } from "@constants";
 import { UserModalProps, FieldProps } from "@types";
 
+import { ImageUploadField } from "../image-upload-field/ImageUploadField";
 import { ButtonVariant } from "../types";
 
 export const UserModal: React.FC<UserModalProps> = ({
@@ -389,7 +389,7 @@ export const UserModal: React.FC<UserModalProps> = ({
           {isFirstTab && (
             <div className="flex flex-col gap-5">
               {imageUpload && (
-                <ImageUpload
+                <ImageUploadField
                   formMethods={formMethods}
                   uploadId={uploadId}
                   uploadButtonName={uploadButtonName}
