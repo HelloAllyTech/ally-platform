@@ -4,8 +4,13 @@ import axios from "axios";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 
-import { Button, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
-import { CustomVideo, CustomImage } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  FileInput,
+  Image as DsImage,
+  type FileInputHandle,
+} from "@ally-ui-mono/design-system";
+import { CustomVideo } from "@ally-ui-mono/ui-shared";
 import {
   useGetCoverImageUrlMutation,
   useDeleteCoverImageMutation,
@@ -458,11 +463,9 @@ export const FileUpload = ({
         className="absolute inset-0 w-full h-full object-cover aspect-video"
       />
     ) : (
-      <CustomImage
-        src={uploadedFileUrl}
-        alt="Uploaded file preview"
-        className="absolute inset-0 w-full h-full object-cover aspect-video"
-      />
+      <div className="absolute inset-0">
+        <DsImage src={uploadedFileUrl} alt="Uploaded file preview" />
+      </div>
     );
   };
 

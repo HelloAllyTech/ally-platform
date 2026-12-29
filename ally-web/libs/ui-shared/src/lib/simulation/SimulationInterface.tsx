@@ -10,6 +10,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 
 import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/shared";
+import type { MicrophoneError, MicrophoneErrorKind } from "@ally-ui-mono/shared";
 
 import { ActorVideo } from "./ActorVideo";
 import { SessionSidebar } from "./SessionSidebar";
@@ -26,8 +27,6 @@ import {
 } from "./types";
 import { UserCallCard } from "./UserCallCard";
 import { TextChatController } from "./useTextChat";
-
-import type { MicrophoneError, MicrophoneErrorKind } from "./microphoneError";
 
 export enum RoomStatus {
   CONNECTED = "connected",

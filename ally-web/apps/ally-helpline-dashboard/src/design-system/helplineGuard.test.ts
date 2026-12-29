@@ -11,7 +11,6 @@ import { runDesignGuard } from "../../../../libs/design-system/guard/designGuard
  */
 const EXEMPT: readonly string[] = [
   "index.css",
-  "carbon-claude.css",
   "styles/",
   "assets/",
   "design-system/",

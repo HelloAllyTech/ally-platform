@@ -265,9 +265,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   AllyLogo: (props: any) => <svg role="img" aria-label="Ally" {...props} />,
   // The landing page's sort: a stand-in (TemplateGallery's own tests drive the real dropdown).
   CarbonDropdown: ({ id }: any) => <div data-testid={`dropdown-${id}`} />,
-  CustomImage: ({ src, alt, ...props }: any) => (
-    <img data-testid="custom-image" src={src} alt={alt} {...props} />
-  ),
   GoogleSignInButton: ({ onSuccess, onError, text = "Continue with Google" }: any) => (
     <button
       data-testid="google-sign-in-button"
@@ -345,7 +342,7 @@ describe("Login", () => {
     it("should render login image", () => {
       renderLogin();
 
-      expect(screen.getByTestId("custom-image")).toBeInTheDocument();
+      expect(screen.getByAltText("Login")).toBeInTheDocument();
     });
   });
 

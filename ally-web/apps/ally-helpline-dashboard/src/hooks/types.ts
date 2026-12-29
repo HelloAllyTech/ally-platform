@@ -1,6 +1,6 @@
 import { Room } from "livekit-client";
 
-import type { MicrophoneError } from "@ally-ui-mono/ui-shared";
+import type { MicrophoneError } from "@ally-ui-mono/shared";
 import { RoomStatus } from "@types";
 
 export type AgentTurnStatus = "thinking" | "speaking" | "user_turn";

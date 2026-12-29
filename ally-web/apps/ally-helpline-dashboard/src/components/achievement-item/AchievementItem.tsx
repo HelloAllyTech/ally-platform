@@ -1,6 +1,6 @@
 import { FC } from "react";
 
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image } from "@ally-ui-mono/design-system";
 import { AchievementLocked, Badge } from "@assets";
 import { AchievementItemData, LockedStatus } from "@types";
 
@@ -22,12 +22,11 @@ export const AchievementItem: FC<{
     if (achievement.imageUrl) {
       return (
         <div className="flex-shrink-0" style={{ width: imageSize, height: imageSize }}>
-          <CustomImage
+          <Image
             src={achievement?.imageUrl}
             alt={achievement?.name}
-            className="rounded-lg object-cover w-full h-full"
-            fallbackClassName="rounded-lg text-sm text-typography-600 bg-neutral-100 flex items-center justify-center"
             fallbackText="Badge"
+            shape="rounded"
           />
         </div>
       );

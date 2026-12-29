@@ -3,8 +3,8 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
-import { CustomImage, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Image, RowButton } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { ArrowRight } from "@assets";
 import { CourseDueLine } from "@components/course-due-line";
 import { ROUTES } from "@constants";
@@ -94,11 +94,7 @@ export const TrackProgressHeader: FC<TrackProgressHeaderProps> = ({
 
       {track.coverImageUrl && (
         <div className="relative h-[140px] sm:h-[220px] w-full rounded-ds-card overflow-hidden">
-          <CustomImage
-            src={track.coverImageUrl}
-            alt={track.title}
-            className="w-full h-full object-cover bg-background-secondary"
-          />
+          <Image src={track.coverImageUrl} alt={track.title} />
         </div>
       )}
 

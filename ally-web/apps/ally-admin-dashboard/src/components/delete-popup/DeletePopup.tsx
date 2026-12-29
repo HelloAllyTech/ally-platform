@@ -1,7 +1,6 @@
 import { FC, useState } from "react";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, Image } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { Button } from "@components";
 import { DeleteSimulationPopupProps, ButtonVariant } from "@components/types";
@@ -63,11 +62,7 @@ export const DeletePopup: FC<DeleteSimulationPopupProps> = ({
         {/* Simulation details card */}
         <div className="rounded-none p-2 mb-3 flex items-center gap-4 border border-border-light">
           <div className="w-20 sm:w-24 h-16 rounded-none flex-shrink-0 flex items-center justify-center">
-            <CustomImage
-              src={cardData.coverImageUrl}
-              alt={cardData.title}
-              className="w-full h-full object-cover rounded-none"
-            />
+            <Image src={cardData.coverImageUrl} alt={cardData.title} />
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-lg truncate">{cardData.title}</h3>

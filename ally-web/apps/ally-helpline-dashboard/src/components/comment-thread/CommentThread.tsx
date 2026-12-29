@@ -4,7 +4,8 @@ import isEqual from "react-fast-compare";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { AutoExpandableTextarea, CustomImage, InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { Image } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea, InfiniteScroll } from "@ally-ui-mono/ui-shared";
 import { useGetReviewThreadCommentsQuery } from "@api";
 import { Button, CommentCard } from "@components";
 import { COMMENT_MAX_LENGTH } from "@constants";
@@ -125,12 +126,11 @@ const CommentThread = ({
       return (
         <div className="flex gap-2 flex-row w-full">
           <div className="w-8 h-8 rounded-full">
-            <CustomImage
+            <Image
               src={user?.profileImageUrl}
               alt="user"
-              className="w-full h-full rounded-full"
-              fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
               fallbackText={user?.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
+              shape="circle"
             />
           </div>
           <div className="flex-1 mt-2">
@@ -157,12 +157,11 @@ const CommentThread = ({
     return (
       <div className="flex flex-row gap-2">
         <div className="w-8 h-8 rounded-full">
-          <CustomImage
+          <Image
             src={user?.profileImageUrl}
             alt="user"
-            className="w-full h-full rounded-full"
-            fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
             fallbackText={user?.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
+            shape="circle"
           />
         </div>
         <div

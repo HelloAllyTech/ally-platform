@@ -21,8 +21,8 @@ exports[`CommentThread Component > should match snapshot when rendered 1`] = `
         >
           <img
             alt="user"
-            class="w-full h-full rounded-full"
-            data-testid="custom-image"
+            class="block h-full w-full object-cover rounded-ds-full"
+            loading="lazy"
             src="https://example.com/test-user.jpg"
           />
         </div>
@@ -175,8 +175,8 @@ exports[`CommentThread Component > should match snapshot with empty comments 1`]
         >
           <img
             alt="user"
-            class="w-full h-full rounded-full"
-            data-testid="custom-image"
+            class="block h-full w-full object-cover rounded-ds-full"
+            loading="lazy"
             src="https://example.com/test-user.jpg"
           />
         </div>

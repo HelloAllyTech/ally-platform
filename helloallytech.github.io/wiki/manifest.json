@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 16035,
+      "words": 16111,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },
@@ -183,8 +183,8 @@
         "conventions",
         "reference"
       ],
-      "last_reconciled": "2026-11-10",
-      "words": 1447,
+      "last_reconciled": "2026-12-29",
+      "words": 1466,
       "url": "https://tech.helloally.ai/#/wiki/platform/agent-guide.md",
       "skip_reason": ""
     },
@@ -345,8 +345,8 @@
         "agents",
         "reference"
       ],
-      "last_reconciled": "2026-12-04",
-      "words": 25355,
+      "last_reconciled": "2026-12-29",
+      "words": 25406,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -474,8 +474,8 @@
         "tech-stack",
         "tooling"
       ],
-      "last_reconciled": "2026-10-21",
-      "words": 660,
+      "last_reconciled": "2026-12-29",
+      "words": 686,
       "url": "https://tech.helloally.ai/#/wiki/platform/tech-stack.md",
       "skip_reason": ""
     },
@@ -722,7 +722,7 @@
     {
       "path": "repos/ally-web.md",
       "title": "ally-web — Web Applications",
-      "summary": "An Nx monorepo containing Ally's two user-facing web applications — a Vite+React helpline dashboard for counselors (port 8080) and a Vite+React admin dashboard for super admins (port 8081) — plus a shared UI library.",
+      "summary": "An Nx monorepo containing Ally's two user-facing web applications — a Vite+React helpline dashboard for counselors (port 8080) and a Vite+React admin dashboard for super admins (port 8081) — plus the one design system every screen draws from, a non-visual shared-code library, and the shrinking old UI library.",
       "tags": [
         "repo",
         "frontend",
@@ -730,8 +730,8 @@
         "react",
         "vite"
       ],
-      "last_reconciled": "2026-11-09",
-      "words": 1889,
+      "last_reconciled": "2026-12-29",
+      "words": 2551,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-web.md",
       "skip_reason": ""
     },

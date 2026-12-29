@@ -1,4 +1,4 @@
-import type { InteractionMode } from "@ally-ui-mono/ui-shared";
+import type { InteractionMode } from "@ally-ui-mono/shared";
 import { triggerWarning } from "@ally-ui-mono/ui-shared/types";
 import { Citation, Thread, LanguageOption } from "@types";
 

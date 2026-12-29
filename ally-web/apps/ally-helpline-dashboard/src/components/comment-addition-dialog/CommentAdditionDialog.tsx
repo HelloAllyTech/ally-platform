@@ -3,7 +3,8 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { AutoExpandableTextarea, CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { COMMENT_MAX_LENGTH } from "@constants";
 import { RootState } from "@store";
 
@@ -23,12 +24,11 @@ const CommentAdditionDialog: FC<CommentAdditionDialogProps> = ({ onCancel, onCom
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-2 font-primary">
           <div className="w-8 h-8 rounded-full border flex items-center justify-center text-ds-muted text-sm font-medium">
-            <CustomImage
+            <Image
               src={user?.profileImageUrl}
               alt="user"
-              className="w-full h-full rounded-full"
-              fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
               fallbackText={user?.name?.slice(0, 1)?.toUpperCase() ?? "--"}
+              shape="circle"
             />
           </div>
           <div className=" text-sm font-medium">{user?.name}</div>

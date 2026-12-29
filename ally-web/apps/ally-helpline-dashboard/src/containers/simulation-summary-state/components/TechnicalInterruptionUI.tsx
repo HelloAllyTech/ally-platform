@@ -3,7 +3,8 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { CustomImage, SimulationDetailsModal } from "@ally-ui-mono/ui-shared/index";
+import { Image } from "@ally-ui-mono/design-system";
+import { SimulationDetailsModal } from "@ally-ui-mono/ui-shared/index";
 import { InfoIcon, SimulationWarningIllustration } from "@assets";
 import { Button } from "@components";
 import { ROUTES } from "@constants";
@@ -51,12 +52,8 @@ export const TechnicalInterruptionUI: FC<TechnicalInterruptionUIProps> = ({
         </div>
         {summaryData && (
           <div className="flex items-center gap-5 w-full border-b border-border-light pb-4">
-            <div>
-              <CustomImage
-                src={summaryData.scenario?.coverImageUrl}
-                alt="Cover Image"
-                className="w-[150px] h-[77px] object-cover rounded-sm"
-              />
+            <div className="h-[77px] w-[150px]">
+              <Image src={summaryData.scenario?.coverImageUrl} alt="Cover Image" shape="rounded" />
             </div>
             <div className="flex flex-col gap-1 font-primary">
               <span className="text-typography-700 text-sm">

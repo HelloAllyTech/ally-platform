@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { logger } from "@ally-ui-mono/shared";
-import { classifyMicrophoneError } from "@ally-ui-mono/ui-shared";
-import type { MicrophoneError } from "@ally-ui-mono/ui-shared";
+import { classifyMicrophoneError } from "@ally-ui-mono/shared";
+import type { MicrophoneError } from "@ally-ui-mono/shared";
 
 /**
  * Talking to Ally (plan §5.3, §7.9, §11 F-1…F-9). The guide's voice worker

@@ -1,4 +1,4 @@
-import { detectDeviceOs } from "@ally-ui-mono/ui-shared";
+import { detectDeviceOs } from "@ally-ui-mono/shared";
 import type { RoadmapBugReportContext } from "@types";
 
 /**

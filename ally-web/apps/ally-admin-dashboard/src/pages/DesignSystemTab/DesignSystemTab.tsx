@@ -27,6 +27,7 @@ import {
   FilePicker,
   FilterBar,
   InlineMessage,
+  Image,
   Input,
   LiveBadge,
   MediaCard,
@@ -415,6 +416,17 @@ export const DesignSystemTab = () => {
               <Avatar name="आशा राव" size="lg" />
               <Streak days={4} />
               <Badge name="First chat" earned />
+            </Row>
+            <Row>
+              <div className="h-16 w-24">
+                <Image src="" fallbackText="Square" />
+              </div>
+              <div className="h-16 w-24">
+                <Image src="" shape="rounded" fallbackText="Rounded" />
+              </div>
+              <div className="h-16 w-16">
+                <Image src="" shape="circle" fallbackText="Circle" />
+              </div>
             </Row>
             <Table
               caption="People"

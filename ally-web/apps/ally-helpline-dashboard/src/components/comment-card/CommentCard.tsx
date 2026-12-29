@@ -5,8 +5,8 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea, CustomImage, InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Image } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea, InfiniteScroll } from "@ally-ui-mono/ui-shared";
 import {
   useAddCommentReactionMutation,
   useToggleCommentVisibilityMutation,
@@ -440,12 +440,11 @@ const CommentCard = ({
       return (
         <div className="flex gap-2.5 flex-row w-full mt-1">
           <div className="w-8 h-8 rounded-full">
-            <CustomImage
+            <Image
               src={user?.profileImageUrl}
               alt="user"
-              className="w-full h-full rounded-full"
-              fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-900"
               fallbackText={user?.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
+              shape="circle"
             />
           </div>
           <div className="flex-1 mt-2">
@@ -656,12 +655,12 @@ const CommentCard = ({
     <>
       <div ref={commentCardRef} className={`flex gap-2.5 ${comment?.hidden ? "opacity-50" : ""}`}>
         <div className="min-w-8 h-8 rounded-full overflow-hidden">
-          <CustomImage
+          <Image
             src={userImage}
             alt={comment.createdBy.name}
             fallbackText={comment.createdBy.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
             data-testid="custom-image"
-            className="w-full h-full rounded-full"
+            shape="circle"
           />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">

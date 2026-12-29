@@ -30,9 +30,7 @@ export const ReadinessRing: React.FC<ReadinessRingProps> = ({ readiness, size = 
   const blockerCount = readiness.blockers.length;
   const writtenButBlocked = readiness.score === 100 && !readiness.ready;
 
-  const strokeColor = readiness.ready
-    ? "var(--cds-support-success, #24a148)"
-    : "var(--cds-support-info, #0f62fe)";
+  const strokeColor = readiness.ready ? "var(--ds-success)" : "var(--ds-accent)";
 
   return (
     <div className="flex items-center gap-3">
@@ -50,7 +48,7 @@ export const ReadinessRing: React.FC<ReadinessRingProps> = ({ readiness, size = 
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--cds-border-subtle, #e0e0e0)"
+          stroke="var(--ds-line)"
           strokeWidth={STROKE}
         />
         <circle

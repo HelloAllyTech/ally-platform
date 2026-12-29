@@ -198,8 +198,8 @@ export const ExperienceStrips: React.FC<{
                       // Each group on its own lane, so equal values never hide each other.
                       top: `${((i + 1) / (rows.length + 1)) * 100}%`,
                       left: `${rate.value * 100}%`,
-                      background: thin ? "var(--cds-layer-01, white)" : scale[r.key],
-                      borderColor: thin ? scale[r.key] : "var(--cds-layer-01, white)",
+                      background: thin ? "var(--ds-surface)" : scale[r.key],
+                      borderColor: thin ? scale[r.key] : "var(--ds-surface)",
                     }}
                   />
                 );

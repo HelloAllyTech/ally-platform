@@ -2,8 +2,12 @@ import { FC, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  FileInput,
+  Image,
+  type FileInputHandle,
+} from "@ally-ui-mono/design-system";
 import { Trash } from "@assets";
 import { Button } from "@components";
 import { courseSlotPrefix, ImageSourceField, useCourseImage } from "@components/image-studio";
@@ -66,7 +70,7 @@ export const PersonaImageField: FC<PersonaImageFieldProps> = ({ imageUrl, onChan
         {imageUrl ? (
           <div className="flex items-center gap-3">
             <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-100">
-              <CustomImage src={imageUrl} alt={copy.alt} className="w-full h-full object-cover" />
+              <Image src={imageUrl} alt={copy.alt} />
             </div>
             <div className="flex flex-col gap-2">
               <Button
