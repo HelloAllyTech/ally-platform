@@ -4,6 +4,13 @@ Status: design signed off 2026-12-19 (`DECISIONS.md`, `COMPONENT-MAP.md`, and th
 page). This plan covers every **web** surface: admin, Good Bots, the public bot page and visitor
 pages, helpline, staff and learner screens. Mobile is out of scope.
 
+## Status (2026-12-29)
+
+Phase 6 prep done: the admin guard has no baseline file (the admin paid off its debt), the old Good Bots
+design-system viewer (Assistants admin → Design system) is removed in favour of the one Design System tab,
+and the unused IBM Plex fonts and font files are removed from both apps. Still to do: the `libs/ui-shared`
+visual components, the Carbon packages, and the helpline's remaining baseline.
+
 ## Status (2026-12-24)
 
 Live for everyone: admin (PR #786) and helpline (PR #787), released as `frontend-v1.226.0`; the public bot
@@ -48,11 +55,13 @@ libs/design-system/                  one library, imported by admin and helpline
 ## Phases
 
 ### Phase 0: Audit and baselines (small)
+
 - Commit the unified guard baseline (already staged: `design-system/adminGuard.test.ts`, `adminBaseline.json`) and widen it to helpline.
 - Capture Playwright screenshots of every route in light and dark, so each wave can show a before and after.
 - Done when: baselines and screenshots are in the repo and CI runs them.
 
 ### Phase 1: Build the library (largest single piece, no screens change)
+
 - Scaffold `libs/design-system` and the token build. Fonts, icons and the reduced-motion hook.
 - Build the components in the order the screens need them (batches below). Each ships with: the component, a unit test (keyboard, focus, ARIA), a light/dark screenshot test, and its card in the Design System tab.
 - Batch 1, primitives: Button, Field, Select and Combobox, Choice controls, Tag, Avatar, Tooltip and popover, Card, Tabs.
@@ -62,6 +71,7 @@ libs/design-system/                  one library, imported by admin and helpline
 - Done when: every row of `COMPONENT-MAP.md` has a built, tested component.
 
 ### Phase 2: Enforcement (small, lands with the first batch)
+
 - One guard replaces the three: no design literal, no raw control, no import of Carbon React, `ui-shared`, `v2` or a screen-local control, anywhere in admin or helpline. The baseline can only go down; it is deleted when it reaches zero.
 - CODEOWNERS: `libs/design-system/`, `tailwind` config, `styles.css`, the guard, its baseline and the docs need the design-system owners.
 - Branch protection on `master` so CODEOWNERS and CI are enforced (done: the `master` ruleset requires a PR, code-owner review and the `docs-guard`, `concepts`, `gitleaks` and `dead-code` checks; the ally-web lint, typecheck and Vitest checks are not required yet, see the Release Process page).
@@ -69,29 +79,33 @@ libs/design-system/                  one library, imported by admin and helpline
 - Done when: a deliberate violation fails CI and cannot be merged without the owners.
 
 ### Phase 3: The Design System tab (small)
+
 - A read-only admin tab, "Design System", rendering the live library from `tokens.json`: foundations, every component with variants and states, light and dark, both densities, reduced motion, and the usage rules.
 - Remove and redirect `/designsystem` (now redirects to the admin tab `/design-system`), `/dev/v2-components` and the Good Bots design-system panel (that one goes with the Good Bots wave), plus their menu entries, tests and docs. Not `/component-library`: it is a content feature, not a design-system viewer.
 - Done when: there is exactly one place to see the design system and the old routes redirect to it.
 
 ### Phase 4: Migrate surface by surface (the long part)
+
 Each wave: swap screens to library components, delete the replaced old components, update the baseline downward, screenshot before and after, keep tests green. Roll out behind a per-user toggle `DESIGN_SYSTEM_V2`, owner-only at first, so nothing changes for anyone else until it is promoted, and it can be switched off.
 
-| Wave | Surfaces | Notes |
-|---|---|---|
-| 1 | Product Hub | Smallest and already owner-only; the proving ground. |
-| 2 | Admin shell | Sidebar, header, page header, tables, forms, side panels, dialogs: everything shared by every admin page. |
-| 3 | Admin pages by area | Learning and content, simulations, people and organisations, analytics, settings, roadmap and tooling. Several sessions. |
-| 4 | Good Bots and visitor pages | Includes the public bot page, which is its own small bundle: the library must stay light enough for it. Customer-visible. |
-| 5 | Helpline | A second app with its own components; largest customer-visible change. |
-| 6 | Cleanup | Delete `libs/ui-shared`, `components/v2`, Carbon React, the old fonts, the old viewers, and the baseline. |
+| Wave | Surfaces                    | Notes                                                                                                                     |
+| ---- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Product Hub                 | Smallest and already owner-only; the proving ground.                                                                      |
+| 2    | Admin shell                 | Sidebar, header, page header, tables, forms, side panels, dialogs: everything shared by every admin page.                 |
+| 3    | Admin pages by area         | Learning and content, simulations, people and organisations, analytics, settings, roadmap and tooling. Several sessions.  |
+| 4    | Good Bots and visitor pages | Includes the public bot page, which is its own small bundle: the library must stay light enough for it. Customer-visible. |
+| 5    | Helpline                    | A second app with its own components; largest customer-visible change.                                                    |
+| 6    | Cleanup                     | Delete `libs/ui-shared`, `components/v2`, Carbon React, the old fonts, the old viewers, and the baseline.                 |
 
 ### Phase 5: Docs and tests (in every wave, finished at the end)
+
 - Rewrite the agent docs (`ally-web/CLAUDE.md` and `AGENTS.md`, the root `CLAUDE.md`), the wiki pages, the concepts card, and replace `docs/good-bots-design/`.
 - Merge the Hub token test, the Good Bots ratchet and the staged guard into the one guard, then delete them.
 - Update `.docs-map.yml` so CI enforces the docs.
 - Done when: one set of docs, one guard, no reference to the old systems.
 
 ## Risks and how we handle them
+
 - **Customer-visible change** (Good Bots, helpline): per-user toggle, owner-only first, screenshots reviewed before promotion, instant rollback.
 - **Bundle size** (Radix, fonts, the bot page bundle): self-host and subset fonts, load Indian-script fallbacks on demand, budget checked in CI (`Bot page size budget` exists already).
 - **Multilingual text**: each wave tests Hindi and one other Indian language for line breaks and clipping.
@@ -100,6 +114,7 @@ Each wave: swap screens to library components, delete the replaced old component
 - **Long-running branches**: waves are small and merged to `master` behind the toggle, never held.
 
 ## Decisions made
+
 1. Owners in CODEOWNERS: the existing dev team (`@HelloAllyTech/helloallydevs`). It already approves docs, so any one developer can approve a design-system change; a smaller team is a one-line change later.
 2. Git: the design work lives on its own branch and PR, separate from the small Hub font fix.
 3. Branch protection on `master`: applied as a repository ruleset (a pull request, code-owner review, resolved conversations, seven required checks, no bypass except the Repository admin role). The ally-web checks are not required because they don't report on PRs outside ally-web; making them required needs a job-level `changes` gate in that workflow.

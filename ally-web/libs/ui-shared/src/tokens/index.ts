@@ -4,7 +4,7 @@
  * rather than via CSS `--cds-*` variables or Tailwind utilities.
  *
  * These values match the `carbon` preset that the apps have standardised on
- * (brand blue interactive colour, 2px corners, IBM Plex Serif). This replaces
+ * (brand blue interactive colour, 2px corners, the design system's serif). This replaces
  * the former per-theme `THEME_TOKENS` map in the helpline app.
  */
 export const carbonTokens = {
@@ -17,8 +17,8 @@ export const carbonTokens = {
   background: { default: "#ffffff", paper: "#ffffff" },
   /** Carbon corner radius, in px. */
   radius: 2,
-  fontFamilySerif: '"IBM Plex Serif", serif',
-  fontFamilyMono: "'IBM Plex Mono', system-ui, -apple-system, BlinkMacSystemFont, monospace",
+  fontFamilySerif: "var(--ds-font-serif)",
+  fontFamilyMono: "var(--ds-font-mono)",
 } as const;
 
 export type CarbonTokens = typeof carbonTokens;

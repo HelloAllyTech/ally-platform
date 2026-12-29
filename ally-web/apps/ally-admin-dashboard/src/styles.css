@@ -48,67 +48,10 @@
   size-adjust: 0%;
 }
 
-/* IBM Plex Serif - Local Font Faces */
-@font-face {
-  font-family: "IBM Plex Serif";
-  src: url("./assets/fonts/IBMPlexSerif-Light.ttf") format("truetype");
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Serif";
-  src: url("./assets/fonts/IBMPlexSerif-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Serif";
-  src: url("./assets/fonts/IBMPlexSerif-Italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Serif";
-  src: url("./assets/fonts/IBMPlexSerif-SemiBold.ttf") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Carbon's three weights only: there is deliberately no Medium (500) or Bold (700) face. A
-   stray 500 from a third-party stylesheet then matches Regular and a stray 700 matches
-   SemiBold, so nothing can render a weight Carbon doesn't use (see fontWeight in
-   tailwind.config.js for the utility-class side). */
-
-/* IBM Plex Mono — code, IDs and token values (Tailwind `font-mono`, Carbon's `mono` stack).
-   carbon-serif.scss turns off Carbon's own @font-face imports, so without these the family
-   was named everywhere but never loaded, and code rendered in whatever monospace the OS had. */
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url("./assets/fonts/IBMPlexMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url("./assets/fonts/IBMPlexMono-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
 /* The Hub on a phone (12-18, owner: "fonts not adjusted for mobile reading", "one needs to zoom in").
    Below 768px the Hub reads at phone sizes: body text 16px, small print 14px, and every control at
    least 44px tall so a thumb can hit it. It overrides the admin's dense desktop scale (13px "sm")
-   inside the Hub only; nothing outside `.hub-sans` (a size-only wrapper: the Hub is IBM Plex Serif like the rest of admin), and nothing at 768px and wider, changes. */
+   inside the Hub only; nothing outside `.hub-sans` (a size-only wrapper: the Hub is in the design system's serif like the rest of admin), and nothing at 768px and wider, changes. */
 @media (max-width: 767px) {
   .hub-sans .text-xs,
   .hub-sans .text-chip {
@@ -166,7 +109,7 @@
    specificity it needs to win in a production build. Title and action weights follow
    Carbon's notification title (heading-compact-01, SemiBold). */
 html [data-sonner-toaster] {
-  font-family: "IBM Plex Serif", serif;
+  font-family: var(--ds-font-serif);
 }
 
 html [data-sonner-toast][data-styled="true"] [data-title],
@@ -175,20 +118,20 @@ html [data-sonner-toast][data-styled="true"] [data-button] {
 }
 
 @layer base {
-  /* Serif everywhere. The app is serif-only (IBM Plex Serif): this sets the
+  /* Serif everywhere. The app is serif-only (the design system's Source Serif 4): this sets the
      base font for all unstyled elements so nothing falls back to a system
      sans-serif stack, and forces Carbon Charts' SVG <text> nodes serif too
      (chart text is rendered as SVG and won't inherit the body font otherwise). */
   html,
   body {
-    font-family: "IBM Plex Serif", serif;
+    font-family: var(--ds-font-serif);
     /* Carbon text-primary. carbon-serif.scss turns off Carbon's own body rule, so text
        with no colour class fell back to the browser's pure black. */
     color: theme("textColor.typography.900");
   }
 
   svg text {
-    font-family: "IBM Plex Serif", serif;
+    font-family: var(--ds-font-serif);
   }
 
   /* Custom Scrollbar Styles */

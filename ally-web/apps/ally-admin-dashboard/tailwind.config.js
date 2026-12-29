@@ -50,7 +50,7 @@ module.exports = withDarkMode({
     },
     borderRadius: {
       // Carbon is square: buttons, fields, tiles, modals, notifications and data tables
-      // all have 0 corners, which is how every @carbon/react component already renders
+      // all had 0 corners (the IBM Carbon look), which is how they used to render
       // here. The scale below squares the ~850 custom surfaces that sat beside them at
       // 4–8px. `sm` keeps Carbon's 2px for small details (checkbox, popover, tooltip);
       // `full` keeps pills and circles (tags, toggles, avatars, status dots).

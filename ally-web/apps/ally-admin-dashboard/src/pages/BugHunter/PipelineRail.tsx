@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 
 import { en } from "@constants";
 
-import { CARBON_MOTION, stillness } from "./carbonMotion";
+import { PIPELINE_MOTION, stillness } from "./pipelineMotion";
 import { PIPELINE_STAGES, PipelineStage } from "./pipelineStage";
 
 export interface PipelineRailProps {
@@ -149,11 +149,11 @@ const PULSE_RING_COLOR: Record<"working" | "error" | "waiting", string> = {
  *   toward the next node** — "it is here" and "it is working toward there".
  *   The second is opt-in precisely because it is the stronger claim.
  *
- * Durations and curves come from `carbonMotion.ts`, which derives them from
- * `@carbon/motion` rather than picking numbers: this rail used to animate at
- * `0.5s / easeInOut`, which is not a Carbon duration paired with not a Carbon
- * curve. Everything is off entirely under `prefers-reduced-motion`, not
- * slowed — the rail still says where the bug is, it just stops saying it twice.
+ * Durations and curves come from `pipelineMotion.ts`, which mirrors the design system's motion
+ * tokens (a test fails if they drift): this rail used to animate at `0.5s / easeInOut`, which
+ * is not a duration or a curve the system has. Everything is off entirely under
+ * `prefers-reduced-motion`, not slowed — the rail still says where the bug is, it just stops
+ * saying it twice.
  *
  * That last sentence about hidden motion is why `dense` exists. This rail was reachable from
  * exactly one place — the drawer, for one bug, if you opened it — so the
@@ -248,7 +248,7 @@ export const PipelineRail: FC<PipelineRailProps> = ({
           className={`absolute ${geometry.fillInset} ${geometry.trackTop} h-0.5 bg-green-500`}
           initial={false}
           animate={{ width: `calc((100% - ${geometry.trackShrink}) * ${progress})` }}
-          transition={shouldReduceMotion ? stillness : CARBON_MOTION.railFill}
+          transition={shouldReduceMotion ? stillness : PIPELINE_MOTION.railFill}
         />
 
         {/* The travelling pulse, over the one gap between where the bug is and
@@ -271,7 +271,7 @@ export const PipelineRail: FC<PipelineRailProps> = ({
               className="absolute h-1.5 w-1.5 rounded-full bg-amber-500"
               initial={{ left: "0%", opacity: 0 }}
               animate={{ left: "100%", opacity: [0, 1, 1, 0] }}
-              transition={CARBON_MOTION.ambient}
+              transition={PIPELINE_MOTION.ambient}
             />
           </div>
         )}
@@ -321,7 +321,7 @@ export const PipelineRail: FC<PipelineRailProps> = ({
                       className={`absolute inline-flex h-full w-full rounded-full ${PULSE_RING_COLOR[pulseKind]}`}
                       initial={{ opacity: 0.5, scale: 1 }}
                       animate={{ opacity: 0, scale: 1.8 }}
-                      transition={CARBON_MOTION.ambient}
+                      transition={PIPELINE_MOTION.ambient}
                       aria-hidden="true"
                     />
                   )}
@@ -332,7 +332,7 @@ export const PipelineRail: FC<PipelineRailProps> = ({
                     // and none at all under reduced motion.
                     initial={popped ? { scale: 0.82 } : false}
                     animate={{ scale: 1 }}
-                    transition={CARBON_MOTION.advance}
+                    transition={PIPELINE_MOTION.advance}
                   >
                     {isCurrentError ? (
                       <FailIcon size={geometry.icon} />

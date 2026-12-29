@@ -23,11 +23,11 @@ test("a chat: take over, then who has it", async ({ page }) => {
   await expect(page.getByTestId("inbox-chat")).toBeVisible();
   await page.getByRole("button", { name: "Reply yourself" }).click();
   await expect(page.getByText("Asha Rao is replying in this chat.")).toBeVisible();
-  // Taking over renders new text; load both Plex Serif weights before the shot, or the button and
+  // Taking over renders new text; load both Newsreader weights before the shot, or the button and
   // heading can be measured in the fallback face on some runs.
   await page.evaluate(async () => {
     await Promise.all(
-      ["400 16px", "600 16px"].map(face => document.fonts.load(`${face} "IBM Plex Serif"`)),
+      ["400 16px", "500 16px"].map(face => document.fonts.load(`${face} "Newsreader"`)),
     );
     await document.fonts.ready;
   });

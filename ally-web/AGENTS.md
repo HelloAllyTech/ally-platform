@@ -53,9 +53,9 @@ before writing or changing any admin screen.** In short: the library's serif/mon
 `font-family`; tokens only, never a hex/rgb colour, `text-[13px]`, `rounded-[10px]` or
 `shadow-[...]`; the library component for every control, never a raw
 `<button>/<input>/<select>/<textarea>` or a screen-local copy; no escape comments. If the system
-lacks something, stop and tell the user so it can be added to the library. Never edit the library,
-its tokens or `adminBaseline.json` to get a screen working. CI (`adminGuard.test.ts`,
-`helplineGuard.test.ts`) fails on any bypass; the admin baseline is empty, so one new bypass in admin
+lacks something, stop and tell the user so it can be added to the library. Never edit the library
+or its tokens to get a screen working. CI (`adminGuard.test.ts`,
+`helplineGuard.test.ts`) fails on any bypass; the admin has no baseline, so one new bypass in admin
 fails CI. Light and dark are both part of the system (`useColorMode`): look at a new screen in both. The
 read-only Design System tab (`/design-system`, profile menu) shows every library component live.
 
