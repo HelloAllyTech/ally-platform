@@ -7,7 +7,7 @@ import { useManualAccess } from "../manual/access";
 import { useShelf } from "../shelf/useShelf";
 
 /** The tools in Settings' Tools menu, in its order (12-25). */
-const TOOL_ORDER = ["strategy", "manual", "pm-agent", "interviews", "updates"];
+const TOOL_ORDER = ["strategy", "bugs", "manual", "pm-agent", "interviews", "updates"];
 
 /**
  * The tools this person can open. Each keeps its own gate, the Manual's Roadmap role included, so

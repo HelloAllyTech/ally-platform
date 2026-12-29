@@ -155,7 +155,7 @@ describe('Product Hub settings rules', () => {
           ],
           ctx,
         ),
-      ).toThrow('Bug needs at least one required piece');
+      ).toThrow('Bug needs at least one required section');
     });
 
     it('does not ask an archived type for a required piece', () => {

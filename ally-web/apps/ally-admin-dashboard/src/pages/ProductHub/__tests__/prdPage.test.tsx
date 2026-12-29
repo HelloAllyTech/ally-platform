@@ -134,7 +134,7 @@ describe("the one-page PRD (12-29)", () => {
     }
   });
 
-  it("a draft without the page keeps the one it had", () => {
+  it("a PRD without the page keeps the one it had", () => {
     open({ onePage: null });
     expect(screen.queryByTestId("hub-prd-page")).toBeNull();
     expect(screen.getAllByTestId("hub-generated-section").length).toBeGreaterThan(0);
@@ -176,7 +176,7 @@ describe("deciding a PRD (12-29)", () => {
     expect((button("Approve") as HTMLButtonElement).disabled).toBe(true);
     await pickBuilder();
     press("Approve");
-    await waitFor(() => expect(where()).toBe("/product-hub/needs-you"));
+    await waitFor(() => expect(where()).toBe("/product-hub/needs-you/prds"));
     expect(ownerApi.accept).toHaveBeenCalledWith({
       id: "dec1",
       assignee: "person",
@@ -253,7 +253,7 @@ describe("deciding a PRD (12-29)", () => {
     expect((button("Send back") as HTMLButtonElement).disabled).toBe(true);
     type("What should change?", " Make it smaller ");
     press("Send back");
-    await waitFor(() => expect(where()).toBe("/product-hub/needs-you"));
+    await waitFor(() => expect(where()).toBe("/product-hub/needs-you/prds"));
     expect(ownerApi.sendBack).toHaveBeenCalledWith({ id: "dec1", comment: "Make it smaller" });
   });
 

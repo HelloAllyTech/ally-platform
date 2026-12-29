@@ -242,7 +242,7 @@ describe('the full PRD after an accept (12-24)', () => {
     await Promise.all([...w.service.running]);
     expect(w.writes[0].sections).toContain('requirements');
     const v2 = w.rows[1] as { label: string; body: PrdDocBody };
-    expect(v2.label).toBe('Full PRD from the accepted draft');
+    expect(v2.label).toBe('Full text from the approved PRD');
     expect(v2.body.edits).toEqual({});
     expect(v2.body.proposals).toEqual({});
     expect(v2.body.content.requirements).toHaveLength(1);

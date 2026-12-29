@@ -402,7 +402,7 @@ describe('ProductHubSettingsService', () => {
           { baseVersion: 1, cells: fullGrid({ bug: 'optional' }) },
           EDITOR,
         ),
-      ).rejects.toThrow('Bug needs at least one required piece');
+      ).rejects.toThrow('Bug needs at least one required section');
       expect(store.rows(ProductHubMatrixVersion)).toHaveLength(1);
     });
 
@@ -417,7 +417,7 @@ describe('ProductHubSettingsService', () => {
           },
           EDITOR,
         ),
-      ).rejects.toThrow('Research needs at least one required piece');
+      ).rejects.toThrow('Research needs at least one required section');
       const made = await service.createType(
         {
           key: 'research',

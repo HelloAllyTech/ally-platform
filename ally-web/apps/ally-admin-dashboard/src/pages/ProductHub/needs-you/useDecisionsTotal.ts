@@ -1,8 +1,17 @@
 import { useGetHubNeedsYouCountQuery, useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
 import { hubWatch } from "../hubLive";
-import { useOtherWaitingCount } from "./decisionRows";
+import { isPrdRow, useDecisionRows, useOtherWaitingCount } from "./decisionRows";
 import { useShelf } from "../shelf/useShelf";
+
+/** How many PRDs wait on me to decide: the ones on the shelf, or before there is one, my cards. */
+export const usePrdWaitingCount = (): number => {
+  const { shelf } = useShelf();
+  const { rows } = useDecisionRows(undefined);
+  // 12-29: what is on the shelf waits on a product owner; everyone else only reads it.
+  if (shelf) return shelf.canDecide ? shelf.items.length : 0;
+  return rows.filter(isPrdRow).length;
+};
 
 /**
  * 12-22: the one count of what waits on me, so the Decisions badge, Home's "N things need you"
@@ -16,8 +25,6 @@ export const useDecisionsTotal = (fallback: number): number => {
   const count = useGetHubNeedsYouCountQuery(undefined, hubWatch(true, 120_000)).data as
     | { cards?: number }
     | undefined;
-  const { shelf } = useShelf();
-  // 12-29: what is on the shelf waits on a product owner; everyone else only reads it.
-  const onShelf = shelf?.canDecide ? shelf.items.length : 0;
-  return needs ? others + (count?.cards ?? 0) + onShelf : fallback;
+  const prds = usePrdWaitingCount();
+  return needs ? others + (count?.cards ?? 0) + prds : fallback;
 };

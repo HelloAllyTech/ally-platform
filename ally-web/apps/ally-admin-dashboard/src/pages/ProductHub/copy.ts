@@ -4,15 +4,17 @@
  * English-only like the rest of the admin dashboard.
  */
 export const hubCopy = {
-  search: "Search ideas, Opportunities, people",
+  search: "Search ideas, PRDs, people",
   searchLabel: "Search the Hub",
   title: "Product Hub",
   /** The left panel on every Hub page (canvas: IdeasPane). */
   panel: {
     label: "Product Hub",
     /** The revamp's panel (canvas "Revamp · act first", boards 1–2). */
-    home: "Home",
+    home: "Ideas",
     notes: "Notes",
+    /** 12-30: Decisions' two places. */
+    prds: "PRDs",
     questions: "Questions",
     /** Revamp R7: Needs you's other rows. */
     edits: "Edits to review",
@@ -28,7 +30,7 @@ export const hubCopy = {
       note: "Note",
       not_started: "Idea",
       in_interview: "Idea",
-      opportunity: "Opportunity",
+      opportunity: "PRD",
       building: "Building",
       released: "Released",
       closed: "Closed",
@@ -71,12 +73,14 @@ export const hubCopy = {
     oldRoadmap: "Old Roadmap",
     strategy: "Strategy",
     pmAgent: "PM Agent",
+    bugs: "Bugs",
     interviews: "Interviews",
     manual: "Manual",
     updates: "Updates",
     /** One line under each tool in Settings' Tools menu (12-25). */
     about: {
       strategy: "Vision, bets and won't-do",
+      bugs: "What is broken, and each fix",
       pmAgent: "Its questions and what it filed",
       interviews: "User-interview notes",
       manual: "What the product does today",
@@ -91,11 +95,13 @@ export const hubCopy = {
     home: "Product Hub",
     note: "Note",
     roadmap: "Roadmap",
-    roadmapAbout: "Where every idea and Opportunity is now.",
+    roadmapAbout: "Where every idea and PRD is now.",
     questionsAbout: "Questions the Hub couldn't settle by research, oldest first.",
-    decisionsAbout: "Everything that waits on you, oldest first.",
+    decisionsAbout: "Everything but PRDs that waits on you, the most useful first.",
     ideas: "Ideas",
     needsYou: "Decisions",
+    prds: "PRDs",
+    prdsAbout: "PRDs waiting for a decision.",
     questions: "Questions",
     bugs: "Bugs",
     interviews: "Interviews",
@@ -113,7 +119,7 @@ export const hubCopy = {
     },
     roadmap: {
       title: "Roadmap",
-      what: "An idea becomes an Opportunity once every piece its type needs is agreed. Opportunities will appear here, each with its leader.",
+      what: "An idea becomes a PRD once every section its type needs is agreed. PRDs will appear here, each with its leader.",
       now: "Until then, the old Roadmap works as it does today.",
       action: "Open the old Roadmap",
     },
@@ -122,7 +128,7 @@ export const hubCopy = {
     title: "Settings",
     nav: "Settings",
     sections: {
-      criteria: "Pieces & criteria",
+      criteria: "Sections & criteria",
       types: "Types",
       agents: "Agents",
       budget: "Budget",
@@ -151,11 +157,11 @@ export const hubCopy = {
       [`Version ${version}`, who ? `edited by ${who}` : null, when].filter(Boolean).join(" · "),
   },
   criteria: {
-    title: "Pieces & criteria",
+    title: "Sections & criteria",
     intro:
-      "A piece locks by itself the moment all its required checks are met. Changes make a new version; ideas already being interviewed keep theirs.",
-    newPiece: "New piece",
-    pieces: "Pieces",
+      "A section is agreed by itself the moment all its required checks are met. Changes make a new version; ideas already being interviewed keep theirs.",
+    newPiece: "New section",
+    pieces: "Sections",
     checks: (n: number) => (n === 1 ? "1 check" : `${n} checks`),
     interviewedBy: "Interviewed by",
     defaultExpertise: "Default expertise",
@@ -189,19 +195,19 @@ export const hubCopy = {
     nothingChanged: "Nothing changed, so no new version was made.",
     requiredFor: "Required for",
     editInTypes: "Edit in Types",
-    archivePiece: "Archive this piece",
+    archivePiece: "Archive this section",
     archived: "Archived",
-    archiveBlocked: "A piece can be archived once no type uses it.",
+    archiveBlocked: "A section can be archived once no type uses it.",
     pieceName: "Name",
     pieceKey: "Short name for links (lowercase, no spaces)",
     firstCheck: "First check",
     needsRequired: "At least one check must be required.",
-    leaveWarning: "You have unsaved changes to this piece's checks. Leave them?",
+    leaveWarning: "You have unsaved changes to this section's checks. Leave them?",
   },
   types: {
     title: "Types",
     intro:
-      "Which pieces each type of idea needs before it becomes an Opportunity. Changes make a new version; ideas already being interviewed keep theirs.",
+      "Which sections each type of idea needs before it becomes a PRD. Changes make a new version; ideas already being interviewed keep theirs.",
     type: "Type",
     cellLabel: (type: string, piece: string) => `${piece} for ${type}`,
     save: "Save as a new version",
@@ -210,7 +216,7 @@ export const hubCopy = {
     savedVersion: (n: number) =>
       `Saved as version ${n}. Ideas already being interviewed keep the version they started with.`,
     nothingChanged: "Nothing changed, so no new version was made.",
-    needsRequired: (type: string) => `${type} needs at least one Required piece.`,
+    needsRequired: (type: string) => `${type} needs at least one Required section.`,
     empty: "There are no types yet.",
   },
 };
@@ -234,7 +240,7 @@ export const peopleCopy = {
   productOwner: "Product owner",
   autos: {
     idea_owner: "Idea owner",
-    opportunity_leader: "Opportunity leader",
+    opportunity_leader: "PRD leader",
     answerers: "Whoever answers for it",
   },
   roles: {
@@ -252,7 +258,7 @@ export const peopleCopy = {
       told: { title: "Gets told", about: "Everyone listed." },
       settings: {
         title: "Looks after Settings",
-        about: "Nobody else sees People, Opportunities or Agent.",
+        about: "Nobody else sees People, PRDs or Agent.",
       },
     },
     firstListed: "first listed",
@@ -263,21 +269,21 @@ export const peopleCopy = {
   /** Each job by its key; the ones that answer for a piece go by the piece's name. */
   jobs: {
     decide_opportunity: {
-      name: "Accepts or rejects an opportunity",
-      about: "Who accepts or rejects opportunities.",
+      name: "Accepts or rejects a PRD",
+      about: "Who accepts or rejects PRDs.",
     },
     pick_leader: {
-      name: "Picks an opportunity's leader",
-      about: "Who chooses who leads an opportunity.",
+      name: "Picks a PRD's leader",
+      about: "Who chooses who leads a PRD.",
     },
     update_roadmap: {
       name: "Updates the Roadmap",
       about:
-        "Who changes an opportunity's stage and details, archives it, edits its PRD and sends it to be built. Its leader and whoever decides opportunities always can. Everyone else reads and comments.",
+        "Who changes a PRD's stage and details, archives it, edits its text and sends it to be built. Its leader and whoever decides PRDs always can. Everyone else reads and comments.",
     },
     reopen_piece: {
-      name: "Reopens an agreed piece",
-      about: "Who can open a piece again after it was agreed.",
+      name: "Reopens an agreed section",
+      about: "Who can open a section again after it was agreed.",
     },
     own_agent_ideas: {
       name: "Owns ideas the agent creates",
@@ -289,7 +295,7 @@ export const peopleCopy = {
     },
     look_after_settings: {
       name: "Sees and changes Settings",
-      about: "Who sees and changes People, Opportunities and Agent. Nobody else sees them.",
+      about: "Who sees and changes People, PRDs and Agent. Nobody else sees them.",
     },
   } as Record<string, { name: string; about: string }>,
   answersAbout: (piece: string) => `Who answers questions about the ${piece}.`,
@@ -312,7 +318,7 @@ export const peopleCopy = {
     count: (n: number) => (n === 1 ? "1 person" : `${n} people`),
     always: "Always",
     empty: "Add at least one person, or a role with people in it.",
-    leaderOnly: "Add someone else too: an opportunity may not have a leader yet.",
+    leaderOnly: "Add someone else too: a PRD may not have a leader yet.",
   },
   role: {
     newTitle: "New role",
@@ -412,7 +418,7 @@ export const oldRoadmapCopy = {
   title: "Bring over the old Roadmap",
   dryRun: "Dry run · nothing written yet",
   intro:
-    "Each old Roadmap item is checked against today's criteria, using what it already holds: its description, filing interview, brief, PRD, plan checks and Builder plan. Anything built or released becomes an Opportunity as it is, and nobody is asked to justify it again. Nothing on the old Roadmap changes.",
+    "Each old Roadmap item is checked against today's criteria, using what it already holds: its description, filing interview, brief, PRD, plan checks and Builder plan. Anything built or released becomes a PRD as it is, and nobody is asked to justify it again. Nothing on the old Roadmap changes.",
   editorsOnly:
     "Only people who can change Settings can check the old Roadmap and review how it would come across.",
   loading: "Loading the last check…",
@@ -421,7 +427,7 @@ export const oldRoadmapCopy = {
   empty: {
     title: "No check yet",
     body: (cap: number) =>
-      `A check reads every old Roadmap item and asks a small model to match it against the criteria in Pieces & criteria. It costs at most $${cap}, and stops before it would go over.`,
+      `A check reads every old Roadmap item and asks a small model to match it against the criteria in Sections & criteria. It costs at most $${cap}, and stops before it would go over.`,
   },
   start: "Check the old Roadmap",
   starting: "Starting…",
@@ -458,8 +464,8 @@ export const oldRoadmapCopy = {
     `Checking again picks up from here: ${n} already graded, so only the rest are checked and the cost limit counts both.`,
   counts: {
     checked: "items checked",
-    idea: "become ideas, pieces pre-filled",
-    opportunity: "become Opportunities",
+    idea: "become ideas, sections pre-filled",
+    opportunity: "become PRDs",
     not_started: "become Not started ideas: kept, nothing asked",
     closed: "become Closed ideas: kept for reference",
     leftOut: (n: number) => `${n} left out`,
@@ -468,7 +474,7 @@ export const oldRoadmapCopy = {
   filters: {
     all: (n: number) => `All ${n}`,
     idea: (n: number) => `Ideas ${n}`,
-    opportunity: (n: number) => `Opportunities ${n}`,
+    opportunity: (n: number) => `PRDs ${n}`,
     not_started: (n: number) => `Not started ${n}`,
     closed: (n: number) => `Closed ${n}`,
   },
@@ -479,7 +485,7 @@ export const oldRoadmapCopy = {
   next: "Next",
   landing: {
     idea: "Idea",
-    opportunity: "Opportunity",
+    opportunity: "PRD",
     not_started: "Not started idea",
     closed: "Closed idea",
   } as Record<string, string>,
@@ -506,9 +512,9 @@ export const oldRoadmapCopy = {
   landsSentence: {
     idea: (owner: string | null) =>
       owner
-        ? `Lands as an idea owned by ${owner}, with the pieces below pre-filled.`
-        : "Lands as an idea, with the pieces below pre-filled.",
-    opportunity: () => "Lands as an Opportunity as it is. Nobody is asked to justify it again.",
+        ? `Lands as an idea owned by ${owner}, with the sections below pre-filled.`
+        : "Lands as an idea, with the sections below pre-filled.",
+    opportunity: () => "Lands as a PRD as it is. Nobody is asked to justify it again.",
     not_started: () =>
       "Lands as a Not started idea: kept and searchable, and nobody is asked anything until someone starts its interview.",
     closed: () => "Lands as a Closed idea: kept for reference, never pursued.",
@@ -527,7 +533,7 @@ export const oldRoadmapCopy = {
     not_started: "Not started ideas aren't checked against criteria.",
     closed: "Closed ideas aren't checked against criteria.",
     built:
-      "Not checked: it is already built or released, so it comes over as an Opportunity as it is and nothing is asked about it.",
+      "Not checked: it is already built or released, so it comes over as a PRD as it is and nothing is asked about it.",
     end_person_text:
       "Not checked: an app user wrote it, and what end users write never goes to a model. It comes over with nothing pre-filled.",
     not_reached: "Not checked: the check stopped before it reached this item.",
@@ -536,7 +542,7 @@ export const oldRoadmapCopy = {
   } as Record<string, string>,
   piece: {
     notStarted: "Not started",
-    allMet: "Met · would lock",
+    allMet: "Met · would be agreed",
     metOf: (met: number, total: number) => `${met} of ${total} met`,
     requirement: {
       required: "Required",
@@ -565,7 +571,7 @@ export const oldRoadmapCopy = {
   copy: {
     title: "Copy into the Hub",
     oneWay:
-      "One-way: the old Roadmap is never changed. Items land quietly as Not started, Opportunity or Closed, with no questions or emails.",
+      "One-way: the old Roadmap is never changed. Items land quietly as Not started, PRD or Closed, with no questions or emails.",
     notYet: "Nothing brought over yet",
     notYetBody: "Review the dry run below, then bring the items over.",
     bring: "Bring them over",
@@ -650,7 +656,7 @@ export const questionChatCopy = {
   filedBug: "Filed as a bug.",
   openBug: "Open it",
   notFound: "We couldn't find that chat.",
-  backHome: "Back to Home",
+  backHome: "Back to Ideas",
 };
 
 export const homeCopy = {
@@ -744,7 +750,7 @@ export const homeCopy = {
   state: {
     not_started: "Not started",
     in_interview: "In interview",
-    opportunity: "Opportunity",
+    opportunity: "PRD",
     closed: "Closed",
   } as Record<string, string>,
   myIdeas: "My ideas",
@@ -754,7 +760,7 @@ export const homeCopy = {
   noIdeasInState: {
     not_started: "No ideas waiting to start.",
     in_interview: "No ideas in interview.",
-    opportunity: "No ideas have become Opportunities yet.",
+    opportunity: "No ideas have become PRDs yet.",
     closed: "No closed ideas.",
   } as Record<string, string>,
   notStartedHint:
@@ -775,8 +781,8 @@ export const homeCopy = {
   /** The act-first Home (revamp R2, canvas board 1). */
   /** 12-22: Home's "Full Opportunity": a detailed, interview-based Opportunity. */
   fullOpportunity: {
-    button: "Full Opportunity",
-    heading: "Write a full Opportunity",
+    button: "New PRD",
+    heading: "Write a new PRD",
     explain:
       "Say the pain or gain in your own words. The Hub's AI asks only until it is clear who it affects, what the pain or gain is, and why it matters. It works out the rest from the product manual, the Context Library, the code and analytics. You check it, then send it to the product owner.",
     label: "What is the pain or gain?",
@@ -808,8 +814,7 @@ export const homeCopy = {
       startAgain: "Start again",
       writing: "That is all we need from you. The Hub is writing the rest…",
       writingNote: "You can check it and change anything before it goes to the product owner.",
-      done: (code: string) =>
-        code ? `Done. This is now ${code}.` : "Done. This is now an Opportunity.",
+      done: (code: string) => (code ? `Done. This is now ${code}.` : "Done. This is now a PRD."),
     },
     failed: "We could not start that. Your words are still here. Please try again.",
   },
@@ -853,9 +858,7 @@ export const homeCopy = {
             return many ? `${n} ideas from the Hub agent` : "1 idea from the Hub agent";
           case "draftQuestion":
           case "generated":
-            return many
-              ? `${n} Opportunity drafts wait on you`
-              : "1 Opportunity draft waits on you";
+            return many ? `${n} PRDs wait on you` : "1 PRD waits on you";
           case "owner":
             return many ? `${n} product owner decisions` : "1 product owner decision";
           case "assigned":
@@ -935,7 +938,7 @@ export const ideaCopy = {
   remove: {
     menu: "Delete idea",
     title: "Delete this idea?",
-    body: "Its chat, answers and pieces are removed for good. This can't be undone.",
+    body: "Its chat, answers and sections are removed for good. This can't be undone.",
     cancel: "Cancel",
     confirm: "Delete",
     done: "Idea deleted",
@@ -953,7 +956,7 @@ export const ideaCopy = {
   hideDetails: "Hide details",
   more: "More",
   detailsTitle: "The idea's details",
-  pieces: "Pieces and evidence",
+  pieces: "Sections and evidence",
 };
 
 /**
@@ -962,21 +965,21 @@ export const ideaCopy = {
  * Reopening says what will happen before it happens [FP-2214].
  */
 export const piecesCopy = {
-  title: "Pieces",
+  title: "Sections",
   intro:
-    "Each piece locks by itself once every required check has evidence that meets it. Only a person can reopen a locked piece.",
-  summary: (locked: number, needed: number) => `${locked} of ${needed} pieces locked`,
-  piecesChip: (locked: number, needed: number) => `${locked} of ${needed} locked`,
+    "Each section is agreed by itself once every required check has evidence that meets it. Only a person can reopen an agreed section.",
+  summary: (locked: number, needed: number) => `${locked} of ${needed} sections agreed`,
+  piecesChip: (locked: number, needed: number) => `${locked} of ${needed} agreed`,
   waiting: {
-    closed: "This idea is closed. Its pieces stay here for reference and can't change.",
-    start: "Pieces are set up when the interview starts.",
-    type: "Pick a type first: the type decides which pieces this idea needs.",
-    setup: "This idea's pieces aren't set up yet.",
+    closed: "This idea is closed. Its sections stay here for reference and can't change.",
+    start: "Sections are set up when the interview starts.",
+    type: "Pick a type first: the type decides which sections this idea needs.",
+    setup: "This idea's sections aren't set up yet.",
   },
-  setUp: "Set up pieces",
-  setUpFailed: "Couldn't set up the pieces.",
-  loadFailed: "Couldn't load this idea's pieces.",
-  locked: "Locked",
+  setUp: "Set up sections",
+  setUpFailed: "Couldn't set up the sections.",
+  loadFailed: "Couldn't load this idea's sections.",
+  locked: "Agreed",
   open: "Open",
   checksMet: (met: number, total: number) => `${met} of ${total} checks met`,
   requiredMet: (met: number, total: number) => `${met} of ${total} required`,
@@ -993,9 +996,9 @@ export const piecesCopy = {
   newerVersion: (v: number) => `Settings has a newer version (${v}).`,
   moveTo: (v: number) => `Move to version ${v}`,
   moveHint:
-    "Evidence carries over check by check, and the piece is checked again: it may lock, or open again if the new version asks for more.",
+    "Evidence carries over check by check, and the section is checked again: it may be agreed, or open again if the new version asks for more.",
   moved: (name: string, v: number, state: string) =>
-    state === "locked" ? `${name} is on version ${v} and locked.` : `${name} is on version ${v}.`,
+    state === "locked" ? `${name} is on version ${v} and agreed.` : `${name} is on version ${v}.`,
   verdict: { met: "Met", partly_met: "Partly met", missing: "Missing" } as Record<string, string>,
   grade: { met: "Meets it", partly_met: "Partly meets it", missing: "Doesn't meet it" } as Record<
     string,
@@ -1044,14 +1047,14 @@ export const piecesCopy = {
   answerRequired: "Write the answer first.",
   sourceRequired: "Say where the source is.",
   quoteRequired: "Copy the quote from the linked idea.",
-  lockedToast: (name: string) => `${name} is locked.`,
-  stillLockedNote: "It's locked. Evidence you add is kept; to change what it rests on, reopen it.",
+  lockedToast: (name: string) => `${name} is agreed.`,
+  stillLockedNote: "It's agreed. Evidence you add is kept; to change what it rests on, reopen it.",
   reopen: "Reopen",
   reopenTitle: (name: string) => `Reopen ${name}`,
   reopenWhich: "Which checks no longer hold?",
   reopenWhy: "Why?",
   reopenHint:
-    "Their evidence is withdrawn with your reason, and the piece locks again only when new evidence meets them.",
+    "Their evidence is withdrawn with your reason, and the section is agreed again only when new evidence meets them.",
   reopenPick: "Pick at least one check.",
   reopenReason: "Say why it no longer holds.",
   reopenFailed: "Couldn't reopen it.",
@@ -1061,12 +1064,12 @@ export const piecesCopy = {
   proposedBy: (who: string) => `Asked by ${who}`,
   agent: "an agent",
   acceptReopen: "Reopen it",
-  keepLocked: "Keep it locked",
+  keepLocked: "Keep it agreed",
   decideFailed: "Couldn't answer it.",
   otherEvidence: "Evidence for checks not in this version",
   history: "History",
   event: {
-    locked: "Locked: every required check met",
+    locked: "Agreed: every required check met",
     reopened: (who: string, reason: string) => `Reopened by ${who}: ${reason}`,
     version_moved: (from: number, to: number) => `Moved from version ${from} to ${to}`,
     proposal: (status: string, who: string) =>
@@ -1090,7 +1093,7 @@ export const answerFirstCopy = {
   sentBack: "Sent back. It will be asked again.",
   notQuiteFailed: "Couldn't send that back. It's still settled. Try again.",
   checks: "Checks",
-  askedOnce: "Each check is asked once, even when two pieces need it.",
+  askedOnce: "Each check is asked once, even when two sections need it.",
   needsYouRow: "needs you",
   confirmRow: "confirm",
   partlyRow: "partly",
@@ -1247,24 +1250,23 @@ export const interviewCopy = {
   /** A section locked while another is still to come. */
   lockedNext: (name: string, next: string) => `${name} is complete. Next: ${next}`,
   /** The last needed piece locked; the page is fetching the Opportunity it made. */
-  becoming: "Making it an Opportunity…",
-  becomingFailed: "Couldn't open the Opportunity yet. Reload in a moment.",
+  becoming: "Making it a PRD…",
+  becomingFailed: "Couldn't open the PRD yet. Reload in a moment.",
   /**
    * Chunk 10s: every needed part is agreed, and the idea waits for its owner to say "make it an
    * Opportunity" in the chat.
    */
   ready: {
     // 12-14: one ready moment, in the chat: read the draft beside it, or make it now.
-    ask: "Every section is settled. Read the draft, then make it an Opportunity.",
-    reviewDraft: "Review the draft",
-    accept: "Make it an Opportunity",
-    accepting: "Making it an Opportunity…",
+    ask: "Every section is settled. Read it through, then make it a PRD.",
+    reviewDraft: "Review the PRD",
+    accept: "Make it a PRD",
+    accepting: "Making it a PRD…",
     /** Feedforward under the button: what accepting does [FP-2214]. */
     whatHappens:
-      "It goes on the Roadmap with an OPP code, and a leader is chosen for it. You can keep talking here instead.",
+      "It goes on the Roadmap with a number, and a leader is chosen for it. You can keep talking here instead.",
     /** Anyone but the owner. */
-    waitingOnOwner:
-      "Everything this idea needs is agreed. Waiting for its owner to make it an Opportunity.",
+    waitingOnOwner: "Everything this idea needs is agreed. Waiting for its owner to make it a PRD.",
     /** A 409: something changed after the page read it. */
     changed:
       "Something this idea needs changed since you looked, so it isn't ready yet. The chat is up to date now.",
@@ -1274,14 +1276,14 @@ export const interviewCopy = {
     reported: "Reported as a bug. Bug Hunter picks it up.",
   },
   /** The closing card once the idea is an Opportunity. */
-  allLocked: "Every needed part is locked",
-  nowOpportunity: "Your idea is now an Opportunity:",
+  allLocked: "Every needed part is agreed",
+  nowOpportunity: "Your idea is now a PRD:",
   youChooseLeader: "Next: you choose its leader.",
   theyChooseLeader: (name: string) => `Next: ${name} chooses its leader.`,
   someoneChoosesLeader: "Next: whoever Settings › People names chooses its leader.",
   ledBy: (name: string) => `Led by ${name}.`,
   rowNowOpens:
-    "Its PRD, leader and stage are on the Opportunity. This chat stays here to keep talking.",
+    "Its text, leader and stage are on the PRD's page. This chat stays here to keep talking.",
   openOpportunity: (code: string) => `Open ${code}`,
   /** The quiet progress line [FP-2438]. */
   progress: (met: number, checks: number, piece = "Problem & evidence") =>
@@ -1327,7 +1329,7 @@ export const interviewCopy = {
   agentHint:
     "Write anything: a change to an earlier answer, a question, or a new idea. The Hub works out which.",
   replyHint:
-    "Replying answers the question above. Leave any time: the conversation stays here, and Home shows it where you left it.",
+    "Replying answers the question above. Leave any time: the conversation stays here, and Ideas shows it where you left it.",
   replying: "Sending your reply…",
   waitingPassed: (name: string) =>
     `Waiting for ${name} to answer. Nothing is needed from you until they do.`,
@@ -1339,8 +1341,8 @@ export const interviewCopy = {
     waitingOnYouStrategy: "Nothing to answer here: your answer waits in Strategy.",
     passed: (name: string) => `Nothing to answer: the open question is with ${name}.`,
     locked: "Nothing to answer: this part is complete.",
-    opportunity: "Nothing to answer: this idea is now an Opportunity.",
-    becoming: "Nothing to answer: this idea is becoming an Opportunity.",
+    opportunity: "Nothing to answer: this idea is now a PRD.",
+    becoming: "Nothing to answer: this idea is becoming a PRD.",
     ready: "Nothing to answer. Accept above, or keep talking here.",
     readyNotMine: "Nothing to answer: waiting for the idea's owner.",
     stopped: "Nothing to answer right now. Start again above to look for what's still missing.",
@@ -1407,18 +1409,18 @@ export const interviewCopy = {
   needsType: "Pick a type for this idea, and I'll start looking into it.",
   // Audit #5: it has a type, but nothing was set up for it to ask about.
   typeWithoutPieces: (type: string) =>
-    `This idea is set as ${type}, but its pieces aren't set up yet, so there's nothing to ask about yet. Set them up under Details › Pieces.`,
+    `This idea is set as ${type}, but its sections aren't set up yet, so there's nothing to ask about yet. Set them up under Details › Sections.`,
   /** The side panel: what the product owner will read. */
   caseTitle: "Problem & evidence so far",
   caseLoading: "Loading its checks…",
   caseNotYet: "What the product owner will read. Its checks appear once the interview starts.",
   pieceTitle: (piece: string) => `${piece} so far`,
-  pieceIntro: (n: number) => `It locks by itself when all ${n} are settled.`,
+  pieceIntro: (n: number) => `It is agreed by itself when all ${n} are settled.`,
   afterLock: (pieces: string[]) =>
-    `Once this locks, ${pieces.join(" and ")} ${pieces.length === 1 ? "is" : "are"} next.`,
+    `Once this is agreed, ${pieces.join(" and ")} ${pieces.length === 1 ? "is" : "are"} next.`,
   caseIntro: (n: number) =>
-    `What the product owner will read. It locks by itself when all ${n} are settled.`,
-  caseLocked: "Locked. This is what the product owner reads.",
+    `What the product owner will read. It is agreed by itself when all ${n} are settled.`,
+  caseLocked: "Agreed. This is what the product owner reads.",
   caseMark: { met: "Met", partly_met: "Partly met", asking: "Asking now", open: "Open" },
   asking: "Asking now",
   withSomeone: (name: string) => `With ${name}`,
@@ -1431,7 +1433,7 @@ export const workCopy = {
   editsAbout:
     "Someone edited a PRD section and the Hub has newer text for it. Take the Hub's text or keep the edit.",
   repliesTitle: "Replies & mentions",
-  repliesAbout: "Comments and answers in drafts you're part of, waiting on your reply.",
+  repliesAbout: "Comments and answers in PRDs you're part of, waiting on your reply.",
   noEdits: "No edits wait on you.",
   noReplies: "Nothing waits on your reply.",
   editTitle: (heading: string) => `The Hub has newer text for ${heading}`,
@@ -1449,19 +1451,19 @@ export const workCopy = {
   on: (quote: string) => `on “${quote.length > 60 ? `${quote.slice(0, 60)}…` : quote}”`,
   mention: "Mentioned you",
   readyTitle: "Ready for next step",
-  readyAbout: "Your ideas with no questions left. Make each an Opportunity when you're ready.",
+  readyAbout: "Your ideas with no questions left. Make each a PRD when you're ready.",
   noReady: "None of your ideas is ready yet.",
-  readyLine: "No questions left. Make it an Opportunity?",
-  make: "Make it an Opportunity",
-  made: (code: string) => `It's an Opportunity now: ${code}.`,
-  makeFailed: "Couldn't make it an Opportunity. Try again.",
+  readyLine: "No questions left. Make it a PRD?",
+  make: "Make it a PRD",
+  made: (code: string) => `It's a PRD now: ${code}.`,
+  makeFailed: "Couldn't make it a PRD. Try again.",
   stuckTitle: "Stuck",
   stuckAbout:
-    "Opportunities you lead, or own with no leader yet, that have waited in Opportunity for two weeks or more.",
+    "PRDs you lead, or own with no leader yet, that have waited in PRD for two weeks or more.",
   noStuck: "Nothing you lead is stuck.",
-  stuckLine: (days: number) => `In Opportunity for ${days} days. Still the plan?`,
+  stuckLine: (days: number) => `In PRD for ${days} days. Still the plan?`,
   acceptForBuilding: "Accept for building",
-  acceptedForBuilding: "Moved to To Build.",
+  acceptedForBuilding: "Moved to Approved.",
   acceptFailed: "Couldn't accept it for building. Try again.",
   someone: "Someone",
   failed: "That didn't go through. Try again.",
@@ -1557,7 +1559,7 @@ export const needsYouCopy = {
     settles: (checks: string) => `Settles: ${checks}`,
     passedTimes: (n: number) => (n === 2 ? "Passed twice" : `Passed ${n} times`),
     answerOrPass: "Answer it, or pass it on",
-    locked: "Every piece is locked",
+    locked: "Every section is agreed",
   },
   bet: {
     title: "Outside the strategy bets",
@@ -1575,8 +1577,8 @@ export const needsYouCopy = {
     failed: "Couldn't record your decision. Try again.",
   },
   decision: {
-    locked: (ago: string) => `every piece locked ${ago}`,
-    open: "Open the Opportunity",
+    locked: (ago: string) => `every section agreed ${ago}`,
+    open: "Open the PRD",
     choose: "Choose a leader",
     intro: "One person owns it from here: they choose how it's built and own the result.",
     next: (name: string) =>
@@ -1584,12 +1586,12 @@ export const needsYouCopy = {
     summary: "Summary",
     noCase: "No summary yet.",
     documents: "PRD",
-    allLocked: "all locked",
-    someLocked: (locked: number, n: number) => `${locked} of ${n} locked`,
+    allLocked: "all agreed",
+    someLocked: (locked: number, n: number) => `${locked} of ${n} agreed`,
     row: (met: number, total: number, date: string | null) =>
       date ? `${met} of ${total} · ${date}` : `${met} of ${total}`,
     gone: "This decision isn't waiting on you any more.",
-    lockedLabel: "Locked",
+    lockedLabel: "Agreed",
     openLabel: "Open",
   },
   ago: (iso: string | null, now = Date.now()) => {
@@ -1651,16 +1653,16 @@ export const roadmapCopy = {
   title: "Roadmap",
   loading: "Loading the Roadmap…",
   /** The Opportunity page while it loads (hub-fixes 12-10: it used to say "the Roadmap"). */
-  loadingOpportunity: "Loading the Opportunity…",
+  loadingOpportunity: "Loading the PRD…",
   failed: "The Roadmap didn't load.",
   retry: "Try again",
   oldRoadmap: "Open the old Roadmap",
   /** The Opportunities list in the left panel. */
   panel: {
-    title: "Opportunities",
+    title: "PRDs",
     noLeader: "no leader yet",
-    pieces: (locked: number, needed: number) => `${locked}/${needed} PRD sections locked`,
-    none: "No Opportunities yet. An idea becomes one once every piece its type needs is agreed.",
+    pieces: (locked: number, needed: number) => `${locked}/${needed} PRD sections agreed`,
+    none: "No PRDs yet. An idea becomes one once every section its type needs is agreed.",
   },
   toolbar: {
     show: "Show",
@@ -1681,11 +1683,11 @@ export const roadmapCopy = {
     anyType: "Any type",
     anyLeader: "Any leader",
     noLeader: "No leader yet",
-    search: "Search Opportunities",
+    search: "Search PRDs",
   },
   columns: {
     code: "ID",
-    title: "Opportunity",
+    title: "PRD",
     type: "Type",
     status: "Status",
     pieces: "PRD",
@@ -1698,10 +1700,10 @@ export const roadmapCopy = {
     revisiting: "Being revisited",
     settled: "No leader needed",
   } as Record<string, string>,
-  piecesAria: (locked: number, needed: number) => `${locked} of ${needed} PRD sections locked`,
+  piecesAria: (locked: number, needed: number) => `${locked} of ${needed} PRD sections agreed`,
   footer: (shown: number, total: number) =>
     `${shown} of ${total} · ideas still in interview stay in Ideas and Needs you`,
-  noMatch: "No Opportunity matches these filters.",
+  noMatch: "No PRD matches these filters.",
   preview: {
     openFull: "Open full page",
     close: "Close",
@@ -1715,22 +1717,22 @@ export const roadmapCopy = {
       answers === 1 ? "1 answer" : `${answers} answers`,
       days === null
         ? null
-        : `${days === 1 ? "1 day" : `${days} days`} from first message to locked case`,
+        : `${days === 1 ? "1 day" : `${days} days`} from first message to agreed case`,
     ]
       .filter(Boolean)
       .join(" · "),
   raisedIt: "raised it",
   thanksTo: "Thanks to",
   view: {
-    locked: "Locked",
+    locked: "Agreed",
     open: "Open",
     whyWeBelieve: "Why we believe it",
     analytics: "from analytics",
     tickets: "support tickets",
     raised: "people raised it on their own",
     documents: "Documents",
-    allLocked: "all locked",
-    someLocked: (locked: number, n: number) => `${locked} of ${n} locked`,
+    allLocked: "all agreed",
+    someLocked: (locked: number, n: number) => `${locked} of ${n} agreed`,
     downloadAll: "Download all (.md, .pdf)",
     evidence: "Evidence",
     linkedIdeas: "Linked ideas",
@@ -1788,11 +1790,11 @@ export const roadmapCopy = {
         ? ""
         : locked === n
           ? n === 1
-            ? "1 section, locked"
-            : `all ${n} sections locked`
-          : `${locked} of ${n} sections locked`,
+            ? "1 section, agreed"
+            : `all ${n} sections agreed`
+          : `${locked} of ${n} sections agreed`,
     row: (met: number, total: number, date: string | null) =>
-      date ? `${met} of ${total} · locked ${date}` : `${met} of ${total} · still open`,
+      date ? `${met} of ${total} · agreed ${date}` : `${met} of ${total} · still open`,
     show: "Read the PRD",
     hide: "Hide the PRD",
     openFull: "Open full page",
@@ -1804,18 +1806,18 @@ export const roadmapCopy = {
     addedNotStarted: (label: string) => `${label} added. Start its interview from the idea page.`,
     addFailed: "That section wasn't added. Try again.",
     addHint:
-      "Optional for this type of idea. Adding it starts an interview on it; the idea stays an Opportunity on the Roadmap.",
+      "Optional for this type of idea. Adding it starts an interview on it; the idea stays a PRD on the Roadmap.",
     optional: "optional",
   },
   documents: {
     title: "Documents",
     hint: (n: number) =>
       n === 1
-        ? "locked, read only if you need the detail"
-        : `all ${n} locked, read only if you need the detail`,
-    hintSome: (locked: number, n: number) => `${locked} of ${n} locked`,
+        ? "agreed, read only if you need the detail"
+        : `all ${n} agreed, read only if you need the detail`,
+    hintSome: (locked: number, n: number) => `${locked} of ${n} agreed`,
     row: (met: number, total: number, date: string | null) =>
-      date ? `${met} of ${total} · locked ${date}` : `${met} of ${total} · still open`,
+      date ? `${met} of ${total} · agreed ${date}` : `${met} of ${total} · still open`,
   },
   decisions: {
     title: "Latest decisions",
@@ -1825,9 +1827,9 @@ export const roadmapCopy = {
     none: "No answers recorded yet.",
   },
   history: {
-    generated: "Became an Opportunity",
-    moved_back: "A piece was reopened; back in interview",
-    returned: "Locked again; an Opportunity again",
+    generated: "Became a PRD",
+    moved_back: "A section was reopened; back in interview",
+    returned: "Agreed again; a PRD again",
     leader_chosen: "Leader chosen",
     leader_changed: "Leader changed",
     stage_set: "Stage changed",
@@ -1840,9 +1842,9 @@ export const roadmapCopy = {
     leader_removed: "Leader removed",
     handed_over: "Handed over",
   } as Record<string, string>,
-  notFound: "This Opportunity isn't on the Roadmap.",
+  notFound: "This PRD isn't on the Roadmap.",
   notFoundCode: (code: string) => `We couldn't find ${code} on the Roadmap.`,
-  loadFailed: "Couldn't load this Opportunity.",
+  loadFailed: "Couldn't load this PRD.",
   doc: {
     download: "Download",
     copyForClaude: "Copy for Claude Code",
@@ -1854,18 +1856,18 @@ export const roadmapCopy = {
     checks: "Checks",
     howWritten: "How it was written",
     howWrittenBody: (met: number, total: number, version: number) =>
-      `Written from answers and sources in the interview. ${met} of ${total} checks met, against version ${version} of this piece's checks.`,
+      `Written from answers and sources in the interview. ${met} of ${total} checks met, against version ${version} of this section's checks.`,
     optional: "optional",
     nothing: "Nothing recorded yet.",
     backedBy: (sources: string[]) => `Backed by: ${sources.join("; ")}`,
     evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
-    lockedOn: (date: string | null) => (date ? `Locked ${date}` : "Locked"),
+    lockedOn: (date: string | null) => (date ? `Agreed ${date}` : "Agreed"),
     stillOpen: "Still open",
     metaShort: (met: number, total: number, version: number) =>
       `${met} of ${total} checks met · version ${version} of its checks`,
     compare: "Compare versions",
     reopenNote:
-      "Reopening a piece moves the Opportunity back into interview until every piece locks again.",
+      "Reopening a section moves the PRD back into interview until every section is agreed again.",
     loading: "Loading the document…",
     failed: "The document didn't load.",
     claudePromptPrd: (code: string, title: string, markdown: string) =>
@@ -1879,8 +1881,8 @@ export const roadmapCopy = {
 /** The left panel's one list under "Roadmap": a view-and-search field, then rows of one style. */
 /** Chunk 10d: the Hub's five stages. */
 export const stageLabel: Record<string, string> = {
-  to_build: "Opportunity",
-  accepted: "To Build",
+  to_build: "PRD",
+  accepted: "Approved",
   building: "Building",
   released: "Released",
   not_pursuing: "Not pursuing",
@@ -1891,7 +1893,7 @@ export const stageLabel: Record<string, string> = {
 export const parityCopy = {
   stage: {
     title: "Stage",
-    steps: ["Opportunity", "Accepted", "Building", "Released"],
+    steps: ["PRD", "Approved", "Building", "Released"],
     change: "Change",
     markReleased: "Mark released",
     confirmRelease: "Click again to mark it released",
@@ -1955,10 +1957,10 @@ export const parityCopy = {
   },
   /** 12-15: an accepted Opportunity goes to Builder. */
   newOpportunity: {
-    open: "New Opportunity",
-    title: "New Opportunity",
+    open: "Add to Roadmap",
+    title: "Add a PRD to the Roadmap",
     intro:
-      "For work that's already decided: it skips the interview and starts as an Opportunity. Its page opens next, to choose who leads it and accept it.",
+      "For work that's already decided: it skips the interview and starts as a PRD. Its page opens next, to choose who leads it and accept it.",
     titleLabel: "Title",
     problem: "The problem, and for whom",
     problemHint: "Programme managers rebuild quiz results by hand every month…",
@@ -2030,7 +2032,7 @@ export const parityCopy = {
     intro: "Say why. The idea's owner is told, and everyone who opens it sees the reason.",
     reason: "Reason",
     templates: [
-      "Overlaps with another Opportunity.",
+      "Overlaps with another PRD.",
       "Not enough evidence that people need it.",
       "Doesn't serve this year's goals.",
       "Too small to plan; fix it directly.",
@@ -2091,17 +2093,17 @@ export const boardCopy = {
   columnLabel: "Column",
   filters: "Filters",
   days: (n: number) => `${n}d`,
-  empty: "No Opportunities yet. An idea becomes one once it's accepted.",
+  empty: "No PRDs yet. An idea becomes one once it's accepted.",
   column: {
-    to_build: { name: "Opportunity", about: "Moved back, not being built yet" },
-    accepted: { name: "To Build", about: "Leader picked who builds it" },
+    to_build: { name: "PRD", about: "Moved back, not being built yet" },
+    accepted: { name: "Approved", about: "Leader picked who builds it" },
     building: { name: "Building", about: "Being built now" },
     released: { name: "Released", about: "Live, newest first" },
     closed: { name: "Closed", about: "Not pursuing or archived" },
   },
   step: {
-    to_build: "Opportunity",
-    accepted: "Accepted",
+    to_build: "PRD",
+    accepted: "Approved",
     building: "Building",
     released: "Released",
   },
@@ -2143,7 +2145,7 @@ export const boardCopy = {
     accepts: (who: string) =>
       who === "You" ? "You accept it for building" : `${who} accepts it for building`,
     accept: "Accept for building",
-    accepted: "Moved to To Build.",
+    accepted: "Moved to Approved.",
     acceptFailed: "Couldn't accept it for building. Try again.",
     case: "The case",
     shapedBy: "Shaped by",
@@ -2153,20 +2155,20 @@ export const boardCopy = {
 
 /** Revamp R5 (canvas "Draft", "Draft · Make it an Opportunity"): an idea as its draft PRD. */
 export const draftCopy = {
-  title: "Draft PRD",
+  title: "PRD",
   settled: (n: number, of: number) => `${n} of ${of} settled`,
   questions: (n: number) => `${n} ${n === 1 ? "question" : "questions"} ↓`,
   openChat: "Open in chat",
-  openDraft: "Draft PRD",
-  make: "Make it an Opportunity",
-  making: "Making it an Opportunity…",
+  openDraft: "PRD",
+  make: "Make it a PRD",
+  making: "Making it a PRD…",
   makeWaits: "Every section has to be settled first.",
   notYet: "Not yet",
-  makeWhat: "It gets an OPP code and moves to Opportunity on the Roadmap. The PRD stays editable.",
+  makeWhat: "It gets a number and moves to PRD on the Roadmap. You can still edit it.",
   hubChecked: "Hub checked",
   allSettled: (n: number) => `All ${n} PRD ${n === 1 ? "section" : "sections"} settled`,
-  made: (code: string) => `It's an Opportunity now: ${code}.`,
-  makeFailed: "Couldn't make it an Opportunity. Try again.",
+  made: (code: string) => `It's a PRD now: ${code}.`,
+  makeFailed: "Couldn't make it a PRD. Try again.",
   changed: "A section changed meanwhile. Have a look, then try again.",
   state: {
     settled: "Settled",
@@ -2177,7 +2179,7 @@ export const draftCopy = {
   toConfirm: "Proposed · confirm or edit",
   stillOpen: (label: string) => `Still open: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`,
   ownersDraft: (name: string | null) =>
-    name ? `${name}’s draft · you can comment or ask the Hub` : "You can comment or ask the Hub",
+    name ? `${name}’s PRD · you can comment or ask the Hub` : "You can comment or ask the Hub",
   askedOwner: (q: string) => `Asked the owner: ${q}`,
   margin: {
     label: "Comments",
@@ -2273,17 +2275,17 @@ export const draftCopy = {
   stillNeeded: (ask: string) => `Still needed: ${ask}`,
   /** 12-14: the draft beside the chat. */
   panel: {
-    title: "Opportunity draft",
-    button: "Opportunity draft",
+    title: "PRD",
+    button: "PRD",
     buttonProgress: (n: number, of: number) => `${n} of ${of}`,
-    close: "Close the draft",
-    pageView: "draft",
+    close: "Close the PRD",
+    pageView: "PRD",
     allSettled: "Every section settled",
-    readyLead: "Every section is settled. Read it through, then make it an Opportunity.",
+    readyLead: "Every section is settled. Read it through, then make it a PRD.",
     settledLead: "Every section is settled.",
     openLead: "What the Hub has written so far. It fills in as you answer in the chat.",
     answerInChat: (q: string) => `Waiting on you in the chat: ${q}`,
-    review: "Review the draft",
+    review: "Review the PRD",
   },
 };
 
@@ -2310,7 +2312,7 @@ export const searchCopy = {
   searching: "Searching…",
   none: "Nothing you can see matches.",
   failed: "Couldn't search just now.",
-  opportunity: "Opportunity",
+  opportunity: "PRD",
   idea: "Idea",
   bug: "Bug",
   /** A bug report's row for someone who can't open Bugs: it is listed, with no link. */
@@ -2334,7 +2336,7 @@ export const liveCopy = {
   peopleLoading: "Loading people…",
   peopleFailed: "Couldn't load the people you can pick.",
   commentsFailed: "Couldn't load the comments.",
-  opportunityFailed: "Couldn't load this Opportunity.",
+  opportunityFailed: "Couldn't load this PRD.",
   /** The ⋯ menu while its choice saves. */
   doing: {
     archive: "Archiving…",
@@ -2424,7 +2426,7 @@ export const prdDocCopy = {
   notAdded: (piece: string) => `Not part of this PRD: ${piece} hasn't been added.`,
   toInterview: "Go to the interview ›",
   beingUpdated: (pieces: string[], n: number) =>
-    `Being updated: ${pieces.join(", ")}. Version ${n} stays the current PRD until it locks again.`,
+    `Being updated: ${pieces.join(", ")}. Version ${n} stays the current PRD until it is agreed again.`,
   footer: (checks: number, pieces: number, n: number, date: string | null) =>
     `${checks ? `Written from ${checks} ${checks === 1 ? "check" : "checks"} across ${pieces} ${pieces === 1 ? "section" : "sections"}. ` : ""}Version ${n}${date ? `, ${date}` : ""}.`,
   evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
@@ -2434,7 +2436,7 @@ export const prdDocCopy = {
       : `${name} accepted this as worth doing outside the strategy bets${date ? `, ${date}` : ""}.`,
   whereItStarts: (label: string) => `Where it starts: ${label}`,
   sideTitle: "PRD sections",
-  lockedOn: (date: string | null) => (date ? `locked ${date}` : "locked"),
+  lockedOn: (date: string | null) => (date ? `agreed ${date}` : "agreed"),
   stillOpen: (met: number, total: number) => `${met} of ${total} · still open`,
   /** 12-10: a person edits a section as Markdown; the Hub never writes over it. */
   edit: "Edit",
@@ -2559,13 +2561,13 @@ export const decisionCardCopy = {
   },
   /** A Pieces review: reopen a locked piece (board A). */
   review: {
-    context: (by: string) => `${by} proposes reopening a locked piece`,
+    context: (by: string) => `${by} proposes reopening an agreed section`,
     question: (piece: string) => `Reopen “${piece}”?`,
-    keep: "Keep it locked",
+    keep: "Keep it agreed",
     keepWhat: "The PRD stays as written",
     reopen: "Reopen it",
     reopenWhat: "Its checks are asked again; the PRD section waits",
-    kept: "Kept locked.",
+    kept: "Kept agreed.",
   },
   /** The PRD's "the Hub has new material", inline (board D). */
   prd: {
@@ -2658,7 +2660,7 @@ export const shellCopy = {
 /** Board I, research you can watch: the live box while a run works (home/ResearchLive.tsx). */
 /** Revamp R9: an Opportunity's chat, reopened (canvas "Revamp · act first", ChatReopened). */
 export const oppChatCopy = {
-  chip: (code: string) => `${code} · Opportunity`,
+  chip: (code: string) => `${code} · PRD`,
   openPrd: "Open the PRD",
   summary: (when: string, researched: boolean, answered: number, code: string) =>
     [
@@ -2675,7 +2677,7 @@ export const oppChatCopy = {
       .join(" · "),
   showEarlier: "Show earlier messages",
   hideEarlier: "Hide earlier messages",
-  label: "Message the Hub about this Opportunity",
+  label: "Message the Hub about this PRD",
   placeholder: "Ask, or say what changed",
   sending: "Sending…",
   sendFailed: "Couldn't send it. Your words are still in the box.",
@@ -2695,7 +2697,7 @@ export const oppChatCopy = {
   closed: "No longer waiting: it was decided in the PRD, or the PRD changed since.",
   acceptFailed: "Couldn't take the edit. Refresh and try again.",
   rejectFailed: "Couldn't reject the edit. Refresh and try again.",
-  waitingForEditor: "Waiting for the idea's owner or the Opportunity's leader.",
+  waitingForEditor: "Waiting for the idea's owner or the PRD's leader.",
   /** 12-15: the chat points at the edit; it waits highlighted in the PRD beside it. */
   pointer: (heading: string) => `I suggested an edit to ${heading}. It's highlighted in the PRD.`,
   pointerDone: (heading: string) => `I suggested an edit to ${heading}.`,
@@ -2734,16 +2736,16 @@ export const researchLiveCopy = {
   /** Revamp R9 (Chat board): right after the words were read as an idea. */
   freshTitle: "This sounds like an idea. Researching it first.",
   freshAbout:
-    "I'll write a draft PRD from what I find and only ask what I can't look up. Keep chatting, or leave: it carries on.",
+    "I'll write a PRD from what I find and only ask what I can't look up. Keep chatting, or leave: it carries on.",
   aboutAMinute: "about a minute",
   notAnIdea: "Not an idea, just chat",
   starting: "Getting started",
-  then: "Then: drafting the questions only you can answer",
-  drafting: "Drafting the questions only you can answer",
+  then: "Then: writing the questions only you can answer",
+  drafting: "Writing the questions only you can answer",
   /** Revamp R9: the last step, now that research ends in a draft PRD. */
-  writing: "Writing the draft PRD",
+  writing: "Writing the PRD",
   longRun:
-    "Still working — you can leave; it carries on and Home will show the questions when you're back.",
+    "Still working — you can leave; it carries on and Ideas will show the questions when you're back.",
 };
 
 /** 12-14: a check as a reader names it ("The problem"), wherever a check heads a section. */
@@ -2757,12 +2759,12 @@ export const checkHeading = (key: string, label: string): string =>
  */
 export const ownerDecisionCopy = {
   draft: {
-    title: "Draft PRD",
+    title: "PRD",
     sub: "Written from research · updates with each answer",
-    empty: "The draft appears here once research has something to say.",
-    coming: "Your draft PRD will appear here once the first answers are in.",
-    writing: "Writing the draft…",
-    show: "Draft PRD",
+    empty: "The PRD appears here once research has something to say.",
+    coming: "Your PRD will appear here once the first answers are in.",
+    writing: "Writing the PRD…",
+    show: "PRD",
     hide: "Chat",
   },
   chat: {
@@ -2773,13 +2775,13 @@ export const ownerDecisionCopy = {
       `${names} will accept it and assign it, or send it back with feedback. You'll hear back here and in your updates.`,
     keepRefining: "You can keep refining the PRD while it waits; they see the latest version.",
     waitingOthers: "Everything this idea needs is agreed. It's with the product owner.",
-    accepted: "Opportunity created:",
+    accepted: "PRD created:",
     acceptedPerson: (by: string, who: string) =>
-      `${by} accepted it and assigned it to ${who}. It's in To Build.`,
+      `${by} accepted it and assigned it to ${who}. It's in Approved on the Roadmap.`,
     acceptedBuilder: (by: string) => `${by} accepted it and sent it to Builder.`,
-    closedHere: "This chat is closed. Changes now happen on the Opportunity.",
+    closedHere: "This chat is closed. Changes now happen on the PRD.",
     rejected: (by: string) => `${by} didn't take this on. Their feedback:`,
-    rejectedNext: "It's Closed. You can reopen it, refine the draft and send it again.",
+    rejectedNext: "It's closed. You can reopen it, change it and send it again.",
     reopen: "Reopen and refine",
     sendAgain: "Send it again",
     sendingAgain: "Sending…",
@@ -2815,9 +2817,9 @@ export const ownerDecisionCopy = {
     placeholder: "Ask for a change in your own words",
     placeholderWaiting: "Keep refining while it waits",
     label: "Ask for a change",
-    working: "Changing the draft…",
+    working: "Changing the PRD…",
     applied: (heading: string) => `Updated ${heading}.`,
-    failed: "That didn't change the draft. Try again.",
+    failed: "That didn't change the PRD. Try again.",
   },
   decide: {
     waiting: "Waiting for your decision",
@@ -2832,7 +2834,7 @@ export const ownerDecisionCopy = {
     acceptTitle: "Accept and assign",
     acceptWho: "Who builds it? Accepting needs one.",
     person: "A person",
-    personHint: "It moves to To Build and lands in their Decisions to carry on.",
+    personHint: "It moves to Approved and lands in their Decisions to carry on.",
     personPick: "Person",
     personPlaceholder: "Choose a person",
     builder: "Builder",
@@ -2842,12 +2844,12 @@ export const ownerDecisionCopy = {
     cancel: "Cancel",
     firstWins:
       "Any product owner can decide; the first decision settles it and the card leaves the others' Decisions. The creator is told either way.",
-    rejectTitle: "Reject this Opportunity",
+    rejectTitle: "Reject this PRD",
     rejectBody: (name: string) =>
       `${name} sees your feedback in their chat, and the item moves to Closed. They can reopen it, refine it and send it again.`,
     feedback: "Feedback (required)",
     feedbackNote:
-      "Feedback is also kept as raw material for the weekly agent that will suggest Opportunities later.",
+      "Feedback is also kept as raw material for the weekly agent that will suggest PRDs later.",
     rejectGo: "Reject and send feedback",
     rejecting: "Sending…",
     rejected: "Sent back with your feedback.",
@@ -2878,16 +2880,16 @@ export const ownerDecisionCopy = {
       stuck: "Stuck",
       bug: "Bug",
       // Chunk 13g: the Hub agent's drafts.
-      draftQuestion: "Question on a generated draft",
-      generated: "Generated draft",
+      draftQuestion: "Question on a PRD from the agent",
+      generated: "PRD from the agent",
       // Decisions is the one place: the Hub agent's ideas and suggestions are cards too.
       candidate: "Idea from the Hub agent",
       proposal: "Suggestion from the Hub agent",
     },
     /** 12-22 (Decisions redesign): the tag on each card. */
     tags: {
-      owner: "Manual opportunity",
-      generated: "Opportunity from the Hub agent",
+      owner: "Manual PRD",
+      generated: "PRD from the Hub agent",
       draftQuestion: "Question from the Hub agent",
       candidate: "Idea from the Hub agent",
       proposal: "Suggestion from the Hub agent",
@@ -2899,7 +2901,7 @@ export const ownerDecisionCopy = {
       edit: "Edit to review",
       reply: "Reply or mention",
       ready: "Your idea, ready to send",
-      stuck: "Opportunity that's stuck",
+      stuck: "PRD that's stuck",
     },
     /** 12-24: decided on the card; Context opens the full page. */
     accept: "Accept",
@@ -2915,7 +2917,7 @@ export const ownerDecisionCopy = {
     },
     fromLine: (name: string, when: string) => `From ${name} · ${when}`,
     sentAgainLine: (name: string) => `From ${name} · sent again after your feedback`,
-    acceptedBy: (name: string) => `Accepted by ${name} · To Build`,
+    acceptedBy: (name: string) => `Accepted by ${name} · Approved`,
   },
   settings: {
     title: "Product owners",
@@ -2977,7 +2979,7 @@ export const hubModelsCopy = {
   roles: {
     drafter: {
       label: "Writing and research",
-      hint: "Interviews, Home, and the opportunities and PRDs the agent writes.",
+      hint: "Interviews, Ideas, and the PRDs the agent writes.",
     },
     critic: {
       label: "Grading",
@@ -3016,9 +3018,9 @@ export const settingsBarCopy = {
 
 /** Settings › Opportunities (12-25; "How things get decided" until then). */
 export const decisionRulesCopy = {
-  title: "Opportunities",
-  intro: "What every opportunity needs, whoever writes it.",
-  loading: "Loading what opportunities need",
+  title: "PRDs",
+  intro: "What every PRD needs, whoever writes it.",
+  loading: "Loading what PRDs need",
   loadFailed: "We couldn't load this page.",
   retry: "Try again",
   edit: "Edit",
@@ -3029,21 +3031,21 @@ export const decisionRulesCopy = {
       `${points === 1 ? "1 point" : `${points} points`}, ${words} words defined, ${
         examples === 0 ? "no examples yet" : examples === 1 ? "1 example" : `${examples} examples`
       }`,
-    good: "A good opportunity",
-    editGood: "Edit what makes a good opportunity",
-    points: "What makes an opportunity good",
+    good: "A good PRD",
+    editGood: "Edit what makes a good PRD",
+    points: "What makes a PRD good",
     pointsHelp: "One point per line, most important first",
     tooBig: "Too big when",
     tooSmall: "Too small when",
     wordsTitle: "What our words mean",
-    words: { note: "Note", theme: "Theme", idea: "Idea", opportunity: "Opportunity", bug: "Bug" },
+    words: { note: "Note", theme: "Subject", idea: "Idea", opportunity: "PRD", bug: "Bug" },
     is: "What it is",
     isNot: "What it is not",
     examples: "Examples",
     noExamples: "None yet. Real ones you accepted or rejected teach the agent most.",
     addExample: "Add example",
     editExample: "Edit example",
-    example: "The opportunity, as it was written",
+    example: "The PRD, as it was written",
     verdict: "Is it a good one?",
     isGood: "Good",
     isNotGood: "Not good",
@@ -3053,15 +3055,15 @@ export const decisionRulesCopy = {
   checks: {
     title: "Checks",
     summary: (manual: number, agent: number) =>
-      `${manual} for manual opportunities, ${agent} for agent ones`,
-    note: "On its own opportunities, the agent tries every check first. If it can't work one out, it asks the people listed for that topic in",
+      `${manual} for manual PRDs, ${agent} for agent ones`,
+    note: "On its own PRDs, the agent tries every check first. If it can't work one out, it asks the people listed for that topic in",
     people: "People",
     requiredUnless: "Every check is required unless it says optional.",
     add: "Add a check",
     check: "Check",
     who: "Who answers",
-    manual: "Manual opportunities",
-    agent: "Agent opportunities",
+    manual: "Manual PRDs",
+    agent: "Agent PRDs",
     needed: "Needed",
     tick: (list: string, label: string) => `${list}: ${label}`,
     required: "Required",
@@ -3072,7 +3074,7 @@ export const decisionRulesCopy = {
     agentShort: "Agent",
     someone: "Someone else",
     /** A row on a phone: who answers, then where the check applies. */
-    both: "Manual and agent opportunities",
+    both: "Manual and agent PRDs",
     nowhere: "Not used",
     line: (who: string, where: string, required: boolean) =>
       [who, where, required ? null : "Optional"].filter(Boolean).join(" · "),
@@ -3092,17 +3094,17 @@ export const decisionRulesCopy = {
       `If it can't, it asks whoever answers about the ${topic}: ${names}.`,
     asksNobody: "If it can't, that stays an open question in the PRD.",
     asksBoth: (topic: string, names: string) =>
-      `If it can't, an agent opportunity asks whoever answers about the ${topic}: ${names}. On a manual one it stays an open question in the PRD.`,
+      `If it can't, an agent PRD asks whoever answers about the ${topic}: ${names}. On a manual one it stays an open question in the PRD.`,
     owner: "The idea's owner",
     ownerAbout: "They're asked every time.",
     ownerBoth:
-      "They're asked every time. An agent opportunity has no idea owner, so there the agent works it out.",
+      "They're asked every time. An agent PRD has no idea owner, so there the agent works it out.",
     someone: "Someone else",
     someoneAbout: "Choose a role or person, for this check only.",
     someoneAgent:
       "Choose a role or person, for this check only. They're asked if the agent can't work it out.",
     someoneBoth:
-      "Choose a role or person, for this check only. They're asked every time on a manual opportunity, and if the agent can't work it out on its own.",
+      "Choose a role or person, for this check only. They're asked every time on a manual PRD, and if the agent can't work it out on its own.",
     pick: "Role or person",
     change: "Change",
     required: "Required",
@@ -3111,18 +3113,18 @@ export const decisionRulesCopy = {
     cancel: "Cancel",
     close: "Close",
     remove: "Remove check",
-    nowhere: "Choose manual opportunities, agent opportunities or both.",
+    nowhere: "Choose manual PRDs, agent PRDs or both.",
     nobody: "Choose who answers.",
   },
   questions: {
     title: "Questions",
-    summary: (most: number) => `Up to ${most} for each opportunity`,
-    legend: "Questions for each opportunity",
+    summary: (most: number) => `Up to ${most} for each PRD`,
+    legend: "Questions for each PRD",
     least: "At least",
     most: "At most",
     note: "Past the most, the rest is an open question in the PRD.",
-    leastName: "Questions for each opportunity, at least",
-    mostName: "Questions for each opportunity, at most",
+    leastName: "Questions for each PRD, at least",
+    mostName: "Questions for each PRD, at most",
   },
   changes: {
     added: (label: string) => `Added: ${label}`,
@@ -3133,23 +3135,22 @@ export const decisionRulesCopy = {
     needed: (label: string) => label,
     order: "The checks are in a different order",
     word: (word: string) => `Reworded: what ${word} means`,
-    good: "What makes an opportunity good",
+    good: "What makes a PRD good",
     size: "When one is too big or too small",
     examplesName: "Examples",
     examplesEdited: "An example changed",
-    questions: "Questions for each opportunity",
+    questions: "Questions for each PRD",
   },
   warnings: {
     noneRequired: (list: string) => `${list} need at least one required check.`,
-    nowhere: (label: string) =>
-      `${label}: tick manual or agent opportunities, or remove the check.`,
+    nowhere: (label: string) => `${label}: tick manual or agent PRDs, or remove the check.`,
     wordMissing: (word: string) => `${word}: say both what it is and what it is not.`,
-    noPoints: "Say at least one thing that makes an opportunity good.",
-    tooManyPoints: (n: number) => `What makes an opportunity good: keep to ${n} points or fewer.`,
-    longPoint: (n: number) => `What makes an opportunity good: keep each point under ${n} letters.`,
-    noSize: "Say when an opportunity is too big and when it is too small.",
+    noPoints: "Say at least one thing that makes a PRD good.",
+    tooManyPoints: (n: number) => `What makes a PRD good: keep to ${n} points or fewer.`,
+    longPoint: (n: number) => `What makes a PRD good: keep each point under ${n} letters.`,
+    noSize: "Say when a PRD is too big and when it is too small.",
     nobodyAsked:
-      "On a manual opportunity nobody is asked anything, so the agent works from the first message alone.",
+      "On a manual PRD nobody is asked anything, so the agent works from the first message alone.",
     range: (name: string, lo: number, hi: number) => `${name}: choose from ${lo} to ${hi}.`,
   },
   saved: "Saved. Ideas already being interviewed keep the checks they started with.",
@@ -3175,8 +3176,8 @@ export const hubAgentCopy = {
   written: "Written by the Hub agent",
   from: "From the Hub agent",
   draft: {
-    notFound: "We couldn't find that draft.",
-    proposed: (when: string) => `Proposed ${when} · draft PRD, not yet accepted`,
+    notFound: "We couldn't find that PRD.",
+    proposed: (when: string) => `Proposed ${when} · PRD, not yet accepted`,
     /** Piece 12: the one provenance line on a draft that answers the Opportunity case. */
     proposedBy: (when: string, type: string | null) =>
       `Proposed by the Hub agent, ${when}${type ? ` · ${type}` : ""} · not yet accepted`,
@@ -3234,10 +3235,10 @@ export const hubAgentCopy = {
       web: "Web",
       roadmap_ideas: "Roadmap idea",
       feedback: "Earlier feedback",
-      opportunity: "Opportunity",
+      opportunity: "PRD",
       strategy_questions: "Strategy question",
       shipped: "Shipped",
-      draft_answers: "Answer to a draft",
+      draft_answers: "Answer to a PRD",
       hub_questions: "Asked in the Hub",
       quality_judges: "Quality judges",
       org_usage: "Usage by organisation",
@@ -3256,10 +3257,10 @@ export const hubAgentCopy = {
         web: ["web page", "web pages"],
         roadmap_ideas: ["Roadmap idea", "Roadmap ideas"],
         feedback: ["earlier feedback", "earlier feedback"],
-        opportunity: ["Opportunity", "Opportunities"],
+        opportunity: ["PRD", "PRDs"],
         strategy_questions: ["Strategy question", "Strategy questions"],
         shipped: ["shipped change", "shipped changes"],
-        draft_answers: ["answer to a draft", "answers to drafts"],
+        draft_answers: ["answer to a PRD", "answers to PRDs"],
         hub_questions: ["question asked in the Hub", "questions asked in the Hub"],
         quality_judges: ["quality figure", "quality figures"],
         org_usage: ["usage change", "usage changes"],
@@ -3276,7 +3277,7 @@ export const hubAgentCopy = {
   },
   /** 12-25: an idea held until a person answers, before it is written up or dropped. */
   waiting: {
-    unfinished: "Unfinished draft",
+    unfinished: "Unfinished PRD",
     started: (when: string) => `Started by the Hub agent, ${when} · not proposed yet`,
     unsure: "Not sure yet",
     nothingWritten: "Nothing is written yet. The agent needs an answer first.",
@@ -3286,12 +3287,12 @@ export const hubAgentCopy = {
     whenAnswered:
       "When every question is answered, the agent carries on writing with the answers. Then a product owner decides.",
     whenAnsweredAsking:
-      "When every question is answered, the draft comes back as one card for the product owners to accept or reject.",
+      "When every question is answered, it comes back as one card for the product owners to accept or reject.",
     whenAnsweredWithOwner:
-      "The product owners have this draft and can decide at any time. Your answer shows on it.",
+      "The product owners have this PRD and can decide at any time. Your answer shows on it.",
   },
   question: {
-    whyAuthor: "You're asked because this draft quotes your note.",
+    whyAuthor: "You're asked because this PRD quotes your note.",
     whyExpertise: "You're asked because you answer questions about this.",
     whySimilar: "You're asked because you worked on something like it.",
     whyOwner: "You're asked as a product owner.",
@@ -3303,7 +3304,7 @@ export const hubAgentCopy = {
     sent: "Answer sent.",
     sentToOwners: "Answer sent. Every question is answered, so it's gone to the product owners.",
     sentToAgent: "Answer sent. The agent carries on writing with it.",
-    sentWithOwner: "Answer sent. The product owners see it on the draft.",
+    sentWithOwner: "Answer sent. The product owners see it on the PRD.",
     pass: "Pass to…",
     passTitle: "Pass this question",
     passWho: "Who should answer it?",
@@ -3315,23 +3316,23 @@ export const hubAgentCopy = {
     askedNext: (name: string | null) => `Thanks. ${name ?? "Someone else"} is asked next.`,
     nobodyLeft: "Thanks. Nobody is left to ask, so the agent sets this idea aside.",
     nobodyLeftForThis: "Thanks. Nobody is left to ask this question.",
-    nobodyLeftDraft: "Thanks. Nobody is left to ask, so the draft goes on without this answer.",
+    nobodyLeftDraft: "Thanks. Nobody is left to ask, so the PRD goes on without this answer.",
     askedBefore: (names: string) => `Asked before: ${names}`,
     cancel: "Cancel",
     nextStep: (days: number) =>
-      `When every question is answered, or after ${days} days, the draft goes to the product owners.`,
+      `When every question is answered, or after ${days} days, the PRD goes to the product owners.`,
     failed: "That didn't go through. Try again.",
   },
   decide: {
     accept: "Accept…",
     reject: "Reject…",
     acceptTitle: "Accept and assign",
-    acceptWho: "Who leads it? It moves to To Build and lands in their Decisions.",
+    acceptWho: "Who leads it? It moves to Approved and lands in their Decisions.",
     personPick: "Person",
     personPlaceholder: "Choose a person",
     acceptGo: "Accept and assign",
     accepting: "Accepting…",
-    rejectTitle: "Reject this draft",
+    rejectTitle: "Reject this PRD",
     rejectBody:
       "It's closed for good. The Hub agent reads your reason before it proposes anything like it again.",
     feedback: "Why not? (required)",
@@ -3345,13 +3346,13 @@ export const hubAgentCopy = {
   /** Pieces 8-9: the weekly candidate cards. */
   candidates: {
     title: (n: number) => (n === 1 ? "1 idea from the Hub agent" : `${n} ideas from the Hub agent`),
-    sub: "Say which are worth a draft. It drafts only the ones you like, with questions for the people who know.",
+    sub: "Say which are worth a PRD. It writes only the ones you like, with questions for the people who know.",
     why: "Why it matters",
     size: "Size",
     evidence: "Evidence",
     showEvidence: "See the evidence",
     hideEvidence: "Hide the evidence",
-    up: "Draft it",
+    up: "Write it",
     down: "Not this",
     /** 12-22: Next leaves the card waiting; there is no Later reaction on the card any more. */
     notSure: "Not sure yet? Next leaves it waiting.",
@@ -3361,10 +3362,10 @@ export const hubAgentCopy = {
     downNote: "A few words (optional with a reason)",
     downGo: "Send",
     cancel: "Cancel",
-    drafting: "Liked. The Hub agent is drafting it now; its questions come to you here.",
-    queued: "Liked. The Hub agent drafts it on its next run.",
+    drafting: "Liked. The Hub agent is writing it now; its questions come to you here.",
+    queued: "Liked. The Hub agent writes it on its next run.",
     queueFull:
-      "Liked. The most drafts allowed are already waiting on someone, so this one is drafted once one of those is decided.",
+      "Liked. The most PRDs allowed are already waiting on someone, so this one is written once one of those is decided.",
     declined: "Turned down. The Hub agent reads your reason before it proposes anything like it.",
     deferred: "Saved for later. A later run may bring it back.",
     failed: "That didn't go through. Try again.",
@@ -3382,7 +3383,7 @@ export const hubAgentCopy = {
       `Stop proposing “${theme}”: it was turned down as off strategy ${n} times and never liked.`,
     strategyTitle: "Could this be a strategy?",
     strategy: (theme: string, accepts: number, kinds: number) =>
-      `“${theme}” has ${accepts} accepted Opportunities from ${kinds} kinds of evidence, outside every current bet.`,
+      `“${theme}” has ${accepts} accepted PRDs from ${kinds} kinds of evidence, outside every current bet.`,
     choices: {
       apply: "Apply",
       dismiss: "Dismiss",
@@ -3402,18 +3403,18 @@ export const hubAgentCopy = {
     failed: "That didn't go through. Try again.",
   },
   decisions: {
-    question: "Question on a generated draft",
-    generated: "Generated draft",
+    question: "Question on a PRD from the agent",
+    generated: "PRD from the agent",
     questionLine: (title: string) => `On “${title}”`,
     /** 12-22: a draft's card in Decisions. */
     draftQuestionsLine: (n: number) =>
-      n === 1 ? "1 question for you on this draft" : `${n} questions for you on this draft`,
+      n === 1 ? "1 question for you on this PRD" : `${n} questions for you on this PRD`,
     generatedLine: (when: string) => `From the Hub agent · ${when}`,
     earlierFeedback: (feedback: string) => `Your feedback last time: “${feedback}”`,
   },
   settings: {
     pageTitle: "Agent",
-    pageIntro: "How the agent finds and proposes opportunities.",
+    pageIntro: "How the agent finds and proposes PRDs.",
     savedAll: "Saved.",
     failedAll: "Something didn't save. What's left is still on the page: try again.",
     isOn: "The agent is on",
@@ -3441,9 +3442,9 @@ export const hubAgentCopy = {
     many: {
       title: "How many it proposes",
       summary: (least: number, most: number) => `${least} to ${most} a day`,
-      legend: "Opportunities a day",
-      leastName: "Opportunities a day, at least",
-      mostName: "Opportunities a day, at most",
+      legend: "PRDs a day",
+      leastName: "PRDs a day, at least",
+      mostName: "PRDs a day, at most",
       note: "If the evidence isn't there, the agent proposes fewer and says why.",
       before: "Before it proposes one",
       sources: "Sources that must agree",
@@ -3459,7 +3460,7 @@ export const hubAgentCopy = {
       cards: "Ask product owners to pick from short cards first",
       cardsOff: "Off: the agent picks its strongest ideas and writes them up.",
       cardsOn: "On: it writes up only the ideas they pick.",
-      questionsWait: "Days its questions wait before the draft goes for a decision",
+      questionsWait: "Days its questions wait before the PRD goes for a decision",
     },
     when: {
       title: "When it runs",
@@ -3474,14 +3475,14 @@ export const hubAgentCopy = {
       monthlyMost: "Spend a month, at most (USD)",
       otherDays: "Other days it runs for new notes, or when the day is short of its least.",
       dailyNotes: "On other days, also run when someone has written a new note",
-      home: "On Home and in interviews",
+      home: "On Ideas and in interviews",
       readsEach: "Work out what each message is before acting on it",
       readsEachNote:
         "Off: a message answers the question waiting, or starts a new idea when nothing waits.",
       web: "Search the web during interviews",
       webNote: "For outside facts, such as what a vendor offers. At most 3 searches a time.",
-      bugs: "Send something broken typed on Home to the Bug Hunter",
-      bugsNote: "Off: Home asks what it is, and the person can choose to report it as a bug.",
+      bugs: "Send something broken typed on Ideas to the Bug Hunter",
+      bugsNote: "Off: Ideas asks what it is, and the person can choose to report it as a bug.",
     },
     reads: {
       title: "What it reads",
@@ -3530,7 +3531,7 @@ export const hubAgentCopy = {
       weights: "How much each source counts",
       weightsNote: "From 0 to 3. 1 is normal.",
       weightName: (source: string) => `How much it counts: ${source}`,
-      moves: "Themes you moved",
+      moves: "Subjects you moved",
       movedTo: {
         lane: "Counts as our strategy",
         emerging: "Counts as new",
@@ -3625,7 +3626,7 @@ export const hubAgentCopy = {
       checks: {
         overlap: "May overlap other work",
         non_goal: "May clash with a non-goal",
-        not_good: "May not be a good opportunity",
+        not_good: "May not be a good PRD",
         sources: "Sources in doubt",
       } as Record<string, string>,
       counts: (accepted: number, rejected: number) => `Accepted ${accepted}, rejected ${rejected}`,
@@ -3669,17 +3670,17 @@ export const hubAgentCopy = {
     notFound: "We couldn't find that run.",
     figures: {
       notes: "notes read",
-      opportunities: "Opportunities checked",
-      written: "drafts written",
+      opportunities: "PRDs checked",
+      written: "PRDs written",
       spent: (cap: string) => `spent of $${cap}`,
     },
-    written: "Drafts written",
+    written: "PRDs written",
     notWritten: "Not written",
     stoppedSame: (code?: string | null) =>
       `Someone answered that it is the same as ${code ?? "work already on the Roadmap"}.`,
     stoppedNotAProblem: "Someone answered that it isn't a problem to solve.",
     watching: "Watching",
-    noneWritten: "No drafts this run.",
+    noneWritten: "No PRDs this run.",
     status: {
       running: "Running",
       finished: "Finished",
@@ -3690,16 +3691,16 @@ export const hubAgentCopy = {
     stopReasons: {
       drafts_written: "Finished",
       no_drafts: "Finished: nothing was strong enough to write",
-      queue_full: "Skipped: the drafts waiting are at the limit",
+      queue_full: "Skipped: the PRDs waiting are at the limit",
       budget_spent: "Skipped: this month's spend is used up",
       run_going: "Skipped: another run was going",
       nothing_to_read: "Skipped: nothing to read",
       start_failed:
         "Didn't start: the Hub agent turned the run down. Nothing was spent; an engineer needs to look.",
       no_submit: "Didn't finish in time",
-      candidates_written: "Finished: candidate cards are in the product owners' Decisions",
+      candidates_written: "Finished: short cards are in the product owners' Decisions",
       no_candidates: "Finished: nothing was worth a card",
-      nothing_to_draft: "Skipped: the liked candidates were already taken by another run",
+      nothing_to_draft: "Skipped: the liked ideas were already taken by another run",
     } as Record<string, string>,
     /** Why the Hub's checks didn't write a draft, in plain words. */
     dropped: {
@@ -3707,14 +3708,14 @@ export const hubAgentCopy = {
       duplicate: (title: string) => `Repeats “${title}”`,
       rejected: (title: string) => `Close to “${title}”, which was rejected, with nothing new`,
       unsupported: "Its claims weren't backed by what it read",
-      repeats: "It repeats an Opportunity",
+      repeats: "It repeats a PRD",
       strategy: "It doesn't fit a strategy goal",
-      sameTheme: "Same subject as another draft in this run",
-      exploration: "Too many drafts trying something new in one run",
-      limit: "Over this run's limit of drafts",
+      sameTheme: "Same subject as another PRD in this run",
+      exploration: "Too many PRDs trying something new in one run",
+      limit: "Over this run's limit of PRDs",
       checks: "It didn't pass the Hub's checks on its sources",
     },
-    result: (written: number) => (written === 1 ? "1 draft written" : `${written} drafts written`),
+    result: (written: number) => (written === 1 ? "1 PRD written" : `${written} PRDs written`),
   },
 };
 
@@ -3723,13 +3724,18 @@ export const hubAgentCopy = {
 // (docs/product-hub/decisions-inbox-plan.md).
 // ---------------------------------------------------------------------------------------------
 
+/** 12-30: Decisions › PRDs before there is a shelf. */
+export const decisionFeedCopy = {
+  prdsEmpty: "The next one shows here when it is written.",
+};
+
 /** 12-25: why the Hub agent proposed fewer today than Settings asks for, as one line. */
 export const todayShortCopy = {
   /** 12-30: the day's questions are used up and more wait. */
   more: (waiting: number, limit: number) =>
     `${waiting} more ${waiting === 1 ? "question waits" : "questions wait"} for another day. You get at most ${limit} a day, the most useful first.`,
   count: (sent: number, min: number) =>
-    `The agent proposed ${sent || "no"} ${sent === 1 ? "opportunity" : "opportunities"} today, fewer than the ${min} it aims for.`,
+    `The agent proposed ${sent || "no"} ${sent === 1 ? "PRD" : "PRDs"} today, fewer than the ${min} it aims for.`,
   waiting_full: "As many as allowed are already waiting for a decision.",
   budget_spent: "This month's spend is used up.",
   failed: "Its second look didn't finish. It tries again tomorrow.",
@@ -3744,7 +3750,7 @@ export const todayShortCopy = {
     strategy_question: (n: number) => `${n} for Strategy to answer`,
     bug: (n: number) => (n === 1 ? "1 bug" : `${n} bugs`),
     already_proposed: (n: number) => `${n} already proposed`,
-    not_good_enough: (n: number) => `${n} not a good opportunity yet`,
+    not_good_enough: (n: number) => `${n} not a good PRD yet`,
     too_little_evidence: (n: number) => `${n} with too little evidence`,
     other: (n: number) => `${n} left out for other reasons`,
   } as Record<string, (n: number) => string>,
@@ -3837,18 +3843,17 @@ export const needsHeadCopy = {
   previous: "Previous",
   next: "Next",
   /** A draft's card: the draft, and its questions beside it. */
-  draftQuestions: "Questions on this draft",
+  draftQuestions: "Questions on this PRD",
   forYou: (n: number) => (n === 1 ? "1 for you" : `${n} for you`),
   withOthers: (names: string) => `With ${names}`,
   someoneElse: "someone else",
   fills: (section: string) => `Fills: ${section}`,
   yourQuestionFills: "Your question fills this",
-  readDraft: (n: number) =>
-    n === 1 ? "Read the draft (1 section)" : `Read the draft (${n} sections)`,
-  hideDraft: "Hide the draft",
-  openDraft: "Open the full draft",
-  draftLoading: "Loading the draft…",
-  draftFailed: "Couldn't load this draft.",
+  readDraft: (n: number) => (n === 1 ? "Read the PRD (1 section)" : `Read the PRD (${n} sections)`),
+  hideDraft: "Hide the PRD",
+  openDraft: "Open the full PRD",
+  draftLoading: "Loading the PRD…",
+  draftFailed: "Couldn't load this PRD.",
 };
 
 /** Decisions' full screen. */

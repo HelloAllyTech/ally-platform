@@ -175,13 +175,13 @@ export function patchHubAgentSettings(
   const labels: Record<keyof typeof HUB_AGENT_BOUNDS, string> = {
     weekday: 'The day',
     hourIst: 'The hour',
-    maxDrafts: 'Drafts a week',
-    minPerDay: 'Opportunities a day, at least',
-    maxPerDay: 'Opportunities a day, at most',
-    questionsMin: 'Questions per opportunity, at least',
-    questionsMax: 'Questions per opportunity, at most',
+    maxDrafts: 'PRDs a week',
+    minPerDay: 'PRDs a day, at least',
+    maxPerDay: 'PRDs a day, at most',
+    questionsMin: 'Questions per PRD, at least',
+    questionsMax: 'Questions per PRD, at most',
     questionsPerDay: 'Questions a day',
-    queueMax: 'Drafts waiting at once',
+    queueMax: 'PRDs waiting at once',
     monthlyUsd: 'The monthly budget',
     evidenceMinSignals: 'Signals needed',
     evidenceMinPersonNotes: "People's notes needed",
@@ -191,7 +191,7 @@ export function patchHubAgentSettings(
     bucketLane: 'The strategy lanes share',
     bucketEmerging: 'The emerging share',
     bucketWildcard: 'The wildcard share',
-    promotionAccepts: 'Accepted Opportunities before a strategy question',
+    promotionAccepts: 'Accepted PRDs before a strategy question',
     promotionSources: 'Kinds of source before a strategy question',
     strategyAskAgainWeeks: 'Weeks before asking again',
     laneSilentWeeks: 'Weeks before a quiet lane is reported',
@@ -401,7 +401,7 @@ export function leftOutKind(reason: string): LeftOutKind {
 }
 
 /** The words for a picked candidate a run said nothing about. */
-export const NOT_WRITTEN = 'The Hub agent did not write a draft for it.';
+export const NOT_WRITTEN = 'The Hub agent did not write a PRD for it.';
 
 /** 12-25: a write-up no check refused: its call failed, or the run's money was spent. */
 export const neverJudged = (reason: string): boolean =>

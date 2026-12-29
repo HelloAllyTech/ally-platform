@@ -30,5 +30,5 @@ export function hubQuestion(input: {
 }): string {
   const where = input.section ? `, section "${input.section}"` : '';
   const about = input.quote ? ` about the text "${input.quote}"` : '';
-  return `In the draft PRD of the idea "${input.title}" (idea ${input.ideaId})${where}, someone asks${about}: ${input.body}`;
+  return `In the PRD of the idea "${input.title}" (idea ${input.ideaId})${where}, someone asks${about}: ${input.body}`;
 }

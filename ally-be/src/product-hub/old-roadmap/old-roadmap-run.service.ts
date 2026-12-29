@@ -157,7 +157,7 @@ export class OldRoadmapRunService {
     const hub = await this.loadHubModel();
     if (!hub.pieces.length) {
       throw new BadRequestException(
-        'Hub Settings have no pieces with criteria yet, so there is nothing to check against.',
+        'Hub Settings have no sections with criteria yet, so there is nothing to check against.',
       );
     }
     const rows = await this.reader.listItems(this.query);
@@ -726,7 +726,7 @@ export class OldRoadmapRunService {
       !OLD_ROADMAP_LANDINGS.includes(input.landsAs)
     ) {
       throw new BadRequestException(
-        'Lands as must be an idea, a Not started idea, a Closed idea or an Opportunity.',
+        'Lands as must be an idea, a Not started idea, a Closed idea or a PRD.',
       );
     }
     const updated = await this.query(

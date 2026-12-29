@@ -490,7 +490,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
             questionId: null,
             actorUserId: userId,
             opportunityId: outcome.opportunityId,
-            text: `${outcome.code} "${row.title}" is yours to build. It is in To Build.`.slice(
+            text: `${outcome.code} "${row.title}" is yours to build. It is in Approved on the Roadmap.`.slice(
               0,
               PASS_LIMITS.TEXT_MAX,
             ),
@@ -723,7 +723,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
   private needGenerated(): GeneratedDraftDecisionPort {
     if (!this.generated)
       throw new ConflictException(
-        'Drafts written by the Hub agent cannot be decided yet.',
+        'PRDs written by the Hub agent cannot be decided yet.',
       );
     return this.generated;
   }
@@ -815,7 +815,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     if (!doc || doc.version == null || !doc.sections.length) {
       await this.store.finishChange(id, {
         status: 'unchanged',
-        reply: 'The draft is still being written. Ask again once it shows.',
+        reply: 'The PRD is still being written. Ask again once it shows.',
       });
       return;
     }
@@ -851,7 +851,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       status: version ? 'applied' : 'failed',
       // Applied at once: the chat says "Updated <section>." The suggester's own reply is written
       // for a suggestion a person still accepts ("here's the edit I'd make"), so it is not shown.
-      reply: version ? null : 'The draft changed while I worked. Ask again.',
+      reply: version ? null : 'The PRD changed while I worked. Ask again.',
       section: s.section,
       heading,
       version,

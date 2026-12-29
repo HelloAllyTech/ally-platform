@@ -111,11 +111,10 @@ export function cleanDefinitions(input: HubDefinitions): HubDefinitions {
     ]),
   ) as HubDefinitions['words'];
   const good = (input.good ?? []).filter((x) => x?.trim());
-  if (!good.length)
-    fail('Say at least one thing that makes an opportunity good.');
+  if (!good.length) fail('Say at least one thing that makes a PRD good.');
   if (good.length > DEFINITION_LIMITS.POINTS_MAX)
     fail(
-      `What makes an opportunity good can have at most ${DEFINITION_LIMITS.POINTS_MAX} points.`,
+      `What makes a PRD good can have at most ${DEFINITION_LIMITS.POINTS_MAX} points.`,
     );
   const examples = input.examples ?? [];
   if (examples.length > DEFINITION_LIMITS.EXAMPLES_MAX)
@@ -188,7 +187,7 @@ export const withDefinitions = (text: string | null, system: string): string =>
 export const FIT_LEADS = {
   too_big: 'This looks too big',
   too_small: 'This looks too small',
-  not_opportunity: "This doesn't look like an opportunity yet",
+  not_opportunity: "This doesn't look like a PRD yet",
 } as const;
 export type HubMisfit = keyof typeof FIT_LEADS;
 

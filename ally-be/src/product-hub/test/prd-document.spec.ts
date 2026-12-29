@@ -938,7 +938,7 @@ describe('PRD document (chunk 10p)', () => {
       await w.settle();
       const view = await w.service.read(OWNER, 'OPP-0999');
       expect(view.versions.map((v) => v.version)).toEqual([2, 1]);
-      expect(view.versions[0].label).toBe('all sections locked');
+      expect(view.versions[0].label).toBe('all sections agreed');
       expect(w.store.rows.find((r) => r.version === 2)?.trigger).toBe('locked');
     });
 

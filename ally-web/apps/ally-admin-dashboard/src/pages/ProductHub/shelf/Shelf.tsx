@@ -1,18 +1,14 @@
 import React from "react";
 
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { Tag } from "@ally-ui-mono/design-system";
 import type { HubShelf, HubShelfItem } from "@api/productHubShelf";
 
 import { shortDate } from "../copy";
-import { HubLoadFailed, HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { checkLabel, effortLabel, shelfCopy as c } from "./copy";
 import { betSentence, dayLabel, plainReason, withUnit } from "./prdWords";
-import { useShelf } from "./useShelf";
-import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM } from "../needs-you/needsModel";
-import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
 
 type AgentItem = Extract<HubShelfItem, { kind: "agent" }>;
 type WithBet = Pick<AgentItem, "bet" | "metric" | "effort" | "check">;
@@ -127,11 +123,14 @@ const SentBack: React.FC<{
 );
 
 /**
- * 12-29 (owner): the PRDs waiting for a decision, three at most, over everything else in
- * Decisions. Everyone in the Hub sees it; a product owner decides. Under it, one line on what
+ * 12-29 (owner): the PRDs waiting for a decision, three at most, under
+ * Decisions › PRDs. Everyone in the Hub sees it; a product owner decides. Under it, one line on what
  * happens next, and the PRDs that were sent back and are not here again yet.
  */
-export const Shelf: React.FC<{ shelf: HubShelf }> = ({ shelf }) => {
+export const Shelf: React.FC<{ shelf: HubShelf; action?: React.ReactNode }> = ({
+  shelf,
+  action,
+}) => {
   const asked = shelf.fellOut.filter(x => x.waiting);
   const failed = shelf.fellOut.filter(x => !x.waiting);
   return (
@@ -140,14 +139,20 @@ export const Shelf: React.FC<{ shelf: HubShelf }> = ({ shelf }) => {
       data-testid="hub-shelf"
       className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-4 pt-4 md:px-6 md:pt-5"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="hub-shelf-title" className="m-0 font-serif text-xl font-normal text-typography-900">
-          {c.title}
-        </h2>
-        <p className="m-0 text-sm text-typography-700">{c.about(shelf.places)}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h2
+            id="hub-shelf-title"
+            className="m-0 font-serif text-xl font-normal text-typography-900"
+          >
+            {c.title}
+          </h2>
+          <p className="m-0 text-sm text-typography-700">{c.about(shelf.places)}</p>
+        </div>
+        {action}
       </div>
       {shelf.items.length ? (
-        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 lg:grid-cols-3">
+        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
           {shelf.items.map(item => (
             <ShelfCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
           ))}
@@ -169,30 +174,5 @@ export const Shelf: React.FC<{ shelf: HubShelf }> = ({ shelf }) => {
         <SentBack items={failed} words={c.fellOut} testId="hub-shelf-fell-out" />
       )}
     </section>
-  );
-};
-
-/** The addresses in Decisions that open one thing on its own: the shelf steps aside for them. */
-const FOCUSED = [NEEDS_QUESTION_PARAM, NEEDS_DECISION_PARAM, NEEDS_SHOW_PARAM, "decided"];
-
-/** Decisions: the shelf when it is on, then everything else that waits, as before. */
-export const DecisionsWithShelf: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { shelf, loading, failed, retry } = useShelf();
-  const [params] = useSearchParams();
-  if (loading) return <HubLoadingLine label={c.loading} className="p-6" />;
-  const focused = FOCUSED.some(p => params.get(p));
-  return (
-    <>
-      {failed && <HubLoadFailed label={c.loadFailed} onRetry={retry} className="px-6 pt-4" />}
-      {shelf && !focused ? (
-        <>
-          <Shelf shelf={shelf} />
-          {/* As tall as what is in it: these pages otherwise fill a screen, here an empty one. */}
-          <div>{children}</div>
-        </>
-      ) : (
-        children
-      )}
-    </>
   );
 };

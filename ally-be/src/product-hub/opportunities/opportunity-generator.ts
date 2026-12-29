@@ -241,7 +241,7 @@ export class OpportunityGenerator implements OpportunityHook {
         ideaId: idea.id,
         questionId: card.questionId,
         actorUserId: null,
-        text: `No longer needed: "${title}" became an Opportunity (${code}). Thanks for your help.`,
+        text: `No longer needed: "${title}" became a PRD (${code}). Thanks for your help.`,
       });
     }
 
@@ -262,10 +262,10 @@ export class OpportunityGenerator implements OpportunityHook {
         opportunityId,
         text:
           move === 'return'
-            ? `Your idea "${title}" is an Opportunity again (${code}).`
+            ? `Your idea "${title}" is a PRD again (${code}).`
             : opts.assign
               ? `Your idea "${title}" was accepted: ${code}.`
-              : `Your idea "${title}" is an Opportunity: ${code}.${
+              : `Your idea "${title}" is a PRD: ${code}.${
                   needsLeader && ownerChooses ? ' Choose its leader.' : ''
                 }`,
       });
@@ -313,7 +313,7 @@ export class OpportunityGenerator implements OpportunityHook {
       const p = pieces.find((x) => x.id === card.ideaPieceId);
       const piece = p
         ? prdSectionLabel(p.pieceAgent, p.pieceName)
-        : 'Its piece';
+        : 'Its section';
       await otx.notify({
         userId: card.holderUserId,
         kind: 'withdrawn',

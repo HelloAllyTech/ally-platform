@@ -156,7 +156,7 @@ import { directVendorFor } from 'src/llm/router/openrouter-model';
 import { modelPrices } from 'src/debrief/util/debrief-budget.util';
 
 const OFF = 'The Product Hub is not available for your account.';
-const NOT_FOUND = 'That draft does not exist.';
+const NOT_FOUND = 'That PRD does not exist.';
 const day = 24 * 60 * 60_000;
 const CANDIDATE_GONE = 'That candidate is no longer waiting for you.';
 
@@ -2955,7 +2955,7 @@ export class HubGeneratorService
     const draft = await this.store.draft(o.generatedDraftId);
     if (!draft || draft.state !== 'with_owner')
       throw new ConflictException(
-        'That draft is no longer waiting for a decision.',
+        'That PRD is no longer waiting for a decision.',
       );
     if (o.version && o.version !== draftVersion(draft))
       throw new ConflictException(
@@ -2981,7 +2981,7 @@ export class HubGeneratorService
       ))
     )
       throw new ConflictException(
-        'That draft is no longer waiting for a decision.',
+        'That PRD is no longer waiting for a decision.',
       );
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] draft=${draft.id} accepted code=${out.code} by=${o.decidedBy}`,
@@ -3018,7 +3018,7 @@ export class HubGeneratorService
       !(await this.store.markDecided(m, o.generatedDraftId, 'rejected', null))
     )
       throw new ConflictException(
-        'That draft is no longer waiting for a decision.',
+        'That PRD is no longer waiting for a decision.',
       );
   }
 
@@ -3036,7 +3036,7 @@ export class HubGeneratorService
       ))
     )
       throw new ConflictException(
-        'That draft is no longer waiting for a decision.',
+        'That PRD is no longer waiting for a decision.',
       );
   }
 

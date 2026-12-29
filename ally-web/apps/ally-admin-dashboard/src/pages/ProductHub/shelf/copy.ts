@@ -54,7 +54,7 @@ export const shelfCopy = {
 };
 
 export const prdCopy = {
-  backToShelf: "Back to Decisions",
+  backToShelf: "Back to PRDs",
   written: (when: string) => `Written by the Hub agent, ${when}`,
   waiting: "Waiting for a decision",
   states: {
@@ -228,8 +228,8 @@ export const myPageCopy = {
   whoWrote: (n: number) => `Your answers, and what the Hub wrote (${n})`,
   full: "Read the full PRD",
   hideFull: "Hide the full PRD",
-  beside: "Your PRD is on one page now, with its checks. Read it in the draft, then submit it.",
-  besideWorking: "Your PRD is being written on one page and checked. It shows in the draft.",
+  beside: "Your PRD is on one page now, with its checks. Read it beside this chat, then submit it.",
+  besideWorking: "Your PRD is being written on one page and checked. It shows beside this chat.",
 };
 
 export const talkCopy = {

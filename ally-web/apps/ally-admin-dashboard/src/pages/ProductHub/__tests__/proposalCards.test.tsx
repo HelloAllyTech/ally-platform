@@ -39,7 +39,7 @@ afterEach(() => {
   generatorApi.decideProposal.mockReset();
 });
 
-describe("Hub agent suggestions (piece 10)", () => {
+describe("Hub agent suggestions (section 10)", () => {
   it("says each suggestion in words with the counts behind it", () => {
     expect(
       proposalText({
@@ -53,7 +53,7 @@ describe("Hub agent suggestions (piece 10)", () => {
       "Count the web as 0.75 instead of 1 when ranking: ideas citing it were liked 20% of the time, against 50% overall.",
     );
     expect(proposalText({ ...strategy, choices: [...strategy.choices] })).toBe(
-      "“Offline mode” has 3 accepted Opportunities from 2 kinds of evidence, outside every current bet.",
+      "“Offline mode” has 3 accepted PRDs from 2 kinds of evidence, outside every current bet.",
     );
   });
 

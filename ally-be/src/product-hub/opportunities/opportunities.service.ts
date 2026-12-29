@@ -85,11 +85,11 @@ import {
   type HubStage,
 } from './opportunity-stage.rules';
 
-const NOT_FOUND = "We couldn't find that Opportunity.";
-const NO_DOC = "We couldn't find that document on this Opportunity.";
+const NOT_FOUND = "We couldn't find that PRD.";
+const NO_DOC = "We couldn't find that document on this PRD.";
 /** Chunk 10d: an imported Opportunity's shared fields are changed on its old Roadmap item. */
 export const OLD_OWNS =
-  'This Opportunity came from the old Roadmap: change it there, through its own controls.';
+  'This PRD came from the old Roadmap: change it there, through its own controls.';
 
 const toRule = (c: CriterionRow): CriterionRule => ({
   key: c.key,
@@ -911,7 +911,7 @@ export class OpportunitiesService {
   ) {
     await this.assertHub(userId);
     if (!this.store.createManual)
-      throw new BadRequestException('New Opportunity is not available yet.');
+      throw new BadRequestException('New PRD is not available yet.');
     const clean = (v: unknown) =>
       typeof v === 'string' ? v.replace(/\s+\n/g, '\n').trim() : '';
     const title = clean(body.title).replace(/\s+/g, ' ');
@@ -1054,9 +1054,7 @@ export class OpportunitiesService {
       decider.reason === 'idea_owner'
         ? "the idea's owner"
         : 'whoever Settings names';
-    throw new ForbiddenException(
-      `Only ${who} chooses this Opportunity's leader.`,
-    );
+    throw new ForbiddenException(`Only ${who} chooses this PRD's leader.`);
   }
 
   /** Who may lead an Opportunity: everyone the Hub's pickers offer. */

@@ -23,7 +23,7 @@ const ROLE_NAME_MAX = 60;
 /** People in a role, and roles and people on a job. */
 const LIST_MAX = 20;
 /** The Hub's own roles: a second one with the same name could not be told apart. */
-const TAKEN = ['idea owner', 'opportunity leader', 'whoever answers for it'];
+const TAKEN = ['idea owner', 'PRD leader', 'whoever answers for it'];
 
 /** Who does a job instead, chosen when a role that did it alone goes or empties. */
 export interface Takeover {
@@ -213,7 +213,7 @@ export class HubRolesService {
       if (!clean.length || !next.covered(key))
         throw new BadRequestException(
           clean.some((h) => h.kind === 'auto')
-            ? 'Add someone else too: an opportunity may not have a leader yet.'
+            ? 'Add someone else too: a PRD may not have a leader yet.'
             : 'Someone has to do this. Add a person, or a role with people in it.',
         );
       await this.saveHolders(m, key, clean);
@@ -277,7 +277,7 @@ export class HubRolesService {
     );
     if (rows.length)
       throw new BadRequestException(
-        `The check "${rows[0].label}" asks this role. Choose who answers it under Opportunities first.`,
+        `The check "${rows[0].label}" asks this role. Choose who answers it under PRDs first.`,
       );
   }
 
@@ -452,9 +452,7 @@ export class HubRolesService {
         );
       const owners = after.ids('decide_opportunity');
       if (!owners.length)
-        throw new BadRequestException(
-          'Someone has to accept or reject opportunities.',
-        );
+        throw new BadRequestException('Someone has to accept or reject PRDs.');
       await m.query(
         `UPDATE "product_hub_settings"
             SET "productOwnerUserId" = $1, "decisionOwnerUserIds" = $2::int[],

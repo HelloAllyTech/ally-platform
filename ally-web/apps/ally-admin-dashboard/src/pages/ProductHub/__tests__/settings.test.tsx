@@ -225,7 +225,7 @@ describe("Hub Settings › People: roles, then who does what (12-25)", () => {
     const row = screen.getByTestId("hub-job-look_after_settings");
     expect(within(row).getByText("Sees and changes Settings")).toBeTruthy();
     expect(within(row).getByText("Product owner")).toBeTruthy();
-    expect(screen.getByText("Nobody else sees People, Opportunities or Agent.")).toBeTruthy();
+    expect(screen.getByText("Nobody else sees People, PRDs or Agent.")).toBeTruthy();
   });
 
   it("shows each role with its people, and who can't open the Hub", () => {
@@ -244,7 +244,7 @@ describe("Hub Settings › People: roles, then who does what (12-25)", () => {
     expect(row("hub-job-answers_prd").getByText("PRD")).toBeTruthy();
   });
 
-  it("changes who answers for a piece: add, reorder, save", async () => {
+  it("changes who answers for a section: add, reorder, save", async () => {
     open("people");
     fireEvent.click(screen.getByRole("button", { name: "Edit PRD" }));
     expect(panel().getByRole("button", { name: "Save" })).toBeDisabled();
@@ -269,7 +269,7 @@ describe("Hub Settings › People: roles, then who does what (12-25)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit PRD" }));
     fireEvent.click(panel().getByRole("button", { name: "Remove Product owner" }));
     expect(panel().getByRole("alert").textContent).toMatch(/at least one person/);
-    await add("Add a role or person", "Opportunity leader");
+    await add("Add a role or person", "PRD leader");
     expect(panel().getByRole("alert").textContent).toMatch(/may not have a leader yet/);
     expect(panel().getByRole("button", { name: "Save" })).toBeDisabled();
   });

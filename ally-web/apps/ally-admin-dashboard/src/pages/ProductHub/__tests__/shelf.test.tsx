@@ -19,15 +19,13 @@ vi.mock("@api/productHubNeedsYou", () => ({
 vi.mock("../useHubSignedIn", () => ({ useHubSignedIn: () => ({ userId: 1 }) }));
 
 const { useDecisionsTotal } = await import("../needs-you/useDecisionsTotal");
-const { DecisionsWithShelf } = await import("../shelf/Shelf");
+const { PrdsPage } = await import("../needs-you/PrdsPage");
 const { plainReason, betSentence, withUnit } = await import("../shelf/prdWords");
 
-const open = (search = "") =>
+const open = () =>
   render(
-    <MemoryRouter initialEntries={[`/product-hub/needs-you${search}`]}>
-      <DecisionsWithShelf>
-        <p>today's screens</p>
-      </DecisionsWithShelf>
+    <MemoryRouter initialEntries={["/product-hub/needs-you/prds"]}>
+      <PrdsPage />
     </MemoryRouter>,
   );
 
@@ -37,12 +35,29 @@ beforeEach(() => {
 });
 
 describe("the shelf of three (12-29)", () => {
-  it("shows only today's screens while there is no metric, or no shelf in ally-be", () => {
-    const { container, unmount } = open();
-    expect(container.textContent).toBe("today's screens");
+  it("has the PRDs one card at a time while there is no metric, or no shelf in ally-be", () => {
+    ownerApi.mine.current = { owner: [], assigned: [] };
+    const { unmount } = open();
+    expect(screen.queryByTestId("hub-shelf")).toBeNull();
+    expect(screen.getByTestId("hub-prds-empty").textContent).toContain("No PRD is waiting");
     unmount();
     ownerApi.shelfError.current = { status: 404 };
-    expect(open().container.textContent).toBe("today's screens");
+    ownerApi.mine.current = {
+      owner: [
+        {
+          id: "o1",
+          origin: "agent",
+          generatedDraftId: "d1",
+          title: "Watering list 1",
+          since: "2027-01-05T06:00:00Z",
+        },
+      ],
+      assigned: [],
+    };
+    open();
+    expect(screen.queryByTestId("hub-prds-empty")).toBeNull();
+    expect(screen.getByTestId("hub-decide-here")).toBeTruthy();
+    expect(screen.getAllByText("Watering list 1").length).toBeGreaterThan(0);
   });
 
   it("a card says the bet, the move, the effort, the check and since when", () => {
@@ -57,7 +72,6 @@ describe("the shelf of three (12-29)", () => {
     expect(says.getByText("Small: days")).toBeTruthy();
     expect(says.getByText("A/B test")).toBeTruthy();
     expect(says.getByRole("link").getAttribute("href")).toContain("/needs-you/drafts/d1");
-    expect(screen.getByText("today's screens")).toBeTruthy();
   });
 
   it("says a metric nobody has measured instead of a number", () => {
@@ -140,18 +154,11 @@ describe("the shelf of three (12-29)", () => {
     expect(screen.queryByTestId("hub-shelf-fell-out")).toBeNull();
   });
 
-  it("steps aside when an address opens one thing on its own", () => {
-    ownerApi.shelf.current = shelfFixture();
-    open("?q=abc");
-    expect(screen.queryByTestId("hub-shelf")).toBeNull();
-    expect(screen.getByText("today's screens")).toBeTruthy();
-  });
-
-  it("says when it didn't load, and keeps the rest of the page", () => {
+  it("says when it didn't load, not that nothing waits", () => {
     ownerApi.shelfError.current = { status: 500 };
     open();
     expect(screen.getByRole("alert").textContent).toContain("The PRDs didn't load.");
-    expect(screen.getByText("today's screens")).toBeTruthy();
+    expect(screen.queryByTestId("hub-prds-empty")).toBeNull();
   });
 
   it("writes units, sentences and reasons plainly", () => {

@@ -680,7 +680,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           '',
           '## Opportunity case',
           '',
-          'Locked 2026-12-03 · 1 of 2 checks met · criteria version 2',
+          'Agreed 2026-12-03 · 1 of 2 checks met · criteria version 2',
           '',
           '### Names the user group it affects',
           '',
@@ -866,7 +866,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       expect(withdrawn.map((n) => [n.userId, n.questionId])).toEqual([
         [OTHER, 'q-other'],
       ]);
-      expect(withdrawn[0].text).toContain('became an Opportunity (OPP-0142)');
+      expect(withdrawn[0].text).toContain('became a PRD (OPP-0142)');
     });
 
     it('withdraws a card still out on a piece once it locks, before any Opportunity (audit #6)', async () => {
@@ -944,7 +944,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         'returned',
       ]);
       expect(w.notifications.slice(-1)[0].text).toBe(
-        'Your idea "Quiz scores for funder reports" is an Opportunity again (OPP-0142).',
+        'Your idea "Quiz scores for funder reports" is a PRD again (OPP-0142).',
       );
     });
 

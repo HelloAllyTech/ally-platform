@@ -320,7 +320,7 @@ export class HubAgentLearningService implements OnModuleInit {
           .slice(0, 3)
           .map((t) => `"${t}"`)
           .join(', ')}), outside every current bet. Should it be a bet?`,
-        why: `${p.payload.accepts ?? 0} Opportunities accepted from ${((p.payload.sources as string[]) ?? []).length} kinds of evidence. A product owner asked for this; the Hub treats it as a lane until you decide.`,
+        why: `${p.payload.accepts ?? 0} PRDs accepted from ${((p.payload.sources as string[]) ?? []).length} kinds of evidence. A product owner asked for this; the Hub treats it as a lane until you decide.`,
         refId: p.id,
         affects: [],
         options: [

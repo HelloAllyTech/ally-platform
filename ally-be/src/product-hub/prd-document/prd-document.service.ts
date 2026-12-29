@@ -101,7 +101,7 @@ interface IdeaFacts {
   hasOpportunity: boolean;
 }
 
-const NOT_FOUND = "We couldn't find that Opportunity.";
+const NOT_FOUND = "We couldn't find that PRD.";
 const STALE =
   'The PRD changed while you were editing. Copy your text, refresh, and edit the latest version.';
 
@@ -498,9 +498,9 @@ export class PrdDocumentService implements PrdDocumentHook {
     const label = accepted
       ? previous?.basis?.accepted_draft
         ? 'Written again from new answers'
-        : 'Full PRD from the accepted draft'
+        : 'Full text from the approved PRD'
       : draft
-        ? 'Draft from research and answers'
+        ? 'PRD from research and answers'
         : trigger === 'corrected'
           ? 'an answer corrected'
           : triggerLabel({

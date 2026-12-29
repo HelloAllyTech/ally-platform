@@ -32,14 +32,14 @@ export const SIGNAL_SOURCE_LABEL: Record<string, string> = {
   web: 'Web',
   strategy_questions: 'Strategy question',
   shipped: 'Shipped',
-  draft_answers: 'Answer to a draft question',
+  draft_answers: 'Answer to a PRD question',
   hub_questions: 'Asked in the Hub',
   quality_judges: 'Quality judges',
   org_usage: 'Usage by organisation',
   analytics: 'Analytics',
   codebase: 'Code and docs',
   feedback: "Product owner's feedback",
-  opportunity: 'Opportunity',
+  opportunity: 'PRD',
 };
 
 export interface CaseDraft {

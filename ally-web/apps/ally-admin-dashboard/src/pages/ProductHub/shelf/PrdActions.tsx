@@ -62,7 +62,7 @@ const ApproveDialog: React.FC<{
         action: { label: c.open, onClick: () => navigate(hubPath.opportunity(out.code)) },
       });
       // Back to the shelf: the next one is what waits.
-      navigate(hubPath.needsYou());
+      navigate(hubPath.prds());
     } catch (e) {
       const message = hubErrorMessage(e, c.failed);
       // It isn't what was read any more: say so on the page, which is loading again.
@@ -146,7 +146,7 @@ const SendBackDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onC
     try {
       await sendBack({ id, comment }).unwrap();
       toast.success(c.sentBack);
-      navigate(hubPath.needsYou());
+      navigate(hubPath.prds());
     } catch (e) {
       setProblem(hubErrorMessage(e, c.failed));
     }

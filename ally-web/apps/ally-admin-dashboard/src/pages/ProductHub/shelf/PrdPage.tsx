@@ -419,7 +419,7 @@ export const PrdPage: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> =
       <aside className="contents border-0 border-solid border-border-light bg-white md:flex md:min-h-0 md:w-[min(400px,38%)] md:flex-none md:flex-col md:border-l">
         <div className="contents shrink-0 flex-col gap-4 border-0 border-b border-solid border-border-light px-4 py-4 md:flex">
           <div className="order-1 flex flex-col items-start gap-1 bg-white px-4 pb-1 pt-4 md:order-none md:p-0">
-            <Link to={hubPath.needsYou()} className="text-sm text-primary-500">
+            <Link to={hubPath.prds()} className="text-sm text-primary-500">
               {c.backToShelf}
             </Link>
             <h1 className="m-0 break-words font-serif text-xl font-normal text-typography-900 md:hidden">

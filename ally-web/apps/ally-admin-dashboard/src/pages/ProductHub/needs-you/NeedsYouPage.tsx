@@ -13,7 +13,6 @@ import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
 import { TodayShort } from "./TodayShort";
-import { useShelf } from "../shelf/useShelf";
 
 /**
  * Needs you (chunk 07; revamp R3, canvas board 3): what only you can answer as a list, each one
@@ -26,7 +25,6 @@ export const NeedsYouPage: React.FC = () => {
   const { data, isLoading, isError, refetch } = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const [params] = useSearchParams();
   const others = useOtherWaitingCount();
-  const { shelf } = useShelf();
 
   if (isLoading)
     return (
@@ -106,8 +104,7 @@ export const NeedsYouPage: React.FC = () => {
             <div className="flex justify-end empty:hidden">
               <DecidedButton />
             </div>
-            {/* 12-29: the shelf over it says what waits and what comes next. */}
-            {!shelf && <AllClear />}
+            <AllClear />
           </div>
         )}
       </main>
@@ -122,6 +119,6 @@ const AllClear: React.FC = () => (
   >
     <h1 className="m-0 text-xl font-medium leading-7 text-typography-900">{c.allClear}</h1>
     <p className="m-0 text-sm text-typography-700">{c.allClearWhat}</p>
-    <TodayShort />
+    <TodayShort only="questions" />
   </section>
 );

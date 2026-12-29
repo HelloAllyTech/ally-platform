@@ -83,7 +83,7 @@ vi.mock("@api/productHubRoadmap", () => ({
             documents: [
               {
                 pieceKey: "case",
-                name: "Opportunity case",
+                name: "PRD case",
                 state: "locked",
                 met: 7,
                 total: 7,
@@ -143,7 +143,7 @@ const item = (over: Record<string, unknown> = {}) => ({
   credit: "Answered by Priya, Clinical",
   heldSince: null,
   piece: {
-    name: "Opportunity case",
+    name: "PRD case",
     state: "open",
     met: 2,
     total: 8,
@@ -355,11 +355,11 @@ describe("NeedsYouPage", () => {
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
   });
 
-  it("with the shelf on, leaves what waits and what comes next to it (12-29)", () => {
+  it("says no question waits even while PRDs wait on the shelf: they are their own place (12-30)", () => {
     ownerApi.shelf.current = shelfFixture({ canDecide: false });
     api.data.current = page([]);
     renderPage();
-    expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
+    expect(screen.getByTestId("product-hub-all-clear")).toBeTruthy();
     ownerApi.shelf.current = { on: false };
   });
 
@@ -463,7 +463,7 @@ describe("NeedsYouPage", () => {
           id: "u-opp",
           kind: "opportunity",
           unread: true,
-          text: 'Your idea "Quiz scores" is an Opportunity: OPP-0150. Choose its leader.',
+          text: 'Your idea "Quiz scores" is a PRD: OPP-0150. Choose its leader.',
         }),
         decision({ id: "u-news", kind: "leading", text: "You lead OPP-0001 now.", unread: true }),
       ],

@@ -135,7 +135,7 @@ describe("a person's own PRD on one page (12-29)", () => {
     expect(screen.getByText(words)).toBeTruthy();
   });
 
-  it("beside a chat, the page stands in the draft with the full PRD under it", () => {
+  it("beside a chat, the page stands in the PRD with the full PRD under it", () => {
     show({ passed: true }).unmount();
     render(
       <MemoryRouter>
@@ -143,7 +143,7 @@ describe("a person's own PRD on one page (12-29)", () => {
         <IdeaPaper ideaId="i1" title="Watering" />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId("my-page-beside").textContent).toMatch(/Read it in the draft/);
+    expect(screen.getByTestId("my-page-beside").textContent).toMatch(/Read it beside this chat/);
     expect(screen.getAllByTestId("my-page")).toHaveLength(1);
     fireEvent.click(button("Read the full PRD")!);
     expect(button("Hide the full PRD")).toBeTruthy();

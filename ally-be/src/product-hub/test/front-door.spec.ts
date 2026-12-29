@@ -1058,7 +1058,7 @@ describe('planted private ideas never leak', () => {
       'Details edited: goal',
       'Leader chosen',
       'PRD version 1 written (all sections locked)',
-      'Became an Opportunity: OPP-0142',
+      'Became a PRD: OPP-0142',
     ]);
   });
 

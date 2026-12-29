@@ -119,17 +119,18 @@ const StreamCard: React.FC<{
       busy={s.isLoading}
     />
   );
-  const sources = (label: string) => (
-    <p className="m-0 text-xs text-typography-700" data-testid="stream-sources">
-      {label}:{" "}
-      {card.sources.map((src, i) => (
-        <React.Fragment key={`${src.url}-${i}`}>
-          {i > 0 ? ", " : ""}
-          <SourceLink label={src.label} url={src.url} />
-        </React.Fragment>
-      ))}
-    </p>
-  );
+  const sources = (label: string) =>
+    card.sources.length > 0 && (
+      <p className="m-0 text-xs text-typography-700" data-testid="stream-sources">
+        {label}:{" "}
+        {card.sources.map((src, i) => (
+          <React.Fragment key={`${src.url}-${i}`}>
+            {i > 0 ? ", " : ""}
+            <SourceLink label={src.label} url={src.url} />
+          </React.Fragment>
+        ))}
+      </p>
+    );
   const [first, second] = card.options;
 
   if (card.source === BUG_SOURCE && first && second)
@@ -332,7 +333,7 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
         total={data.total + others}
         onDecide={decide}
       />
-      <TodayShort />
+      <TodayShort only="questions" />
     </div>
   );
 

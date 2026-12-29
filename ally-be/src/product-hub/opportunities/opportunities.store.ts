@@ -386,14 +386,14 @@ export class SqlOpportunityTx implements OpportunityTx {
   }
 
   async withdrawOutCards() {
-    return this.withdraw('', 'The idea became an Opportunity.');
+    return this.withdraw('', 'The idea became a PRD.');
   }
 
   async withdrawLockedPieceCards() {
     return this.withdraw(
       `AND "ideaPieceId" IN (SELECT "id" FROM "product_hub_idea_pieces"
                                WHERE "ideaId" = $1 AND "state" = 'locked')`,
-      'Its piece is complete.',
+      'Its section is complete.',
     );
   }
 

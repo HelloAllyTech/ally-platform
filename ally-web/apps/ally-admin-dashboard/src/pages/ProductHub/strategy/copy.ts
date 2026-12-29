@@ -17,7 +17,7 @@ export const strategyHubCopy = {
   loading: "Loading the strategy",
   goals: {
     product: "Product goals",
-    productHelp: "The category an Opportunity is filed under.",
+    productHelp: "The category a PRD is filed under.",
     weights: "Ranking weights only sort the old Roadmap's board, so they stay in its Settings.",
     weightsLink: "Open the old Roadmap's Settings",
   },

@@ -494,7 +494,7 @@ function sectionLines(doc: HubDocument, heading: string): string[] {
 
 const stateLine = (doc: HubDocument): string =>
   doc.state === 'locked' && doc.lockedAt
-    ? `Locked ${day(doc.lockedAt)} · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`
+    ? `Agreed ${day(doc.lockedAt)} · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`
     : `Open · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`;
 
 /** Markdown for download and Claude Code. Every line is Hub content assembled in code. */
