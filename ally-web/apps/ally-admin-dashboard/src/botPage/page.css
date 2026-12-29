@@ -54,10 +54,13 @@ body {
 .bp-center {
   text-align: center;
 }
+/* The system's danger colour: it is lighter on a dark page, so it reads on both (the page's own
+   --ally-danger is one dark red for every look). Room on both sides: above the message box it
+   sat on the box's border. */
 .bp-error {
-  margin: 8px 0 0;
+  margin: 8px 0;
   font-size: 14px;
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .bp-heading:focus {
   outline: none;
@@ -337,7 +340,7 @@ body {
   border: 0;
   background: none;
   font: inherit;
-  color: var(--brand-accent, inherit);
+  color: var(--brand-accent-text, var(--brand-accent, inherit));
   text-decoration: underline;
   cursor: pointer;
 }
@@ -621,7 +624,7 @@ body {
   color: var(--brand-muted);
 }
 .bp-count[data-over="true"] {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .bp-status {
   min-height: 18px;
@@ -922,7 +925,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 16px;
+  /* Pinned to the bottom of the screen; the questions above it keep their buttons close. */
+  margin-top: auto;
   padding-top: 16px;
   border-top: 1px solid var(--brand-border, #e7e5e4);
 }

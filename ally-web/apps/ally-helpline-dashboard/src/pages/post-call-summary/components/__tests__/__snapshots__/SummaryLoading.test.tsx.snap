@@ -62,7 +62,7 @@ exports[`SummaryLoading > should match snapshot when FAILED 1`] = `
         <textarea
           aria-label="Add Notes (optional)"
           autocomplete="off"
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           data-1p-ignore="true"
           data-bwignore="true"
           data-enable-grammarly="false"
@@ -169,7 +169,7 @@ exports[`SummaryLoading > should match snapshot when IN_PROGRESS 1`] = `
         <textarea
           aria-label="Add Notes (optional)"
           autocomplete="off"
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           data-1p-ignore="true"
           data-bwignore="true"
           data-enable-grammarly="false"
@@ -275,7 +275,7 @@ exports[`SummaryLoading > should match snapshot when NO_AUDIO 1`] = `
         <textarea
           aria-label="Add Notes (optional)"
           autocomplete="off"
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           data-1p-ignore="true"
           data-bwignore="true"
           data-enable-grammarly="false"
@@ -371,7 +371,7 @@ exports[`SummaryLoading > should match snapshot when SUCCESS 1`] = `
         <textarea
           aria-label="Add Notes (optional)"
           autocomplete="off"
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           data-1p-ignore="true"
           data-bwignore="true"
           data-enable-grammarly="false"
