@@ -1,8 +1,5 @@
 export { SimulationPage } from "./SimulationPage";
-export { SimulationEvents } from "./SimulationEvents";
-export { SimulationTimer } from "./SimulationTimer";
 export { SessionGoalTimer } from "./SessionGoalTimer";
-export { SimulationScoreMeter } from "./SimulationScoreMeter";
 export { ActorVideo } from "./ActorVideo";
 export { SimulationInterface } from "./SimulationInterface";
 export { SimulationControls } from "./SimulationControls";
@@ -10,7 +7,6 @@ export { BottomSection } from "./SimulationBottomSection";
 export { SessionProgress } from "./SessionProgress";
 export { SessionSidebar } from "./SessionSidebar";
 export { SupervisorNotes } from "./SupervisorNotes";
-export { SessionTimeBar } from "./SessionTimeBar";
 export { TextChatPanel } from "./TextChatPanel";
 export * from "./useTextChat";
 export * from "./utils";

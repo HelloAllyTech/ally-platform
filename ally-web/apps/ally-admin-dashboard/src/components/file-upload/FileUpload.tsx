@@ -505,7 +505,7 @@ export const FileUpload = ({
         <div
           {...getRootProps()}
           className={`text-center transition-colors h-64 relative overflow-hidden rounded-lg 
-          ${!isNonEmptyString(uploadedFileUrl) && "border-2 border-dashed border-border-light hover:border-primary"}
+          ${!isNonEmptyString(uploadedFileUrl) && "border-2 border-dashed border-ds-line-strong hover:border-primary"}
           ${isDragActive && "border-primary-500 bg-primary-50"}`}
         >
           <FileInput

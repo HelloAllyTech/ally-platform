@@ -11,13 +11,6 @@ export interface StateInstruction {
   stateId: string;
 }
 
-export interface SessionTimeBarProps {
-  startTime?: string;
-  maxTimeSeconds?: number;
-  isPaused?: boolean;
-  pausedOffsetMs?: number;
-}
-
 export interface SessionProgressProps {
   stateNames: StateInstruction[];
   difficultyLevel: string;
@@ -137,13 +130,6 @@ export interface SimulationEventType {
   timestamp: string;
 }
 
-export interface SimulationEventsProps {
-  events: SimulationEventType[];
-  /** Suppress the "AI Feedback" header bar (redundant when rendered under a
-   * tab already labeled "Live events"). */
-  hideHeader?: boolean;
-}
-
 /**
  * One live supervisor note. `seq` is assigned per session by the agent and is
  * the note's identity (the client de-duplicates on it).
@@ -202,22 +188,6 @@ export interface SessionSidebarProps {
   /** Host-supplied tabs, appended after the built-in ones. */
   extraTabs?: SessionSidebarExtraTab[];
   translations?: SimulationTranslations;
-}
-
-export interface SimulationScoreMeterProps {
-  score?: number;
-  translations?: Pick<SimulationTranslations, "points">;
-}
-
-export interface SimulationTimerProps {
-  isWarning: boolean;
-  onTimeLimit: () => void;
-  onWarning: () => void;
-  startTime: string;
-  timeLimit?: number;
-  isPaused?: boolean;
-  pausedOffsetMs?: number;
-  translations?: Pick<SimulationTranslations, "sessionDuration">;
 }
 
 export interface SessionGoalTimerProps {

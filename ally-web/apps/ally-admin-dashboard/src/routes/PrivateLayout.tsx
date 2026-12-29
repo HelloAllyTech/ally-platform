@@ -12,6 +12,7 @@ import {
   useGetCharacterLibraryEnabledQuery,
 } from "@api";
 import { Sidebar, AccessDenied, ErrorBoundary } from "@components";
+import { ColorModeToggle } from "@components/color-mode-toggle/ColorModeToggle";
 import { NotificationBell } from "@components/notification-bell/NotificationBell";
 import ReportUploadProgressDialog from "@components/report-upload-progress-dialog/ReportUploadProgressDialog";
 import { ScenarioReportsSocketProvider } from "@components/scenario-reports-socket-provider/ScenarioReportsSocketProvider";
@@ -375,7 +376,8 @@ export const PrivateLayout: React.FC<PrivateLayoutProps> = ({
               data-testid="admin-mobile-menu-button"
               icon={<Menu size={24} aria-hidden="true" />}
             />
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-1">
+              <ColorModeToggle />
               <NotificationBell placement="below" />
             </div>
           </div>

@@ -2,12 +2,7 @@ import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import Pagination from "./lib/pagination";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
-import {
-  SimulationPage,
-  SimulationEvents,
-  SimulationTimer,
-  SimulationScoreMeter,
-} from "./lib/simulation";
+import { SimulationPage } from "./lib/simulation";
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
 
 // Central design system: JS token constants. Apps import these from
@@ -43,9 +38,6 @@ export {
   CustomImage,
   Pagination,
   SimulationPage,
-  SimulationEvents,
-  SimulationTimer,
-  SimulationScoreMeter,
   SimulationDetailsModal,
   RichTextRenderer,
 };
