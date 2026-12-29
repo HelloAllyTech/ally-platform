@@ -503,6 +503,29 @@ describe("NotionTable", () => {
     });
   });
 
+  describe("Filling the container", () => {
+    /** Whether the cell holding this element has `flex: 1` (takes the leftover width). */
+    const stretches = (element: HTMLElement) => {
+      for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+        if (node.style.flex) return node.style.flex.startsWith("1");
+      }
+      return false;
+    };
+
+    it("lets the last column take the leftover width, so the header spans the whole table", () => {
+      render(<NotionTable {...defaultProps} />);
+      expect(stretches(screen.getByTestId("header-role"))).toBe(true);
+      expect(stretches(screen.getByTestId("header-name"))).toBe(false);
+      // The body's last cell stretches too, so rows end where the header does.
+      expect(stretches(screen.getAllByTestId("cell-role")[0])).toBe(true);
+    });
+
+    it("keeps every column at its own width when asked not to fill", () => {
+      render(<NotionTable {...defaultProps} fillWidth={false} />);
+      expect(stretches(screen.getByTestId("header-role"))).toBe(false);
+    });
+  });
+
   describe("Accessibility", () => {
     it("renders checkboxes with an accessible name", () => {
       render(<NotionTable {...defaultProps} />);
