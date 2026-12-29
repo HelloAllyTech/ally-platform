@@ -13,12 +13,13 @@ export interface GuardOptions {
   srcRoot: string;
   /** Paths relative to `srcRoot`; a trailing `/` means a whole folder. */
   exempt: readonly string[];
-  /** Absolute path of the app's baseline JSON. */
-  baselineFile: string;
+  /** Absolute path of the app's baseline JSON. Leave it out for an app with no debt left: any
+   *  bypass at all then fails, and there is no baseline file to raise. */
+  baselineFile?: string;
   /** Shown in failure messages. */
   appName: string;
-  /** Command that regenerates the baseline, shown in failure messages. */
-  updateCommand: string;
+  /** Command that regenerates the baseline, shown in failure messages. Unused without a baseline. */
+  updateCommand?: string;
 }
 
 type Rule = { id: string; css?: RegExp; tsx?: RegExp };
@@ -110,14 +111,14 @@ const sorted = <T>(o: Record<string, T>): Record<string, T> =>
 /** Call inside an `it(...)`. Records the baseline when `UPDATE_DS_BASELINE` is set. */
 export const runDesignGuard = (o: GuardOptions): void => {
   const actual = countBypasses(o.srcRoot, o.exempt);
-  if (process.env.UPDATE_DS_BASELINE) {
+  if (process.env.UPDATE_DS_BASELINE && o.baselineFile) {
     writeFileSync(
       o.baselineFile,
       `${JSON.stringify(sorted(Object.fromEntries(Object.entries(actual).map(([f, c]) => [f, sorted(c)]))), null, 2)}\n`,
     );
     return;
   }
-  const base: Record<string, Record<string, number>> = existsSync(o.baselineFile)
+  const base: Record<string, Record<string, number>> = o.baselineFile && existsSync(o.baselineFile)
     ? JSON.parse(readFileSync(o.baselineFile, "utf8"))
     : {};
   const worse: string[] = [];
@@ -137,7 +138,11 @@ export const runDesignGuard = (o: GuardOptions): void => {
     worse,
     `Use the design system instead: a theme token (colour, text size, radius, shadow), the shared ` +
       `component for the control, or ask the design-system owners to add what is missing. See ` +
-      `libs/design-system/README.md. The ${o.appName} baseline may not be raised.`,
+      `libs/design-system/README.md. ${
+        o.baselineFile
+          ? `The ${o.appName} baseline may not be raised.`
+          : `The ${o.appName} app has no baseline: it may have no bypass at all.`
+      }`,
   ).toEqual([]);
   expect(
     stale,

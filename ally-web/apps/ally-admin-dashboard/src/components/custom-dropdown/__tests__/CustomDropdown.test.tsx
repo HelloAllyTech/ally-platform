@@ -389,7 +389,7 @@ describe("CustomDropdown", () => {
       expect(scrollable).toBeInTheDocument();
     });
 
-    it("uses IBM Plex Serif font", () => {
+    it("renders its label", () => {
       render(
         <CustomDropdown
           label="Test Label"
