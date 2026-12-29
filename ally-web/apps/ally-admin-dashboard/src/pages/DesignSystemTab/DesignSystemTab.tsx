@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 
-import { X } from "lucide-react";
+import { Mic, X } from "lucide-react";
 
 import {
   Accordion,
@@ -10,6 +10,7 @@ import {
   Banner,
   BugReportForm,
   Button,
+  CallControlButton,
   CallRoom,
   Callout,
   ChatMessage,
@@ -932,6 +933,21 @@ export const DesignSystemTab = () => {
                 <OrbButton aria-label="Record" />
               </div>
             </div>
+          </Section>
+
+          <Section id="call-controls" title="Call controls">
+            <CallRoom
+              title="Call controls"
+              controls={
+                <>
+                  <CallControlButton icon={<Mic aria-hidden />} label="Mute" />
+                  <CallControlButton icon={<Mic aria-hidden />} label="Coach" tone="active" />
+                  <CallControlButton icon={<X aria-hidden />} label="End call" tone="danger" />
+                </>
+              }
+            >
+              Stage
+            </CallRoom>
           </Section>
 
           <Section id="tag-list" title="Tag list">
