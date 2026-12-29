@@ -11,6 +11,10 @@ export interface EmbedContext {
   host: string | null;
   /** The page the bubble is on, as the loader passed it (only a label: ally-be keeps it on the host). */
   page: string | null;
+  /** The bot's colour and name as the loader knows them from its own config, for the screens that
+   *  show before the page has loaded (an offline error). Colour: a six-digit hex or null. */
+  accent: string | null;
+  title: string | null;
 }
 
 export function embedContext(win: Window = window): EmbedContext | null {
@@ -23,7 +27,14 @@ export function embedContext(win: Window = window): EmbedContext | null {
   // Framed at all, `?embed=1` or not: the same check, so the page can't be framed any other way.
   if (!framed) return null;
   const params = new URLSearchParams(win.location.search);
-  return { host: hostOf(win), page: params.get("page") };
+  const accent = params.get("accent");
+  const title = params.get("title")?.trim().slice(0, 80);
+  return {
+    host: hostOf(win),
+    page: params.get("page"),
+    accent: accent && /^#[0-9a-f]{6}$/i.test(accent) ? accent : null,
+    title: title || null,
+  };
 }
 
 function hostOf(win: Window): string | null {
