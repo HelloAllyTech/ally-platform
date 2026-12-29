@@ -28,6 +28,7 @@ import {
   FilterBar,
   InlineMessage,
   Image,
+  InfiniteScroll,
   Input,
   LiveBadge,
   MediaCard,
@@ -158,6 +159,7 @@ export const DesignSystemTab = () => {
   const [swatch, setSwatch] = useState("var(--ds-accent)");
   const [option, setOption] = useState("a");
   const [pagerAt, setPagerAt] = useState(0);
+  const [scrollCount, setScrollCount] = useState(8);
   const [radioCard, setRadioCard] = useState("a");
   const [strip, setStrip] = useState("a");
   const [pill, setPill] = useState("a");
@@ -428,6 +430,22 @@ export const DesignSystemTab = () => {
                 <Image src="" shape="circle" fallbackText="Circle" />
               </div>
             </Row>
+            <div
+              className="h-24 w-64 overflow-y-auto border border-ds-line p-ds-2 ds-type-body-compact text-ds-ink"
+              aria-label="Infinite scroll sample"
+              role="region"
+              tabIndex={0}
+            >
+              <InfiniteScroll
+                onInfiniteScroll={() => setScrollCount(n => Math.min(n + 6, 40))}
+                isLoading={false}
+                hasMore={scrollCount < 40}
+              >
+                {Array.from({ length: scrollCount }, (_, i) => (
+                  <p key={i}>Row {i + 1}: scroll down and more rows load</p>
+                ))}
+              </InfiniteScroll>
+            </div>
             <Table
               caption="People"
               rows={people}

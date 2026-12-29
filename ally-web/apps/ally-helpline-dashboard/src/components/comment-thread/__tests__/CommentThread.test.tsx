@@ -117,6 +117,10 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       className={className}
     />
   ),
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
   InfiniteScroll: ({ children }: any) => <div data-testid="infinite-scroll">{children}</div>,
 }));
 

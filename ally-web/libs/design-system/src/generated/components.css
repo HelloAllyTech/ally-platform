@@ -572,6 +572,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .overflow-x-auto {
     overflow-x: auto
 }
+.overflow-y-auto {
+    overflow-y: auto
+}
 .truncate {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -582,6 +585,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .whitespace-nowrap {
     white-space: nowrap
+}
+.rounded {
+    border-radius: 0.25rem
 }
 .rounded-ds-card {
     border-radius: var(--ds-radius-card)
@@ -717,6 +723,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .stroke-current {
     stroke: currentColor
+}
+.object-contain {
+    object-fit: contain
 }
 .object-cover {
     object-fit: cover

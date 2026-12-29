@@ -5,8 +5,8 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Image } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea, InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Image, InfiniteScroll } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useAddCommentReactionMutation,
   useToggleCommentVisibilityMutation,

@@ -5,8 +5,8 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Image } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea, InfiniteScroll } from "@ally-ui-mono/ui-shared/index";
+import { Image, InfiniteScroll } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared/index";
 import { useCreateCommentMutation, useGetReviewByIdQuery } from "@api";
 import { CommentCard } from "@components";
 import { Button } from "@components/button";

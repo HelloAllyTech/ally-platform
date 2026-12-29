@@ -3,8 +3,7 @@ import React, { useMemo, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { useTable, useBlockLayout, useResizeColumns, useSortBy, useRowSelect } from "react-table";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
-import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, InfiniteScroll } from "@ally-ui-mono/design-system";
 import { DockToRight } from "@assets";
 
 import { Cell } from "./Cell";
