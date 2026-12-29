@@ -4,7 +4,7 @@ import "@testing-library/jest-dom";
 import { render, screen, act } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 
-import InfiniteScroll from "../InfiniteScroll";
+import { InfiniteScroll } from "../index";
 
 describe("InfiniteScroll", () => {
   it("calls onInfiniteScroll when sentinel intersects and not loading", () => {

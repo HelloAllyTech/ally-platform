@@ -13,14 +13,6 @@ vi.mock("@ally-ui-mono/ui-shared/index", () => ({
   CustomImage: ({ src, alt, className }: any) => (
     <img src={src} alt={alt} className={className} data-testid="custom-image" />
   ),
-  InfiniteScroll: ({ onInfiniteScroll, isLoading, children }: any) => (
-    <div data-testid="infinite-scroll">
-      {children}
-      <button data-testid="infinite-scroll-button" onClick={onInfiniteScroll} disabled={isLoading}>
-        Load more
-      </button>
-    </div>
-  ),
 }));
 
 vi.mock("@assets", () => ({
@@ -46,6 +38,18 @@ vi.mock("@constants", () => ({
 // Mock formatRelativeTime
 vi.mock("@utils", () => ({
   formatRelativeTime: (date: string) => "2 hours ago",
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  InfiniteScroll: ({ onInfiniteScroll, isLoading, children }: any) => (
+    <div data-testid="infinite-scroll">
+      {children}
+      <button data-testid="infinite-scroll-button" onClick={onInfiniteScroll} disabled={isLoading}>
+        Load more
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock("@components", () => ({

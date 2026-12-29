@@ -554,13 +554,13 @@ export const ReviewDetails = () => {
                 )}
               </div>
               <div className="w-1 h-1 bg-neutral-500 rounded-full mx-1" />
-              <div className="font-primary  leading-4 text-black/60">
+              <div className="font-primary  leading-4 text-ds-muted">
                 {reviewDetails?.scenarioSession?.duration < 60
                   ? `${t("review.feedCard.duration")}: ${getFormattedTimeFromDuration(reviewDetails?.scenarioSession?.duration || reviewDetails?.scribeSession?.duration, "ss")} ${t("review.feedCard.sec")}`
                   : `${t("review.feedCard.duration")}: ${getFormattedTimeFromDuration(reviewDetails?.scenarioSession?.duration || reviewDetails?.scribeSession?.duration, "mm:ss")} ${t("review.feedCard.min")}`}
               </div>
               <div className="w-1 h-1 bg-neutral-500 rounded-full mx-1" />
-              <div className="font-primary  leading-4 text-black/60">
+              <div className="font-primary  leading-4 text-ds-muted">
                 {`${t("review.details.comments")} : ${reviewDetails?.commentsCount}`}
               </div>
             </div>

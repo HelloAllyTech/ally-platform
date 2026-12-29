@@ -64,6 +64,14 @@
 .sjt *::after {
   box-sizing: border-box;
 }
+/* On a dark page the deep fills stay navy (the primary ramp does not flip), so the text on them
+ * must stay light: use the library's accent fill, which is light in dark mode, as the library's own
+ * on-accent text expects. */
+.sjt:where(html.dark *) {
+  --mark-deep: var(--ds-accent);
+  --mark-deepest: var(--ds-accent-hover);
+}
+
 /* `:where()` contributes no specificity, so this reset lands at (0,1,0) — the
  * same weight as .sjt-btn and friends, which come later and therefore win.
  * Written as a plain `.sjt button` it scores (0,1,1) and outranks them: the
@@ -532,6 +540,8 @@
   padding: 11px 18px 13px;
 }
 .sjt-ed-bar-row {
+  /* Clear of the page's floating light/dark switch in the top-right corner. */
+  padding-right: 52px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -559,7 +569,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.6;
+  opacity: 0.78;
 }
 .sjt-ed-chip {
   @apply text-ds-body-compact;

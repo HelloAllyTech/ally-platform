@@ -205,7 +205,7 @@ vi.mock("@components", () => ({
         <div data-testid="bolt-icon">⚡</div>
         <span
           data-testid="credits-consumed"
-          className={`font-primary font-bold text-lg ${limitReached ? "text-red-500" : "text-black"}`}
+          className={`font-primary font-bold text-lg ${limitReached ? "text-red-500" : "text-ds-ink"}`}
         >
           {credits.consumedCredits}
         </span>
@@ -407,7 +407,7 @@ describe("Learn Component", () => {
       const mainContainer = container.querySelector("div.flex.flex-col");
       expect(mainContainer).not.toBeNull();
       expect(mainContainer?.className).toContain("w-full");
-      expect(mainContainer?.className).toContain("bg-white");
+      expect(mainContainer?.className).toContain("bg-ds-paper");
     });
 
     it("should render page description section", () => {
@@ -498,7 +498,7 @@ describe("Learn Component", () => {
           <Learn />
         </TestWrapper>,
       );
-      const creditsText = container.querySelector(".text-black");
+      const creditsText = container.querySelector(".text-ds-ink");
       expect(creditsText).not.toBeNull();
     });
   });

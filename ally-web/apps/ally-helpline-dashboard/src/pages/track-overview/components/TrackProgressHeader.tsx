@@ -61,7 +61,7 @@ export const TrackProgressHeader: FC<TrackProgressHeaderProps> = ({
           aria-valuetext={`${progressPct}%`}
         >
           <div
-            className={`h-full rounded-full transition-all duration-500 ease-out ${isComplete ? "bg-success-300" : "bg-primary-500"}`}
+            className={`h-full rounded-full transition-all duration-500 ease-out ${isComplete ? "bg-success-300" : "bg-ds-accent"}`}
             style={{ width: `${progressPct}%` }}
           />
         </div>

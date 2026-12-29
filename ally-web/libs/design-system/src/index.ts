@@ -38,6 +38,7 @@ export {
 } from "./lib/colorMode";
 export { ColorModeToggle, type ColorModeToggleProps } from "./components/ColorModeToggle";
 export { Tag, type TagTone } from "./components/Tag";
+export { TagList, type TagListItem, type TagListProps } from "./components/TagList";
 export { Avatar, initialsOf, type AvatarSize } from "./components/Avatar";
 export { Card, type CardProps } from "./components/Card";
 export {
@@ -111,3 +112,6 @@ export { OrbButton, type OrbButtonProps } from "./components/OrbButton";
 export { PagerDots, type PagerDotsProps } from "./components/PagerDots";
 export { blogCoverColors, signInArt } from "./palettes";
 export { Image, type ImageFit, type ImageProps, type ImageShape } from "./components/Image";
+export { InfiniteScroll, type InfiniteScrollProps } from "./components/InfiniteScroll";
+export { SearchField, type SearchFieldProps } from "./components/SearchField";
+export { ExpandableCard, type ExpandableCardProps } from "./components/ExpandableCard";

@@ -63,9 +63,10 @@ const LevelIndicator: FC<LevelIndicatorProps> = ({
         track: "rgb(var(--color-secondary-50))",
       }
     : {
-        from: "rgb(var(--color-primary-500))",
-        to: "rgb(var(--color-primary-300))",
-        track: "rgb(var(--color-primary-50))",
+        // The library's accent, which is light in dark mode; the primary ramp's fills stay navy.
+        from: "var(--ds-accent)",
+        to: "var(--ds-accent-hover)",
+        track: "var(--ds-accent-soft)",
       };
 
   if (variant === "pill") {

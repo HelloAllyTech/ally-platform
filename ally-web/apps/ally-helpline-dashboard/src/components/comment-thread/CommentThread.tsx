@@ -4,8 +4,7 @@ import isEqual from "react-fast-compare";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Image, Textarea } from "@ally-ui-mono/design-system";
-import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { Image, InfiniteScroll, Textarea } from "@ally-ui-mono/design-system";
 import { useGetReviewThreadCommentsQuery } from "@api";
 import { Button, CommentCard } from "@components";
 import { COMMENT_MAX_LENGTH } from "@constants";
