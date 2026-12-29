@@ -32,7 +32,7 @@ exports[`CommentAdditionDialog Component > should match snapshot when rendered 1
         class="flex w-full flex-col"
       >
         <textarea
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 resize-none py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 resize-none py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           maxlength="1250"
           placeholder="Add a comment"
           rows="2"

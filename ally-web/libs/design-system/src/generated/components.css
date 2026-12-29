@@ -1499,3 +1499,8 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .\[\&_ul\]\:pl-ds-6 ul {
     padding-left: var(--ds-space-6)
 }
+@media(hover:hover) {
+    .\[\@media\(hover\:hover\)\]\:hover\:border-ds-muted:hover {
+        border-color: var(--ds-muted)
+    }
+}
