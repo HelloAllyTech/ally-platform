@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { BugReportForm } from "../BugReportForm";
+import { BugReportForm } from "../components/BugReportForm";
 
 // Repro for: Report a problem modal doesn’t set primary focus; Carbon defaults
 // to focusing the close icon and shows its tooltip immediately.

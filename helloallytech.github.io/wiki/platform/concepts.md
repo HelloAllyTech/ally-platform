@@ -698,7 +698,7 @@ out which meaning is in play before you change anything.
 **Not to be confused with:** the admin Inbox pages ([Good Bots](#good-bots)).
 **Composed of:** One shared web form (`ui-shared`) and the Flutter `bugreport` feature, both posting to the rate-limited `POST /v1/product-roadmap/bug-reports`. A report becomes a `bug`-type [Roadmap](#roadmap) opportunity and a [Bug Hunter](#bug-hunter) finding.
 **Status:** Live — gate: none (signed-in only)
-**Code:** `ally-mobile/lib/features/bugreport/` · `ally-web/libs/ui-shared/src/lib/bug-report-form/`
+**Code:** `ally-mobile/lib/features/bugreport/` · `ally-web/libs/design-system/src/components/BugReportForm.tsx`
 **Deep doc:** none yet
 
 ## Delivery & ops

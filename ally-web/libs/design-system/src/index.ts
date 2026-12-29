@@ -132,3 +132,11 @@ export {
   type MaxActiveUsersDialogProps,
 } from "./components/MaxActiveUsersDialog";
 export { Video, type VideoProps } from "./components/Video";
+export {
+  BugReportForm,
+  BUG_REPORT_DESCRIPTION_MAX,
+  DEFAULT_BUG_REPORT_LABELS,
+  type BugReportFormLabels,
+  type BugReportFormProps,
+  type BugReportSubmitError,
+} from "./components/BugReportForm";

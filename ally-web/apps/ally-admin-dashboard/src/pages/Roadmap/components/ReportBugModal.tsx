@@ -4,7 +4,7 @@ import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
-import { BugReportForm, BugReportSubmitError } from "@ally-ui-mono/ui-shared";
+import { BugReportForm, BugReportSubmitError } from "@ally-ui-mono/design-system";
 import { useCreateRoadmapBugReportMutation } from "@api";
 import { en } from "@constants";
 
