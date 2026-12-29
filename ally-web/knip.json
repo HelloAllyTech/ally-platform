@@ -65,8 +65,8 @@
     "@ui-shared/*": ["libs/ui-shared/src/*"],
     "@ally-ui-mono/ui-shared/*": ["libs/ui-shared/src/*"],
     "@ally-ui-mono/ui-shared": ["libs/ui-shared/src/index.ts"],
-    "@analytics": ["libs/ui-shared/src/lib/analytics"],
-    "@analytics/*": ["libs/ui-shared/src/lib/analytics/*"]
+    "@analytics": ["libs/shared/src/analytics"],
+    "@analytics/*": ["libs/shared/src/analytics/*"]
   },
   "ignoreIssues": {
     "**/index.{ts,tsx}": ["exports", "types"]

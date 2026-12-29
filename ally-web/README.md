@@ -21,7 +21,7 @@ The system is organised as an Nx monorepo with two applications and one shared l
 - **Helpline Dashboard** (`apps/ally-helpline-dashboard/`) - Vite + React application for counselors; real-time chat, LiveKit voice sessions, calendar, case management, analytics reports, and PDF export
 - **Admin Dashboard** (`apps/ally-admin-dashboard/`) - Vite + React application for administrators; scenario and session-event management, user/tenant/permission management, LiveKit simulation preview, and credit monitoring
 - **Shared UI Library** (`libs/ui-shared/`) - Reusable React components and utilities shared across all applications (shrinking as screens move to the design system)
-- **Shared logic** (`libs/shared/`) - Non-visual code both apps use: feature flags and logger
+- **Shared logic** (`libs/shared/`) - Non-visual code both apps use: feature flags, logger and the PostHog analytics layer (`src/analytics`: `initAnalytics`, `AnalyticsProvider`, `useAnalytics`, the event constants)
 
 ### Technology Stack
 
@@ -69,7 +69,7 @@ ally-web/
 │       │   └── types/                   # TypeScript type definitions
 │       └── Dockerfile.dev               # Development Docker image
 ├── libs/
-│   ├── shared/                          # Non-visual shared code: feature flags, logger
+│   ├── shared/                          # Non-visual shared code: feature flags, logger, analytics
 │   └── ui-shared/                       # Shared components and utilities (shrinking)
 ├── docs/
 │   ├── colima.md                        # Colima Docker alternative setup guide
@@ -254,7 +254,7 @@ npm run format:check
 ### Shared Infrastructure
 
 - **Shared UI Library** (`libs/ui-shared`) - Common components
-- **Shared logic** (`libs/shared`) - Feature flags and logger
+- **Shared logic** (`libs/shared`) - Feature flags, logger and analytics
 - **Nx Monorepo** - Unified build, test, and lint tooling across both applications
 - **Docker Compose** - Single command to start both services
 

@@ -54,8 +54,8 @@ import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { Button as DsButton, Input, RowButton, TooltipProvider } from "@ally-ui-mono/design-system";
+import { useAnalytics, ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@ally-ui-mono/shared";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
-import { useAnalytics, ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@ally-ui-mono/ui-shared";
 import { useGetInboxCountsQuery } from "@api";
 import {
   ArrowDown,
