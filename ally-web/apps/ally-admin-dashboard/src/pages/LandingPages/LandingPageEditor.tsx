@@ -3,14 +3,14 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
 import {
+  Button,
   LandingCardKey,
   LandingLanguage,
   LandingPageConfig,
   LandingPageView,
   LandingTemplate,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 
 import { EditorToolbar, EditorView } from "./EditorToolbar";
 import { errorMessage, publishProblems } from "./landingPageErrors";

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { AllyLogo } from "@ally-ui-mono/ui-shared";
+import { AllyLogo } from "@ally-ui-mono/design-system";
 
 import "./goodBotsWordmark.css";
 
@@ -8,7 +8,7 @@ import "./goodBotsWordmark.css";
 export const GOOD_BOTS_PRODUCT = "Good Bots";
 
 /**
- * The Ally Good Bots wordmark: Ally's own logo (`AllyLogo`, the one Ally mark in ui-shared), then
+ * The Ally Good Bots wordmark: Ally's own logo (`AllyLogo`, the one Ally mark, from the design system), then
  * "Good Bots" in Newsreader italic, in Claude's clay. The one place it is drawn: every Good Bots
  * surface that shows the brand uses this, so changing it here changes it everywhere.
  *
@@ -25,7 +25,9 @@ export const GoodBotsWordmark: React.FC<{
     className={`good-bots-wordmark good-bots-wordmark--${size} ${className}`.trim()}
     data-testid={testId ?? "good-bots-wordmark"}
   >
-    <AllyLogo className="good-bots-wordmark__logo" />
+    <span className="good-bots-wordmark__logo">
+      <AllyLogo />
+    </span>
     <span className="good-bots-wordmark__product">{GOOD_BOTS_PRODUCT}</span>
   </span>
 );

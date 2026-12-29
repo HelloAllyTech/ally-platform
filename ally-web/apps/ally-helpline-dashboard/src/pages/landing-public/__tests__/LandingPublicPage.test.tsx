@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LandingPageConfig } from "@ally-ui-mono/ui-shared";
+import { LandingPageConfig } from "@ally-ui-mono/design-system";
 
 import {
   chooseInitialLanguage,

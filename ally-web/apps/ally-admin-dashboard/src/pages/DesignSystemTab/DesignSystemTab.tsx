@@ -35,6 +35,8 @@ import {
   InfiniteScroll,
   MaxActiveUsersDialog,
   Input,
+  LandingPageView,
+  type LandingPageConfig,
   LiveBadge,
   MediaCard,
   Menu,
@@ -165,6 +167,55 @@ const BugReportDemo = () => {
         onSuccess={() => setOpen(false)}
       />
     </>
+  );
+};
+
+const landingSample: LandingPageConfig = {
+  version: 1,
+  template: "standard",
+  languages: { enabled: ["en", "hi"], default: "en" },
+  signUp: { enabled: false },
+  logo: { source: "tenant", url: null, alt: {} },
+  headings: {
+    first: { en: "Practise hard conversations" },
+    second: { en: "Short courses and safe practice" },
+    third: {},
+  },
+  hero: { enabled: false, imageUrl: null, imageAlt: {} },
+  helpline: { enabled: true, text: { en: "In danger now? Call your local helpline." } },
+  slider: { enabled: false, slides: [] },
+  cards: {
+    enabled: true,
+    items: (["practice", "courses", "resources"] as const).map(key => ({
+      key,
+      enabled: true,
+      title: { en: key.charAt(0).toUpperCase() + key.slice(1) },
+      intro: { en: "What visitors find here." },
+      entries: [],
+    })),
+  },
+  footer: {
+    disclaimer: { enabled: true, text: { en: "Not an emergency service." } },
+    showAllyLogo: true,
+    showTenantLogo: false,
+    partners: [],
+  },
+};
+
+const LandingDemo = () => {
+  const [config, setConfig] = useState(landingSample);
+  const [language, setLanguage] = useState<LandingPageConfig["languages"]["default"]>("en");
+  return (
+    <LandingPageView
+      config={config}
+      branding={{ displayName: "Sample organization", logoUrl: null }}
+      language={language}
+      onLanguageChange={setLanguage}
+      section={null}
+      onSectionChange={() => undefined}
+      editable
+      onConfigChange={setConfig}
+    />
   );
 };
 
@@ -895,6 +946,10 @@ export const DesignSystemTab = () => {
               items={["Self-harm", "Violence", "Grief"].map(n => ({ id: n, name: n }))}
               maxVisible={20}
             />
+          </Section>
+
+          <Section id="landing-page" title="Landing page (editable)">
+            <LandingDemo />
           </Section>
 
           <Section id="feedback" title="Feedback and loading">

@@ -1,4 +1,4 @@
-import type { LandingLanguage } from "@ally-ui-mono/ui-shared";
+import type { LandingLanguage } from "@ally-ui-mono/design-system";
 
 export interface LoginCopy {
   title: string;
