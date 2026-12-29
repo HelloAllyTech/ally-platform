@@ -3,10 +3,7 @@ import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import { CustomVideo } from "./lib/custom-video";
-import { Dropdown, DropdownField } from "./lib/dropdown-field";
-import GenericTable from "./lib/generic-table";
 import { GoogleSignInButton } from "./lib/google-sign-in-button";
-import { ImageUpload } from "./lib/image-upload";
 import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
 import { ProgressVideoPlayer } from "./lib/progress-video";
@@ -74,9 +71,6 @@ export {
   ButtonGroup,
   CustomImage,
   CustomVideo,
-  Dropdown,
-  DropdownField,
-  GenericTable,
   GoogleSignInButton,
   MaxActiveUsersDialog,
   Pagination,
@@ -87,6 +81,5 @@ export {
   SimulationTimer,
   SimulationScoreMeter,
   SimulationDetailsModal,
-  ImageUpload,
   RichTextRenderer,
 };

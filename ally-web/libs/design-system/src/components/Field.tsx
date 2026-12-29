@@ -90,7 +90,9 @@ const BARE = cx(
   "disabled:cursor-not-allowed disabled:opacity-60",
 );
 const border = (invalid: boolean) =>
-  invalid ? "border-ds-danger" : "border-ds-line-strong hover:border-ds-muted";
+  invalid
+    ? "border-ds-danger"
+    : "border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted";
 
 export type InputProps = NoStyle<InputHTMLAttributes<HTMLInputElement>> & {
   /** No border, background, side padding: for an input embedded in a composite widget (a search

@@ -119,12 +119,7 @@ export function Prechat({
       <div className="bp-pad">
         <SafetyNotice notice={notice} disclaimer={disclaimer} label={words.noticeLabel} />
       </div>
-      <form
-        key={field.id}
-        onSubmit={next}
-        className="bp-pad bp-stack bp-grow ally-slide"
-        noValidate
-      >
+      <form key={field.id} onSubmit={next} className="bp-pad bp-stack ally-slide" noValidate>
         <p className="bp-small" data-testid="bp-prechat-intro">
           {words.questionsIntro}
         </p>

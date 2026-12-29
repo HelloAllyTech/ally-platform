@@ -1,13 +1,19 @@
 import { FC, ReactNode } from "react";
 
-import { Combobox, Input, Select, Textarea } from "@ally-ui-mono/design-system";
-import { DropdownField } from "@ally-ui-mono/ui-shared";
+import { Combobox, Dropdown, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { TextField } from "@components";
 import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
 import { SummaryFieldKey } from "@types";
 
 import { FieldType, SummaryField } from "../types";
+
+/**
+ * A server-searched list shrinks as the reader types, so the chosen option can drop out of it and
+ * its label would vanish from the closed field. Keep it in the list.
+ */
+const withChosen = (options: string[], chosen: string | null | undefined): string[] =>
+  chosen && !options.includes(chosen) ? [chosen, ...options] : options;
 
 interface SummaryFieldInputProps {
   field: SummaryField;
@@ -131,18 +137,19 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
   switch (field.type) {
     case FieldType.Dropdown:
       return (
-        <div className="flex gap-1">
+        <div className="flex gap-1 items-center">
           <span className="font-medium text-lg text-typography-800">{`${field.label}: `}</span>
-          <DropdownField
-            portal
-            disabled={disabled}
-            value={value ?? field.placeholder ?? "--"}
-            valueClassName={`${field.isEditable ? "text-typography-900" : "text-typography-800"}
-                text-lg font-primary`}
-            onChange={selected => onChange(field.key, selected)}
-            onHandleSearch={field.key === SummaryFieldKey.Location ? onSearch : undefined}
-            options={options ?? []}
-          />
+          <div className="min-w-48">
+            <Dropdown
+              aria-label={field.label}
+              disabled={disabled}
+              placeholder={field.placeholder ?? "--"}
+              value={value ?? undefined}
+              onValueChange={selected => onChange(field.key, selected)}
+              onQueryChange={field.key === SummaryFieldKey.Location ? onSearch : undefined}
+              options={withChosen(options ?? [], value).map(label => ({ value: label, label }))}
+            />
+          </div>
         </div>
       );
     case FieldType.Multiline:

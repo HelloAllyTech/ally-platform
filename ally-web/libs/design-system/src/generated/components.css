@@ -109,6 +109,10 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     margin-left: auto;
     margin-right: auto
 }
+.mx-ds-2 {
+    margin-left: var(--ds-space-2);
+    margin-right: var(--ds-space-2)
+}
 .my-ds-4 {
     margin-top: var(--ds-space-4);
     margin-bottom: var(--ds-space-4)
@@ -131,6 +135,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .ml-auto {
     margin-left: auto
+}
+.ml-ds-1 {
+    margin-left: var(--ds-space-1)
+}
+.mr-ds-2 {
+    margin-right: var(--ds-space-2)
 }
 .mt-0 {
     margin-top: 0px
@@ -218,6 +228,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .h-8 {
     height: 2rem
+}
+.h-\[120px\] {
+    height: 120px
 }
 .h-\[3px\] {
     height: 3px
@@ -315,6 +328,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-96 {
     width: 24rem
 }
+.w-\[120px\] {
+    width: 120px
+}
 .w-\[26px\] {
     width: 26px
 }
@@ -348,6 +364,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .min-w-0 {
     min-width: 0px
 }
+.min-w-24 {
+    min-width: 6rem
+}
 .min-w-4 {
     min-width: 1rem
 }
@@ -356,6 +375,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .min-w-44 {
     min-width: 11rem
+}
+.min-w-48 {
+    min-width: 12rem
+}
+.min-w-56 {
+    min-width: 14rem
 }
 .min-w-\[1800px\] {
     min-width: 1800px
@@ -368,6 +393,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .min-w-ds-8 {
     min-width: var(--ds-space-8)
+}
+.min-w-full {
+    min-width: 100%
 }
 .max-w-0 {
     max-width: 0px
@@ -392,6 +420,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .max-w-80 {
     max-width: 20rem
+}
+.max-w-\[10rem\] {
+    max-width: 10rem
 }
 .max-w-\[85vw\] {
     max-width: 85vw
@@ -496,6 +527,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .cursor-pointer {
     cursor: pointer
 }
+.select-all {
+    user-select: all
+}
 .resize-none {
     resize: none
 }
@@ -516,6 +550,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .grid-cols-\[minmax\(0\2c 1fr\)_auto\] {
     grid-template-columns: minmax(0,1fr) auto
+}
+.flex-row {
+    flex-direction: row
 }
 .flex-col {
     flex-direction: column
@@ -825,6 +862,14 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .py-ds-3 {
     padding-top: var(--ds-space-3);
     padding-bottom: var(--ds-space-3)
+}
+.py-ds-4 {
+    padding-top: var(--ds-space-4);
+    padding-bottom: var(--ds-space-4)
+}
+.py-ds-6 {
+    padding-top: var(--ds-space-6);
+    padding-bottom: var(--ds-space-6)
 }
 .py-px {
     padding-top: 1px;
@@ -1288,8 +1333,20 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .group:focus-within .group-focus-within\:underline {
     text-decoration-line: underline
 }
+.group:focus-within .group-focus-within\:opacity-100 {
+    opacity: 1
+}
+.group:focus-within .group-focus-within\:opacity-40 {
+    opacity: 0.4
+}
 .group:hover .group-hover\:bg-ds-muted {
     background-color: var(--ds-muted)
+}
+.group:hover .group-hover\:opacity-100 {
+    opacity: 1
+}
+.group:hover .group-hover\:opacity-40 {
+    opacity: 0.4
 }
 .has-\[\[data-state\=checked\]\]\:border-ds-accent:has([data-state=checked]) {
     border-color: var(--ds-accent)
@@ -1349,11 +1406,20 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     padding-bottom: var(--ds-space-1)
 }
 @media not all and (min-width: 768px) {
+    .max-md\:sticky {
+        position: sticky
+    }
+    .max-md\:left-ds-4 {
+        left: var(--ds-space-4)
+    }
     .max-md\:inline-flex {
         display: inline-flex
     }
     .max-md\:min-h-ds-control {
         min-height: var(--ds-control-height)
+    }
+    .max-md\:w-\[calc\(100vw-4rem\)\] {
+        width: calc(100vw - 4rem)
     }
     .max-md\:min-w-ds-control {
         min-width: var(--ds-control-height)
@@ -1468,4 +1534,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .\[\&_ul\]\:pl-ds-6 ul {
     padding-left: var(--ds-space-6)
+}
+@media(hover:hover) {
+    .\[\@media\(hover\:hover\)\]\:hover\:border-ds-muted:hover {
+        border-color: var(--ds-muted)
+    }
 }

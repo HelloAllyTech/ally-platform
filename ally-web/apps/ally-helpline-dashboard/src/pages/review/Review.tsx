@@ -4,8 +4,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import { TabStrip } from "@ally-ui-mono/design-system";
-import { DropdownField } from "@ally-ui-mono/ui-shared";
+import { Dropdown, TabStrip } from "@ally-ui-mono/design-system";
 import { ToggleButtonGroup } from "@components";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics, useUser } from "@hooks";
@@ -121,15 +120,13 @@ const ReviewWithTabs: FC = () => {
         {t("review.sort.label")}
       </span>
       <div className="w-fit">
-        <DropdownField
-          value={options.find(o => o.value === currentSort)?.label ?? options[0].label}
-          options={options.map(o => o.label)}
-          onChange={label => {
-            const opt = options.find(o => o.label === label);
-            if (opt && opt.value !== currentSort) onSortChange(opt.value);
+        <Dropdown
+          aria-label={t("review.sort.label")}
+          value={options.find(o => o.value === currentSort)?.value ?? options[0].value}
+          options={options}
+          onValueChange={next => {
+            if (next !== currentSort) onSortChange(next);
           }}
-          valueClassName="font-primary text-xs text-typography-800"
-          hideSearch
         />
       </div>
     </div>

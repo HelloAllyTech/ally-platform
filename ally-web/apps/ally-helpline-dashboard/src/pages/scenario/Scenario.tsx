@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { DropdownField, MaxActiveUsersDialog } from "@ally-ui-mono/ui-shared";
+import { Button, Dropdown, Field } from "@ally-ui-mono/design-system";
+import { MaxActiveUsersDialog } from "@ally-ui-mono/ui-shared";
 import {
   useEndSimulationMutation,
   useGetReviewsQuery,
@@ -355,15 +355,16 @@ export const Scenario: FC = () => {
                   attemptCount={scenario?.completion?.attemptCount}
                   beforeStart={
                     (availableLanguages?.length ?? 0) > 0 ? (
-                      <DropdownField
-                        data-testid="language-dropdown"
-                        label={t("tracks2.roleplay.language")}
-                        options={availableLanguages.map(lang => lang.label)}
-                        value={selectedLanguage?.label || ""}
-                        onChange={handleLanguageChange}
-                        valueClassName="text-typography-900 font-primary"
-                        portal
-                      />
+                      <Field label={t("tracks2.roleplay.language")}>
+                        <Dropdown
+                          options={availableLanguages.map(lang => ({
+                            value: lang.label,
+                            label: lang.label,
+                          }))}
+                          value={selectedLanguage?.label || ""}
+                          onValueChange={handleLanguageChange}
+                        />
+                      </Field>
                     ) : undefined
                   }
                 />

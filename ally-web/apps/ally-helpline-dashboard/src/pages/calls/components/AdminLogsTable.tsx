@@ -3,9 +3,14 @@ import { useEffect, useMemo, useState, useRef, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
-import { Button as DsButton, Spinner, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { GenericTable } from "@ally-ui-mono/ui-shared";
-import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
+import {
+  Button as DsButton,
+  DataTable,
+  type DataTableColumn,
+  Spinner,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useGetAdminCallLogsQuery,
   useGetCounsellorsQuery,
@@ -289,22 +294,22 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
     return { id, callName: "", dateAndTime: "", provider: "--", mode: undefined, raw: row };
   };
 
-  const customFieldColumns: Column<any>[] = buildCustomFieldColumns(customFieldDefs);
+  const customFieldColumns: DataTableColumn<any>[] = buildCustomFieldColumns(customFieldDefs);
 
-  const callColumns: Column<any>[] = [
+  const callColumns: DataTableColumn<any>[] = [
     {
       key: "callName",
       header: t("summary.fields.callName"),
-      style: { width: "13%" },
+      width: "13%",
       icon: <CallIdIcon />,
       filterable: true,
-      filterType: FilterType.TEXT,
+      filterType: "text",
     },
     {
       key: "counsellorName",
       header: t("calls.table.counsellorName"),
-      filterType: FilterType.MULTISELECT,
-      style: { width: "12%" },
+      filterType: "multiselect",
+      width: "12%",
       icon: <UserIcon />,
       sortable: true,
       filterable: true,
@@ -317,8 +322,8 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
     {
       key: "dateAndTime",
       header: t("calls.table.dateTime"),
-      filterType: FilterType.DATE,
-      style: { width: "13%" },
+      filterType: "date",
+      width: "13%",
       sortable: true,
       filterable: true,
       filterOptions: [],
@@ -329,27 +334,28 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
       header: t("common.duration"),
       sortable: true,
       icon: <TimerIcon />,
-      style: { width: "10%" },
+      width: "10%",
       filterable: true,
-      filterType: FilterType.NUMBER,
+      filterType: "number",
     },
     {
       key: "mode",
       header: t("calls.table.mode", "Mode"),
-      style: { width: "10%" },
+      width: "10%",
       render: (_value, row) => <Chip config={getModeChipConfig(row.mode, t)} />,
       icon: <ScribeIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: getModeFilterOptions(t),
     },
     {
       key: "tags",
       header: t("common.tags"),
-      style: { width: "20%", overflow: "hidden" },
+      width: "20%",
+      clip: true,
       render: (value: TagDisplay[]) => <TagGroup tags={value} />,
       icon: <TagsIcon />,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterable: true,
       filterOptions:
         tagsData?.data?.map(item => ({
@@ -360,28 +366,28 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
     {
       key: "summaryStatus",
       header: t("calls.table.summaryStatus"),
-      style: { width: "12%" },
+      width: "12%",
       render: (_value, row) => <Chip config={getStatusChipConfig(row.raw.summaryStatus, t)} />,
       icon: <SummaryGenerationIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: getStatusFilterOptions(t),
     },
     {
       key: "source",
       header: t("calls.table.source"),
-      style: { width: "12%" },
+      width: "12%",
       render: (_value, row) => <Chip config={getSourceChipConfig(row.provider, t)} />,
       icon: <SourceIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: getChannelFilterOptions(t),
     },
     ...customFieldColumns,
     {
       key: "actions",
       header: t("calls.table.actions"),
-      style: { width: "10%" },
+      width: "10%",
       render: (_value, row) => (
         <div
           className="flex gap-2 items-center justify-start"
@@ -429,7 +435,8 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
                 </Tooltip>
               </TooltipProvider>
             ),
-            style: { width: "48px", minWidth: "48px" },
+            width: "48px",
+            minWidth: "48px",
             render: () => null,
           },
         ]
@@ -455,20 +462,20 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
     };
   };
 
-  const simulationColumns: Column<any>[] = [
+  const simulationColumns: DataTableColumn<any>[] = [
     {
       key: "sessionId",
       header: t("summary.fields.callId"),
-      style: { width: "15%" },
+      width: "15%",
       icon: <CallIdIcon />,
     },
     {
       key: "scenarioTitle",
       header: t("calls.table.scenario"),
-      style: { width: "15%" },
+      width: "15%",
       icon: <ScenarioIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       // Filtered by id, not by the rendered title: the same role play carries a
       // different title per language, so matching on the label would select
       // different sessions depending on the admin's UI language.
@@ -481,34 +488,34 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
     {
       key: "counsellorName",
       header: t("calls.table.counsellorName"),
-      style: { width: "15%" },
+      width: "15%",
       icon: <UserIcon />,
       filterable: true,
-      filterType: FilterType.MULTISELECT,
+      filterType: "multiselect",
       filterOptions: buildCounsellorFilterOptions(simulationFilterOptions?.counselors ?? []),
     },
     {
       key: "dateAndTime",
       header: t("calls.table.dateTime"),
-      style: { width: "15%" },
+      width: "15%",
       icon: <DateIcon />,
     },
     {
       key: "duration",
       header: t("common.duration"),
-      style: { width: "15%" },
+      width: "15%",
       icon: <TimerIcon />,
     },
     {
       key: "sessionScore",
       header: t("calls.table.sessionScore"),
-      style: { width: "15%" },
+      width: "15%",
       icon: <SessionScoreIcon />,
     },
     {
       key: "summary",
       header: t("common.summary"),
-      style: { width: "10%" },
+      width: "10%",
       render: (_value, row) => (
         <Button
           onClick={() => setSummary(row.raw)}
@@ -684,23 +691,24 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
         className={"rounded-xl w-full max-h-[calc(100dvh-10px)] overflow-y-hidden"}
         data-testid="admin-logs-table-container"
       >
-        <GenericTable
-          // Remount per session type: the table holds its filter chips in its
-          // own state, and the two tables' columns don't overlap, so a reused
-          // instance would keep showing chips for columns that are gone.
-          key={sessionType}
-          ref={tableRef}
-          columns={isCall ? callColumns : simulationColumns}
-          data={displayData}
-          isLoading={isLoading}
-          showSelectedFilters
-          onFilterChange={isCall ? handleFilterChange : handleSimulationFilterChange}
-          handleLoadMore={logs?.length > 0 && hasMore && handleLoadMore}
-          loadMoreLabel={t("common.loadMore")}
-          fallbackUI={renderFallbackUI()}
-          className={`min-w-full font-secondary overflow-y-scroll text-sm text-typography-800 ${className}`}
-          data-testid="admin-logs-table"
-        />
+        <div className={`flex min-h-0 flex-col ${className}`}>
+          <DataTable
+            // Remount per session type: the table holds its filter chips in its
+            // own state, and the two tables' columns don't overlap, so a reused
+            // instance would keep showing chips for columns that are gone.
+            key={sessionType}
+            ref={tableRef}
+            caption={t("calls.adminLogs.caption", "Organization logs")}
+            columns={isCall ? callColumns : simulationColumns}
+            data={displayData}
+            isLoading={isLoading}
+            showSelectedFilters
+            onFilterChange={isCall ? handleFilterChange : handleSimulationFilterChange}
+            onLoadMore={logs?.length > 0 && hasMore ? handleLoadMore : undefined}
+            loadMoreLabel={t("common.loadMore")}
+            empty={renderFallbackUI()}
+          />
+        </div>
       </div>
       {summary && summary.id && getSummarySideBar()}
       <DeleteCallLogConfirmationDialog

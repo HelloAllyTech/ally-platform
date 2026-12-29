@@ -7,13 +7,16 @@ import { FieldProps, UserListUser } from "@types";
 
 import { UserModal } from "../UserModal";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  ImageUpload: ({ uploadButtonName, uploadTitle }: any) => (
+vi.mock("../../image-upload-field/ImageUploadField", () => ({
+  ImageUploadField: ({ uploadButtonName, uploadTitle }: any) => (
     <div data-testid="image-upload">
       <span>{uploadTitle}</span>
       <button>{uploadButtonName}</button>
     </div>
   ),
+}));
+
+vi.mock("@ally-ui-mono/ui-shared", () => ({
   TextArea: ({ labelText, hideLabel, ...props }: any) => (
     <textarea aria-label={labelText} {...props} />
   ),

@@ -154,11 +154,11 @@ describe("LandingPageEditor", () => {
     expect(document.querySelector(".lp")?.getAttribute("data-template")).toBe("split");
   });
 
-  it("writes in the language chosen on the page's own language dropdown", () => {
+  it("writes in the language chosen on the page's own language dropdown", async () => {
     renderEditor();
     expect(screen.getByText("Writing in English")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Toggle options" }));
-    fireEvent.click(screen.getByRole("option", { name: "हिन्दी" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
+    await userEvent.click(await screen.findByRole("option", { name: "हिन्दी" }));
     expect(screen.getByText("Writing in Hindi")).toBeTruthy();
     expect(screen.getByRole("textbox", { name: /first heading in Hindi/ }).textContent).toBe("");
   });

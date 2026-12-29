@@ -20,6 +20,7 @@ import {
   MultiCombobox,
   DateField,
   Dialog,
+  Dropdown,
   FullScreenOverlay,
   EmptyState,
   Field,
@@ -28,6 +29,7 @@ import {
   FilterBar,
   InlineMessage,
   Image,
+  ImagePicker,
   InfiniteScroll,
   Input,
   LiveBadge,
@@ -37,6 +39,7 @@ import {
   Link,
   Popover,
   PageHeader,
+  DataTable,
   Pagination,
   Progress,
   Prose,
@@ -157,6 +160,8 @@ export const DesignSystemTab = () => {
   const [page, setPage] = useState(1);
   const [combo, setCombo] = useState<string>();
   const [kind, setKind] = useState("");
+  const [language, setLanguage] = useState("en");
+  const [place, setPlace] = useState("");
   const [level, setLevel] = useState(40);
   const [row, setRow] = useState("a");
   const [swatch, setSwatch] = useState("var(--ds-accent)");
@@ -316,6 +321,25 @@ export const DesignSystemTab = () => {
               <Field label="City (disabled)">
                 <Combobox options={cities} disabled onValueChange={() => undefined} />
               </Field>
+              <Field label="Language (Dropdown: under 8 options, a plain list)">
+                <Dropdown
+                  options={[
+                    { value: "en", label: "English" },
+                    { value: "hi", label: "Hindi" },
+                    { value: "kn", label: "Kannada" },
+                  ]}
+                  value={language}
+                  onValueChange={setLanguage}
+                />
+              </Field>
+              <Field label="Place (Dropdown: 8 or more, or searched on the server, becomes searchable)">
+                <Dropdown
+                  options={cities}
+                  value={place}
+                  onValueChange={setPlace}
+                  onQueryChange={() => undefined}
+                />
+              </Field>
               <Field label="City (searchable, 8 or more options)">
                 <Combobox
                   aria-label="City"
@@ -434,6 +458,15 @@ export const DesignSystemTab = () => {
                 <Image src="" shape="circle" fallbackText="Circle" />
               </div>
             </Row>
+            <ImagePicker
+              title="Profile image"
+              hint="PNG or JPG files only, square (max 2 MB)"
+              buttonLabel="Upload"
+              removeLabel="Remove image"
+              shape="circle"
+              onFile={() => undefined}
+              onRemove={() => undefined}
+            />
             <div
               className="h-24 w-64 overflow-y-auto border border-ds-line p-ds-2 ds-type-body-compact text-ds-ink"
               aria-label="Infinite scroll sample"
@@ -481,6 +514,42 @@ export const DesignSystemTab = () => {
                 ))}
               </TableBody>
             </TableFrame>
+            <DataTable<{ name: string; status: string; minutes: number }>
+              caption="Calls, sortable and filterable"
+              showSelectedFilters
+              data={[
+                { name: "Asha Rao", status: "done", minutes: 12 },
+                { name: "Ravi Kumar", status: "open", minutes: 45 },
+              ]}
+              columns={[
+                {
+                  key: "name",
+                  header: "Name",
+                  sortable: true,
+                  filterable: true,
+                  filterType: "text",
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  filterable: true,
+                  filterType: "multiselect",
+                  filterOptions: [
+                    { label: "Done", value: "done" },
+                    { label: "Open", value: "open" },
+                  ],
+                },
+                {
+                  key: "minutes",
+                  header: "Minutes",
+                  sortable: true,
+                  filterable: true,
+                  filterType: "number",
+                  tooltip: "Practice time in minutes",
+                },
+              ]}
+              onLoadMore={() => undefined}
+            />
             <Pagination page={page} pageCount={5} onPageChange={setPage} />
             <div className="grid gap-ds-3 md:grid-cols-3">
               <StatTile label="Chats this week" value="1,204" delta="+12%" tone="good" />

@@ -1,7 +1,7 @@
 // File: apps/ally-helpline-dashboard/src/components/language-selector/LanguageSelector.tsx
 import { useEffect, useMemo, useState } from "react";
 
-import { DropdownField } from "@ally-ui-mono/ui-shared";
+import { Dropdown } from "@ally-ui-mono/design-system";
 import {
   ANALYTICS_EVENTS,
   ANALYTICS_PROPS,
@@ -33,7 +33,7 @@ const getCodeFromLabel = (label: string): string => {
   return LANGUAGE_OPTIONS.find(o => o.label === label)?.code ?? "en";
 };
 
-// Language selector that follows existing UI/UX using shared DropdownField
+// Language selector, drawn with the design system's Dropdown
 const LanguageSelector = ({
   label,
   // Which surface the change came from — the sidebar selector, or the roleplay
@@ -54,7 +54,10 @@ const LanguageSelector = ({
   }, []);
 
   const valueLabel = useMemo(() => getLabelFromCode(lng), [lng]);
-  const optionLabels = useMemo(() => LANGUAGE_OPTIONS.map(o => o.label), []);
+  const languageOptions = useMemo(
+    () => LANGUAGE_OPTIONS.map(o => ({ value: o.label, label: o.label })),
+    [],
+  );
 
   const handleChange = async (selectedLabel: string) => {
     const newCode = getCodeFromLabel(selectedLabel);
@@ -78,13 +81,11 @@ const LanguageSelector = ({
       className="w-full max-w-[220px] min-w-[160px] flex flex-col gap-1"
     >
       {label && <span className="text-xs text-typography-600">{label}</span>}
-      <DropdownField
-        label={undefined}
+      <Dropdown
+        aria-label={label ?? i18n.t("nav.language.selectorAria", "Language selector")}
         value={valueLabel}
-        valueClassName="text-sm font-medium"
-        onChange={handleChange}
-        options={optionLabels}
-        searchPlaceholder={i18n.t("nav.tabs.search", "Search")}
+        onValueChange={handleChange}
+        options={languageOptions}
       />
     </div>
   );

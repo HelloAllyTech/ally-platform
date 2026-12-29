@@ -7,12 +7,12 @@ import {
   Checkbox,
   Combobox,
   DateField,
+  Dropdown,
   Input,
   MultiCombobox,
   Select,
   Spinner,
 } from "@ally-ui-mono/design-system";
-import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { useGetCustomFieldValuesQuery } from "@api";
 import TextField from "@components/text-field";
 import { Permissions } from "@constants";
@@ -165,19 +165,19 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
           <span className="font-medium text-lg text-typography-800 md:whitespace-nowrap">
             {`${fieldLabel(field)}: `}
           </span>
-          <DropdownField
-            // The summary scrolls inside its own panel; an inline list near its
-            // bottom edge is cut off (Tags → Name of Institution, Review Stage).
-            portal
-            disabled={!isEditable}
-            value={selectedLabel}
-            valueClassName={`${isEditable ? "text-typography-900" : "text-typography-800"} text-lg font-primary`}
-            onChange={label => {
-              const opt = field.options?.find(o => o.label === label);
-              handleChange(field.fieldDefinitionId, opt?.id ?? null);
-            }}
-            options={(field.options ?? []).map(o => o.label)}
-          />
+          <div className="min-w-48">
+            <Dropdown
+              aria-label={fieldLabel(field)}
+              disabled={!isEditable}
+              placeholder="--"
+              value={selectedLabel === "--" ? undefined : selectedLabel}
+              onValueChange={label => {
+                const opt = field.options?.find(o => o.label === label);
+                handleChange(field.fieldDefinitionId, opt?.id ?? null);
+              }}
+              options={(field.options ?? []).map(o => ({ value: o.label, label: o.label }))}
+            />
+          </div>
         </div>
       );
     }
@@ -254,19 +254,20 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
           <span className="font-medium text-lg text-typography-800 md:whitespace-nowrap">
             {`${fieldLabel(field)}: `}
           </span>
-          <DropdownField
-            portal
-            disabled={!isEditable}
-            value={boolLabel}
-            valueClassName={`${isEditable ? "text-typography-900" : "text-typography-800"} text-lg font-primary`}
-            onChange={v =>
-              handleChange(
-                field.fieldDefinitionId,
-                v === "Yes" ? "true" : v === "No" ? "false" : null,
-              )
-            }
-            options={["--", "Yes", "No"]}
-          />
+          <div className="min-w-48">
+            <Dropdown
+              aria-label={fieldLabel(field)}
+              disabled={!isEditable}
+              value={boolLabel}
+              onValueChange={v =>
+                handleChange(
+                  field.fieldDefinitionId,
+                  v === "Yes" ? "true" : v === "No" ? "false" : null,
+                )
+              }
+              options={["--", "Yes", "No"].map(label => ({ value: label, label }))}
+            />
+          </div>
         </div>
       );
     }
