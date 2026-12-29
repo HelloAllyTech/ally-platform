@@ -11,9 +11,6 @@ import { ImageUpload } from "./lib/image-upload";
 import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
 import { ProgressVideoPlayer } from "./lib/progress-video";
-import ResourceCard from "./lib/resource-card";
-import ResourceSearch from "./lib/resource-search";
-import ResourceSearchBar from "./lib/resource-search-bar";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
 import SearchHeader from "./lib/search-header";
 import {
@@ -23,7 +20,6 @@ import {
   SimulationScoreMeter,
 } from "./lib/simulation";
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
-import SkeletonLoader from "./lib/skeleton-loader";
 import SuggestionsContainer from "./lib/suggestions-container";
 import { Tabs } from "./lib/tabs";
 import Toggle from "./lib/toggle";
@@ -91,11 +87,7 @@ export {
   MaxActiveUsersDialog,
   Pagination,
   ProgressVideoPlayer,
-  ResourceCard,
-  ResourceSearch,
-  ResourceSearchBar,
   SearchHeader,
-  SkeletonLoader,
   SuggestionsContainer,
   SimulationPage,
   SimulationEvents,

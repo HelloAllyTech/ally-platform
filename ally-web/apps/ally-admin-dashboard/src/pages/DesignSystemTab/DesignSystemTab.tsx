@@ -44,6 +44,8 @@ import {
   RowButton,
   Scrim,
   Select,
+  SearchField,
+  ExpandableCard,
   Skeleton,
   Spinner,
   Slider,
@@ -161,6 +163,7 @@ export const DesignSystemTab = () => {
   const [pagerAt, setPagerAt] = useState(0);
   const [scrollCount, setScrollCount] = useState(8);
   const [radioCard, setRadioCard] = useState("a");
+  const [cardOpen, setCardOpen] = useState(false);
   const [strip, setStrip] = useState("a");
   const [pill, setPill] = useState("a");
   const [seats, setSeats] = useState<number | null>(3);
@@ -558,6 +561,24 @@ export const DesignSystemTab = () => {
                 centerLabel="chats"
               />
             </div>
+          </Section>
+
+          <Section id="search-results" title="Search field and result card">
+            <SearchField
+              placeholder="Need guidance? Search here.."
+              suggestions={["Violence safety plan", "Suicide assessment", "Survivors of abuse"]}
+              onSearch={() => undefined}
+            />
+            <ExpandableCard
+              title="Safety planning with a caller at risk"
+              description={
+                "Start by asking about immediate safety, then agree one next step the caller can take today.\nPlan the follow-up call before ending this one, and note who else can help.\nCheck the plan is realistic for the next 24 hours."
+              }
+              category="guidelines"
+              tags={["crisis", "risk assessment"]}
+              expanded={cardOpen}
+              onExpandedChange={setCardOpen}
+            />
           </Section>
 
           <Section id="navigation" title="Navigation and layout">

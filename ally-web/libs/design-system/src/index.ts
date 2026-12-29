@@ -111,3 +111,5 @@ export { PagerDots, type PagerDotsProps } from "./components/PagerDots";
 export { blogCoverColors, signInArt } from "./palettes";
 export { Image, type ImageFit, type ImageProps, type ImageShape } from "./components/Image";
 export { InfiniteScroll, type InfiniteScrollProps } from "./components/InfiniteScroll";
+export { SearchField, type SearchFieldProps } from "./components/SearchField";
+export { ExpandableCard, type ExpandableCardProps } from "./components/ExpandableCard";
