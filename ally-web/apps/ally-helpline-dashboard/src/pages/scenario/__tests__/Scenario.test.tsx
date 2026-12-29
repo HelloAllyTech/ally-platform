@@ -155,21 +155,6 @@ vi.mock("@hooks", () => ({
 }));
 
 // Mock @ally-ui-mono/ui-shared
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  MaxActiveUsersDialog: vi.fn(({ open, onClose, onRetry, translations }: any) => (
-    <div data-testid="max-active-users-dialog" style={{ display: open ? "block" : "none" }}>
-      <div data-testid="max-active-users-title">{translations?.title}</div>
-      <div data-testid="max-active-users-description">{translations?.description}</div>
-      <button data-testid="max-active-users-retry" onClick={onRetry}>
-        {translations?.retry}
-      </button>
-      <button data-testid="max-active-users-close" onClick={onClose}>
-        Close
-      </button>
-    </div>
-  )),
-}));
-
 // Mock components
 vi.mock("@components", () => ({
   AppTooltip: ({ children }: any) => children,
@@ -269,6 +254,22 @@ vi.mock("../learn/constants", () => ({
     visible: { opacity: 1, y: 0 },
     exit: { opacity: 0, y: -20 },
   },
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  MaxActiveUsersDialog: vi.fn(({ open, onClose, onRetry, translations }: any) => (
+    <div data-testid="max-active-users-dialog" style={{ display: open ? "block" : "none" }}>
+      <div data-testid="max-active-users-title">{translations?.title}</div>
+      <div data-testid="max-active-users-description">{translations?.description}</div>
+      <button data-testid="max-active-users-retry" onClick={onRetry}>
+        {translations?.retry}
+      </button>
+      <button data-testid="max-active-users-close" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  )),
 }));
 
 // Test Wrapper
