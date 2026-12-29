@@ -210,6 +210,15 @@ export type CopilotCoreCard = PendingConfirmation & {
 /** How many passages a knowledge look returns, and how much of each. */
 const KNOWLEDGE_RESULTS = 6;
 const PASSAGE_CHARS = 500;
+/** What to tell the person about a source the bot can't answer from yet (said in their language). */
+const SOURCE_STATE_NOTES: Partial<Record<string, string>> = {
+  being_read:
+    'This source was added and is still being read, so its passages cannot be searched yet. It usually takes a minute or two; say so and offer to look again. Never say it was not found.',
+  failed:
+    'This source could not be read, so the bot does not answer from it. The Knowledge screen shows why; it can be added again there.',
+  waiting_for_review:
+    'This source is waiting for a personal-data review, so its text is hidden until the owner approves it on the Knowledge screen.',
+};
 const clipText = (text: string, chars: number) =>
   text.length <= chars ? text : `${text.slice(0, chars)}…`;
 /** A value as a search key: lower case, digits as ASCII, the rupee sign and spaces dropped. */
@@ -595,14 +604,37 @@ export class CopilotGatewayService {
       query,
       KNOWLEDGE_RESULTS,
     );
+    // A source asked about by its title ("what does <file> cover?"): its own passages first, and
+    // where its reading has got to, so a file still being read is never told "nothing found".
+    const named =
+      (await deps.knowledge.named?.(
+        claims.chatbotId,
+        query,
+        KNOWLEDGE_RESULTS,
+      )) ?? [];
+    const seen = new Set<string>();
+    const passages = [...named.flatMap((s) => s.passages), ...found]
+      .filter((p) => !seen.has(p.id) && seen.add(p.id))
+      .slice(0, KNOWLEDGE_RESULTS);
     return {
       ok: true,
-      passages: found.map((p) => ({
+      passages: passages.map((p) => ({
         passage_id: p.id,
         source: p.sourceTitle ?? null,
         section: p.section ?? null,
         text: clipText(p.text, PASSAGE_CHARS),
       })),
+      ...(named.length
+        ? {
+            sources: named.map((s) => ({
+              source: s.title,
+              state: s.state,
+              ...(SOURCE_STATE_NOTES[s.state]
+                ? { note: SOURCE_STATE_NOTES[s.state] }
+                : {}),
+            })),
+          }
+        : {}),
     };
   }
 
