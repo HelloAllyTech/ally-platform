@@ -1,7 +1,8 @@
+import { Controller } from "react-hook-form";
+
+import { Dropdown } from "@ally-ui-mono/design-system";
 import { useGetComfortAudioTracksQuery } from "@api";
 import { en } from "@constants";
-
-import { DropdownField } from "../dropdown-field";
 
 interface ComfortAudioDropdownProps {
   id?: string;
@@ -60,25 +61,32 @@ export const ComfortAudioDropdown: React.FC<ComfortAudioDropdownProps> = ({
       ) : options.length === 0 ? (
         <span className="text-typography-500 text-sm">{en.comfortAudio.noTracks}</span>
       ) : isControlled ? (
-        <DropdownField
+        <Dropdown
           id={id}
-          label={label}
+          aria-label={label}
           options={options}
-          isMandatory={isMandatory}
           placeholder={en.comfortAudio.trackPlaceholder}
-          allowDeselect
+          clearLabel={en.comfortAudio.trackPlaceholder}
           value={value ?? ""}
-          onChange={onChange}
+          onValueChange={onChange}
         />
       ) : (
-        <DropdownField
-          id={id}
-          label={label}
-          formMethods={formMethods}
-          options={options}
-          isMandatory={isMandatory}
-          placeholder={en.comfortAudio.trackPlaceholder}
-          allowDeselect
+        <Controller
+          name={id}
+          control={formMethods.control}
+          defaultValue={formMethods.getValues(id) ?? ""}
+          rules={{ required: isMandatory ? `${label} is required` : false }}
+          render={({ field }) => (
+            <Dropdown
+              id={id}
+              aria-label={label}
+              options={options}
+              value={field.value ?? ""}
+              onValueChange={field.onChange}
+              placeholder={en.comfortAudio.trackPlaceholder}
+              clearLabel={en.comfortAudio.trackPlaceholder}
+            />
+          )}
         />
       )}
       {selectedUrl ? (

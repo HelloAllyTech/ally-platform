@@ -188,11 +188,15 @@ describe("SimulationsTab", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Disabled" }));
-    expect(mockUseGetSimulationsQuery).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        offset: 0,
-        assignmentStatus: AssignmentStatus.UNASSIGNED,
-      }),
+    // The reset and the new filter land in the same render, but it is a state update: wait for it
+    // rather than read the very next call, which can still be the page-two request.
+    await waitFor(() =>
+      expect(mockUseGetSimulationsQuery).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          offset: 0,
+          assignmentStatus: AssignmentStatus.UNASSIGNED,
+        }),
+      ),
     );
   });
 

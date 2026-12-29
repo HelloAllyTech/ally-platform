@@ -135,7 +135,6 @@
   "libs/ui-shared/src/lib/simulation/UserCallCard.tsx": 3,
   "libs/ui-shared/src/lib/simulation/constants.ts": 3,
   "libs/ui-shared/src/lib/simulation/waveformConstants.ts": 6,
-  "libs/ui-shared/src/lib/suggestions-container/constants.ts": 6,
   "libs/ui-shared/src/primitives/SidePanel.tsx": 5,
   "libs/ui-shared/src/tokens/index.ts": 7
 }

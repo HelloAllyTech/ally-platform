@@ -50,7 +50,6 @@ export * from "./opening-dialogues";
 export * from "./main-agent-prompt-picker";
 export * from "./evaluator-prompt-picker";
 export * from "./states-editor";
-export * from "./dropdown-field";
 export * from "./Simulation-event-map-table";
 export * from "./mapped-event-side-panel";
 export * from "./toggle-switch";

@@ -2,8 +2,8 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Dropdown } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal, CustomImage, MaxActiveUsersDialog } from "@ally-ui-mono/ui-shared";
+import { Dropdown, MaxActiveUsersDialog } from "@ally-ui-mono/design-system";
+import { SimulationDetailsModal, CustomImage } from "@ally-ui-mono/ui-shared";
 import { useEndScenarioPreviewMutation, useScenarioPreviewMutation } from "@api";
 import { ActionConfirmationPopup } from "@components";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";

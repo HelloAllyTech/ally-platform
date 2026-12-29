@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useGetDemosAccessQuery, useGetFeatureTogglesQuery, useGetMyCreditsQuery } from "@api";
 import { Close } from "@assets";
 import { GoodBotsWordmark } from "@components/brand";
+import { ColorModeToggle } from "@components/color-mode-toggle/ColorModeToggle";
 import { LegalContent } from "@components/legal-page";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
@@ -253,6 +254,8 @@ export const AssistantOnlyHeader: React.FC = () => {
       {/* A page's own title and main action (the chatbots list), drawn here by that page. */}
       <div id={ASSISTANT_HEADER_SLOT_ID} className="ally-topbar__slot" />
       <div className="ally-topbar__end">
+        {/* Always in the bar, on a phone too: this area has no sidebar to carry the switch. */}
+        <ColorModeToggle />
         {demosAccess?.allowed && (
           <Link
             to={ROUTES.GOOD_BOTS_DEMOS}

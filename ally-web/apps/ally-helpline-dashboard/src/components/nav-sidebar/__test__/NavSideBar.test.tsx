@@ -765,6 +765,12 @@ describe("NavSideBar", () => {
       hover();
       advance(100);
       expect(screen.getByTestId(`nav-tab-${TabId.CALLS}`)).not.toHaveAttribute("aria-label");
+      expect(screen.getByTestId(`nav-tab-${TabId.CALLS}`)).not.toHaveAttribute("title");
+    });
+
+    it("gives a collapsed tab a hover tooltip as well as a name", () => {
+      renderComponent();
+      expect(screen.getByTestId(`nav-tab-${TabId.CALLS}`)).toHaveAttribute("title", "Sessions");
     });
   });
 

@@ -151,31 +151,37 @@ export const QueueTabs: React.FC<QueueTabsProps> = ({
     ),
   );
 
+  const list = (
+    <ul
+      aria-label={copy.viewsLabel}
+      className={`m-0 flex list-none items-center gap-0 border-b border-border-light p-0 ${
+        scroll
+          ? "overflow-x-auto [-webkit-mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-24px),transparent)] [scrollbar-width:none]"
+          : "flex-wrap"
+      }`}
+    >
+      {leads.map(lead => (
+        <li key={lead.id} className="relative shrink-0">
+          {tabButton(lead, -1, true)}
+        </li>
+      ))}
+      {items}
+    </ul>
+  );
+
   return (
     <div className={scroll ? "roadmap-chip-scroll relative min-w-0 flex-1" : "min-w-0"}>
-      <ul
-        aria-label={copy.viewsLabel}
-        className={`m-0 flex list-none items-center gap-0 border-b border-border-light p-0 ${
-          scroll
-            ? "overflow-x-auto [-webkit-mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-24px),transparent)] [scrollbar-width:none]"
-            : "flex-wrap"
-        }`}
-      >
-        {leads.map(lead => (
-          <li key={lead.id} className="relative shrink-0">
-            {tabButton(lead, -1, true)}
-          </li>
-        ))}
-        {onReorder ? (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-            <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
-              {items}
-            </SortableContext>
-          </DndContext>
-        ) : (
-          items
-        )}
-      </ul>
+      {onReorder ? (
+        // The drag-and-drop context draws its own helper elements, so it wraps the list instead of
+        // sitting inside it (a list may only hold list items).
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
+            {list}
+          </SortableContext>
+        </DndContext>
+      ) : (
+        list
+      )}
     </div>
   );
 };

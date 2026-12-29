@@ -45,7 +45,7 @@ export function Tabs({ items, variant = "underline", label, fill = false, ...res
             value={t.value}
             disabled={t.disabled}
             className={cx(
-              "ds-type-label text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50",
+              "ds-type-label text-ds-muted max-md:inline-flex max-md:min-h-ds-control max-md:items-center transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50",
               "hover:text-ds-ink data-[state=active]:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent",
               seg
                 ? "rounded-ds-sm px-ds-3 py-ds-1 data-[state=active]:bg-ds-surface"

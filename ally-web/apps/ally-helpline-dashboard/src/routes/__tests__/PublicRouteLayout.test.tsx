@@ -61,4 +61,22 @@ describe("PublicRouteLayout", () => {
     expect(screen.queryByTestId("public-color-mode-toggle")).not.toBeInTheDocument();
     location.pathname = "/login";
   });
+
+  it("keeps the switch in a strip of its own above a page with a toolbar, so it cannot sit on it", () => {
+    location.pathname = "/SJT1/edit";
+    render(<PublicRouteLayout />);
+    const strip = screen.getByTestId("public-color-mode-strip");
+    const outlet = screen.getByTestId("outlet");
+    expect(strip).toContainElement(screen.getByTestId("public-color-mode-toggle"));
+    // In the flow before the page, not floated over it.
+    expect(strip.className).not.toMatch(/\b(fixed|absolute)\b/);
+    expect(strip.compareDocumentPosition(outlet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    location.pathname = "/login";
+  });
+
+  it("floats the switch only over the full-bleed sign-in picture", () => {
+    location.pathname = "/login";
+    render(<PublicRouteLayout />);
+    expect(screen.queryByTestId("public-color-mode-strip")).not.toBeInTheDocument();
+  });
 });

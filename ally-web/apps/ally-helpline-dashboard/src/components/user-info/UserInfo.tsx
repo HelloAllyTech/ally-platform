@@ -45,7 +45,19 @@ const UserInfo: FC<{
         <AppTooltip location={TooltipLocation.PROFILE_MENU}>
           <div
             data-testid="user-info-trigger"
+            role="button"
+            tabIndex={0}
+            aria-haspopup="menu"
+            aria-expanded={showLogout}
+            // Collapsed, this is a bare avatar: name it for assistive tech and for a hover.
+            aria-label={isExpanded ? undefined : t("user.profileAlt")}
+            title={isExpanded ? undefined : t("user.profileAlt")}
             onClick={() => setShowLogout(prev => !prev)}
+            onKeyDown={event => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              setShowLogout(prev => !prev);
+            }}
             className="flex border-gray-200 items-center cursor-pointer "
           >
             <div className="flex gap-2 items-center w-full">

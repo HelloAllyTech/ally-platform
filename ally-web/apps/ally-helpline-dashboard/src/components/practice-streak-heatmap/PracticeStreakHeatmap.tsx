@@ -227,7 +227,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
       <span
         className={cn(
           "ds-type-caption shrink-0 rounded-full px-2 py-0.5",
-          secured ? "bg-primary-50 text-primary-700" : "bg-neutral-100 text-typography-700",
+          secured ? "bg-ds-accent-soft text-ds-accent-text" : "bg-ds-sunken text-ds-ink-2",
         )}
         // The headline already says whether the streak is secured or at risk, so
         // this is reinforcement, not information — first thing to drop when
@@ -372,14 +372,14 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
     if (isLoading) {
       return (
         <div className="flex items-center gap-3" aria-hidden>
-          <div className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-full bg-neutral-100" />
+          <div className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-full bg-ds-sunken" />
           <div className="flex flex-col gap-2">
-            <div className="h-5 w-28 animate-pulse rounded bg-neutral-100" />
-            <div className="h-3 w-40 animate-pulse rounded bg-neutral-100" />
+            <div className="h-5 w-28 animate-pulse rounded bg-ds-sunken" />
+            <div className="h-3 w-40 animate-pulse rounded bg-ds-sunken" />
           </div>
           <div className="ml-auto hidden gap-[3px] md:flex">
             {Array.from({ length: 24 }).map((_, index) => (
-              <div key={index} className="h-3 w-3 animate-pulse rounded-ds-sm bg-neutral-100" />
+              <div key={index} className="h-3 w-3 animate-pulse rounded-ds-sm bg-ds-sunken" />
             ))}
           </div>
         </div>
@@ -492,7 +492,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
         {hasTimeline && (
           <ChevronDown
             className={cn(
-              "ml-1 h-4 w-4 shrink-0 text-typography-500 transition-transform duration-200",
+              "ml-1 h-4 w-4 shrink-0 text-ds-muted transition-transform duration-200",
               expanded && "rotate-180",
             )}
             aria-hidden
@@ -505,7 +505,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
   return (
     <section
       className={cn(
-        "w-full rounded-ds-card border border-border-light bg-white px-4 py-3",
+        "w-full rounded-ds-card border border-ds-line bg-ds-surface px-4 py-3",
         className,
       )}
       aria-label={t("practiceStreak.title")}

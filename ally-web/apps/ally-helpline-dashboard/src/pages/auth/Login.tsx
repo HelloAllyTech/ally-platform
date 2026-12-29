@@ -7,8 +7,7 @@ import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
-import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, GoogleSignInButton } from "@ally-ui-mono/design-system";
 import {
   useGenerateOTPMutation,
   useGetPartnerSsoLoginStartQuery,
@@ -498,7 +497,7 @@ export const Login: FunctionComponent = () => {
 
   if (partnerLoginUrl || isCheckingPartnerSso) {
     return (
-      <div className="flex items-center justify-center min-h-dvh bg-background p-4">
+      <div className="flex items-center justify-center min-h-dvh bg-ds-paper p-4">
         <div className="flex flex-col items-center gap-4 text-center" aria-live="polite">
           <div
             className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"

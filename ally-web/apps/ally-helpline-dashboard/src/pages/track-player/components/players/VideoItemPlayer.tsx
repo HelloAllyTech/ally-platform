@@ -4,9 +4,12 @@ import Vimeo from "@vimeo/player";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@ally-ui-mono/design-system";
-import { ProgressVideoPlayer, ProgressVideoPlayerHandle } from "@ally-ui-mono/ui-shared";
 import { useReportVideoProgressMutation } from "@api";
 import { TickGreenBackground } from "@assets";
+import {
+  ProgressVideoPlayer,
+  type ProgressVideoPlayerHandle,
+} from "@components/progress-video-player";
 import { useVideoWatchProgress } from "@hooks";
 import { StartVideoItemPayload, TrackItemCompletionResult, VideoInterjection } from "@types";
 

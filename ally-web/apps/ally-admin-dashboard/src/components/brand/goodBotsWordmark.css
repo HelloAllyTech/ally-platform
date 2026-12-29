@@ -24,6 +24,11 @@
      down by that tail so the A sits on the same baseline as "Good Bots". */
   transform: translateY(calc(var(--good-bots-size) * 7 / 27));
 }
+.good-bots-wordmark__logo svg {
+  display: block;
+  height: 100%;
+  width: auto;
+}
 /* Claude's clay. A logotype, so it may use the decorative clay rather than the text accent. */
 .good-bots-wordmark__product {
   /* style weight size/line-height family: the library's serif, through the shorthand. */

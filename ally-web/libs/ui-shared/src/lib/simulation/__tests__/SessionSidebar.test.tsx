@@ -21,8 +21,9 @@ vi.mock("../SessionChecklist", () => ({
     <div data-testid="session-checklist" data-hide-header={String(!!props.hideHeader)} />
   ),
 }));
-vi.mock("../SimulationEvents", () => ({
-  SimulationEvents: (props: any) => (
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  EventFeed: (props: any) => (
     <div data-testid="simulation-events" data-hide-header={String(!!props.hideHeader)} />
   ),
 }));

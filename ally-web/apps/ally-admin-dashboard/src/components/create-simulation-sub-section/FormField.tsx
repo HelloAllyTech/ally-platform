@@ -1,5 +1,8 @@
 import { FC, useEffect } from "react";
 
+import { Controller } from "react-hook-form";
+
+import { Dropdown } from "@ally-ui-mono/design-system";
 import { FILE_TYPE, FORM_FIELD_TYPES, en } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 import { FormFieldProps } from "@types";
@@ -14,7 +17,6 @@ import { ComfortAudioDropdown } from "../comfort-audio-dropdown";
 import { Competency } from "../competency";
 import { CustomFieldGroup } from "../custom-field-group";
 import { DebriefRiskCueField } from "../debrief-roleplay-options";
-import { DropdownField } from "../dropdown-field";
 import { EnhanceButton } from "../enhance-button";
 import { FileUpload } from "../file-upload";
 import { InputField } from "../input-field";
@@ -155,13 +157,21 @@ export const FormField: FC<FormFieldProps> = ({ config, formMethods, readOnly = 
                 {label} {isMandatory && <span className="text-destructive-500">*</span>}
               </label>
             </div>
-            <DropdownField
-              id={id}
-              label={label}
-              formMethods={formMethods}
-              options={options ?? []}
-              isMandatory={isMandatory}
-              allowDeselect={config.allowDeselect}
+            <Controller
+              name={id}
+              control={formMethods.control}
+              defaultValue={formMethods.getValues(id) ?? ""}
+              rules={{ required: isMandatory ? `${label} is required` : false }}
+              render={({ field }) => (
+                <Dropdown
+                  id={id}
+                  aria-label={label}
+                  options={options ?? []}
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  clearLabel={config.allowDeselect ? "None" : undefined}
+                />
+              )}
             />
             {note && <span className="text-typography-500 text-sm">{note}</span>}
             {errors && (

@@ -48,7 +48,7 @@ exports[`SummaryLoading > should match snapshot when FAILED 1`] = `
           >
             <button
               aria-label="Your notes are saved automatically and will appear under “Additional Notes” after the summary is created."
-              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5"
+              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 max-md:min-h-ds-control max-md:min-w-ds-control [&_svg]:h-3.5 [&_svg]:w-3.5"
               data-variant="ghost"
               type="button"
             >
@@ -62,7 +62,7 @@ exports[`SummaryLoading > should match snapshot when FAILED 1`] = `
         <textarea
           aria-label="Add Notes (optional)"
           autocomplete="off"
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           data-1p-ignore="true"
           data-bwignore="true"
           data-enable-grammarly="false"
@@ -155,7 +155,7 @@ exports[`SummaryLoading > should match snapshot when IN_PROGRESS 1`] = `
           >
             <button
               aria-label="Your notes are saved automatically and will appear under “Additional Notes” after the summary is created."
-              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5"
+              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 max-md:min-h-ds-control max-md:min-w-ds-control [&_svg]:h-3.5 [&_svg]:w-3.5"
               data-variant="ghost"
               type="button"
             >
@@ -169,7 +169,7 @@ exports[`SummaryLoading > should match snapshot when IN_PROGRESS 1`] = `
         <textarea
           aria-label="Add Notes (optional)"
           autocomplete="off"
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           data-1p-ignore="true"
           data-bwignore="true"
           data-enable-grammarly="false"
@@ -261,7 +261,7 @@ exports[`SummaryLoading > should match snapshot when NO_AUDIO 1`] = `
           >
             <button
               aria-label="Your notes are saved automatically and will appear under “Additional Notes” after the summary is created."
-              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5"
+              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 max-md:min-h-ds-control max-md:min-w-ds-control [&_svg]:h-3.5 [&_svg]:w-3.5"
               data-variant="ghost"
               type="button"
             >
@@ -275,7 +275,7 @@ exports[`SummaryLoading > should match snapshot when NO_AUDIO 1`] = `
         <textarea
           aria-label="Add Notes (optional)"
           autocomplete="off"
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           data-1p-ignore="true"
           data-bwignore="true"
           data-enable-grammarly="false"
@@ -357,7 +357,7 @@ exports[`SummaryLoading > should match snapshot when SUCCESS 1`] = `
           >
             <button
               aria-label="Your notes are saved automatically and will appear under “Additional Notes” after the summary is created."
-              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5"
+              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 max-md:min-h-ds-control max-md:min-w-ds-control [&_svg]:h-3.5 [&_svg]:w-3.5"
               data-variant="ghost"
               type="button"
             >
@@ -371,7 +371,7 @@ exports[`SummaryLoading > should match snapshot when SUCCESS 1`] = `
         <textarea
           aria-label="Add Notes (optional)"
           autocomplete="off"
-          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong hover:border-ds-muted"
+          class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 min-h-24 resize-y py-ds-2 border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted"
           data-1p-ignore="true"
           data-bwignore="true"
           data-enable-grammarly="false"

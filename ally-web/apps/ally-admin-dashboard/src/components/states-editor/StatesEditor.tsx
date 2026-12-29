@@ -3,14 +3,20 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button, Checkbox, Input, MultiCombobox, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Dropdown,
+  Input,
+  MultiCombobox,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { TrashRed } from "@assets";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en, ENHANCE_TYPE, MEMORIES_PLACEHOLDER } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 import type { ScenarioMemory } from "@types";
 
-import { DropdownField } from "../dropdown-field";
 import { EnhanceButton } from "../enhance-button";
 import { FormLabel } from "../form-label";
 import { cascadeBoundEdit, removeStateAndStitch } from "./cascadeBoundEdit";
@@ -422,20 +428,19 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
               />
 
               <p className="text-sm text-typography-700">{en.memories.replyLength}</p>
-              <DropdownField
+              <Dropdown
                 id={`state-dialogue-length-${state.id}`}
-                label="Dialogue Length"
+                aria-label="Dialogue Length"
                 placeholder={en.memories.replyLengthNone}
+                clearLabel={en.memories.replyLengthNone}
                 value={state.dialogueLength ?? ""}
-                onChange={value =>
+                onValueChange={value =>
                   updateState(state.id, {
                     dialogueLength: (value ||
                       undefined) as SimulationStateFormValue["dialogueLength"],
                   })
                 }
                 options={DIALOGUE_LENGTH_OPTIONS}
-                allowDeselect
-                data-testid={`dialogue-length-dropdown`}
               />
 
               {/*

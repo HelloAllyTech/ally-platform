@@ -34,14 +34,14 @@ const VARIANT: Record<ButtonVariant, string> = {
   link: "bg-transparent text-ds-accent-text underline underline-offset-4 hover:text-ds-accent-text-hover p-0 border-0",
 };
 const SIZE: Record<ButtonSize, string> = {
-  xs: "h-6 px-ds-2 ds-type-caption [&_svg]:h-3.5 [&_svg]:w-3.5",
-  sm: "h-8 px-ds-3 ds-type-body-compact",
+  xs: "h-6 px-ds-2 ds-type-caption max-md:min-h-ds-control [&_svg]:h-3.5 [&_svg]:w-3.5",
+  sm: "h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control",
   md: "h-ds-control px-ds-4 ds-type-label",
   lg: "h-12 px-ds-6 ds-type-label",
 };
 const ICON_ONLY: Record<ButtonSize, string> = {
-  xs: "h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5",
-  sm: "h-8 w-8",
+  xs: "h-6 w-6 max-md:min-h-ds-control max-md:min-w-ds-control [&_svg]:h-3.5 [&_svg]:w-3.5",
+  sm: "h-8 w-8 max-md:min-h-ds-control max-md:min-w-ds-control",
   md: "h-ds-control w-ds-control",
   lg: "h-12 w-12",
 };
@@ -95,7 +95,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             ? "relative inline align-baseline"
             : "relative inline-flex items-center",
           align === "start" ? "justify-start" : "justify-center",
-          "gap-ds-2 overflow-hidden rounded-ds-control",
+          "gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0",
           wrap ? "whitespace-normal" : "whitespace-nowrap",
           "transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard",
           "active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0",
