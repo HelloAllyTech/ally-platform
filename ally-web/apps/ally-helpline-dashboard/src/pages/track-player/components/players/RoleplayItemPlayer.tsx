@@ -119,9 +119,12 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
   const wayForward =
     payload.type === "ROLEPLAY" && !alreadyCompleted ? (payload.wayForward ?? null) : null;
 
-  const { data: scenario } = useGetScenarioQuery({ scenarioId, isPrivate: true }, { skip: isCase });
+  const { data: scenario } = useGetScenarioQuery(
+    { scenarioId, isPrivate: true, languageCode: i18n.language },
+    { skip: isCase },
+  );
   const { data: caseDetails } = useGetScenarioCaseDetailsQuery(
-    { caseId: payload.type === "CASE" ? payload.caseId : "" },
+    { caseId: payload.type === "CASE" ? payload.caseId : "", languageCode: i18n.language },
     { skip: !isCase },
   );
 

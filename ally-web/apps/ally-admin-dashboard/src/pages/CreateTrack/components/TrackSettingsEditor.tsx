@@ -89,7 +89,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl">
-      <h2 className="text-lg font-semibold text-typography-900">Track settings</h2>
+      <h2 className="text-lg font-semibold text-typography-900">Course settings</h2>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="track-title" className={labelClass}>
@@ -98,7 +98,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
         <Controller
           control={control}
           name="title"
-          render={({ field }) => <Input {...field} id="track-title" placeholder="Track title" />}
+          render={({ field }) => <Input {...field} id="track-title" placeholder="Course title" />}
         />
       </div>
 
@@ -111,7 +111,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
             <RichTextEditor
               value={field.value ?? ""}
               onChange={field.onChange}
-              placeholder="What will the learner get out of this track?"
+              placeholder="What will the learner get out of this course?"
             />
           )}
         />
@@ -183,7 +183,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col">
           <span className="inline-flex items-center gap-1">
-            <span className={labelClass}>Global track</span>
+            <span className={labelClass}>Global course</span>
             <TooltipProvider>
               <Tooltip label="Makes this course available to every organization on the platform, not just yours. Only super admins can turn this on.">
                 <DsButton

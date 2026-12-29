@@ -96,10 +96,13 @@ export type InputProps = NoStyle<InputHTMLAttributes<HTMLInputElement>> & {
   /** No border, background, side padding: for an input embedded in a composite widget (a search
    *  row, a tag input, a table cell) or an inline-edit field. Keeps the focus outline. */
   bare?: boolean;
+  /** One big centred box for a single character of a code (a one-time passcode): a row of these
+   *  makes the code field. */
+  code?: boolean;
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>((rawProps, ref) => {
-  const { bare = false, ...props } = stripStyle(rawProps);
+  const { bare = false, code = false, ...props } = stripStyle(rawProps);
   const f = useField();
   return (
     <input
@@ -110,7 +113,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>((rawProps, ref) =>
       required={f?.required}
       {...props}
       className={
-        bare ? cx(BARE, "h-ds-control") : cx(CONTROL, "h-ds-control", border(Boolean(f?.invalid)))
+        code
+          ? cx(
+              "h-14 w-full max-w-14 rounded-none border border-ds-line bg-ds-surface px-0 text-center text-3xl font-medium text-ds-ink sm:h-16 sm:max-w-16",
+              "placeholder:text-ds-muted placeholder:font-normal",
+              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent",
+              "disabled:cursor-not-allowed disabled:opacity-60",
+            )
+          : bare
+            ? cx(BARE, "h-ds-control")
+            : cx(CONTROL, "h-ds-control", border(Boolean(f?.invalid)))
       }
     />
   );
@@ -123,12 +135,34 @@ export type TextareaProps = NoStyle<TextareaHTMLAttributes<HTMLTextAreaElement>>
   autoGrow?: boolean;
   /** With `autoGrow`: the most rows it grows to before it scrolls. */
   maxRows?: number;
+  /** Takes font, size, line height and colour from its parent and drops all padding, so it lines up
+   *  with a mirrored copy of its text drawn behind it (highlights, ghost text) or edits a heading in
+   *  place. Implies `bare`. */
+  inherit?: boolean;
+  /** With `inherit`: no focus outline, for when the widget around it draws the focus itself. */
+  quiet?: boolean;
+  /** With `inherit`: the typed text is invisible (only the caret shows) because the mirror behind
+   *  it draws the text. */
+  ghost?: boolean;
+  /** With `inherit`: fills the height of its parent instead of sizing by rows. */
+  fill?: boolean;
 };
 
 const FALLBACK_LINE_HEIGHT = 20;
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps, ref) => {
-  const { bare = false, autoGrow = false, maxRows, onInput, ...props } = stripStyle(rawProps);
+  const {
+    bare: bareProp = false,
+    autoGrow = false,
+    maxRows,
+    onInput,
+    inherit = false,
+    quiet = false,
+    ghost = false,
+    fill = false,
+    ...props
+  } = stripStyle(rawProps);
+  const bare = bareProp || inherit;
   const f = useField();
   const el = useRef<HTMLTextAreaElement | null>(null);
   const setRefs = useCallback(
@@ -173,13 +207,25 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps
         onInput?.(e);
       }}
       className={
-        bare
-          ? cx(BARE, "min-h-0 py-0", autoGrow ? "resize-none" : "resize-y")
-          : cx(
-              CONTROL,
-              autoGrow ? "resize-none py-ds-2" : "min-h-24 resize-y py-ds-2",
-              border(Boolean(f?.invalid)),
+        inherit
+          ? cx(
+              "m-0 block w-full resize-none border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] tracking-[inherit]",
+              "disabled:cursor-not-allowed disabled:opacity-60",
+              ghost
+                ? "text-transparent caret-ds-ink placeholder:text-ds-muted"
+                : "text-[color:inherit] placeholder:text-current placeholder:opacity-40",
+              quiet
+                ? "focus:outline-none"
+                : "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent",
+              fill && "h-full",
             )
+          : bare
+            ? cx(BARE, "min-h-0 py-0", autoGrow ? "resize-none" : "resize-y")
+            : cx(
+                CONTROL,
+                autoGrow ? "resize-none py-ds-2" : "min-h-24 resize-y py-ds-2",
+                border(Boolean(f?.invalid)),
+              )
       }
     />
   );

@@ -11,6 +11,7 @@ import { CustomImage, GoogleSignInButton } from "@ally-ui-mono/ui-shared";
 import { useGenerateOTPMutation, useVerifyOTPMutation, useGoogleSignInMutation } from "@api";
 import { BackCircle, LoginImage } from "@assets";
 import { OTP, TextField } from "@components";
+import { ColorModeToggle } from "@components/color-mode-toggle/ColorModeToggle";
 import {
   LoginSection,
   LOCAL_STORAGE_KEYS,
@@ -612,7 +613,10 @@ export const Login: React.FC = () => {
   }
 
   return (
-    <div className="flex font-primary flex-col lg:flex-row min-h-dvh md:h-screen lg:p-8">
+    <div className="relative flex font-primary flex-col lg:flex-row min-h-dvh md:h-screen lg:p-8 bg-ds-paper text-ds-ink">
+      <div className="absolute right-3 top-3 z-10">
+        <ColorModeToggle />
+      </div>
       <div className="hidden md:block lg:max-w-[50%] flex-1 h-full relative">
         <CustomImage
           src={LoginImage}
@@ -620,7 +624,7 @@ export const Login: React.FC = () => {
           className="w-full h-full object-cover lg:rounded-none"
         />
         <div
-          className="flex items-center gap-2 p-3 rounded-tl-2xl bg-background absolute bottom-0 right-0 cursor-pointer"
+          className="flex items-center gap-2 p-3 rounded-tl-2xl bg-ds-paper absolute bottom-0 right-0 cursor-pointer"
           onClick={() => openLinkInNewTab(ALLY_URL)}
         >
           <div className="flex flex-col mr-4 font-secondary">
@@ -632,7 +636,7 @@ export const Login: React.FC = () => {
 
       {/* Below md the photo is hidden, so the card sits in the page flow at full width instead
           of floating over it in the middle 50%. */}
-      <div className="flex-1 static md:absolute min-h-[35vh] p-4 md:p-5 rounded-none bottom-[10%] right-[25%] left-[25%] lg:static bg-background flex flex-col items-center justify-center md:min-h-auto">
+      <div className="flex-1 static md:absolute min-h-[35vh] p-4 md:p-5 rounded-none bottom-[10%] right-[25%] left-[25%] lg:static bg-ds-paper flex flex-col items-center justify-center md:min-h-auto">
         <div className="w-full max-w-md flex flex-col gap-4 sm:gap-6">
           <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>
         </div>

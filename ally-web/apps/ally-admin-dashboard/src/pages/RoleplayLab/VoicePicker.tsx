@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from "react";
 
-import { Button as DsButton, Field, Input, SidePanel } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Field,
+  Input,
+  RadioCard,
+  SidePanel,
+} from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabRoleplayVoiceQuery,
   useGetRoleplayLabVoicesQuery,
@@ -160,23 +166,21 @@ export const VoicePicker: React.FC<{ roleplay: RoleplayLabRoleplay; onClose: () 
                         selected === voice.id ? "bg-primary-50" : ""
                       }`}
                     >
-                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm text-typography-900">
-                        <input
-                          type="radio"
-                          name={groupName}
-                          value={voice.id}
-                          checked={selected === voice.id}
-                          onChange={() => {
-                            setPicked(voice.id);
-                            setOutcome(null);
-                          }}
-                          className="accent-primary-500"
-                        />
-                        <span className="truncate">{voice.name}</span>
+                      <RadioCard
+                        variant="row"
+                        name={groupName}
+                        value={voice.id}
+                        checked={selected === voice.id}
+                        onChange={() => {
+                          setPicked(voice.id);
+                          setOutcome(null);
+                        }}
+                      >
+                        <span className="truncate text-sm text-typography-900">{voice.name}</span>
                         <span className="shrink-0 text-xs text-typography-500">
                           {voice.provider}
                         </span>
-                      </label>
+                      </RadioCard>
                       {previewControl(voice)}
                     </li>
                   ))}

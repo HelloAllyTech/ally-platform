@@ -21,6 +21,8 @@ vi.mock("@constants", () => ({
       publish: "Publish",
       publishing: "Publishing",
       publishTooltipMessage: "",
+      publishBlockedHint: "Publish is off until the required details are filled in.",
+      backTo: (place: string) => `Back to ${place.toLowerCase()}`,
       previewTooltipMessage: "",
     },
   },
@@ -83,7 +85,7 @@ describe("Header", () => {
     );
 
     expect(screen.getAllByText("Create Simulation").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByText("Roleplays"));
+    fireEvent.click(screen.getByText("Back to roleplays"));
     expect(onBack).toHaveBeenCalled();
   });
 
@@ -249,5 +251,46 @@ describe("Header", () => {
 
     fireEvent.click(screen.getByText("Publish"));
     expect(onPublish).toHaveBeenCalled();
+  });
+
+  it("names the page once (the heading) and offers a back link, not a second breadcrumb", () => {
+    render(
+      <Header
+        isValid={true}
+        onBack={onBack}
+        onSaveDraft={onSaveDraft}
+        onPublish={onPublish}
+        title="Create Course"
+        type="Track"
+      />,
+    );
+
+    expect(screen.getAllByText("Create Course")).toHaveLength(1);
+    fireEvent.click(screen.getByText("Back to courses"));
+    expect(onBack).toHaveBeenCalled();
+  });
+
+  it("says in plain words why Publish is off, unless the page gives its own list", () => {
+    const { rerender } = render(
+      <Header isValid={false} onBack={onBack} onSaveDraft={onSaveDraft} title="T" />,
+    );
+    expect(screen.getByTestId("publish-blocked-hint")).toHaveTextContent(
+      "Publish is off until the required details are filled in.",
+    );
+
+    rerender(
+      <Header
+        isValid={false}
+        onBack={onBack}
+        onSaveDraft={onSaveDraft}
+        title="T"
+        actionsFooter={<span>2 things to fix</span>}
+      />,
+    );
+    expect(screen.queryByTestId("publish-blocked-hint")).not.toBeInTheDocument();
+    expect(screen.getByText("2 things to fix")).toBeInTheDocument();
+
+    rerender(<Header isValid onBack={onBack} onSaveDraft={onSaveDraft} title="T" />);
+    expect(screen.queryByTestId("publish-blocked-hint")).not.toBeInTheDocument();
   });
 });

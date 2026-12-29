@@ -1,6 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React, { useRef } from "react";
 
 import { motion } from "framer-motion";
+
+import { Textarea } from "@ally-ui-mono/design-system";
 
 import { useReducedMotionPreference } from "../../../motion";
 
@@ -72,25 +74,6 @@ export const HighlightedTextBox: React.FC<HighlightedTextBoxProps> = ({
       (textareaRef as React.MutableRefObject<HTMLTextAreaElement | null>).current = node;
   };
 
-  // Grow with the text (no inner scrollbar to keep in sync on most drafts).
-  useLayoutEffect(() => {
-    const el = innerRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
-
-  useEffect(() => {
-    const el = innerRef.current;
-    const mirror = mirrorRef.current;
-    if (!el || !mirror) return undefined;
-    const sync = () => {
-      mirror.scrollTop = el.scrollTop;
-    };
-    el.addEventListener("scroll", sync);
-    return () => el.removeEventListener("scroll", sync);
-  }, []);
-
   const shared =
     "whitespace-pre-wrap break-words px-3 py-2 text-base leading-6 font-[inherit] tracking-normal";
 
@@ -125,14 +108,17 @@ export const HighlightedTextBox: React.FC<HighlightedTextBoxProps> = ({
         )}
         {"\n"}
       </div>
-      <textarea
-        ref={setRefs}
-        value={value}
-        rows={minRows}
-        onChange={event => onChange(event.target.value)}
-        className={`relative block w-full resize-none bg-transparent outline-none ${shared} ${className}`}
-        {...rest}
-      />
+      <div className={`relative ${shared} ${className}`}>
+        <Textarea
+          ref={setRefs}
+          inherit
+          autoGrow
+          value={value}
+          rows={minRows}
+          onChange={event => onChange(event.target.value)}
+          {...rest}
+        />
+      </div>
     </div>
   );
 };

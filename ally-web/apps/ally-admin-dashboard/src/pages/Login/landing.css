@@ -166,51 +166,6 @@
   text-transform: uppercase;
   color: var(--ally-muted);
 }
-.ally-landing__dots {
-  display: flex;
-}
-/* Each bar picks an example; the current one fills up as its time runs out, then the next slides in. */
-.ally-landing__dot {
-  position: relative;
-  width: 26px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.ally-landing__dot::before,
-.ally-landing__dot-fill {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  top: 10px;
-  height: 3px;
-}
-.ally-landing__dot::before {
-  content: "";
-  background: var(--ally-line-strong);
-}
-.ally-landing__dot:hover::before {
-  background: var(--ally-muted);
-}
-.ally-landing__dot-fill {
-  background: var(--ally-accent);
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.ally-landing__dot[aria-current="true"] .ally-landing__dot-fill {
-  animation: landing-fill var(--landing-dwell, 9s) linear forwards;
-}
-.ally-landing__chats[data-playing="false"] .ally-landing__dot-fill {
-  animation-play-state: paused;
-}
-@keyframes landing-fill {
-  to {
-    transform: scaleX(1);
-  }
-}
-.ally-landing__dot:focus-visible,
 .ally-landing__pause:focus-visible {
   outline: 2px solid var(--ally-accent);
   outline-offset: 1px;
@@ -237,10 +192,6 @@
   }
   .ally-landing__slide[data-active="true"] .ally-landing__bubble {
     animation: none;
-  }
-  .ally-landing__dot[aria-current="true"] .ally-landing__dot-fill {
-    animation: none;
-    transform: scaleX(1);
   }
   .ally-landing__pause {
     display: none;

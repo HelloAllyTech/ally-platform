@@ -143,7 +143,6 @@ export interface OTPProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "on
   disabled?: boolean;
   autoFocus?: boolean;
   placeholder?: string;
-  inputClassName?: string;
 }
 
 // TextField

@@ -177,6 +177,23 @@ export interface CopilotCoreDeps {
         text: string;
       }>
     >;
+    /** The sources the words name by title: how far each is read, and its first passages. */
+    named?(
+      chatbotId: string,
+      query: string,
+      limit?: number,
+    ): Promise<
+      Array<{
+        title: string;
+        state: 'ready' | 'being_read' | 'failed' | 'waiting_for_review';
+        passages: Array<{
+          id: string;
+          sourceTitle?: string | null;
+          section?: string | null;
+          text: string;
+        }>;
+      }>
+    >;
   } | null;
   /**
    * AF2: the knowledge book's own edits (the Knowledge screen's service), as the person, under one

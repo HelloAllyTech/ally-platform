@@ -164,7 +164,6 @@ export const OccurrenceControlSection: React.FC<
           min={1}
           placeholder="1"
           className="w-[80px]"
-          inputClassName="!py-0 text-base"
         />
       </FieldRow>
 
@@ -188,7 +187,6 @@ export const OccurrenceControlSection: React.FC<
             placeholder="0"
             min={1}
             className="w-[80px]"
-            inputClassName="!py-0 text-base"
           />
         </FieldRow>
       )}
@@ -238,7 +236,6 @@ export const ScoreWindowSection: React.FC<ScoreWindowValues & ScoreWindowCallbac
               onChange={handleMinScoreChange}
               placeholder="0"
               className="w-[80px]"
-              inputClassName="!py-0 text-base"
             />
           </div>
         )}
@@ -257,7 +254,6 @@ export const ScoreWindowSection: React.FC<ScoreWindowValues & ScoreWindowCallbac
               onChange={handleMaxScoreChange}
               placeholder="100"
               className="w-[80px]"
-              inputClassName="!py-0 text-base"
             />
           </div>
         )}

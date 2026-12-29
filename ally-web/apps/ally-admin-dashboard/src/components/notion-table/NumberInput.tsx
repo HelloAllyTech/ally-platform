@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 
-import { ArrowDownFilled } from "@assets";
+import { Input, StepButton } from "@ally-ui-mono/design-system";
 import { isNonEmptyString, isNumber } from "@utils";
 
 import { NumberInputProps } from "./types";
@@ -15,13 +15,10 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   placeholder = "0",
   disabled = false,
   className = "",
-  inputClassName = "",
-  spinnerClassName = "",
 }) => {
   const normalizedValue = isNumber(value) ? value : 0;
   const hasValue = value !== undefined && value !== null;
   const [inputValue, setInputValue] = useState(hasValue ? normalizedValue.toString() : "");
-  const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -38,7 +35,6 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   };
 
   const handleInputBlur = () => {
-    setIsFocused(false);
     const numValue = parseFloat(inputValue);
     if (isNaN(numValue) || !isNonEmptyString(inputValue)) {
       // If input is empty or invalid, keep it empty to show placeholder
@@ -83,58 +79,34 @@ export const NumberInput: React.FC<NumberInputProps> = ({
 
   return (
     <div className={`relative inline-flex items-center ${className}`}>
-      <input
-        ref={inputRef}
-        type="text"
-        value={inputValue}
-        onChange={handleInputChange}
-        onBlur={handleInputBlur}
-        onFocus={() => setIsFocused(true)}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        disabled={disabled}
-        maxLength={7}
-        className={`
-          w-[70%] min-w-[60px] pr-8 py-2
-          bg-transparent
-          disabled:disabled:text-typography-800 disabled:cursor-not-allowed
-          hover:bg-transparent focus:outline-none
-          text-left
-          placeholder:text-typography-placeholder
-          ${inputClassName}
-        `}
-      />
+      <div className="w-[70%] min-w-[60px] pr-8">
+        <Input
+          ref={inputRef}
+          bare
+          type="text"
+          value={inputValue}
+          onChange={handleInputChange}
+          onBlur={handleInputBlur}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          disabled={disabled}
+          maxLength={7}
+        />
+      </div>
 
-      <div className={`absolute left-[70px] flex flex-col gap-2 ${spinnerClassName}`}>
-        <button
-          type="button"
+      <div className="absolute left-[70px] flex flex-col gap-2">
+        <StepButton
+          direction="up"
+          aria-label="Increase"
           onClick={handleIncrement}
           disabled={disabled || normalizedValue >= max}
-          className={`
-            flex items-center justify-center
-            text-typography-600 hover:text-typography-800
-            disabled:text-border-light disabled:cursor-not-allowed
-            transition-colors duration-150
-            ${isFocused ? "text-typography-800" : ""}
-          `}
-        >
-          <ArrowDownFilled width={8} height={8} className="rotate-180 transform" />
-        </button>
-
-        <button
-          type="button"
+        />
+        <StepButton
+          direction="down"
+          aria-label="Decrease"
           onClick={handleDecrement}
           disabled={disabled || normalizedValue <= min}
-          className={`
-            flex items-center justify-center
-            text-typography-600 hover:text-typography-800
-            disabled:text-border-light disabled:cursor-not-allowed
-            transition-colors duration-150
-            ${isFocused ? "text-typography-800" : ""}
-          `}
-        >
-          <ArrowDownFilled width={8} height={8} />
-        </button>
+        />
       </div>
     </div>
   );
