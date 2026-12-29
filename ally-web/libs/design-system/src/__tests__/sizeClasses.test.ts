@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  */
 const COMPONENTS = join(__dirname, "..", "components");
 const CSS = readFileSync(join(__dirname, "..", "generated", "components.css"), "utf8");
-const SIZE_CLASS = /(?<![\w-])((?:min-|max-)?[wh])-ds-[a-z0-9-]+/g;
+const SIZE_CLASS = /(?<![\w:-])((?:[a-z]+(?:-[a-z]+)?:)*)(?:min-|max-)?[wh]-ds-[a-z0-9-]+/g;
 
 describe("ds size classes", () => {
   it("every w-ds-*, h-ds-*, min-/max- variant used by a component has a CSS rule", () => {
@@ -19,7 +19,8 @@ describe("ds size classes", () => {
       const source = readFileSync(join(COMPONENTS, file), "utf8");
       for (const match of source.matchAll(SIZE_CLASS)) {
         const cls = match[0];
-        if (!CSS.includes(`.${cls}`)) missing.push(`${file}: ${cls}`);
+        // A variant prefix is escaped in the stylesheet: `max-md:min-h-x` is `.max-md\:min-h-x`.
+        if (!CSS.includes(`.${cls.replace(/:/g, "\\:")}`)) missing.push(`${file}: ${cls}`);
       }
     }
     expect([...new Set(missing)]).toEqual([]);
