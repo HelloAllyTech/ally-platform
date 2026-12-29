@@ -2,7 +2,6 @@ import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import Pagination from "./lib/pagination";
-import { ProgressVideoPlayer } from "./lib/progress-video";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
 import {
   SimulationPage,
@@ -25,11 +24,6 @@ export type {
   TextChatTranslations,
 } from "./lib/simulation";
 export type {
-  ProgressVideoPlayerProps,
-  ProgressVideoPlayerProgress,
-  ProgressVideoPlayerHandle,
-} from "./lib/progress-video";
-export type {
   ArtifactUnit,
   ArtifactLabel,
   ArtifactMark,
@@ -51,7 +45,6 @@ export {
   ButtonGroup,
   CustomImage,
   Pagination,
-  ProgressVideoPlayer,
   SuggestionsContainer,
   SimulationPage,
   SimulationEvents,

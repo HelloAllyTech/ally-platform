@@ -277,7 +277,7 @@ export const HomeV2: FunctionComponent = () => {
   const showSuggestions = mode === "chat" && !hasPendingPractice && suggestions.length > 0;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background font-primary text-gray-900">
+    <div className="flex min-h-dvh flex-col bg-ds-paper font-primary text-gray-900">
       <HomeV2Header
         onSupport={() =>
           showSupport(HOME_V2_SOURCE.HEADER, { kind: "user", key: "homeV2.suggestions.supportNow" })
