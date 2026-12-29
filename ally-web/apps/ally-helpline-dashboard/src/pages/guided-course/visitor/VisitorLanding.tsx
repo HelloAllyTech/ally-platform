@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { Button } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { useGetPublicTrackOutlineQuery } from "@api";
 import { ROUTES } from "@constants";
 
@@ -14,14 +15,6 @@ import type { GuideJourney } from "../hooks/useGuideJourney";
 const MAX_OUTCOMES = 3;
 /** The story waits this long at most; after that the entry chips show (D5). */
 const STORY_WAIT_MS = 1500;
-
-/** The first sentence of a description, for a course with no story line. */
-const firstSentence = (text: string | null | undefined): string | null => {
-  const trimmed = text?.trim();
-  if (!trimmed) return null;
-  const match = /^.+?[.!?।](\s|$)/u.exec(trimmed);
-  return (match ? match[0] : trimmed).trim();
-};
 
 /**
  * A visitor's first ten seconds (plan §5.14): the orb, one line of story and
@@ -57,7 +50,7 @@ export const VisitorLanding: FC<{
   const replies = story?.firstMove?.replies ?? [];
   const storyLine = story?.hook ?? null;
   const prompt = story?.firstMove ? (story.firstMove.prompt ?? story.firstMove.personaLine) : null;
-  const greeting = firstSentence(bootstrap?.course.description) ?? t("guide.welcome.line");
+  const greeting = bootstrap?.course.description?.trim();
 
   const minutes = bootstrap?.course.estimatedMinutes || outline?.estimatedDurationMinutes || 0;
   const items = spine.total || outline?.totalItems || 0;
@@ -91,7 +84,14 @@ export const VisitorLanding: FC<{
                 <h1 className="mt-1 font-primary font-semibold text-[var(--g-ink)] [text-wrap:balance] ds-type-h1">
                   {courseTitle}
                 </h1>
-                <p className="g-prose mt-2 text-[var(--g-ink-soft)]">{greeting}</p>
+                {greeting ? (
+                  <RichTextRenderer
+                    content={greeting}
+                    className="g-prose mt-2 text-[var(--g-ink-soft)]"
+                  />
+                ) : (
+                  <p className="g-prose mt-2 text-[var(--g-ink-soft)]">{t("guide.welcome.line")}</p>
+                )}
               </>
             )}
           </div>
