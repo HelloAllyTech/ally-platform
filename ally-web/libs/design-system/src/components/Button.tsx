@@ -31,7 +31,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   secondary: "bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken",
   ghost: "bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken",
   danger: "bg-ds-danger text-ds-on-danger border border-transparent hover:opacity-90",
-  link: "bg-transparent text-ds-accent underline underline-offset-4 hover:text-ds-accent-hover p-0 border-0",
+  link: "bg-transparent text-ds-accent-text underline underline-offset-4 hover:text-ds-accent-text-hover p-0 border-0",
 };
 const SIZE: Record<ButtonSize, string> = {
   xs: "h-6 px-ds-2 ds-type-caption [&_svg]:h-3.5 [&_svg]:w-3.5",
