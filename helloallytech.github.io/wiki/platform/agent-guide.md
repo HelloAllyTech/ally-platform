@@ -2,7 +2,7 @@
 title: Cross-Repo Agent Guide
 tags: [platform, agents, conventions, reference]
 summary: Quick-reference for AI assistants and developers working across Ally repos — per-repo entry points, cross-repo conventions, common tasks, and gotchas.
-last_reconciled: 2026-11-10
+last_reconciled: 2026-12-29
 ---
 
 # Cross-Repo Agent Guide
@@ -49,9 +49,9 @@ This page helps AI agents (and developers) quickly orient in the Ally workspace 
 - **Key patterns**: Factory pattern for providers, LiveKit agent lifecycle (configure/initialize/start), event orchestration with eligibility constraints
 
 ### [ally-web](../repos/ally-web.md) — Web Frontend Monorepo
-- **Stack**: Nx 22 / React 18 / TypeScript / Vite (dashboards) / Next.js (landing)
-- **Apps**: `apps/ally-web/` (landing :3000), `apps/ally-helpline-dashboard/` (:8080), `apps/ally-admin-dashboard/` (:8081)
-- **Shared lib**: `libs/ui-shared/`
+- **Stack**: Nx 22 / React 18 / TypeScript / Vite (dashboards)
+- **Apps**: `apps/ally-helpline-dashboard/` (:8080), `apps/ally-admin-dashboard/` (:8081)
+- **Libraries**: `libs/design-system/` (the one design system: tokens, components, charts, guard), `libs/shared/` (non-visual: logger, feature flags, analytics), `libs/ui-shared/` (old shared components, being dismantled — do not add to it)
 - **State**: Redux Toolkit + RTK Query + Redux Persist; real-time via Socket.IO + LiveKit components
 - **Key patterns**: RTK Query for API calls, path aliases (`@api`, `@components`), permission-based routing, i18next
 

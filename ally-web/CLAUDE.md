@@ -1,6 +1,6 @@
 # ally-web — start here
 
-Nx monorepo: three React apps plus a shared UI library. **Node 22** (not 24 — ally-be is 24).
+Nx monorepo: two React apps (helpline and admin dashboards) and three libraries: the design system, shared logic, and the old `ui-shared` (being dismantled). **Node 22** (not 24 — ally-be is 24).
 
 This file is a **router**: find your task below, read what it points at, skip the rest.
 Conventions with a canonical home are linked, never restated — if you find a rule written
@@ -55,7 +55,9 @@ before writing or changing any admin screen.** In short: the library's serif/mon
 `<button>/<input>/<select>/<textarea>` or a screen-local copy; no escape comments. If the system
 lacks something, stop and tell the user so it can be added to the library. Never edit the library,
 its tokens or `adminBaseline.json` to get a screen working. CI (`adminGuard.test.ts`,
-`helplineGuard.test.ts`) fails on any bypass.
+`helplineGuard.test.ts`) fails on any bypass; the admin baseline is empty, so one new bypass in admin
+fails CI. Light and dark are both part of the system (`useColorMode`): look at a new screen in both. The
+read-only Design System tab (`/design-system`, profile menu) shows every library component live.
 
 ## What am I doing?
 
@@ -65,7 +67,7 @@ its tokens or `adminBaseline.json` to get a screen working. CI (`adminGuard.test
 | Building a chart or dashboard              | Context Library first (see above). The deprecated [Data Visualisation](https://tech.helloally.ai/#/wiki/product/data-visualisation.md) page still holds Ally-specific findings — Carbon's chart-overflow behaviour, minimum group size for tenant-isolated metrics — so check it when a search turns up nothing for them                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Adding analytics                           | [`docs/new-posthog-event-adding-guide.md`](docs/new-posthog-event-adding-guide.md), then register in [`docs/current-posthog-events-traking-list.md`](docs/current-posthog-events-traking-list.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Any admin UI (colour, font, size, control) | [`design-system/README.md`](apps/ally-admin-dashboard/src/design-system/README.md) — rules are CI-enforced                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Shared component work                      | `libs/design-system/` (the system) and `libs/ui-shared/` (old components, shrinking) — a change affects both apps                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Shared component work                      | `libs/design-system/` (the one system; a change affects every screen in both apps), `libs/shared/` (non-visual code) and `libs/ui-shared/` (old components, being dismantled: do not add to it)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Translations                               | `apps/ally-helpline-dashboard/src/i18n/locales/`. Add keys to `en.json`, then run `npm run i18n:sync -- <OpenAI API key>` — the key is the script's one argument, and it is what turns translation on. Run without it, the script writes `""` for every missing key and the screen goes blank instead of falling back to English (a locale test now fails on any blank value, and i18next is set to treat blanks as missing). `npm run i18n:parity` lists every key missing or blank per locale and exits non-zero on a defect; Bug Hunter runs the same script as its `locale_parity` sense on every sweep. Backend side in [ally-be `docs/dynamic-i18n.md`](https://github.com/HelloAllyTech/ally-be/blob/main/docs/dynamic-i18n.md) |
 | Permission-gated UI                        | Gate on the `roles` **array** and permissions, never the legacy single `role` — see gotchas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Tests                                      | [`TESTING.md`](TESTING.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -77,7 +79,9 @@ its tokens or `adminBaseline.json` to get a screen working. CI (`adminGuard.test
 
 - `apps/ally-helpline-dashboard/` — Vite/React, :8080
 - `apps/ally-admin-dashboard/` — Vite/React, :8081
-- `libs/ui-shared/` — shared components
+- `libs/design-system/` — the one design system (tokens, components, charts, guard)
+- `libs/shared/` — non-visual shared code (logger, feature flags, analytics)
+- `libs/ui-shared/` — old shared components, being dismantled (in progress, with the Carbon packages)
 - State: Redux Toolkit + RTK Query + Redux Persist. Real-time: Socket.IO + LiveKit.
 - Path aliases (`@api`, `@components`) are configured per app in `tsconfig`.
 
@@ -92,7 +96,7 @@ its tokens or `adminBaseline.json` to get a screen working. CI (`adminGuard.test
   points, asset URLs, router basename, redirects and the `<base>` tag all derived from the
   Vite `base` — so they could not disagree. Don't add a second "am I embedded?" flag.
 - **Node 22.** The backend is 24; using the wrong one produces confusing install failures.
-- **Three apps, one lib.** A `ui-shared` change needs all three test suites, not just yours.
+- **Libraries serve both apps.** A change to `libs/design-system` or `libs/shared` needs both apps' test suites, not just yours; a `ui-shared` change needs them too, but do not add to it.
 - **Add tooltips for non-obvious controls.** When building or touching an admin form/builder
   screen — anything with jargon, a hidden side effect, a cross-field dependency, or a control
   whose behaviour isn't obvious from its label — add a help tooltip rather than leaving it for
@@ -100,13 +104,17 @@ its tokens or `adminBaseline.json` to get a screen working. CI (`adminGuard.test
   e.g. `apps/ally-admin-dashboard/src/pages/CreateTrack/`):
 
   ```tsx
-  import { Tooltip } from "@ally-ui-mono/ui-shared";
-  import { TooltipIcon } from "@assets";
+  import { Button, Tooltip } from "@ally-ui-mono/design-system";
+  import { CircleHelp } from "lucide-react";
 
-  <Tooltip label="One or two sentences, written for the person filling the form in." align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center">
-      <TooltipIcon />
-    </button>
+  <Tooltip label="One or two sentences, written for the person filling the form in.">
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
+      aria-label="About this field"
+      icon={<CircleHelp aria-hidden />}
+    />
   </Tooltip>;
   ```
 

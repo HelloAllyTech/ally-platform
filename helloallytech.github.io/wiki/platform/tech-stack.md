@@ -2,7 +2,7 @@
 title: Tech Stack
 tags: [platform, tech-stack, tooling]
 summary: The polyglot technology stack used across Ally's frontend, mobile, backend, AI, and infrastructure layers.
-last_reconciled: 2026-10-21
+last_reconciled: 2026-12-29
 ---
 
 # Tech Stack
@@ -11,8 +11,8 @@ Ally runs on a modern, polyglot stack focused on reliability, security, and spee
 
 ## Frontend
 - React 18 with Vite 5 powers the web surfaces: the helpline and admin dashboards. (The Next.js landing app was removed in August 2026.)
-- TypeScript everywhere, with Tailwind CSS, the IBM Carbon design system (components and charts), and Redux Toolkit with RTK Query for stateful experiences.
-- Nx monorepo tooling; shared component library (`ui-shared`); Vitest for tests.
+- TypeScript everywhere, with Tailwind CSS, Ally's own design system (`libs/design-system`: tokens, Radix-based components and charts, light and dark; the IBM Carbon packages are being removed), and Redux Toolkit with RTK Query for stateful experiences.
+- Nx monorepo tooling; the design system library, a non-visual shared-code library (`libs/shared`) and the shrinking old `ui-shared`; Vitest for tests, Playwright for browser tests.
 - See [ally-web](../repos/ally-web.md).
 
 ## Mobile
