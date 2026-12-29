@@ -26,8 +26,6 @@ import {
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
 import SkeletonLoader from "./lib/skeleton-loader";
 import SuggestionsContainer from "./lib/suggestions-container";
-import { Tabs } from "./lib/tabs";
-import Toggle from "./lib/toggle";
 
 export * from "./lib/landing-page";
 
@@ -105,7 +103,5 @@ export {
   SimulationScoreMeter,
   SimulationDetailsModal,
   ImageUpload,
-  Toggle,
-  Tabs,
   RichTextRenderer,
 };
