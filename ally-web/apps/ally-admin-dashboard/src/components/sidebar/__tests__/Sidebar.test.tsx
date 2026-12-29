@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { useState } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 
@@ -288,6 +288,44 @@ describe("Sidebar", () => {
       writable: true,
       configurable: true,
       value: 1400,
+    });
+  });
+
+  describe("when the nav list is taller than the rail", () => {
+    const sizes = { scrollHeight: 0, clientHeight: 0 };
+    const original = {
+      scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight"),
+      clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, "clientHeight"),
+    };
+    beforeEach(() => {
+      Object.defineProperty(Element.prototype, "scrollHeight", {
+        configurable: true,
+        get: () => sizes.scrollHeight,
+      });
+      Object.defineProperty(Element.prototype, "clientHeight", {
+        configurable: true,
+        get: () => sizes.clientHeight,
+      });
+    });
+    afterEach(() => {
+      for (const key of ["scrollHeight", "clientHeight"] as const) {
+        if (original[key]) Object.defineProperty(Element.prototype, key, original[key]!);
+        else delete (Element.prototype as any)[key];
+      }
+    });
+
+    it("fades the bottom of the list, so a half-cut icon reads as more to scroll to", () => {
+      sizes.scrollHeight = 900;
+      sizes.clientHeight = 600;
+      renderWithProvider(<Sidebar />);
+      expect(screen.getByTestId("nav-more-below")).toBeInTheDocument();
+    });
+
+    it("draws no fade once the whole list fits, or the last icon is scrolled into view", () => {
+      sizes.scrollHeight = 600;
+      sizes.clientHeight = 600;
+      renderWithProvider(<Sidebar />);
+      expect(screen.queryByTestId("nav-more-below")).not.toBeInTheDocument();
     });
   });
 
