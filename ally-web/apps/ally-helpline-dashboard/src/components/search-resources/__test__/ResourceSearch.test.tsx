@@ -5,9 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import ResourceSearch from "../ResourceSearch";
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  SearchHeader: ({ showDescriptionInMobile }: { showDescriptionInMobile?: boolean }) => (
-    <div>Header-{String(showDescriptionInMobile)}</div>
-  ),
   SuggestionsContainer: ({ isRow, isCenter }: { isRow?: boolean; isCenter?: boolean }) => (
     <div>
       Suggestions-{String(isRow)}-{String(isCenter)}
@@ -39,7 +36,7 @@ const resources = [
 describe("ResourceSearch", () => {
   it("shows the header, the search field and suggestions when there is no query", () => {
     render(<ResourceSearch />);
-    expect(screen.getByText(/Header/)).toBeInTheDocument();
+    expect(screen.getByTestId("search-header")).toBeInTheDocument();
     expect(
       screen.getByRole("combobox", { name: "Need guidance? Search here.." }),
     ).toBeInTheDocument();

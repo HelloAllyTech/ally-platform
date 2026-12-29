@@ -11,7 +11,6 @@ import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
 import { ProgressVideoPlayer } from "./lib/progress-video";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
-import SearchHeader from "./lib/search-header";
 import {
   SimulationPage,
   SimulationEvents,
@@ -82,7 +81,6 @@ export {
   MaxActiveUsersDialog,
   Pagination,
   ProgressVideoPlayer,
-  SearchHeader,
   SuggestionsContainer,
   SimulationPage,
   SimulationEvents,
