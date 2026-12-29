@@ -9,12 +9,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import TranscriptListing, { scrollIntoViewWithin } from "../TranscriptListing";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  InfiniteScroll: ({ children }: any) => <div data-testid="infinite-scroll">{children}</div>,
-}));
-
 vi.mock("@components", () => ({
   AudioTranscriptPlayer: () => <div data-testid="audio-player" />,
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  InfiniteScroll: ({ children }: any) => <div data-testid="infinite-scroll">{children}</div>,
 }));
 
 const transcriptList = [

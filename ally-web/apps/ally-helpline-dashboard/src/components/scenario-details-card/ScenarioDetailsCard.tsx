@@ -4,8 +4,8 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
-import { ChipGroup, CustomVideo, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner, TagList } from "@ally-ui-mono/design-system";
+import { CustomVideo, RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { ShareIcon, TickGreenBackground, TimerIcon } from "@assets";
 import { AppTooltip, Button, Chip, ConfirmationDialog, ButtonVariant } from "@components";
 import { TooltipLocation } from "@constants";
@@ -242,7 +242,12 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
                 <div className="text-base font-semibold text-typography-900 mb-[4px]">
                   {t("common.triggerWarnings")}
                 </div>
-                <ChipGroup items={triggerWarnings} chipClassName="text-sm" maxVisible={20} />
+                <TagList
+                  items={triggerWarnings}
+                  size="md"
+                  maxVisible={20}
+                  aria-label={t("common.triggerWarnings")}
+                />
               </div>
             )}
           </div>

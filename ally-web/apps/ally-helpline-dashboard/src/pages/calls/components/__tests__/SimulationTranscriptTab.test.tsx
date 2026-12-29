@@ -105,14 +105,6 @@ vi.mock("@ally-ui-mono/ui-shared/index", () => ({
       ))}
     </div>
   ),
-  InfiniteScroll: ({ children, onInfiniteScroll }: any) => (
-    <div data-testid="infinite-scroll">
-      {children}
-      <button data-testid="infinite-scroll-trigger" onClick={onInfiniteScroll}>
-        Load More
-      </button>
-    </div>
-  ),
   DropdownField: ({ value, onChange, options }: any) => (
     <div data-testid="dropdown-field">
       <span>{value}</span>
@@ -121,6 +113,18 @@ vi.mock("@ally-ui-mono/ui-shared/index", () => ({
           {option}
         </button>
       ))}
+    </div>
+  ),
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  InfiniteScroll: ({ children, onInfiniteScroll }: any) => (
+    <div data-testid="infinite-scroll">
+      {children}
+      <button data-testid="infinite-scroll-trigger" onClick={onInfiniteScroll}>
+        Load More
+      </button>
     </div>
   ),
 }));

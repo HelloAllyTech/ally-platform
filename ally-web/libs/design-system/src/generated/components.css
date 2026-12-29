@@ -87,6 +87,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .top-ds-3 {
     top: var(--ds-space-3)
 }
+.top-full {
+    top: 100%
+}
 .z-10 {
     z-index: 10
 }
@@ -144,6 +147,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .mt-ds-2 {
     margin-top: var(--ds-space-2)
 }
+.line-clamp-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2
+}
 .block {
     display: block
 }
@@ -170,6 +179,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .aspect-video {
     aspect-ratio: 16 / 9
+}
+.h-11 {
+    height: 2.75rem
 }
 .h-12 {
     height: 3rem
@@ -441,6 +453,10 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     --tw-translate-x: 0.125rem;
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
 }
+.rotate-180 {
+    --tw-rotate: 180deg;
+    transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+}
 .scale-x-0 {
     --tw-scale-x: 0;
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
@@ -572,6 +588,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .overflow-x-auto {
     overflow-x: auto
 }
+.overflow-y-auto {
+    overflow-y: auto
+}
 .truncate {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -582,6 +601,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .whitespace-nowrap {
     white-space: nowrap
+}
+.whitespace-pre-line {
+    white-space: pre-line
 }
 .rounded {
     border-radius: 0.25rem
@@ -630,6 +652,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .border-t {
     border-top-width: 1px
+}
+.border-t-0 {
+    border-top-width: 0px
 }
 .border-dashed {
     border-style: dashed
@@ -878,6 +903,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .uppercase {
     text-transform: uppercase
 }
+.capitalize {
+    text-transform: capitalize
+}
 .tabular-nums {
     --tw-numeric-spacing: tabular-nums;
     font-variant-numeric: var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)
@@ -1031,6 +1059,10 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .ring-offset-2 {
     --tw-ring-offset-width: 2px
 }
+.blur {
+    --tw-blur: blur(8px);
+    filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)
+}
 .saturate-50 {
     --tw-saturate: saturate(.5);
     filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)
@@ -1147,6 +1179,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .last\:border-b-0:last-child {
     border-bottom-width: 0px
+}
+.focus-within\:border-ds-accent:focus-within {
+    border-color: var(--ds-accent)
 }
 .hover\:-translate-y-0:hover {
     --tw-translate-y: -0px;
@@ -1311,17 +1346,26 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     padding-bottom: var(--ds-space-1)
 }
 @media (min-width: 640px) {
+    .sm\:h-14 {
+        height: 3.5rem
+    }
     .sm\:h-16 {
         height: 4rem
     }
     .sm\:max-w-16 {
         max-width: 4rem
     }
+    .sm\:max-w-\[80\%\] {
+        max-width: 80%
+    }
     .sm\:grid-cols-\[26px_minmax\(0\2c 1fr\)_auto\] {
         grid-template-columns: 26px minmax(0,1fr) auto
     }
     .sm\:flex-row {
         flex-direction: row
+    }
+    .sm\:p-ds-4 {
+        padding: var(--ds-space-4)
     }
 }
 @media (min-width: 768px) {

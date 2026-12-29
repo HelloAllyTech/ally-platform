@@ -65,6 +65,17 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
 vi.mock("@ally-ui-mono/ui-shared/index", () => ({
   FEATURE_FLAGS_MAP: mockFeatureFlags,
   DropdownField: (props: any) => mockDropdownField(props),
+}));
+
+vi.mock("framer-motion", () => ({
+  motion: {
+    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+  },
+  AnimatePresence: ({ children }: any) => <>{children}</>,
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
   InfiniteScroll: ({ children, onInfiniteScroll, isLoading }: any) => (
     <div data-testid="infinite-scroll" data-is-loading={isLoading}>
       {children}
@@ -73,24 +84,6 @@ vi.mock("@ally-ui-mono/ui-shared/index", () => ({
       </button>
     </div>
   ),
-}));
-
-vi.mock("@ally-ui-mono/ui-shared/lib/infinite-scroll", () => ({
-  default: ({ children, onInfiniteScroll, isLoading }: any) => (
-    <div data-testid="infinite-scroll" data-is-loading={String(isLoading)}>
-      {children}
-      <button data-testid="load-more-trigger" onClick={onInfiniteScroll} type="button">
-        Load More
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock("framer-motion", () => ({
-  motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  },
-  AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
 
 vi.mock("react-router-dom", async () => {

@@ -2,8 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button, Dialog, RowButton, Spinner } from "@ally-ui-mono/design-system";
-import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { Button, Dialog, InfiniteScroll, RowButton, Spinner } from "@ally-ui-mono/design-system";
 import { ArrowDownFilled } from "@assets";
 import { NativeEmoji } from "@components";
 import { useReactionModal } from "@hooks";

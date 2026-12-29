@@ -2,8 +2,7 @@ import { FC, RefObject, useCallback, useEffect, useMemo, useRef, useState } from
 
 import { useTranslation } from "react-i18next";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { InfiniteScroll, RowButton } from "@ally-ui-mono/design-system";
 import { AudioTranscriptPlayer, type AudioTranscriptSeekRequest } from "@components";
 import { ScribeSessionMode } from "@constants";
 import { SimulationTranscriptMessage, TranscriptFocusRequest, TranscriptMessage } from "@types";

@@ -28,6 +28,7 @@ import {
   FilterBar,
   InlineMessage,
   Image,
+  InfiniteScroll,
   Input,
   LiveBadge,
   MediaCard,
@@ -43,6 +44,8 @@ import {
   RowButton,
   Scrim,
   Select,
+  SearchField,
+  ExpandableCard,
   Skeleton,
   Spinner,
   Slider,
@@ -70,6 +73,7 @@ import {
   TabStrip,
   Tabs,
   Tag,
+  TagList,
   Textarea,
   Tooltip,
   TooltipProvider,
@@ -158,7 +162,9 @@ export const DesignSystemTab = () => {
   const [swatch, setSwatch] = useState("var(--ds-accent)");
   const [option, setOption] = useState("a");
   const [pagerAt, setPagerAt] = useState(0);
+  const [scrollCount, setScrollCount] = useState(8);
   const [radioCard, setRadioCard] = useState("a");
+  const [cardOpen, setCardOpen] = useState(false);
   const [strip, setStrip] = useState("a");
   const [pill, setPill] = useState("a");
   const [seats, setSeats] = useState<number | null>(3);
@@ -428,6 +434,22 @@ export const DesignSystemTab = () => {
                 <Image src="" shape="circle" fallbackText="Circle" />
               </div>
             </Row>
+            <div
+              className="h-24 w-64 overflow-y-auto border border-ds-line p-ds-2 ds-type-body-compact text-ds-ink"
+              aria-label="Infinite scroll sample"
+              role="region"
+              tabIndex={0}
+            >
+              <InfiniteScroll
+                onInfiniteScroll={() => setScrollCount(n => Math.min(n + 6, 40))}
+                isLoading={false}
+                hasMore={scrollCount < 40}
+              >
+                {Array.from({ length: scrollCount }, (_, i) => (
+                  <p key={i}>Row {i + 1}: scroll down and more rows load</p>
+                ))}
+              </InfiniteScroll>
+            </div>
             <Table
               caption="People"
               rows={people}
@@ -540,6 +562,24 @@ export const DesignSystemTab = () => {
                 centerLabel="chats"
               />
             </div>
+          </Section>
+
+          <Section id="search-results" title="Search field and result card">
+            <SearchField
+              placeholder="Need guidance? Search here.."
+              suggestions={["Violence safety plan", "Suicide assessment", "Survivors of abuse"]}
+              onSearch={() => undefined}
+            />
+            <ExpandableCard
+              title="Safety planning with a caller at risk"
+              description={
+                "Start by asking about immediate safety, then agree one next step the caller can take today.\nPlan the follow-up call before ending this one, and note who else can help.\nCheck the plan is realistic for the next 24 hours."
+              }
+              category="guidelines"
+              tags={["crisis", "risk assessment"]}
+              expanded={cardOpen}
+              onExpandedChange={setCardOpen}
+            />
           </Section>
 
           <Section id="navigation" title="Navigation and layout">
@@ -728,6 +768,20 @@ export const DesignSystemTab = () => {
                 <OrbButton aria-label="Record" />
               </div>
             </div>
+          </Section>
+
+          <Section id="tag-list" title="Tag list">
+            <TagList
+              aria-label="Trigger warnings"
+              items={["Self-harm", "Violence", "Grief", "Abuse"].map(n => ({ id: n, name: n }))}
+              maxVisible={2}
+            />
+            <TagList
+              size="md"
+              aria-label="All tags"
+              items={["Self-harm", "Violence", "Grief"].map(n => ({ id: n, name: n }))}
+              maxVisible={20}
+            />
           </Section>
 
           <Section id="feedback" title="Feedback and loading">
