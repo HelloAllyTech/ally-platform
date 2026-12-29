@@ -1596,13 +1596,12 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
           title uses font-secondary, so the title position and typeface stay
           put when navigating Roleplays → Edit. Breadcrumb + actions added. */}
       <div className="flex flex-wrap gap-y-2 justify-between items-center shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <DsButton variant="ghost" size="sm" onClick={handlePageBack}>
-            {en.simulation.rolePlays}
+        {/* A way back above the heading, not a second trail: the shell's breadcrumb already says
+            where this page is, and the heading says what it is. */}
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <DsButton variant="link" size="sm" onClick={handlePageBack}>
+            {en.simulation.backTo(en.simulation.rolePlays)}
           </DsButton>
-          <span className="-rotate-90">
-            <ArrowDown />
-          </span>
           <h1 className="text-xl md:text-2xl text-typography-900 font-secondary">{pageTitle}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

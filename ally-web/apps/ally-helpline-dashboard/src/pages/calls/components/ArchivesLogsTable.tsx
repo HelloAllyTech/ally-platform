@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, FC } from "react";
+import { useEffect, useMemo, useState, useRef, FC } from "react";
 
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
@@ -29,6 +29,8 @@ import CallSummarySidebar from "./CallSummarySidebar";
 import { ArchivesLogsTableProps } from "./types";
 import { useLogsFetchErrorToast } from "./useLogsFetchErrorToast";
 import { getSourceChipConfig, getStatusChipConfig } from "./utils";
+
+const EMPTY_LOGS: CallLog[] = [];
 
 const ArchivesLogsTable: FC<ArchivesLogsTableProps> = ({
   className,
@@ -101,7 +103,18 @@ const ArchivesLogsTable: FC<ArchivesLogsTableProps> = ({
     isOrgLogs ? isAdminCallLogsLoading : isCallLogsLoading,
   );
   const activeData = isOrgLogs ? adminCallLogsData : callLogsData;
-  const { data: callLogs = [], count = 0 } = activeData || {};
+  // The API can answer with an odd shape (null, no `data`, a non-array `data`, a non-numeric
+  // `count`). Normalise it to a value whose identity only changes with the response itself: a
+  // fresh `[]` default on every render re-ran the effect below, which sets state, which renders
+  // again, for ever.
+  const callLogs = useMemo<CallLog[]>(
+    () =>
+      Array.isArray(activeData?.data)
+        ? activeData.data.filter((row: CallLog | null) => row && typeof row === "object")
+        : EMPTY_LOGS,
+    [activeData],
+  );
+  const count = typeof activeData?.count === "number" ? activeData.count : 0;
 
   const handleScroll = () => {
     if (tableRef.current) {
@@ -135,7 +148,7 @@ const ArchivesLogsTable: FC<ArchivesLogsTableProps> = ({
       }
     } else if (offset === 0) {
       setHasMore(false);
-      setLogs([]);
+      setLogs(prev => (prev.length === 0 ? prev : []));
     } else {
       setHasMore(false);
       setIsLoadingMore(false);

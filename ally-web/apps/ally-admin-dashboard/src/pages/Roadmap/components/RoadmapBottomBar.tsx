@@ -90,7 +90,11 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
           </Link>
         </li>
         <li className="flex flex-1 items-start justify-center">
-          <IdeaCaptureLauncher size="lg" className="-mt-4 bg-white shadow-lg" />
+          <IdeaCaptureLauncher
+            size="lg"
+            className="-mt-4 bg-white shadow-lg"
+            caption={en.roadmapV2.newIdea.button}
+          />
         </li>
         {!bugsInHub && (
           <li className="flex flex-1">

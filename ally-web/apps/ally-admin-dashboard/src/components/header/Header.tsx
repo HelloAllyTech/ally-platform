@@ -3,10 +3,13 @@ import { FC, ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { ArrowDown } from "@assets";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
+
+/** What the back link leads to, by the kind of thing being edited. */
+const backPlace = (type: HeaderProps["type"]): string =>
+  type === "Track" ? "Courses" : type === "Case" ? "Cases" : en.simulation.rolePlays;
 
 interface HeaderProps {
   isValid: boolean;
@@ -83,17 +86,17 @@ export const Header: FC<HeaderProps> = ({
 
   return (
     <>
-      <div className="flex items-center px-0 md:px-2 py-2 md:py-4 gap-2">
+      {/* A way back, not a second breadcrumb: the shell's trail above the page already names where
+          this is and the heading below names the page, so the title is not repeated here. */}
+      <div className="flex items-center px-0 md:px-2 pt-2 md:pt-4 pb-1 gap-2">
         <DsButton variant="link" size="sm" onClick={onBack}>
-          {en.simulation.rolePlays}
+          {en.simulation.backTo(backPlace(type))}
         </DsButton>
-        <span className="-rotate-90">
-          <ArrowDown />
-        </span>
-        <span className="text-typography-900 min-w-0 truncate">{title}</span>
       </div>
-      <div className="flex flex-wrap md:flex-nowrap gap-y-2 items-center justify-between w-full px-0 md:px-2 pb-2 md:h-[80px] relative">
-        <h1 className="text-xl md:text-2xl text-typography-900 md:whitespace-nowrap">{title}</h1>
+      <div className="flex flex-wrap md:flex-nowrap gap-x-4 gap-y-2 items-center justify-between w-full px-0 md:px-2 pb-2 md:min-h-[80px] relative">
+        <h1 className="min-w-0 text-xl md:text-2xl text-typography-900 md:whitespace-nowrap">
+          {title}
+        </h1>
         {viewOnly ? (
           <div
             role="status"
@@ -104,7 +107,7 @@ export const Header: FC<HeaderProps> = ({
           </div>
         ) : (
           <div className="flex flex-col items-start md:items-end gap-1">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               {extraActions}
               <Button
                 variant={ButtonVariant.TEXT}
@@ -133,7 +136,15 @@ export const Header: FC<HeaderProps> = ({
                 </TooltipProvider>
               )}
             </div>
-            {actionsFooter}
+            {actionsFooter ??
+              (isValid ? null : (
+                <p
+                  data-testid="publish-blocked-hint"
+                  className="m-0 max-w-xs text-xs text-typography-600 md:text-right"
+                >
+                  {en.simulation.publishBlockedHint}
+                </p>
+              ))}
           </div>
         )}
       </div>

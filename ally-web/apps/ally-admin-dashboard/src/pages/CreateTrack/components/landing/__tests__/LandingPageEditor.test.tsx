@@ -668,8 +668,8 @@ describe("LandingPageEditor — Outcomes, How it plays, Cast, XP, Content notes"
         .map(li => li.textContent),
     ).toEqual(["2 roleplays", "1 quiz", "1 article"]);
     expect(screen.getByTestId("landing-duration").textContent).toBe("About 25 min");
-    expect(screen.getByText("Edit this in Track settings.")).toBeTruthy();
-    // Read-only here: the duration is edited in Track settings.
+    expect(screen.getByText("Edit this in Course settings.")).toBeTruthy();
+    // Read-only here: the duration is edited in Course settings.
     expect(screen.queryByRole("spinbutton")).toBeNull();
 
     await pickOption(screen.getByLabelText("Sitting length"), /^Medium/);

@@ -81,12 +81,18 @@ interface IdeaCaptureLauncherProps {
    * which saves the same private draft, so there is still one way to start an idea.
    */
   label?: string;
+  /**
+   * A short visible word under the icon button (the phone bottom bar names its other tabs, so the
+   * raised one does too). Drawn only when the button is, so there is never a caption on its own.
+   */
+  caption?: string;
 }
 
 export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
   size = "md",
   className = "",
   label,
+  caption,
 }) => {
   const { permissions, features, user } = useUser();
   // One limit end to end (audit rec. 6): what this box accepts is exactly what a draft and Submit
@@ -586,7 +592,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
 
   return (
     <>
-      <span className={`inline-flex ${className}`}>
+      <span className={`inline-flex ${caption ? "flex-col items-center" : ""} ${className}`}>
         <TooltipProvider>
           <Tooltip label="New idea">
             <Button
@@ -601,6 +607,11 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
             />
           </Tooltip>
         </TooltipProvider>
+        {caption && (
+          <span aria-hidden="true" className="px-1 text-center text-xs text-typography-secondary">
+            {caption}
+          </span>
+        )}
       </span>
       {overlay}
     </>
