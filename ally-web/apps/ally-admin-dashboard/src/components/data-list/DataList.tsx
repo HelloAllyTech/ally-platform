@@ -1,7 +1,8 @@
 import React from "react";
 
 import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { CustomImage, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
+import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Simulation, ScenarioPath } from "@types";
 
 // Generic type for items that can be displayed in the list

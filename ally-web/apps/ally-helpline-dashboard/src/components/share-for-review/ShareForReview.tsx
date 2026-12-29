@@ -4,7 +4,8 @@ import { differenceInMinutes } from "date-fns";
 import { useTranslation } from "react-i18next";
 
 import { Button as DsButton, Tag, Textarea } from "@ally-ui-mono/design-system";
-import { CustomImage, CustomVideo, htmlToPlainText } from "@ally-ui-mono/ui-shared/index";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
+import { CustomImage, CustomVideo } from "@ally-ui-mono/ui-shared/index";
 import { ArrowDownBlue, CloseIcon, ScribeImage } from "@assets";
 import { Button, EmojiPickerTrigger } from "@components";
 import { getFormattedDate, getFormattedTimeFromDuration } from "@utils";

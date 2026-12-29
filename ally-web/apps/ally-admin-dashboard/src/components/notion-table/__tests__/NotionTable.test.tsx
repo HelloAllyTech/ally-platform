@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import { NotionTable } from "../NotionTable";
 import { NotionTableProps } from "../types";
@@ -314,7 +314,7 @@ describe("NotionTable", () => {
       const { container } = render(<NotionTable {...defaultProps} tableStyle={customStyle} />);
 
       // The custom styles are applied to the outer container
-      const tableContainer = container.firstChild as HTMLElement;
+      const tableContainer = container.querySelector(".overflow-auto") as HTMLElement;
       expect(tableContainer).toBeInTheDocument();
       // Just verify the container exists, as style application can vary
     });
@@ -322,7 +322,7 @@ describe("NotionTable", () => {
     it("applies default overflow styles", () => {
       const { container } = render(<NotionTable {...defaultProps} />);
 
-      const tableContainer = container.firstChild as HTMLElement;
+      const tableContainer = container.querySelector(".overflow-auto") as HTMLElement;
       expect(tableContainer).toHaveClass("overflow-auto");
     });
 
@@ -521,6 +521,36 @@ describe("NotionTable", () => {
 
       firstCheckbox.focus();
       expect(document.activeElement).toBe(firstCheckbox);
+    });
+  });
+
+  describe("Sideways scroll cue", () => {
+    const sized = (scrollWidth: number, clientWidth: number) => {
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth);
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(clientWidth);
+    };
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it("shows an edge fade while columns are clipped on the right", () => {
+      sized(900, 360);
+      render(<NotionTable {...defaultProps} />);
+      expect(screen.getByTestId("notion-table-more-right")).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("shows none when the table fits", () => {
+      sized(360, 360);
+      render(<NotionTable {...defaultProps} />);
+      expect(screen.queryByTestId("notion-table-more-right")).not.toBeInTheDocument();
+    });
+
+    it("drops the fade once scrolled to the right edge", () => {
+      sized(900, 360);
+      const { container } = render(<NotionTable {...defaultProps} />);
+      const scroller = container.querySelector(".overflow-auto") as HTMLElement;
+      scroller.scrollLeft = 540;
+      fireEvent.scroll(scroller);
+      expect(screen.queryByTestId("notion-table-more-right")).not.toBeInTheDocument();
     });
   });
 });
