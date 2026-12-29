@@ -69,7 +69,9 @@ export interface HubUpdate {
     | "choose_leader"
     | "mentioned"
     // 12-25: a plan you saved from Claude Code wasn't added, and why.
-    | "plan_left_out";
+    | "plan_left_out"
+    // 12-30: your change to an approved PRD's bet was decided.
+    | "bet_change";
   ideaId: string | null;
   questionId: string | null;
   actorName: string | null;

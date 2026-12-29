@@ -175,6 +175,8 @@ import { HubMetricsService } from './shelf/metrics.service';
 import { METRICS_STORE, MetricsStore } from './shelf/metrics.store';
 import { LlmShelfAnswerer, SHELF_ANSWERER } from './shelf/shelf-answerer';
 import { HubShelfService } from './shelf/shelf.service';
+import { HubPageChangesService } from './shelf/page-changes.service';
+import { PAGE_CHANGE_STORE, PageChangeStore } from './shelf/page-changes.store';
 import { SHELF_STORE, ShelfStore } from './shelf/shelf.store';
 import { HubIdeaPageService } from './shelf/idea-page.service';
 import { IDEA_PAGE_STORE, IdeaPageStore } from './shelf/idea-page.store';
@@ -427,6 +429,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubIdeaPageService,
     { provide: SHELF_ANSWERER, useClass: LlmShelfAnswerer },
     HubShelfService,
+    // 12-30: a changed bet goes back to the product owner.
+    { provide: PAGE_CHANGE_STORE, useClass: PageChangeStore },
+    HubPageChangesService,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },

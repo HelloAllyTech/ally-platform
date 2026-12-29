@@ -170,7 +170,7 @@ const sizeOf = (v: unknown) =>
 const kindOf = (v: unknown) =>
   (['ab_test', 'before_after'] as const).find((x) => x === v) ?? null;
 
-const metricShown = (m: HubMetric): OnePage['metric'] => ({
+export const metricShown = (m: HubMetric): OnePage['metric'] => ({
   id: m.id,
   name: m.name,
   unit: m.unit,

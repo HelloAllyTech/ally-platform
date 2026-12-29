@@ -1727,6 +1727,8 @@ export const ApiEndpoints = {
       `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
     /** 12-29: the shelf of three one-page PRDs, and the metrics they are bets on. */
     SHELF: "/v1/product-hub/shelf",
+    SHELF_CHANGE_DECIDE: (id: string) =>
+      `/v1/product-hub/shelf/changes/${encodeURIComponent(id)}/decide`,
     SHELF_PRD: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}`,
     SHELF_PRD_TALK: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}/talk`,
     METRICS: "/v1/product-hub/metrics",

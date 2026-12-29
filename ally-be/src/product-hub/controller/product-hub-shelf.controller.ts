@@ -20,6 +20,8 @@ import {
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
+  ProductHubBetChangeDecisionDto,
+  ProductHubBetChangeDto,
   ProductHubMetricDto,
   ProductHubMetricValueDto,
   ProductHubNewMetricDto,
@@ -27,6 +29,7 @@ import {
   ProductHubShelfQuestionDto,
 } from '../dto/product-hub-shelf.dto';
 import { HubMetricsService } from '../shelf/metrics.service';
+import { HubPageChangesService } from '../shelf/page-changes.service';
 import { HubShelfService } from '../shelf/shelf.service';
 
 type AuthedRequest = { user: { id: number } };
@@ -45,6 +48,7 @@ export class ProductHubShelfController {
   constructor(
     private readonly shelves: HubShelfService,
     private readonly metrics: HubMetricsService,
+    private readonly changes: HubPageChangesService,
   ) {}
 
   @Get('shelf')
@@ -78,6 +82,37 @@ export class ProductHubShelfController {
     @Req() req: AuthedRequest,
   ) {
     return this.shelves.ask(req.user.id, id, dto.question);
+  }
+
+  @Post('roadmap/:code/bet-change')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Change the users, goal, metric or size of an approved PRD: the product owner decides',
+  })
+  changeBet(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() dto: ProductHubBetChangeDto,
+  ) {
+    return this.changes.ask(req.user.id, code, dto);
+  }
+
+  @Delete('roadmap/:code/bet-change')
+  @ApiOperation({ summary: 'Take a change that waits back' })
+  takeBack(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.changes.takeBack(req.user.id, code);
+  }
+
+  @Post('shelf/changes/:id/decide')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Approve a change, or keep the old bet' })
+  decideChange(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubBetChangeDecisionDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.changes.decide(req.user.id, id, dto);
   }
 
   @Get('metrics')

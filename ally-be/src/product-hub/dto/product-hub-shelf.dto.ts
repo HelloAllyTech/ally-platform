@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsNumber,
   IsObject,
@@ -147,4 +148,72 @@ export class ProductHubIdeaPageDto {
   @ValidateNested()
   @Type(() => ProductHubShelfEditDto)
   edit?: ProductHubShelfEditDto;
+}
+
+/** 12-30: what changes in an approved PRD's bet. Read and checked again in page-changes.rules.ts. */
+export class ProductHubBetChangeDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  who?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  metricId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  to?: number;
+
+  @ApiPropertyOptional({ description: 'YYYY-MM-DD' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  by?: string;
+
+  @ApiPropertyOptional({ enum: ['small', 'medium', 'large'] })
+  @IsOptional()
+  @IsIn(['small', 'medium', 'large'])
+  size?: 'small' | 'medium' | 'large';
+
+  @ApiPropertyOptional({ description: 'What it takes, in a line' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  sizeWhy?: string;
+
+  @ApiPropertyOptional({ description: 'Why the metric should move' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  because?: string;
+
+  @ApiPropertyOptional({
+    description: 'How a first value is got, for a metric with none',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  collect?: string;
+
+  @ApiProperty({ description: 'Why it changes' })
+  @IsString()
+  @MaxLength(400)
+  why!: string;
+}
+
+export class ProductHubBetChangeDecisionDto {
+  @ApiProperty()
+  @IsBoolean()
+  yes!: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHELF.COMMENT_MAX)
+  comment?: string;
 }

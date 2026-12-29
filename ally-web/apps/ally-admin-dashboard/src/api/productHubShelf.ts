@@ -66,7 +66,31 @@ export type HubShelfNext =
   | "day_done"
   | "budget_spent";
 
+/** What takes an approved PRD back to the product owner. */
+export type HubBetPart = "who" | "goal" | "metric" | "size";
+
+/** The bet's parts that a change can touch, as they were or as they would be. */
+export interface HubBetSide {
+  bet: HubBet;
+  metric: HubShelfMetric;
+  effort: HubEffortSize;
+}
+
 export type HubShelfItem =
+  | (HubBetSide & {
+      /** 12-30: a change to an approved PRD, decided on its card. */
+      kind: "change";
+      /** The change itself. */
+      decisionId: string;
+      code: string;
+      title: string;
+      from: string | null;
+      since: string;
+      why: string;
+      changed: HubBetPart[];
+      before: HubBetSide;
+      check: HubCheckKind;
+    })
   | {
       kind: "person";
       decisionId: string;

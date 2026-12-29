@@ -2,7 +2,14 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
 
-import type { HubBet, HubCheckKind, HubShelfMetric } from "./productHubShelf";
+import type {
+  HubBet,
+  HubBetPart,
+  HubBetSide,
+  HubCheckKind,
+  HubEffortSize,
+  HubShelfMetric,
+} from "./productHubShelf";
 
 /**
  * The Hub's Roadmap: Opportunities, their case, documents and leader (docs/product-hub/chunks/
@@ -134,6 +141,37 @@ export interface HubBetView {
   dueOn: string | null;
   before: { value: number; measuredOn: string } | null;
   after: { value: number; measuredOn: string } | null;
+  why: string;
+  /** 12-30, absent from an older ally-be: how much work it is, and a change to the bet. */
+  effort?: { size: HubEffortSize; why: string };
+  mayChange?: boolean;
+  /** A product owner: their own change counts at once. */
+  decides?: boolean;
+  /** The newest one that was not taken back. */
+  change?:
+    | (HubBetSide & {
+        status: "waiting" | "accepted" | "rejected";
+        changed: HubBetPart[];
+        why: string;
+        askedByName: string | null;
+        askedAt: string;
+        decidedByName: string | null;
+        decidedAt: string | null;
+        comment: string | null;
+      })
+    | null;
+}
+
+/** Only what changed, and why. */
+export interface HubBetChangeInput {
+  who?: string;
+  metricId?: string;
+  to?: number;
+  by?: string;
+  because?: string;
+  collect?: string;
+  size?: HubEffortSize;
+  sizeWhy?: string;
   why: string;
 }
 
@@ -608,6 +646,22 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    /** 12-30: change an approved PRD's bet. It waits for the product owner, unless you are one. */
+    changeHubBet: builder.mutation<HubOpportunity, { code: string; change: HubBetChangeInput }>({
+      query: ({ code, change }) => ({
+        url: P.OPPORTUNITY_ACTION(code, "bet-change"),
+        method: HttpMethod.POST,
+        body: change,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    takeBackHubBetChange: builder.mutation<HubOpportunity, string>({
+      query: code => ({
+        url: P.OPPORTUNITY_ACTION(code, "bet-change"),
+        method: HttpMethod.DELETE,
+      }),
+      invalidatesTags: all,
+    }),
     /** 12-23: puts it at a place (it stays there), or null hands it back to the Hub agent. */
     orderHubOpportunity: builder.mutation<
       { ok: boolean },
@@ -682,6 +736,8 @@ export const {
   useGetHubGoalsQuery,
   usePatchHubOpportunityMutation,
   useHubOpportunityActionMutation,
+  useChangeHubBetMutation,
+  useTakeBackHubBetChangeMutation,
   useOrderHubOpportunityMutation,
   useGetHubPeopleQuery,
   useGetHubCommentsQuery,

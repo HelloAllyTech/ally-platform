@@ -7,14 +7,17 @@ import type { HubShelf, HubShelfItem } from "@api/productHubShelf";
 
 import { shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { ChangeCard } from "./ChangeCard";
 import { checkLabel, effortLabel, shelfCopy as c } from "./copy";
 import { betSentence, dayLabel, plainReason, withUnit } from "./prdWords";
 
 type AgentItem = Extract<HubShelfItem, { kind: "agent" }>;
 type WithBet = Pick<AgentItem, "bet" | "metric" | "effort" | "check">;
 
+type PrdItem = Exclude<HubShelfItem, { kind: "change" }>;
+
 /** A person's PRD from before there was a metric has no bet. */
-const betOf = ({ bet, metric, effort, check }: HubShelfItem): WithBet | null =>
+const betOf = ({ bet, metric, effort, check }: PrdItem): WithBet | null =>
   bet && metric && effort && check ? { bet, metric, effort, check } : null;
 
 const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -33,7 +36,7 @@ const action =
   "inline-flex min-h-10 items-center border border-solid px-4 text-sm no-underline max-md:min-h-11";
 
 /** One PRD on the shelf. It is decided on its page, once read, so the card only opens it. */
-const ShelfCard: React.FC<{ item: HubShelfItem; canDecide: boolean }> = ({ item, canDecide }) => {
+const ShelfCard: React.FC<{ item: PrdItem; canDecide: boolean }> = ({ item, canDecide }) => {
   const agent = item.kind === "agent";
   const b = betOf(item);
   // A person's PRD opens only for its author and the product owners (ally-be decides that).
@@ -170,9 +173,13 @@ export const Shelf: React.FC<{ shelf: HubShelf; action?: React.ReactNode }> = ({
       </div>
       {shelf.items.length ? (
         <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
-          {shelf.items.map(item => (
-            <ShelfCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
-          ))}
+          {shelf.items.map(item =>
+            item.kind === "change" ? (
+              <ChangeCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
+            ) : (
+              <ShelfCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
+            ),
+          )}
         </ul>
       ) : (
         <p className="m-0 border border-solid border-border-light bg-white px-4 py-5 text-base text-typography-900">

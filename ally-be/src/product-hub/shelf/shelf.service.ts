@@ -39,6 +39,10 @@ import {
   type ShelfEdit,
   draftVersion,
 } from './one-page.rules';
+import {
+  PAGE_CHANGE_STORE,
+  type PageChangeStorePort,
+} from './page-changes.store';
 import { SHELF } from './shelf.constants';
 import { SHELF_ANSWERER, type ShelfAnswererPort } from './shelf-answerer';
 import { SHELF_STORE, type ShelfStorePort } from './shelf.store';
@@ -83,6 +87,10 @@ export class HubShelfService {
     private readonly pages?: Pick<IdeaPageStorePort, 'one'>,
     /** 12-30: how often PRDs were approved, and paid off (absent in older specs). */
     @Optional() private readonly bets?: HubBetResultsService,
+    /** 12-30: changes to approved PRDs that wait (absent in older specs). */
+    @Optional()
+    @Inject(PAGE_CHANGE_STORE)
+    private readonly changes?: Pick<PageChangeStorePort, 'waiting'>,
   ) {}
 
   /** `on: false`: no metric yet, so the Hub still works the old way. */
@@ -111,9 +119,14 @@ export class HubShelfService {
     });
     // The places go to those sent first, so a new one takes the next free place and never pushes off
     // one already shown (the agent writes no more while a person's waits for a place).
+    // Changes to approved PRDs go first, whatever else waits: someone is building it now.
+    const changed = ((await this.changes?.waiting()) ?? []).slice(
+      0,
+      SHELF.PLACES,
+    );
     const shown = [];
     for (const r of rows.sort((a, b) => +a.submittedAt - +b.submittedAt)) {
-      if (shown.length >= SHELF.PLACES) break;
+      if (shown.length + changed.length >= SHELF.PLACES) break;
       const d =
         r.origin === 'agent'
           ? await this.drafts.draft(r.generatedDraftId!)
@@ -127,6 +140,25 @@ export class HubShelfService {
       (a, b) =>
         Number(!!a.d) - Number(!!b.d) || byStrength(place(a.r), place(b.r)),
     );
+    const back = changed.map((c) => ({
+      kind: 'change' as const,
+      decisionId: c.id,
+      code: c.code,
+      title: c.title,
+      from: c.askedByName,
+      since: c.askedAt,
+      why: c.why,
+      changed: c.changed,
+      before: {
+        bet: c.before.bet,
+        metric: c.before.metric,
+        effort: c.before.effort.size,
+      },
+      bet: c.page.bet,
+      metric: c.page.metric,
+      effort: c.page.effort.size,
+      check: c.page.check.kind,
+    }));
     const items = [];
     for (const { r, d } of shown) {
       if (!d) {
@@ -172,8 +204,8 @@ export class HubShelfService {
       on: true as const,
       canDecide,
       places: SHELF.PLACES,
-      items,
-      next: await this.next(items.length, now),
+      items: [...back, ...items],
+      next: await this.next(back.length + items.length, now),
       record: (await this.bets?.record(now)) ?? null,
       fellOut: await this.store.fellOut(
         new Date(now.getTime() - SHELF.FELL_OUT_DAYS * DAY_MS),

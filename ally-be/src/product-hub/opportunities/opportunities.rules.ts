@@ -107,6 +107,8 @@ export interface LeaderDecider {
   reason: DeciderReason;
   /** Who changes it on the Roadmap besides its leader (Settings' `update_roadmap`, and deciders). */
   updaterIds: number[];
+  /** 12-30: the product owners among them: their own change to a bet needs nobody's yes. */
+  ownerIds?: number[];
 }
 
 /** Who picks an Opportunity's leader: Settings › People, "Picks an opportunity's leader". */
@@ -123,6 +125,7 @@ export function leaderDecider(
       ...jobs.people('update_roadmap', facts),
       ...jobs.people('decide_opportunity', facts),
     ].map((p) => p.userId),
+    ownerIds: jobs.people('decide_opportunity', facts).map((p) => p.userId),
   };
 }
 

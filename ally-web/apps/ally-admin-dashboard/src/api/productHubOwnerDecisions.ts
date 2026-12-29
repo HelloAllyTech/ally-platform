@@ -164,6 +164,15 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
       query: () => ({ url: P.SHELF, method: HttpMethod.GET }),
       providesTags: all,
     }),
+    /** 12-30: approve a change to an approved PRD's bet, or keep the old bet. */
+    decideHubBetChange: builder.mutation<unknown, { id: string; yes: boolean; comment?: string }>({
+      query: ({ id, ...body }) => ({
+        url: P.SHELF_CHANGE_DECIDE(id),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: all,
+    }),
     sendBackHubOwnerDecision: builder.mutation<unknown, { id: string; comment: string }>({
       query: ({ id, comment }) => ({
         url: P.OWNER_DECISION_ACT(id, "send-back"),
@@ -284,6 +293,7 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
 
 export const {
   useGetHubShelfQuery,
+  useDecideHubBetChangeMutation,
   useSendBackHubOwnerDecisionMutation,
   useGetHubMyDecisionsQuery,
   useGetHubOwnerDecidedQuery,

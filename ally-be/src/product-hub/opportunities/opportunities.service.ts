@@ -68,6 +68,10 @@ import {
   type OutcomeStorePort,
 } from '../outcomes/outcomes.store';
 import { HubBetResultsService } from '../outcomes/bet-result.service';
+import {
+  PAGE_CHANGE_STORE,
+  type PageChangeStorePort,
+} from '../shelf/page-changes.store';
 import type { StrategyStatement } from '../interview/interview.rules';
 import {
   STRATEGY_LINK,
@@ -140,6 +144,10 @@ export class OpportunitiesService {
     private readonly outcomes?: Pick<OutcomeStorePort, 'of'>,
     /** 12-30: whether each released PRD's bet paid off (absent in older specs). */
     @Optional() private readonly bets?: HubBetResultsService,
+    /** 12-30: a change to its bet that waits, or was decided (absent in older specs). */
+    @Optional()
+    @Inject(PAGE_CHANGE_STORE)
+    private readonly changes?: Pick<PageChangeStorePort, 'latest'>,
   ) {}
 
   /** Linked sessions' build state; empty when Builder can't be read (the page still renders). */
@@ -376,6 +384,7 @@ export class OpportunitiesService {
       ? []
       : ((await this.outcomes?.of(facts.id)) ?? []);
     const read = facts.imported ? null : await this.bets?.one(facts.id);
+    const change = read ? await this.changes?.latest(facts.id) : null;
     const leaderSettings = await this.store.leaderSettings();
     const old = facts.imported ? await this.oldItem(userId, facts.code) : null;
     const build = old
@@ -561,6 +570,29 @@ export class OpportunitiesService {
             bet: read.bet.page.bet,
             metric: read.bet.page.metric,
             check: read.bet.page.check.kind,
+            effort: read.bet.page.effort,
+            /** Whoever may change it on the Roadmap may ask, until it is released or closed. */
+            mayChange:
+              mayAct &&
+              !facts.releasedAt &&
+              !facts.archivedAt &&
+              !facts.notPursuingAt,
+            decides: !!decider.ownerIds?.includes(userId),
+            change: change
+              ? {
+                  status: change.status,
+                  changed: change.changed,
+                  why: change.why,
+                  bet: change.page.bet,
+                  metric: change.page.metric,
+                  effort: change.page.effort.size,
+                  askedByName: change.askedByName,
+                  askedAt: change.askedAt,
+                  decidedByName: change.decidedByName,
+                  decidedAt: change.decidedAt,
+                  comment: change.comment,
+                }
+              : null,
             ...read.result,
           }
         : null,

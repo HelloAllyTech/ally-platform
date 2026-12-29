@@ -121,6 +121,24 @@ export const agentItem = (n = 1, over: Record<string, unknown> = {}): HubShelfIt
     ...over,
   }) as HubShelfItem;
 
+export const changeItem = (over: Record<string, unknown> = {}): HubShelfItem =>
+  ({
+    kind: "change",
+    decisionId: "ch1",
+    code: "OPP-0012",
+    title: "A morning watering list",
+    from: "Asha",
+    since: "2027-01-07T06:00:00Z",
+    why: "Half the beds are watered by staff.",
+    changed: ["who", "goal", "size"],
+    before: { bet: betFixture(), metric: metricFixture(), effort: "small" },
+    bet: betFixture({ who: "garden staff", to: 50 }),
+    metric: metricFixture(),
+    effort: "large",
+    check: "before_after",
+    ...over,
+  }) as HubShelfItem;
+
 export const personItem: HubShelfItem = {
   kind: "person",
   decisionId: "dec9",

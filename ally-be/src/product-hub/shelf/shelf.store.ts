@@ -3,6 +3,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
 import type { MiniPrd } from '../generator/mini-prd.rules';
 import type { EditedDraft } from './one-page.rules';
+import { STILL_BUILDING } from './page-changes.store';
 import { LEFT_SHELF, SHELF } from './shelf.constants';
 
 export interface TalkRow {
@@ -27,7 +28,7 @@ export interface FellOut {
 }
 
 export interface ShelfStorePort {
-  /** People's own proposals waiting for a decision: they take shelf places first. */
+  /** People's own proposals, and changes to approved PRDs, that wait: they take shelf places first. */
   peopleWaiting(): Promise<number>;
   /** Researched problems not written yet. */
   backlog(): Promise<number>;
@@ -91,9 +92,13 @@ export class ShelfStore implements ShelfStorePort {
 
   async peopleWaiting() {
     const [row] = await this.db.query(
-      `SELECT count(*)::int AS "n" FROM "product_hub_owner_decisions" d
-         JOIN "product_hub_ideas" i ON i."id" = d."ideaId" AND i."archivedAt" IS NULL
-        WHERE d."status" = 'waiting' AND d."origin" = 'manual' AND i."state" = 'in_interview'`,
+      `SELECT (SELECT count(*) FROM "product_hub_owner_decisions" d
+                 JOIN "product_hub_ideas" i ON i."id" = d."ideaId" AND i."archivedAt" IS NULL
+                WHERE d."status" = 'waiting' AND d."origin" = 'manual' AND i."state" = 'in_interview')::int
+            + (SELECT count(*) FROM "product_hub_page_changes" c
+                 JOIN "product_hub_opportunities" o ON o."id" = c."opportunityId"
+                 JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
+                WHERE c."status" = 'waiting' AND ${STILL_BUILDING})::int AS "n"`,
     );
     return Number(row?.n ?? 0);
   }

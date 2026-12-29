@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { MetricDay, ReleasedBet } from './bet-result.rules';
 
-/** The page a Hub PRD was approved on: the agent's draft, or the page a person sent. */
+/**
+ * The page a Hub PRD stands on: its newest approved change (12-30), else the agent's draft or the
+ * page a person sent, as it was approved.
+ */
 export const APPROVED_PAGE_JOIN = `
   LEFT JOIN LATERAL (
     SELECT x."onePage" FROM "product_hub_generated_drafts" x
@@ -11,8 +14,12 @@ export const APPROVED_PAGE_JOIN = `
     SELECT p."onePage" FROM "product_hub_owner_decisions" d
       JOIN "product_hub_idea_pages" p ON p."id" = d."ideaPageId"
      WHERE d."ideaId" = o."ideaId" AND d."status" = 'accepted' AND p."onePage" IS NOT NULL
-     ORDER BY d."decidedAt" DESC LIMIT 1) pp ON true`;
-export const APPROVED_PAGE = `COALESCE(ap."onePage", pp."onePage")`;
+     ORDER BY d."decidedAt" DESC LIMIT 1) pp ON true
+  LEFT JOIN LATERAL (
+    SELECT c."page" FROM "product_hub_page_changes" c
+     WHERE c."opportunityId" = o."id" AND c."status" = 'accepted'
+     ORDER BY c."decidedAt" DESC LIMIT 1) cp ON true`;
+export const APPROVED_PAGE = `COALESCE(cp."page", ap."onePage", pp."onePage")`;
 
 export interface DecidedCounts {
   approved: number;

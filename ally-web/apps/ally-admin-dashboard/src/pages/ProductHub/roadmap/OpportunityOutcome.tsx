@@ -12,6 +12,7 @@ import type {
 } from "@api/productHubRoadmap";
 
 import { shortDate } from "../copy";
+import { BetChange } from "./BetChange";
 import { card, cardHead } from "./OpportunityStage";
 import { outcomesCopy as c } from "./outcomesCopy";
 import { betSentence, dayLabel, withUnit } from "../shelf/prdWords";
@@ -141,10 +142,12 @@ const Value: React.FC<{ label: string; children: React.ReactNode; on?: string }>
 );
 
 /** 12-30 (owner): the bet a PRD was approved on, what its metric did, and its builder's report. */
-const BetCard: React.FC<{ view: HubBetView; checks: HubOutcome["checks"] }> = ({
-  view: v,
-  checks,
-}) => {
+const BetCard: React.FC<{
+  code: string;
+  owner: boolean;
+  view: HubBetView;
+  checks: HubOutcome["checks"];
+}> = ({ code, owner, view: v, checks }) => {
   const b = c.bet;
   const said = checks.filter(k => k.answer).at(-1);
   const test = v.check === "ab_test";
@@ -212,6 +215,7 @@ const BetCard: React.FC<{ view: HubBetView; checks: HubOutcome["checks"] }> = ({
       ) : (
         v.state === "running" && <p className="m-0 text-sm text-typography-700">{b.reportAsked}</p>
       )}
+      <BetChange code={code} view={v} owner={owner} />
     </section>
   );
 };
@@ -219,7 +223,10 @@ const BetCard: React.FC<{ view: HubBetView; checks: HubOutcome["checks"] }> = ({
 /** An accepted proposal's figures, and each answer to "Did it solve the problem?". */
 export const OutcomeCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   const outcome = o.outcome;
-  if (o.bet) return <BetCard view={o.bet} checks={outcome?.checks ?? []} />;
+  if (o.bet)
+    return (
+      <BetCard code={o.code} owner={!!o.bet.decides} view={o.bet} checks={outcome?.checks ?? []} />
+    );
   if (!outcome) return null;
   const last = outcome.checks.at(-1);
   const r = c.result;

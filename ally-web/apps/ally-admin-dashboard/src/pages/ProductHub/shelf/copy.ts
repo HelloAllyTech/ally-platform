@@ -1,4 +1,4 @@
-import type { HubCheckKind, HubEffortSize, HubShelfNext } from "@api/productHubShelf";
+import type { HubBetPart, HubCheckKind, HubEffortSize, HubShelfNext } from "@api/productHubShelf";
 
 /**
  * 12-29: every word of the shelf, the one-page PRD and the metrics. On screen these are only ever
@@ -59,6 +59,57 @@ export const shelfCopy = {
     title: "Sent back, waiting for an answer",
     about: "Each has a question waiting for someone. It is written again after the answer.",
   },
+};
+
+/** 12-30: a change to an approved PRD's users, goal, metric or size. */
+export const changeCopy = {
+  parts: {
+    metric: "Metric",
+    goal: "Goal",
+    who: "Who it's for",
+    size: "Size",
+  } satisfies Record<HubBetPart, string>,
+  was: "Was",
+  now: "Now",
+  why: "Why",
+  by: (day: string) => ` by ${day}`,
+  noNumber: "No number yet",
+  tag: (code: string) => `Change to ${code}`,
+  asked: (name: string | null, on: string) => `${name ?? "Someone"}, ${on}`,
+  askedBy: "Asked by",
+  approve: "Approve the change",
+  keep: "Keep the old bet",
+  open: (code: string) => `Open ${code}`,
+  readerOnly: "The product owner decides. The old bet stands until then.",
+  approved: "Change approved.",
+  kept: "The old bet stays.",
+  failed: "That didn't go through. Try again.",
+  keepTitle: "Keep the old bet?",
+  keepBody: (name: string | null) => `${name ?? "Whoever asked"} is told, with your comment.`,
+  comment: "Comment (optional)",
+  cancel: "Cancel",
+  // On the PRD itself.
+  change: "Change the bet",
+  changeAgain: "Change it again",
+  formAbout:
+    "If the users, goal, metric or size change, the product owner decides. The approved bet stands until then, and building goes on.",
+  formAboutOwner: "You decide what gets built, so your change counts at once.",
+  whyChange: "Why it changes",
+  datePassed: "Pick a day from today on.",
+  send: "Send for a decision",
+  save: "Change the bet",
+  sending: "Sending…",
+  sent: "Sent. The approved bet stands until it's decided.",
+  saved: "The bet changed.",
+  nothing: "Change the users, goal, metric or size first.",
+  waiting: "A change waits for the product owner",
+  waitingAbout: "The bet above stands until then.",
+  takeBack: "Take it back",
+  takenBack: "Taken back. The bet stays as it was.",
+  accepted: (name: string | null, on: string) =>
+    `Changed on ${on}, approved by ${name ?? "the product owner"}.`,
+  rejected: (name: string | null, on: string) =>
+    `A change was not approved by ${name ?? "the product owner"} on ${on}.`,
 };
 
 export const prdCopy = {
