@@ -73,7 +73,7 @@ const ThreadCard = ({ thread, isFeedOwner, isScribeReview }: ThreadCardProps) =>
         >
           {showComments
             ? "Collapse"
-            : `${Math.min(thread.comments.length - 1, 3)}${thread.comments.length - 1 > 3 ? "+" : ""} more comments`}{" "}
+            : `${Math.min(thread.comments.length - 1, 3)}${thread.comments.length - 1 > 3 ? "+" : ""} more comment${thread.comments.length - 1 === 1 ? "" : "s"}`}{" "}
           <Arrow
             className={`w-3 h-3 transition-transform duration-300 ${showComments ? "rotate-180" : ""}`}
           />
