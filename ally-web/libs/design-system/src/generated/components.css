@@ -1723,8 +1723,20 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .max-md\:left-ds-4 {
         left: var(--ds-space-4)
     }
+    .max-md\:inline-flex {
+        display: inline-flex
+    }
+    .max-md\:min-h-ds-control {
+        min-height: var(--ds-control-height)
+    }
     .max-md\:w-\[calc\(100vw-4rem\)\] {
         width: calc(100vw - 4rem)
+    }
+    .max-md\:min-w-ds-control {
+        min-width: var(--ds-control-height)
+    }
+    .max-md\:items-center {
+        align-items: center
     }
 }
 @media not all and (min-width: 640px) {
