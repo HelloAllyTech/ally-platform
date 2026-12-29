@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { getSimulationEvents, logger, SimulationPage } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
+import { getSimulationEvents, SimulationPage } from "@ally-ui-mono/ui-shared";
 import type { SimulationTranslations } from "@ally-ui-mono/ui-shared";
 import { useEndSimulationMutation, useGetLatestDebriefPointsQuery } from "@api";
 import { SimulationWarningIllustration } from "@assets";

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import { useEndSimulationMutation, useStartSimulationMutation } from "@api";
 import { LOCAL_STORAGE_KEYS } from "@constants";
 import userSlice from "@reducer/userReducer";
@@ -13,7 +13,7 @@ import { useStartSimulation } from "../useStartSimulation";
 // Mock dependencies
 vi.mock("sonner");
 vi.mock("react-router-dom");
-vi.mock("@ally-ui-mono/ui-shared", () => ({
+vi.mock("@ally-ui-mono/shared", () => ({
   logger: {
     error: vi.fn(),
     info: vi.fn(),

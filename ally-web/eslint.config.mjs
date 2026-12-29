@@ -90,6 +90,7 @@ export default [
             "./apps/ally-helpline-dashboard/tsconfig.json",
             "./apps/ally-web/tsconfig.json",
             "./libs/ui-shared/tsconfig.lib.json",
+            "./libs/shared/tsconfig.lib.json",
           ],
         },
       },

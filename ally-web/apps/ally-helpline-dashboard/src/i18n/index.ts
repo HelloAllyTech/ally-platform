@@ -2,7 +2,7 @@ import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 
-import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/ui-shared/featureFlag";
+import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/shared";
 
 import { startDynamicI18n } from "./dynamic";
 import { en, hi, mr, ta, kn } from "./locales";

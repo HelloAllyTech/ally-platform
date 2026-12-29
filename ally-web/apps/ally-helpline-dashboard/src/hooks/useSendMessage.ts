@@ -2,7 +2,7 @@ import { useCallback } from "react";
 
 import { useSelector } from "react-redux";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import { ApiEndpoints, LOCAL_STORAGE_KEYS } from "@constants";
 import {
   addMessage,

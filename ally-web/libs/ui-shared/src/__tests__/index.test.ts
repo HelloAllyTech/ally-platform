@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import * as pkg from "../index";
 
 describe("ui-shared index exports", () => {
-  it("exports expected components and logger", () => {
+  it("exports expected components", () => {
     expect(pkg.Badge).toBeDefined();
     expect(pkg.Dropdown).toBeDefined();
     expect(pkg.DropdownField).toBeDefined();
@@ -16,6 +16,5 @@ describe("ui-shared index exports", () => {
     expect(pkg.SearchHeader).toBeDefined();
     expect(pkg.SkeletonLoader).toBeDefined();
     expect(pkg.SuggestionsContainer).toBeDefined();
-    expect(pkg.logger).toBeDefined();
   });
 });

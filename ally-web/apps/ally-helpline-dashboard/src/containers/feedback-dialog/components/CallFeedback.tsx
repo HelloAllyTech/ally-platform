@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import { useSubmitCallFeedbackMutation } from "@api";
 import { Button, StarRating, TextField } from "@components";
 import { IssueOptions } from "@types";

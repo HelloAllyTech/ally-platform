@@ -21,7 +21,7 @@ const userSlice = vi.hoisted(() => ({
 const getCounsellorChat = vi.hoisted(() => vi.fn());
 const hasCallPermission = vi.hoisted(() => vi.fn());
 
-vi.mock("@ally-ui-mono/ui-shared/logger", () => ({ logger: { info: vi.fn() } }));
+vi.mock("@ally-ui-mono/shared", () => ({ logger: { info: vi.fn() } }));
 
 vi.mock("@api", () => ({
   useLazyGetCounsellorChatQuery: () => [getCounsellorChat, { isLoading: false }],

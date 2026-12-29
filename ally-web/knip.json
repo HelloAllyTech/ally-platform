@@ -26,6 +26,10 @@
       "entry": ["src/main.tsx", "*.config.{js,ts,cjs,mjs}"],
       "project": ["src/**/*.{ts,tsx}", "*.{js,ts,cjs,mjs}"]
     },
+    "libs/shared": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "libs/ui-shared": {
       "entry": ["src/index.ts", "src/test-setup.ts"],
       "project": ["src/**/*.{ts,tsx}"]

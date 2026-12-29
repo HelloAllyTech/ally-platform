@@ -1,6 +1,6 @@
 import { useSelector } from "react-redux";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import {
   useLazyGetUserQuery,
   useLazyGetPermissionsQuery,

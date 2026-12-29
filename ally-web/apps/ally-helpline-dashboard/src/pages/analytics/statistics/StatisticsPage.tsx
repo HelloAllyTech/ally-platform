@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button, Skeleton, Tabs } from "@ally-ui-mono/design-system";
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import {
   useGetCustomerStatisticsQuery,
   useGetStatisticsScopeOptionsQuery,

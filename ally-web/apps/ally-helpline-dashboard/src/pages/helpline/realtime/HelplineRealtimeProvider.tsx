@@ -15,7 +15,7 @@ import { useDispatch, useStore } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import { helplineAPI } from "@api/helpline";
 import { LOCAL_STORAGE_KEYS, TAG_TYPES } from "@constants";
 import { HELPLINE_SOCKET_EVENTS, HELPLINE_TIMINGS } from "@constants/helpline";

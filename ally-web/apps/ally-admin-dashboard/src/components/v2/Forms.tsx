@@ -441,8 +441,14 @@ export const DatePicker: React.FC<{
   );
   const dayNames = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
+  // Moving by months keeps the day number but never spills into the month after: 29 January plus
+  // one month is 28 February, not 1 March (which used to skip February entirely).
   const move = (days: number, months = 0) =>
-    setFocus(f => new Date(f.getFullYear(), f.getMonth() + months, f.getDate() + days));
+    setFocus(f => {
+      const lastDay = new Date(f.getFullYear(), f.getMonth() + months + 1, 0).getDate();
+      const day = months ? Math.min(f.getDate(), lastDay) : f.getDate();
+      return new Date(f.getFullYear(), f.getMonth() + months, day + days);
+    });
   const pick = (d: Date) => {
     onChange(ymd(d));
     setOpen(false);

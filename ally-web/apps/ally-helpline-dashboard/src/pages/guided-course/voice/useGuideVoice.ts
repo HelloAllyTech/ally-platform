@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { classifyMicrophoneError, logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
+import { classifyMicrophoneError } from "@ally-ui-mono/ui-shared";
 import type { MicrophoneError } from "@ally-ui-mono/ui-shared";
 
 /**

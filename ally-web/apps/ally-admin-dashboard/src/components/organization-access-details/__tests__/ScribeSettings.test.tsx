@@ -11,7 +11,7 @@ vi.mock("sonner", () => ({
 }));
 
 // Mock feature flags
-vi.mock("@ally-ui-mono/ui-shared/featureFlag", () => ({
+vi.mock("@ally-ui-mono/shared", () => ({
   FEATURE_FLAGS_MAP: {
     SCRIBE_SETTINGS_FLAG: true,
   },

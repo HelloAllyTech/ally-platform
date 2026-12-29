@@ -1,4 +1,3 @@
-import { FEATURE_FLAGS_MAP } from "./featureFlag";
 import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
 import { AutoExpandableTextarea } from "./lib/auto-expandable-textarea";
 import Badge from "./lib/badge";
@@ -34,7 +33,6 @@ import SkeletonLoader from "./lib/skeleton-loader";
 import SuggestionsContainer from "./lib/suggestions-container";
 import { Tabs } from "./lib/tabs";
 import Toggle from "./lib/toggle";
-import { logger } from "./logger";
 
 export * from "./lib/analytics";
 export * from "./lib/landing-page";
@@ -116,7 +114,6 @@ export {
   SearchHeader,
   SkeletonLoader,
   SuggestionsContainer,
-  logger,
   SimulationPage,
   SimulationEvents,
   SimulationTimer,
@@ -126,7 +123,6 @@ export {
   isTextChatSession,
   classifyMicrophoneError,
   SimulationDetailsModal,
-  FEATURE_FLAGS_MAP,
   ImageUpload,
   Toggle,
   AutoExpandableTextarea,

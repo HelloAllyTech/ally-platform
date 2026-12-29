@@ -7,7 +7,7 @@ vi.mock("../dynamic", () => ({
 }));
 
 const setFlag = (value: boolean) => {
-  vi.doMock("@ally-ui-mono/ui-shared/featureFlag", () => ({
+  vi.doMock("@ally-ui-mono/shared", () => ({
     FEATURE_FLAGS_MAP: { LANGUAGE_SELECTOR_FLAG: value },
   }));
 };
@@ -19,7 +19,7 @@ describe("i18n index gating", () => {
   });
 
   afterEach(() => {
-    vi.doUnmock("@ally-ui-mono/ui-shared/featureFlag");
+    vi.doUnmock("@ally-ui-mono/shared");
   });
 
   it("does not start dynamic i18n when LANGUAGE_SELECTOR_FLAG is false", async () => {

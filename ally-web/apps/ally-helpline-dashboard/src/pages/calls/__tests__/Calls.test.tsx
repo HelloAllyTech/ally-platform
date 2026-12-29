@@ -23,7 +23,7 @@ import { Calls } from "../Calls";
 import { getFormattedSupportedSessionUserGroups, getPermittedSessionLogList } from "../utils";
 
 // Mock feature flags
-vi.mock("@ally-ui-mono/ui-shared/featureFlag", () => ({
+vi.mock("@ally-ui-mono/shared", () => ({
   FEATURE_FLAGS_MAP: {
     LANGUAGE_CAPABILITY_FLAG: false,
   },

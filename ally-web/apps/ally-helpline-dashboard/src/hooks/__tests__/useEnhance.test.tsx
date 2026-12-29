@@ -17,11 +17,13 @@ vi.mock("react-i18next", () => ({
 // Referenced through closures: vi.mock factories are hoisted above these
 // declarations, so they must not read the bindings eagerly.
 const mockLogger = { info: vi.fn(), error: vi.fn() };
-vi.mock("@ally-ui-mono/ui-shared", () => ({
+vi.mock("@ally-ui-mono/shared", () => ({
   logger: {
     info: (...args: any[]) => mockLogger.info(...args),
     error: (...args: any[]) => mockLogger.error(...args),
   },
+}));
+vi.mock("@ally-ui-mono/ui-shared", () => ({
   // The hook builds a loading skeleton with SkeletonText; stub it so the hook
   // body can create the element without pulling in the real Carbon component.
   SkeletonText: (props: any) => <div data-testid="skeleton-text" {...props} />,

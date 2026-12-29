@@ -1,4 +1,4 @@
-import { logger } from "@ally-ui-mono/ui-shared";
+import { logger } from "@ally-ui-mono/shared";
 import { LOCAL_STORAGE_KEYS } from "@constants";
 
 /**
