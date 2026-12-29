@@ -126,3 +126,4 @@ export { InfiniteScroll, type InfiniteScrollProps } from "./components/InfiniteS
 export { GoogleSignInButton, type GoogleSignInButtonProps } from "./components/GoogleSignInButton";
 export { SearchField, type SearchFieldProps } from "./components/SearchField";
 export { ExpandableCard, type ExpandableCardProps } from "./components/ExpandableCard";
+export { ImagePicker, type ImagePickerProps } from "./components/ImagePicker";

@@ -4,8 +4,8 @@ import { describe, it, expect, vi } from "vitest";
 import { ProfileSettings } from "../ProfileSettings";
 
 // Keep the test focused on the component's own markup — stub the heavy children.
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  ImageUpload: () => <div data-testid="image-upload" />,
+vi.mock("../../image-upload-field/ImageUploadField", () => ({
+  ImageUploadField: () => <div data-testid="image-upload" />,
 }));
 
 const baseProps = {
