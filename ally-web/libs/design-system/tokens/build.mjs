@@ -117,6 +117,8 @@ export const buildPreset = t => {
         ),
         height: { "ds-control": "var(--ds-control-height)" },
         minHeight: { "ds-control": "var(--ds-control-height)" },
+        width: { "ds-control": "var(--ds-control-height)" },
+        minWidth: { "ds-control": "var(--ds-control-height)" },
         transitionDuration: Object.fromEntries(
           group(t.duration).map(x => [`ds-${pxName(x.name)}`, `var(--ds-${x.name})`]),
         ),
