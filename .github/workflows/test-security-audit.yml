@@ -1,0 +1,19 @@
+name: Tests (security audit script)
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "scripts/security-audit/**"
+      - ".github/workflows/*security-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest scripts/security-audit/test_audit.py -v
