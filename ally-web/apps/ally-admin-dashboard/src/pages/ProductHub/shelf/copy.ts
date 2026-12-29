@@ -167,6 +167,7 @@ export const editCopy = {
   failed: "That didn't save. Your changes are still here.",
   fields: {
     title: "Title",
+    metric: "Metric it should move",
     build: "If we build",
     who: "For",
     to: (metric: string) => `“${metric}” should get to`,
@@ -191,6 +192,44 @@ export const editCopy = {
   tooMany: (n: number) => `Keep it to ${n} lines.`,
   tooLong: (n: number) => `Keep each line under ${n} characters.`,
   number: "Write a number.",
+};
+
+/** 12-29: a person's own PRD, checked before they submit it. */
+export const myPageCopy = {
+  title: "Your PRD on one page",
+  preparing: "Your PRD is being written from your answers. The checks start after that.",
+  working: "Writing your page and checking it. This takes about a minute.",
+  checking: "Checking your changes. This takes about a minute.",
+  leave: "You can leave this page. It carries on, and it will be here when you come back.",
+  passed: "It passed every check. Read it once more, then submit it.",
+  notPassed: "It hasn't passed yet. Change what is marked below, then check it again.",
+  fault: "Fix this first",
+  against: "This goes against something we said we won't do",
+  againstNext: "Change what it builds. If the rule itself is wrong, tell the product owner.",
+  failed: "The checks didn't run. That says nothing about your PRD. Try again.",
+  noBudget:
+    "This month's budget is spent, so the checks start again next month. Your answers are saved.",
+  dayDone: "It was checked as often as a day allows. Your work is saved. Try again tomorrow.",
+  checks: "The checks",
+  answers: { passed: "Passed", better: "Passed, could be better", fix: "Needs fixing" },
+  submit: "Submit",
+  submitting: "Submitting…",
+  submitWhat: "It takes the next free place in front of the product owner.",
+  edit: "Edit",
+  rewrite: "Write it again",
+  rewriteTitle: "Write this page again?",
+  rewriteBody: "The Hub writes a new page from your answers. The changes you made here are lost.",
+  rewriteGo: "Write it again",
+  cancel: "Cancel",
+  tryAgain: "Try again",
+  save: "Save and check",
+  request: "That didn't go through. Try again.",
+  existing: "You named nothing that Ally has already.",
+  whoWrote: (n: number) => `Your answers, and what the Hub wrote (${n})`,
+  full: "Read the full PRD",
+  hideFull: "Hide the full PRD",
+  beside: "Your PRD is on one page now, with its checks. Read it in the draft, then submit it.",
+  besideWorking: "Your PRD is being written on one page and checked. It shows in the draft.",
 };
 
 export const talkCopy = {

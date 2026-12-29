@@ -1,23 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { toast } from "sonner";
-
 import {
   Button,
   DateField,
   Field,
   InlineMessage,
   Input,
+  Select,
   Textarea,
 } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
-import type { HubGeneratedDraft } from "@api/productHubGenerator";
-import {
-  type HubCheckKind,
-  type HubEffortSize,
-  type HubOnePage,
-  type HubPrdEdit,
-  useEditHubPrdMutation,
+import type {
+  HubCheckKind,
+  HubEffortSize,
+  HubMiniPrd,
+  HubOnePage,
+  HubPrdEdit,
+  HubShelfMetric,
 } from "@api/productHubShelf";
 
 import { checkLabel, editCopy as c, effortLabel } from "./copy";
@@ -31,8 +30,11 @@ const LINES_MAX = 20;
 /** ally-be takes a date within the next year. */
 const DAYS_AHEAD = 365;
 
-const formOf = (draft: HubGeneratedDraft, page: HubOnePage) => ({
-  title: draft.title,
+type Mini = HubMiniPrd | null | undefined;
+
+const formOf = (title: string, page: HubOnePage, mini: Mini) => ({
+  title,
+  metricId: page.bet.metricId,
   build: page.bet.build,
   who: page.bet.who,
   to: page.bet.to === null ? "" : String(page.bet.to),
@@ -41,13 +43,13 @@ const formOf = (draft: HubGeneratedDraft, page: HubOnePage) => ({
   collect: page.bet.collect,
   objection: page.objection.text,
   answer: page.objection.answer,
-  size: page.effort.size as string,
+  size: (page.effort.size ?? "") as string,
   sizeWhy: page.effort.why,
   sees: page.sees.join("\n"),
-  parts: (draft.miniPrd?.userStories ?? []).join("\n"),
-  notIncluded: (draft.miniPrd?.notIncluded ?? []).join("\n"),
-  existing: (draft.miniPrd?.existing ?? []).join("\n"),
-  kind: page.check.kind as string,
+  parts: (mini?.userStories ?? []).join("\n"),
+  notIncluded: (mini?.notIncluded ?? []).join("\n"),
+  existing: (mini?.existing ?? []).join("\n"),
+  kind: (page.check.kind ?? "") as string,
   kindWhy: page.check.why,
   how: page.check.how,
 });
@@ -61,7 +63,10 @@ const linesOf = (v: string) =>
 
 /** Only what changed, as ally-be takes it. Null when nothing did. */
 const editOf = (was: Form, now: Form): HubPrdEdit | null => {
-  const changed = (k: keyof Form) => now[k].trim() !== was[k].trim();
+  const moved = now.metricId !== was.metricId;
+  // Another metric needs its own target, even when the number typed is the same.
+  const changed = (k: keyof Form) =>
+    now[k].trim() !== was[k].trim() || (k === "to" && moved && !!now.to.trim());
   const pick = <T,>(keys: [keyof Form, string][]): T | undefined => {
     const out = keys
       .filter(([k]) => changed(k))
@@ -72,6 +77,7 @@ const editOf = (was: Form, now: Form): HubPrdEdit | null => {
   const edit: HubPrdEdit = {
     title: changed("title") ? now.title.trim() : undefined,
     bet: pick([
+      ["metricId", "metricId"],
       ["build", "build"],
       ["who", "who"],
       ["to", "to"],
@@ -111,14 +117,20 @@ const group = "flex flex-col gap-4 border-0 border-t border-solid border-border-
 
 /** The page as a form, in the page's own order. What ally-be refuses is said here, edits kept. */
 export const PrdEdit: React.FC<{
-  draft: HubGeneratedDraft;
+  title: string;
   page: HubOnePage;
+  mini: Mini;
+  /** A person's own page: the bet may move to another of these, and its title is the interview's. */
+  metrics?: HubShelfMetric[];
+  saving: boolean;
+  saveLabel?: string;
+  onSave: (edit: HubPrdEdit) => Promise<void>;
   onClose: () => void;
-}> = ({ draft, page, onClose }) => {
-  const [was, setWas] = useState(() => formOf(draft, page));
+}> = ({ title, page, mini, metrics, saving, saveLabel = c.save, onSave, onClose }) => {
+  const [was, setWas] = useState(() => formOf(title, page, mini));
   const [form, setForm] = useState(was);
   // Someone changed it meanwhile: their words come in, except where I have typed.
-  const fresh = JSON.stringify(formOf(draft, page));
+  const fresh = JSON.stringify(formOf(title, page, mini));
   const [seen, setSeen] = useState(fresh);
   if (fresh !== seen) {
     const next = JSON.parse(fresh) as Form;
@@ -127,11 +139,12 @@ export const PrdEdit: React.FC<{
     setWas(next);
     setForm(f => Object.fromEntries(keys.map(k => [k, f[k] === was[k] ? next[k] : f[k]])) as Form);
   }
+  const [lastDay] = useState(() => today(new Date(Date.now() + DAYS_AHEAD * 86_400_000)));
   const [problem, setProblem] = useState<string | null>(null);
-  const [save, saving] = useEditHubPrdMutation();
   const f = c.fields;
-  const { metric } = page;
-  const measured = page.bet.to !== null;
+  const metric = metrics?.find(m => m.id === form.metricId) ?? page.metric;
+  const current = metrics ? metric.value : page.bet.from;
+  const measured = metrics ? metric.value !== null : page.bet.to !== null;
   const set = (k: keyof Form) => (v: string) => setForm(x => ({ ...x, [k]: v }));
   const edit = editOf(was, form);
   const dirty = !!edit;
@@ -156,11 +169,10 @@ export const PrdEdit: React.FC<{
     top.current?.scrollIntoView?.({ block: "start" });
   }, []);
   const go = async () => {
-    if (!edit || !ready || saving.isLoading) return;
+    if (!edit || !ready || saving) return;
     setProblem(null);
     try {
-      const { changed } = await save({ id: draft.id, edit }).unwrap();
-      toast.success(changed.length ? c.saved : c.nothing);
+      await onSave(edit);
       onClose();
     } catch (e) {
       setProblem(hubErrorMessage(e, c.failed));
@@ -195,18 +207,33 @@ export const PrdEdit: React.FC<{
       }}
     >
       <div className={group}>
-        <Field label={f.title}>
-          <Input value={form.title} maxLength={200} onChange={e => set("title")(e.target.value)} />
-        </Field>
+        {metrics ? (
+          <Field label={f.metric} hint={metric.how || undefined}>
+            <Select
+              aria-label={f.metric}
+              value={form.metricId}
+              onValueChange={set("metricId")}
+              options={metrics.map(m => ({ value: m.id, label: m.name }))}
+            />
+          </Field>
+        ) : (
+          <Field label={f.title}>
+            <Input
+              value={form.title}
+              maxLength={200}
+              onChange={e => set("title")(e.target.value)}
+            />
+          </Field>
+        )}
         {words("build", f.build)}
         {words("who", f.who)}
         {measured && (
           <Field
             label={f.to(metric.name)}
             hint={
-              page.bet.from === null
+              current === null
                 ? undefined
-                : f.toHint(withUnit(page.bet.from, metric.unit), metric.direction)
+                : f.toHint(withUnit(current, metric.unit), metric.direction)
             }
             error={errors.to}
           >
@@ -222,7 +249,7 @@ export const PrdEdit: React.FC<{
           <DateField
             value={form.by}
             min={today()}
-            max={today(new Date(Date.now() + DAYS_AHEAD * 86_400_000))}
+            max={lastDay}
             locale="en-GB"
             onValueChange={set("by")}
           />
@@ -268,10 +295,10 @@ export const PrdEdit: React.FC<{
       <div className="sticky -bottom-3 z-10 md:-bottom-4 flex flex-col gap-3 border-0 border-t border-solid border-border-medium bg-white py-4">
         {problem && <InlineMessage tone="danger">{problem}</InlineMessage>}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="primary" disabled={!ready} loading={saving.isLoading}>
-            {saving.isLoading ? c.saving : c.save}
+          <Button type="submit" variant="primary" disabled={!ready} loading={saving}>
+            {saving ? c.saving : saveLabel}
           </Button>
-          <Button variant="secondary" disabled={saving.isLoading} onClick={onClose}>
+          <Button variant="secondary" disabled={saving} onClick={onClose}>
             {c.cancel}
           </Button>
         </div>

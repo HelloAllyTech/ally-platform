@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
 import { InlineMessage } from "@ally-ui-mono/design-system";
 import type { HubGeneratedDraft } from "@api/productHubGenerator";
-import type { HubOnePage } from "@api/productHubShelf";
+import { type HubMiniPrd, type HubOnePage, useEditHubPrdMutation } from "@api/productHubShelf";
 
 import { hubAgentCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
-import { checkLabel, effortLabel, prdCopy as c } from "./copy";
+import { checkLabel, editCopy, effortLabel, prdCopy as c } from "./copy";
 import { PrdActions } from "./PrdActions";
 import { PrdEdit } from "./PrdEdit";
 import { PrdTalk } from "./PrdTalk";
@@ -251,9 +252,14 @@ const Closed: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draf
   );
 };
 
-const Read: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draft, page }) => {
-  const { problem, proof } = partsOf(draft, page);
-  const mini = draft.miniPrd;
+/** The one page itself, for the agent's PRDs and people's own. */
+export const OnePageRead: React.FC<{
+  page: HubOnePage;
+  mini: HubMiniPrd | null | undefined;
+  /** Between the effort and what is in it: only the agent's has one with its proof. */
+  problem?: React.ReactNode;
+  none?: { existing: string };
+}> = ({ page, mini, problem, none = c.none }) => {
   const open = page.critic?.open ?? [];
   return (
     <>
@@ -279,18 +285,7 @@ const Read: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draft,
           <Lines lines={page.sees} none="" />
         </Sub>
       </Part>
-      <Part id="problem" title={s.problem}>
-        {problem.length ? (
-          problem.map((p, i) => (
-            <p key={i} className={text}>
-              {p}
-            </p>
-          ))
-        ) : (
-          <p className={quiet}>{c.none.problem}</p>
-        )}
-        <Sources signals={proof} none={c.none.quotes} />
-      </Part>
+      {problem}
       <Part id="scope" title={s.scope}>
         <Sub title={s.parts}>
           <Lines lines={mini?.userStories ?? []} none={c.none.parts} />
@@ -299,7 +294,7 @@ const Read: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draft,
           <Lines lines={mini?.notIncluded ?? []} none={c.none.notIncluded} />
         </Sub>
         <Sub title={s.existing}>
-          <Lines lines={mini?.existing ?? []} none={c.none.existing} />
+          <Lines lines={mini?.existing ?? []} none={none.existing} />
         </Sub>
       </Part>
       <Part id="check" title={s.check}>
@@ -308,8 +303,55 @@ const Read: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draft,
         </p>
         <p className={text}>{page.check.how}</p>
       </Part>
+    </>
+  );
+};
+
+const Read: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draft, page }) => {
+  const { problem, proof } = partsOf(draft, page);
+  return (
+    <>
+      <OnePageRead
+        page={page}
+        mini={draft.miniPrd}
+        problem={
+          <Part id="problem" title={s.problem}>
+            {problem.length ? (
+              problem.map((p, i) => (
+                <p key={i} className={text}>
+                  {p}
+                </p>
+              ))
+            ) : (
+              <p className={quiet}>{c.none.problem}</p>
+            )}
+            <Sources signals={proof} none={c.none.quotes} />
+          </Part>
+        }
+      />
       <Closed draft={draft} page={page} />
     </>
+  );
+};
+
+const AgentEdit: React.FC<{
+  draft: HubGeneratedDraft;
+  page: HubOnePage;
+  onClose: () => void;
+}> = ({ draft, page, onClose }) => {
+  const [save, saving] = useEditHubPrdMutation();
+  return (
+    <PrdEdit
+      title={draft.title}
+      page={page}
+      mini={draft.miniPrd}
+      saving={saving.isLoading}
+      onSave={async edit => {
+        const { changed } = await save({ id: draft.id, edit }).unwrap();
+        toast.success(changed.length ? editCopy.saved : editCopy.nothing);
+      }}
+      onClose={onClose}
+    />
   );
 };
 
@@ -368,7 +410,7 @@ export const PrdPage: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> =
           )}
           {/* An open form stays if it is decided meanwhile, so what was typed isn't lost. */}
           {editing ? (
-            <PrdEdit draft={draft} page={page} onClose={read} />
+            <AgentEdit draft={draft} page={page} onClose={read} />
           ) : (
             <Read draft={draft} page={page} />
           )}

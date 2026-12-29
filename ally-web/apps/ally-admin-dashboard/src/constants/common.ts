@@ -1730,6 +1730,8 @@ export const ApiEndpoints = {
     METRIC_VALUES: (id: string) => `/v1/product-hub/metrics/${encodeURIComponent(id)}/values`,
     IDEA_OWNER_DECISION: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/owner-decision`,
+    /** 12-29: the one page of a person's own PRD, checked before it can be submitted. */
+    IDEA_PAGE: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/page`,
     IDEA_DRAFT: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft`,
     IDEA_DRAFT_CHANGES: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft/changes`,

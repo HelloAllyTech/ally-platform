@@ -75,6 +75,11 @@ export type HubShelfItem =
       summary: string | null;
       from: string | null;
       since: string;
+      /** Absent on one sent before there was a metric. */
+      bet?: HubBet;
+      metric?: HubShelfMetric;
+      effort?: HubEffortSize;
+      check?: HubCheckKind;
     }
   | {
       kind: "agent";
@@ -110,10 +115,39 @@ export interface HubShelf {
   }[];
 }
 
+export interface HubMiniPrd {
+  userStories: string[];
+  existing: string[];
+  notIncluded: string[];
+}
+
+export interface HubPageCheck {
+  key: "believable" | "objection_answered" | "not_built" | "checkable";
+  /** Empty: the critic did not say. */
+  answer: "yes" | "fix" | "no" | "";
+  evidence: string;
+}
+
+/** 12-29: the one page of a person's own PRD, and what the checks say of it. */
+export interface HubIdeaPage {
+  state: "preparing" | "working" | "ready" | "failed" | "no_budget" | "day_done";
+  id: string | null;
+  onePage: HubOnePage | null;
+  miniPrd: HubMiniPrd | null;
+  passed: boolean;
+  /** What is wrong with the page itself, before the critic reads it. */
+  fault: string | null;
+  /** The "won't do" statement it goes against. */
+  against: string | null;
+  checks: HubPageCheck[];
+  metrics: HubShelfMetric[];
+}
+
 /** Only what is sent changes. */
 export interface HubPrdEdit {
   title?: string;
-  bet?: Partial<Pick<HubBet, "build" | "who" | "to" | "by" | "because" | "collect">>;
+  /** `metricId`: only on a person's own page. */
+  bet?: Partial<Pick<HubBet, "build" | "who" | "to" | "by" | "because" | "collect" | "metricId">>;
   objection?: Partial<HubOnePage["objection"]>;
   effort?: Partial<HubOnePage["effort"]>;
   sees?: string[];

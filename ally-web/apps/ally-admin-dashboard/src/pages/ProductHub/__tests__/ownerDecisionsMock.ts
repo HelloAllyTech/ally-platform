@@ -23,6 +23,7 @@ export const ownerApi = {
   seen: vi.fn(),
   sendAgain: vi.fn(),
   ask: vi.fn(),
+  checkPage: vi.fn(),
 };
 
 const mutation = (fn: ReturnType<typeof vi.fn>) => () => [
@@ -67,5 +68,6 @@ export const module = () => ({
   useSeenHubOwnerDecisionMutation: mutation(ownerApi.seen),
   useSendHubIdeaAgainMutation: mutation(ownerApi.sendAgain),
   useAskHubDraftChangeMutation: mutation(ownerApi.ask),
+  useCheckHubIdeaPageMutation: mutation(ownerApi.checkPage),
   hubDraftChanged: () => ({ type: "noop" }),
 });

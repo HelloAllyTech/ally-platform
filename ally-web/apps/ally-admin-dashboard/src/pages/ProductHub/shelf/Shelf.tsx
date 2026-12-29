@@ -15,6 +15,11 @@ import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM } from "../needs-you/needsMo
 import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
 
 type AgentItem = Extract<HubShelfItem, { kind: "agent" }>;
+type WithBet = Pick<AgentItem, "bet" | "metric" | "effort" | "check">;
+
+/** A person's PRD from before there was a metric has no bet. */
+const betOf = ({ bet, metric, effort, check }: HubShelfItem): WithBet | null =>
+  bet && metric && effort && check ? { bet, metric, effort, check } : null;
 
 const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex flex-col gap-0.5">
@@ -23,7 +28,7 @@ const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
   </div>
 );
 
-const metricMove = ({ bet, metric }: AgentItem) =>
+const metricMove = ({ bet, metric }: WithBet) =>
   bet.from === null || bet.to === null
     ? `${metric.name}: not measured yet, should go ${metric.direction} by ${dayLabel(bet.by)}`
     : `${metric.name}: ${withUnit(bet.from, metric.unit)} → ${withUnit(bet.to, metric.unit)} by ${dayLabel(bet.by)}`;
@@ -34,6 +39,7 @@ const action =
 /** One PRD on the shelf. It is decided on its page, once read, so the card only opens it. */
 const ShelfCard: React.FC<{ item: HubShelfItem; canDecide: boolean }> = ({ item, canDecide }) => {
   const agent = item.kind === "agent";
+  const b = betOf(item);
   // A person's PRD opens only for its author and the product owners (ally-be decides that).
   const to = agent
     ? hubPath.generatedDraft(item.draftId)
@@ -53,15 +59,15 @@ const ShelfCard: React.FC<{ item: HubShelfItem; canDecide: boolean }> = ({ item,
         </h3>
       </div>
       <p className="m-0 break-words text-base leading-relaxed text-typography-900">
-        {agent ? betSentence(item.bet, item.metric, true) : item.summary}
+        {b ? betSentence(b.bet, b.metric, true) : item.summary}
       </p>
       <dl className="m-0 mt-auto flex flex-col gap-3 border-0 border-t border-solid border-border-light pt-4">
-        {agent && (
+        {b && (
           <>
-            <Fact label={c.metric}>{metricMove(item)}</Fact>
+            <Fact label={c.metric}>{metricMove(b)}</Fact>
             <div className="grid grid-cols-2 gap-3">
-              <Fact label={c.effort}>{effortLabel[item.effort]}</Fact>
-              <Fact label={c.check}>{checkLabel[item.check]}</Fact>
+              <Fact label={c.effort}>{effortLabel[b.effort]}</Fact>
+              <Fact label={c.check}>{checkLabel[b.check]}</Fact>
             </div>
           </>
         )}

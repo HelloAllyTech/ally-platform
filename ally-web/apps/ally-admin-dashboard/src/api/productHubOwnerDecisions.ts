@@ -3,7 +3,14 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 import type { HubPrdDocument } from "./productHubRoadmap";
-import type { HubShelf } from "./productHubShelf";
+import type {
+  HubIdeaPage,
+  HubMiniPrd,
+  HubOnePage,
+  HubPageCheck,
+  HubPrdEdit,
+  HubShelf,
+} from "./productHubShelf";
 
 /**
  * 12-15 (plan.md HP11): a manual Opportunity ends in the product owner's decision. An idea whose
@@ -54,6 +61,8 @@ export interface HubIdeaOwnerDecision {
   /** 12-22: the agent wrote part of it, so its creator reads and sends it (older ally-be: absent). */
   canSend?: boolean;
   parts?: HubDraftPart[];
+  /** 12-29: its page and checks, for its writer. Null without a metric, or once it is sent. */
+  page?: HubIdeaPage | null;
   owners: { userId: number; name: string | null }[];
 }
 
@@ -68,6 +77,12 @@ export interface HubOwnerDecisionDetail extends HubOwnerDecisionRound {
   earlier: HubOwnerDecisionRound[];
   /** 12-22 (older ally-be: absent). */
   parts?: HubDraftPart[];
+  /** 12-29: the page it was sent with. Null: sent before there was a metric. */
+  page?: {
+    onePage: HubOnePage;
+    miniPrd: HubMiniPrd | null;
+    checks: HubPageCheck[];
+  } | null;
 }
 
 /** 12-24: one Opportunity I accepted or rejected, for the Decided list. */
@@ -221,6 +236,17 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
       query: id => ({ url: P.IDEA_OWNER_DECISION(id), method: HttpMethod.POST }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    /** With no edit, the page is written again from the interview. Either way it is checked. */
+    checkHubIdeaPage: builder.mutation<HubIdeaOwnerDecision, { ideaId: string; edit?: HubPrdEdit }>(
+      {
+        query: ({ ideaId, edit }) => ({
+          url: P.IDEA_PAGE(ideaId),
+          method: HttpMethod.POST,
+          body: edit ? { edit } : {},
+        }),
+        invalidatesTags: (_r, error) => (error ? [] : all),
+      },
+    ),
     correctHubDraftPart: builder.mutation<
       { parts: HubDraftPart[] },
       { ideaId: string; ideaPieceId: string; criterionKey: string; words: string }
@@ -268,6 +294,7 @@ export const {
   useSeenHubOwnerDecisionMutation,
   useGetHubIdeaOwnerDecisionQuery,
   useSendHubIdeaAgainMutation,
+  useCheckHubIdeaPageMutation,
   useCorrectHubDraftPartMutation,
   useGetHubIdeaDraftQuery,
   useGetHubDraftChangesQuery,
