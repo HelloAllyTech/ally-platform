@@ -11,7 +11,7 @@ import {
   Tooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/shared";
 import { TooltipIcon, Trash } from "@assets";
 import {
   courseSlotPrefix,

@@ -43,6 +43,8 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   CustomImage: ({ src, alt }: { src?: string; alt?: string }) => (
     <img data-testid="custom-image" src={src} alt={alt ?? ""} />
   ),
+}));
+vi.mock("@ally-ui-mono/shared", () => ({
   htmlToPlainText: (value?: string | null) =>
     typeof value === "string"
       ? value
