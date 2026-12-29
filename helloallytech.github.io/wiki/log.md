@@ -8,6 +8,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-29] update | Design system, phase 6 prep: `repos/ally-web.md` and `platform/concepts.md` (Design system card) say the admin guard has no baseline file (only the helpline's remains) and that the unused IBM Plex fonts are gone; the old Good Bots design-system viewer was removed (`docs/good-bots-design/design-system.md`, `docs/design-system/MIGRATION-PLAN.md`).
+
 ## [2026-12-29] update | The design system's finished state: `repos/ally-web.md` (new "The design system" section: tokens, components, charts, light and dark, the guard and its baselines, the Design System tab, browser screenshots; libs/design-system, libs/shared and the shrinking libs/ui-shared; `ui-shared` dismantling and Carbon package removal marked in progress), `platform/concepts.md` (Design system card; Analytics charts card no longer mentions the deleted Carbon chart adapter), `platform/agent-guide.md` and `platform/tech-stack.md` (libraries and stack), with `ally-web/README.md`, `CLAUDE.md` and `AGENTS.md` brought in line.
 
 ## [2026-12-22] rename | `repos/ally-changelog.md` → `repos/ally-private.md`: the private repo `HelloAllyTech/ally-changelog` is now `ally-private`, Ally's one private repository (the changelog journal and the Roleplay Lab). References across the platform point at the new name; GitHub redirects the old one.

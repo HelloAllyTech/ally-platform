@@ -22,7 +22,7 @@ skeletons or tabs. Icons are `lucide-react`. Charts come straight from
 `pages/Analytics/chartProps.ts`. Never import Carbon charts. Screens that still draw old Carbon controls (`libs/ui-shared`) are
 being moved; do not add new uses.
 
-Do not edit the library, the tokens or `adminBaseline.json` to make your screen work. If the system
+Do not edit the library or the tokens to make your screen work. If the system
 lacks something, ask for it to be added to the library.
 
 ## The rules
@@ -44,16 +44,14 @@ lacks something, ask for it to be added to the library.
 Do **not** hard-code it and do **not** build a local variant. Stop and tell the user what is missing
 (a token, a component, a variant) so it can be added to the library centrally, then use it.
 
-## The guard and its baseline
+## The guard
 
 `adminGuard.test.ts` (engine: [`designGuard.ts`](../../../../libs/design-system/guard/designGuard.ts),
-shared with the helpline app's `helplineGuard.test.ts`) counts bypasses per file and rule and
-compares with `adminBaseline.json`, the debt that existed when the guard was added.
+shared with the helpline app's `helplineGuard.test.ts`) counts bypasses per file and rule. The admin
+has **no baseline**: it paid off its debt, so a single bypass in any file fails CI. (The helpline still
+has a baseline file of its own that can only go down.)
 
-- A file with **more** than its baseline fails. A new file may have **none**.
-- A file with **fewer** also fails until the baseline is lowered (so fixed debt cannot return):
-  `UPDATE_DS_BASELINE=1 npx vitest run adminGuard`, then commit `adminBaseline.json`.
-- **Never raise the baseline.** A raise needs the design-system owners' review.
-- When you touch a screen with baseline debt, fix that screen's debt in the same change if you can.
+- Fix the bypass: use a token or the library component. Never add an escape comment.
+- If the system lacks what you need, ask for it to be added to the library.
 
 Run it: `scripts/cloud/run.sh ally-web npx vitest run --root apps/ally-admin-dashboard src/design-system`.

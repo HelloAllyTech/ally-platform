@@ -2,23 +2,23 @@
 
 The Good Bots product (builder home, setup flow, create-and-build, look, knowledge book, Good Bots
 admin) is built from **one set of tokens and one set of components**. Change one and it changes
-everywhere. This page is the rule; the Design system tab in **Ally admin → Good Bots admin → Design
-system** is the living catalogue; two tests keep both honest.
+everywhere. This page is the rule; the admin **Design System** tab (`/design-system`, profile menu) shows the
+library live; the ratchet tests below keep the screens honest.
 
 **Who it covers:** every screen a good bot's builder sees and every screen a bot's users see. The Good
 Bots admin hub (Ally staff tooling) is outside it and keeps the Ally console's Carbon look; the Design
 system tab lives there but shows only this system.
 
 Colours, type and shape values themselves are in [README.md](./README.md) (the locked v1 direction).
-This page is about *where they live* and *how nobody drifts from them*.
+This page is about _where they live_ and _how nobody drifts from them_.
 
 ## The three layers
 
-| Layer | Where | What it holds |
-|---|---|---|
-| **Tokens** | `ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css` | `--ally-*` variables: colour, radius, shadow, font. The look is `.ally-v2.ally-gb` (ivory, clay, Newsreader). `.brand-surface` maps the same names onto an owner's brand for the visitor bot page; `data-look="good-bots"` on it gives the Good Bots palette and type, which is how the Design system tab shows the visitor page. (`.ally-v2` alone is Carbon, for Ally staff admin; not part of this system. The Carbon values are also set on `:root`, so a v2 component renders correctly on any screen, including the shared copilot chat that staff screens use.) |
-| **Core classes** | `components/v2/core/core.css` | `.ally-display`, `.ally-body`, `.ally-input`, `.ally-card`, `.ally-btn` and friends, written only in tokens. |
-| **Components** | `components/v2/` (`@components/v2`) | `Button`, `Input`, `Textarea`, `Select`, `DatePicker`, `TimePicker`, `Chip`, `Switch`, `ChoiceRows` (radios), `HelpTip`, `Loading`, `Notice`, `StatusPill`, cards… |
+| Layer            | Where                                                                  | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tokens**       | `ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css` | `--ally-*` variables: colour, radius, shadow, font. The look is `.ally-v2.ally-gb` (ivory, clay, Newsreader). `.brand-surface` maps the same names onto an owner's brand for the visitor bot page. (`.ally-v2` alone is Carbon, for Ally staff admin; not part of this system. The Carbon values are also set on `:root`, so a v2 component renders correctly on any screen, including the shared copilot chat that staff screens use.) |
+| **Core classes** | `components/v2/core/core.css`                                          | `.ally-display`, `.ally-body`, `.ally-input`, `.ally-card`, `.ally-btn` and friends, written only in tokens.                                                                                                                                                                                                                                                                                                                            |
+| **Components**   | `components/v2/` (`@components/v2`)                                    | `Button`, `Input`, `Textarea`, `Select`, `DatePicker`, `TimePicker`, `Chip`, `Switch`, `ChoiceRows` (radios), `HelpTip`, `Loading`, `Notice`, `StatusPill`, cards…                                                                                                                                                                                                                                                                      |
 
 ## The rules
 
@@ -27,18 +27,16 @@ This page is about *where they live* and *how nobody drifts from them*.
    **Type is one serif.** `--ally-font-serif` (Newsreader in the Good Bots look) is named once in
    `tokens.css`; `--ally-font-display`, `-ui` and `-label` point at it, and so do Tailwind's
    `font-sans`, `font-serif` and `font-secondary`. A screen never sets a typeface of its own. The
-   only other face is `--ally-font-mono`, for code, URLs and IDs. The Design system tab shows both.
+   only other face is `--ally-font-mono`, for code, URLs and IDs. The Design System tab shows the library's type.
 2. **No look-alike controls, and no second system.** Buttons, fields, chips, pills, switches,
    radios, pickers and help tooltips come from `@components/v2`. A Good Bots file never imports
    Carbon (`@ally-ui-mono/ui-shared`) or the Tailwind `Button`/`Input`, never draws a Tailwind utility
    class (`flex`, `px-4`, `bg-…`), and never uses a native `<input>`, `<select>` or `<textarea>`
    (`Input`, `Textarea`, `Select`, `DatePicker` and `TimePicker` are those). A tab, row or menu item
    the screen draws itself is still a `<Button variant="bare">`.
-3. **Missing something? Add it to the system first.** Create it in `components/v2`, add its entry in
-   `pages/AssistantsAdmin/designSystem/registry.tsx` with a live sample, then use it. Never fork a
-   copy into a screen and restyle it. A component that two or more Good Bots files render, wherever it
-   is defined, also needs an entry (in `designSystem/shared.tsx`), a live sample if it can run alone
-   and otherwise a "see it in" pointer.
+3. **Missing something? Add it to the system first.** Create it in `components/v2` (or, for a
+   library control, in `libs/design-system`), then use it. Never fork a copy into a screen and
+   restyle it.
 4. **Change the system, not the screen.** If a screen needs a different look, ask whether every screen
    should. If yes, change the token or component. If no, it is a variant: add a prop.
 5. **New surface?** Add its folder to `GOOD_BOTS_SURFACES` in `designSystem/scope.ts` in the same PR.
@@ -62,14 +60,6 @@ reason is the review.
   baseline for these; the fix is always the v2 component or a class in the screen's CSS. Native
   `<button>`s are a ratchet: counted per file in `nativeButtonBaseline.json`, and the count can only
   go down (same `UPDATE_DS_BASELINE=1` command).
-- `designSystem/__tests__/registry.test.tsx` fails when a component is exported from `components/v2`
-  without an entry on the Design system tab, and renders every live sample.
-- `designSystem/__tests__/coverage.test.ts` reads the surfaces in `scope.ts`, finds every component a
-  file imports from another module and renders, and fails when one that two or more files render has
-  no entry in `designSystem/shared.tsx` (matched on its name and the module it is imported from). It
-  also fails on an entry whose component has gone. One used by a single file is part of that screen
-  and is not listed. Nothing from Carbon or Tailwind is listed: Good Bots no longer uses any, and the tab
-  shows exactly what the product runs on.
 
 ## Which screens wear it
 
@@ -94,5 +84,5 @@ The baseline records the literals that predate the guard (most in `pages/Assista
 
 The literal guard reads lines, so a value built in JS (`"#" + hex`) is not caught. A Tailwind class
 built from pieces in JS is not caught either. It does not check that a
-screen *uses* a component where one exists; review does. Components without a live sample on the tab
+screen _uses_ a component where one exists; review does. Components without a live sample on the tab
 (composite cards that need real data) say where to see them.

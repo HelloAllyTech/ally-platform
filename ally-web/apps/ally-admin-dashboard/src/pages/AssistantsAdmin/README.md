@@ -51,10 +51,9 @@ A new staff screen: add a panel to `panels/embedded.tsx`, a view to its section 
 wording to `copy.ts`. A new section needs a grant in `accessFrom` and an entry in `buildSections`.
 `LaunchPanels.tsx` mirrors `ally-be/docs/assistants-cutover-runbook.md`; keep the two in step.
 
-## Design system section
+## Design system
 
-The last tab, **Design system**, is the living catalogue of the Good Bots design system: Components
-(live samples of every `@components/v2` export), Tokens (values read live from `tokens.css`, in both
-looks) and Rules. Source: `designSystem/`. The rules and the two tests that enforce them are in
-`docs/good-bots-design/design-system.md`. Adding a component to `components/v2` means adding its row
-to `designSystem/registry.tsx`; the registry test fails otherwise.
+There is no Design system tab here any more: the one **Design System** tab (`/design-system`, profile
+menu) shows every library component live. `designSystem/` keeps only the Good Bots guard: its scope
+(`scope.ts`), the ratchet test and its baselines. The rules and what enforces them are in
+`docs/good-bots-design/design-system.md`.

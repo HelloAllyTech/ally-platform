@@ -113,8 +113,8 @@ const formatDate = (value?: string | null) =>
 
 // Scoped to .bpp-*; mirrors the public blog's typography (helpline BlogPost.tsx).
 const CSS = `
-.bpp-page{font-family:"IBM Plex Serif",Georgia,serif;background:#FAF9F5;color:#29261f}
-.bpp-page pre,.bpp-page code{font-family:"IBM Plex Serif",Georgia,serif}
+.bpp-page{font-family:var(--ds-font-serif);background:#FAF9F5;color:#29261f}
+.bpp-page pre,.bpp-page code{font-family:var(--ds-font-serif)}
 .bpp-body{margin-top:2rem;max-width:none;overflow-wrap:break-word;font-size:17px;line-height:1.75;color:#33322F}
 .bpp-body h1{font-size:1.875rem;line-height:2.25rem;color:#29261f;margin:2.5rem 0 1rem}
 .bpp-body h2{font-size:1.5rem;line-height:2rem;color:#29261f;margin:2.5rem 0 .75rem}

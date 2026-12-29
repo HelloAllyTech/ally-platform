@@ -10,8 +10,8 @@
 //
 // 1. SERIF, NOT SANS. Carbon ships with IBM Plex *Sans* as its UI font. We
 //    override the whole `$font-families` map so every Carbon type style
-//    computes with IBM Plex *Serif* instead — the product is serif-only. Code
-//    text (`mono`) is intentionally left as IBM Plex Mono for legibility.
+//    computes with the design system's serif (`--ds-font-serif`) instead — the
+//    product is serif-only. Code text (`mono`) uses its mono (`--ds-font-mono`).
 //    (The values must be `string.unquote`d, otherwise Sass emits a single
 //    quoted CSS string and the browser treats the whole list as one bogus
 //    family name.)
@@ -29,19 +29,17 @@
 
 @use "@carbon/styles" with (
   $font-families: (
-    "mono": string.unquote(
-        "'IBM Plex Mono', system-ui, -apple-system, BlinkMacSystemFont, '.SFNSText-Regular', monospace"
-      ),
-    "sans": string.unquote("'IBM Plex Serif', serif"),
-    "sans-condensed": string.unquote("'IBM Plex Serif', serif"),
-    "sans-arabic": string.unquote("'IBM Plex Serif', serif"),
-    "sans-devanagari": string.unquote("'IBM Plex Serif', serif"),
-    "sans-hebrew": string.unquote("'IBM Plex Serif', serif"),
-    "sans-jp": string.unquote("'IBM Plex Serif', serif"),
-    "sans-kr": string.unquote("'IBM Plex Serif', serif"),
-    "sans-thai-looped": string.unquote("'IBM Plex Serif', serif"),
-    "sans-thai": string.unquote("'IBM Plex Serif', serif"),
-    "serif": string.unquote("'IBM Plex Serif', serif"),
+    "mono": string.unquote("var(--ds-font-mono)"),
+    "sans": string.unquote("var(--ds-font-serif)"),
+    "sans-condensed": string.unquote("var(--ds-font-serif)"),
+    "sans-arabic": string.unquote("var(--ds-font-serif)"),
+    "sans-devanagari": string.unquote("var(--ds-font-serif)"),
+    "sans-hebrew": string.unquote("var(--ds-font-serif)"),
+    "sans-jp": string.unquote("var(--ds-font-serif)"),
+    "sans-kr": string.unquote("var(--ds-font-serif)"),
+    "sans-thai-looped": string.unquote("var(--ds-font-serif)"),
+    "sans-thai": string.unquote("var(--ds-font-serif)"),
+    "serif": string.unquote("var(--ds-font-serif)"),
   ),
   $css--reset: false,
   $css--body: false,

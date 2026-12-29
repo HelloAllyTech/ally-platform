@@ -15,7 +15,7 @@
   --ally-font-label: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --ally-font-friendly: "Nunito", "Geist", system-ui, sans-serif;
   /* Code, URLs and IDs: the one place a Good Bots screen is not serif, so it can be read exactly. */
-  --ally-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ally-font-mono: var(--ds-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   --ally-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* `--ally-radius-xs` has no value of its own here: each use carries its own fallback. `initial`
      resets it, so a visitor preview nested in a Good Bots screen does not inherit the 0. */
@@ -30,14 +30,14 @@
 }
 
 /*
- * Admin screens wear Carbon (white theme) and IBM Plex Serif, matching the rest of the dashboard
- * (styles.css loads the face; the app is serif-only). These override the shared block above on
+ * Admin screens wear Carbon (white theme) and the design system's serif, matching the rest of the dashboard
+ * (fonts.css of the design system loads the face; the app is serif-only). These override the shared block above on
  * `.ally-v2` only: `.brand-surface` (visitor screens) keeps the Ally look, and because it matches
  * its own element it wins over this block when nested inside an admin preview.
  */
 :root,
 .ally-v2 {
-  --ally-font-serif: "IBM Plex Serif", serif;
+  --ally-font-serif: var(--ds-font-serif, Georgia, serif);
   --ally-font-display: var(--ally-font-serif);
   --ally-font-ui: var(--ally-font-serif);
   --ally-font-label: var(--ally-font-serif);
@@ -169,30 +169,6 @@
   --ally-font-ui: var(--ally-font-serif);
   --ally-font-label: var(--ally-font-serif);
   font-family: var(--ally-font-ui);
-}
-
-/*
- * The Good Bots look worn by a visitor surface: `data-look="good-bots"`. The Design system tab draws
- * the visitor page this way so it matches every other Good Bots screen. Same palette and type as
- * `.ally-gb`, mapped onto the brand variables the visitor styles read. A real bot page does not set
- * it: it wears its owner's brand.
- */
-.brand-surface[data-look="good-bots"] {
-  --brand-accent: #a5522f;
-  --brand-on-accent: #ffffff;
-  --brand-bg: #faf9f5;
-  --brand-surface: #ffffff;
-  --brand-ink: #141413;
-  --brand-muted: #5f5e57;
-  --brand-line: #e3dacc;
-  --ally-font-display: "Newsreader", Georgia, serif;
-  --ally-font-ui: "Newsreader", Georgia, serif;
-  --ally-font-label: "Newsreader", Georgia, serif;
-  --ally-radius-xs: 0;
-  --ally-radius-sm: 0;
-  --ally-radius-md: 0;
-  --ally-radius-lg: 0;
-  --ally-radius-xl: 0;
 }
 
 .brand-surface[data-heading="modern"] {
