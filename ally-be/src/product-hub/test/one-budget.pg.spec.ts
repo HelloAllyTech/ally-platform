@@ -73,6 +73,22 @@ describePg('One budget for every agent, in Postgres (12-30)', () => {
     expect(more('strategy')).toBeCloseTo(5, 3);
   });
 
+  it('counts the search fees of the watch list, which are billed on top of the words', async () => {
+    const before = await budget.spend();
+    await q.query(
+      `INSERT INTO llm_usage ("service", "provider", "model", "task", "occurredAt", "metadata")
+       VALUES ('llm', 'gemini', 'gemini-2.5-flash', 'product_hub_generator', now(), $1)`,
+      [
+        JSON.stringify({
+          aiTaskId: 'product-hub-watch-search',
+          grounding: { queries: 1, feeUsd: 0.035 },
+        }),
+      ],
+    );
+    const after = await budget.spend();
+    expect(after.by.hub - before.by.hub).toBeCloseTo(0.035, 4);
+  });
+
   it('counts what a run still going holds', async () => {
     const before = await budget.spend();
     await q.query(

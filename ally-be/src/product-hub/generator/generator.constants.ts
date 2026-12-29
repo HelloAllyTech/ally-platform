@@ -99,6 +99,11 @@ export const HUB_AGENT_SOURCES = [
   'ai_costs',
   /** The weekly report of unused code, by part. */
   'unused_code',
+  /**
+   * 12-30: what changed at the organisations and places outside Ally the agent follows
+   * (`watch-list/`). Context, never evidence. Off: nothing is looked up either.
+   */
+  'watch_list',
 ] as const;
 
 export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
@@ -147,11 +152,14 @@ export const GENERATOR_FIGURES = {
 export const SIZING_SOURCES: ReadonlySet<string> = new Set(['analytics']);
 
 /**
- * Sources that say what exists today, not that someone has a problem (12-23). A draft may cite
+ * Sources that say what exists, at Ally or elsewhere, not that someone has a problem (12-23). A draft may cite
  * them, but they count for nothing: not toward the evidence bar, not as the new source that
  * reopens a rejected theme, not toward a check being met, and not in what the Hub learns.
  */
-export const CONTEXT_SOURCES: ReadonlySet<string> = new Set(['codebase']);
+export const CONTEXT_SOURCES: ReadonlySet<string> = new Set([
+  'codebase',
+  'watch_list',
+]);
 
 /**
  * What the researcher model reads about each read tool (12-16: ally-be sent none, so prod runs
@@ -267,6 +275,7 @@ const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   org_usage: null,
   ai_costs: null,
   unused_code: null,
+  watch_list: null,
   analytics: GENERATOR_TOOLS.ANALYTICS,
   codebase: GENERATOR_TOOLS.CODEBASE,
 };
@@ -299,6 +308,7 @@ export const SOURCE_REF_PREFIX = {
   org_usage: 'org_usage',
   ai_costs: 'ai_cost',
   unused_code: 'unused_code',
+  watch_list: 'watch',
   analytics: 'analytics',
   codebase: 'codebase',
 } as const;
@@ -412,6 +422,7 @@ export const HUB_AGENT_DEFAULTS = {
     org_usage: true,
     ai_costs: true,
     unused_code: true,
+    watch_list: true,
     analytics: true,
     codebase: true,
   } as Record<HubAgentSource, boolean>,

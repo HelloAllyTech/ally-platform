@@ -117,6 +117,10 @@ export class AgentsBudgetService {
         `SELECT
            (SELECT COALESCE(SUM("toolSpendUsd"), 0) FROM "product_hub_generation_runs"
              WHERE "startedAt" >= $1)::float AS "hubTools",
+           -- The watch list's searches, billed by Google on top of the tokens.
+           (SELECT COALESCE(SUM(("metadata"->'grounding'->>'feeUsd')::float), 0) FROM llm_usage
+             WHERE "occurredAt" >= $1::timestamp AND task = 'product_hub_generator'
+               AND "metadata"->>'aiTaskId' = 'product-hub-watch-search')::float AS "watchFees",
            ((SELECT COALESCE(SUM("capUsd"), 0) FROM "product_hub_generation_runs"
               WHERE "status" = 'running')
             + (SELECT COALESCE(SUM("capUsd"), 0) FROM "product_hub_idea_pages"
@@ -142,6 +146,7 @@ export class AgentsBudgetService {
     by.hub =
       Math.max(by.hub, Number(other.hubRuns)) +
       Number(other.hubTools) +
+      Number(other.watchFees) +
       Number(other.hubHeld);
     by.pm += Number(other.pmHeld);
     by.strategy += Number(other.strategyOther);

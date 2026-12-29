@@ -1732,6 +1732,10 @@ export const ApiEndpoints = {
     SHELF_PRD: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}`,
     SHELF_PRD_TALK: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}/talk`,
     METRICS: "/v1/product-hub/metrics",
+    /** 12-30: the outside organisations and places the agent looks at each week. */
+    WATCH_LIST: "/v1/product-hub/watch-list",
+    WATCH_ITEM: (id: string) => `/v1/product-hub/watch-list/${encodeURIComponent(id)}`,
+    WATCH_LOOK: (id: string) => `/v1/product-hub/watch-list/${encodeURIComponent(id)}/look`,
     METRIC: (id: string) => `/v1/product-hub/metrics/${encodeURIComponent(id)}`,
     METRIC_VALUES: (id: string) => `/v1/product-hub/metrics/${encodeURIComponent(id)}/values`,
     IDEA_OWNER_DECISION: (id: string) =>

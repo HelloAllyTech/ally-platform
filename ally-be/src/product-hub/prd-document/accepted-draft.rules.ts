@@ -139,7 +139,7 @@ export function signalSource(s: AcceptedDraftSignal, day: string): DocSource {
       technical: s.sourceRef,
     };
   const url = /https?:\/\/\S+/.exec(s.sourceRef ?? '')?.[0] ?? null;
-  if (s.source === 'web')
+  if (s.source === 'web' || s.source === 'watch_list')
     return { key: `web:${s.ref}`, kind: 'web', label, href: url };
   if (MEASURED.has(s.source))
     return { key: `analytics:${s.ref}`, kind: 'analytics', label, href: null };

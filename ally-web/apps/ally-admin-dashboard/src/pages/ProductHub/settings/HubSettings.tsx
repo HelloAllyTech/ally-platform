@@ -15,6 +15,7 @@ import { OldRoadmap } from "./OldRoadmap";
 import { OpportunitySettings } from "./OpportunitySettings";
 import { PeopleSettings } from "./PeopleSettings";
 import { SettingsTabs } from "./SettingsTabs";
+import { WatchListSettings } from "./WatchList";
 import { useManualAccess } from "../manual/access";
 
 const s = hubCopy.settings;
@@ -99,6 +100,7 @@ export const HubSettings: React.FC = () => {
         <Route path="agent/runs/:id" element={tab(<HubAgentRunPage />)} />
         {/* 12-29: everyone in the Hub may read them; ally-be says who changes them. */}
         <Route path="metrics" element={<MetricsSettings />} />
+        <Route path="watch-list" element={<WatchListSettings />} />
         <Route path="old-roadmap" element={<OldRoadmap canEdit={data.canEdit} />} />
         {Object.entries(MOVED).map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={hubPath.settings(to)} replace />} />

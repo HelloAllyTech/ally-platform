@@ -30,13 +30,14 @@ const world = (o: {
   const query = jest.fn(async (sql: string) =>
     sql.includes('sharedMonthlyUsd')
       ? [{ usd: o.limit ?? null }]
-      : sql.includes('FROM llm_usage')
+      : !sql.includes('hubRuns')
         ? (o.usage ?? [])
         : [
             {
               hubTools: 0,
               hubHeld: 0,
               hubRuns: 0,
+              watchFees: 0,
               pmHeld: 0,
               strategyOther: 0,
               ...o.other,

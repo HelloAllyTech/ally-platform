@@ -36,7 +36,7 @@ type Open =
   | null;
 
 /** A dialog with one save: a refusal is said in it, and what was typed stays. */
-const SaveDialog: React.FC<{
+export const SaveDialog: React.FC<{
   title: string;
   go?: string;
   going?: string;

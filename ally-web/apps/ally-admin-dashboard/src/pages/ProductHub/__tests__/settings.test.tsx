@@ -161,6 +161,7 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
       "opportunities",
       "agent",
       "metrics",
+      "watch-list",
       "strategy",
       "manual",
       "pm-agent",
@@ -202,7 +203,7 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
     api.mine.current = false;
     ownerApi.shelf.current = { on: true, canDecide: false, items: [], fellOut: [] };
     open("metrics");
-    expect(names()).toEqual(["metrics", "old-roadmap"]);
+    expect(names()).toEqual(["metrics", "watch-list", "old-roadmap"]);
     expect(screen.getByTestId("hub-settings-metrics")).toBeTruthy();
     ownerApi.shelf.current = { on: false };
   });

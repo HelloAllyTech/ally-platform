@@ -69,6 +69,7 @@ import {
 } from './codebase-lookup';
 import type { HubGeneratorGatewayPort } from './generator-gateway.port';
 import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
+import { HubWatchListService } from '../watch-list/watch.service';
 import {
   GENERATOR_LIMITS as L,
   GENERATOR_CASE_DRAFTS,
@@ -378,6 +379,8 @@ export class HubGeneratorService
     @Optional() private readonly releases?: HubReleaseAskService,
     /** 12-30: the one budget for every agent (absent in older specs: the Hub's own). */
     @Optional() private readonly agents?: AgentsBudgetService,
+    /** 12-30: the outside organisations it follows (absent in older specs). */
+    @Optional() private readonly watch?: HubWatchListService,
   ) {}
 
   private monthSpent(s: HubAgentSettings, now: Date, shown = false) {
@@ -500,6 +503,13 @@ export class HubGeneratorService
       .catch((e) =>
         this.logger.warn(
           `[PRODUCT_HUB_GENERATOR] "Is it live?" not moved on: ${(e as Error)?.message}`,
+        ),
+      );
+    await this.watch
+      ?.advance(s, now)
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] watch list not moved on: ${(e as Error)?.message}`,
         ),
       );
     await this.advanceDrafts(now, s).catch((e) =>

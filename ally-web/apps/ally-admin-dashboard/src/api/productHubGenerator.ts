@@ -28,6 +28,7 @@ export type HubAgentSource =
   | "org_usage"
   | "ai_costs"
   | "unused_code"
+  | "watch_list"
   | "analytics"
   | "codebase";
 

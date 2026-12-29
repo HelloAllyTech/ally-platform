@@ -2939,6 +2939,39 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Gemini Flash)",
   },
   {
+    id: 'product-hub-watch-search',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Hub agent's watch list: each organisation once a week, organisations to add once a month, and a closer " +
+      'look when someone, or a big change, asks for one',
+    detail:
+      'Gemini grounded on Google Search, asked a plain question; only what its pages back is used. The weekly check ' +
+      'uses Flash, and Pro once when Flash answered without searching; the other two use Pro. One llm_usage row a call, ' +
+      'the search fee in metadata.grounding.feeUsd. Outside facts only: no Hub or strategy text is sent.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'StrategyLlmService.webResearchTarget (the newest Gemini Flash and Pro in the registry)',
+  },
+  {
+    id: 'product-hub-watch-read',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'Right after a watch list check or search for organisations, when the pages said something',
+    detail:
+      'Turns the sourced sentences into dated changes, or organisations, as JSON. Code then keeps only what a passage ' +
+      'itself dates or names and what is not known yet (watch.rules.ts).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy: 'StrategyLlmService.webResearchTarget (cheaper)',
+  },
+  {
     id: 'product-hub-dictation',
     task: LlmTask.PRODUCT_HUB_DICTATION,
     runtime: LlmRuntime.ALLY_BE,

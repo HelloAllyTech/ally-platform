@@ -38,6 +38,7 @@ export const SIGNAL_SOURCE_LABEL: Record<string, string> = {
   org_usage: 'Usage by organisation',
   ai_costs: 'AI costs',
   unused_code: 'Unused code',
+  watch_list: 'Watch list',
   analytics: 'Analytics',
   codebase: 'Code and docs',
   feedback: "Product owner's feedback",

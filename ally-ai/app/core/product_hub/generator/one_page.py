@@ -180,7 +180,8 @@ far by that date? No when the step from the change to the metric is missing or o
 hoped for, or when the change is too minor to alter what people do. Fix when the \
 direction holds but the move is bigger than its own sum, or an assumed share is \
 generous, or when pastBets shows bets like it on this metric falling short and the \
-page does not say why this one differs.
+page does not say why this one differs. That others outside the product built \
+something like it (`watch_list` signals) is never the reason.
 2. objection_answered: does the page face the objection that matters most, and does \
 the answer meet it? Fix when a stronger one is left out: name it. No when that \
 objection defeats the idea and nothing could answer it.

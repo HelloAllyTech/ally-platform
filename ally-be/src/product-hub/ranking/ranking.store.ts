@@ -57,7 +57,7 @@ export class RankingStore implements RankingStorePort {
                  UNION SELECT COALESCE(nn."authorUserId"::text, nn."id"::text) ${newerNotesOf('g')}
               ) p) AS "people",
               (SELECT count(DISTINCT s."source")::int FROM "product_hub_draft_signals" s
-                WHERE s."draftId" = g."id" AND s."source" NOT IN ('notes', 'codebase')) AS "sources"
+                WHERE s."draftId" = g."id" AND s."source" NOT IN ('notes', 'codebase', 'watch_list')) AS "sources"
          FROM "product_hub_generated_drafts" g
         WHERE g."state" = 'with_owner' OR (g."state" = 'candidate' AND g."draftRunId" IS NULL)
        UNION ALL

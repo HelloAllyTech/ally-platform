@@ -71,7 +71,7 @@ const SOURCE_GROUPS: { name: string; sources: HubAgentSource[] }[] = [
   },
   {
     name: c.groups.plans,
-    sources: ["strategy_questions", "shipped", "roadmap_ideas", "codebase", "web"],
+    sources: ["strategy_questions", "shipped", "roadmap_ideas", "codebase", "web", "watch_list"],
   },
 ];
 const SOURCES = SOURCE_GROUPS.flatMap(g => g.sources);

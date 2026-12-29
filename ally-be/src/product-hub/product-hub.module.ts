@@ -176,7 +176,11 @@ import { HubGeneratorService } from './generator/generator.service';
 import { RANKING_AI, RankingAiClient } from './ranking/ranking-ai.client';
 import { HubRankingService } from './ranking/ranking.service';
 import { ProductHubShelfController } from './controller/product-hub-shelf.controller';
+import { ProductHubWatchListController } from './controller/product-hub-watch-list.controller';
 import { HubMetricsService } from './shelf/metrics.service';
+import { WATCH_SEARCH, WatchSearch } from './watch-list/watch-search';
+import { HubWatchListService } from './watch-list/watch.service';
+import { WATCH_STORE, WatchStore } from './watch-list/watch.store';
 import { METRICS_STORE, MetricsStore } from './shelf/metrics.store';
 import { LlmShelfAnswerer, SHELF_ANSWERER } from './shelf/shelf-answerer';
 import { HubShelfService } from './shelf/shelf.service';
@@ -216,6 +220,7 @@ import { HubQuestionsConnector } from './generator/connectors/hub-questions.conn
 import { QualityJudgesConnector } from './generator/connectors/quality-judges.connector';
 import { AiCostsConnector } from './generator/connectors/ai-costs.connector';
 import { UnusedCodeConnector } from './generator/connectors/unused-code.connector';
+import { WatchListConnector } from './generator/connectors/watch-list.connector';
 import { OrgUsageConnector } from './generator/connectors/org-usage.connector';
 import { StrategyQuestionsConnector } from './generator/connectors/strategy-questions.connector';
 import { HUB_SIGNAL_CONNECTORS } from './generator/signal-connectors';
@@ -311,6 +316,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubGeneratorController,
     ProductHubAgentLessonsController,
     ProductHubShelfController,
+    ProductHubWatchListController,
   ],
   providers: [
     HubPrivacyFence,
@@ -433,6 +439,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // 12-29: the shelf of three one-page PRDs, and the metrics they are bets on.
     { provide: METRICS_STORE, useClass: MetricsStore },
     HubMetricsService,
+    { provide: WATCH_STORE, useClass: WatchStore },
+    { provide: WATCH_SEARCH, useClass: WatchSearch },
+    HubWatchListService,
     { provide: SHELF_STORE, useClass: ShelfStore },
     { provide: IDEA_PAGE_STORE, useClass: IdeaPageStore },
     { provide: PAGE_CHECK_AI, useClass: PageCheckAiClient },
@@ -459,6 +468,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     OrgUsageConnector,
     AiCostsConnector,
     UnusedCodeConnector,
+    WatchListConnector,
     {
       provide: HUB_SIGNAL_CONNECTORS,
       useFactory: (...connectors: unknown[]) => connectors,
@@ -471,6 +481,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
         OrgUsageConnector,
         AiCostsConnector,
         UnusedCodeConnector,
+        WatchListConnector,
       ],
     },
     HubGeneratorService,

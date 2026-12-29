@@ -3244,6 +3244,7 @@ export const hubAgentCopy = {
       org_usage: "Usage by organisation",
       ai_costs: "AI costs",
       unused_code: "Unused code",
+      watch_list: "Watch list",
       analytics: "Analytics",
       codebase: "Code and docs",
     } as Record<string, string>,
@@ -3268,6 +3269,7 @@ export const hubAgentCopy = {
         org_usage: ["usage change", "usage changes"],
         ai_costs: ["AI cost figure", "AI cost figures"],
         unused_code: ["unused code report", "unused code reports"],
+        watch_list: ["change outside Ally", "changes outside Ally"],
         analytics: ["Analytics figure", "Analytics figures"],
         codebase: ["fact from the code or docs", "facts from the code or docs"],
       }[kind] ?? ["source", "sources"];
@@ -3521,6 +3523,7 @@ export const hubAgentCopy = {
       org_usage: "Usage by organisation",
       ai_costs: "AI costs",
       unused_code: "Unused code",
+      watch_list: "Watch list",
       analytics: "Analytics",
       codebase: "Code and docs",
     } as Record<string, string>,

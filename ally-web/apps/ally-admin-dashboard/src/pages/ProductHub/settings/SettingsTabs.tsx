@@ -7,7 +7,7 @@ import { Select, Tag } from "@ally-ui-mono/design-system";
 import { hubCopy } from "../copy";
 import { hubPath, HUB_SEGMENTS } from "../hubRoutes";
 import { useLooksAfterSettings, useSettingsTools } from "./access";
-import { HUB_SETTINGS_SECTIONS, METRICS_SECTION } from "./sections";
+import { HUB_SETTINGS_SECTIONS, METRICS_SECTION, WATCH_SECTION } from "./sections";
 import { useManualAccess } from "../manual/access";
 import { useShelf } from "../shelf/useShelf";
 import { usePhone } from "../usePhone";
@@ -63,7 +63,7 @@ export const SettingsTabs: React.FC = () => {
   const on = settingsTabFor(pathname);
   const { mine } = useLooksAfterSettings();
   const { shelf } = useShelf();
-  const own = mine ? HUB_SETTINGS_SECTIONS : shelf ? [METRICS_SECTION] : [];
+  const own = mine ? HUB_SETTINGS_SECTIONS : shelf ? [METRICS_SECTION, WATCH_SECTION] : [];
   const opened = useSettingsTools();
   const { manage: manualSettings } = useManualAccess();
   const phone = usePhone();

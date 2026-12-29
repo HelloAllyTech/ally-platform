@@ -77,6 +77,10 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'timestamptz', default: () => 'now()' })
   outcomesSince!: Date;
 
+  /** 12-30: when the agent next looks for organisations to add to the watch list. */
+  @Column({ type: 'timestamptz', nullable: true })
+  watchSuggestAt?: Date | null;
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }
