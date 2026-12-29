@@ -29,6 +29,9 @@ import {
   FilterBar,
   InlineMessage,
   GoogleSignInButton,
+  EventFeed,
+  ScoreMeter,
+  SessionTimeBar,
   Image,
   ImagePicker,
   InfiniteScroll,
@@ -483,6 +486,29 @@ export const DesignSystemTab = () => {
             />
             <div className="h-32 w-56">
               <Video src="" alt="Video sample" />
+            </div>
+            <div className="flex flex-wrap items-start gap-ds-6 bg-ds-immersive-bg p-ds-6">
+              <ScoreMeter score={40} label="Points" />
+              <SessionTimeBar
+                startTime={new Date(Date.now() - 95_000).toISOString()}
+                maxTimeSeconds={600}
+              />
+              <div className="h-40 w-72">
+                <EventFeed
+                  events={[
+                    {
+                      emoji: "🙂",
+                      message: "Warm opening",
+                      timestamp: new Date(Date.now() - 180_000).toISOString(),
+                    },
+                    {
+                      emoji: "👍",
+                      message: "Good open question",
+                      timestamp: new Date().toISOString(),
+                    },
+                  ]}
+                />
+              </div>
             </div>
             <ImagePicker
               title="Profile image"

@@ -5,12 +5,7 @@ import { CustomImage } from "./lib/custom-image";
 import Pagination from "./lib/pagination";
 import { ProgressVideoPlayer } from "./lib/progress-video";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
-import {
-  SimulationPage,
-  SimulationEvents,
-  SimulationTimer,
-  SimulationScoreMeter,
-} from "./lib/simulation";
+import { SimulationPage } from "./lib/simulation";
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
 import SuggestionsContainer from "./lib/suggestions-container";
 
@@ -69,9 +64,6 @@ export {
   ProgressVideoPlayer,
   SuggestionsContainer,
   SimulationPage,
-  SimulationEvents,
-  SimulationTimer,
-  SimulationScoreMeter,
   SimulationDetailsModal,
   RichTextRenderer,
 };

@@ -193,6 +193,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .aspect-video {
     aspect-ratio: 16 / 9
 }
+.h-1 {
+    height: 0.25rem
+}
 .h-10 {
     height: 2.5rem
 }
@@ -280,6 +283,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .min-h-96 {
     min-height: 24rem
 }
+.min-h-\[50px\] {
+    min-height: 50px
+}
 .w-1 {
     width: 0.25rem
 }
@@ -336,6 +342,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .w-\[120px\] {
     width: 120px
+}
+.w-\[140px\] {
+    width: 140px
 }
 .w-\[26px\] {
     width: 26px
@@ -687,6 +696,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .border-4 {
     border-width: 4px
 }
+.border-\[6px\] {
+    border-width: 6px
+}
 .border-b {
     border-bottom-width: 1px
 }
@@ -716,6 +728,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .border-ds-immersive-line {
     border-color: var(--ds-immersive-line)
+}
+.border-ds-immersive-score-neutral {
+    border-color: var(--ds-immersive-score-neutral)
 }
 .border-ds-ink {
     border-color: var(--ds-ink)
@@ -759,8 +774,32 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .bg-ds-immersive-bg {
     background-color: var(--ds-immersive-bg)
 }
+.bg-ds-immersive-ink {
+    background-color: var(--ds-immersive-ink)
+}
+.bg-ds-immersive-line {
+    background-color: var(--ds-immersive-line)
+}
 .bg-ds-immersive-live {
     background-color: var(--ds-immersive-live)
+}
+.bg-ds-immersive-score-good {
+    background-color: var(--ds-immersive-score-good)
+}
+.bg-ds-immersive-score-low {
+    background-color: var(--ds-immersive-score-low)
+}
+.bg-ds-immersive-score-neutral {
+    background-color: var(--ds-immersive-score-neutral)
+}
+.bg-ds-immersive-score-very-good {
+    background-color: var(--ds-immersive-score-very-good)
+}
+.bg-ds-immersive-score-very-low {
+    background-color: var(--ds-immersive-score-very-low)
+}
+.bg-ds-immersive-surface {
+    background-color: var(--ds-immersive-surface)
 }
 .bg-ds-ink {
     background-color: var(--ds-ink)
@@ -1167,6 +1206,11 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms
 }
+.transition-\[left\] {
+    transition-property: left;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms
+}
 .transition-\[transform\2c border-color\] {
     transition-property: transform,border-color;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -1414,6 +1458,11 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     padding-top: var(--ds-space-1);
     padding-bottom: var(--ds-space-1)
 }
+@media (prefers-reduced-motion: reduce) {
+    .motion-reduce\:transition-none {
+        transition-property: none
+    }
+}
 @media not all and (min-width: 768px) {
     .max-md\:sticky {
         position: sticky
@@ -1426,11 +1475,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
 }
 @media (min-width: 640px) {
+    .sm\:block {
+        display: block
+    }
     .sm\:h-14 {
         height: 3.5rem
     }
     .sm\:h-16 {
         height: 4rem
+    }
+    .sm\:w-16 {
+        width: 4rem
     }
     .sm\:max-w-16 {
         max-width: 4rem
@@ -1443,6 +1498,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
     .sm\:flex-row {
         flex-direction: row
+    }
+    .sm\:gap-ds-2 {
+        gap: var(--ds-space-2)
     }
     .sm\:p-ds-4 {
         padding: var(--ds-space-4)

@@ -132,3 +132,7 @@ export {
   type MaxActiveUsersDialogProps,
 } from "./components/MaxActiveUsersDialog";
 export { Video, type VideoProps } from "./components/Video";
+export { ScoreMeter, type ScoreMeterProps } from "./components/ScoreMeter";
+export { SessionTimer, type SessionTimerProps } from "./components/SessionTimer";
+export { SessionTimeBar, type SessionTimeBarProps } from "./components/SessionTimeBar";
+export { EventFeed, type EventFeedItem, type EventFeedProps } from "./components/EventFeed";

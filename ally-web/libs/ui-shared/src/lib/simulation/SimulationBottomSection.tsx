@@ -2,14 +2,14 @@
 
 import { FC } from "react";
 
+import { SessionTimer } from "@ally-ui-mono/design-system";
 import { Warning } from "@ally-ui-mono/ui-shared/assets";
 
 import { SimulationControls } from "./SimulationControls";
-import { SimulationTimer } from "./SimulationTimer";
 import { BottomSectionProps } from "./types";
+import { MAX_SESSION_MINUTES, WARNING_THRESHOLD } from "./waveformConstants";
 
 export const BottomSection: FC<BottomSectionProps> = ({
-  isWarning,
   onTimeLimitWarning,
   onEndSimulation,
   onMuteSimulation,
@@ -29,22 +29,20 @@ export const BottomSection: FC<BottomSectionProps> = ({
   return (
     <div data-testid="simulation-bottom-section" className="w-full flex items-center gap-2">
       {/* The visible session timer now lives in the page header (SessionTimeBar).
-          SimulationTimer stays mounted here — invisibly — because it (not just
+          SessionTimer stays mounted here — invisibly — because it (not just
           displays time but) owns the onWarning/onTimeLimit side effects: the
           "ending soon" dialog trigger and the client-side auto-end fallback. */}
       <div className="flex-1 min-w-0">
         <div className="sr-only">
-          <SimulationTimer
-            isWarning={isWarning}
+          <SessionTimer
             onWarning={onTimeLimitWarning}
             onTimeLimit={onEndSimulation}
             startTime={startTime?.toString()}
-            timeLimit={timeLimit}
+            timeLimit={timeLimit ?? MAX_SESSION_MINUTES}
+            warningSeconds={WARNING_THRESHOLD}
             isPaused={isPaused}
             pausedOffsetMs={pausedOffsetMs}
-            translations={
-              translations ? { sessionDuration: translations.sessionDuration } : undefined
-            }
+            label={translations?.sessionDuration}
           />
         </div>
       </div>
