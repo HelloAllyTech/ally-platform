@@ -3,8 +3,7 @@ import { FC } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
 import { Lock, TickGreenBackground } from "@assets";
 import { PathwayScenarioStatus } from "@types";
 
@@ -61,11 +60,9 @@ export const PathwayScenarioCard: FC<PathwayScenarioCardProps> = ({
       <div className="flex gap-3 sm:gap-6 py-4 items-center">
         {/* Scenario Image */}
         <div className="relative flex-shrink-0">
-          <CustomImage
-            src={scenario.coverImageUrl}
-            alt={scenario.title}
-            className="w-20 h-10 sm:w-[120px] sm:h-[60px] object-cover rounded-ds-control bg-background-secondary"
-          />
+          <span className="block w-20 h-10 sm:w-[120px] sm:h-[60px]">
+            <Image src={scenario.coverImageUrl} alt={scenario.title} shape="rounded" />
+          </span>
           {isLocked && (
             <div className="absolute inset-0 bg-black/40 rounded-ds-control flex items-center justify-center">
               <div className="flex items-center justify-center">

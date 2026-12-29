@@ -2,7 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image } from "@ally-ui-mono/design-system";
 import Timer from "@src/components/timer";
 
 import EmojiStack from "./EmojiStack";
@@ -36,12 +36,11 @@ const CommentItem: FC<CommentItemProps> = ({ comment }) => {
       <div
         className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white ${!createdBy?.profileImage ? "border border-border-light" : ""} border-[0.4px] border-border flex items-center justify-center relative z-10`}
       >
-        <CustomImage
+        <Image
           src={createdBy.profileImage}
           alt={createdBy?.name}
           fallbackText={fallbackText()}
-          className="w-full h-full object-cover rounded-full"
-          fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
+          shape="circle"
         />
       </div>
     );

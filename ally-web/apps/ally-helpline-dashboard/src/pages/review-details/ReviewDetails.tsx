@@ -6,8 +6,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Tag } from "@ally-ui-mono/design-system";
-import { CustomImage, SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
+import { Button, Image, Tag } from "@ally-ui-mono/design-system";
+import { SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
 import {
   useAddReactionMutation,
   useGetGeneralCommentsQuery,
@@ -532,12 +532,11 @@ export const ReviewDetails = () => {
             </div>
             <div className="flex flex-wrap gap-x-2 gap-y-1 items-center text-gray-500 text-sm md:text-base">
               <div className="w-[28px] h-[28px] rounded-full shrink-0">
-                <CustomImage
+                <Image
                   src={reviewDetails?.createdBy?.profileImage}
                   alt={reviewDetails?.createdBy?.name ?? t("common.profile")}
-                  className="w-full h-full rounded-full"
-                  fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-800"
                   fallbackText={reviewDetails?.createdBy?.name?.slice(0, 1)?.toUpperCase() ?? "--"}
+                  shape="circle"
                 />
               </div>
               {isFeedOwner ? (

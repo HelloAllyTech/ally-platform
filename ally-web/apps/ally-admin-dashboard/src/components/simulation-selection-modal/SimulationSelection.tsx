@@ -11,8 +11,13 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
 
-import { Button as DsButton, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Checkbox,
+  Image,
+  Input,
+  RadioGroup,
+} from "@ally-ui-mono/design-system";
 import { useGetScenarioCasesQuery, useGetSimulationsQuery } from "@api";
 import { en } from "@constants";
 import { GetScenarioType, SimulationStatus } from "@types";
@@ -391,11 +396,7 @@ export const SimulationSelectionModal: FC<SimulationProps> = ({
                         )}
                       </div>
                       <div className="w-20 h-10 rounded-md overflow-hidden flex-shrink-0">
-                        <CustomImage
-                          src={simulation.coverImageUrl}
-                          alt={simulation.title}
-                          className="w-full h-full object-cover"
-                        />
+                        <Image src={simulation.coverImageUrl} alt={simulation.title} />
                       </div>
                       <span className="text-sm text-typography-900 font-primary truncate min-w-0 max-w-[200px]">
                         {simulation.title}

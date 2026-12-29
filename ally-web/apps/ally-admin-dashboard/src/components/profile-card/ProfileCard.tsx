@@ -1,6 +1,6 @@
 import React from "react";
 
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image } from "@ally-ui-mono/design-system";
 import { Bolt } from "@assets";
 import { en } from "@constants";
 import { UserListUser } from "@types";
@@ -16,11 +16,10 @@ export const ProfileCard: React.FC<ProfileFieldProps> = ({ user, showCredits = f
     <div className="flex items-center gap-2 text-xs">
       <div className="flex min-w-0 items-center  pr-4">
         <div className="w-10 h-10 rounded-full mr-3">
-          <CustomImage
+          <Image
             src={user.profileImageUrl}
             alt="user"
-            className="w-10 h-10 rounded-full"
-            fallbackClassName="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
+            shape="circle"
             fallbackText={user.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
           />
         </div>

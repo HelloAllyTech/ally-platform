@@ -2,7 +2,7 @@ import { FC, ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image } from "@ally-ui-mono/design-system";
 import { LandingSittingLength, PublicTrackOutline, PublicTrackStory } from "@types";
 
 import { formatDuration, personaInitial } from "./storyUtils";
@@ -61,11 +61,9 @@ export const StoryHero: FC<StoryHeroProps> = ({
         {persona && (
           <div className="mb-4 flex items-center gap-3 md:hidden" data-testid="story-persona-strip">
             {persona.imageUrl ? (
-              <CustomImage
-                src={persona.imageUrl}
-                alt=""
-                className="h-11 w-11 flex-shrink-0 rounded-full object-cover"
-              />
+              <span className="block h-11 w-11 flex-shrink-0">
+                <Image src={persona.imageUrl} alt="" shape="circle" />
+              </span>
             ) : (
               <span
                 aria-hidden="true"
@@ -118,11 +116,7 @@ export const StoryHero: FC<StoryHeroProps> = ({
           }`}
         >
           {imageUrl ? (
-            <CustomImage
-              src={imageUrl}
-              alt={persona?.name ?? outline.title}
-              className="h-full w-full object-cover"
-            />
+            <Image src={imageUrl} alt={persona?.name ?? outline.title} />
           ) : (
             <div className="flex h-full w-full items-start justify-center pt-10" aria-hidden="true">
               <span className="flex h-24 w-24 items-center justify-center rounded-full bg-gray-200 font-primary text-4xl font-medium text-gray-500">

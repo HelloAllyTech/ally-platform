@@ -1,7 +1,6 @@
 import { FC, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
 import { useGetCastSheetsQuery, useGetImageStylesQuery } from "@api";
 import { useSlotImageJobs } from "@hooks/useImageStudioJobs";
 import { ImageContext, ImageStyle } from "@types";
@@ -32,11 +31,13 @@ const CastSheetRow: FC<{
   return (
     <li className="flex items-center gap-3">
       {sheetUrl ? (
-        <CustomImage
-          src={sheetUrl}
-          alt={copy.castSheetAlt(characterName, style.name)}
-          className="h-12 w-20 shrink-0 rounded-md bg-gray-100 object-cover"
-        />
+        <span className="block h-12 w-20 shrink-0">
+          <Image
+            src={sheetUrl}
+            alt={copy.castSheetAlt(characterName, style.name)}
+            shape="rounded"
+          />
+        </span>
       ) : (
         <StyleThumbnail style={style} className="h-12 w-20 shrink-0 rounded-md opacity-60" />
       )}

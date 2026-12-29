@@ -5,8 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Image, Input } from "@ally-ui-mono/design-system";
 import { CloseRed, DragIndicator, Plus } from "@assets";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en } from "@constants";
@@ -140,11 +139,7 @@ export const SimulationCardItem: FC<SimulationCardItemProps> = ({
             </span>
 
             <div className="w-20 h-12 md:w-32 md:h-20 shrink-0 rounded-md overflow-hidden bg-gray-100 flex items-center justify-center">
-              <CustomImage
-                src={simulation.coverImageUrl}
-                alt={simulation.title}
-                className="w-full h-full object-cover"
-              />
+              <Image src={simulation.coverImageUrl} alt={simulation.title} />
             </div>
 
             <div className="flex flex-col max-w-xl min-w-0">

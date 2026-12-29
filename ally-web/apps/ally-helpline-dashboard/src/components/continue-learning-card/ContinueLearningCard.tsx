@@ -4,8 +4,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
 import { useGetNextTrackItemQuery } from "@api";
 import { CircularProgress } from "@components";
 import { buildTrackItemRoute, buildTrackRoute } from "@constants";
@@ -65,16 +64,11 @@ export const ContinueLearningCard: FC<ContinueLearningCardProps> = ({ tracks }) 
       className="w-full mb-4 rounded-ds-card border border-border-light bg-primary-50 p-3 sm:p-4 flex items-center gap-3 sm:gap-4"
       data-testid="continue-learning-card"
     >
-      {/* CustomImage wraps the <img> in a w-full h-full box, which as a flex
-          item claimed the whole row and squeezed the text column to nothing —
-          this box gives the cover a fixed slot instead. */}
+      {/* The image fills its parent, which as a flex item would claim the whole row and
+          squeeze the text column to nothing — this box gives the cover a fixed slot instead. */}
       {track.coverImageUrl && (
         <div className="hidden sm:block w-[88px] h-[56px] flex-shrink-0">
-          <CustomImage
-            src={track.coverImageUrl}
-            alt={track.title}
-            className="w-full h-full rounded-ds-control object-cover bg-background-secondary"
-          />
+          <Image src={track.coverImageUrl} alt={track.title} shape="rounded" />
         </div>
       )}
       <div className="flex-shrink-0">

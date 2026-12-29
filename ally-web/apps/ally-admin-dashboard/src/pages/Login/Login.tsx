@@ -6,8 +6,8 @@ import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
-import { CustomImage, GoogleSignInButton } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, Image } from "@ally-ui-mono/design-system";
+import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
 import { useGenerateOTPMutation, useVerifyOTPMutation, useGoogleSignInMutation } from "@api";
 import { BackCircle, LoginImage } from "@assets";
 import { OTP, TextField } from "@components";
@@ -618,11 +618,7 @@ export const Login: React.FC = () => {
         <ColorModeToggle />
       </div>
       <div className="hidden md:block lg:max-w-[50%] flex-1 h-full relative">
-        <CustomImage
-          src={LoginImage}
-          alt="Login"
-          className="w-full h-full object-cover lg:rounded-none"
-        />
+        <Image src={LoginImage} alt="Login" />
         <div
           className="flex items-center gap-2 p-3 rounded-tl-2xl bg-ds-paper absolute bottom-0 right-0 cursor-pointer"
           onClick={() => openLinkInNewTab(ALLY_URL)}

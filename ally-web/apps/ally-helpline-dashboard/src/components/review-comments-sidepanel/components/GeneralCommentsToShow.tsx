@@ -5,7 +5,8 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { AutoExpandableTextarea, CustomImage, InfiniteScroll } from "@ally-ui-mono/ui-shared/index";
+import { Image } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea, InfiniteScroll } from "@ally-ui-mono/ui-shared/index";
 import { useCreateCommentMutation, useGetReviewByIdQuery } from "@api";
 import { CommentCard } from "@components";
 import { Button } from "@components/button";
@@ -179,12 +180,11 @@ const GeneralCommentsToShow = ({
     <div className="w-full h-full overflow-hidden flex flex-col gap-4 pt-4 items-center">
       <div className="flex gap-2 flex-row w-full">
         <div className="w-8 h-8 rounded-full flex-shrink-0">
-          <CustomImage
+          <Image
             src={user?.profileImageUrl}
             alt="user"
-            className="w-full h-full rounded-full"
-            fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
             fallbackText={user?.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
+            shape="circle"
           />
         </div>
         <div className="flex-1">

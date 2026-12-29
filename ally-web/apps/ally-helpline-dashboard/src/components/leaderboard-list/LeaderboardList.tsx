@@ -2,7 +2,7 @@ import { FC, useState, useRef, useEffect, useCallback } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image } from "@ally-ui-mono/design-system";
 import { StreakPill, ToggleButtonGroup } from "@src/components";
 import { cn } from "@utils";
 
@@ -121,12 +121,14 @@ const UserAvatar: FC<{ user: LeaderboardUser; size?: "sm" | "md" }> = ({ user, s
   if (user.profileImageUrl) {
     return (
       <div className="w-[50px] h-[50px] flex items-center justify-center overflow-hidden rounded-full">
-        <CustomImage
-          src={user.profileImageUrl}
-          alt={user.name}
-          className={cn(sizeClasses, "rounded-full object-cover")}
-          fallbackText={user.name?.slice(0, 1)?.toUpperCase() ?? "--"}
-        />
+        <div className={sizeClasses}>
+          <Image
+            src={user.profileImageUrl}
+            alt={user.name}
+            shape="circle"
+            fallbackText={user.name?.slice(0, 1)?.toUpperCase() ?? "--"}
+          />
+        </div>
       </div>
     );
   }

@@ -74,12 +74,6 @@ vi.mock("@components/types", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  CustomImage: ({ src, alt }: { src: string; alt: string }) => (
-    <img src={src} alt={alt} data-testid="library-image" />
-  ),
-}));
-
 describe("ImageLibrary", () => {
   const onClose = vi.fn();
   const onSelect = vi.fn();
@@ -160,7 +154,7 @@ describe("ImageLibrary", () => {
 
     it("shows image grid when images are loaded", () => {
       render(<ImageLibrary isOpen onClose={onClose} onSelect={onSelect} />);
-      const images = screen.getAllByTestId("library-image");
+      const images = screen.getAllByAltText("Library image");
       expect(images).toHaveLength(3);
       expect(images[0]).toHaveAttribute("src", mockCoverImages[0].imageUrl);
     });
@@ -175,7 +169,7 @@ describe("ImageLibrary", () => {
 
     it("enables Select button when an image is selected", () => {
       render(<ImageLibrary isOpen onClose={onClose} onSelect={onSelect} />);
-      const firstImage = screen.getAllByTestId("library-image")[0].closest("button");
+      const firstImage = screen.getAllByAltText("Library image")[0].closest("button");
       if (firstImage) fireEvent.click(firstImage);
       const selectButton = screen.getByRole("button", { name: /select image/i });
       expect(selectButton).not.toBeDisabled();
@@ -183,7 +177,7 @@ describe("ImageLibrary", () => {
 
     it("calls onSelect with selected image URL and onClose when Select is clicked", () => {
       render(<ImageLibrary isOpen onClose={onClose} onSelect={onSelect} />);
-      const firstImage = screen.getAllByTestId("library-image")[0].closest("button");
+      const firstImage = screen.getAllByAltText("Library image")[0].closest("button");
       if (firstImage) fireEvent.click(firstImage);
       const selectButton = screen.getByRole("button", { name: /select image/i });
       fireEvent.click(selectButton);
@@ -200,7 +194,7 @@ describe("ImageLibrary", () => {
         }),
       );
       render(<ImageLibrary isOpen onClose={onClose} onSelect={onSelect} />);
-      const firstImage = screen.getAllByTestId("library-image")[0].closest("button");
+      const firstImage = screen.getAllByAltText("Library image")[0].closest("button");
       if (firstImage) fireEvent.click(firstImage);
       const selectButton = screen.getByRole("button", { name: /select image/i });
       expect(selectButton).toBeDisabled();
@@ -285,7 +279,7 @@ describe("ImageLibrary", () => {
         }),
       );
       render(<ImageLibrary isOpen onClose={onClose} onSelect={onSelect} />);
-      const imgs = screen.getAllByTestId("library-image");
+      const imgs = screen.getAllByAltText("Library image");
       expect(imgs).toHaveLength(2);
       expect(imgs[0]).toHaveAttribute("src", "https://example.com/img1.jpg");
       expect(imgs[1]).toHaveAttribute("src", "https://example.com/img3.jpg");

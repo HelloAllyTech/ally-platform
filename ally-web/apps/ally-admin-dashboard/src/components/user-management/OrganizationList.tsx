@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
 import { Edit } from "@assets";
 import { ActionConfirmationPopup } from "@components";
 import { en } from "@constants";
@@ -53,12 +52,11 @@ export const OrganizationList: React.FC<OrganizationListProps> = ({
               <div className="col-span-3 text-typography-900">
                 <span className="flex items-center">
                   <div className="w-10 h-10 rounded-full mr-3">
-                    <CustomImage
+                    <Image
                       src={tenant.logoUrl}
                       alt="org-logo"
-                      fallbackClassName="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
                       fallbackText={tenant.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
-                      className="rounded-full mr-3"
+                      shape="circle"
                     />
                   </div>
                   {tenant.name}

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared/index";
+import { Button as DsButton, Image } from "@ally-ui-mono/design-system";
 import { PauseIcon, PlayIcon, Trash } from "@assets";
 import { EmojiPickerComponent, TimeInput, TagList, HelperTag } from "@components";
 import {
@@ -261,11 +260,7 @@ export const Cell = ({
     case cellTypes.image:
       element = (
         <div className="w-[100px] h-[56px] flex-shrink-0">
-          <CustomImage
-            src={value.value}
-            alt="User badge"
-            className="w-full h-full object-cover rounded-lg"
-          />
+          <Image src={value.value} alt="User badge" shape="rounded" />
         </div>
       );
       break;

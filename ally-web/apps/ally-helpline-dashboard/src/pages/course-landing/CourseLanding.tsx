@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useEnrollTrackMutation,
   useGetPartnerSsoLoginStartQuery,
@@ -290,11 +290,7 @@ export const CourseLanding: FC = () => {
       <main className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
         {outline.coverImageUrl && (
           <div className="relative mt-4 h-[140px] w-full overflow-hidden rounded-ds-card sm:h-[220px]">
-            <CustomImage
-              src={outline.coverImageUrl}
-              alt={outline.title}
-              className="h-full w-full bg-background-secondary object-cover"
-            />
+            <Image src={outline.coverImageUrl} alt={outline.title} />
           </div>
         )}
 

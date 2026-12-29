@@ -1,7 +1,6 @@
 import { FC, useState, useCallback, useMemo, useEffect, useRef } from "react";
 
-import { PickTile } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared/index";
+import { Image, PickTile } from "@ally-ui-mono/design-system";
 import { useGetImageLibraryQuery } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -116,12 +115,9 @@ const ImageGrid: FC<ImageGridProps> = ({ images, selectedImage, onImageClick }) 
 
 const ImageCard: FC<ImageCardProps> = ({ image, isSelected, onClick }) => (
   <PickTile selected={isSelected} onClick={() => onClick(image.imageUrl)}>
-    <CustomImage
-      src={image.imageUrl}
-      alt="Library image"
-      className="w-full h-full object-cover aspect-video"
-      containerClassName="min-h-[70px] min-w-[100px]"
-    />
+    <span className="block aspect-video min-h-[70px] min-w-[100px] w-full">
+      <Image src={image.imageUrl} alt="Library image" />
+    </span>
   </PickTile>
 );
 

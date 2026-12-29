@@ -53,9 +53,14 @@ import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Button as DsButton, Input, RowButton, TooltipProvider } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Image,
+  Input,
+  RowButton,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { useAnalytics, ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@ally-ui-mono/shared";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useGetInboxCountsQuery } from "@api";
 import {
   ArrowDown,
@@ -646,11 +651,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
             <div className="flex gap-2 items-center w-full justify-center object-cover">
               <div className="w-[40px] h-[40px] rounded-full overflow-hidden flex items-center justify-center">
                 {user?.profileImageUrl ? (
-                  <CustomImage
+                  <Image
                     src={user?.profileImageUrl}
                     alt="profile"
-                    containerClassName="w-full h-full"
-                    fallbackClassName="flex items-center justify-center text-typography-600 bg-neutral-100 rounded-full object-cover w-full h-full"
+                    shape="circle"
                     fallbackText="NA"
                   />
                 ) : (

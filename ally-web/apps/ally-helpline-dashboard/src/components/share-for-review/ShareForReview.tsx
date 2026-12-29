@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { differenceInMinutes } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-import { Button as DsButton, Tag, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Image, Tag, Textarea } from "@ally-ui-mono/design-system";
 import { htmlToPlainText } from "@ally-ui-mono/shared";
-import { CustomImage, CustomVideo } from "@ally-ui-mono/ui-shared/index";
+import { CustomVideo } from "@ally-ui-mono/ui-shared/index";
 import { ArrowDownBlue, CloseIcon, ScribeImage } from "@assets";
 import { Button, EmojiPickerTrigger } from "@components";
 import { getFormattedDate, getFormattedTimeFromDuration } from "@utils";
@@ -132,11 +132,9 @@ const ScenarioMedia = ({ scenario }: { scenario: ScenarioDetailsScenario }) => {
     );
   }
   return (
-    <CustomImage
-      src={scenario.coverImageUrl}
-      alt={scenario.title ?? ""}
-      className="w-full h-[110px] object-cover"
-    />
+    <div className="h-[110px] w-full">
+      <Image src={scenario.coverImageUrl} alt={scenario.title ?? ""} />
+    </div>
   );
 };
 

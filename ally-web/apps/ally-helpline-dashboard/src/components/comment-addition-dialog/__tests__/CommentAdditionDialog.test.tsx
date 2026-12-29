@@ -31,11 +31,6 @@ vi.mock("@ally-ui-mono/ui-shared/index", () => ({
       className={className}
     />
   ),
-  CustomImage: ({ src, alt, className, fallbackText, fallbackClassName }: any) => (
-    <div className={fallbackClassName} data-testid="custom-image">
-      {fallbackText}
-    </div>
-  ),
 }));
 
 // Mock Button component
@@ -111,8 +106,8 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should display initials in a circular container", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const initialsContainer = screen.getByText("J");
-      expect(initialsContainer).toHaveClass("rounded-full");
+      const initialsContainer = screen.getByText("J").parentElement;
+      expect(initialsContainer).toHaveClass("rounded-ds-full");
     });
 
     it("should have correct styling on initials container", () => {
