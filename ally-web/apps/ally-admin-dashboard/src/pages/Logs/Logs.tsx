@@ -96,7 +96,6 @@ export const Logs: FC = () => {
         <div className="w-full sm:w-52">
           <Field label="Time range">
             <Select
-              id="aws-logs-range"
               options={RANGE_PRESETS.map(p => ({ value: p.id, label: p.label }))}
               value={selectedRange.id}
               onValueChange={v => onRangePresetChange(v as RangePresetId)}

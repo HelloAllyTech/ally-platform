@@ -595,6 +595,17 @@ textarea.ally-input {
 .ally-helptip {
   vertical-align: middle;
 }
+/* The "?" stays 24px; on a phone its tap area grows around it. */
+@media (max-width: 767px) {
+  .ally-helptip__button {
+    position: relative;
+  }
+  .ally-helptip__button::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+}
 .ally-helptip__button:hover {
   color: var(--ally-ink);
   border-color: var(--ally-ink-2);

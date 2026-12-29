@@ -124,6 +124,9 @@
   .ally-bot-header__title {
     font-size: 20px;
   }
+  .ally-bot-header__back {
+    min-height: 40px;
+  }
   /* The tabs scroll sideways as chips; a fade says there is more. */
   .ally-bot-header__tabs {
     position: relative;
@@ -147,7 +150,9 @@
     background: linear-gradient(to right, transparent, var(--ally-bg));
   }
   .ally-bot-header__tabs .ally-bot-header__tab {
-    min-height: 0;
+    /* A 40px chip, so every tab is the same height (the one with a count badge was taller) and a
+       thumb can hit it. */
+    min-height: 40px;
     margin-bottom: 0;
     padding: 7px 14px;
     border: 1px solid var(--ally-line);

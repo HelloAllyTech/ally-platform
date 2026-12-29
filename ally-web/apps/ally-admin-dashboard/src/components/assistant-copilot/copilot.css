@@ -39,6 +39,11 @@
   padding: 0 10px;
   font-size: 13px;
 }
+@media (max-width: 767px) {
+  .ally-btn.ally-copilot__tool {
+    min-height: 40px;
+  }
+}
 
 /*
  * TE1 UI audit (W6): the message box takes the panel's full width; under it one row with Add a

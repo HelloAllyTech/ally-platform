@@ -682,8 +682,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         {/* User Menu Dropdown */}
         {isUserMenuOpen && (
           <div
-            role="menu"
-            aria-label={en.auth.profileSettings}
             onKeyDown={event => {
               if (event.key === "Escape") setIsUserMenuOpen(false);
             }}
@@ -696,7 +694,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
             }}
             className={`absolute bottom-[10px] ${showExpanded ? "left-[230px]" : "left-[100px]"} min-w-[250px] max-md:left-3 max-md:right-3 max-md:bottom-24 max-md:min-w-0 z-[999] mb-2 bg-white border border-border-light rounded-lg shadow-lg`}
           >
-            <div className="py-1">
+            {/* A switch is not a menu item, so it sits above the menu, not inside it. */}
+            <div className="border-b border-border-light py-1">
+              <ReduceMotionMenuItem />
+            </div>
+            <div role="menu" aria-label={en.auth.profileSettings} className="py-1">
               <DsButton
                 variant="ghost"
                 size="sm"
@@ -734,7 +736,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                   </span>
                 </DsButton>
               )}
-              <ReduceMotionMenuItem />
               <DsButton variant="ghost" size="sm" role="menuitem" onClick={handleLogout}>
                 <span className="flex w-full items-center gap-ds-2 text-left">
                   <Logout />
