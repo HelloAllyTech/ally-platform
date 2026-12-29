@@ -3,11 +3,10 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { motion } from "framer-motion";
 
-import { EventFeed, SupervisorNotes } from "@ally-ui-mono/design-system";
+import { Checklist, EventFeed, StateStepper, SupervisorNotes } from "@ally-ui-mono/design-system";
 
-import { SessionChecklist } from "./SessionChecklist";
-import { SessionProgress } from "./SessionProgress";
 import { ChecklistMode, SessionSidebarProps } from "./types";
+import { getCurrentStateIndex } from "./utils";
 import { RichTextRenderer } from "../rich-text-renderer";
 
 enum SidebarTab {
@@ -110,10 +109,9 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
       className="overflow-hidden bg-[#1d2020] flex flex-col flex-1 min-h-0 w-full rounded-lg p-4 font-sans gap-4"
     >
       {showStepper && (
-        <SessionProgress
-          stateNames={stateNames}
-          difficultyLevel={difficultyLevel}
-          score={score}
+        <StateStepper
+          states={stateNames.map(({ stateId, name }) => ({ id: stateId, name }))}
+          currentIndex={getCurrentStateIndex(score, difficultyLevel)}
           startTime={startTime}
           maxTimeSeconds={maxTimeSeconds}
           isPaused={isPaused}
@@ -185,11 +183,16 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
               </div>
             )}
             {activeTab === SidebarTab.CHECKLIST && (
-              <SessionChecklist
+              <Checklist
                 mode={checklistMode}
                 items={checklistItems}
-                triggeredEvents={detectedEventIds || []}
-                translations={translations}
+                triggeredIds={detectedEventIds || []}
+                labels={{
+                  title: translations?.sessionChecklist,
+                  progress: translations?.progress,
+                  of: translations?.of,
+                  completed: translations?.completed,
+                }}
                 hideHeader
               />
             )}

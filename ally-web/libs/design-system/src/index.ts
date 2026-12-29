@@ -172,3 +172,23 @@ export {
   useStickToBottom,
 } from "./components/lab-call/LabCallPanels";
 export { LabPortrait, type LabPortraitProps } from "./components/lab-call/LabPortrait";
+export {
+  TurnIndicator,
+  TurnState,
+  type TurnIndicatorLabels,
+  type TurnIndicatorProps,
+} from "./components/TurnIndicator";
+export { SpeakingBars } from "./components/SpeakingBars";
+export { ParticipantCard, type ParticipantCardProps } from "./components/ParticipantCard";
+export {
+  StateStepper,
+  type StateStepperProps,
+  type StateStepperState,
+} from "./components/StateStepper";
+export {
+  Checklist,
+  ChecklistMode,
+  type ChecklistItem,
+  type ChecklistLabels,
+  type ChecklistProps,
+} from "./components/Checklist";

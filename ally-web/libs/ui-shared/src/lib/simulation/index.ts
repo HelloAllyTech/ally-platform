@@ -1,10 +1,8 @@
 export { SimulationPage } from "./SimulationPage";
-export { SessionGoalTimer } from "./SessionGoalTimer";
 export { ActorVideo } from "./ActorVideo";
 export { SimulationInterface } from "./SimulationInterface";
 export { SimulationControls } from "./SimulationControls";
 export { BottomSection } from "./SimulationBottomSection";
-export { SessionProgress } from "./SessionProgress";
 export { SessionSidebar } from "./SessionSidebar";
 export { TextChatPanel } from "./TextChatPanel";
 export * from "./useTextChat";
@@ -12,5 +10,4 @@ export * from "./utils";
 export * from "./types";
 export * from "./constants";
 export * from "./waveformConstants";
-export { TurnTakingIndicator, TurnState } from "./TurnIndicator";
 export * from "./learnerTurns";

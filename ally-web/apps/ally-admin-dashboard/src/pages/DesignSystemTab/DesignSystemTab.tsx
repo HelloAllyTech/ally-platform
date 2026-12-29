@@ -35,6 +35,11 @@ import {
   GoogleSignInButton,
   EventFeed,
   ScoreMeter,
+  ParticipantCard,
+  StateStepper,
+  Checklist,
+  ChecklistMode,
+  TurnState,
   SessionTimeBar,
   Image,
   ImagePicker,
@@ -610,6 +615,36 @@ export const DesignSystemTab = () => {
                       timestamp: new Date().toISOString(),
                     },
                   ]}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-start gap-ds-6 bg-ds-immersive-bg p-ds-6">
+              <div className="h-48 w-40">
+                <ParticipantCard name="Alex" speaking turnState={TurnState.USER_TURN_TO_SPEAK} />
+              </div>
+              <div className="h-24 w-20">
+                <ParticipantCard name="You" muted compact turnState={TurnState.AI_LISTENING} />
+              </div>
+              <div className="w-64">
+                <StateStepper
+                  states={[
+                    { id: "1", name: "Opening" },
+                    { id: "2", name: "Discovery" },
+                    { id: "3", name: "Closing" },
+                  ]}
+                  currentIndex={1}
+                  startTime={new Date(Date.now() - 60_000).toISOString()}
+                  maxTimeSeconds={600}
+                />
+              </div>
+              <div className="w-64">
+                <Checklist
+                  mode={ChecklistMode.LIST}
+                  items={[
+                    { id: "a", name: "Greets the customer", message: "Say hello" },
+                    { id: "b", name: "Asks an open question" },
+                  ]}
+                  triggeredIds={["a"]}
                 />
               </div>
             </div>

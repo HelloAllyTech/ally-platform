@@ -30,6 +30,7 @@
     "**/*.css"
   ],
   "peerDependencies": {
-    "@react-oauth/google": "^0.13.4"
+    "@react-oauth/google": "^0.13.4",
+    "framer-motion": "*"
   }
 }

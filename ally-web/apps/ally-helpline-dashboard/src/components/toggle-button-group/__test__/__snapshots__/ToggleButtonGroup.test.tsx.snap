@@ -11,7 +11,7 @@ exports[`ToggleButtonGroup > should match snapshot when disabled 1`] = `
     >
       <button
         aria-checked="false"
-        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
         data-variant="ghost"
         disabled=""
         role="radio"
@@ -25,7 +25,7 @@ exports[`ToggleButtonGroup > should match snapshot when disabled 1`] = `
     >
       <button
         aria-checked="true"
-        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
         data-variant="secondary"
         disabled=""
         role="radio"
@@ -39,7 +39,7 @@ exports[`ToggleButtonGroup > should match snapshot when disabled 1`] = `
     >
       <button
         aria-checked="false"
-        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
         data-variant="ghost"
         disabled=""
         role="radio"
@@ -63,7 +63,7 @@ exports[`ToggleButtonGroup > should match snapshot when rendered with default pr
     >
       <button
         aria-checked="true"
-        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
         data-variant="secondary"
         role="radio"
         type="button"
@@ -76,7 +76,7 @@ exports[`ToggleButtonGroup > should match snapshot when rendered with default pr
     >
       <button
         aria-checked="false"
-        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
         data-variant="ghost"
         role="radio"
         type="button"
@@ -89,7 +89,7 @@ exports[`ToggleButtonGroup > should match snapshot when rendered with default pr
     >
       <button
         aria-checked="false"
-        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact max-md:min-h-ds-control"
         data-variant="ghost"
         role="radio"
         type="button"
