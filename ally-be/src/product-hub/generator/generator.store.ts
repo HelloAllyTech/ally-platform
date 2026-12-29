@@ -1,3 +1,5 @@
+import type { HubMetric } from '../shelf/metrics.rules';
+import { type OnePage, withOnePage } from '../shelf/one-page.rules';
 import type { LessonOutcome } from './agent-lessons.rules';
 import type { HubJobs } from '../roles/hub-roles.rules';
 import type { CheckAsk } from '../roles/hub-roles.rules';
@@ -104,6 +106,8 @@ export interface GenerationInputRefs {
   rulesVersion?: number;
   /** Piece 8: the lanes sent (a candidate may name only these). */
   laneIds?: string[];
+  /** 12-29: the metrics sent, as they stood then. */
+  metrics?: HubMetric[];
   /** Piece 9: a candidate run's 👍 candidates: candidate id → theme key. */
   candidates?: Record<string, string>;
   /** 12-25: those the agent picked itself: the evidence bar still holds for them. */
@@ -164,6 +168,11 @@ export interface GeneratedDraftRow {
   summary: string;
   prd: Record<string, string>;
   miniPrd?: MiniPrd | null;
+  /** 12-29: the page the product owner reads first (null: from before the shelf). */
+  onePage?: OnePage | null;
+  /** 12-29: when it was sent to be written again, and what the product owner said. */
+  againAt?: Date | null;
+  againComment?: string | null;
   claims: GateDraft['claims'];
   questions: DraftQuestion[];
   reviewer: GateDraft['reviewer'] | Record<string, never>;
@@ -558,7 +567,7 @@ const DRAFT_SELECT = `
          g."withOwnerAt", g."decidedAt", g."opportunityId", o."code", g."typeId",
          g."caseCriteriaSetId", g."bucket", g."laneId", g."card", g."reaction",
          g."reactionReason", g."reactionNote", g."reactedBy", g."reactedAt", g."draftRunId",
-         g."waiting", g."doubts", g."createdAt"
+         g."waiting", g."doubts", g."onePage", g."againAt", g."againComment", g."createdAt"
     FROM "product_hub_generated_drafts" g
     LEFT JOIN "product_hub_opportunities" o ON o."id" = g."opportunityId"`;
 
@@ -595,7 +604,7 @@ const EDITS_JOIN = `
 
 export type WrittenRow = Pick<
   GeneratedDraftRow,
-  'summary' | 'prd' | 'miniPrd' | 'caseCriteriaSetId'
+  'summary' | 'prd' | 'miniPrd' | 'onePage' | 'caseCriteriaSetId'
 > & {
   edits: Record<string, { markdown?: string; userId?: number }> | null;
 };
@@ -823,9 +832,9 @@ export class GeneratorStore implements GeneratorStorePort {
         `INSERT INTO "product_hub_generated_drafts"
            ("runId", "themeKey", "title", "summary", "prd", "claims", "questions", "reviewer",
             "state", "signalMix", "exploration", "typeId", "caseCriteriaSetId", "miniPrd",
-            "doubts", "lessonIds")
+            "doubts", "lessonIds", "onePage")
          VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, 'asking', $9::jsonb, $10,
-                 $11, $12, $13::jsonb, $14::jsonb, $15::uuid[])
+                 $11, $12, $13::jsonb, $14::jsonb, $15::uuid[], $16::jsonb)
          RETURNING "id"`,
         [
           runId,
@@ -843,6 +852,7 @@ export class GeneratorStore implements GeneratorStorePort {
           d.miniPrd ? JSON.stringify(d.miniPrd) : null,
           JSON.stringify(d.doubts ?? []),
           d.lessonIds ?? [],
+          d.onePage ? JSON.stringify(d.onePage) : null,
         ],
       );
       const draftId = returnedRows<{ id: string }>(out)[0].id;
@@ -987,6 +997,8 @@ export class GeneratorStore implements GeneratorStorePort {
   openCandidates(limit: number): Promise<GeneratedDraftRow[]> {
     return this.db.query(
       `${DRAFT_SELECT} WHERE g."state" = 'candidate' AND g."reaction" IS NULL
+          -- 12-29: one waiting to be written again keeps its place whatever a new run finds.
+          AND g."againAt" IS NULL
         ORDER BY g."createdAt" DESC,
                  COALESCE((g."card"->>'score')::float, 0) DESC
         LIMIT $1`,
@@ -1027,7 +1039,7 @@ export class GeneratorStore implements GeneratorStorePort {
     return this.db.query(
       `${DRAFT_SELECT} WHERE g."state" = 'candidate' AND g."reaction" = 'up'
           AND g."draftRunId" IS NULL
-        ORDER BY g."waiting" IS NULL, g."reactedAt" ASC LIMIT $1`,
+        ORDER BY g."againComment" IS NULL, g."waiting" IS NULL, g."reactedAt" ASC LIMIT $1`,
       [limit],
     );
   }
@@ -1073,7 +1085,8 @@ export class GeneratorStore implements GeneratorStorePort {
                       (SELECT count(*) FROM "product_hub_generation_runs" x
                         WHERE x."inputRefs"->'candidates' ? c."id"::text
                           AND x."startedAt" >= COALESCE(
-                            (c."waiting"->>'answeredAt')::timestamptz, '-infinity')) AS "n"
+                            GREATEST((c."waiting"->>'answeredAt')::timestamptz, c."againAt"),
+                            '-infinity')) AS "n"
                  FROM "product_hub_generated_drafts" c
                  JOIN "product_hub_generation_runs" r ON r."id" = c."draftRunId"
                 WHERE c."state" = 'candidate' AND c."reaction" = 'up'
@@ -1098,7 +1111,7 @@ export class GeneratorStore implements GeneratorStorePort {
               "questions" = $6::jsonb, "reviewer" = $7::jsonb, "state" = 'asking',
               "signalMix" = $8::jsonb, "typeId" = $9, "caseCriteriaSetId" = $10,
               "miniPrd" = $11::jsonb, "doubts" = $12::jsonb, "waiting" = NULL,
-              "lessonIds" = $13::uuid[],
+              "lessonIds" = $13::uuid[], "onePage" = $14::jsonb,
               "dropReason" = NULL, "updatedAt" = now()
         WHERE "id" = $1 AND "state" = 'candidate' AND "reaction" = 'up'
         RETURNING "id"`,
@@ -1116,6 +1129,7 @@ export class GeneratorStore implements GeneratorStorePort {
         d.miniPrd ? JSON.stringify(d.miniPrd) : null,
         JSON.stringify(d.doubts ?? []),
         d.lessonIds ?? [],
+        d.onePage ? JSON.stringify(d.onePage) : null,
       ],
     );
     if (!returnedRows(out).length) return false;
@@ -1251,7 +1265,7 @@ export class GeneratorStore implements GeneratorStorePort {
   async acceptedExamples(limit: number): Promise<AcceptedExample[]> {
     const rows: (WrittenRow & { title: string; summary: string })[] =
       await this.db.query(
-        `SELECT g."title", g."summary", g."prd", g."miniPrd", g."caseCriteriaSetId",
+        `SELECT g."title", g."summary", g."prd", g."miniPrd", g."onePage", g."caseCriteriaSetId",
                 v."body"->'edits' AS "edits"
            FROM "product_hub_generated_drafts" g ${EDITS_JOIN}
           WHERE g."state" = 'accepted' AND ltrim(g."title") NOT ILIKE '[TEST]%'
@@ -1279,7 +1293,7 @@ export class GeneratorStore implements GeneratorStorePort {
       decidedAt: Date;
     })[] = await this.db.query(
       `SELECT g."lessonIds", g."state", d."feedback", d."decidedAt",
-              g."prd", g."miniPrd", g."caseCriteriaSetId", v."body"->'edits' AS "edits"
+              g."prd", g."miniPrd", g."onePage", g."caseCriteriaSetId", v."body"->'edits' AS "edits"
          FROM "product_hub_generated_drafts" g
          JOIN LATERAL (
            SELECT x."status", x."feedback", x."decidedAt" FROM "product_hub_owner_decisions" x
@@ -1349,13 +1363,19 @@ export class GeneratorStore implements GeneratorStorePort {
       title: string | null;
       draft: Pick<
         GeneratedDraftRow,
-        'summary' | 'prd' | 'miniPrd' | 'caseCriteriaSetId' | 'questions'
+        | 'summary'
+        | 'prd'
+        | 'miniPrd'
+        | 'onePage'
+        | 'caseCriteriaSetId'
+        | 'questions'
       > | null;
       body: PrdDocBody | null;
     }[] = await this.db.query(
       `SELECT d."id", COALESCE(g."title", i."title") AS "title",
               CASE WHEN g."id" IS NULL THEN NULL ELSE jsonb_build_object(
                 'summary', g."summary", 'prd', g."prd", 'miniPrd', g."miniPrd",
+                'onePage', g."onePage",
                 'caseCriteriaSetId', g."caseCriteriaSetId", 'questions', g."questions") END AS "draft",
               v."body"
          FROM "product_hub_owner_decisions" d
@@ -1472,7 +1492,8 @@ export class GeneratorStore implements GeneratorStorePort {
       await m.query(
         `INSERT INTO "product_hub_owner_decisions"
            ("origin", "generatedDraftId", "round", "submittedBy", "submittedAt")
-         VALUES ('agent', $1, 1, NULL, now())
+         SELECT 'agent', $1::uuid, COALESCE(MAX("round"), 0) + 1, NULL, now()
+           FROM "product_hub_owner_decisions" WHERE "generatedDraftId" = $1::uuid
          ON CONFLICT DO NOTHING`,
         [draftId],
       );
@@ -1906,13 +1927,16 @@ export class GeneratorStore implements GeneratorStorePort {
 
 /** A draft's PRD by section, as the product owner read it: what accept writes as PRD v1. */
 export const draftPrdSections = (
-  d: Pick<GeneratedDraftRow, 'summary' | 'prd' | 'miniPrd'> & {
+  d: Pick<GeneratedDraftRow, 'summary' | 'prd' | 'miniPrd' | 'onePage'> & {
     caseCriteriaSetId?: string | null;
   },
 ): Record<string, string> =>
-  withMiniPrd(
-    d.caseCriteriaSetId ? caseSections(d.summary, d.prd) : d.prd,
-    d.miniPrd,
+  withOnePage(
+    withMiniPrd(
+      d.caseCriteriaSetId ? caseSections(d.summary, d.prd) : d.prd,
+      d.miniPrd,
+    ),
+    d.onePage,
   );
 
 /**

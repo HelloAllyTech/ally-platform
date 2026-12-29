@@ -1,3 +1,5 @@
+import type { HubMetric } from '../shelf/metrics.rules';
+import { type OnePage, parseOnePage } from '../shelf/one-page.rules';
 import { lessonIdsOf } from './agent-lessons.rules';
 import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
 import { parseMiniPrd, type MiniPrd } from './mini-prd.rules';
@@ -577,6 +579,8 @@ export interface GateDraft {
   prd: Record<string, string>;
   /** User stories, what exists and what is left out (absent from an older ally-ai). */
   miniPrd?: MiniPrd | null;
+  /** 12-29: the bet it rests on; only when the run was sent metrics. */
+  onePage?: OnePage | null;
   signals: GateSignal[];
   claims: { section: string; text: string; signalRefs: string[] }[];
   questions: GateQuestion[];
@@ -669,6 +673,8 @@ export interface GateContext {
   candidates?: Map<string, { themeKey: string; byAgent?: boolean }>;
   /** Piece 8: the lanes the run sent (a candidate may name only these). */
   laneIds?: Set<string>;
+  /** 12-29: the metrics the run was sent: every draft must then carry a one page that holds. */
+  metrics?: readonly HubMetric[];
 }
 
 export interface GateOutcome {
@@ -1094,10 +1100,19 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
   let explored = 0;
   for (const raw of list) {
     const read = parseDraft(raw, ctx.case, ctx.typeIds);
+    const page =
+      typeof read !== 'string' && ctx.metrics?.length
+        ? parseOnePage((raw as { onePage?: unknown }).onePage, ctx.metrics)
+        : null;
     const parsed =
       typeof read === 'string'
         ? read
-        : withinQuestions(read, ctx.settings.questionsMax);
+        : typeof page === 'string'
+          ? page
+          : {
+              ...withinQuestions(read, ctx.settings.questionsMax),
+              onePage: page,
+            };
     const themeKey =
       typeof (raw as { themeKey?: unknown })?.themeKey === 'string'
         ? String((raw as { themeKey: string }).themeKey).slice(

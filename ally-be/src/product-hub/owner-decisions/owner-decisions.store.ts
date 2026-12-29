@@ -94,6 +94,13 @@ export type DecisionClaim =
       decidedBy: number;
       feedback: string;
       reason?: string | null;
+    }
+  | {
+      /** 12-29: sent back to be written again: not a decision, so it leaves the list undecided. */
+      status: 'withdrawn';
+      decidedBy: number;
+      feedback: string;
+      reason: string;
     };
 
 export interface OwnerDecisionStorePort {
@@ -333,8 +340,8 @@ export class OwnerDecisionStore implements OwnerDecisionStorePort {
         claim.decidedBy,
         claim.status === 'accepted' ? claim.assignee : null,
         claim.status === 'accepted' ? claim.assigneeUserId : null,
-        claim.status === 'rejected' ? claim.feedback : null,
-        claim.status === 'rejected' ? (claim.reason ?? null) : null,
+        claim.status === 'accepted' ? null : claim.feedback,
+        claim.status === 'accepted' ? null : (claim.reason ?? null),
       ],
     );
     // TypeORM returns [rows, count] for UPDATE … RETURNING on Postgres.

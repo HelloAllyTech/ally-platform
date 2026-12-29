@@ -23,6 +23,7 @@ import {
   ProductHubOwnerAcceptDto,
   ProductHubOwnerNotNowDto,
   ProductHubOwnerRejectDto,
+  ProductHubOwnerSendBackDto,
 } from '../dto/product-hub-owner-decisions.dto';
 import { OwnerDecisionsService } from '../owner-decisions/owner-decisions.service';
 
@@ -91,6 +92,20 @@ export class ProductHubOwnerDecisionsController {
     @Req() req: AuthedRequest,
   ) {
     return this.decisions.reject(req.user.id, id, dto);
+  }
+
+  @Post('owner-decisions/:id/send-back')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Send a Hub agent PRD back with a comment: it is written again and comes back',
+  })
+  sendBack(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubOwnerSendBackDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.decisions.sendBack(req.user.id, id, dto.comment);
   }
 
   @Post('owner-decisions/:id/not-now')

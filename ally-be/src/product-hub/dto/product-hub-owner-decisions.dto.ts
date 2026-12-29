@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -15,6 +17,8 @@ import {
   type OwnerRejectReason,
 } from '../owner-decisions/owner-decisions.constants';
 
+import { SHELF } from '../shelf/shelf.constants';
+
 export class ProductHubOwnerAcceptDto {
   @ApiProperty({
     enum: OWNER_DECISION_ASSIGNEES,
@@ -28,6 +32,25 @@ export class ProductHubOwnerAcceptDto {
   @IsInt()
   @Min(1)
   assigneeUserId?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Approve only these parts of a Hub agent PRD, by their place in its list; the rest is written down as left out',
+    type: [Number],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  keep?: number[];
+}
+
+export class ProductHubOwnerSendBackDto {
+  @ApiProperty({ description: 'What to change' })
+  @IsString()
+  @MaxLength(SHELF.COMMENT_MAX)
+  comment!: string;
 }
 
 export class ProductHubOwnerRejectDto {

@@ -168,6 +168,12 @@ import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
 import { HubGeneratorService } from './generator/generator.service';
 import { RANKING_AI, RankingAiClient } from './ranking/ranking-ai.client';
 import { HubRankingService } from './ranking/ranking.service';
+import { ProductHubShelfController } from './controller/product-hub-shelf.controller';
+import { HubMetricsService } from './shelf/metrics.service';
+import { METRICS_STORE, MetricsStore } from './shelf/metrics.store';
+import { LlmShelfAnswerer, SHELF_ANSWERER } from './shelf/shelf-answerer';
+import { HubShelfService } from './shelf/shelf.service';
+import { SHELF_STORE, ShelfStore } from './shelf/shelf.store';
 import { RANKING_STORE, RankingStore } from './ranking/ranking.store';
 import { AgentLessonsService } from './generator/agent-lessons.service';
 import {
@@ -285,6 +291,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubFrontDoorController,
     ProductHubGeneratorController,
     ProductHubAgentLessonsController,
+    ProductHubShelfController,
   ],
   providers: [
     HubPrivacyFence,
@@ -396,6 +403,12 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: RANKING_STORE, useClass: RankingStore },
     { provide: RANKING_AI, useClass: RankingAiClient },
     HubRankingService,
+    // 12-29: the shelf of three one-page PRDs, and the metrics they are bets on.
+    { provide: METRICS_STORE, useClass: MetricsStore },
+    HubMetricsService,
+    { provide: SHELF_STORE, useClass: ShelfStore },
+    { provide: SHELF_ANSWERER, useClass: LlmShelfAnswerer },
+    HubShelfService,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },

@@ -595,3 +595,12 @@ export const GENERATOR_MODEL_ROLES = [
   'scout',
   'carder',
 ] as const;
+
+/**
+ * 12-29: the critic reads every one-page PRD, on a model from another company than the drafter's, so
+ * it doesn't share its blind spots. The first pair whose vendor differs is used.
+ */
+export const GENERATOR_CRITIC_MODELS = [
+  { model: 'gpt-5.4', backup: 'gpt-5.4-mini' },
+  { model: 'gemini-3-flash-preview', backup: 'gemini-2.5-flash' },
+] as const;

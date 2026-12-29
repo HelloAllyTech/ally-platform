@@ -6,6 +6,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  OnModuleDestroy,
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
@@ -71,6 +72,7 @@ import {
   GENERATOR_PRD_SECTIONS,
   GENERATOR_TICK,
   GENERATOR_TOOLS,
+  GENERATOR_CRITIC_MODELS,
   GENERATOR_MODEL_ROLES,
   GENERATOR_TOOL_DEFS,
   SOURCE_REF_PREFIX,
@@ -139,6 +141,12 @@ import {
 } from './agent-lessons.rules';
 import { HUB_LESSONS, type LessonsPort } from './lessons.port';
 import { HubModelsService, pickHubModel } from '../hub-models';
+import type { HubMetric } from '../shelf/metrics.rules';
+import { HubMetricsService } from '../shelf/metrics.service';
+import { keepParts } from '../shelf/one-page.rules';
+import { SHELF } from '../shelf/shelf.constants';
+import { SHELF_STORE, type ShelfStorePort } from '../shelf/shelf.store';
+import { directVendorFor } from 'src/llm/router/openrouter-model';
 import { modelPrices } from 'src/debrief/util/debrief-budget.util';
 
 const OFF = 'The Product Hub is not available for your account.';
@@ -288,7 +296,11 @@ const matches = (query: string, ...fields: unknown[]): boolean => {
  */
 @Injectable()
 export class HubGeneratorService
-  implements OnModuleInit, HubGeneratorGatewayPort, GeneratedDraftDecisionPort
+  implements
+    OnModuleInit,
+    OnModuleDestroy,
+    HubGeneratorGatewayPort,
+    GeneratedDraftDecisionPort
 {
   /** Piece 12's switch (GENERATOR_CASE_DRAFTS); a field so a spec can turn it on. */
   caseDrafts: boolean = GENERATOR_CASE_DRAFTS;
@@ -340,7 +352,28 @@ export class HubGeneratorService
     @Optional() private readonly outcomes?: HubOutcomesService,
     /** 12-28: keeps the strongest first (absent in older specs: the card's own score). */
     @Optional() private readonly ranking?: HubRankingService,
+    /** 12-29: the shelf (both absent in older specs, and with no metric: drafts as before). */
+    @Optional() private readonly metrics?: HubMetricsService,
+    @Optional() @Inject(SHELF_STORE) private readonly shelf?: ShelfStorePort,
   ) {}
+
+  /** Writes the next PRD in a moment, once several decisions in a row are made. */
+  private nextTimer: NodeJS.Timeout | null = null;
+
+  onModuleDestroy(): void {
+    if (this.nextTimer) clearTimeout(this.nextTimer);
+  }
+
+  /**
+   * 12-29 (owner): the metrics PRDs are written for. With at least one, the agent keeps a shelf of
+   * three one-page PRDs and writes one at a time, each after the last decision. With none (null) it
+   * works as before.
+   */
+  private async betMetrics(): Promise<HubMetric[] | null> {
+    if (!this.metrics || !this.shelf) return null;
+    const current = await this.metrics.current();
+    return current.length ? current : null;
+  }
 
   onModuleInit(): void {
     scheduledTaskRegistry.register(
@@ -432,6 +465,14 @@ export class HubGeneratorService
         `[PRODUCT_HUB_GENERATOR] drafts not moved on: ${(e as Error)?.message}`,
       ),
     );
+    const shelf = await this.betMetrics();
+    if (shelf) {
+      const n = await this.shelf!.recheckOld();
+      if (n)
+        this.logger.info(
+          `[PRODUCT_HUB_GENERATOR] ${n} proposals from before the shelf go through its checks`,
+        );
+    }
     await this.ranking?.refresh();
     const due = scheduledRunDue(now, s);
     if (due && !(await this.store.scheduledRunTaken('schedule', due))) {
@@ -453,7 +494,9 @@ export class HubGeneratorService
       return null;
     });
     if (liked) return { started: liked.id };
-    const more = await this.dailyMinimumRun(now, s).catch((e) => {
+    const more = await (
+      shelf ? this.lookForMore(now, s) : this.dailyMinimumRun(now, s)
+    ).catch((e) => {
       this.logger.warn(
         `[PRODUCT_HUB_GENERATOR] daily minimum not checked: ${(e as Error)?.message}`,
       );
@@ -499,6 +542,23 @@ export class HubGeneratorService
   }
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
+  /** 12-29: too few researched problems are left to choose from: look once more, at most once a day. */
+  private async lookForMore(
+    now: Date,
+    s: HubAgentSettings,
+  ): Promise<GenerationRunRow | null> {
+    if (await this.store.runningRun()) return null;
+    const date = dailyMinimumDue(
+      now,
+      { ...s, autoDraft: true, minPerDay: 1 },
+      0,
+    );
+    if (!date || (await this.shelf!.backlog()) >= SHELF.BACKLOG_MIN)
+      return null;
+    if (await this.store.scheduledRunTaken('daily_min', date)) return null;
+    return this.start('daily_min', date, null, s, now);
+  }
+
   private async sweepStale(now: Date) {
     for (const run of await this.store.staleRuns(
       new Date(now.getTime() - L.RUN_STALE_MS),
@@ -568,11 +628,12 @@ export class HubGeneratorService
     now: Date,
     liked: GeneratedDraftRow[] = [],
   ): Promise<GenerationRunRow | null> {
+    const metrics = await this.betMetrics();
     // Piece 9: a weekly run proposes candidates; a 👍 drafts them; off = drafts as before.
     const mode: RunMode =
       trigger === 'candidate'
         ? 'draft_candidates'
-        : s.autoDraft || s.candidateCards
+        : s.autoDraft || s.candidateCards || metrics
           ? 'candidates'
           : 'drafts';
     const base = {
@@ -611,7 +672,10 @@ export class HubGeneratorService
     const budget = runBudget(
       s,
       await this.store.spentSince(istMonthStart(now)),
-      trigger === 'new_notes' || trigger === 'daily_min'
+      trigger === 'new_notes' ||
+        trigger === 'daily_min' ||
+        // One PRD, not a week's work.
+        (metrics && trigger === 'candidate')
         ? dailyRunCapUsd(s)
         : undefined,
     );
@@ -626,6 +690,7 @@ export class HubGeneratorService
     if (mode === 'draft_candidates') {
       liked = await this.withEarlierAnswers(liked);
       await this.packLiked(packed, liked);
+      if (metrics) packed.refs.metrics = metrics;
     }
     // Piece 12: drafts answer the Opportunity case as a manual idea does, and pick a type.
     const kase = this.caseDrafts
@@ -782,6 +847,20 @@ export class HubGeneratorService
               // 12-24: the agent's own pick is dropped when it doesn't fit; a person's is kept
               // with a remark saying why.
               ownerChosen: chosen.some((c) => c.reactedBy !== null),
+              ...(metrics
+                ? {
+                    metrics: metrics.map((m) => ({
+                      id: m.id,
+                      name: m.name,
+                      unit: m.unit,
+                      value: m.value,
+                      measuredAt: m.measuredOn,
+                      direction: m.direction,
+                      how: m.how,
+                      goalId: m.goalId,
+                    })),
+                  }
+                : {}),
             }
           : {}),
         askLimits: {
@@ -790,7 +869,7 @@ export class HubGeneratorService
         },
         ...(await this.learned(mode)),
         useLessons: s.useLessons,
-        ...(await this.roleModels()),
+        ...(await this.roleModels(!!metrics && mode === 'draft_candidates')),
       });
     } catch (e) {
       await this.store.finishRun(run.id, {
@@ -819,15 +898,23 @@ export class HubGeneratorService
   ): Promise<GenerationRunRow | null> {
     const live = s ?? (await this.live());
     if (!live || (await this.store.runningRun())) return null;
-    const room = Math.min(
-      live.maxDrafts,
-      live.queueMax - (await this.store.openDraftCount()),
-      live.maxPerDay - (await this.store.sentSince(istDayStartOf(now))),
-    );
+    const shelf = await this.betMetrics();
+    const open = await this.store.openDraftCount();
+    // 12-29: one at a time, so each is written knowing the last answer. People's own go first.
+    const room = shelf
+      ? (await this.shelf!.writesSince(istDayStartOf(now))) >=
+        SHELF.WRITES_PER_DAY
+        ? 0
+        : Math.min(1, SHELF.PLACES - open - (await this.shelf!.peopleWaiting()))
+      : Math.min(
+          live.maxDrafts,
+          live.queueMax - open,
+          live.maxPerDay - (await this.store.sentSince(istDayStartOf(now))),
+        );
     if (room <= 0) return null;
     await this.store.putBackStranded(L.WRITE_UP_TRIES, NOT_WRITTEN);
     let liked = await this.store.likedToDraft(room);
-    if (live.autoDraft && liked.length < room) {
+    if ((live.autoDraft || shelf) && liked.length < room) {
       // Nothing is picked that this month can't pay for: it would wait marked, and every tick
       // would log a skipped run.
       const spent = await this.store.spentSince(istMonthStart(now));
@@ -1011,10 +1098,23 @@ export class HubGeneratorService
         bucket: c.bucket ?? 'lane',
         laneId: c.laneId ?? null,
         picked: c.reactedBy != null,
+        // 12-29: written before, and wanted again.
+        ...(c.againAt ? { again: true as const } : {}),
+        ...(c.againAt && c.againComment
+          ? { ownerComment: c.againComment }
+          : {}),
         ...(answers.has(c.id) ? { answers: answers.get(c.id) } : {}),
         // 12-25: written before it asked: it goes on from there.
-        ...(c.waiting && Object.keys(c.prd ?? {}).length
-          ? { draft: { summary: c.summary, prd: c.prd, claims: c.claims } }
+        ...((c.waiting || c.againAt) && Object.keys(c.prd ?? {}).length
+          ? {
+              draft: {
+                summary: c.summary,
+                prd: c.prd,
+                claims: c.claims,
+                ...(c.againAt && c.miniPrd ? { miniPrd: c.miniPrd } : {}),
+                ...(c.againAt && c.onePage ? { onePage: c.onePage } : {}),
+              },
+            }
           : {}),
         signals: (await this.store.signals(c.id)).map((x) => ({
           ref: x.ref,
@@ -1620,6 +1720,7 @@ export class HubGeneratorService
         sources: new Set(r.sources),
       })),
       laneIds: new Set(refs.laneIds ?? []),
+      ...(refs.metrics?.length ? { metrics: refs.metrics } : {}),
       ...(refs.mode === 'draft_candidates'
         ? {
             candidates: new Map(
@@ -1749,9 +1850,11 @@ export class HubGeneratorService
     // so does one with open questions. The page shows them, and people can still answer.
     for (const w of written) {
       const d = withQuestions.find((x) => x.draft.themeKey === w.themeKey);
-      if (d && (s.autoDraft || !d.questions.length))
+      if (d && (s.autoDraft || ctx.metrics || !d.questions.length))
         await this.store.sendToOwners(w.draftId);
     }
+    // 12-29: a place still free (this one failed its checks, or there were two) is filled next.
+    if (ctx.metrics) this.placeFree();
     return {
       ok: true,
       accepted: written,
@@ -2207,7 +2310,8 @@ export class HubGeneratorService
   async candidatesFor(userId: number) {
     if (!(await this.hasHub(userId))) return [];
     if (!(await this.ownersWithHub()).includes(userId)) return [];
-    if ((await this.settings()).autoDraft) return [];
+    if ((await this.settings()).autoDraft || (await this.betMetrics()))
+      return [];
     const out = [];
     for (const c of await this.store.openCandidates(L.CANDIDATES_LIST_MAX)) {
       const signals = await this.store.signals(c.id);
@@ -2598,6 +2702,8 @@ export class HubGeneratorService
       this.access.looksAfterSettings(userId),
     ]);
     if (!editor && !owners.includes(userId)) return null;
+    // 12-29: the shelf has no daily number to be short of.
+    if (await this.betMetrics()) return null;
     const s = await this.settings();
     const from = istDayStartOf(now);
     const sent = await this.store.sentSince(from);
@@ -2695,7 +2801,13 @@ export class HubGeneratorService
         q.recipients.some((r) => r.userId === userId) ||
         !!q.unsure?.some((u) => u.userId === userId),
     );
-    if (!owner && !asked && !(await this.access.looksAfterSettings(userId)))
+    // 12-29 (owner): everyone in the Hub sees the same page; only a product owner decides.
+    if (
+      !d.onePage &&
+      !owner &&
+      !asked &&
+      !(await this.access.looksAfterSettings(userId))
+    )
       throw new NotFoundException(NOT_FOUND);
     const signals = await this.store.signals(id);
     const names = await this.store.names(
@@ -2723,6 +2835,10 @@ export class HubGeneratorService
       exploration: d.exploration,
       prd: d.prd,
       miniPrd: d.miniPrd ?? null,
+      onePage: d.onePage ?? null,
+      /** 12-29: it was sent back with this, and written again. */
+      sentBackWith: d.againComment ?? null,
+      canDecide: owner && !!decisionRow,
       claims: d.claims,
       reviewer: d.reviewer,
       // Kept once answered, until it is written up: the page still says what was understood.
@@ -2788,6 +2904,7 @@ export class HubGeneratorService
       generatedDraftId: string;
       decidedBy: number;
       leaderUserId: number;
+      keep?: number[];
     },
   ) {
     const draft = await this.store.draft(o.generatedDraftId);
@@ -2795,6 +2912,12 @@ export class HubGeneratorService
       throw new ConflictException(
         'That draft is no longer waiting for a decision.',
       );
+    const kept = o.keep ? keepParts(draft.miniPrd, o.keep) : null;
+    if (typeof kept === 'string') throw new BadRequestException(kept);
+    if (kept) {
+      draft.miniPrd = kept;
+      await this.shelf?.saveParts(m, draft.id, kept);
+    }
     const out = await this.store.writeOpportunity(m, {
       draft,
       decidedBy: o.decidedBy,
@@ -2850,14 +2973,54 @@ export class HubGeneratorService
       );
   }
 
+  /** 12-29: back in line, first, with what the product owner said. */
+  async sendBack(
+    m: EntityManager,
+    o: { generatedDraftId: string; decidedBy: number; comment: string },
+  ) {
+    if (
+      !(await this.shelf?.sendBack(
+        m,
+        o.generatedDraftId,
+        o.comment,
+        o.decidedBy,
+      ))
+    )
+      throw new ConflictException(
+        'That draft is no longer waiting for a decision.',
+      );
+  }
+
+  /** 12-29: the next PRD is written soon after a decision, not at the next tick. */
+  placeFree(): void {
+    if (!this.shelf) return;
+    if (this.nextTimer) clearTimeout(this.nextTimer);
+    this.nextTimer = setTimeout(() => {
+      this.nextTimer = null;
+      void this.fillShelf();
+    }, SHELF.NEXT_SOON_MS);
+    this.nextTimer.unref?.();
+  }
+
+  async fillShelf(): Promise<GenerationRunRow | null> {
+    try {
+      return (await this.betMetrics()) ? await this.draftLiked() : null;
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] shelf not filled: ${(e as Error)?.message}`,
+      );
+      return null;
+    }
+  }
+
   /**
    * 12-17: each generator role's model and backup (the prompt's model, else Settings › Models'
    * drafter) and their prices, so ally-ai runs what the Hub picked rather than its own list.
    * Absent the service (older specs) the body carries none and ally-ai uses its defaults.
    */
-  private async roleModels(): Promise<
-    Pick<GenerationRunRequest, 'roles' | 'prices'>
-  > {
+  private async roleModels(
+    withCritic = false,
+  ): Promise<Pick<GenerationRunRequest, 'roles' | 'prices'>> {
     if (!this.models) return {};
     const roles: NonNullable<GenerationRunRequest['roles']> = {};
     for (const role of GENERATOR_MODEL_ROLES) {
@@ -2868,9 +3031,33 @@ export class HubGeneratorService
       });
       roles[role] = { model: pick.model, backupModel: pick.backup };
     }
+    if (withCritic) roles.critic = await this.criticModel(roles.drafter.model);
     const prices = modelPrices(
       Object.values(roles).flatMap((r) => [r.model, r.backupModel]),
     );
     return { roles, prices };
+  }
+
+  /** 12-29: Settings' critic when another company makes it than the drafter; else one that is. */
+  private async criticModel(drafter: string) {
+    const vendor = directVendorFor(drafter);
+    const other =
+      GENERATOR_CRITIC_MODELS.find(
+        (m) => directVendorFor(m.model) !== vendor,
+      ) ?? GENERATOR_CRITIC_MODELS[0];
+    const role = 'critic';
+    const pick = await pickHubModel(this.models, {
+      taskId: `product-hub-generator-${role}`,
+      role,
+      promptCode: `product_hub_generator_${role}`,
+      codeDefault: other.model,
+      backup: false,
+    });
+    const model =
+      directVendorFor(pick.model) === vendor ? other.model : pick.model;
+    return {
+      model,
+      backupModel: model === other.backup ? other.model : other.backup,
+    };
   }
 }

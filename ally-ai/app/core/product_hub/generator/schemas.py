@@ -240,6 +240,9 @@ class HeldDraftIn(_Camel):
     summary: str = ""
     prd: Dict[str, str] = Field(default_factory=dict)
     claims: List[HeldClaimIn] = Field(default_factory=list)
+    # 12-29: the rest of the page the product owner read, when it is written again.
+    mini_prd: Optional[Dict[str, Any]] = None
+    one_page: Optional[Dict[str, Any]] = None
 
 
 class CandidateIn(_Camel):

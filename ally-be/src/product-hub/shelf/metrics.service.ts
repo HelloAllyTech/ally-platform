@@ -1,0 +1,116 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ProductHubAccessService } from '../service/product-hub-access.service';
+import {
+  cleanMeasurement,
+  cleanMetric,
+  istToday,
+  METRIC_LIMITS,
+  MetricRuleError,
+  type HubMetric,
+  type MetricInput,
+} from './metrics.rules';
+import { METRICS_STORE, type MetricsStorePort } from './metrics.store';
+
+const GONE = 'That metric is no longer on the list.';
+
+/**
+ * 12-29 (owner): the metrics a PRD may promise to move. Everyone in the Hub reads them; whoever
+ * looks after Settings changes them. Each value is kept, so a PRD's "from" is one we measured.
+ */
+@Injectable()
+export class HubMetricsService {
+  constructor(
+    @Inject(METRICS_STORE) private readonly store: MetricsStorePort,
+    private readonly access: ProductHubAccessService,
+  ) {}
+
+  current(): Promise<HubMetric[]> {
+    return this.store.current();
+  }
+
+  async list(userId: number) {
+    const metrics = await this.store.current();
+    const values = await this.store.values(metrics.map((m) => m.id));
+    return {
+      canEdit: await this.access.looksAfterSettings(userId),
+      metrics: metrics.map((m) => ({ ...m, values: values.get(m.id) ?? [] })),
+    };
+  }
+
+  async add(
+    userId: number,
+    input: MetricInput & { value?: number; measuredOn?: string },
+  ) {
+    await this.assertEdit(userId);
+    const metric = this.checked(() => cleanMetric(input, true));
+    const first =
+      input.value == null
+        ? null
+        : this.checked(() =>
+            cleanMeasurement(input.value, input.measuredOn, istToday()),
+          );
+    const current = await this.store.current();
+    if (current.length >= METRIC_LIMITS.CURRENT_MAX)
+      throw new ConflictException('That is enough metrics. Remove one first.');
+    if (
+      current.some((m) => m.name.toLowerCase() === metric.name!.toLowerCase())
+    )
+      throw new ConflictException('A metric with that name is on the list.');
+    const id = await this.store.insert(metric, userId);
+    if (first) await this.store.addValue(id, first, userId);
+    return this.list(userId);
+  }
+
+  async change(userId: number, id: string, input: MetricInput) {
+    await this.assertEdit(userId);
+    const metric = this.checked(() => cleanMetric(input, false));
+    if (!(await this.store.update(id, metric)))
+      throw new NotFoundException(GONE);
+    return this.list(userId);
+  }
+
+  async measure(
+    userId: number,
+    id: string,
+    input: { value?: number; measuredOn?: string },
+  ) {
+    await this.assertEdit(userId);
+    const v = this.checked(() =>
+      cleanMeasurement(input.value, input.measuredOn, istToday()),
+    );
+    if (!(await this.store.addValue(id, v, userId)))
+      throw new NotFoundException(GONE);
+    return this.list(userId);
+  }
+
+  /** Kept with its values, so PRDs that named it still read; nothing new is built on it. */
+  async remove(userId: number, id: string) {
+    await this.assertEdit(userId);
+    if (!(await this.store.archive(id))) throw new NotFoundException(GONE);
+    return this.list(userId);
+  }
+
+  private checked<T>(fn: () => T): T {
+    try {
+      return fn();
+    } catch (e) {
+      if (e instanceof MetricRuleError)
+        throw new BadRequestException(e.message);
+      throw e;
+    }
+  }
+
+  private async assertEdit(userId: number) {
+    if (!(await this.access.looksAfterSettings(userId)))
+      throw new ForbiddenException(
+        "You don't look after Settings, so you can't change the metrics.",
+      );
+  }
+}

@@ -1,0 +1,278 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { LoggerService } from 'src/logger/logger.service';
+import {
+  dailyRunCapUsd,
+  hubAgentSettings,
+  istDayStartOf,
+  istMonthStart,
+  runBudget,
+} from '../generator/generator.rules';
+import {
+  draftPrdSections,
+  GENERATOR_STORE,
+  type GeneratedDraftRow,
+  type GeneratorStorePort,
+} from '../generator/generator.store';
+import { prdSectionsText } from '../generator/mini-prd.rules';
+import {
+  OWNER_DECISION_STORE,
+  type OwnerDecisionListRow,
+  type OwnerDecisionStorePort,
+} from '../owner-decisions/owner-decisions.store';
+import { byStrength } from '../ranking/ranking.rules';
+import { HubMetricsService } from './metrics.service';
+import { applyEdit, betSentence, type ShelfEdit } from './one-page.rules';
+import { SHELF } from './shelf.constants';
+import { SHELF_ANSWERER, type ShelfAnswererPort } from './shelf-answerer';
+import { SHELF_STORE, type ShelfStorePort } from './shelf.store';
+
+const NOT_FOUND = 'That PRD does not exist.';
+const DECIDED = 'It is no longer waiting for you.';
+const DAY_MS = 24 * 60 * 60_000;
+
+/** What fills the next free place. */
+export type ShelfNext =
+  | 'full'
+  | 'off'
+  | 'writing'
+  | 'looking'
+  | 'soon'
+  | 'day_done'
+  | 'budget_spent';
+
+/**
+ * 12-29 (owner): the shelf. Three PRDs at most wait for the product owner, people's own first, then
+ * the agent's strongest; the next is written after each decision. Everyone in the Hub sees it; only
+ * a product owner decides, edits or asks.
+ */
+@Injectable()
+export class HubShelfService {
+  private readonly logger = LoggerService.getInstance(HubShelfService.name);
+
+  /** In flight, so a test (or shutdown) can wait for them. */
+  readonly running = new Set<Promise<void>>();
+
+  constructor(
+    @Inject(SHELF_STORE) private readonly store: ShelfStorePort,
+    @Inject(GENERATOR_STORE) private readonly drafts: GeneratorStorePort,
+    @Inject(OWNER_DECISION_STORE)
+    private readonly decisions: OwnerDecisionStorePort,
+    private readonly metrics: HubMetricsService,
+    private readonly toggles: FeatureToggleService,
+    @Inject(SHELF_ANSWERER) private readonly answerer: ShelfAnswererPort,
+  ) {}
+
+  /** `on: false`: no metric yet, so the Hub still works the old way. */
+  async shelf(userId: number, now = new Date()) {
+    const canDecide = (await this.decisions.ownerIds()).includes(userId);
+    const metrics = await this.metrics.current();
+    if (!metrics.length)
+      return {
+        on: false as const,
+        canDecide,
+        places: SHELF.PLACES,
+        items: [],
+        next: null,
+        fellOut: [],
+      };
+    const rows = (await this.decisions.waiting(100)).filter((r) =>
+      r.origin === 'manual'
+        ? r.ideaState === 'in_interview'
+        : !!r.generatedDraftId,
+    );
+    const place = (r: OwnerDecisionListRow) => ({
+      rank: r.rank ?? null,
+      notNowAt: r.notNowAt ?? null,
+      supportedAt: r.supportedAt ?? null,
+      submittedAt: r.submittedAt,
+    });
+    rows.sort(
+      (a, b) =>
+        Number(a.origin === 'agent') - Number(b.origin === 'agent') ||
+        byStrength(place(a), place(b)),
+    );
+    const items = [];
+    for (const r of rows) {
+      if (items.length >= SHELF.PLACES) break;
+      if (r.origin === 'manual') {
+        items.push({
+          kind: 'person' as const,
+          decisionId: r.id,
+          ideaId: r.ideaId,
+          title: r.title,
+          summary: r.ideaWords ?? null,
+          from: r.ownerName,
+          since: r.submittedAt,
+        });
+        continue;
+      }
+      const d = await this.drafts.draft(r.generatedDraftId!);
+      // One from before the shelf is on its way back through the checks.
+      if (!d?.onePage) continue;
+      items.push({
+        kind: 'agent' as const,
+        decisionId: r.id,
+        draftId: d.id,
+        title: d.title,
+        summary: d.summary,
+        bet: d.onePage.bet,
+        metric: d.onePage.metric,
+        effort: d.onePage.effort.size,
+        check: d.onePage.check.kind,
+        since: r.submittedAt,
+        sentBackWith: d.againComment ?? null,
+      });
+    }
+    return {
+      on: true as const,
+      canDecide,
+      places: SHELF.PLACES,
+      items,
+      next: await this.next(items.length, now),
+      fellOut: await this.store.fellOut(
+        new Date(now.getTime() - SHELF.FELL_OUT_DAYS * DAY_MS),
+      ),
+    };
+  }
+
+  private async next(filled: number, now: Date): Promise<ShelfNext> {
+    if (filled >= SHELF.PLACES) return 'full';
+    const s = hubAgentSettings(await this.drafts.settingsRaw());
+    if (!s.enabled) return 'off';
+    const run = await this.drafts.runningRun();
+    if (run) return run.trigger === 'candidate' ? 'writing' : 'looking';
+    const spent = await this.drafts.spentSince(istMonthStart(now));
+    if ('skip' in runBudget(s, spent, dailyRunCapUsd(s))) return 'budget_spent';
+    if (
+      (await this.store.writesSince(istDayStartOf(now))) >= SHELF.WRITES_PER_DAY
+    )
+      return 'day_done';
+    return (await this.store.backlog()) ? 'soon' : 'looking';
+  }
+
+  // ── Changing it by hand, and asking about it ───────────────────────────────
+
+  async edit(userId: number, draftId: string, edit: ShelfEdit) {
+    const d = await this.waiting(userId, draftId);
+    const out = applyEdit(
+      { title: d.title, onePage: d.onePage!, miniPrd: d.miniPrd ?? null },
+      edit,
+    );
+    if (typeof out === 'string') throw new BadRequestException(out);
+    if (!out.changed.length) return { changed: [] };
+    const saved = await this.store.saveEdit(draftId, out, {
+      userId,
+      before: { title: d.title, onePage: d.onePage, miniPrd: d.miniPrd },
+    });
+    if (!saved) throw new ConflictException(DECIDED);
+    this.logger.info(
+      `[PRODUCT_HUB_SHELF] edited draft=${draftId} by=${userId} parts=${out.changed.length}`,
+    );
+    return { changed: out.changed };
+  }
+
+  /** The questions and changes on it, oldest first, for everyone who sees the page. */
+  async talk(draftId: string) {
+    const d = await this.drafts.draft(draftId);
+    if (!d?.onePage) throw new NotFoundException(NOT_FOUND);
+    return { talk: await this.store.talk(draftId) };
+  }
+
+  async ask(userId: number, draftId: string, questionIn: string) {
+    const d = await this.waiting(userId, draftId);
+    const question = questionIn.trim();
+    if (!question) throw new BadRequestException('Write your question first.');
+    const id = await this.store.ask(draftId, userId, question);
+    const run = this.reply(id, d, question).catch((e) =>
+      this.logger.warn(
+        `[PRODUCT_HUB_SHELF] question ${id} not answered: ${(e as Error)?.message}`,
+      ),
+    );
+    this.running.add(run);
+    void run.finally(() => this.running.delete(run));
+    return { id };
+  }
+
+  private async reply(id: string, d: GeneratedDraftRow, question: string) {
+    let said: string | null = null;
+    try {
+      const signals = await this.drafts.signals(d.id);
+      const earlier = (await this.store.talk(d.id))
+        .filter((t) => t.kind === 'question' && t.reply)
+        .slice(-6)
+        .map((t) => `Q: ${t.body}\nA: ${t.reply}`)
+        .join('\n\n');
+      said = await this.answerer.answer({
+        draftId: d.id,
+        question,
+        earlier,
+        proposal: proposalText(
+          d,
+          signals.map((s) => ({
+            source: s.source,
+            text: s.quote ?? s.noteBody ?? '',
+          })),
+        ),
+      });
+    } finally {
+      await this.store.answer(id, said);
+    }
+  }
+
+  /** The draft, when this person may decide it and it still waits. */
+  private async waiting(
+    userId: number,
+    draftId: string,
+  ): Promise<GeneratedDraftRow> {
+    if (
+      !(await this.decisions.ownerIds()).includes(userId) ||
+      !(await this.toggles.hasToggle(userId, FeatureToggleKey.PRODUCT_HUB))
+    )
+      throw new ForbiddenException('Only the product owner can do this.');
+    const d = await this.drafts.draft(draftId);
+    if (!d?.onePage) throw new NotFoundException(NOT_FOUND);
+    if (d.state !== 'with_owner') throw new ConflictException(DECIDED);
+    return d;
+  }
+}
+
+/** The whole proposal as the answerer reads it: the page, then the PRD, then its sources. */
+export function proposalText(
+  d: GeneratedDraftRow,
+  signals: { source: string; text: string }[],
+): string {
+  const p = d.onePage!;
+  return [
+    `Title: ${d.title}`,
+    `Summary: ${d.summary}`,
+    `The bet: ${betSentence(p)}`,
+    `The metric: ${p.metric.name}. ${p.metric.how}`,
+    `Strongest objection: ${p.objection.text}`,
+    `Answer to it: ${p.objection.answer}`,
+    `Effort: ${p.effort.size}. ${p.effort.why}`,
+    `What people would see: ${p.sees.join(' ')}`,
+    `How the result is checked: ${p.check.kind === 'ab_test' ? 'A/B test' : 'before and after'}. ${p.check.how} ${p.check.why}`,
+    p.critic
+      ? `What the critic said: ${p.critic.believable} ${p.critic.objectionAnswered} ${p.critic.notBuilt} ${p.critic.checkable}`
+      : '',
+    prdSectionsText(draftPrdSections(d)),
+    `Sources:\n${signals
+      .filter((s) => s.text.trim())
+      .map(
+        (s) =>
+          `- (${s.source}) ${s.text.replace(/\s+/g, ' ').trim().slice(0, 600)}`,
+      )
+      .join('\n')}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}

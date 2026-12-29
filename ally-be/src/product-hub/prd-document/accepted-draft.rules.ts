@@ -28,6 +28,7 @@ import {
   type DocSource,
   type WriterFact,
 } from './prd-document.rules';
+import type { OnePage } from '../shelf/one-page.rules';
 import { isOutsideEvidence } from './prd-evidence.rules';
 
 /** The accepted draft an Opportunity came from, as the store reads it. */
@@ -36,6 +37,8 @@ export interface AcceptedDraft {
   summary: string;
   prd: Record<string, string>;
   miniPrd: MiniPrd | null;
+  /** 12-29: the bet the product owner approved. */
+  onePage?: OnePage | null;
   caseCriteriaSetId: string | null;
   claims: { section: string; text: string; signalRefs: string[] }[] | null;
   questions:

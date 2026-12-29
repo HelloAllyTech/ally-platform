@@ -28,6 +28,7 @@ import {
 import { OPPORTUNITY_CHAT_LIMITS } from '../opportunity-chat/opportunity-chat.rules';
 import { PASS_LIMITS } from '../needs-you/needs-you.constants';
 import { byStrength, putOff } from '../ranking/ranking.rules';
+import { LEFT_SHELF, SHELF } from '../shelf/shelf.constants';
 import { HubRankingService } from '../ranking/ranking.service';
 import {
   OWNER_DECISION_LIMITS,
@@ -366,7 +367,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
   async accept(
     userId: number,
     id: string,
-    body: { assignee?: unknown; assigneeUserId?: unknown },
+    body: { assignee?: unknown; assigneeUserId?: unknown; keep?: number[] },
   ) {
     await this.assertHub(userId);
     await this.assertOwner(userId);
@@ -394,7 +395,13 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     }
     const leaderUserId = assigneeUserId ?? userId;
     if (row.origin === 'agent')
-      return this.acceptGenerated(row, userId, assignee, assigneeUserId);
+      return this.acceptGenerated(
+        row,
+        userId,
+        assignee,
+        assigneeUserId,
+        body.keep,
+      );
     const ideaId = row.ideaId!;
     const decided = await this.store.decide(
       id,
@@ -433,6 +440,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     );
     if (!decided) throw await this.alreadyDecided(id);
     this.ranking?.soon();
+    this.generated?.placeFree?.();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${id} idea=${ideaId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
     );
@@ -513,10 +521,57 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     );
     if (!decided) throw await this.alreadyDecided(id);
     this.ranking?.soon();
+    this.generated?.placeFree?.();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] rejected decision=${id} idea=${ideaId} by=${userId}`,
     );
     return { status: 'rejected' as const };
+  }
+
+  /**
+   * 12-29 (owner): send a Hub agent's PRD back with a comment. It leaves the shelf, is written again
+   * next, and comes back once it passes the checks. Not a rejection: nothing learns "no" from it.
+   */
+  async sendBack(userId: number, id: string, commentIn: unknown) {
+    await this.assertHub(userId);
+    await this.assertOwner(userId);
+    const comment = typeof commentIn === 'string' ? commentIn.trim() : '';
+    if (comment.length < SHELF.COMMENT_MIN)
+      throw new BadRequestException('Say what to change.');
+    if (comment.length > SHELF.COMMENT_MAX)
+      throw new BadRequestException(
+        `Keep it under ${SHELF.COMMENT_MAX} characters.`,
+      );
+    const row = await this.store.one(id);
+    if (!row) throw new NotFoundException(NOT_FOUND);
+    const port = this.generated;
+    if (row.origin !== 'agent' || !port?.sendBack)
+      throw new ConflictException(
+        "Only a PRD the Hub agent wrote can be written again. Turn a person's down and say what to change.",
+      );
+    const draftId = row.generatedDraftId!;
+    const decided = await this.store.decideGenerated(
+      row.id,
+      draftId,
+      {
+        status: 'withdrawn',
+        decidedBy: userId,
+        feedback: comment,
+        reason: LEFT_SHELF.SENT_BACK,
+      },
+      (m) =>
+        port.sendBack!(m, {
+          generatedDraftId: draftId,
+          decidedBy: userId,
+          comment,
+        }),
+    );
+    if (!decided) throw await this.alreadyDecided(row.id);
+    port.placeFree?.();
+    this.logger.info(
+      `[PRODUCT_HUB_OWNER_DECISION] sent back decision=${row.id} draft=${draftId} by=${userId}`,
+    );
+    return { status: 'sent_back' as const };
   }
 
   /** 12-28 (owner): "Not now" moves it to the back; it comes up again when something new backs it. */
@@ -537,6 +592,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     userId: number,
     assignee: 'person' | 'builder',
     assigneeUserId: number | null,
+    keep?: number[],
   ) {
     const port = this.needGenerated();
     const draftId = row.generatedDraftId!;
@@ -550,6 +606,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
           generatedDraftId: draftId,
           decidedBy: userId,
           leaderUserId: assigneeUserId ?? userId,
+          ...(keep ? { keep } : {}),
         });
         await this.store.setOpportunity(m, row.id, out.opportunityId);
         return out;
@@ -557,6 +614,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     );
     if (!decided) throw await this.alreadyDecided(row.id);
     this.ranking?.soon();
+    this.generated?.placeFree?.();
     port.afterAccept?.(decided.out);
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${row.id} draft=${draftId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
@@ -591,6 +649,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     );
     if (!decided) throw await this.alreadyDecided(row.id);
     this.ranking?.soon();
+    this.generated?.placeFree?.();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] rejected decision=${row.id} draft=${draftId} by=${userId}`,
     );
@@ -812,7 +871,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
         : now.status === 'rejected'
           ? `${who} already sent it back.`
           : now.origin === 'agent'
-            ? 'It was withdrawn.'
+            ? 'It was sent back to be written again.'
             : 'It was withdrawn by its creator.',
     );
   }

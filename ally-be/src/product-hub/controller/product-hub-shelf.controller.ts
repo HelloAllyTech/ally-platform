@@ -1,0 +1,120 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiSecurity,
+  ApiTags,
+} from '@nestjs/swagger';
+import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import {
+  ProductHubMetricDto,
+  ProductHubMetricValueDto,
+  ProductHubNewMetricDto,
+  ProductHubShelfEditDto,
+  ProductHubShelfQuestionDto,
+} from '../dto/product-hub-shelf.dto';
+import { HubMetricsService } from '../shelf/metrics.service';
+import { HubShelfService } from '../shelf/shelf.service';
+
+type AuthedRequest = { user: { id: number } };
+
+/**
+ * 12-29: the shelf of three one-page PRDs and the metrics they are bets on. Every route needs
+ * PRODUCT_HUB (class level); deciding needs a product owner and changing a metric needs whoever
+ * looks after Settings, both checked in the services.
+ */
+@ApiTags('Product Hub')
+@Controller('v1/product-hub')
+@ApiBearerAuth()
+@ApiSecurity('access-token')
+@RequireFeatureToggle(FeatureToggleKey.PRODUCT_HUB)
+export class ProductHubShelfController {
+  constructor(
+    private readonly shelves: HubShelfService,
+    private readonly metrics: HubMetricsService,
+  ) {}
+
+  @Get('shelf')
+  @ApiOperation({ summary: 'The PRDs waiting for a decision, three at most' })
+  shelf(@Req() req: AuthedRequest) {
+    return this.shelves.shelf(req.user.id);
+  }
+
+  @Patch('shelf/drafts/:id')
+  @ApiOperation({ summary: 'Change a PRD by hand while it waits' })
+  edit(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubShelfEditDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.shelves.edit(req.user.id, id, dto);
+  }
+
+  @Get('shelf/drafts/:id/talk')
+  @ApiOperation({ summary: 'Questions asked and changes made, oldest first' })
+  talk(@Param('id', ParseUUIDPipe) id: string) {
+    return this.shelves.talk(id);
+  }
+
+  @Post('shelf/drafts/:id/talk')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({ summary: 'Ask a question; the answer comes in a moment' })
+  ask(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubShelfQuestionDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.shelves.ask(req.user.id, id, dto.question);
+  }
+
+  @Get('metrics')
+  @ApiOperation({ summary: 'The metrics PRDs may move, with their values' })
+  list(@Req() req: AuthedRequest) {
+    return this.metrics.list(req.user.id);
+  }
+
+  @Post('metrics')
+  @ApiOperation({ summary: 'Add a metric' })
+  add(@Body() dto: ProductHubNewMetricDto, @Req() req: AuthedRequest) {
+    return this.metrics.add(req.user.id, dto);
+  }
+
+  @Patch('metrics/:id')
+  @ApiOperation({ summary: 'Change a metric' })
+  change(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubMetricDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.metrics.change(req.user.id, id, dto);
+  }
+
+  @Post('metrics/:id/values')
+  @ApiOperation({ summary: 'Add a measurement; earlier ones are kept' })
+  measure(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubMetricValueDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.metrics.measure(req.user.id, id, dto);
+  }
+
+  @Delete('metrics/:id')
+  @ApiOperation({ summary: 'Take a metric off the list; its history is kept' })
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+    return this.metrics.remove(req.user.id, id);
+  }
+}

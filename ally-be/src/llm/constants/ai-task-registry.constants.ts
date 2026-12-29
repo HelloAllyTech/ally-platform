@@ -2825,6 +2825,22 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_agent_answer',
   },
   {
+    id: 'product-hub-shelf-answer',
+    task: LlmTask.PRODUCT_HUB_SHELF_ANSWER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'A product owner asks a question about a PRD waiting for their decision (Product Hub shelf, 12-29)',
+    detail:
+      'One call answers from the PRD, its critic and its sources, with the last six questions on it. The answer is ' +
+      "kept beside the question; the PRD doesn't change.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Agent › Which models it uses: the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts)",
+    promptOverride: 'product_hub_shelf_answer',
+  },
+  {
     id: 'product-hub-generator',
     task: LlmTask.PRODUCT_HUB_GENERATOR,
     runtime: LlmRuntime.ALLY_AI,
@@ -2845,6 +2861,9 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'writing lessons, which only the first draft and its one rewrite read; at most 3 more calls a run give a lesson ' +
       'other words when people went against it or two say the same (lesson_care.py). ' +
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
+      '12-29 (one_page.py), once Settings has a metric: one PRD a run, on a page that bets on one metric, read by ' +
+      "a critic (role critic: one call a draft, one more after its one rewrite) on another company's model than the " +
+      'drafter (GENERATOR_CRITIC_MODELS: gpt-5.4 beside a Gemini drafter). A PRD it says no to is not shown. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +

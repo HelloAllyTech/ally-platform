@@ -1,3 +1,6 @@
+import { ProductHubDraftTalk } from './product-hub-draft-talk.entity';
+import { ProductHubMetric } from './product-hub-metric.entity';
+import { ProductHubMetricValue } from './product-hub-metric-value.entity';
 import { ProductHubAssessmentItem } from './product-hub-assessment-item.entity';
 import { ProductHubAssessmentRun } from './product-hub-assessment-run.entity';
 import { ProductHubCriteriaSet } from './product-hub-criteria-set.entity';
@@ -49,6 +52,9 @@ export {
   ProductHubAgentProposal,
   ProductHubAgentLesson,
   ProductHubOutcomeCheck,
+  ProductHubMetric,
+  ProductHubMetricValue,
+  ProductHubDraftTalk,
   ProductHubAssessmentItem,
   ProductHubAssessmentRun,
   ProductHubCriteriaSet,
@@ -128,5 +134,8 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubAgentProposal,
   ProductHubAgentLesson,
   ProductHubOutcomeCheck,
+  ProductHubMetric,
+  ProductHubMetricValue,
+  ProductHubDraftTalk,
   ProductHubDecisionCard,
 ];
