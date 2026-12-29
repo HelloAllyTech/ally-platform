@@ -204,7 +204,7 @@ export const CourseLanding: FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-white">
+      <div className="flex min-h-full items-center justify-center bg-ds-paper">
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-primary-500" />
       </div>
     );
@@ -212,7 +212,7 @@ export const CourseLanding: FC = () => {
 
   if (isError || !outline) {
     return (
-      <div className="flex min-h-full flex-col bg-white font-primary">
+      <div className="flex min-h-full flex-col bg-ds-paper font-primary">
         {renderHeader(false)}
         <div
           className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center"
@@ -263,7 +263,7 @@ export const CourseLanding: FC = () => {
 
   if (outline.story) {
     return (
-      <div className="flex min-h-full flex-col bg-background font-primary">
+      <div className="flex min-h-full flex-col bg-ds-paper font-primary">
         {renderHeader(true, true)}
         <StoryLanding
           outline={outline}
@@ -285,7 +285,7 @@ export const CourseLanding: FC = () => {
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-white font-primary">
+    <div className="flex min-h-full flex-col bg-ds-paper font-primary">
       {renderHeader(true)}
       <main className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
         {outline.coverImageUrl && (
