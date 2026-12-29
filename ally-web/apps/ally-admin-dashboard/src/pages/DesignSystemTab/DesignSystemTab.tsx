@@ -28,6 +28,7 @@ import {
   FilePicker,
   FilterBar,
   InlineMessage,
+  GoogleSignInButton,
   Image,
   ImagePicker,
   InfiniteScroll,
@@ -285,6 +286,9 @@ export const DesignSystemTab = () => {
                 </Button>
               </div>
             </Row>
+            <div className="w-72">
+              <GoogleSignInButton onSuccess={() => undefined} />
+            </div>
           </Section>
 
           <Section id="forms" title="Forms">

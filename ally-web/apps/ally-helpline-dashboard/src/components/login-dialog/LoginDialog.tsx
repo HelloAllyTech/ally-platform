@@ -5,8 +5,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Dialog } from "@ally-ui-mono/design-system";
-import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
+import { Dialog, GoogleSignInButton } from "@ally-ui-mono/design-system";
 import {
   useGenerateOTPMutation,
   useGoogleSignInMutation,
