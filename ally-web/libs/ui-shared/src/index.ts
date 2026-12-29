@@ -2,7 +2,6 @@ import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFoote
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
-import { CustomVideo } from "./lib/custom-video";
 import { GoogleSignInButton } from "./lib/google-sign-in-button";
 import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
@@ -70,7 +69,6 @@ export {
   Badge,
   ButtonGroup,
   CustomImage,
-  CustomVideo,
   GoogleSignInButton,
   MaxActiveUsersDialog,
   Pagination,

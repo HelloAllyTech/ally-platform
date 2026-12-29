@@ -80,6 +80,7 @@ import {
   Textarea,
   Tooltip,
   TooltipProvider,
+  Video,
   ToastProvider,
   Upload,
   colorTokens,
@@ -458,6 +459,9 @@ export const DesignSystemTab = () => {
                 <Image src="" shape="circle" fallbackText="Circle" />
               </div>
             </Row>
+            <div className="h-32 w-56">
+              <Video src="" alt="Video sample" />
+            </div>
             <ImagePicker
               title="Profile image"
               hint="PNG or JPG files only, square (max 2 MB)"
