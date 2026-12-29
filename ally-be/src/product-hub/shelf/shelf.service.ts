@@ -9,12 +9,13 @@ import {
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { AgentsBudgetService } from 'src/llm-agent/service/agents-budget.service';
 import { LoggerService } from 'src/logger/logger.service';
 import {
   dailyRunCapUsd,
   hubAgentSettings,
   istDayStartOf,
-  istMonthStart,
+  monthSpentUsd,
   runBudget,
 } from '../generator/generator.rules';
 import {
@@ -91,6 +92,8 @@ export class HubShelfService {
     @Optional()
     @Inject(PAGE_CHANGE_STORE)
     private readonly changes?: Pick<PageChangeStorePort, 'waiting'>,
+    /** 12-30: the one budget for every agent (absent in older specs: the Hub's own). */
+    @Optional() private readonly agents?: AgentsBudgetService,
   ) {}
 
   /** `on: false`: no metric yet, so the Hub still works the old way. */
@@ -219,7 +222,7 @@ export class HubShelfService {
     if (!s.enabled) return 'off';
     const run = await this.drafts.runningRun();
     if (run) return run.trigger === 'candidate' ? 'writing' : 'looking';
-    const spent = await this.drafts.spentSince(istMonthStart(now));
+    const spent = await monthSpentUsd(s, this.drafts, this.agents, now, true);
     if ('skip' in runBudget(s, spent, dailyRunCapUsd(s))) return 'budget_spent';
     if (
       (await this.store.writesSince(istDayStartOf(now))) >= SHELF.WRITES_PER_DAY

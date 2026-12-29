@@ -87,10 +87,15 @@ export class PmAgentStateService {
     spentUsd: number;
     reservedUsd: number;
     monthlyBudgetUsd: number;
+    /** 12-30: what the budget for every agent leaves; absent: no such budget. */
+    sharedRoomUsd?: number;
   }): PmAgentState {
     if (!input.settings.enabled) return PmAgentState.DISABLED;
     if (input.running) return PmAgentState.RUNNING;
-    if (input.spentUsd + input.reservedUsd >= input.monthlyBudgetUsd) {
+    if (
+      input.spentUsd + input.reservedUsd >= input.monthlyBudgetUsd ||
+      (input.sharedRoomUsd ?? Infinity) <= 0
+    ) {
       return PmAgentState.BUDGET_EXHAUSTED;
     }
     if (input.occupied >= input.settings.queueCap) {
@@ -102,16 +107,25 @@ export class PmAgentStateService {
 
   async getState(now: Date = new Date()): Promise<PmStateResponse> {
     const settings = await this.settingsService.get();
-    const [open, occupied, needsYou, running, last, spend, reservedUsd] =
-      await Promise.all([
-        this.cards.countOpen(),
-        this.cards.countQueueOccupancy(),
-        this.cards.countNeedsYou(),
-        this.runs.findRunning(),
-        this.runs.findLast(),
-        this.budget.spentThisMonthUsd(now),
-        this.runs.openReservationsUsd(),
-      ]);
+    const [
+      open,
+      occupied,
+      needsYou,
+      running,
+      last,
+      spend,
+      reservedUsd,
+      sharedRoomUsd,
+    ] = await Promise.all([
+      this.cards.countOpen(),
+      this.cards.countQueueOccupancy(),
+      this.cards.countNeedsYou(),
+      this.runs.findRunning(),
+      this.runs.findLast(),
+      this.budget.spentThisMonthUsd(now),
+      this.runs.openReservationsUsd(),
+      this.budget.sharedRoomUsd(now),
+    ]);
     const monthlyBudgetUsd = Number(settings.monthlyBudgetUsd);
     const agentState = PmAgentStateService.deriveState({
       settings,
@@ -120,6 +134,7 @@ export class PmAgentStateService {
       spentUsd: spend.spentUsd,
       reservedUsd,
       monthlyBudgetUsd,
+      sharedRoomUsd,
     });
     const stopReason =
       agentState === PmAgentState.IDLE && last?.stopReason

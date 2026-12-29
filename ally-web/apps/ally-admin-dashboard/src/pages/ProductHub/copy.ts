@@ -3472,7 +3472,14 @@ export const hubAgentCopy = {
       hourWeekly: "At (India time)",
       day: "Full review on",
       days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-      monthlyMost: "Spend a month, at most (USD)",
+      monthlyMost: "This agent alone, a month (USD)",
+      together: "All agents together, a month (USD)",
+      togetherOn:
+        "One budget for writing PRDs, Strategy and the PM Agent. At 80%, background research stops, so the rest goes to PRDs and your answers.",
+      togetherOff: "0: each agent keeps its own limit.",
+      money: "Money",
+      soFar: (hub: string, strategy: string, pm: string) =>
+        `This month so far: PRDs and chats $${hub}, Strategy $${strategy}, PM Agent $${pm}.`,
       otherDays: "Other days it runs for new notes, or when the day is short of its least.",
       dailyNotes: "On other days, also run when someone has written a new note",
       home: "On Ideas and in interviews",

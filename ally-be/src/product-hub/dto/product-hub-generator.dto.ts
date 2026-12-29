@@ -103,6 +103,16 @@ export class ProductHubHubAgentSettingsDto {
   @Max(HUB_AGENT_BOUNDS.monthlyUsd[1])
   monthlyUsd?: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Monthly budget in USD for every agent together; 0: each keeps its own limit',
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(HUB_AGENT_BOUNDS.sharedMonthlyUsd[0])
+  @Max(HUB_AGENT_BOUNDS.sharedMonthlyUsd[1])
+  sharedMonthlyUsd?: number;
+
   @ApiPropertyOptional({ description: 'Signals a theme needs' })
   @IsOptional()
   @IsInt()

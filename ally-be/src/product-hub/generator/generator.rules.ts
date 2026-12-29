@@ -1,3 +1,4 @@
+import type { AgentsBudgetService } from 'src/llm-agent/service/agents-budget.service';
 import type { HubMetric } from '../shelf/metrics.rules';
 import { type OnePage, parseOnePage } from '../shelf/one-page.rules';
 import { lessonIdsOf } from './agent-lessons.rules';
@@ -149,6 +150,7 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
         ? Math.max(num('queueMax'), num('maxPerDay'))
         : num('queueMax'),
     monthlyUsd: num('monthlyUsd', false),
+    sharedMonthlyUsd: num('sharedMonthlyUsd', false),
     evidenceMinSignals: num('evidenceMinSignals'),
     evidenceMinPersonNotes: num('evidenceMinPersonNotes'),
     explorationOneIn: num('explorationOneIn'),
@@ -183,6 +185,7 @@ export function patchHubAgentSettings(
     questionsPerDay: 'Questions a day',
     queueMax: 'PRDs waiting at once',
     monthlyUsd: 'The monthly budget',
+    sharedMonthlyUsd: 'The budget for every agent',
     evidenceMinSignals: 'Signals needed',
     evidenceMinPersonNotes: "People's notes needed",
     explorationOneIn: 'Exploration',
@@ -256,7 +259,9 @@ export function patchHubAgentSettings(
       const [lo, hi] = HUB_AGENT_BOUNDS[k];
       if (v === null) fail(`${labels[k]} must be from ${lo} to ${hi}.`);
       (next as unknown as Record<string, number>)[k] =
-        k === 'monthlyUsd' ? Math.round(v! * 100) / 100 : Math.round(v!);
+        k === 'monthlyUsd' || k === 'sharedMonthlyUsd'
+          ? Math.round(v! * 100) / 100
+          : Math.round(v!);
     } else {
       fail(`There is no Hub agent setting called "${key}".`);
     }
@@ -275,9 +280,18 @@ export function patchHubAgentSettings(
   return next;
 }
 
-/** A run's cap: the monthly budget ÷ 4 (owner, 12-15). */
+/** The month's limit the Hub agent works to: the one for every agent when set (12-30), else its own. */
+export const monthLimitUsd = (s: HubAgentSettings): number =>
+  s.sharedMonthlyUsd > 0 ? s.sharedMonthlyUsd : s.monthlyUsd;
+
+/**
+ * A run's cap: the monthly budget ÷ 4 (owner, 12-15). Out of the budget for every agent, ÷ 20: the
+ * rest of the month and the other agents need it too.
+ */
 export const runCapUsd = (s: HubAgentSettings): number =>
-  Math.round((s.monthlyUsd / 4) * 1e4) / 1e4;
+  Math.round(
+    (s.sharedMonthlyUsd > 0 ? s.sharedMonthlyUsd / 20 : s.monthlyUsd / 4) * 1e4,
+  ) / 1e4;
 
 /** A daily new-notes run's cap: a fifth of a weekly run's, so a month of them leaves room for it. */
 export const dailyRunCapUsd = (s: HubAgentSettings): number =>
@@ -448,13 +462,28 @@ export function askedToday(
   return { asking: ideas('held'), stopped: ideas('stopped') };
 }
 
+/** What counts against the month's limit: every agent's when they share one, else the Hub's runs. */
+export async function monthSpentUsd(
+  s: HubAgentSettings,
+  store: { spentSince(since: Date): Promise<number> },
+  agents: Pick<AgentsBudgetService, 'spend' | 'shownSpend'> | undefined,
+  now: Date,
+  /** Only for a page: it may be half a minute old. */
+  shown = false,
+): Promise<number> {
+  if (!(s.sharedMonthlyUsd > 0 && agents))
+    return store.spentSince(istMonthStart(now));
+  return (await (shown ? agents.shownSpend(now) : agents.spend(now)))
+    .committedUsd;
+}
+
 /** What this run may spend: the cap, or what is left this month, whichever is less. */
 export function runBudget(
   s: HubAgentSettings,
   spentThisMonth: number,
   capUsd: number = runCapUsd(s),
 ): { budgetUsd: number } | { skip: 'budget_spent' } {
-  const left = Math.max(0, s.monthlyUsd - Math.max(0, spentThisMonth));
+  const left = Math.max(0, monthLimitUsd(s) - Math.max(0, spentThisMonth));
   const budgetUsd = Math.round(Math.min(capUsd, left) * 1e4) / 1e4;
   return budgetUsd < L.MIN_RUN_USD ? { skip: 'budget_spent' } : { budgetUsd };
 }

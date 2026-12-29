@@ -24,6 +24,7 @@ import { FeatureToggleService } from 'src/authorization/service/feature-toggle.s
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import { AnalyticsAgentService } from 'src/analytics-agent/service/analytics-agent.service';
+import { AgentsBudgetService } from 'src/llm-agent/service/agents-budget.service';
 import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import { StrategyToolsService } from 'src/strategy-agent/tools/strategy-tools.service';
 import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
@@ -106,8 +107,9 @@ import {
   hubAgentSettings,
   bugGroupsOf,
   noteTopicsOf,
-  istMonthStart,
   pmFilingNote,
+  monthLimitUsd,
+  monthSpentUsd,
   runBudget,
   scheduledRunDue,
   type GateContext,
@@ -374,7 +376,13 @@ export class HubGeneratorService
     @Optional() private readonly bets?: HubBetResultsService,
     /** 12-30: "Is it live?", once a PRD's code has merged (absent in older specs). */
     @Optional() private readonly releases?: HubReleaseAskService,
+    /** 12-30: the one budget for every agent (absent in older specs: the Hub's own). */
+    @Optional() private readonly agents?: AgentsBudgetService,
   ) {}
+
+  private monthSpent(s: HubAgentSettings, now: Date, shown = false) {
+    return monthSpentUsd(s, this.store, this.agents, now, shown);
+  }
 
   /** Writes the next PRD in a moment, once several decisions in a row are made. */
   private nextTimer: NodeJS.Timeout | null = null;
@@ -710,7 +718,7 @@ export class HubGeneratorService
     if (maxDrafts <= 0) return skip('queue_full');
     const budget = runBudget(
       s,
-      await this.store.spentSince(istMonthStart(now)),
+      await this.monthSpent(s, now),
       trigger === 'new_notes' ||
         trigger === 'daily_min' ||
         // One PRD, not a week's work.
@@ -961,7 +969,7 @@ export class HubGeneratorService
     if ((live.autoDraft || shelf) && liked.length < room) {
       // Nothing is picked that this month can't pay for: it would wait marked, and every tick
       // would log a skipped run.
-      const spent = await this.store.spentSince(istMonthStart(now));
+      const spent = await this.monthSpent(live, now);
       if ('skip' in runBudget(live, spent)) return null;
       await this.ranking?.refresh();
       if (await this.store.pickStrongest(room - liked.length))
@@ -2758,9 +2766,11 @@ export class HubGeneratorService
     return {
       runs: runs.map((r) => this.runView(r, null)),
       monthSpentUsd:
-        Math.round((await this.store.spentSince(istMonthStart(now))) * 100) /
-        100,
-      monthlyUsd: s.monthlyUsd,
+        Math.round((await this.monthSpent(s, now, true)) * 100) / 100,
+      monthlyUsd: monthLimitUsd(s),
+      /** Where the month's money went, agent by agent; null when it can't be read. */
+      agents:
+        (await this.agents?.shownSpend(now).catch(() => null))?.by ?? null,
       openDrafts: await this.store.openDraftCount(),
       queueMax: s.queueMax,
       running: runs.some((r) => r.status === 'running'),
@@ -2792,7 +2802,7 @@ export class HubGeneratorService
     const looks = (await this.store.runs(L.RUNS_LIST_MAX)).filter(
       (r) => new Date(r.startedAt) >= from,
     );
-    const spent = await this.store.spentSince(istMonthStart(now));
+    const spent = await this.monthSpent(s, now, true);
     if ('skip' in runBudget(s, spent, dailyRunCapUsd(s)))
       return { ...none, short: 'budget_spent' as const };
     const last = looks.find((r) => r.trigger === 'daily_min');
@@ -3129,7 +3139,7 @@ export class HubGeneratorService
     const s = await this.settings();
     const budget = runBudget(
       s,
-      await this.store.spentSince(istMonthStart(now)),
+      await this.monthSpent(s, now),
       IDEA_PAGE.CAP_USD,
     );
     if ('skip' in budget) return null;

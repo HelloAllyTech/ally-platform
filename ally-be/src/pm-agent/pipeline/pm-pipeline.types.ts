@@ -216,6 +216,8 @@ export interface PmPipelineStore {
   recentRunLanes(limit: number): Promise<string[][]>;
   /** Month spend + open reservations, for the run cap. */
   monthCommittedUsd(now: Date): Promise<number>;
+  /** What the budget for every agent leaves; absent or Infinity: no such budget. */
+  sharedRoomUsd?(now: Date): Promise<number>;
   pendingFeedback(limit: number, onlyId?: string): Promise<PmFeedbackTask[]>;
   /** Conditional status move; false when the row was not in `from`. */
   moveFeedback(

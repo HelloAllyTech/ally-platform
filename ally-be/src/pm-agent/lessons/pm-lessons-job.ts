@@ -68,6 +68,8 @@ export interface PmLessonsStore {
   insertLesson(row: Partial<PmAgentMemory>): Promise<void>;
   updateLesson(id: string, patch: Partial<PmAgentMemory>): Promise<void>;
   monthCommittedUsd(now: Date): Promise<number>;
+  /** What the budget for every agent leaves; absent or Infinity: no such budget. */
+  sharedRoomUsd?(now: Date): Promise<number>;
   tenantNames(): Promise<string[]>;
   saveLastRun(summary: PmLessonsRunSummary): Promise<void>;
 }
@@ -204,6 +206,7 @@ export class PmLessonsJob {
       Number(settings.monthlyBudgetUsd),
       committed,
       PM_PIPELINE.RUN_BUDGET_DIVISOR,
+      await this.deps.store.sharedRoomUsd?.(now),
     );
     if (capUsd < PM_PIPELINE.MIN_RUN_BUDGET_USD) {
       return { reason: PmLessonsSkipReason.BUDGET_EXHAUSTED, capUsd };

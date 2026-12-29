@@ -46,6 +46,8 @@ export interface HubAgentSettings {
   questionsPerDay?: number;
   queueMax: number;
   monthlyUsd: number;
+  /** 12-30: one monthly budget for every agent; 0 (or absent, older ally-be): each its own. */
+  sharedMonthlyUsd?: number;
   evidenceMinSignals: number;
   evidenceMinPersonNotes: number;
   /** One draft in this many may try something new (0 = none). */
@@ -243,6 +245,8 @@ export interface HubAgentRuns {
   runs: HubAgentRun[];
   monthSpentUsd: number;
   monthlyUsd: number;
+  /** 12-30: this month's money, agent by agent (absent from an older ally-be). */
+  agents?: { hub: number; pm: number; strategy: number } | null;
   openDrafts: number;
   queueMax: number;
   running: boolean;

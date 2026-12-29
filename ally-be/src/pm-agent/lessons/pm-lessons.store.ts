@@ -163,6 +163,10 @@ export class PmLessonsSqlStore implements PmLessonsStore {
     return this.budget.committedThisMonthUsd(now);
   }
 
+  sharedRoomUsd(now: Date): Promise<number> {
+    return this.budget.sharedRoomUsd(now);
+  }
+
   tenantNames(): Promise<string[]> {
     return this.cards.listTenantNames();
   }

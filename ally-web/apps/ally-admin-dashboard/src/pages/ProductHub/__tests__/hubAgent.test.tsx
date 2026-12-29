@@ -626,6 +626,28 @@ describe("Hub agent (chunk 13g)", () => {
     running: false,
   };
 
+  it("Settings › Agent holds one budget for every agent, and says where the money went (12-30)", async () => {
+    generatorApi.runs.current = {
+      ...noRuns,
+      monthSpentUsd: 32,
+      agents: { hub: 20, pm: 10, strategy: 2 },
+    };
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    openAgent({ sharedMonthlyUsd: 0 });
+    block("when");
+    const money = within(screen.getByTestId("hub-agent-money"));
+    expect(money.getByLabelText(/This agent alone/)).toBeTruthy();
+    expect(money.getByText("0: each agent keeps its own limit.")).toBeTruthy();
+    expect(
+      money.getByText("This month so far: PRDs and chats $20.00, Strategy $2.00, PM Agent $10.00."),
+    ).toBeTruthy();
+    fireEvent.change(money.getByLabelText(/All agents together/), { target: { value: "200" } });
+    // One total replaces the agent's own limit.
+    expect(money.queryByLabelText(/This agent alone/)).toBeNull();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ sharedMonthlyUsd: 200 }));
+  });
+
   it("Settings › Agent says whether it is on; switching it on saves with the page", async () => {
     generatorApi.runs.current = noRuns;
     generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });

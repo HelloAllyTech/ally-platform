@@ -176,6 +176,7 @@ export class PmRunPipeline {
       monthly,
       committed,
       PM_PIPELINE.RUN_BUDGET_DIVISOR,
+      await store.sharedRoomUsd?.(now),
     );
     if (runCapUsd < PM_PIPELINE.MIN_RUN_BUDGET_USD) {
       // Cap-full: exit before any paid call. Nothing is reserved or spent.

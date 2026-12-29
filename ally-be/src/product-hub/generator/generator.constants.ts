@@ -371,6 +371,11 @@ export const HUB_AGENT_DEFAULTS = {
   /** At least `maxPerDay` unless someone set it lower (it was 5 until 12-25). */
   queueMax: 20,
   monthlyUsd: 30,
+  /**
+   * 12-30 (owner): one monthly budget for every agent: the Hub's, the PM Agent and the Strategy
+   * Agent (`llm-agent/service/agents-budget.service.ts`). 0: each keeps to its own limit.
+   */
+  sharedMonthlyUsd: 0,
   evidenceMinSignals: 2,
   /** 12-18 (owner): a theme needs no note; every source can start one (piece 7). */
   evidenceMinPersonNotes: 0,
@@ -440,6 +445,7 @@ export const HUB_AGENT_BOUNDS = {
   questionsPerDay: [1, 30],
   queueMax: [1, 50],
   monthlyUsd: [0, 200],
+  sharedMonthlyUsd: [0, 1000],
   evidenceMinSignals: [2, 10],
   evidenceMinPersonNotes: [0, 5],
   explorationOneIn: [0, 10],

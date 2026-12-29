@@ -200,7 +200,8 @@ export const copy = {
   stateDisabledBody: "Nothing runs and nothing is spent while it is off.",
   turnOn: "Turn on",
   stateBudget: "The monthly budget is used up.",
-  stateBudgetBody: "Raise the budget under Agent to let it run again. It resets next month.",
+  stateBudgetBody:
+    "Raise it here under Agent, or the total for all agents in Product Hub › Settings › Agent. It resets next month.",
   openSettings: "Open settings",
   runFailedTitle: "The last run failed",
   runFailedBody: "No cards were lost. You can try again.",

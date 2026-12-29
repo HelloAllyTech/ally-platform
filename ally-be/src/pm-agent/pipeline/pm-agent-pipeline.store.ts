@@ -200,6 +200,10 @@ export class PmAgentPipelineStore implements PmPipelineStore {
     return this.budget.committedThisMonthUsd(now);
   }
 
+  sharedRoomUsd(now: Date): Promise<number> {
+    return this.budget.sharedRoomUsd(now);
+  }
+
   async pendingFeedback(
     limit: number,
     onlyId?: string,
