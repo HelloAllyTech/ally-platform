@@ -51,16 +51,14 @@ describe("hexToRgbTriplet", () => {
 });
 
 describe("applyBranding", () => {
-  it("paints the ramp, the label colour, the Carbon tokens, the title and the favicon", () => {
+  it("paints the ramp, the label colour, the title and the favicon", () => {
     applyBranding(acme);
 
     expect(root().getPropertyValue("--color-primary-500")).toBe("142 38 38");
     expect(root().getPropertyValue("--color-primary-DEFAULT")).toBe("142 38 38");
     expect(root().getPropertyValue("--color-primary-foreground")).toBe("250 249 245");
-    expect(root().getPropertyValue("--cds-interactive")).toBe("#8E2626");
-    expect(root().getPropertyValue("--cds-button-primary-hover")).toBe("#741F1F");
-    expect(root().getPropertyValue("--cds-link-secondary")).toBe("#591818");
-    expect(root().getPropertyValue("--cds-text-on-color")).toBe("#FAF9F5");
+    // Nothing in the app draws a Carbon component any more, so no Carbon token is painted.
+    expect(root().getPropertyValue("--cds-interactive")).toBe("");
     expect(document.title).toBe("Acme Helpline");
     expect(document.head.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe(
       "https://assets.example/fav.png",
@@ -72,7 +70,7 @@ describe("applyBranding", () => {
     applyBranding({ ...acme, enabled: false });
 
     expect(root().getPropertyValue("--color-primary-500")).toBe("");
-    expect(root().getPropertyValue("--cds-interactive")).toBe("");
+    expect(root().getPropertyValue("--color-primary-foreground")).toBe("");
     expect(document.title).toBe(DEFAULT_DOCUMENT_TITLE);
     expect(document.head.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe(
       DEFAULT_FAVICON,

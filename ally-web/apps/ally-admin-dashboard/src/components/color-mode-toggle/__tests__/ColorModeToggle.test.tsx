@@ -43,8 +43,8 @@ describe("ColorModeToggle", () => {
     fireEvent.click(screen.getByTestId("color-mode-toggle"));
 
     expect(html).toHaveClass("dark");
-    // Carbon's dark zone goes on with it, so Carbon components switch too.
-    expect(html).toHaveClass("cds--g100");
+    // No Carbon theme zone follows: nothing in the admin draws a Carbon component any more.
+    expect(html).not.toHaveClass("cds--g100");
     expect(html.style.colorScheme).toBe("dark");
     expect(localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe("dark");
     expect(screen.getByTestId("color-mode-icon-sun")).toBeInTheDocument();
@@ -64,7 +64,6 @@ describe("ColorModeToggle", () => {
     fireEvent.click(button);
 
     expect(html).not.toHaveClass("dark");
-    expect(html).not.toHaveClass("cds--g100");
     expect(localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe("light");
     expect(screen.getByTestId("color-mode-icon-moon")).toBeInTheDocument();
   });
