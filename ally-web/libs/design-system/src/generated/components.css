@@ -229,6 +229,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .h-8 {
     height: 2rem
 }
+.h-\[120px\] {
+    height: 120px
+}
 .h-\[3px\] {
     height: 3px
 }
@@ -325,6 +328,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-96 {
     width: 24rem
 }
+.w-\[120px\] {
+    width: 120px
+}
 .w-\[26px\] {
     width: 26px
 }
@@ -411,6 +417,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .max-w-80 {
     max-width: 20rem
+}
+.max-w-\[10rem\] {
+    max-width: 10rem
 }
 .max-w-\[85vw\] {
     max-width: 85vw
@@ -1321,8 +1330,20 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .group:focus-within .group-focus-within\:underline {
     text-decoration-line: underline
 }
+.group:focus-within .group-focus-within\:opacity-100 {
+    opacity: 1
+}
+.group:focus-within .group-focus-within\:opacity-40 {
+    opacity: 0.4
+}
 .group:hover .group-hover\:bg-ds-muted {
     background-color: var(--ds-muted)
+}
+.group:hover .group-hover\:opacity-100 {
+    opacity: 1
+}
+.group:hover .group-hover\:opacity-40 {
+    opacity: 0.4
 }
 .has-\[\[data-state\=checked\]\]\:border-ds-accent:has([data-state=checked]) {
     border-color: var(--ds-accent)

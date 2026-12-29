@@ -4,3 +4,4 @@ export * from "./analytics";
 export * from "./rich-text";
 export * from "./simulation";
 export * from "./device";
+export * from "./upload";
