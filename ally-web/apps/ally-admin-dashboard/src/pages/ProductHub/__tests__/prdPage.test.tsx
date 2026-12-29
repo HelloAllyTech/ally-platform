@@ -114,6 +114,25 @@ describe("the one-page PRD (12-29)", () => {
     ).toBeTruthy();
   });
 
+  it("shows what the critic left open right after the objection, and nothing when it left none", () => {
+    const page = onePageFixture();
+    const withOpen = (items?: string[]) => ({
+      onePage: { ...page, critic: { ...page.critic!, open: items } },
+    });
+    const { unmount } = open(withOpen(["Say who fills the list on weekends."]));
+    const box = screen.getByTestId("hub-prd-open");
+    expect(box.textContent).toContain("Say who fills the list on weekends.");
+    expect(box.previousElementSibling).toBe(screen.getByTestId("hub-prd-objection"));
+    expect(screen.getByTestId("hub-prd-critic").textContent).toContain("Passed, 1 still open");
+    unmount();
+    for (const none of [[], undefined]) {
+      const view = open(withOpen(none));
+      expect(screen.queryByTestId("hub-prd-open")).toBeNull();
+      expect(screen.getByTestId("hub-prd-critic").textContent).not.toContain("still open");
+      view.unmount();
+    }
+  });
+
   it("a draft without the page keeps the one it had", () => {
     open({ onePage: null });
     expect(screen.queryByTestId("hub-prd-page")).toBeNull();

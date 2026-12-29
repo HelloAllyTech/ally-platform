@@ -66,6 +66,7 @@ export const prdCopy = {
     bet: "The bet",
     objection: "The strongest objection",
     answer: "The answer",
+    open: "Still open",
     effort: "Effort",
     sees: "What people would see",
     problem: "The problem",
@@ -105,8 +106,9 @@ export const prdCopy = {
     evidence: (n: number) => (n === 1 ? "1 claim" : `${n} claims`),
     guesses: (n: number) => (n === 1 ? "1 to check" : `${n} to check`),
     sources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
-    critic: "Passed",
+    critic: (open: number) => (open ? `Passed, ${open} still open` : "Passed"),
   },
+  open: "It passed the checks, but the critic still wanted these to be better.",
   noSource: (section: string) => `“${section}” has no source.`,
   critic: {
     believable: "Is the change believable?",

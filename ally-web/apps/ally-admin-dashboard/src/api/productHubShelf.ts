@@ -49,6 +49,8 @@ export interface HubOnePage {
     objectionAnswered: string;
     notBuilt: string;
     checkable: string;
+    /** What it still wanted better after the one rewrite. Absent on an older page. */
+    open?: string[];
   } | null;
   /** The metric as it stood when the bet was written. */
   metric: HubShelfMetric;

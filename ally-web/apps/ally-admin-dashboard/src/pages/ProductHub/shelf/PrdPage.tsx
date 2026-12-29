@@ -232,7 +232,7 @@ const Closed: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draf
       <SettingsBlock
         testId="hub-prd-critic"
         title={s.critic}
-        summary={critic ? c.count.critic : c.none.critic}
+        summary={critic ? c.count.critic(critic.open?.length ?? 0) : c.none.critic}
       >
         {critic ? (
           <>
@@ -254,6 +254,7 @@ const Closed: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draf
 const Read: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draft, page }) => {
   const { problem, proof } = partsOf(draft, page);
   const mini = draft.miniPrd;
+  const open = page.critic?.open ?? [];
   return (
     <>
       <Bet page={page} />
@@ -263,6 +264,12 @@ const Read: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> = ({ draft,
           <p className={text}>{page.objection.answer}</p>
         </Sub>
       </Part>
+      {open.length > 0 && (
+        <Part id="open" title={s.open}>
+          <p className={quiet}>{c.open}</p>
+          <Lines lines={open} none="" />
+        </Part>
+      )}
       <Part id="effort" title={s.effort}>
         <p className={text}>
           <strong className="font-semibold">{effortLabel[page.effort.size]}.</strong>{" "}
