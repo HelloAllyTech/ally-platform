@@ -23,13 +23,15 @@ export interface OnePage {
   effort: { size: 'small' | 'medium' | 'large'; why: string };
   sees: string[];
   check: { kind: 'ab_test' | 'before_after'; why: string; how: string };
-  /** Why the critic said yes to each check. */
+  /** What the critic said of each check. */
   critic: {
     model: string;
     believable: string;
     objectionAnswered: string;
     notBuilt: string;
     checkable: string;
+    /** What it still wanted better after the writer's one rewrite: the product owner decides on it. */
+    open: string[];
   } | null;
   /** The metric as it stood when this was written, so a later change to it never rewrites the bet. */
   metric: Pick<
@@ -143,6 +145,7 @@ export function parseOnePage(
       objectionAnswered: line(critic.objectionAnswered),
       notBuilt: line(critic.notBuilt),
       checkable: line(critic.checkable),
+      open: lines(critic.open).slice(0, CRITIC_CHECKS.length),
     },
     metric: metricShown(metric),
   };

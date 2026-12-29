@@ -208,6 +208,8 @@ class RuleModel(BaseChatModel):
     page: Dict[str, Any] = Field(default_factory=dict)
     better_page: Dict[str, Any] = Field(default_factory=dict)
     critic_no: Dict[str, int] = Field(default_factory=dict)
+    #: The word it uses for those: "no", or "fix" for what could be better.
+    critic_word: str = "no"
     breaks: str = "none"
 
     @property
@@ -265,7 +267,7 @@ class RuleModel(BaseChatModel):
                 if no:
                     self.critic_no[k] -= 1
                 args[k] = {
-                    "answer": "no" if no else "yes",
+                    "answer": self.critic_word if no else "yes",
                     "evidence": f"{k} is weak." if no else f"{k} holds.",
                 }
             return _ai(calls=[{"name": "submit_critique", "args": args}])

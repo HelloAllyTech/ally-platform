@@ -49,6 +49,7 @@ from app.core.product_hub.generator.one_page import (
     metric_of,
     metrics_shown,
     read_one_page,
+    today_utc,
 )
 from app.core.product_hub.generator.prompts import GO_ON_ASK, READ_ASK
 from app.core.product_hub.generator.runtime import (
@@ -469,6 +470,7 @@ def build_drafter_graph(
         answered = bool(before and before.answers)
         again = bool(before and before.again and before.draft)
         if req.metrics:
+            body["today"] = today_utc().isoformat()
             body["metrics"] = metrics_shown(req)
         if again:
             body["earlierVersion"] = before.draft.model_dump(by_alias=True)

@@ -2863,7 +2863,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
       '12-29 (one_page.py), once Settings has a metric: one PRD a run, on a page that bets on one metric, read by ' +
       "a critic (role critic: one call a draft, one more after its one rewrite) on another company's model than the " +
-      'drafter (GENERATOR_CRITIC_MODELS: gpt-5.4 beside a Gemini drafter). A PRD it says no to is not shown. ' +
+      'drafter (GENERATOR_CRITIC_MODELS: gpt-5.4 beside a Gemini drafter). A PRD it says no to is not shown; ' +
+      'what it still wants better goes on the page. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +

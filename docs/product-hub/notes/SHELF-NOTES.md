@@ -15,9 +15,12 @@ Branch `feat/product-hub-new-loop`. Stage 1 of the owner's plan (kept privately,
     (`ShelfStore.recheckOld`); its waiting decision becomes `withdrawn` with reason `recheck`. Nothing is deleted.
 - **The one page** is written and criticised in ally-ai (`generator/one_page.py`) and checked again in code
   (`shelf/one-page.rules.ts`): a metric from the list, today's value from our own measurement, a target the
-  right way, a date within a year, an objection with its answer, and a critic's yes to each check.
+  right way, a date within a year, an objection with its answer, and a critic's word on each check.
   A draft that fails is dropped with the reason and never shown.
 - **The critic** runs on another company's model than the drafter (`GENERATOR_CRITIC_MODELS`).
+  It answers yes, fix or no. A no, or a bet it still doubts after the one rewrite, drops the draft. Anything
+  else it still wants better is kept in `critic.open`, so the product owner decides knowing it. Tried on real
+  models (12-29): with only yes and no it refused every good sample; its second reading judges its own points.
 - **Six actions:** approve, approve part (`keep`), reject, send back (`POST owner-decisions/:id/send-back`),
   edit (`PATCH shelf/drafts/:id`), ask (`POST shelf/drafts/:id/talk`, model call `product-hub-shelf-answer`).
 - Everyone in the Hub can read a PRD that has a one page; only a product owner decides.

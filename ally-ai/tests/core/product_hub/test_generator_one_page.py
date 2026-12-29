@@ -93,6 +93,43 @@ async def test_the_critic_gets_one_answer_then_drops_it():
 
 
 @pytest.mark.asyncio
+async def test_what_the_critic_wants_better_gets_one_try_then_shows():
+    model = RuleModel(critic_no={"checkable": 1}, critic_word="fix")
+    p, model = await run(model, idea())
+    assert p.drafts[0].one_page.critic.open == []
+    # The second reading judges its own points, not new ones.
+    again = model.asked["submit_critique"][1]
+    assert "youAskedFor" in again and "checkable is weak." in again
+    assert "youAskedFor" not in model.asked["submit_critique"][0]
+    p, model = await run(
+        RuleModel(critic_no={"checkable": 9}, critic_word="fix"), idea()
+    )
+    assert p.drafts[0].one_page.critic.open == ["checkable is weak."]
+    assert model.log.count("submit_critique") == 2
+
+
+@pytest.mark.asyncio
+async def test_a_bet_the_critic_still_doubts_is_dropped():
+    fakes = RuleModel(critic_no={"believable": 9}, critic_word="fix")
+    p, _ = await run(fakes, idea())
+    assert p.drafts == [] and "believable is weak." in reasons(p)[0]
+    # A rewrite that breaks the bet does not bring the doubted version back.
+    broken = RuleModel(
+        critic_no={"believable": 1}, critic_word="fix", better_page={"to": "1"}
+    )
+    p, _ = await run(broken, idea())
+    assert p.drafts == [] and "believable is weak." in reasons(p)[0]
+
+
+@pytest.mark.asyncio
+async def test_the_writer_and_the_critic_know_what_day_it_is():
+    _, model = await run(RuleModel(critic_no={"believable": 1}), idea())
+    today = date.today().isoformat()
+    for step in ("submit_draft", "submit_rewrite", "submit_critique"):
+        assert f'"today": "{today[:4]}-' in model.asked[step][0]
+
+
+@pytest.mark.asyncio
 async def test_what_we_wont_do_is_dropped_in_its_own_words():
     spec = {"nonGoals": [{"id": "g9", "statement": "No live crisis calls."}]}
     p, model = await run(RuleModel(breaks="g9"), idea(), goalSpec=spec)

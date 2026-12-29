@@ -264,6 +264,9 @@ export function proposalText(
     p.critic
       ? `What the critic said: ${p.critic.believable} ${p.critic.objectionAnswered} ${p.critic.notBuilt} ${p.critic.checkable}`
       : '',
+    p.critic?.open?.length
+      ? `What the critic still wanted better: ${p.critic.open.join(' ')}`
+      : '',
     prdSectionsText(draftPrdSections(d)),
     `Sources:\n${signals
       .filter((s) => s.text.trim())

@@ -502,6 +502,8 @@ class CriticOut(_Camel):
     objection_answered: str = ""
     not_built: str = ""
     checkable: str = ""
+    #: What it still wanted better after the one rewrite: the product owner sees it.
+    open: List[str] = Field(default_factory=list)
 
 
 class OnePageOut(_Camel):

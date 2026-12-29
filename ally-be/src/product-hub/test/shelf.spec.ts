@@ -25,6 +25,12 @@ describe('The one page a run sends (12-29)', () => {
     expect(p.metric).toMatchObject({ name: METRIC.name, value: 40 });
   });
 
+  it('keeps what the critic still wanted better, for the product owner to weigh', () => {
+    expect(page().critic!.open).toEqual([]);
+    const critic = { ...page().critic, open: [' The check is  thin. ', 7, ''] };
+    expect(page({ critic }).critic!.open).toEqual(['The check is thin.']);
+  });
+
   it.each([
     ['no page', undefined, /no metric/],
     [
