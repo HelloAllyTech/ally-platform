@@ -24,4 +24,4 @@ Item types you write: {{item_types}}
 - ROLEPLAY: `roleplay: {lab: LAB-0NN}` or `{title}`. Leave out its pass mark: it comes from the roleplay.
 - JOURNAL: `content: {prompts: [{prompt, required}]}`.
 
-Sensitive topics (suicide, self-harm, abuse): write a content note in `landingPage: {contentNotes: {extraNote}}` and say in your last message that a clinical sign-off is needed.
+Sensitive topics (suicide, self-harm, abuse): write a content note in `landingPage: {contentNotes: {extraNote}}` and say in your last message that a clinical sign-off is needed. The missing sign-off shows under "Ready to publish" and does not stop you loading the draft; never fill it in yourself.
