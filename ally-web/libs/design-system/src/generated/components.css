@@ -84,6 +84,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .top-0 {
     top: 0px
 }
+.top-1 {
+    top: 0.25rem
+}
 .top-1\/2 {
     top: 50%
 }
@@ -840,8 +843,14 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .bg-ds-immersive-bg {
     background-color: var(--ds-immersive-bg)
 }
+.bg-ds-immersive-danger {
+    background-color: var(--ds-immersive-danger)
+}
 .bg-ds-immersive-live {
     background-color: var(--ds-immersive-live)
+}
+.bg-ds-immersive-surface {
+    background-color: var(--ds-immersive-surface)
 }
 .bg-ds-ink {
     background-color: var(--ds-ink)
@@ -1089,6 +1098,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .text-ds-immersive-on-accent {
     color: var(--ds-immersive-on-accent)
+}
+.text-ds-immersive-on-danger {
+    color: var(--ds-immersive-on-danger)
 }
 .text-ds-ink {
     color: var(--ds-ink)
@@ -1405,6 +1417,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .hover\:bg-ds-accent-soft:hover {
     background-color: var(--ds-accent-soft)
 }
+.hover\:bg-ds-immersive-hover:hover {
+    background-color: var(--ds-immersive-hover)
+}
 .hover\:bg-ds-sunken:hover {
     background-color: var(--ds-sunken)
 }
@@ -1596,8 +1611,20 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .max-md\:left-ds-4 {
         left: var(--ds-space-4)
     }
+    .max-md\:inline-flex {
+        display: inline-flex
+    }
+    .max-md\:min-h-ds-control {
+        min-height: var(--ds-control-height)
+    }
     .max-md\:w-\[calc\(100vw-4rem\)\] {
         width: calc(100vw - 4rem)
+    }
+    .max-md\:min-w-ds-control {
+        min-width: var(--ds-control-height)
+    }
+    .max-md\:items-center {
+        align-items: center
     }
 }
 @media not all and (min-width: 640px) {
@@ -1710,8 +1737,14 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .\[\&\:\:-webkit-scrollbar\]\:hidden::-webkit-scrollbar {
     display: none
 }
+.\[\&\>svg\]\:h-5>svg {
+    height: 1.25rem
+}
 .\[\&\>svg\]\:h-auto>svg {
     height: auto
+}
+.\[\&\>svg\]\:w-5>svg {
+    width: 1.25rem
 }
 .\[\&\>svg\]\:w-full>svg {
     width: 100%
