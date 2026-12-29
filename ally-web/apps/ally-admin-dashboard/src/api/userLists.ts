@@ -54,6 +54,18 @@ export const userListsApi = baseAPI.injectEndpoints({
       }),
     }),
 
+    /** SV3-21 (E-31): a new person for an entry, never a rename of someone already there. */
+    addListContact: builder.mutation<
+      { id: string; name: string; hint?: string },
+      { id: string; name: string }
+    >({
+      query: ({ id, name }) => ({
+        url: ApiEndpoints.CHATBOTS.LIST_CONTACTS(id),
+        method: HttpMethod.POST,
+        body: { name },
+      }),
+    }),
+
     getReadyMadeLists: builder.query<ReadyMadeCatalogue, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.READY_MADE_LISTS(id), method: HttpMethod.GET }),
     }),
@@ -275,6 +287,7 @@ export const {
   useGetUserListsQuery,
   useGetReadyMadeListsQuery,
   useLazySearchListContactsQuery,
+  useAddListContactMutation,
   useInstallReadyMadeListMutation,
   useCreateUserListMutation,
   useUpdateUserListMutation,

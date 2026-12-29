@@ -205,7 +205,7 @@ import {
   diagnosisDecline,
 } from './caring-decline';
 import { crisisHelplines } from './crisis-helplines';
-import { type ReplyLanguage } from './reply-language';
+import { crisisCoreLanguageOf, type ReplyLanguage } from './reply-language';
 import {
   fixedTextLanguage,
   messageLanguageOf,
@@ -356,12 +356,16 @@ export function turnFixedLanguage(
   });
 }
 
-/** The crisis reply's language: the turn's fixed language, or Urdu for Urdu script (FIX-14DEC P16). */
+/**
+ * The crisis reply's language: the turn's fixed language, or Urdu for Urdu script (FIX-14DEC P16),
+ * or Marathi for a Marathi message (SV3-1: its approved lead; the numbers after it stay English).
+ */
 export function crisisLanguageOf(
   turn: Partial<Pick<ChatTurn, 'text' | 'language' | 'history' | 'chatbot'>>,
-): 'en' | 'hi' | 'hi-latn' | 'ur' {
+): 'en' | 'hi' | 'hi-latn' | 'ur' | 'mr' {
   const reply = turnFixedLanguage(turn);
-  return riskTextLanguageOf(turn.text ?? '', reply) === 'ur' ? 'ur' : reply;
+  if (riskTextLanguageOf(turn.text ?? '', reply) === 'ur') return 'ur';
+  return crisisCoreLanguageOf(turn.text ?? '', reply);
 }
 
 /** TF1 round 2 (Saathi B-13): an emergency reply's own lead from the voice ("Please stay safe."). */
@@ -530,12 +534,6 @@ const isUrgent = (
   verdict: PromiseSettledResult<CrisisCheckResponse | null>,
 ): verdict is PromiseFulfilledResult<CrisisCheckResponse> =>
   verdict.status === 'fulfilled' && Boolean(verdict.value?.is_crisis);
-
-/** A decision reached with no model call: a keyword or template reply, or a refusal. */
-const modelFree = (decision: ChatbotDecision): boolean =>
-  decision.handledBy === WaHandledBy.TEMPLATE ||
-  decision.handledBy === WaHandledBy.UNIDENTIFIED ||
-  (decision.handledBy === WaHandledBy.CRISIS && Boolean(decision.templateId));
 
 /**
  * Good Bots phase 5: a turn the age check stops (`age-check/age-check.ts`), with what is known about
@@ -1391,10 +1389,12 @@ export class ChatbotEngineService {
     // A reply that needed no model (a keyword reply, a refusal) gives its reservation back now
     // rather than holding the budget until the reservation expires. FX2 M15 (TF3): so does a run
     // that failed (ally-ai down): what it used is kept, the rest is free again at once.
-    const failed = decision.handledBy === WaHandledBy.ERROR;
-    if ((!decision.agent && modelFree(decision)) || failed) {
+    // SV3-42: so does every other finished reply. Its charges still count when they arrive (a
+    // released hold only stops holding); before, each reply's leftover stayed held for an hour, and
+    // a few safety tests in a row refused the next run as "free balance too low".
+    if (typeof this.limits?.releaseTurn === 'function') {
       void this.limits
-        ?.releaseTurn(usageContext.current())
+        .releaseTurn(usageContext.current())
         .catch(() => undefined);
     }
     return decision;

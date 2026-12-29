@@ -29,6 +29,13 @@ describe('AF2 knowledge upkeep tools', () => {
             answer: null,
             safety: true,
           },
+          {
+            key: 'office_phone',
+            ask: 'Your office phone?',
+            kind: 'phone',
+            answer: null,
+            safety: false,
+          },
         ],
         ok,
       ),
@@ -69,6 +76,21 @@ describe('AF2 knowledge upkeep tools', () => {
         text: '14416',
       }),
     ).toMatchObject({ code: 'refused' });
+  });
+
+  it('SV3-24: answers a business phone question, only with a number', async () => {
+    const d = deps();
+    const card = (await SCREEN_TOOLS.set_answer.propose(d, claims, {
+      name: 'office_phone',
+      text: '+91 98765 01234',
+    })) as any;
+    expect(card.after).toBe('Your office phone?: +91 98765 01234');
+    expect(
+      await SCREEN_TOOLS.set_answer.propose(d, claims, {
+        name: 'office_phone',
+        text: 'call us',
+      }),
+    ).toMatchObject({ code: 'wrong_shape' });
   });
 
   it('answers or dismisses a question, and refuses a crisis one', async () => {

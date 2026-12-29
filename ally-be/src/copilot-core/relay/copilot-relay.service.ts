@@ -86,6 +86,35 @@ export interface CopilotRunResult {
   error?: string | null;
 }
 
+/**
+ * SV3-36 (E-36): the run's calls as saved on its reply: each look it answered from, each change
+ * it made, each card it left waiting. Names and keys only, never the values.
+ */
+export const copilotToolCalls = (
+  result: Pick<CopilotRunResult, 'outward' | 'cards' | 'receipts'>,
+): Record<string, unknown>[] => {
+  const looks = [
+    ...new Set(
+      (result.outward ?? [])
+        .map((line) => line.source)
+        .filter((source): source is string => Boolean(source)),
+    ),
+  ].map((source) => ({ kind: 'look', source }));
+  const changes = (result.receipts ?? []).map((r) => ({
+    kind: 'change',
+    step_id: r.step_id,
+    state: r.state,
+    fields: r.diff.map((d) => d.field),
+    ...(r.part ? { part: r.part.key } : {}),
+  }));
+  const cards = (result.cards ?? []).map((c) => ({
+    kind: 'card',
+    step_id: c.step_id,
+    confirmation_id: c.confirmation_id,
+  }));
+  return [...looks, ...changes, ...cards];
+};
+
 /** An object or list value in words: an item's question or label, never "[object Object]". */
 export const plainValueOf = (value: unknown): string => {
   if (value === null || value === undefined) return '';
@@ -244,6 +273,13 @@ const SOURCE: Record<string, Record<CopilotTextLanguage, string>> = {
     hi: 'आपके बॉट के रिकॉर्ड',
     hinglish: 'aapke bot ke records',
     mr: 'तुमच्या बॉटच्या नोंदी',
+  },
+  // SV3-32. COPY: needs approval (English in all four until then).
+  "the questions it couldn't answer": {
+    en: "the questions it couldn't answer",
+    hi: "the questions it couldn't answer",
+    hinglish: "the questions it couldn't answer",
+    mr: "the questions it couldn't answer",
   },
   "your bots' numbers": {
     en: "your bots' numbers",
@@ -710,8 +746,11 @@ export class CopilotRelayService {
     const changed = (result.receipts ?? []).flatMap((r) =>
       r.diff.map((d) => d.label),
     );
+    const toolCalls = copilotToolCalls(result);
     await deps.messages.checkpointMessage(row.id, {
       content: said || null,
+      // SV3-36 (E-36): what the run did, kept with the reply (a reply had none saved).
+      ...(toolCalls.length ? { toolCalls } : {}),
       metadata: {
         core: 'af1',
         streaming: false,

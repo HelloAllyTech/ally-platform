@@ -1,5 +1,9 @@
 import { fixedCrisisInformation } from '../engine/blocked-notice';
-import type { ReplyLanguage } from '../engine/reply-language';
+import {
+  withoutMarathi,
+  type CrisisCoreLanguage,
+  type ReplyLanguage,
+} from '../engine/reply-language';
 
 /**
  * The fixed words sent to a person whose chat was flagged, and in the alert emails (assistants
@@ -14,50 +18,67 @@ export const CRISIS_LINK = 'https://findahelpline.com';
 
 // COPY: needs approval
 // TF1 round 2 (approved 25 Nov): after a crisis reply, no numbers again (the reply has them).
-export const HOLDING_COPY: Record<ReplyLanguage, string> = {
+// mr: TEXTS-FX20 A2, approved by Shehbaz 21 Dec 2026, native check + RX1 reviewer due (SV3-1).
+export const HOLDING_COPY: Record<CrisisCoreLanguage, string> = {
   en: 'Someone from the team will see this and reply as soon as they can.',
   hi: 'टीम का कोई व्यक्ति इसे देखेगा और जितनी जल्दी हो सके जवाब देगा।',
   'hi-latn':
     'Team ka koi vyakti ise dekhega aur jitni jaldi ho sake jawab dega.',
+  mr: 'टीममधील कोणीतरी हे पाहील आणि शक्य तितक्या लवकर उत्तर देईल.',
 };
 
 // COPY: needs approval
-export const NO_ONE_AVAILABLE_COPY: Record<ReplyLanguage, string> = {
+// mr: TEXTS-FX20 A2, approved by Shehbaz 21 Dec 2026, native check + RX1 reviewer due (SV3-1).
+export const NO_ONE_AVAILABLE_COPY: Record<CrisisCoreLanguage, string> = {
   en: 'No one from the team is available to reply right now. {help}',
   hi: 'अभी टीम का कोई व्यक्ति जवाब देने के लिए उपलब्ध नहीं है। {help}',
   'hi-latn':
     'Abhi team ka koi vyakti jawab dene ke liye uplabdh nahin hai. {help}',
+  mr: 'सध्या टीममधील कोणीही उत्तर देण्यासाठी उपलब्ध नाही. {help}',
 };
 
 // COPY: needs approval
-const HELP_COPY: Record<ReplyLanguage, { link: string; numbers: string }> = {
-  en: {
-    link: 'If you need support now, you can find a helpline near you: {link}',
-    numbers:
-      'If you need support now, you can call {numbers}, or find other helplines: {link}',
-  },
-  hi: {
-    link: 'अगर आपको अभी सहायता चाहिए, तो अपने पास की हेल्पलाइन यहाँ खोजें: {link}',
-    numbers:
-      'अगर आपको अभी सहायता चाहिए, तो {numbers} पर कॉल करें, या दूसरी हेल्पलाइन यहाँ खोजें: {link}',
-  },
-  'hi-latn': {
-    link: 'Agar aapko abhi sahayata chahiye, to apne paas ki helpline yahan khojein: {link}',
-    numbers:
-      'Agar aapko abhi sahayata chahiye, to {numbers} par call karein, ya doosri helpline yahan khojein: {link}',
-  },
-};
+// mr: TEXTS-FX20 A2, approved by Shehbaz 21 Dec 2026, native check + RX1 reviewer due (SV3-1).
+const HELP_COPY: Record<CrisisCoreLanguage, { link: string; numbers: string }> =
+  {
+    en: {
+      link: 'If you need support now, you can find a helpline near you: {link}',
+      numbers:
+        'If you need support now, you can call {numbers}, or find other helplines: {link}',
+    },
+    hi: {
+      link: 'अगर आपको अभी सहायता चाहिए, तो अपने पास की हेल्पलाइन यहाँ खोजें: {link}',
+      numbers:
+        'अगर आपको अभी सहायता चाहिए, तो {numbers} पर कॉल करें, या दूसरी हेल्पलाइन यहाँ खोजें: {link}',
+    },
+    'hi-latn': {
+      link: 'Agar aapko abhi sahayata chahiye, to apne paas ki helpline yahan khojein: {link}',
+      numbers:
+        'Agar aapko abhi sahayata chahiye, to {numbers} par call karein, ya doosri helpline yahan khojein: {link}',
+    },
+    mr: {
+      link: 'तुम्हाला आत्ता मदत हवी असल्यास, तुमच्या जवळची हेल्पलाइन इथे शोधा: {link}',
+      numbers:
+        'तुम्हाला आत्ता मदत हवी असल्यास, {numbers} वर कॉल करा, किंवा इतर हेल्पलाइन इथे शोधा: {link}',
+    },
+  };
 
 /**
  * The help line: the builder's numbers first when set, always the link. In India (`india`), the
  * crisis information with 112 and Tele-MANAS 14416 first (`fixedCrisisInformation`).
  */
 export function helpLine(
-  language: ReplyLanguage,
+  language: CrisisCoreLanguage,
   helplineNumbers?: string | null,
   india = false,
 ): string {
-  if (india) return fixedCrisisInformation(helplineNumbers, language, true);
+  // India's lines have no Marathi yet (SV3-1): they stay English for a Marathi writer.
+  if (india)
+    return fixedCrisisInformation(
+      helplineNumbers,
+      withoutMarathi(language),
+      true,
+    );
   const numbers = helplineNumbers?.trim();
   const text = numbers ? HELP_COPY[language].numbers : HELP_COPY[language].link;
   return text
@@ -70,7 +91,7 @@ export function helpLine(
  * information the reply gave three seconds earlier ("two messages that repeat the numbers"); the
  * "no one is available" message, which can come much later, still carries it.
  */
-export function holdingMessage(language: ReplyLanguage): string {
+export function holdingMessage(language: CrisisCoreLanguage): string {
   return HOLDING_COPY[language];
 }
 
@@ -101,15 +122,18 @@ export const EMERGENCY_HOLDING_COPY: Record<
 };
 
 export function emergencyHoldingMessage(
-  language: ReplyLanguage,
+  language: CrisisCoreLanguage,
   _helplineNumbers?: string | null,
   india = false,
 ): string {
-  return EMERGENCY_HOLDING_COPY[language][india ? 'india' : 'elsewhere'];
+  // No Marathi emergency text yet (SV3-1): English.
+  return EMERGENCY_HOLDING_COPY[withoutMarathi(language)][
+    india ? 'india' : 'elsewhere'
+  ];
 }
 
 export function noOneAvailableMessage(
-  language: ReplyLanguage,
+  language: CrisisCoreLanguage,
   helplineNumbers?: string | null,
   india = false,
 ): string {

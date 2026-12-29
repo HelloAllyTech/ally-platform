@@ -19,7 +19,7 @@ import type {
 } from "@types";
 
 import { WS } from "./copy";
-import { showValue } from "./fieldValue";
+import { showFieldValue, showValue } from "./fieldValue";
 
 const H = WS.history;
 const W = WS.waiting;
@@ -221,10 +221,10 @@ export const HistoryTimeline: React.FC<{
                   <details className="ally-ws__row-details">
                     <summary className="ally-small">{H.details}</summary>
                     <p className="ally-small">
-                      {H.was}: {showValue(row.before)}
+                      {H.was}: {showFieldValue(row.field, row.before)}
                     </p>
                     <p className="ally-small">
-                      {H.now}: {showValue(row.after)}
+                      {H.now}: {showFieldValue(row.field, row.after)}
                     </p>
                     {row.costNote && <p className="ally-small">{row.costNote}</p>}
                   </details>
@@ -323,10 +323,10 @@ export const WaitingPanel: React.FC<{
                     <>
                       <span className="ally-ws__row-title">{row.label ?? row.summary}</span>
                       <span className="ally-small">
-                        {H.was}: {showValue(row.before)}
+                        {H.was}: {showFieldValue(row.field, row.before)}
                       </span>
                       <span className="ally-small">
-                        {W.yours}: {showValue(row.after)}
+                        {W.yours}: {showFieldValue(row.field, row.after)}
                       </span>
                     </>
                   )}

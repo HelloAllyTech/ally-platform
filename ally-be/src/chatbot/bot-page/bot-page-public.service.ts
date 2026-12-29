@@ -719,33 +719,33 @@ export class BotPagePublicService {
     });
 
     const eligibility = await this.pageAccess.eligibility(page, email);
-    if (eligibility.eligible) {
-      // Not awaited, and its outcome never changes the answer (D4): a per-address cap or a failed
-      // email on a listed address would otherwise answer differently from an unlisted one, and
-      // the time an email takes would too. Logged for the team instead.
-      void this.otp
-        .send(chatbot.id, email, {
-          title: available.settings.branding.title,
-          logoUrl: available.settings.branding.logoUrl,
-          accentColour: available.settings.branding.accentColour,
-        })
-        .then((sent) => {
-          if (sent === 'too_many' || sent === 'failed') {
-            this.logger.warn(
-              `Bot page ${page.slug}: sign-in code not sent (${sent})`,
-            );
-          }
-        })
-        .catch((error: unknown) =>
-          this.logger.warn(
-            `Bot page ${page.slug}: sign-in code not sent (${
-              error instanceof Error ? error.message : 'error'
-            })`,
-          ),
-        );
+    // Shehbaz, 28 Dec (replaces D4's same-answer rule): a person who isn't on the list is told so
+    // at once ("You're not assigned to this bot"), not left waiting for a code that never comes.
+    // Chosen knowing the page then shows whether an address is invited.
+    if (!eligibility.eligible) {
+      throw publicError(HttpStatus.FORBIDDEN, 'not_allowed');
     }
-    // The same answer whether or not the address may use the page, so the page can't be used to
-    // find out who is invited.
+    // Not awaited: a failed email or a per-address cap is logged for the team.
+    void this.otp
+      .send(chatbot.id, email, {
+        title: available.settings.branding.title,
+        logoUrl: available.settings.branding.logoUrl,
+        accentColour: available.settings.branding.accentColour,
+      })
+      .then((sent) => {
+        if (sent === 'too_many' || sent === 'failed') {
+          this.logger.warn(
+            `Bot page ${page.slug}: sign-in code not sent (${sent})`,
+          );
+        }
+      })
+      .catch((error: unknown) =>
+        this.logger.warn(
+          `Bot page ${page.slug}: sign-in code not sent (${
+            error instanceof Error ? error.message : 'error'
+          })`,
+        ),
+      );
     return withToken(req, issued, {
       state: 'needs_code',
       intakeDone: false,

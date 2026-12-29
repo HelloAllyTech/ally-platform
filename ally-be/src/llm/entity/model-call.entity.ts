@@ -241,4 +241,11 @@ export class ModelCall {
    */
   @Column({ type: 'varchar', length: 90, nullable: true })
   part?: string | null;
+
+  /**
+   * SV3-35 (E-35): the channel the call served (`bot_page`, `bubble`, `whatsapp`, `owner`,
+   * `other`), from the request's usage context. Null outside one, and for rows before SV3-35.
+   */
+  @Column({ type: 'varchar', length: 16, nullable: true })
+  channel?: string | null;
 }

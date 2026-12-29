@@ -383,7 +383,9 @@ describe('schemas', () => {
   it('writes descriptions from the list and its rules', () => {
     expect(findListings.description).toBe(
       'Look up entries in Listings. Filter by title, locality, BHK and price; returns up to 10 ' +
-        'matches as passages to cite, with the total. Use aggregate to count or to add up price.',
+        'matches as passages to cite, with the total. Use aggregate to count or to add up price. ' +
+        'Each entry holds its title, locality, BHK and price: look here for when, where, what it ' +
+        'costs or how many places an entry has, even when your information mentions it.',
     );
     // TF1 round 2 (Saathi B-3): called as soon as they ask, it only shows the details to confirm.
     expect(create.description).toBe(
@@ -1003,7 +1005,7 @@ describe('looking up what’s free in the list people book from (RX1 I1)', () =>
 
   it('the free times’ find says it is what’s free to book into the bookings list', () => {
     expect(describe_('find_slots')).toContain(
-      'This is what’s free to book into Booked sessions: use it whenever they ask what’s free or want to book.',
+      'This is what has places left to book into Booked sessions: use it whenever they ask what’s free to book or want to book.',
     );
   });
 

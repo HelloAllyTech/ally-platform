@@ -2,6 +2,7 @@ import React, { useId, useMemo, useState } from "react";
 
 import {
   listRefusalOf,
+  useAddListContactMutation,
   useCreateListEntryMutation,
   useLazyGetListEntriesQuery,
   useLazyGetListEntryQuery,
@@ -42,6 +43,8 @@ import { UX3_COPY } from "../copy/ux3";
 import { Sheet } from "../ui/Sheet";
 
 const t = () => HOME.userLists;
+/** SV3-21: the picker's "Add a new person" option. */
+const NEW_PERSON = "__new_person__";
 
 type Values = Record<string, unknown>;
 
@@ -551,11 +554,22 @@ const LinkedPicker: React.FC<{
   const toPerson = to === "contact";
   const [findEntries, entries] = useLazyGetListEntriesQuery();
   const [findPeople, people] = useLazySearchListContactsQuery();
+  const [addPerson, adding] = useAddListContactMutation();
   const [picked, setPicked] = useState<SelectOption | null>(null);
+  // SV3-21 (E-31): what was typed, so a new person can be added under that name.
+  const [typed, setTyped] = useState("");
 
   const options = useMemo<SelectOption[]>(() => {
     if (toPerson) {
-      return (people.data?.contacts ?? []).map(c => ({ value: c.id, label: c.name, hint: c.hint }));
+      const found = (people.data?.contacts ?? []).map(c => ({
+        value: c.id,
+        label: c.name,
+        hint: c.hint,
+      }));
+      const name = typed.trim();
+      return name
+        ? [...found, { value: NEW_PERSON, label: fill(t().form.addPerson, { name }) }]
+        : found;
     }
     if (!target) return [];
     const extra = liveFields(target).find(
@@ -568,7 +582,7 @@ const LinkedPicker: React.FC<{
         label: second ? `${titleOf(target, r)} · ${second}` : titleOf(target, r),
       };
     });
-  }, [toPerson, people.data, entries.data, target]);
+  }, [toPerson, people.data, entries.data, target, typed]);
 
   const shown: SelectOption | null =
     picked && picked.value === value
@@ -585,7 +599,7 @@ const LinkedPicker: React.FC<{
       labelNode={labelNode}
       value={shown}
       options={options}
-      loading={entries.isFetching || people.isFetching}
+      loading={entries.isFetching || people.isFetching || adding.isLoading}
       disabled={disabled}
       invalid={invalid}
       describedBy={describedBy}
@@ -596,8 +610,10 @@ const LinkedPicker: React.FC<{
       }
       emptyText={t().form.noMatches}
       onSearch={query => {
-        if (toPerson) void findPeople({ id: bot.id, search: query });
-        else if (target)
+        if (toPerson) {
+          setTyped(query);
+          void findPeople({ id: bot.id, search: query });
+        } else if (target)
           void findEntries({
             id: bot.id,
             key: target.key,
@@ -605,6 +621,17 @@ const LinkedPicker: React.FC<{
           });
       }}
       onChange={option => {
+        if (option?.value === NEW_PERSON) {
+          void addPerson({ id: bot.id, name: typed.trim() })
+            .unwrap()
+            .then(person => {
+              const made = { value: person.id, label: person.name };
+              setPicked(made);
+              onChange(made.value, made.label);
+            })
+            .catch(() => undefined);
+          return;
+        }
         setPicked(option);
         onChange(option?.value ?? null, option?.label);
       }}

@@ -71,3 +71,17 @@ export function contactPhoneHelpline(
     helplineConfirmedAt: now.toISOString(),
   };
 }
+
+/**
+ * SV3-2 (E-22b): a bot whose contact phone was saved before the Copilot's save synced it (so it
+ * never stored a helpline at all) reads that phone as its owner-confirmed helpline. A helpline the
+ * owner cleared (stored as '') stays cleared; one that is stored is never touched.
+ */
+export function helplineFromContact(
+  settings: Stored | null | undefined,
+): Pick<Stored, 'helplineNumbers' | 'helplineSource'> | null {
+  if (!settings || settings.helplineNumbers !== undefined) return null;
+  const phone = settings.humanContact?.phone?.trim() ?? '';
+  if (!phone || !phoneIn(phone)) return null;
+  return { helplineNumbers: helplineLines(phone), helplineSource: 'owner' };
+}

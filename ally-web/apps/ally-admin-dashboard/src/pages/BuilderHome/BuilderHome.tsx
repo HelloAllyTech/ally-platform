@@ -701,7 +701,12 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
               <span className="ally-list-page__stats ally-small">
                 <span>{cardMessages(bot.stats.messages)}</span>
                 {/* UX3 (U14): who can use it, the checklist's count; not who chatted. */}
-                <span>{canUse(bot.audienceCount ?? 0)}</span>
+                <span>
+                  {/* SV3-15 (E-28): an open page is not "nobody". */}
+                  {bot.pageOpen && !bot.audienceCount
+                    ? UX3_COPY.card.openCanUse
+                    : canUse(bot.audienceCount ?? 0)}
+                </span>
                 <span className="ally-list-page__role">
                   {access.roles.map(role => t.role[role]).join(" · ")}
                 </span>

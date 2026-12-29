@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import {
   abilityFor,
@@ -320,6 +320,28 @@ export class ListOwnerService {
    * a name, a phone number or an email, ignoring case, and shows the inbox's label (`contactLabel`:
    * name, else email, else the WhatsApp number, since TF1 round 2) and the channel.
    */
+  /**
+   * SV3-21 (E-31): a new person with only a name, added by the owner. A name already among the
+   * bot's people is never renamed or merged: two people may share a name.
+   */
+  async addContact(
+    chatbotId: string,
+    name: string,
+  ): Promise<{ id: string; name: string; hint: string }> {
+    const shown = name.trim().slice(0, 120);
+    if (!shown) {
+      throw new BadRequestException({
+        errorCode: 'name_required',
+        message: 'Write the person’s name.',
+      });
+    }
+    const [row] = (await this.dataSource.manager.query(
+      `INSERT INTO chatbot_contacts (chatbot_id, display_name) VALUES ($1, $2) RETURNING id`,
+      [chatbotId, shown],
+    )) as { id: string }[];
+    return { id: row.id, name: shown, hint: '' };
+  }
+
   async contacts(
     chatbotId: string,
     search = '',

@@ -890,6 +890,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - No
 - Choose…
 - Choose a person
+- Add a new person: {name}
 - Choose from {list}
 - Search {list}
 - Nothing matches.
@@ -992,7 +993,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - Not counting entries whose {detail} is {values}.
 - or
 - So two people can't book the same {detail}.
-- So a {detail} stops taking entries once it's full.
+- So each {detail} stops taking entries once it's full.
 - So one person can't hold more than {n} at a time.
 - So nothing skips a step: an entry moves only the way you set here.
 - *The add-a-rule form:*

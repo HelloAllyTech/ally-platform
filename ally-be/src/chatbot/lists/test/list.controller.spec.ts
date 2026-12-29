@@ -113,6 +113,11 @@ const CALLS: [
     (c, b) => c.searchContacts(b, 'asha'),
   ],
   [
+    'addContact',
+    ChatbotMemberRole.EDITOR,
+    (c, b) => c.addContact(b, { name: 'Kamla Devi' }),
+  ],
+  [
     'installReadyMade',
     ChatbotMemberRole.EDITOR,
     (c, b) => c.installReadyMade(b, 'appointments', {}),

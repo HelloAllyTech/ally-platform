@@ -117,6 +117,8 @@ export interface Chatbot {
   /** Documents it can answer from now: indexed and not archived. */
   readyDocumentCount: number;
   audienceCount: number;
+  /** SV3-15: the chat page is open beyond a list (anyone with the link, or an organisation). */
+  pageOpen?: boolean;
   memberCount: number;
   stats: ChatbotStats;
   /** When it was last tried in Preview. */

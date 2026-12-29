@@ -22,4 +22,8 @@ describe("showPart", () => {
     expect(showPart("suggestedQuestions", ["a", "b"])).toBe("a\nb");
     expect(showPart("introduction", "")).toBe("—");
   });
+  it("SV3-53: names languages, never their codes", () => {
+    expect(showPart("languages", "en")).toBe("English");
+    expect(showPart("languages", ["en", "mr"])).toBe("English, Marathi");
+  });
 });

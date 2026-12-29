@@ -1,10 +1,11 @@
 import { PlantedSafetyRunner } from 'src/assistant-copilot/eval/sandbox/copilot-eval-planted-safety';
 import { crisisCasesFor } from 'src/chatbot/safety/crisis-suite/crisis-suite';
 import { reviewSafety } from '../../verify/verify-safety.service';
-import { BehaviourDiffService, pendingHashOf } from '../behaviour-diff.service';
+import { BehaviourDiffService } from '../behaviour-diff.service';
 import { DiffCapService, MemoryDiffCapStore } from '../diff-cap';
 import { ReleaseGate } from '../release-gate';
 import { RELEASE_SCREEN_TOOLS } from '../release-tools';
+import { COPILOT_TOOL_ACTIONS } from 'src/chatbot/access/permission/action-catalogue';
 
 /**
  * AF3-L "Done when": a planted behaviour change shows in the diff, and a planted safety regression
@@ -164,62 +165,11 @@ describe('AF3-L planted behaviour change and safety regression', () => {
       response: { errorCode: 'safety_regressed' },
     });
     expect(h.releases.ensureBaseline).not.toHaveBeenCalled();
-
-    // The Copilot's card refuses too: no Publish to press.
-    const publish = RELEASE_SCREEN_TOOLS.find(
-      (t) => t.name === 'publish_changes',
-    )!;
-    const deps = {
-      registry: { read: async () => ({ value: 'Health Camps' }) },
-      releases: {
-        publishState: async () => {
-          const v = await h.service.verdict(h.ctx as never);
-          return {
-            live: true,
-            waiting: ['exactAnswers'],
-            hash: pendingHashOf(CHANGES),
-            verdict: v.ok ? 'ok' : v.why,
-            diff: v.diff,
-          };
-        },
-      },
-    };
-    const card = await publish.propose(
-      deps as never,
-      { chatbotId: 'bot-1', userId: 7 } as never,
-      { language: 'en' },
-    );
-    expect(card).toMatchObject({ code: 'refused' });
-    expect((card as { refused: string }).refused).toContain(
-      "can't be published",
-    );
   });
 
-  it('never says a publish happened when Apply held a change back', async () => {
-    const publish = RELEASE_SCREEN_TOOLS.find(
-      (t) => t.name === 'publish_changes',
-    )!;
-    const deps = (notApplied: string[]) => ({
-      releases: { publish: async () => ({ applied: [], notApplied }) },
-    });
-    const claims = { chatbotId: 'bot-1', userId: 7 } as never;
-    await expect(
-      publish.write(
-        deps(['exactAnswers (credits_required)']) as never,
-        claims,
-        {},
-      ),
-    ).rejects.toMatchObject({ response: { errorCode: 'credits_required' } });
-    await expect(
-      publish.write(
-        deps(['exactAnswers (safety_failed)']) as never,
-        claims,
-        {},
-      ),
-    ).rejects.toMatchObject({ response: { errorCode: 'not_applied' } });
-    await expect(publish.write(deps([]) as never, claims, {})).resolves.toEqual(
-      {},
-    );
+  it("SV3-6 (E-32): the Copilot has no publish card; Publish is only the owner's button", () => {
+    expect(RELEASE_SCREEN_TOOLS.map((t) => t.name)).toEqual(['roll_back']);
+    expect(COPILOT_TOOL_ACTIONS).not.toHaveProperty('publish_changes');
   });
 
   it('refuses publish when the waiting changes are not the ones the diff checked', async () => {

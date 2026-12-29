@@ -51,6 +51,7 @@ class BotConfig(TypedDict, total=False):
     gateway_definitions: List[Dict[str, Any]]
     gateway_omitted: List[str]
     gateway_today: str
+    reply_language: str  # SV3-17: the language of this message, only when sent
     # --- memory (chunk 8a): each only when present
     memory: Dict[str, Any]  # {lines, never_store}
     summary: str

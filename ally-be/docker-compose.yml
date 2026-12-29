@@ -128,7 +128,9 @@ services:
     env_file:
       - docker.env
     environment:
-      - SERVICES=sqs,s3
+      # ses: every local email (sign-in codes, crisis and hand-over alerts) lands here and never
+      # leaves the machine; read them at http://localhost:4566/_aws/ses (SV3, local alerts).
+      - SERVICES=sqs,s3,ses
       - DEBUG=1
       - LOCALSTACK_HOSTNAME=localstack
     networks:
@@ -160,6 +162,8 @@ services:
         aws --endpoint-url=http://localstack:4566 s3 mb s3://assets-s3-bucket || true &&
         echo '🔓 Configuring bucket CORS for browser uploads...' &&
         for B in audio-storage-s3-bucket learn-media-public-s3-bucket local-dev-scenario-session-audio assets-s3-bucket; do aws --endpoint-url=http://localstack:4566 s3api put-bucket-cors --bucket $$B --cors-configuration '{\"CORSRules\":[{\"AllowedOrigins\":[\"*\"],\"AllowedMethods\":[\"GET\",\"PUT\",\"POST\",\"HEAD\",\"DELETE\"],\"AllowedHeaders\":[\"*\"],\"ExposeHeaders\":[\"ETag\"],\"MaxAgeSeconds\":3000}]}' || true; done &&
+        echo '✉️  Verifying the local sender for SES...' &&
+        aws --endpoint-url=http://localstack:4566 ses verify-email-identity --email-address $${SOURCE_EMAIL:-no-reply@ally.localhost} || true &&
         echo '📦 Creating SQS queues...' &&
         aws --endpoint-url=http://localstack:4566 sqs create-queue --queue-name sqs-ai-transcription-request-queue &&
         aws --endpoint-url=http://localstack:4566 sqs create-queue --queue-name sqs-ai-transcription-response-queue &&

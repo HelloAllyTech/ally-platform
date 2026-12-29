@@ -24,6 +24,11 @@ export interface SafetyApplyInput {
   safetyPackId: string | null;
   /** Only the safety-relevant changes: the caller never sends name, greeting or questions. */
   changes: SafetyApplyChange[];
+  /**
+   * SV3-4 (E-29): the builder's language, so a refusal is said once, in it: Hindi when it is
+   * `hi`, English otherwise (the judge gives its reason in English and Hindi only).
+   */
+  language?: string;
 }
 
 export type SafetyApplyResult =

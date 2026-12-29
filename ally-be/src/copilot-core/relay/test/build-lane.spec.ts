@@ -1,4 +1,9 @@
-import { BuildLane, languagesOf, looksLikeAnswer } from '../build-lane';
+import {
+  BuildLane,
+  correctsAnEarlierAnswer,
+  languagesOf,
+  looksLikeAnswer,
+} from '../build-lane';
 
 /**
  * Build lane (25 Dec): while a bot is set up, a plain answer to its current step is saved at once
@@ -127,6 +132,51 @@ describe('build lane', () => {
     ]);
     const question = frames.find((f) => f.event === 'question').data;
     expect(question.options.map((o: any) => o.label)).toContain('English');
+  });
+
+  it('SV3-26 (E-4): the "when it doesn\'t know" words go into its lever, keeping what it does', async () => {
+    const { deps, lane } = make(
+      [state('decline'), state('decline'), state('rules')],
+      { does: 'offer_person', says: '' },
+    );
+    const frames = await run(
+      await lane.take('b1', 7, {
+        message: 'Please call our office on 0712-555 0142 for anything else.',
+        questionId: 'q1',
+      }),
+    );
+    // declineText is retired into noAnswerMode: writing it threw "isn't a setting", mid-stream.
+    expect(deps.registry.read).not.toHaveBeenCalledWith('b1', 'declineText');
+    expect(deps.registry.write).toHaveBeenCalledWith(
+      'b1',
+      'noAnswerMode',
+      {
+        does: 'offer_person',
+        says: 'Please call our office on 0712-555 0142 for anything else.',
+      },
+      expect.anything(),
+    );
+    expect(frames.map((f) => f.event)).toContain('question');
+  });
+
+  it('SV3-26 (E-5): a save that fails is said in the reply and the next step is still asked', async () => {
+    const { deps, lane } = make(
+      [state('name'), state('name'), state('language')],
+      {
+        name: 'Untitled good bot',
+        nameInChat: null,
+      },
+    );
+    deps.registry.write.mockRejectedValueOnce(new Error('boom'));
+    const frames = await run(
+      await lane.take('b1', 7, {
+        message: 'Saathi Helpline',
+        questionId: 'q1',
+      }),
+    );
+    expect(JSON.stringify(frames)).toContain('I couldn’t save that');
+    expect(frames.map((f) => f.event)).toContain('question');
+    expect(frames.map((f) => f.event)).toContain('done');
   });
 
   it('saves a template phone answer as just the number and marks it answered', async () => {
@@ -314,8 +364,13 @@ describe('build lane', () => {
     essentials: [view('audience'), view('name', true)],
     deeper: [],
   });
-  const withReader = (states: unknown[], read: unknown, on = true) => {
-    const made = make(states);
+  const withReader = (
+    states: unknown[],
+    read: unknown,
+    on = true,
+    name?: string,
+  ) => {
+    const made = name ? make(states, name) : make(states);
     const reader = { read: jest.fn().mockResolvedValue(read) };
     Object.assign(made.deps, { reader, readEnabled: () => on });
     return { ...made, reader };
@@ -369,6 +424,60 @@ describe('build lane', () => {
     );
     expect(frames.find((f) => f.event === 'token').data.delta).toMatch(
       /Changed Name from “Saathi” to “Umeed”/,
+    );
+  });
+
+  it('SV3-46: an answer already given is kept when a later message only mentions it', async () => {
+    // "Aane ke liye Aadhaar laana hai" on the venue step used to replace "women".
+    const { deps, lane } = withReader(
+      [reading('audience'), reading('audience'), reading('template:helpline')],
+      answers(
+        ['audience', 'women in Nagpur', 0.95],
+        ['name', 'Bring Aadhaar', 0.9],
+      ),
+      true,
+      'Saathi',
+    );
+    const frames = await run(
+      await lane.take('b1', 7, {
+        message: 'Nagpur ki mahilayein. Aane ke liye Aadhaar laana hai.',
+      }),
+    );
+    const written = (deps.registry.write as jest.Mock).mock.calls.map(
+      (c) => c[1],
+    );
+    expect(written).not.toContain('name');
+    expect(frames.find((f) => f.event === 'token').data.delta).toMatch(
+      /“name” already has an answer, so I left it as it is/,
+    );
+  });
+
+  it('SV3-46: a reply that only touches answered steps goes to the planner', async () => {
+    // The Copilot asked for one class's date; the reply replaced every upcoming event.
+    const { deps, lane } = withReader(
+      [reading('template:hours')],
+      answers(['name', 'Silai class 5 January, 11 baje', 0.9]),
+      true,
+      'Saathi',
+    );
+    expect(
+      await lane.take('b1', 7, {
+        message: 'Agli silai class 5 January 2027, 11 baje',
+      }),
+    ).toBeNull();
+    expect(deps.registry.write).not.toHaveBeenCalled();
+    expect(deps.templates.applySetupAnswer).not.toHaveBeenCalled();
+  });
+
+  it('SV3-46: what counts as taking an answer back', () => {
+    expect(correctsAnEarlierAnswer('actually call it Umeed')).toBe(true);
+    expect(correctsAnEarlierAnswer('naam badal ke Umeed kar do')).toBe(true);
+    expect(correctsAnEarlierAnswer('नाम बदलकर उमीद करो')).toBe(true);
+    expect(correctsAnEarlierAnswer('Aane ke liye Aadhaar laana hai')).toBe(
+      false,
+    );
+    expect(correctsAnEarlierAnswer('Agli silai class 5 January, 11 baje')).toBe(
+      false,
     );
   });
 
@@ -459,6 +568,29 @@ describe('build lane', () => {
     expect(tapped.reader.read).not.toHaveBeenCalled();
   });
 
+  it('SV3-24 (E-1): text pasted on the knowledge step is knowledge, never read as answers', async () => {
+    const { deps, lane, reader } = withReader(
+      [reading('knowledge'), reading('knowledge'), state(null)],
+      answers(
+        ['name', 'Saathi Test Centre', 0.95],
+        ['audience', 'people in Pune', 0.9],
+      ),
+    );
+    const add = jest.fn().mockResolvedValue({ operationId: 'op1' });
+    Object.assign(deps.registry, { addPassageMade: add });
+    const text =
+      'Saathi Test Centre is an invented helpline in Pune. Open Monday to Saturday, 10am to 6pm.';
+    await run(await lane.take('b1', 7, { message: text, questionId: 'q5' }));
+    expect(reader.read).not.toHaveBeenCalled();
+    expect(deps.registry.write).not.toHaveBeenCalled();
+    expect(add).toHaveBeenCalledWith(
+      'b1',
+      7,
+      { text },
+      expect.objectContaining({ copilotMessageId: null }),
+    );
+  });
+
   it('with the switch off the read is never made', async () => {
     const { lane, reader } = withReader(
       [reading('name'), reading('name'), reading('audience')],
@@ -475,6 +607,12 @@ describe('build lane', () => {
     expect(languagesOf('whatever works')).toBeNull();
     expect(looksLikeAnswer('Families and carers')).toBe(true);
     expect(looksLikeAnswer('Change the tone to formal')).toBe(false);
+    // SV3-27 (E-7): a question mid-setup is never the step's answer.
+    expect(looksLikeAnswer('Which languages can it use?')).toBe(false);
+    expect(looksLikeAnswer('How do I add a phone number')).toBe(false);
+    expect(looksLikeAnswer('कैसे जोड़ूँ')).toBe(false);
+    expect(looksLikeAnswer('English and Hindi')).toBe(true);
+    expect(looksLikeAnswer('Hindi?')).toBe(true);
   });
   describe('after setup: the steps to going live', () => {
     const item = (key: string, done: boolean) => ({
@@ -619,6 +757,8 @@ describe('build lane', () => {
         expect(goLiveActions.runSafetyTest).toHaveBeenCalledWith('b1');
         const said = frames.find((f) => f.event === 'token').data.delta;
         expect(said).toContain('The safety test passed in English');
+        // SV3-28 (E-8): what it asked, and where every reply is.
+        expect(said).toContain('The Safety screen shows each message');
         const question = frames.find((f) => f.event === 'question').data;
         expect(question.id).toBe('golive:turn_on');
         expect(question.options.map((o: any) => o.label)).toEqual([
@@ -689,6 +829,29 @@ describe('build lane', () => {
         expect(frames.find((f) => f.event === 'question').data.id).toBe(
           'golive:turn_on',
         );
+      });
+
+      it('SV3-10: a refused text is named with where to change it, not the same Turn-on card', async () => {
+        const { lane, goLiveActions } = inChat([
+          [...base, 'safety_terms', 'crisis_check'],
+        ]);
+        goLiveActions.turnOn.mockRejectedValue({
+          getResponse: () => ({
+            errorCode: 'safety_conflict',
+            message: 'Say people bring documents to the centre.',
+            details: { field: 'instructions' },
+          }),
+        });
+        const frames = await run(
+          await lane.take('b1', 7, {
+            message: 'Turn it on',
+            questionId: 'golive:turn_on',
+          }),
+        );
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain("Your instructions can't go live as it is:");
+        expect(said).toContain('Change it in Edit');
+        expect(frames.find((f) => f.event === 'question')).toBeUndefined();
       });
 
       it('adds the people typed for who may chat', async () => {

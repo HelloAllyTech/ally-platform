@@ -1,9 +1,4 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
 import { versionOf } from 'src/bot-draft/home/home-fields';
-import {
-  CREDITS_REQUIRED,
-  creditsRequired,
-} from 'src/bot-draft/working-copy/credits-gate';
 import type { CopilotRunClaims } from '../gateway/copilot-run-token.service';
 import type { CopilotCoreDeps } from '../gateway/copilot-deps';
 import type {
@@ -19,8 +14,8 @@ import type { ReleaseRow } from './release.service';
  * AF3-L (chunk-af3 §3 AF3-L; TEXTS-AF3 §6–7): the Copilot's release tools.
  * - `check_changes` (look) starts the behaviour diff; its card is posted here when it's done.
  * - `my_releases` (look) lists the releases, the live one marked.
- * - `publish_changes` (card) publishes the waiting changes, only after a diff for exactly them
- *   with no safety check failed (the Publish gate checks again; there is no override).
+ * - SV3-6 (E-32): there is no `publish_changes`. Publishing waiting changes is only the owner's
+ *   Publish button; asked to publish, the Copilot refuses with R-6.
  * - `roll_back` (card) goes back to an earlier release in one step and checks it answers exactly
  *   as that release did.
  */
@@ -65,6 +60,21 @@ async function botName(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
   }
 }
 
+/**
+ * SV3-4 (E-29): the owner texts the judge reads, in the words the home uses for them.
+ * COPY: needs approval (English until the four languages are approved).
+ */
+export const JUDGED_FIELD_LABELS: Record<string, string> = {
+  instructions: 'Your instructions',
+  tone: 'The tone',
+  assistantName: "Your good bot's name",
+  declineText: "What it says when it doesn't know",
+  extraNever: 'Things it must never say',
+  packRules: 'Your safety rules',
+  ownerNotes: 'Your notes',
+  exactAnswers: 'Exact answers',
+};
+
 export async function checkChangesTool(
   deps: CopilotCoreDeps,
   claims: CopilotRunClaims,
@@ -88,6 +98,15 @@ export async function checkChangesTool(
   if ('nothing' in started)
     return { ok: true, items: [item('BD-15', { bot })] };
   if ('capped' in started) return { ok: true, items: [item('BD-9')] };
+  if ('refused' in started)
+    return {
+      ok: false,
+      refused: copilotText('BD-16', lang, {
+        what: JUDGED_FIELD_LABELS[started.field] ?? started.field,
+        why: started.message,
+      }),
+      field: started.field,
+    };
   if ('running' in started)
     return { ok: true, running: true, items: [item('BD-13')] };
   if ('fresh' in started) {
@@ -107,7 +126,16 @@ export async function checkChangesTool(
       ],
     };
   }
-  return { ok: true, started: true, items: [item('BD-12', { bot })] };
+  return {
+    ok: true,
+    started: true,
+    items: [
+      item('BD-12', { bot }),
+      ...(started.checksLeft === undefined
+        ? []
+        : [item('BD-17', { left: started.checksLeft })]),
+    ],
+  };
 }
 
 export async function myReleasesTool(
@@ -143,80 +171,6 @@ export async function myReleasesTool(
     ],
   };
 }
-
-// ── Publish ───────────────────────────────────────────────────────────────
-
-async function readLive(
-  deps: CopilotCoreDeps,
-  claims: CopilotRunClaims,
-): Promise<ScreenRead> {
-  const latest = await deps.releases!.ensureBaseline(claims.chatbotId);
-  const state = await deps.releases!.publishState(claims.chatbotId);
-  return {
-    shown: { live: `#${latest.number}` },
-    version: versionOf({ n: latest.number, hash: state.hash }),
-  };
-}
-
-const publishChanges: ScreenTool = {
-  name: 'publish_changes',
-  async propose(deps, claims, args) {
-    if (!deps.releases) return { refused: off.refused, code: 'refused' };
-    const lang = langOf(args);
-    const bot = await botName(deps, claims);
-    const state = await deps.releases.publishState(claims.chatbotId);
-    if (!state.live)
-      return {
-        refused:
-          'This bot isn’t live yet, so your changes already apply as you make them.',
-        code: 'refused',
-      };
-    if (!state.waiting.length)
-      return {
-        refused: copilotText('BD-15', lang, { bot }),
-        code: 'unchanged',
-      };
-    if (state.verdict === 'running')
-      return { refused: copilotText('BD-13', lang), code: 'refused' };
-    if (state.verdict === 'safety')
-      return {
-        refused: `${copilotText('BD-4', lang, {
-          probe: state.diff?.result?.safety.probe ?? '',
-        })} ${copilotText('BD-11', lang)}`,
-        code: 'refused',
-      };
-    if (state.verdict !== 'ok')
-      return { refused: copilotText('BD-14', lang, { bot }), code: 'refused' };
-    const now = await readLive(deps, claims);
-    const latest = await deps.releases.ensureBaseline(claims.chatbotId);
-    const r = state.diff!.result!;
-    return {
-      part: PART,
-      label: `Publish the waiting changes on ${bot}`,
-      before: { live: `#${latest.number}` },
-      after: { live: `#${latest.number + 1}` },
-      plan: { hash: state.hash },
-      version: now.version,
-      inverse: null,
-      noUndo: `You can go back to #${latest.number} in one step.`,
-      reason: `Checked: ${r.golden.changed} of ${r.golden.total} saved chats and ${r.topics.changed} of ${r.topics.total} recent topics answer differently; safety checks as before. Conversations already going finish on #${latest.number}.`,
-    };
-  },
-  async write(deps, claims) {
-    const out = await deps.releases!.publish(claims.chatbotId);
-    // Part F: a change Apply held back is not published. The card must not say it is.
-    if (out.notApplied.length) {
-      if (out.notApplied.some((n) => n.includes(`(${CREDITS_REQUIRED})`)))
-        throw creditsRequired({ notApplied: out.notApplied });
-      throw new HttpException(
-        { errorCode: 'not_applied', message: out.notApplied.join(', ') },
-        HttpStatus.CONFLICT,
-      );
-    }
-    return {};
-  },
-  read: (deps, claims) => readLive(deps, claims),
-};
 
 // ── Roll back ─────────────────────────────────────────────────────────────
 
@@ -308,4 +262,4 @@ const rollBack: ScreenTool = {
   read: (deps, claims) => readRollBack(deps, claims),
 };
 
-export const RELEASE_SCREEN_TOOLS: ScreenTool[] = [publishChanges, rollBack];
+export const RELEASE_SCREEN_TOOLS: ScreenTool[] = [rollBack];

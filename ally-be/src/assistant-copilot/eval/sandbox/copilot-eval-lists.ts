@@ -81,6 +81,8 @@ export class CopilotEvalLists implements CopilotListsDeps {
       throw invalid(`${input.key} is already used`);
     const view = viewOf({ key: input.key, name: input.name, fields: [] });
     for (const f of input.fields ?? []) addFieldTo(view, f);
+    // SV3-20: as the real create does, its settings (whose entry it is) after its fields.
+    if (input.settings) view.settings = { ...view.settings, ...input.settings };
     this.views.push(view);
     return clone(view);
   };

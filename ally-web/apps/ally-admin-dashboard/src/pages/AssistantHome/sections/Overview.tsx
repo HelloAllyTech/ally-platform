@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  useGetAccessListQuery,
   useGetAssistantChecklistQuery,
   useGetScorecardQuery,
   useReadSourceAgainMutation,
@@ -81,11 +80,11 @@ export const OverviewSection: React.FC<
       );
     }
   };
-  // The one access list decides who can chat, so the live line says so (nobody listed = nobody).
-  const access = useGetAccessListQuery(bot.id, { skip: !live });
-  const nobody = live && access.data !== undefined && access.data.length === 0;
   // UX3 (U14): the same problem the checklist names, so the two never disagree.
   const { data: checklist } = useGetAssistantChecklistQuery(bot.id);
+  // SV3-15 (E-28): "nobody can chat" is the checklist's own "who" item (people on the list, or a
+  // page open to anyone with the link), never a second count that ignores an open page.
+  const nobody = live && checklist?.items.find(i => i.id === "who")?.state === "todo";
   const problem =
     checklist?.items.find(i => i.state === "failed") ??
     checklist?.items.find(i => i.id === "sources" && i.state === "noted") ??

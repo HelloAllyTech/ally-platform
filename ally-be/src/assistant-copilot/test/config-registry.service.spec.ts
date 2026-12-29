@@ -1351,8 +1351,7 @@ describe('ConfigRegistryService: merged levers (Good Bots phase 1)', () => {
     }
     expect(snap.fields.find((f) => f.name === 'accessMode')!.form).toEqual([
       expect.objectContaining({ key: 'whatsapp', kind: 'choice' }),
-      expect.objectContaining({ key: 'chatPage', kind: 'choice' }),
-    ]);
+    ]); // SV3-14: the chat page is set on Share only
   });
 
   it('carries the eight groups in order, and each field’s lever group (phase 2)', async () => {

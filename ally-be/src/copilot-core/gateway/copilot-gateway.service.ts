@@ -128,6 +128,8 @@ export const COPILOT_LOOK_TOOLS = [
   'action_log',
   // AF3-R: what waits on the person across their bots, and their reports and watches.
   'needs_you',
+  // SV3-32 (E-30b): the questions it couldn't answer, in their own words (needs_you only counts).
+  'unanswered_questions',
   'my_reports',
   // AF3-L: start the behaviour diff (its card is posted when done) and list the releases.
   'check_changes',
@@ -291,6 +293,19 @@ const same = (a: unknown, b: unknown) =>
 
 const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
   v != null && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * SV3-52: a card that sets some parts of a value ("Reaching a person": only its phone) is read
+ * back whole, with the other parts and defaults filled in, so it never equalled the card and a
+ * saved phone was reported as "nothing changed". It matches when every part it set reads back.
+ */
+export const readBackHasParts = (back: unknown, sent: unknown): boolean =>
+  isPlainRecord(back) &&
+  isPlainRecord(sent) &&
+  Object.keys(sent).length > 0 &&
+  Object.entries(sent).every(([k, v]) =>
+    same(back[k], typeof v === 'string' ? v.trim() : v),
+  );
 
 /** A hint written as `a | b | c` (one word each) is the setting's whole list of choices. */
 export const choicesOf = (hint: string | undefined): string[] | null => {
@@ -801,6 +816,8 @@ export class CopilotGatewayService {
           return copilotFence(await actionLogTool(deps, claims, args));
         case 'needs_you':
           return copilotFence(await needsYouTool(deps, claims));
+        case 'unanswered_questions':
+          return copilotFence(await this.unansweredQuestions(deps, claims));
         case 'my_reports':
           return copilotFence(await myReportsTool(deps, claims));
         case 'check_changes':
@@ -983,6 +1000,11 @@ export class CopilotGatewayService {
         state: i.state,
         closed_by: CLOSED_BY[i.who],
         reason: i.reason,
+        where: i.where,
+        // SV3-12: the button that closes it in one click, named for the Copilot to point at.
+        ...(i.fix?.field === 'safetyPack'
+          ? { one_click: '"Use the matching safety rules" there' }
+          : {}),
       })),
     };
   }
@@ -991,6 +1013,30 @@ export class CopilotGatewayService {
    * This bot's spend this month from the usage records (§7d). Amounts go to its creator only; an
    * empty record is said as such, never filled in.
    */
+  /**
+   * SV3-32 (E-30b): the questions people asked that it couldn't answer, most asked first, as the
+   * Questions it can't answer yet screen lists them (personal details already hidden there).
+   */
+  private async unansweredQuestions(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+  ) {
+    await deps.access.assertMember(claims.chatbotId, claims.userId);
+    if (!deps.gaps) return { ok: true, available: false };
+    const real = (await deps.gaps.list(claims.chatbotId, claims.userId))
+      .filter((g) => g.kind === 'real')
+      .sort((a, b) => b.count - a.count);
+    return {
+      ok: true,
+      total: real.length,
+      questions: real
+        .slice(0, 10)
+        .map((g) => ({ question: g.question, times_asked: g.count })),
+      // COPY: needs approval (SV3-32)
+      where: 'Knowledge → Questions it can’t answer yet',
+    };
+  }
+
   private async getUsage(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
     const member = await deps.access.assertMember(
       claims.chatbotId,
@@ -1863,7 +1909,8 @@ export class CopilotGatewayService {
           check_id: 'read_back_is_the_card',
           ok:
             same(back.value, card.after) ||
-            (result.field !== card.field && same(back.value, result.after)),
+            (result.field !== card.field && same(back.value, result.after)) ||
+            readBackHasParts(back.value, card.after),
         },
       ],
       state: result.staged ? 'waiting' : 'live',

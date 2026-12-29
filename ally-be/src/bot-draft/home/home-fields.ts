@@ -98,6 +98,7 @@ import {
   validateHumanContact,
   type HumanContact,
 } from '../../chatbot/safety/safety-terms';
+import { contactPhoneHelpline } from '../../chatbot/engine/contact-phone';
 import {
   NOTICE_MEANING_REFUSED,
   noticeKeepsMeaning,
@@ -290,6 +291,15 @@ export const HOME_FIELDS = {
       } as ChatbotSettingsOverride;
       if (Object.keys(value).length) settings.humanContact = value;
       else delete settings.humanContact;
+      // SV3-2 (E-22b): a phone saved here (the Copilot's "How can people reach a person?", the
+      // Safety screen) is the number crisis replies give, confirmed, as RX1 H3 decided. Only the
+      // settings save did this, so a Copilot-built bot's crisis reply had no centre phone.
+      const helpline = contactPhoneHelpline(
+        s.chatbot.settings as never,
+        settings as never,
+        new Date(),
+      );
+      if (helpline) Object.assign(settings, helpline);
       return { chatbot: { settings } };
     },
   } as HomeField<HumanContact>,

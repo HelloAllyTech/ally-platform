@@ -56,6 +56,7 @@ import { WhyLink } from "./WhyLink";
 import { MESH3_COPY } from "../../pages/AssistantHome/copy/mesh3";
 import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
 import { KNOWLEDGE_FILE_ACCEPT } from "../knowledge-book/upload";
+import { languageName } from "../organization-access-details/text-helpline/helpers";
 
 import "./copilot.css";
 
@@ -142,6 +143,13 @@ export const showPart = (field: string, value: unknown): string => {
   if (field === "purpose" && typeof value === "string") {
     return PURPOSE_WORDS[value] ?? value;
   }
+  // SV3-53: the Languages card said "Was: en"; a language is named, never shown by its code.
+  if (field === "languages") {
+    if (typeof value === "string") return languageName(value);
+    if (Array.isArray(value) && value.every(v => typeof v === "string")) {
+      return value.map(v => languageName(v as string)).join(", ");
+    }
+  }
   if (value && typeof value === "object" && !Array.isArray(value) && "name" in value) {
     const { name, nameInChat } = value as { name?: unknown; nameInChat?: unknown };
     if (typeof name === "string") {
@@ -226,10 +234,19 @@ const ChangeCard: React.FC<{
       </p>
       {change.parts && <BatchParts parts={change.parts} />}
       {answer ? (
-        <p className="ally-copilot__text">
-          <span className="ally-copilot__muted">{S.change.answer}: </span>
-          {sideOf(change, "after")}
-        </p>
+        <>
+          {/* SV3-25 (E-3): a replaced answer shows what it was, not only in the reply. */}
+          {change.before !== null && change.before !== undefined && change.before !== "" && (
+            <p className="ally-copilot__text">
+              <span className="ally-copilot__muted">{S.change.from}: </span>
+              {sideOf(change, "before")}
+            </p>
+          )}
+          <p className="ally-copilot__text">
+            <span className="ally-copilot__muted">{S.change.answer}: </span>
+            {sideOf(change, "after")}
+          </p>
+        </>
       ) : (
         <>
           {!change.parts && (change.before !== null || change.area !== "knowledge") && (
@@ -821,6 +838,12 @@ const AssistantCopilotThreadView: React.FC<
       skipTopic();
       return;
     }
+    // SV3-12 (E-18): a question typed while a card waits is a question, not its answer: it was
+    // stamped "Answered" on the languages card. The card stays open.
+    if (isTypedQuestion(text)) {
+      send(text);
+      return;
+    }
     const custom =
       question.allowCustom &&
       (question.kind === "singleSelect" ||
@@ -1144,3 +1167,16 @@ const AssistantCopilotThreadView: React.FC<
     </section>
   );
 };
+
+/**
+ * SV3-12: what reads as a question rather than an answer to a card: it ends in a question mark,
+ * or opens with a question word (English, Hinglish, Hindi, Marathi).
+ */
+export function isTypedQuestion(text: string): boolean {
+  const t = text.trim().toLowerCase();
+  if (!t) return false;
+  if (/[?？]$/.test(t)) return true;
+  if (/^(how|what|why|where|when|which|who)(\s|$)/.test(t)) return true;
+  // Hinglish, Hindi and Marathi put the question word mid-sentence ("ye kaise karun").
+  return /(^|\s)(kaise|kyun|kyon|kahan|कैसे|क्यों|कहाँ|कसे|कुठे|केव्हा)(\s|$)/.test(t);
+}

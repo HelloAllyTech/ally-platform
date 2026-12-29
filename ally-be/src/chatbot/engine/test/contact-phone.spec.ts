@@ -1,4 +1,8 @@
-import { contactPhoneHelpline, withPhoneFirst } from '../contact-phone';
+import {
+  contactPhoneHelpline,
+  helplineFromContact,
+  withPhoneFirst,
+} from '../contact-phone';
 import { crisisHelplines } from '../crisis-helplines';
 
 /** RX1 H3: Safety's contact phone and the helpline are one number to the owner. */
@@ -78,5 +82,40 @@ describe('contactPhoneHelpline', () => {
     expect(withPhoneFirst('020 3333 4444', '020-3333-4444')).toBe(
       '020 3333 4444',
     );
+  });
+});
+
+/** SV3-2 (E-22b): bots saved before the Copilot synced the phone. */
+describe('helplineFromContact', () => {
+  it('a bot that never stored a helpline reads its contact phone as its own', () => {
+    const settings = { humanContact: { phone: '020-5550-0142' } };
+    const out = helplineFromContact(settings)!;
+    expect(out).toEqual({
+      helplineNumbers: '020-5550-0142',
+      helplineSource: 'owner',
+    });
+    expect(crisisHelplines({ ...settings, ...out })).toBe('020-5550-0142');
+  });
+
+  it('a stored or cleared helpline, or no phone, is left alone', () => {
+    expect(
+      helplineFromContact({
+        humanContact: { phone: '020-5550-0142' },
+        helplineNumbers: '',
+      }),
+    ).toBeNull();
+    expect(
+      helplineFromContact({
+        humanContact: { phone: '020-5550-0142' },
+        helplineNumbers: '181',
+      }),
+    ).toBeNull();
+    expect(
+      helplineFromContact({ humanContact: { email: 'a@example.com' } }),
+    ).toBeNull();
+    expect(
+      helplineFromContact({ humanContact: { phone: 'call us' } }),
+    ).toBeNull();
+    expect(helplineFromContact(null)).toBeNull();
   });
 });

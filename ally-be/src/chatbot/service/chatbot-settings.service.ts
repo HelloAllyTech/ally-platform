@@ -59,7 +59,10 @@ import {
   helplineLines,
   ownerHelplineFields,
 } from '../engine/crisis-helplines';
-import { contactPhoneHelpline } from '../engine/contact-phone';
+import {
+  contactPhoneHelpline,
+  helplineFromContact,
+} from '../engine/contact-phone';
 
 import { voiceText } from '../voice/voice-text';
 
@@ -126,8 +129,12 @@ export class ChatbotSettingsService {
     // TF1 round 2 (Sahyog N-1): nor the staff number's helpline ("Tele-MANAS 14416", stored with
     // no source, so it read as owner-confirmed). An assistant's own line is only ever its owner's;
     // without one, crisis replies carry the pack's national numbers as themselves.
-    effective.helplineNumbers = chatbot.settings?.helplineNumbers ?? '';
-    effective.helplineSource = chatbot.settings?.helplineSource ?? null;
+    // SV3-2: a contact phone saved before the Copilot synced it is the helpline (never-stored only).
+    const fromContact = helplineFromContact(chatbot.settings as never);
+    effective.helplineNumbers =
+      fromContact?.helplineNumbers ?? chatbot.settings?.helplineNumbers ?? '';
+    effective.helplineSource =
+      fromContact?.helplineSource ?? chatbot.settings?.helplineSource ?? null;
     effective.helplineConfirmedAt =
       chatbot.settings?.helplineConfirmedAt ?? null;
     return effective;

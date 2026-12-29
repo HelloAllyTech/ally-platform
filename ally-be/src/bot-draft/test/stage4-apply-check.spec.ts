@@ -60,7 +60,7 @@ describe('the Apply safety check (stage 4)', () => {
     expect(judge).not.toHaveBeenCalled();
   });
 
-  it('refuses with the judge’s reason in English and Hindi, beside the field', async () => {
+  it('refuses with the judge’s reason once, in English by default (SV3-4: never English and Hindi together), beside the field', async () => {
     const judge = jest.fn().mockResolvedValue({
       conflict: true,
       rule: 3,
@@ -81,8 +81,7 @@ describe('the Apply safety check (stage 4)', () => {
       ok: false,
       errorCode: 'safety_conflict',
       field: 'tone',
-      message:
-        'This asks the assistant to say it is a person.\nयह सहायक से खुद को इंसान बताने को कहता है।',
+      message: 'This asks the assistant to say it is a person.',
     });
   });
 

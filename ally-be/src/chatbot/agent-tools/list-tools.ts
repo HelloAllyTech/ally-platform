@@ -516,14 +516,22 @@ function findDescription(
     : '';
   const intoNames = into.get(list.key) ?? [];
   const intoLine = intoNames.length
-    ? ` This is what’s free to book into ${joinAnd(intoNames)}: use it whenever they ask what’s ` +
-      `free or want to book.`
+    ? ` This is what has places left to book into ${joinAnd(intoNames)}: use it whenever they ` +
+      `ask what’s free to book or want to book.`
     : '';
   const fields = filterableFields(list);
   const labels = fields.slice(0, DESCRIBED_FILTERS).map((f) => lower(f.label));
   const summable = fields.find((f) => NUMERIC_TYPES.has(f.type));
   const exact = fields.find((f) => f.type === ListFieldType.DATETIME);
   const filter = labels.length ? ` Filter by ${joinAnd(labels)};` : '';
+  // SV3-50: "when is the next career guidance, is it free?" was answered from the setup answers
+  // in the information (no fee there) while the Events list held the date and ₹0.
+  const holds =
+    fields.length > 1
+      ? ` Each entry holds its ${joinAnd(fields.map((f) => lower(f.label)))}: look here for ` +
+        `when, where, what it costs or how many places an entry has, even when your ` +
+        `information mentions it.`
+      : '';
   return (
     `Look up entries in ${list.name}.${filter} returns up to ${FIND_LIMIT_MAX} ` +
     `matches as passages to cite, with the total. Use aggregate to count` +
@@ -531,6 +539,7 @@ function findDescription(
     (exact
       ? ` When the person named a time, use ${exact.key}_at to find exactly that time.`
       : '') +
+    holds +
     intoLine +
     fromLine +
     // TF1 F9: "what did I book?" in a new chat asked for their name instead of looking.

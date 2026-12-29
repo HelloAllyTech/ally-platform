@@ -111,10 +111,20 @@ export class MistakesService implements OnModuleInit {
       this.assertApplyAddsNone(chatbotId, fields),
     );
     this.gate?.registerMistakeItems(async (chatbotId) =>
-      (await this.check(chatbotId)).blocking.flatMap((key) => {
-        const item = GO_LIVE_ITEM_OF[key];
-        return item ? [item] : [];
-      }),
+      (await this.check(chatbotId)).mistakes
+        .filter((m) => m.blocking && !m.left)
+        .flatMap((m) => {
+          const item = GO_LIVE_ITEM_OF[m.key];
+          return item
+            ? [
+                {
+                  item,
+                  ...(m.detail ? { detail: m.detail } : {}),
+                  ...(m.oneClick ? { fix: m.oneClick } : {}),
+                },
+              ]
+            : [];
+        }),
     );
   }
 

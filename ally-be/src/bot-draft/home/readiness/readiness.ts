@@ -14,6 +14,10 @@ export interface ReadinessItem {
   /** Who can close it: the Copilot (by a card), the builder on a screen, or the owner by hand. */
   who: ReadinessWho;
   reason: string;
+  /** SV3-12 (E-18): where a person does it, in plain words. */
+  where: string;
+  /** SV3-8/12: the one click that closes it, where one does. */
+  fix?: { field: string; value: string };
 }
 
 export interface Readiness {
@@ -30,8 +34,28 @@ export interface Readiness {
 export interface GoLiveChecklist {
   ok: boolean;
   enforced: boolean;
-  items: { item: string; done: boolean; message: string }[];
+  items: {
+    item: string;
+    done: boolean;
+    message: string;
+    fix?: { field: string; value: string };
+  }[];
 }
+
+/**
+ * SV3-12 (E-18): the screen each item is done on, so the Copilot names a place, not the reason
+ * again. COPY: needs approval (SV3-12).
+ */
+const SAFETY_LIST = 'the Safety screen, under "Before you go live"';
+export const READINESS_WHERE: Readonly<Record<string, string>> = {
+  purpose: 'Answers',
+  knowledge: 'Knowledge',
+  clinical_approval: 'Knowledge',
+  private_details: 'Knowledge',
+  human_contact: 'Actions',
+  organisation_only: 'Channels',
+  languages: 'Settings → Languages',
+};
 
 /** Steps a Copilot card can close; the rest are run or accepted by a person on a screen. */
 const COPILOT_CLOSES: ReadonlySet<string> = new Set([
@@ -57,6 +81,8 @@ export function readinessOf(
         ? 'owner'
         : 'builder',
     reason: i.message,
+    where: READINESS_WHERE[i.item] ?? SAFETY_LIST,
+    ...(i.fix ? { fix: i.fix } : {}),
   }));
   return {
     chatbotId,

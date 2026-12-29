@@ -136,6 +136,20 @@ export interface LeverMerge {
 }
 
 // COPY: needs approval. The reason shown for a custom reading level or model, as the brief words it.
+/** SV3-34: JSON text holding an object, as an object; anything else null. */
+function jsonRecord(text: string): Record<string, unknown> | null {
+  const t = text.trim();
+  if (!t.startsWith('{')) return null;
+  try {
+    const v = JSON.parse(t) as unknown;
+    return v && typeof v === 'object' && !Array.isArray(v)
+      ? (v as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export const SET_BY_ALLY = 'Set by Ally.';
 
 /** 403 `set_by_ally`: a custom reading level or model is Ally's to change, never the registry's. */
@@ -200,10 +214,17 @@ const NAME: LeverMerge = {
   },
   split: (value, v) => {
     const now = NAME.compose(v, { live: false }) as NameValue;
+    // SV3-34 (E-34): a { name, nameInChat } that arrives as JSON text is read as one, never stored
+    // as the name ("{\"name\":\"Saathi Helpline\",…}" showed on Credits).
+    const parsed = typeof value === 'string' ? jsonRecord(value) : null;
     const next =
-      typeof value === 'string'
+      typeof value === 'string' && !parsed
         ? { name: value }
-        : record('name', value, 'The name needs { name, nameInChat }.');
+        : record(
+            'name',
+            parsed ?? value,
+            'The name needs { name, nameInChat }.',
+          );
     const name = has(next, 'name') ? str(next.name).trim() : now.name;
     if (!name) invalid('name', 'The name can’t be empty.');
     const inChat = has(next, 'nameInChat')
@@ -344,16 +365,8 @@ const WHO_CAN_CHAT: LeverMerge = {
         label: ACCESS_LABELS[mode],
       })),
     },
-    {
-      key: 'chatPage',
-      // COPY: needs approval
-      label: 'On the chat page',
-      kind: 'choice',
-      choices: Object.values(BotPageAccess).map((access) => ({
-        value: access,
-        label: PAGE_ACCESS_LABELS[access],
-      })),
-    },
+    // SV3-14 (E-21; decision 2): who can open the chat page is set on Share alone, at once.
+    // Settings showed a second control here that waited for Publish and disagreed with it.
   ],
   compose: (v) => ({
     // WhatsApp checks its own column, else the bot's (`accessModeFor`, chatbot-audience.service.ts).

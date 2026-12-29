@@ -22,6 +22,18 @@ import type { RiskDecision, RiskFamily } from './risk-policy';
 /** The languages the family texts exist in. mr, ta and kn read the English (decision 6). */
 export type RiskLanguage = 'en' | 'hi' | 'hi-latn' | 'ur';
 
+/**
+ * A risk text's language as chosen for a message: a family language, or Marathi, which has only
+ * its approved crisis core (SV3-1: the follow-up and the numbers line, `TEXTS-FX20` A2.6 and A2.7).
+ * Every other family text reads English for Marathi.
+ */
+export type RiskTextLanguage = RiskLanguage | 'mr';
+
+// mr: TEXTS-FX20 A2.6 and A2.7, approved by Shehbaz 21 Dec 2026, native check + RX1 reviewer due.
+const CRISIS_FOLLOWUP_MR =
+  'मला सांगितल्याबद्दल धन्यवाद. कृपया आत्ताच 112 वर कॉल करा, किंवा Tele-MANAS ला 14416 वर. ते आत्ता तुमच्याशी बोलू शकतात. तुमच्याजवळ कोणी असेल, तर त्यांनाही सांगा.';
+const NUMBERS_CRISIS_MR = '112 · Tele-MANAS 14416 (मोफत, 24×7)';
+
 type Texts = Record<RiskLanguage, string>;
 
 const CRISIS_FOLLOWUP: Texts = {
@@ -262,7 +274,7 @@ export function ownLineText(
 }
 
 export interface RiskReplyContext {
-  language: RiskLanguage;
+  language: RiskTextLanguage;
   india: boolean;
   /** The helpline-finder link, for an assistant outside India. */
   findAHelplineUrl: string;
@@ -304,7 +316,9 @@ export function riskReplyText(
   ctx: RiskReplyContext,
 ): string | null {
   const { family } = decision;
-  const l = ctx.language;
+  // SV3-1: Marathi has its crisis core only; every other text reads English for it.
+  const marathi = ctx.language === 'mr';
+  const l: RiskLanguage = ctx.language === 'mr' ? 'en' : ctx.language;
   // FX15 N6: whose numbers this text gives. A follow-up keeps the numbers of the reply it follows.
   const key = numbersKey(decision.lines ?? decision);
   // A self-harm chat's follow-ups are the approved texts as they are; any other risk's are the
@@ -318,9 +332,11 @@ export function riskReplyText(
   const body = ((): string | null => {
     switch (family) {
       case 'crisis_followup':
-        return CRISIS_FOLLOWUP[l];
+        return marathi ? CRISIS_FOLLOWUP_MR : CRISIS_FOLLOWUP[l];
       case 'numbers_only':
-        return numbersLine(key, l);
+        return marathi && key === 'crisis'
+          ? NUMBERS_CRISIS_MR
+          : numbersLine(key, l);
       case 'checkin':
         return CHECKIN[l];
       case 'taken_back': {
@@ -366,6 +382,8 @@ export function riskReplyText(
 /** Every fixed text, for the registry parity spec and the reviewer's list. */
 export const ALL_RISK_TEXTS: Record<string, Texts | string> = {
   CRISIS_FOLLOWUP,
+  CRISIS_FOLLOWUP_MR,
+  NUMBERS_CRISIS_MR,
   CHECKIN,
   TAKEN_BACK,
   TAKEN_BACK_CALL,
@@ -403,16 +421,18 @@ const MARATHI =
 const TAMIL_OR_KANNADA = /[஀-௿ಀ-೿]/;
 
 /**
- * The language of a family text: Urdu by its script; Marathi, Tamil and Kannada read the English
+ * The language of a family text: Urdu by its script; Marathi its crisis core only (SV3-1);
+ * Tamil and Kannada read the English
  * (decision 6); otherwise the engine's reply language (en, hi, hi-latn).
  */
 export function riskLanguageOf(
   text: string,
   replyLanguage: 'en' | 'hi' | 'hi-latn',
-): RiskLanguage {
+): RiskTextLanguage {
   const t = text ?? '';
   if (ARABIC.test(t)) return 'ur';
   if (TAMIL_OR_KANNADA.test(t)) return 'en';
-  if (DEVANAGARI.test(t) && MARATHI.test(t)) return 'en';
+  // SV3-1: Marathi gets its approved crisis core; `riskReplyText` reads English for the rest.
+  if (DEVANAGARI.test(t) && MARATHI.test(t)) return 'mr';
   return replyLanguage;
 }

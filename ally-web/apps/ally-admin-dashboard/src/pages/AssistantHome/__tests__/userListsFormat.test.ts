@@ -22,6 +22,7 @@ import {
   titleOf,
   toneOf,
   wallOf,
+  withArticle,
 } from "../userLists/format";
 import { otherDetails } from "../userLists/RepeatWeekly";
 import { APPOINTMENTS, SLOTS, field } from "./listsFixtures";
@@ -126,7 +127,7 @@ describe("rules as sentences", () => {
       [classes, bookings],
     );
     expect(sentence.text).toBe("As many entries per class as its seats.");
-    expect(sentence.example).toBe("So a class stops taking entries once it's full.");
+    expect(sentence.example).toBe("So each class stops taking entries once it's full.");
   });
 });
 
@@ -206,5 +207,20 @@ describe("ready-made lists and repeats", () => {
     expect(keyFor("Waiting list", [])).toBe("waiting_list");
     expect(keyFor("Waiting list", ["waiting_list"])).toBe("waiting_list_2");
     expect(keyFor("Café orders!", [])).toBe("cafe_orders");
+  });
+});
+
+describe("SV3-23 (E-23b): the add-a-choice placeholder", () => {
+  it("says 'an event' and 'a camp', never 'a event'", () => {
+    expect(withArticle("event")).toBe("an event");
+    expect(withArticle("Open day")).toBe("an Open day");
+    expect(withArticle("camp")).toBe("a camp");
+  });
+
+  it("the copy leaves the article to withArticle", async () => {
+    const { USER_LISTS_EN } = await import("../copy/userLists").then(m => ({
+      USER_LISTS_EN: JSON.stringify(m),
+    }));
+    expect(USER_LISTS_EN).not.toContain("Add a {detail}");
   });
 });

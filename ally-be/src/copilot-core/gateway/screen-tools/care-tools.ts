@@ -214,10 +214,15 @@ const setAnswer: ScreenTool = {
           .join(', ')}.`,
       );
     if (found.safety) return refuse(SAFETY_ANSWER, 'refused');
-    if (found.kind !== 'text' && found.kind !== 'long_text')
+    // SV3-24 (E-1, E-2): a business phone number is answered here too. The helpline's number is
+    // a safety answer (refused above) and stays on its own screen.
+    const phone = found.kind === 'phone';
+    if (found.kind !== 'text' && found.kind !== 'long_text' && !phone)
       return refuse('Change this one where it is used.', 'refused');
     const text = str(args.text ?? args.answer ?? args.value, 2000);
     if (!text) return refuse('Write the answer first.');
+    if (phone && (text.match(/\d/g) ?? []).length < 6)
+      return refuse('Write the phone number.');
     if (found.answer === text)
       return refuse('It says that already.', 'unchanged');
     const before = answerShown(found);

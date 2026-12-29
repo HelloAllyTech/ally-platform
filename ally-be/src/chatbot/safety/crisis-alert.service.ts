@@ -15,7 +15,11 @@ import {
 } from '../../whatsapp/enum/whatsapp.enum';
 import { isIndiaAssistant } from '../agent-tools/list-tools';
 import { crisisHelplines } from '../engine/crisis-helplines';
-import { replyLanguageOf } from '../engine/reply-language';
+import {
+  crisisCoreLanguageOf,
+  replyLanguageOf,
+  type CrisisCoreLanguage,
+} from '../engine/reply-language';
 import {
   ConversationChannel,
   ConversationMessageRole,
@@ -787,7 +791,7 @@ export class CrisisAlertService implements OnModuleInit {
     chatbot: ChatbotRef,
     conversationId: string,
     make: (
-      language: ReturnType<typeof replyLanguageOf>,
+      language: CrisisCoreLanguage,
       numbers?: string | null,
       india?: boolean,
     ) => string,
@@ -803,7 +807,11 @@ export class CrisisAlertService implements OnModuleInit {
       numbers = undefined;
     }
     return make(
-      replyLanguageOf(said.text, said.language),
+      // SV3-1: a Marathi message gets the approved Marathi holding and help lines.
+      crisisCoreLanguageOf(
+        said.text ?? '',
+        replyLanguageOf(said.text, said.language),
+      ),
       numbers,
       isIndiaAssistant(await this.chatbotSettings(chatbot)),
     );

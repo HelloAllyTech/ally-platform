@@ -340,6 +340,10 @@ body {
   overflow-y: auto;
   padding: 20px 18px;
 }
+/* SV3-E27: the start blocks scroll inside the thread; the thread already pads 18px. */
+.bp-thread__start {
+  margin: 12px -18px 0;
+}
 .bp-messages {
   list-style: none;
   margin: 0;

@@ -35,6 +35,27 @@ const HISTORY_PAGE = 100;
  * The draft's own `events` keep only their latest 200; this keeps everything, pruned by
  * `CHANGE_HISTORY_RETENTION` (`prune`).
  */
+/**
+ * SV3-29 (E-13): one row for one change. A rename writes Name and the name used in chat as two
+ * parts of one lever change, the same before and after, and the Waiting list showed "Name" twice.
+ * Discard already takes the whole group, so the second, identical row is left out.
+ */
+export const oneRowPerSameChange = <
+  T extends Pick<AssistantChangeEvent, 'detail' | 'before' | 'after'>,
+>(
+  rows: T[],
+): T[] => {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    const group = row.detail?.group;
+    if (typeof group !== 'string') return true;
+    const key = `${group}|${JSON.stringify(row.before ?? null)}|${JSON.stringify(row.after ?? null)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 @Injectable()
 export class ChangeEventService {
   private readonly logger = LoggerService.getInstance(ChangeEventService.name);

@@ -334,9 +334,11 @@ describe('MistakesService (Good Bots phase 3)', () => {
     const { service, gate } = build({ held: 1 });
     service.onModuleInit();
     const [items] = gate.registerMistakeItems.mock.calls[0] as [
-      (id: string) => Promise<string[]>,
+      (id: string) => Promise<{ item: string }[]>,
     ];
-    expect(await items(CHATBOT)).toEqual(['private_details']);
+    expect((await items(CHATBOT)).map((i) => i.item)).toEqual([
+      'private_details',
+    ]);
     expect(gate.registerApplyCheck).toHaveBeenCalled();
   });
 });

@@ -201,6 +201,8 @@ export interface Mistake extends MistakeCopy {
   blocking: boolean;
   /** This bot's own detail behind it, in plain words ("It sends people to 988, a US number."). */
   detail?: string;
+  /** SV3-8: the field and value that fix it in one click, where one does (the matching rules). */
+  oneClick?: { field: string; value: string };
 }
 
 const text = (value: unknown): string =>
@@ -330,7 +332,7 @@ const daily = (limits: unknown): number | null => {
 /** The code rules. Ordered as `MISTAKE_KEYS`: the four that block first. */
 export function findMistakes(facts: MistakeFacts): Mistake[] {
   const { values } = facts;
-  const found: { key: MistakeKey; detail?: string }[] = [];
+  const found: Pick<Mistake, 'key' | 'detail' | 'oneClick'>[] = [];
   const pack = text(values.safetyPack) || SafetyPackId.STANDARD;
 
   if (facts.privateDetails > 0) {
@@ -350,7 +352,11 @@ export function findMistakes(facts: MistakeFacts): Mistake[] {
   const subject = subjectPack(values, facts.industry);
   if (subject && pack === SafetyPackId.STANDARD) {
     const reason = SUBJECT_REASON[subject];
-    found.push({ key: 'pack_mismatch', ...(reason ? { detail: reason } : {}) });
+    found.push({
+      key: 'pack_mismatch',
+      ...(reason ? { detail: reason } : {}),
+      oneClick: { field: 'safetyPack', value: subject },
+    });
   }
 
   if (pack !== SafetyPackId.STANDARD) {
@@ -425,6 +431,8 @@ export function findMistakes(facts: MistakeFacts): Mistake[] {
         ...MISTAKE_COPY[key],
         blocking: BLOCKING_MISTAKES.has(key),
         ...(f.detail ? { detail: f.detail } : {}),
+        // SV3-8: the one click that fixes it reaches the go-live list (it was dropped here).
+        ...(f.oneClick ? { oneClick: f.oneClick } : {}),
       })),
   );
 }

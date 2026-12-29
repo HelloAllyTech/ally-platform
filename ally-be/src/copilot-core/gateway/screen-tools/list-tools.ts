@@ -38,6 +38,35 @@ export const LIST_TOOLS = [
 
 const FIELD_TYPES = Object.values(ListFieldType) as string[];
 
+/** SV3-20: the person detail a booking or sign-up list keys its entries on. */
+const PERSON_KEY = 'contact';
+
+/**
+ * SV3-20 (E-25): a detail's type from its name when none was given: "Time" made a text box, so
+ * no slot could be booked. Anything else stays text.
+ */
+export function typeFromLabel(label: string): ListFieldType {
+  const l = label.toLowerCase();
+  if (
+    /\b(date and time|time slot|slot|appointment|start|starts|when)\b|समय|वेळ/.test(
+      l,
+    )
+  )
+    return ListFieldType.DATETIME;
+  if (/\btime\b/.test(l)) return ListFieldType.DATETIME;
+  if (/\b(date|day|dob|birthday)\b|तारीख|दिनांक/.test(l))
+    return ListFieldType.DATE;
+  if (/\b(phone|mobile|whatsapp number)\b|फ़ोन|फोन|मोबाइल/.test(l))
+    return ListFieldType.PHONE;
+  if (/\be-?mail\b/.test(l)) return ListFieldType.EMAIL;
+  if (/\b(fee|price|amount|cost)\b/.test(l)) return ListFieldType.MONEY;
+  if (/\b(how many|number of|count|seats|places|age)\b/.test(l))
+    return ListFieldType.NUMBER;
+  if (/\b(notes?|details|description|message)\b/.test(l))
+    return ListFieldType.LONG_TEXT;
+  return ListFieldType.TEXT;
+}
+
 /** The plan's typed parts of a list change. */
 const PART_KEYS = [
   'label',
@@ -263,13 +292,20 @@ const createList: ScreenTool = {
             }
           })();
     const fields: ListFieldInput[] = [];
+    let wantsPerson = args.person === true || args.person === 'true';
     for (const raw of Array.isArray(given) ? given.slice(0, 20) : []) {
       const f = typeof raw === 'string' ? { label: raw } : objectOf(raw);
       const label = str(f?.label, 120);
       if (!label) continue;
+      // SV3-20 (E-25): "person" is the detail saying whose entry it is (added below, once).
+      if (String(f?.type) === 'person') {
+        wantsPerson = true;
+        continue;
+      }
+      // SV3-20: a detail given with no type takes one its name says ("Time" a time), not text.
       const type = FIELD_TYPES.includes(String(f?.type))
         ? (String(f!.type) as ListFieldType)
-        : ListFieldType.TEXT;
+        : typeFromLabel(label);
       if (type === ListFieldType.RELATION) continue;
       fields.push({
         key: slugOf(label),
@@ -284,13 +320,34 @@ const createList: ScreenTool = {
           : {}),
       });
     }
+    // SV3-20/22 (E-25, E-6): a list of bookings or sign-ups says whose entry each is, so a limit
+    // per person can be set on it; the Copilot could never make that detail before.
+    if (wantsPerson && !fields.some((f) => f.key === PERSON_KEY)) {
+      fields.unshift({
+        key: PERSON_KEY,
+        label: 'Person',
+        type: ListFieldType.RELATION,
+        options: { to: 'contact' },
+        required: true,
+        agent_write: true,
+      });
+    }
     const shown = `${name}: ${fields.map((f) => fieldText(f)).join(', ') || 'no details yet'}`;
     return {
       part: { kind: 'list', key, label: name },
       label: `Make a list "${name}"`,
       before: null,
       after: shown,
-      plan: { op: 'create', key, input: { key, name, fields } },
+      plan: {
+        op: 'create',
+        key,
+        input: {
+          key,
+          name,
+          fields,
+          ...(wantsPerson ? { settings: { person_field: PERSON_KEY } } : {}),
+        },
+      },
       version: versionOf(null),
       inverse: { tool: 'create_list', args: { op: 'delete', list: key } },
     };
@@ -592,7 +649,24 @@ const setListRule: ScreenTool = {
     }
     const config: Record<string, unknown> = {};
     if (kind === ListConstraintKind.CAPACITY) {
-      const field = fieldIn(list, v.field);
+      // SV3-22 (E-6): "30 seats" names no detail. Places count per time or session: the one such
+      // detail the list has is it; with none, say what to add instead of asking a riddle.
+      const slots = v.field
+        ? []
+        : liveFields(list).filter((f) =>
+            [
+              ListFieldType.DATETIME,
+              ListFieldType.DATE,
+              ListFieldType.SELECT,
+            ].includes(f.type as ListFieldType),
+          );
+      const field =
+        fieldIn(list, v.field) ?? (slots.length === 1 ? slots[0] : null);
+      if (!field && !v.field && !slots.length)
+        return refuse(
+          // COPY: needs approval (SV3-22)
+          `Places are counted per time or session. Add a detail such as "Time" or "Session" to ${list.name} first, then set the number of places.`,
+        );
       if (!field)
         return refuse(fieldsLine(list, 'At most how many per which detail?'));
       const max = Number(v.max);

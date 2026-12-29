@@ -155,6 +155,8 @@ export function Chat({
   }
 
   useEffect(() => {
+    // SV3-E27: nothing to follow yet; the greeting stays at the top.
+    if (!messages.length && !pending) return;
     endRef.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length, pending?.text, pending?.status]);
 
@@ -402,63 +404,66 @@ export function Chat({
           )}
         </ol>
         <div ref={endRef} />
+        {/* SV3-E27: before the first message these scroll with the greeting, so a phone shows the
+            greeting and AI notice first instead of squeezing the thread to nothing. */}
+        {!messages.length && !pending && (
+          <div className="bp-thread__start" data-testid="bp-thread-start">
+            {(page.languageChoice?.length ?? 0) > 0 && (
+              <div className="bp-suggested" data-testid="language-choice">
+                <div className="ally-chips">
+                  {page.languageChoice!.map(c => (
+                    <Button
+                      key={c.label}
+                      variant="secondary"
+                      size="sm"
+                      lang={c.label === "हिंदी" ? "hi" : "en"}
+                      onClick={() => send(c.text)}
+                      disabled={busy}
+                    >
+                      {c.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <LazyStartCards
+              cards={page.startCards ?? []}
+              copy={copy}
+              business={business}
+              busy={busy}
+              onSend={send}
+              onAskPerson={personCard}
+            />
+            {page.suggestedQuestions.length > 0 && (
+              <div className={withCards ? "bp-suggested bp-suggested--quiet" : "bp-suggested"}>
+                {withCards ? (
+                  <p className="bp-suggested__label">{copy.chat.start.orAsk}</p>
+                ) : (
+                  <p className="ally-sr-only">{copy.chat.suggested}</p>
+                )}
+                <div className="ally-chips" role="group" aria-label={copy.look.suggested}>
+                  {questions.map(q => (
+                    <button
+                      key={q}
+                      type="button"
+                      className="ally-chip ally-press"
+                      onClick={() => send(q)}
+                      disabled={busy}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </main>
 
       <p role="status" aria-live="polite" className="ally-sr-only">
         {stepText ??
           (pending && !pending.text && pending.status ? copy.chat.status[pending.status] : "")}
       </p>
-
-      {!messages.length && !pending && (page.languageChoice?.length ?? 0) > 0 && (
-        <div className="bp-suggested" data-testid="language-choice">
-          <div className="ally-chips">
-            {page.languageChoice!.map(c => (
-              <Button
-                key={c.label}
-                variant="secondary"
-                size="sm"
-                lang={c.label === "हिंदी" ? "hi" : "en"}
-                onClick={() => send(c.text)}
-                disabled={busy}
-              >
-                {c.label}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-      {!messages.length && !pending && (
-        <LazyStartCards
-          cards={page.startCards ?? []}
-          copy={copy}
-          business={business}
-          busy={busy}
-          onSend={send}
-          onAskPerson={personCard}
-        />
-      )}
-      {!messages.length && !pending && page.suggestedQuestions.length > 0 && (
-        <div className={withCards ? "bp-suggested bp-suggested--quiet" : "bp-suggested"}>
-          {withCards ? (
-            <p className="bp-suggested__label">{copy.chat.start.orAsk}</p>
-          ) : (
-            <p className="ally-sr-only">{copy.chat.suggested}</p>
-          )}
-          <div className="ally-chips" role="group" aria-label={copy.look.suggested}>
-            {questions.map(q => (
-              <button
-                key={q}
-                type="button"
-                className="ally-chip ally-press"
-                onClick={() => send(q)}
-                disabled={busy}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       <form
         className="bp-composer"
@@ -545,12 +550,12 @@ export function ShareLine({ share, copy }: { share: PublicShare; copy: BotPageCo
     );
   }
   const left = Math.min(100, Math.max(0, Number(share.pctLeft) || 0));
-  // S-157 (Shehbaz, 25 Dec): a line that reads "97% of your share left" tells a visitor nothing,
-  // so the share shows only once it runs low (under 20%), in the same approved words.
-  if (left >= SHARE_LOW_PCT) return null;
+  // Shehbaz, 28 Dec (replaces S-157): an invited person always sees how much is left, so the bar
+  // is never missing; it turns amber under 20%.
+  const low = left < SHARE_LOW_PCT;
   const text = left > 0 && left < 1 ? t.underOne : fill(t.left, { pct: Math.floor(left) });
   return (
-    <p className="bp-signed-in bp-share" data-testid="bp-share" data-state="low">
+    <p className="bp-signed-in bp-share" data-testid="bp-share" data-state={low ? "low" : "ok"}>
       <span
         className="bp-share__bar"
         role="meter"
@@ -561,7 +566,10 @@ export function ShareLine({ share, copy }: { share: PublicShare; copy: BotPageCo
         aria-label={text}
         data-testid="bp-share-bar"
       >
-        <span className="bp-share__fill bp-share__fill--low" style={{ width: `${left}%` }} />
+        <span
+          className={`bp-share__fill${low ? " bp-share__fill--low" : ""}`}
+          style={{ width: `${left}%` }}
+        />
       </span>
       <span data-testid="bp-share-text">{text}</span>
     </p>

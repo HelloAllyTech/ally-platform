@@ -299,6 +299,42 @@ describe('AF2 list tools (gateway over the eval sandbox)', () => {
     expect(await h.list('waiting_list')).toBeUndefined();
   });
 
+  it('SV3-20: a booking list gets its person and a typed time; a limit per person then works (E-25, E-6)', async () => {
+    const h = harness();
+    const made = await h.approve('create_list', {
+      name: 'Workshop bookings',
+      person: true,
+      value: JSON.stringify(['Time', 'Notes']),
+    });
+    expect(made.card).toMatchObject({
+      after:
+        'Workshop bookings: Person (relation, required), Time (datetime), Notes (long_text)',
+    });
+    expect(made.receipt.checks[0].ok).toBe(true);
+    const one = await h.approve('set_list_rule', {
+      list: 'workshop_bookings',
+      value: { kind: 'limit_per_person', max: 1 },
+    });
+    expect(one.receipt.checks[0].ok).toBe(true);
+  });
+
+  it('SV3-22: "30 seats" counts per the one time detail; with none, says what to add', async () => {
+    const h = harness();
+    const seats = await h.gateway.propose('set_list_rule', 'Bearer x', {
+      list: 'sessions',
+      value: { kind: 'capacity', max: 30 },
+    });
+    expect(seats).toMatchObject({ after: 'At most 30 per Date' });
+    await h.approve('create_list', { name: 'Volunteers', value: '["Name"]' });
+    const none = await h.gateway.propose('set_list_rule', 'Bearer x', {
+      list: 'volunteers',
+      value: { kind: 'capacity', max: 30 },
+    });
+    expect(JSON.stringify(none)).toContain(
+      'Places are counted per time or session',
+    );
+  });
+
   it('S-96: a list the Copilot makes can then take entries from the bot', async () => {
     const h = harness();
     await h.approve('create_list', {

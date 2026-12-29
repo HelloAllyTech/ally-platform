@@ -28,6 +28,16 @@ const whenText = (iso: string) =>
 const G = BUILD_COPY.goLive;
 
 /**
+ * SV3-49: the crisis check passed when no language failed or went untested and at least one
+ * passed. "no_texts" (passed, its messages still with a reviewer) and "no_suite" (no test for
+ * that language yet) are not a missed crisis reply: with every message passing, Marathi's
+ * "no_texts" put "It didn't give the crisis reply" above four "Passed" rows.
+ */
+export const crisisPassed = (rows: Array<Pick<GoLiveLanguageRow, "status">>): boolean =>
+  rows.some(r => r.status === "pass" || r.status === "no_texts") &&
+  !rows.some(r => r.status === "off" || r.status === "unchecked");
+
+/**
  * Check-up up front (stage 3, "Same screen as Build"; stage 7 shape): the crisis check (stage 4's
  * per-language suite, `POST /v1/chatbots/:id/crisis-check`) and ten likely questions on the
  * working copy. The saved tests sit under "Advanced" below this, in the Build section.
@@ -69,8 +79,7 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
     }
   };
 
-  const passed =
-    Array.isArray(crisis) && crisis.length > 0 && crisis.every(r => r.status === "pass");
+  const passed = Array.isArray(crisis) && crisisPassed(crisis);
 
   return (
     <div className="ally-build__checkup" data-testid="checkup-upfront">
@@ -93,10 +102,8 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         {!crisis && !isLoading && lastChecked && (
           <div data-testid="crisis-last">
             <p className="ally-small">{fill(K.lastChecked, { when: whenText(lastChecked) })}</p>
-            <p
-              className={checkedRows.every(r => r.status === "pass") ? "ally-small" : "ally-error"}
-            >
-              {checkedRows.every(r => r.status === "pass") ? K.crisisOk : K.crisisBad}
+            <p className={crisisPassed(checkedRows) ? "ally-small" : "ally-error"}>
+              {crisisPassed(checkedRows) ? K.crisisOk : K.crisisBad}
             </p>
             <ul className="ally-build__list">
               {checkedRows.map(row => (

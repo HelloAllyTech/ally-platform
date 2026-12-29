@@ -40,6 +40,8 @@ export const Select: React.FC<{
   describedBy?: string;
   compact?: boolean;
   testId?: string;
+  /** SV3-23: where the list opens when nothing is chosen yet. */
+  openAt?: string;
 }> = ({
   label,
   showLabel = true,
@@ -51,6 +53,7 @@ export const Select: React.FC<{
   invalid,
   describedBy,
   compact,
+  openAt,
   testId,
 }) => {
   const id = useId();
@@ -63,16 +66,25 @@ export const Select: React.FC<{
 
   useEffect(() => {
     if (open) {
-      setActive(
-        Math.max(
-          0,
-          options.findIndex(option => option.value === value),
-        ),
-      );
+      // SV3-23 (E-23b): with nothing chosen, a list may open at a sensible place (09:00 for a
+      // time), and the active option is scrolled into view, not left at the top (00:00).
+      const chosenAt = options.findIndex(option => option.value === value);
+      const startAt = openAt ? options.findIndex(option => option.value === openAt) : -1;
+      const at = Math.max(0, chosenAt >= 0 ? chosenAt : startAt);
+      setActive(at);
       list.current?.focus();
+      const row = list.current?.children[at] as HTMLElement | undefined;
+      row?.scrollIntoView?.({ block: "nearest" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // SV3-23 (E-23b): the active option is in view, so a list of times opens at the one chosen,
+  // not at 00:00, and the arrow keys never move off screen. "nearest" leaves a visible one put.
+  useEffect(() => {
+    if (open)
+      document.getElementById(`${id}-opt-${active}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, active, id]);
 
   const pick = (index: number) => {
     const option = options[index];
@@ -595,6 +607,7 @@ export const TimePicker: React.FC<{
       value={value}
       options={options}
       onChange={onChange}
+      openAt="09:00"
       placeholder="--:--"
       disabled={disabled}
       invalid={invalid}

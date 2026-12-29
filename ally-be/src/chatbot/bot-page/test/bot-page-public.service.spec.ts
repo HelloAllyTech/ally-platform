@@ -437,45 +437,46 @@ describe('BotPagePublicService', () => {
       });
     });
 
-    it('invite: answers the same for an invited and an uninvited email, and only emails the invited one', async () => {
+    it('invite (28 Dec): an uninvited email is told it is not assigned; only the invited one gets a code', async () => {
       const h = harness();
-      const stranger = await h.service.session(
-        'sunrise',
-        { email: 'who@example.com' },
-        h.req,
-        h.res,
-      );
+      expect(
+        await errorCodeOf(
+          h.service.session(
+            'sunrise',
+            { email: 'who@example.com' },
+            h.req,
+            h.res,
+          ),
+        ),
+      ).toBe(ErrorCode.BOT_PAGE_NOT_ALLOWED);
+      expect(h.otp.send).not.toHaveBeenCalled();
       h.pageAccess.eligibility.mockResolvedValue({ eligible: true });
-      const invited = await h.service.session(
-        'sunrise',
-        { email: 'asha@example.com' },
-        h.req,
-        h.res,
-      );
-      expect(stranger).toEqual(invited);
+      expect(
+        await h.service.session(
+          'sunrise',
+          { email: 'asha@example.com' },
+          h.req,
+          h.res,
+        ),
+      ).toMatchObject({ state: 'needs_code' });
       expect(h.otp.send).toHaveBeenCalledTimes(1);
       expect(h.otp.send.mock.calls[0][1]).toBe('asha@example.com');
     });
 
     it.each(['too_many', 'failed'])(
-      'invite: a listed email whose code was not sent (%s) still answers like an unlisted one (D4)',
+      'invite: a listed email whose code was not sent (%s) still waits for a code',
       async (outcome) => {
         const h = harness();
-        const stranger = await h.service.session(
-          'sunrise',
-          { email: 'who@example.com' },
-          h.req,
-          h.res,
-        );
         h.pageAccess.eligibility.mockResolvedValue({ eligible: true });
         h.otp.send.mockResolvedValue(outcome);
-        const invited = await h.service.session(
-          'sunrise',
-          { email: 'asha@example.com' },
-          h.req,
-          h.res,
-        );
-        expect(invited).toEqual(stranger);
+        expect(
+          await h.service.session(
+            'sunrise',
+            { email: 'asha@example.com' },
+            h.req,
+            h.res,
+          ),
+        ).toMatchObject({ state: 'needs_code' });
       },
     );
 

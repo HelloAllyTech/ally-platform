@@ -719,7 +719,19 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                       {!readOnly &&
                         !archived &&
                         bot.status === "live" &&
-                        saveState !== "saving" && <LiveState botId={bot.id} canEdit={canEdit} />}
+                        saveState !== "saving" && (
+                          <LiveState
+                            botId={bot.id}
+                            canEdit={canEdit}
+                            onEdit={field =>
+                              // SV3-4 (E-29): the owner's safety rules live in Settings; the
+                              // other judged texts in Edit.
+                              field === "packRules" || field === "extraNever"
+                                ? go("settings", undefined, "safety-rules")
+                                : go("build")
+                            }
+                          />
+                        )}
                     </>
                   }
                   banner={

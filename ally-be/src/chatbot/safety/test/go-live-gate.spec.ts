@@ -365,6 +365,24 @@ describe('GoLiveGateService', () => {
     );
   });
 
+  it('SV3-8: a blocking mistake keeps its reason and its one-click fix', async () => {
+    const { gate } = service({ ...ready, id: 'bot-1' }, state());
+    gate.registerMistakeItems(async () => [
+      {
+        item: 'safety_rules_match',
+        detail: 'It is set for an audience that includes people under 18.',
+        fix: { field: 'safetyPack', value: 'minors' },
+      },
+    ]);
+    const check = await gate.checklist('bot-1');
+    expect(check.items[check.items.length - 1]).toMatchObject({
+      item: 'safety_rules_match',
+      done: false,
+      message: expect.stringContaining('includes people under 18'),
+      fix: { field: 'safetyPack', value: 'minors' },
+    });
+  });
+
   it('a failed mistakes check never stops the checklist', async () => {
     const { gate } = service({ ...ready, id: 'bot-1' }, state());
     gate.registerMistakeItems(async () => {

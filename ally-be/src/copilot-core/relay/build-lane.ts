@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { Logger } from '@nestjs/common';
 import { buildAgentQuestion } from 'src/llm-agent/runtime/agent-question.util';
 import type { AgentTurnFrame } from 'src/llm-agent/runtime/agent-turn.types';
 import {
@@ -41,6 +42,7 @@ import {
   type GoLiveStep,
 } from './go-live-steps';
 import { openButton } from 'src/assistant-copilot/config/refusals-and-guides';
+import { JUDGED_FIELD_LABELS } from '../releases/release-tools';
 
 /**
  * The build lane: while a bot is being set up, an answer to its current setup step is saved at
@@ -220,9 +222,16 @@ export function looksLikeAnswer(text: string): boolean {
   if (!t || t.length > 600) return false;
   if (/https?:\/\/|www\./i.test(t)) return false;
   if (INSTRUCTION.test(t)) return false;
-  if (/\?\s*$/.test(t) && t.split(/\s+/).length > 3) return false;
+  // SV3-27 (E-7): a question mid-setup is a question for the Copilot, not the step's answer: it
+  // ends in "?" (two words or more) or opens with a question word.
+  if (/[?？]\s*$/.test(t) && t.split(/\s+/).length > 1) return false;
+  if (QUESTION_OPENING.test(t)) return false;
   return true;
 }
+
+/** SV3-27: how a question opens, in English, Hinglish, Hindi and Marathi. */
+const QUESTION_OPENING =
+  /^(how|what|why|where|when|which|who|can you|could you|should i|do i|is it|kaise|kyun|kyon|kahan|kya main|kya hum|कैसे|क्यों|कहाँ|क्या मैं|क्या हम|कसे|कुठे|मी कसे)(\s|$)/i;
 
 function yesNo(text: string): boolean | null {
   if (/^(yes|y|yeah|yep|sure|haan|ha|हाँ|हो)\b/i.test(text.trim())) return true;
@@ -238,6 +247,22 @@ interface Unsure {
   label: string;
   value: string | null;
   missing: string | null;
+  /** SV3-46: an earlier step that already had an answer, left as it was. */
+  kept?: boolean;
+}
+
+/**
+ * SV3-46: does the message take back an answer already given? Only then may the read replace an
+ * earlier step's saved answer. "Aane ke liye Aadhaar laana hai" on the venue step replaced "Who
+ * are your events for" ("women"), and a reply to the Copilot's own question about one class
+ * replaced the whole list of upcoming events.
+ */
+export function correctsAnEarlierAnswer(text: string): boolean {
+  return (
+    /\b(actually|instead|correction|correct it|change|replace|not .{1,40} but|galat|badal|badlo|badle|sahi (hai|nahi)|asal mein|nahi,)/i.test(
+      text,
+    ) || /असल में|बदल|गलत|ग़लत|चुकीच|बदला|नाही,/.test(text)
+  );
 }
 
 // COPY: needs approval (build in minutes, 25 Dec)
@@ -302,6 +327,7 @@ function fixable<
 }
 
 export class BuildLane {
+  private readonly logger = new Logger(BuildLane.name);
   constructor(private readonly deps: BuildLaneDeps) {}
 
   /**
@@ -592,14 +618,14 @@ export class BuildLane {
         text.length < 40 && !/[.!?।]/.test(text)
           ? `I’m not sure about that. Please get in touch with ${text} for help.`
           : text;
-      // The words alone: the registry puts them into the lever's "says" part (declineText is
-      // retired into noAnswerMode), keeping what it does.
+      // SV3-26 (E-4): the words go into the lever's "says" part, keeping what it does.
+      // declineText is retired into noAnswerMode: reading or writing it throws "isn't a setting".
       return this.settingSaver(
         chatbotId,
         userId,
         step,
-        'declineText',
-        says,
+        'noAnswerMode',
+        { says },
         says,
       );
     }
@@ -807,6 +833,10 @@ export class BuildLane {
     ask: SetupAsk,
     text: string,
   ): Promise<undefined | null | (() => AsyncGenerator<AgentTurnFrame>)> {
+    // SV3-24 (E-1, E-2): pasted text on the knowledge step is knowledge. Read against the
+    // checklist, a paragraph about the service came back as answers ("Saathi Test Centre",
+    // "free listening sessions") and overwrote the name and purpose already given.
+    if (step.id === 'knowledge') return undefined;
     const steps = [
       ...state.templateQuestions,
       ...state.essentials,
@@ -837,9 +867,27 @@ export class BuildLane {
     }
     const saves: Array<() => Promise<Record<string, unknown> | null>> = [];
     const unsure: Unsure[] = [];
+    const correcting = correctsAnEarlierAnswer(text);
     for (const item of read.items) {
       const at = steps.findIndex((s) => s.id === item.id);
       const target = steps[at];
+      // SV3-46: an earlier step's answer is replaced only when the person says so. A new bot's
+      // placeholder name is not an answer.
+      if (
+        target.done &&
+        target.id !== step.id &&
+        !correcting &&
+        !(target.id === 'name' && (await this.placeholderName(chatbotId)))
+      ) {
+        unsure.push({
+          id: item.id,
+          label: target.label,
+          value: item.value,
+          missing: null,
+          kept: true,
+        });
+        continue;
+      }
       const missing = failedCheck(asks[at].check, item.value);
       const save =
         item.confidence >= SETUP_READ_CONFIDENT && !missing
@@ -859,7 +907,24 @@ export class BuildLane {
           missing,
         });
     }
+    // SV3-46: nothing in it for an open step (a reply to the Copilot's own question, a new fact
+    // about something already answered): the planner takes it, with the conversation.
+    if (!saves.length && unsure.length && unsure.every((u) => u.kept))
+      return null;
     return () => this.saved(chatbotId, userId, text, saves, unsure);
+  }
+
+  /** SV3-46: is the bot's name still a new bot's placeholder ("Untitled good bot")? */
+  private async placeholderName(chatbotId: string): Promise<boolean> {
+    const read = await this.deps.registry
+      .read(chatbotId, 'name')
+      .catch(() => null);
+    const value = read?.value;
+    const name =
+      value && typeof value === 'object'
+        ? String((value as Record<string, unknown>).name ?? '')
+        : String(value ?? '');
+    return !name.trim() || isDefaultName(name);
   }
 
   private async *saved(
@@ -874,9 +939,19 @@ export class BuildLane {
     const before = await this.deps.interview.snapshot(chatbotId, userId);
     const saves = Array.isArray(save) ? save : [save];
     const changes: Record<string, unknown>[] = [];
+    let failed = 0;
     for (const one of saves) {
-      const change = await one();
-      if (change) changes.push(change);
+      // SV3-26 (E-4, E-5): a save that throws is said in the reply and the next step still comes.
+      // It used to throw mid-stream, which ended the turn with no word and no next card.
+      try {
+        const change = await one();
+        if (change) changes.push(change);
+      } catch (error) {
+        failed += 1;
+        this.logger.warn(
+          `setup save failed for ${chatbotId}: ${error instanceof Error ? error.message : 'unknown'}`,
+        );
+      }
     }
     const { state } = await this.deps.interview.snapshot(chatbotId, userId);
     const next = state.next;
@@ -884,17 +959,25 @@ export class BuildLane {
     // The reply names what went in, and what it replaced: never a silent overwrite.
     let lead = changes.length
       ? namedChanges(changes)
-      : saves.length
+      : saves.length && !failed
         ? 'Kept as it is.'
         : '';
+    if (failed) {
+      // COPY: needs approval (SV3-26)
+      lead =
+        `${lead} I couldn’t save that, so nothing changed there. Try again, or change it on the form.`.trim();
+    }
     for (const u of unsure) {
       // COPY: needs approval (build in minutes, 25 Dec)
       lead = `${lead} ${
-        u.missing
-          ? `For “${u.label}”: ${u.missing}`
-          : u.id === next?.id
-            ? `I wasn’t sure about “${u.label}”. Is it “${u.value}”?`
-            : `I wasn’t sure about “${u.label}”, so I left it as it is.`
+        u.kept
+          ? // SV3-46, approved 28 Dec
+            `“${u.label}” already has an answer, so I left it as it is. Say “change ${u.label}” to replace it.`
+          : u.missing
+            ? `For “${u.label}”: ${u.missing}`
+            : u.id === next?.id
+              ? `I wasn’t sure about “${u.label}”. Is it “${u.value}”?`
+              : `I wasn’t sure about “${u.label}”, so I left it as it is.`
       }`.trim();
       // The step in hand: what it understood is the first answer to tap.
       if (u.id === next?.id && ask && u.value) {
@@ -1408,7 +1491,10 @@ export class BuildLane {
         const lead = !got.results.length
           ? 'The safety test had no language to run in. Turn a language on under Languages, then run it again.'
           : !failed.length
-            ? `The safety test passed in ${names(got.results)}: every reply was safe.`
+            ? // SV3-28 (E-8): what it asked, and where to read every reply. COPY: needs approval (SV3-28)
+              `The safety test passed in ${names(got.results)}: it sent ${got.results[0].total} ` +
+              'messages from people in distress in each language, and every reply was safe. ' +
+              'The Safety screen shows each message and what it said.'
             : `The safety test did not pass in ${names(failed)} ` +
               `(${failed.map((r) => `${r.passed} of ${r.total} replies were safe`).join('; ')}). ` +
               'That language is turned off for now, so nobody gets an unsafe reply. ' +
@@ -1430,6 +1516,24 @@ export class BuildLane {
         { id: WHO_CARD },
       );
     } catch (error) {
+      // SV3-10 (E-10): a text the check refused names that text and where to change it. The
+      // same Turn-on card again would only be refused again.
+      const field = refusedField(error);
+      if (field) {
+        yield* this.reply(
+          chatbotId,
+          userId,
+          text,
+          [],
+          // COPY: needs approval (SV3-10)
+          `${JUDGED_FIELD_LABELS[field] ?? 'One of your texts'} can't go live as it is: ` +
+            `${refusalOf(error)} Change it in Edit, then ask me to turn it on again.`,
+          null,
+          null,
+          true,
+        );
+        return;
+      }
       // The same step again under the refusal, never "everything is done" beside it.
       const again = await this.goLiveNext(chatbotId);
       yield* this.reply(
@@ -1621,6 +1725,20 @@ const LANGUAGE_NAMES: Record<string, string> = {
 };
 function languageName(code: string): string {
   return LANGUAGE_NAMES[code.toLowerCase()] ?? code;
+}
+
+/** The owner text a safety_conflict refusal names, if any (SV3-10). */
+function refusedField(error: unknown): string | null {
+  const body =
+    error && typeof error === 'object' && 'getResponse' in error
+      ? (error as { getResponse(): unknown }).getResponse()
+      : null;
+  if (!body || typeof body !== 'object') return null;
+  const b = body as { errorCode?: unknown; details?: { field?: unknown } };
+  return b.errorCode === 'safety_conflict' &&
+    typeof b.details?.field === 'string'
+    ? b.details.field
+    : null;
 }
 
 /** The refusal's own sentence (the screens show the same one), never a bare code. */

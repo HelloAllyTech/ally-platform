@@ -209,6 +209,7 @@ def build_agent_prompt(
     playbooks: str = "",
     media_items: Optional[Sequence[Dict[str, Any]]] = None,
     session: str = "",
+    reply_language: str = "",
 ) -> str:
     """The agent step's prompt. Empty when the template is missing (the caller
     refuses to run unguided). `session` (SS1) is the guided session's section, last,
@@ -266,7 +267,40 @@ def build_agent_prompt(
     )
     if session.strip():
         prompt = f"{prompt.rstrip()}\n\n{session.strip()}\n"
+    line = reply_language_line(reply_language)
+    if line:
+        prompt = f"{prompt.rstrip()}\n\n{line}\n"
     return prompt
+
+
+#: SV3-17 (E-22): the language each message is in, as ally-be read it, and how
+#: to write it. Marathi was answered in Hindi (the prompt's Devanagari examples
+#: are Hindi) and English in Hinglish.
+_REPLY_LANGUAGES = {
+    "en": "English",
+    "hi": "Hindi in Devanagari script",
+    "hi-latn": "Hinglish: Hindi written in Latin letters",
+    "mr": "Marathi in Devanagari script (Marathi, not Hindi)",
+    "bn": "Bengali",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "gu": "Gujarati",
+    "kn": "Kannada",
+    "ml": "Malayalam",
+    "pa": "Punjabi",
+}
+
+
+def reply_language_line(code: str) -> str:
+    """SV3-17: one line naming the language of the person's latest message. Empty
+    for a code it doesn't know, so the prompt is exactly as before."""
+    name = _REPLY_LANGUAGES.get((code or "").strip().lower())
+    if not name:
+        return ""
+    return (
+        f"# Reply language\nTheir latest message is in {name}. Write the whole reply "
+        f"in {name}, whatever language the passages or earlier messages are in."
+    )
 
 
 def _with_lead(lead: str, history: str) -> str:

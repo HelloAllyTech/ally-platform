@@ -6,7 +6,7 @@ import type { Chatbot, ReadyMadeCatalogue, ReadyMadeItem, UserList } from "@type
 
 import { HOME, fill } from "../copy";
 import { AssistantBlock } from "./AssistantBlock";
-import { datedField, human, lower, withTyped } from "./format";
+import { datedField, human, lower, withArticle, withTyped } from "./format";
 import { RepeatWeekly } from "./RepeatWeekly";
 
 const t = () => HOME.userLists;
@@ -62,7 +62,9 @@ export const ReadyMadeSetup: React.FC<{
     <div className="ally-setup" data-testid="ready-made-setup">
       <div className="ally-setup__top">
         <span className="ally-label">
-          {fill(t().setup.step, { n: at + 1, total })} · {t().setup.steps[step]}
+          {/* SV3-23 (E-23b): no count until the list is known ("1 of 5", then "2 of 4"). */}
+          {item ? `${fill(t().setup.step, { n: at + 1, total })} · ` : ""}
+          {t().setup.steps[step]}
         </span>
         <Button variant="ghost" type="button" onClick={() => onClose(main?.key)}>
           {t().setup.close}
@@ -367,8 +369,12 @@ const MakeItYours: React.FC<{
           </div>
           <div className="ally-details__add-choice">
             <Input
-              aria-label={fill(t().setup.choicePlaceholder, { detail: lower(need.label) })}
-              placeholder={fill(t().setup.choicePlaceholder, { detail: lower(need.label) })}
+              aria-label={fill(t().setup.choicePlaceholder, {
+                detail: withArticle(lower(need.label)),
+              })}
+              placeholder={fill(t().setup.choicePlaceholder, {
+                detail: withArticle(lower(need.label)),
+              })}
               value={typed}
               onChange={e => setTyped(e.target.value)}
               onKeyDown={e => {

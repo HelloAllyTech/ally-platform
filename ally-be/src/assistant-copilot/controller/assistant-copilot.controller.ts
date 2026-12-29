@@ -97,7 +97,10 @@ import {
 import { ExactAnswerDraftService } from '../service/exact-answer-draft.service';
 import { ConfigRegistryService } from '../service/config-registry.service';
 import { AssistantCopilotInterviewService } from '../service/assistant-copilot-interview.service';
-import { ChangeEventService } from '../service/change-event.service';
+import {
+  ChangeEventService,
+  oneRowPerSameChange,
+} from '../service/change-event.service';
 import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
@@ -499,7 +502,14 @@ export class AssistantCopilotController {
         // The form's own confirm step: the person clicked it in this browser.
         confirmedBy: dto.confirmed ? 'form' : null,
       })
-      .then(changeView);
+      .then(async (change) => {
+        // SV3-12 (E-17): a setting saved on the form answers its interview topic, as the
+        // copilot's own change does; the languages step came back after the form set it.
+        await this.interviews
+          ?.noteFieldChanged(id, user.id, field)
+          .catch(() => undefined);
+        return changeView(change);
+      });
   }
 
   @Put(':id/copilot/cost-lock')
@@ -651,7 +661,7 @@ export class AssistantCopilotController {
       'Changes waiting to go live: settings, and passages the copilot added to a live good bot (area `knowledge`)',
   })
   async waiting(@Param('id', ParseUUIDPipe) id: string) {
-    const rows = await this.changes.waiting(id);
+    const rows = oneRowPerSameChange(await this.changes.waiting(id));
     const names = await this.changes.namesOf(rows.map((r) => r.userId));
     const moved = await this.registry
       .heldChangedSince(id)

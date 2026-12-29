@@ -51,7 +51,11 @@ import {
   withQuestionIn,
   type OfferQuestions,
 } from '../agent-tools/list-consent';
-import { buttonLanguageOf, languageSource } from './reply-language';
+import {
+  buttonLanguageOf,
+  languageSource,
+  messageLanguageOf,
+} from './reply-language';
 import { businessFacts } from './business-facts';
 import { factSourceContext, withFactSources } from './fact-sources';
 import { AGENT_KEY_FACTS_ON, keyFactsFor } from './key-facts';
@@ -188,6 +192,13 @@ const withoutDebugIds = (
  * chatbot engine keeps the order of steps and turns the answer into a reply; everything about
  * running v2 is here.
  */
+/** SV3-17: the reply language as ally-ai takes it, only when known. */
+export function replyLanguageField(code: string | null): {
+  reply_language?: string;
+} {
+  return code ? { reply_language: code.slice(0, 16) } : {};
+}
+
 @Injectable()
 export class AgentRuntimeRunner {
   private readonly logger = LoggerService.getInstance(AgentRuntimeRunner.name);
@@ -532,6 +543,15 @@ export class AgentRuntimeRunner {
         : {}),
       run_timeout_s: run.capS ?? AGENT_RUN_LIMITS.streamedCapS,
       today,
+      // SV3-17 (E-22, decision 6): the language of this message, so a Marathi question gets
+      // Marathi (not Hindi) and an English one English (not Hinglish). A message with none of its
+      // own ("9876501234") takes the last one that had one; with neither, the chat's locale.
+      ...replyLanguageField(
+        messageLanguageOf(
+          languageSource(turn.text ?? '', turn.history ?? []),
+          turn.language,
+        ),
+      ),
       ...(run.limits
         ? {
             recipe_limits: {

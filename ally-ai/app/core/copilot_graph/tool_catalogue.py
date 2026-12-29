@@ -281,7 +281,7 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "create_list",
             "change",
-            'create_list {"name": "<the list\'s name>", "fields": ["<detail label>", ...]}: make a new list with those details (each a text detail; set_list_field changes a type after). The person approves it on a card.',  # noqa: E501
+            'create_list {"name": "<the list\'s name>", "fields": ["<detail label>", ...]}: make a new list with those details (a detail named "Time", "Date", "Phone", "Fee" and so on takes that type). Add "person": true when each entry is for one person (bookings, sign-ups, registrations): then a limit per person can be set. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS + ("new", "make", "create", "banao", "बनाओ", "बनवा"),
         ),
         ToolSpec(
@@ -300,11 +300,15 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "set_list_rule",
             "change",
-            'set_list_rule {"list": "<list name>", "op": "add", "kind": "capacity", "field": "<detail>", "max": N} (at most N per that detail), {"kind": "limit_per_person", "max": N} (at most N per person), {"kind": "unique", "fields": ["<detail>"]} (no two the same); {"op": "remove", "kind": ...} takes one away. The person approves it on a card.',  # noqa: E501
+            'set_list_rule {"list": "<list name>", "op": "add", "kind": "capacity", "field": "<detail>", "max": N} (at most N per that detail; for "N seats" or "N places" leave out field and the time or session detail of the list is used), {"kind": "limit_per_person", "max": N} (at most N per person), {"kind": "unique", "fields": ["<detail>"]} (no two the same); {"op": "remove", "kind": ...} takes one away. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS
             + (
                 "rule",
                 "capacity",
+                "seats",
+                "places",
+                "spots",
+                "seat",
                 "max",
                 "most",
                 "per",
@@ -729,6 +733,22 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "other bot",
                 "my assistants",
                 "all assistants",
+                # SV3-31 (E-30): "how is the bot doing?", in four languages.
+                "how is the bot",
+                "how is it doing",
+                "how's it doing",
+                "how is my bot",
+                "how are my bots",
+                "doing",
+                "performance",
+                "kaisa chal",
+                "kaise chal",
+                "कैसा चल",
+                "कैसे चल",
+                "कसा चालला",
+                "कसा चाललाय",
+                "कसं चाललं",
+                "कशी चालली",
                 "sab bots",
                 "saare bots",
                 "kaunsa bot",
@@ -781,6 +801,29 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "क्या देखना",
                 "लक्ष",
                 "काय पाहायचं",
+            ),
+        ),
+        ToolSpec(
+            "unanswered_questions",
+            "look",
+            'unanswered_questions {} lists the questions people asked this bot that it could not answer, most asked first, with how often (at most 10, and the total), and where the owner answers them. For "what couldn\'t it answer", "unanswered questions", "what did people ask that it didn\'t know". Look.',  # noqa: E501
+            words=(
+                "unanswered",
+                "couldn't answer",
+                "could not answer",
+                "didn't know",
+                "did not know",
+                "can't answer",
+                "not answered",
+                "jawab nahi",
+                "jawab nahin",
+                "pata nahi tha",
+                "जवाब नहीं",
+                "उत्तर नहीं",
+                "नहीं बता पाया",
+                "उत्तर देता आले नाही",
+                "उत्तर नाही",
+                "माहीत नव्हते",
             ),
         ),
         ToolSpec(
@@ -867,7 +910,7 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "check_changes",
             "look",
-            "check_changes {} checks how a live bot would answer differently with its waiting changes (saved test chats, Ally's safety checks, recent topics with names hidden; Ally pays). It takes minutes: it starts now and posts its result in this chat. Use it before publish_changes. Look.",  # noqa: E501
+            "check_changes {} checks how a live bot would answer differently with its waiting changes (saved test chats, Ally's safety checks, recent topics with names hidden; Ally pays). It takes minutes: it starts now and posts its result in this chat. The person then publishes with the Publish button. Look.",  # noqa: E501
             words=(
                 "what would change",
                 "what changes",
@@ -878,21 +921,12 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "क्या बदलेगा",
                 "kya badlega",
                 "काय बदलेल",
-            ),
-        ),
-        ToolSpec(
-            "publish_changes",
-            "change",
-            "publish_changes {} publishes a live bot's waiting changes as a new release, only after check_changes found no safety check worse (no override). The person approves it on a card.",  # noqa: E501
-            words=(
-                "publish",
-                "go live with",
-                "make it live",
-                "apply the changes",
-                "पब्लिश",
-                "लाइव करो",
-                "live karo",
-                "लाइव्ह कर",
+                # SV3-5 (E-14): "unhe check karo, phir publish" never offered the check.
+                "check karo",
+                "badlav check",
+                "check the changes",
+                "बदलाव जाँचो",
+                "बदल तपासा",
             ),
         ),
         ToolSpec(

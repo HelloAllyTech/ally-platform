@@ -140,6 +140,8 @@ export interface ChatbotSummary {
   /** Documents it can answer from now: indexed and not archived. */
   readyDocumentCount: number;
   audienceCount: number;
+  /** SV3-15 (E-28): the chat page is open beyond a list (anyone with the link, or an organisation). */
+  pageOpen: boolean;
   memberCount: number;
   stats: ChatbotStats;
   /**
@@ -413,6 +415,16 @@ export class ChatbotService {
     return (await this.summarise([chatbot]))[0];
   }
 
+  /** SV3-15 (E-28): the bots whose chat page is open beyond a list. */
+  private async openPages(ids: string[]): Promise<Set<string>> {
+    const rows = ((await this.chatbotRepository.manager.query(
+      `SELECT chatbot_id FROM chatbot_pages
+        WHERE chatbot_id = ANY($1::uuid[]) AND access IN ('public', 'organisation')`,
+      [ids],
+    )) ?? []) as { chatbot_id: string }[];
+    return new Set(rows.map((r) => r.chatbot_id));
+  }
+
   private async summarise(bots: Chatbot[]): Promise<ChatbotSummary[]> {
     if (!bots.length) return [];
     const ids = bots.map((b) => b.id);
@@ -427,6 +439,7 @@ export class ChatbotService {
       setups,
       waiting,
       blanks,
+      openPages,
     ] = await Promise.all([
       this.access.roleSetsFor(ids),
       this.connectors.summariesForBots(ids),
@@ -438,6 +451,7 @@ export class ChatbotService {
       this.setupDraftRows(ids),
       this.waitingCounts(ids),
       this.untouchedBlanks(ids),
+      this.openPages(ids),
     ]);
     return bots.map((bot) => ({
       id: bot.id,
@@ -460,6 +474,7 @@ export class ChatbotService {
       documentCount: docCounts.get(bot.id) ?? 0,
       readyDocumentCount: readyDocCounts.get(bot.id) ?? 0,
       audienceCount: audienceCounts.get(bot.id) ?? 0,
+      pageOpen: openPages.has(bot.id),
       memberCount: memberCounts.get(bot.id) ?? 0,
       stats: stats.get(bot.id) ?? EMPTY_STATS,
       waitingForPerson: waiting.get(bot.id) ?? 0,

@@ -6798,7 +6798,7 @@ export const en = {
     },
     announce: {
       replied: "The copilot replied.",
-      changed: (summary: string) => `${summary}. Undo is available.`,
+      changed: (summary: string) => `${summary.replace(/[.\s]+$/, "")}. Undo is available.`,
     },
   },
   agentChat: {

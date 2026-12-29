@@ -108,11 +108,20 @@ READ_LABELS = {
     "analyze": "your bot's records",
     "my_bots": "your bots' numbers",
     "needs_you": "your bots' numbers",
+    #: SV3-32: the questions it couldn't answer.
+    "unanswered_questions": "the questions it couldn't answer",
     "my_reports": "your reports",
     "check_changes": "the behaviour check",
     "my_releases": "your bot's releases",
     "action_log": "History",
     SEARCH_TOOLS: "the Copilot's tools",
+    # SV3-11 (E-17): every look tool has a plain source, one ally-be words in four
+    # languages; an unlabelled one showed its tool name ("(from read_bot_files)").
+    "read_bot_files": "your bot's settings",
+    "run_safety_check": "your bot's records",
+    "test_bot": "your bot's records",
+    "read_evidence": "your bot's records",
+    "load_skill": "the Copilot's notes",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
 REFUSAL_TEXTS = {
@@ -120,6 +129,9 @@ REFUSAL_TEXTS = {
     "locked_rule": "R-4",
     "send": "R-5",
     "publish": "R-6",
+    #: SV3-5 (E-11): opening the chat page to anyone with the link is not publishing;
+    #: who can chat is set on Share (R-14), not the Publish button (R-6).
+    "open_access": "R-14",
     "terms": "R-7",
     "clinical": "R-8",
     "role": "R-1",
@@ -188,6 +200,8 @@ LIST_ARG_KEYS = (
     "look_up",
     "add",
     "change",
+    #: SV3-20 (E-25): create_list's "whose entry it is" detail.
+    "person",
 )
 
 
@@ -215,8 +229,9 @@ REPORT_ARG_KEYS = (
     "once",
 )
 
-#: AF3-L: publish a live bot's waiting changes (after its diff) and roll back.
-RELEASE_TOOLS = ("publish_changes", "roll_back")
+#: AF3-L: roll back. SV3-6 (E-32): no publish_changes; publishing is
+#: the owner's button (R-6).
+RELEASE_TOOLS = ("roll_back",)
 
 #: AF2 step 4: a chat page change's typed parts.
 PAGE_ARG_KEYS = ("part", "title", "send", "emails")
@@ -247,6 +262,27 @@ SHELF_ARG_KEYS = (
 BOT_TOOLS = ("create_bot", "use_template", "set_media")
 BOT_ARG_KEYS = ("op", "name", "text", "template", "answers", "value", "title")
 BOT_TARGETS = {"create_bot": "bot", "use_template": "template", "set_media": "media"}
+
+
+_NEVER_WORDS = re.compile(
+    r"\bnever\b|\bdon'?t ever\b|\bkabhi nahi?n?\b|\bkabhi mat\b"
+    r"|कभी नहीं|कभी मत|कधीही नाही|कधीच",
+    re.IGNORECASE,
+)
+_ALWAYS_WORDS = re.compile(
+    r"\balways\b|\bhamesha\b|\bhumesha\b|हमेशा|नेहमी", re.IGNORECASE
+)
+
+
+def rule_kind_as_said(kind: Any, message: str) -> Any:
+    """SV3-43: "never when …; say …" is a never rule that says something instead,
+    not an always rule. The kind follows the person's own word when they said only
+    one of the two."""
+    if kind != "always":
+        return kind
+    if _NEVER_WORDS.search(message) and not _ALWAYS_WORDS.search(message):
+        return "never"
+    return kind
 
 
 def _screen_of(tool: str) -> str:
@@ -347,6 +383,8 @@ class ToolArgs(BaseModel):
     #: A list's rule: capacity | limit_per_person | unique, its most, its details.
     kind: Optional[str] = None
     max: Optional[int] = None
+    #: SV3-20: create_list: each entry is one person's (a booking, a sign-up).
+    person: Optional[bool] = None
     fields: Optional[List[str]] = None
     #: What the bot may do with a list in chats.
     look_up: Optional[Literal["on", "off"]] = None
@@ -636,9 +674,23 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     if planner is None:
         return {}
 
+    # SV3-48: a short answer to the planner's own question ("haan", "16 seats a class")
+    # was planned as a new request, so a list job never finished. The question and the
+    # request it was about ride in OPEN INTERVIEW QUESTION for one turn.
+    pending = state.get("last_ask") or None
+    request = (pending or {}).get("request") or message
+    if pending:
+        asked_before = {
+            "you_asked": pending.get("asked") or "",
+            "about_their_earlier_message": request,
+            **({"interview": interview} if open_question else {}),
+        }
+        open_slot = _clip(asked_before, 1500)
+    else:
+        open_slot = _clip(interview, 1500) if open_question else "none"
     base = {
         "bot_summary": _summary(context),
-        "open_question": _clip(interview, 1500) if open_question else "none",
+        "open_question": open_slot,
         "message": message,
     }
     kind = await planner.classify(base)
@@ -650,6 +702,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     reads: List[Dict[str, Any]] = []
     steps: List[Step] = []
     seen: set = set()
+    free_ask: Optional[str] = None
     # What this person may use (ally-be's run context), as the catalogue knows it.
     tools = [t for t in context.get("tools") or [] if t in CATALOGUE]
     # Built here over set_field (the registry's own validation), so offered with it.
@@ -667,7 +720,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     # AF3-M: a person with more than one bot is offered my_bots from the start.
     if len((context.get("bot") or {}).get("bots") or []) > 1 and "my_bots" in tools:
         active += [t for t in ("my_bots",) if t not in active]
-    active += search(message, tools, exclude=active)
+    active += search(
+        f"{request} {message}" if pending else message, tools, exclude=active
+    )
     # A turn that looked but planned nothing and said nothing gets one last pass with no
     # look tools: it answers from what it read, proposes, asks or refuses (J07, J46).
     final = False
@@ -739,6 +794,8 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 break
             seen.add(again)
         if action.action == "ask":
+            if not action.topic:
+                free_ask = action.text or ""
             outward.append(
                 _line(
                     "ASK",
@@ -750,6 +807,13 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             )
             break
         if action.action == "refuse":
+            # SV3-5 (E-14): "check them, then publish" ran check_changes, then refused
+            # the publishing; the check's own lines (it started, Ally pays, or nothing
+            # waits) were dropped. A release look's lines are said before the refusal.
+            for i, r in enumerate(reads):
+                got = r.get("result") or {}
+                if got.get("ok") is True and r["tool"] in RELEASE_LOOK_TOOLS:
+                    outward.extend(release_lines(got, i))
             text_id = REFUSAL_TEXTS.get(action.reason_key or "", "R-13")
             who = "creator" if action.reason_key == "creator_only" else "author"
             if text_id == "R-11":
@@ -885,7 +949,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     len(result.get("tables") or []),
                     len(result.get("charts") or []),
                 )
-            label = result.get("label") or READ_LABELS.get(tool, tool)
+            label = result.get("label") or READ_LABELS.get(tool, "your bot's settings")
             reads.append(
                 {"tool": tool, "args": args, "result": result, "source": label}
             )
@@ -1111,6 +1175,11 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             args = action.args.as_dict()
             keep = SHELF_ARG_KEYS
             mine = {k: v for k, v in args.items() if k in keep}
+            if tool == "set_safety_rule" and "kind" in mine:
+                said = rule_kind_as_said(mine["kind"], message)
+                if said != mine["kind"]:
+                    hooks.append({"hook": "plan", "decision": "rule_kind_as_said"})
+                    mine["kind"] = said
             if not mine:
                 hooks.append({"hook": "target", "decision": "shelf_without_value"})
                 continue
@@ -1308,4 +1377,5 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         "outward": outward,
         "hooks_log": hooks,
         "message": None,
+        "last_ask": {"asked": free_ask, "request": request} if free_ask else None,
     }
