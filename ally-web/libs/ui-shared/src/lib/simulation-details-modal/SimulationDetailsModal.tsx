@@ -2,8 +2,9 @@
 
 import { FC, useRef } from "react";
 
+import { TagList } from "@ally-ui-mono/design-system";
+
 import { SimulationDetailsModalProps } from "../../types";
-import { ChipGroup } from "../chip-group";
 import { CustomVideo } from "../custom-video";
 import { RichTextRenderer } from "../rich-text-renderer";
 
@@ -111,7 +112,12 @@ export const SimulationDetailsModal: FC<SimulationDetailsModalProps> = ({
                     <div className="text-base font-semibold text-typography-800 mb-1">
                       {triggerWarningsLabel}
                     </div>
-                    <ChipGroup items={triggerWarnings} chipClassName="text-sm" maxVisible={20} />
+                    <TagList
+                      items={triggerWarnings}
+                      size="md"
+                      maxVisible={20}
+                      aria-label={triggerWarningsLabel}
+                    />
                   </div>
                 )}
               </div>

@@ -1,7 +1,6 @@
 import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
-import { ChipGroup } from "./lib/chip-group";
 import { CustomImage } from "./lib/custom-image";
 import { CustomVideo } from "./lib/custom-video";
 import { Dropdown, DropdownField } from "./lib/dropdown-field";
@@ -37,7 +36,6 @@ export { carbonTokens } from "./tokens";
 export type { CarbonTokens } from "./tokens";
 
 export type { Resource, SearchVariant, SimulationDetailsModalProps } from "./types";
-export type { ChipItem, ChipGroupProps } from "./lib/chip-group";
 export type { GoogleSignInButtonProps } from "./lib/google-sign-in-button";
 export type { MaxActiveUsersDialogProps } from "./lib/max-active-users-dialog";
 export type {
@@ -82,7 +80,6 @@ export {
   ActionDialogFooter,
   Badge,
   ButtonGroup,
-  ChipGroup,
   CustomImage,
   CustomVideo,
   Dropdown,

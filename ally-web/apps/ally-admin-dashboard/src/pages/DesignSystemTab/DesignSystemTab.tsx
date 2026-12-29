@@ -70,6 +70,7 @@ import {
   TabStrip,
   Tabs,
   Tag,
+  TagList,
   Textarea,
   Tooltip,
   TooltipProvider,
@@ -728,6 +729,20 @@ export const DesignSystemTab = () => {
                 <OrbButton aria-label="Record" />
               </div>
             </div>
+          </Section>
+
+          <Section id="tag-list" title="Tag list">
+            <TagList
+              aria-label="Trigger warnings"
+              items={["Self-harm", "Violence", "Grief", "Abuse"].map(n => ({ id: n, name: n }))}
+              maxVisible={2}
+            />
+            <TagList
+              size="md"
+              aria-label="All tags"
+              items={["Self-harm", "Violence", "Grief"].map(n => ({ id: n, name: n }))}
+              maxVisible={20}
+            />
           </Section>
 
           <Section id="feedback" title="Feedback and loading">
