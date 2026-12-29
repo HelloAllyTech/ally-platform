@@ -140,6 +140,11 @@ export {
   type BugReportFormProps,
   type BugReportSubmitError,
 } from "./components/BugReportForm";
+export {
+  CallControlButton,
+  type CallControlButtonProps,
+  type CallControlTone,
+} from "./components/CallControlButton";
 export { LandingPageView, type LandingPageViewProps } from "./components/landing/LandingPageView";
 export { AllyLogo } from "./components/landing/AllyLogo";
 export {
