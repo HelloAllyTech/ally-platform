@@ -2,13 +2,13 @@ import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { ApiAuthGuard } from 'src/auth/guards/api-auth.guard';
 import {
-  IngestSecuritySignalsDto,
-  IngestSecuritySignalsResult,
+  IngestSecurityCheckDto,
+  IngestSecurityCheckResult,
 } from '../dto/pm-security-signal.dto';
 import { PmSecuritySignalService } from '../service/pm-security-signal.service';
 
 /**
- * Machine-only: the weekly security audit workflow posts its findings here (`x-api-key`, the
+ * Machine-only: the weekly security check posts one service's results here (`x-api-key`, the
  * same platform key Bug Hunter's pipeline uses). Own controller so it never shares a route
  * table with the admin (JWT) PM Agent routes.
  */
@@ -21,10 +21,12 @@ export class PmSecuritySignalController {
 
   @Post('security-audit')
   @HttpCode(200)
-  @ApiOperation({ summary: 'File security audit findings as PM Agent signals' })
+  @ApiOperation({
+    summary: "File a service's weekly security check as Product Hub notes",
+  })
   ingest(
-    @Body() dto: IngestSecuritySignalsDto,
-  ): Promise<IngestSecuritySignalsResult> {
-    return this.service.ingest(dto.findings, dto.runUrl);
+    @Body() dto: IngestSecurityCheckDto,
+  ): Promise<IngestSecurityCheckResult> {
+    return this.service.ingest(dto);
   }
 }

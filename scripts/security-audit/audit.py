@@ -49,13 +49,36 @@ def redact(text: str) -> str:
 # ── npm ─────────────────────────────────────────────────────────────────────
 
 
-def npm_packages(audit: Dict[str, Any]) -> List[Dict[str, str]]:
-    """`npm audit --json` → its critical and high packages."""
+def npm_advisory(vulns: Dict[str, Any], name: str, severity: str) -> Optional[str]:
+    """The advisory behind a package's rating. A package is often weak only through one it
+    depends on: then `via` names that package, and the advisory is found there."""
+    queue, seen = [name], {name}
+    fallback = None
+    while queue:
+        for via in (vulns.get(queue.pop(0)) or {}).get("via") or []:
+            if isinstance(via, str):
+                if via not in seen:
+                    seen.add(via)
+                    queue.append(via)
+                continue
+            found = re.search(r"GHSA(-[0-9a-z]{4}){3}", str(via.get("url") or ""))
+            if found and via.get("severity") == severity:
+                return found[0]
+            fallback = fallback or (found and found[0])
+    return fallback
+
+
+def npm_packages(
+    audit: Dict[str, Any], installed: Optional[Dict[str, Any]] = None
+) -> List[Dict[str, str]]:
+    """`npm audit --json` → its critical and high packages. `installed`: the lockfile's
+    `packages`, which holds the versions the audit leaves out."""
     if not isinstance(audit.get("metadata", {}).get("vulnerabilities"), dict):
         # A registry error is JSON too ({"error": …}) and used to read as zero found.
         raise ScanFailed("npm audit returned no result")
+    vulns = audit.get("vulnerabilities") or {}
     out = []
-    for name, v in (audit.get("vulnerabilities") or {}).items():
+    for name, v in vulns.items():
         if v.get("severity") not in SERIOUS:
             continue
         fix = v.get("fixAvailable")
@@ -63,7 +86,15 @@ def npm_packages(audit: Dict[str, Any]) -> List[Dict[str, str]]:
             fix = "breaking" if fix.get("isSemVerMajor") else "available"
         else:
             fix = "available" if fix else "none"
-        out.append({"name": name, "severity": v["severity"], "fix": fix})
+        row = {"name": name, "severity": v["severity"], "fix": fix}
+        versions = {
+            (installed or {}).get(node, {}).get("version") for node in v.get("nodes") or []
+        } - {None}
+        if versions:
+            row["version"] = ", ".join(sorted(versions))[:100]
+        if advisory := npm_advisory(vulns, name, v["severity"]):
+            row["advisory"] = advisory
+        out.append(row)
     return out
 
 
@@ -113,13 +144,16 @@ def pip_packages(
             continue
         relevant = [v for s, v in rated if s == worst]
         fix = all(v.get("fix_versions") for v in relevant)
-        out.append(
-            {
-                "name": d["name"],
-                "severity": worst,
-                "fix": "available" if fix else "none",
-            }
-        )
+        row = {
+            "name": d["name"],
+            "severity": worst,
+            "fix": "available" if fix else "none",
+        }
+        if d.get("version"):
+            row["version"] = str(d["version"])[:100]
+        if advisory := (ghsa(relevant[0]) or relevant[0].get("id")):
+            row["advisory"] = str(advisory)[:40]
+        out.append(row)
     return out
 
 
@@ -139,7 +173,8 @@ def scan(service: str) -> Dict[str, Any]:
     root = Path(service)
     if (root / "package-lock.json").exists():
         packages = npm_packages(
-            _json_from(["npm", "audit", "--omit=dev", "--json"], root)
+            _json_from(["npm", "audit", "--omit=dev", "--json"], root),
+            json.loads((root / "package-lock.json").read_text()).get("packages"),
         )
     elif (root / "poetry.lock").exists():
         req = Path("/tmp/req.txt")

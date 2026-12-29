@@ -32,6 +32,27 @@ class NpmTest(unittest.TestCase):
             [("a", "available"), ("b", "none"), ("c", "breaking")],
         )
 
+    def test_names_the_installed_version_and_the_advisory_behind_a_dependency(self):
+        got = audit.npm_packages(
+            {
+                "metadata": {"vulnerabilities": {}},
+                "vulnerabilities": {
+                    "top": {"severity": "high", "via": ["deep"], "nodes": ["n/top"]},
+                    "deep": {
+                        "severity": "high",
+                        "via": [
+                            "top",
+                            {"severity": "low", "url": "x/GHSA-aaaa-aaaa-aaaa"},
+                            {"severity": "high", "url": "x/GHSA-bbbb-bbbb-bbbb"},
+                        ],
+                    },
+                },
+            },
+            {"n/top": {"version": "1.2.3"}},
+        )
+        self.assertEqual(got[0]["version"], "1.2.3")
+        self.assertEqual(got[0]["advisory"], "GHSA-bbbb-bbbb-bbbb")
+
     def test_a_registry_error_is_not_zero_weaknesses(self):
         with self.assertRaises(audit.ScanFailed):
             audit.npm_packages({"error": {"code": "ENOTFOUND"}})
@@ -51,7 +72,16 @@ class PipTest(unittest.TestCase):
             {"GHSA-a": "critical", "GHSA-b": "low"},
         )
         self.assertEqual(
-            got, [{"name": "p", "severity": "critical", "fix": "available"}]
+            got,
+            [
+                {
+                    "name": "p",
+                    "severity": "critical",
+                    "fix": "available",
+                    "version": "1",
+                    "advisory": "GHSA-a",
+                }
+            ],
         )
 
     def test_an_unrated_advisory_is_reported_not_dropped(self):
