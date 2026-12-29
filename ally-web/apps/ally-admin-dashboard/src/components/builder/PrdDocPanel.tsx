@@ -215,7 +215,7 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
           };
     }
     return {
-      backgroundColor: "var(--cds-highlight, #d0e2ff)",
+      backgroundColor: "var(--ds-accent-soft)",
       transition: `background-color ${BUILDER_DURATION.fast}ms ${BUILDER_EASING.productive}`,
     };
   };

@@ -440,23 +440,6 @@ html.dark body {
   background-color: #161616;
 }
 
-/* carbon-serif.scss pins Carbon's interactive tokens to brand navy in every zone. Solid
-   buttons keep it (white label on navy reads fine), but navy links, focus rings and
-   interactive icons vanish on #161616, so lift those to the light end of the brand ramp.
-   `html.dark.cds--g100` out-ranks that block's single-class selectors. */
-html.dark.cds--g100 {
-  --cds-link-primary: #7ea2dd;
-  --cds-link-primary-hover: #aec5ea;
-  --cds-focus: #ffffff;
-  --cds-border-interactive: #4a7dcf;
-  --cds-icon-interactive: #ffffff;
-  --cds-support-info: #7ea2dd;
-  /* Outlined ("tertiary") buttons draw their label and border in navy too: 2.2:1 on #161616. */
-  --cds-button-tertiary: #7ea2dd;
-  --cds-button-tertiary-hover: #aec5ea;
-  --cds-button-tertiary-active: #d7e2f4;
-}
-
 /* Custom SVGs (the "Ally" wordmark and other brand marks) hard-code brand navy, which almost
    disappears on #161616. Lift it to the light end of the brand ramp. */
 html.dark [fill="#264D8E" i] {

@@ -90,9 +90,7 @@ export const OverviewPanel: React.FC = () => {
           <h2 id="learning-ov-attn" className="m-0 text-xl font-normal">
             {O.attentionTitle}
           </h2>
-          <p className="mb-4 mt-1 ds-type-body-compact text-[color:var(--cds-text-secondary,#525252)]">
-            {O.attentionHint}
-          </p>
+          <p className="mb-4 mt-1 ds-type-body-compact text-ds-ink-2">{O.attentionHint}</p>
           {sessions.isLoading ? (
             <Skeleton lines={3} />
           ) : (
@@ -107,12 +105,8 @@ export const OverviewPanel: React.FC = () => {
                   <div className="flex min-h-40 flex-col items-start gap-2">
                     <Tag tone={card.tone}>{card.status}</Tag>
                     <p className="m-0 mt-1 text-base">{card.headline}</p>
-                    <p className="m-0 text-xs text-[color:var(--cds-text-secondary,#525252)]">
-                      {card.hint}
-                    </p>
-                    <span className="mt-auto ds-type-body-compact text-[color:var(--cds-link-primary,#0f62fe)]">
-                      {O.open} →
-                    </span>
+                    <p className="m-0 text-xs text-ds-ink-2">{card.hint}</p>
+                    <span className="mt-auto ds-type-body-compact text-ds-accent">{O.open} →</span>
                   </div>
                 </Card>
               ))}
@@ -126,16 +120,14 @@ export const OverviewPanel: React.FC = () => {
           <h2 id="learning-ov-tasks" className="m-0 text-xl font-normal">
             {O.tasksTitle}
           </h2>
-          <p className="mb-4 mt-1 ds-type-body-compact text-[color:var(--cds-text-secondary,#525252)]">
-            {O.tasksHint}
-          </p>
-          <ul className="m-0 grid list-none gap-px border border-[color:var(--cds-border-subtle,#e0e0e0)] bg-[var(--cds-border-subtle,#e0e0e0)] p-0 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
+          <p className="mb-4 mt-1 ds-type-body-compact text-ds-ink-2">{O.tasksHint}</p>
+          <ul className="m-0 grid list-none gap-px border border-ds-line bg-ds-line p-0 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
             {tasks.map(t => (
               <li key={t.id}>
                 <Link
                   to={learningPath(t.section as SectionId, t.view)}
                   data-testid={`learning-task-${t.id}`}
-                  className="flex items-center justify-between gap-3 bg-[var(--cds-layer,#fff)] px-4 py-3.5 text-sm text-[color:var(--cds-text-primary,#161616)] no-underline hover:bg-[var(--cds-layer-hover,#e8e8e8)]"
+                  className="flex items-center justify-between gap-3 bg-ds-surface px-4 py-3.5 text-sm text-ds-ink no-underline hover:bg-ds-sunken"
                 >
                   {t.label}
                   <span aria-hidden>→</span>
