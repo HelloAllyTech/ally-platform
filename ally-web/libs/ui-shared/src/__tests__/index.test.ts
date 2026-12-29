@@ -8,7 +8,6 @@ describe("ui-shared index exports", () => {
     expect(pkg.Dropdown).toBeDefined();
     expect(pkg.DropdownField).toBeDefined();
     expect(pkg.GenericTable).toBeDefined();
-    expect(pkg.InfiniteScroll).toBeDefined();
     expect(pkg.Pagination).toBeDefined();
     expect(pkg.ResourceCard).toBeDefined();
     expect(pkg.ResourceSearch).toBeDefined();

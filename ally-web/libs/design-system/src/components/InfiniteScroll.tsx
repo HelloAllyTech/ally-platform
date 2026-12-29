@@ -1,5 +1,3 @@
-"use client";
-
 import { FC, useEffect, useRef, useCallback } from "react";
 
 /**
@@ -13,7 +11,7 @@ import { FC, useEffect, useRef, useCallback } from "react";
 /**
  * Props for InfiniteScroll component.
  */
-interface InfiniteScrollProps {
+export interface InfiniteScrollProps {
   onInfiniteScroll: () => void;
   children: React.ReactNode[];
   isLoading: boolean;
@@ -23,7 +21,7 @@ interface InfiniteScrollProps {
   scrollContainerRef?: React.RefObject<Element | null>;
 }
 
-const InfiniteScroll: FC<InfiniteScrollProps> = ({
+export const InfiniteScroll: FC<InfiniteScrollProps> = ({
   onInfiniteScroll,
   children,
   isLoading,
@@ -102,5 +100,3 @@ const InfiniteScroll: FC<InfiniteScrollProps> = ({
     </>
   );
 };
-
-export default InfiniteScroll;

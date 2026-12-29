@@ -26,14 +26,18 @@ vi.mock("../../..", () => {
       </div>
     ),
     SkeletonLoader: () => <div>Skeleton</div>,
-    InfiniteScroll: ({ onInfiniteScroll, children }: any) => (
-      <div>
-        <button onClick={onInfiniteScroll}>infinite-trigger</button>
-        {children}
-      </div>
-    ),
   };
 });
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  InfiniteScroll: ({ onInfiniteScroll, children }: any) => (
+    <div>
+      <button onClick={onInfiniteScroll}>infinite-trigger</button>
+      {children}
+    </div>
+  ),
+}));
 
 describe("ResourceSearch", () => {
   it("renders header and search bar by default when no query", () => {

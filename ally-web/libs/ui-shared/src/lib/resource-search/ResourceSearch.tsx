@@ -1,13 +1,12 @@
 "use client";
 import { FC, useRef, useCallback, useEffect, useState } from "react";
 
-import { Spinner } from "@ally-ui-mono/design-system";
+import { InfiniteScroll, Spinner } from "@ally-ui-mono/design-system";
 
 import {
   ResourceSearchBar,
   ResourceCard,
   SearchHeader,
-  InfiniteScroll,
   SuggestionsContainer,
   SkeletonLoader,
 } from "../..";

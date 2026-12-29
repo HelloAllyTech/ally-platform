@@ -14,17 +14,6 @@ vi.mock("react-router-dom", () => ({
 }));
 
 // Mock InfiniteScroll
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  InfiniteScroll: ({ children, onInfiniteScroll, isLoading }: any) => (
-    <div data-testid="infinite-scroll" data-loading={isLoading}>
-      {children}
-      <button data-testid="load-more-trigger" onClick={onInfiniteScroll}>
-        Load More
-      </button>
-    </div>
-  ),
-}));
-
 // Mock SelectableText component
 vi.mock("@src/components/selectable-text/SelectableText", () => ({
   default: ({ segment, segIdx }: any) => (
@@ -43,6 +32,18 @@ vi.mock("../utils", () => ({
       end: content.length,
     },
   ],
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  InfiniteScroll: ({ children, onInfiniteScroll, isLoading }: any) => (
+    <div data-testid="infinite-scroll" data-loading={isLoading}>
+      {children}
+      <button data-testid="load-more-trigger" onClick={onInfiniteScroll}>
+        Load More
+      </button>
+    </div>
+  ),
 }));
 
 // Repro for: Transcript timestamps show 00:60 near minute boundaries on Review Details
