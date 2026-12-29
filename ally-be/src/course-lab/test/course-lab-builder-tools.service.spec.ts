@@ -77,13 +77,55 @@ function setup(report: any = READY) {
     [Track, tracks],
     [GeneratedImage, images],
   ]);
+  const labAvailability = {
+    digests: jest.fn(
+      async () =>
+        new Map<string, any>([
+          [
+            'r11',
+            {
+              id: 'r11',
+              code: 'LAB-011',
+              gate: { ok: true },
+              languages: ['en', 'hi'],
+              focusSkills: [{ code: 'MS-02' }],
+            },
+          ],
+          [
+            'r12',
+            {
+              id: 'r12',
+              code: 'LAB-012',
+              gate: { ok: false },
+              languages: ['hi'],
+              focusSkills: [{ code: 'MS-05' }],
+            },
+          ],
+        ]),
+    ),
+  };
+  const answerKeys = { check: jest.fn(async (): Promise<any[]> => []) };
+  const reviewer = { review: jest.fn(async (): Promise<any[]> => []) };
   const service = new CourseLabBuilderToolsService(
     { getRepository: (e: unknown) => repos.get(e) ?? null } as any,
     courseFiles as any,
     guidance as any,
     imageStudio as any,
+    labAvailability as any,
+    answerKeys as any,
+    reviewer as any,
   );
-  return { service, courseFiles, guidance, tracks, images, imageStudio };
+  return {
+    service,
+    courseFiles,
+    guidance,
+    tracks,
+    images,
+    imageStudio,
+    labAvailability,
+    answerKeys,
+    reviewer,
+  };
 }
 
 const build = (over: any = {}) =>
@@ -133,7 +175,7 @@ describe('CourseLabBuilderToolsService', () => {
     expect(out.summary).toBe('Ran the checks: 1 to fix');
     expect(out.result).toContain('FAIL 3. Length fits');
     expect(out.result).toContain('About 90 min; the budget is 20 min');
-    expect(out.patch?.report).toBe(NOT_READY);
+    expect(out.patch?.report).toMatchObject({ ready: false });
   });
 
   it('names Lab roleplays by code and others by title', async () => {
@@ -318,6 +360,169 @@ describe('CourseLabBuilderToolsService', () => {
       expect((await ask(service, {}, null)).isError).toBe(true);
       expect(imageStudio.generate).not.toHaveBeenCalled();
     });
+  });
+
+  const quizFile = (keyed = 'B') => ({
+    title: 'Listening',
+    sections: [
+      {
+        key: 's1',
+        items: [
+          {
+            key: 's1-q',
+            type: 'QUIZ',
+            title: 'Check',
+            content: {
+              questions: [
+                {
+                  type: 'mcq_single',
+                  prompt: 'Which reflects a feeling?',
+                  options: [
+                    { text: 'A', correct: keyed === 'A' },
+                    { text: 'B', correct: keyed === 'B' },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+
+  it('holds a course with quizzes back until its answer keys were checked on this version', async () => {
+    const { service, answerKeys } = setup(READY);
+    const b = build({ file: quizFile() });
+    const before = await service.run(b, 'run_checks', {});
+    expect(before.patch?.report?.ready).toBe(false);
+    expect(before.result).toContain('call check_answer_keys');
+
+    const checked = await service.run(b, 'check_answer_keys', {});
+    expect(checked.summary).toBe('Checked answer keys: all agree');
+    // The solver got ids made from `correct: true`, never the flag itself.
+    const content = (answerKeys.check.mock.calls[0] as any[])[0];
+    expect(content.questions[0].correctOptionIds).toHaveLength(1);
+    expect(content.questions[0].options[0].correct).toBeUndefined();
+
+    b.report = checked.patch!.report;
+    const after = await service.run(b, 'run_checks', {});
+    expect(after.patch?.report?.ready).toBe(true);
+
+    // Any edit to the file makes the old answer-key result count for nothing.
+    b.file = quizFile('A');
+    const edited = await service.run(b, 'run_checks', {});
+    expect(edited.patch?.report?.ready).toBe(false);
+  });
+
+  it('fails check 4 on a disputed key and says which question', async () => {
+    const { service, answerKeys } = setup(READY);
+    answerKeys.check.mockResolvedValueOnce([
+      {
+        questionId: 'x',
+        number: 1,
+        prompt: 'Which reflects a feeling?',
+        keyed: 'B',
+        answered: 'A',
+        ambiguous: false,
+        reason: 'A names the feeling',
+      },
+    ]);
+    const out = await service.run(
+      build({ file: quizFile() }),
+      'check_answer_keys',
+      {},
+    );
+    expect(out.summary).toBe('Checked answer keys: 1 disputed');
+    expect(out.result).toContain(
+      's1-q Q1: keyed "B", a blind solver chose "A" (A names the feeling)',
+    );
+    expect(out.patch?.report?.ready).toBe(false);
+  });
+
+  it('keeps the design review as a note that never blocks loading', async () => {
+    const { service, reviewer } = setup(READY);
+    reviewer.review.mockResolvedValueOnce([
+      { severity: 'fix', note: 'The quiz tests recall, not the skill' },
+      { severity: 'consider', note: 'Shorten section 2' },
+    ]);
+    const out = await service.run(build(), 'review_course', {});
+    expect(out.summary).toBe('Reviewed the course: 1 to fix, 1 to consider');
+    expect(out.result).toContain('Fix: The quiz tests recall, not the skill');
+    expect(out.patch?.report?.ready).toBe(true);
+    const nine = out.patch!.report!.checks.find((c: any) => c.id === 9);
+    expect(nine).toMatchObject({ blocking: false, status: 'fail' });
+  });
+
+  it('fails roleplay fit for a Lab roleplay that cannot be played, speaks no English, or trains other skills', async () => {
+    const { service } = setup(READY);
+    const roleplay = (key: string, lab: string, skills: string[]) => ({
+      key,
+      type: 'ROLEPLAY',
+      title: key,
+      roleplay: { lab },
+      lab: { skills },
+    });
+    const out = await service.run(
+      build({
+        file: {
+          title: 'Listening',
+          sections: [
+            {
+              key: 's1',
+              items: [
+                roleplay('good', 'LAB-011', ['MS-02']),
+                roleplay('wrong-skill', 'LAB-011', ['MS-09']),
+                roleplay('blocked', 'LAB-012', ['MS-05']),
+                roleplay('missing', 'LAB-099', []),
+              ],
+            },
+          ],
+        },
+      }),
+      'run_checks',
+      {},
+    );
+    expect(out.result).toContain('FAIL 5. Roleplay fit');
+    expect(out.result).toContain(
+      'wrong-skill: LAB-011 practises MS-02, not MS-09',
+    );
+    expect(out.result).toContain('blocked: LAB-012 cannot be played now');
+    expect(out.result).toContain('blocked: LAB-012 does not speak English');
+    expect(out.result).toContain(
+      'missing: LAB-099 is not in the Roleplay Lab catalog',
+    );
+    expect(out.result).not.toContain('good:');
+  });
+
+  it('does not fail roleplay fit when the Lab catalog cannot be read', async () => {
+    const { service, labAvailability } = setup(READY);
+    labAvailability.digests.mockResolvedValueOnce(null as any);
+    const out = await service.run(
+      build({
+        file: {
+          title: 'Listening',
+          sections: [
+            {
+              key: 's1',
+              items: [
+                {
+                  key: 'r',
+                  type: 'ROLEPLAY',
+                  title: 'r',
+                  roleplay: { lab: 'LAB-011' },
+                },
+              ],
+            },
+          ],
+        },
+      }),
+      'run_checks',
+      {},
+    );
+    expect(out.patch?.report?.ready).toBe(true);
+    expect(out.patch!.report!.checks.find((c: any) => c.id === 5)?.status).toBe(
+      'not_run',
+    );
   });
 
   it('answers an unknown tool with an error, not a throw', async () => {

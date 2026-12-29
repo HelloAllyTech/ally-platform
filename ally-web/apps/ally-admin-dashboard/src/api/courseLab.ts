@@ -30,6 +30,15 @@ export interface CourseLabCourse {
   report: CourseLabReport;
 }
 
+/** The Build tab's brief form (ally-be `CourseLabBriefFieldsDto`). */
+export interface CourseLabBriefFields {
+  learners?: string;
+  outcomes?: string;
+  skills?: string;
+  minutes?: number;
+  languages?: string;
+}
+
 export type CourseLabBuildStatus = "working" | "waiting" | "loaded" | "failed" | "stopped";
 
 /** A Build-tab build in the list (ally-be `CourseLabBuildSummary`). */
@@ -96,7 +105,10 @@ export const courseLabAPI = baseAPI.injectEndpoints({
       transformResponse: unwrap<CourseLabBuild>,
       providesTags: [TAG_TYPES.COURSE_LAB_BUILDS],
     }),
-    createCourseLabBuild: builder.mutation<CourseLabBuild, { brief: string }>({
+    createCourseLabBuild: builder.mutation<
+      CourseLabBuild,
+      { brief: string; fields?: CourseLabBriefFields }
+    >({
       query: body => ({ url: ApiEndpoints.COURSE_LAB.BUILDS, method: HttpMethod.POST, body }),
       transformResponse: unwrap<CourseLabBuild>,
       invalidatesTags: [TAG_TYPES.COURSE_LAB_BUILDS],

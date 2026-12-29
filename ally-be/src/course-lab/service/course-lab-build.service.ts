@@ -40,6 +40,7 @@ import {
   CourseLabBuildView,
   CourseLabTurn,
 } from '../type/course-lab-build.type';
+import { trimHistory } from '../util/course-lab-history.util';
 
 type ToolUse = Extract<AgentContentBlock, { type: 'tool_use' }>;
 
@@ -310,9 +311,12 @@ export class CourseLabBuildService {
     return true;
   }
 
-  /** The model sees tool notes as plain text it should ignore; strip them before replay. */
+  /**
+   * What the model is sent: tool notes stripped (they are for the page), and
+   * old copies of the course file and check report trimmed (`trimHistory`).
+   */
   private forModel(messages: AgentMessage[]): AgentMessage[] {
-    return messages.map((m) =>
+    return trimHistory(messages).map((m) =>
       Array.isArray(m.content)
         ? {
             ...m,
