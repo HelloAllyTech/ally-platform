@@ -2,7 +2,7 @@ import { FC, useCallback, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import type { InteractionMode } from "@ally-ui-mono/ui-shared";
+import type { InteractionMode } from "@ally-ui-mono/shared";
 
 import ToggleButtonGroup from "../toggle-button-group";
 

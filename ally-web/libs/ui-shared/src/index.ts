@@ -23,10 +23,6 @@ import {
   SimulationEvents,
   SimulationTimer,
   SimulationScoreMeter,
-  getSimulationEvents,
-  INTERACTION_MODE,
-  isTextChatSession,
-  classifyMicrophoneError,
 } from "./lib/simulation";
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
 import SkeletonLoader from "./lib/skeleton-loader";
@@ -54,9 +50,6 @@ export type {
   SimulationTranslations,
   TurnIndicatorTranslations,
   TextChatTranslations,
-  InteractionMode,
-  MicrophoneError,
-  MicrophoneErrorKind,
 } from "./lib/simulation";
 export type {
   ProgressVideoPlayerProps,
@@ -90,8 +83,6 @@ export {
   BUG_REPORT_DESCRIPTION_MAX,
   DEFAULT_BUG_REPORT_LABELS,
 } from "./lib/bug-report-form/BugReportForm";
-export type { DeviceOs } from "./lib/bug-report-form/detectDeviceOs";
-export { detectDeviceOs } from "./lib/bug-report-form/detectDeviceOs";
 
 export {
   ActionDialogFooter,
@@ -118,10 +109,6 @@ export {
   SimulationEvents,
   SimulationTimer,
   SimulationScoreMeter,
-  getSimulationEvents,
-  INTERACTION_MODE,
-  isTextChatSession,
-  classifyMicrophoneError,
   SimulationDetailsModal,
   ImageUpload,
   Toggle,

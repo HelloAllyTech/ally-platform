@@ -1,12 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@ally-ui-mono/ui-shared", async () => {
-  const { classifyMicrophoneError } = await vi.importActual<
-    typeof import("../../../../../../../libs/ui-shared/src/lib/simulation/microphoneError")
-  >("../../../../../../../libs/ui-shared/src/lib/simulation/microphoneError");
-  return { classifyMicrophoneError, logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } };
-});
+// classifyMicrophoneError now comes from @ally-ui-mono/shared and is left real (it is pure).
+vi.mock("@ally-ui-mono/ui-shared", () => ({
+  logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
+}));
 
 import {
   FALSE_TRIGGER_WINDOW_MS,

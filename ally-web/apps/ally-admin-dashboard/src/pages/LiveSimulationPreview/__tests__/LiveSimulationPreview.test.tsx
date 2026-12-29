@@ -55,9 +55,13 @@ vi.mock("@ally-ui-mono/ui-shared", async importOriginal => {
         </div>
       );
     },
-    getSimulationEvents: (events: any[]) => events,
   };
 });
+
+vi.mock("@ally-ui-mono/shared", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/shared")>()),
+  getSimulationEvents: (events: any[]) => events,
+}));
 
 // Mock ActionConfirmationPopup
 vi.mock("@components", async importOriginal => {
