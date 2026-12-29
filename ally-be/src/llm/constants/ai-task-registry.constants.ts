@@ -2841,6 +2841,24 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_shelf_answer',
   },
   {
+    id: 'product-hub-page-check',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "A person's New PRD interview is settled and Settings has a metric (12-29): when they open it, after each change " +
+      'they make to its page, and when they ask for it to be written again',
+    detail:
+      "ally-ai app/core/product_hub/page_check.py. The drafter writes the PRD's one page (once more on a fault or on what " +
+      "the critic asks), then the agent's own critic reads it (role critic, on another company's model: gpt-5.4 beside a " +
+      'Gemini drafter). A page changed by hand is only read by the critic. Two to four calls, at most $0.50, 15 checks ' +
+      "of one PRD a day, inside the Hub's monthly budget. ally-be keeps the answer; only a page that passed can be submitted.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Agent › Which models it uses: the Hub drafter and critic, as the Hub agent's own runs (generator.service.ts pageContext)",
+  },
+  {
     id: 'product-hub-generator',
     task: LlmTask.PRODUCT_HUB_GENERATOR,
     runtime: LlmRuntime.ALLY_AI,

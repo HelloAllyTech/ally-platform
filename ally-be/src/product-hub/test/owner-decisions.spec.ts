@@ -34,6 +34,8 @@ function world(
     generated?: boolean;
     /** 12-22: the interview's agent wrote part of it. */
     agentWrote?: boolean;
+    /** 12-29: there is a metric, so its page passes the checks first. */
+    page?: { passed: boolean };
   } = {},
 ) {
   const hub = new Set(
@@ -124,6 +126,7 @@ function world(
         assigneeSeenAt: null,
         feedback: null,
         opportunityId: null,
+        ideaPageId: o.pageId ?? null,
       } as OwnerDecisionListRow;
       rows.push(r);
       return r;
@@ -301,6 +304,22 @@ function world(
       } as never),
   };
   const toggles = { hasToggle: async (userId: number) => hub.has(userId) };
+  const pages = {
+    on: async () => true,
+    one: async (id: string) => ({
+      id,
+      onePage: { bet: {} },
+      miniPrd: null,
+      checks: [],
+    }),
+    forWriter: jest.fn(async () => ({ state: 'ready', ...opts.page })),
+    toSend: jest.fn(async () => {
+      if (!opts.page!.passed) throw new ConflictException('Not passed.');
+      return 'page-1';
+    }),
+    change: jest.fn(async () => undefined),
+    keepBet: jest.fn(async () => undefined),
+  };
   const service = new OwnerDecisionsService(
     store,
     pieces as never,
@@ -311,6 +330,8 @@ function world(
     { isEligiblePerson: async (id: number) => hub.has(id) } as never,
     undefined,
     opts.generated ? generatedPort : undefined,
+    undefined,
+    opts.page ? (pages as never) : undefined,
   );
   /** A waiting decision on a draft the Hub agent wrote: no idea, no creator. */
   const addAgentRow = () => {
@@ -341,6 +362,7 @@ function world(
   };
   return {
     service,
+    pages,
     rows,
     notices,
     ideaStates,
@@ -382,6 +404,38 @@ describe('Product owner decisions (HP11)', () => {
     await w.service.sendAgain(CREATOR, IDEA);
     expect(w.rows).toHaveLength(1);
     expect((await w.service.forIdea(CREATOR, IDEA)).canSend).toBe(false);
+  });
+
+  it('with a metric, is submitted by its writer, only once every check passed (12-29)', async () => {
+    const no = world({ page: { passed: false } });
+    // Settled, and still not sent by itself: not after a piece, not when it is opened.
+    expect(await no.service.autoSubmit(IDEA)).toBeNull();
+    expect(await no.service.forIdea(CREATOR, IDEA)).toMatchObject({
+      canSend: false,
+      page: { passed: false },
+    });
+    await expect(no.service.sendAgain(CREATOR, IDEA)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(no.rows).toHaveLength(0);
+
+    const w = world({ page: { passed: true } });
+    expect((await w.service.forIdea(CREATOR, IDEA)).canSend).toBe(true);
+    // Another reader neither sees the page nor starts a check.
+    w.pages.forWriter.mockClear();
+    expect((await w.service.forIdea(OWNER, IDEA)).page).toBeNull();
+    expect(w.pages.forWriter).not.toHaveBeenCalled();
+    await expect(w.service.checkPage(OWNER, IDEA, null)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    const sent = await w.service.sendAgain(CREATOR, IDEA);
+    expect(sent).toMatchObject({ canSend: false, page: null });
+    expect(w.rows[0].ideaPageId).toBe('page-1');
+    expect(await w.service.detail(OWNER, w.rows[0].id)).toMatchObject({
+      page: { onePage: { bet: {} } },
+    });
+    await w.service.accept(OWNER, w.rows[0].id, { assignee: 'builder' });
+    expect(w.pages.keepBet).toHaveBeenCalledWith(IDEA, 'page-1', OWNER);
   });
 
   it('lists a waiting idea for every product owner, and for nobody else', async () => {

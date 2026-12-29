@@ -51,6 +51,8 @@ export interface OwnerDecisionListRow extends OwnerDecisionRow {
   code: string | null;
   /** 12-28: what its place in Decisions was worked out from; null until it is judged. */
   rank?: Rank | null;
+  /** 12-29: the one page a person's idea was sent with. */
+  ideaPageId?: string | null;
   notNowAt?: Date | null;
   /** The newest note about the same thing since an agent's draft was written, and how many. */
   supportedAt?: Date | null;
@@ -117,12 +119,13 @@ export interface OwnerDecisionStorePort {
   decidedBy(userId: number, limit: number): Promise<OwnerDecisionListRow[]>;
   /**
    * Sends an idea: a new waiting row (round = one past the last). Null when one already waits
-   * (the one-waiting index) or, with `firstOnly`, when the idea was ever sent.
+   * (the one-waiting index) or, with `firstOnly`, when the idea was ever sent. `pageId` (12-29): the
+   * one page that passed the checks; null too when it is no longer the idea's latest.
    */
   submit(
     ideaId: string,
     by: number,
-    opts: { firstOnly: boolean },
+    opts: { firstOnly: boolean; pageId?: string },
   ): Promise<OwnerDecisionRow | null>;
   /**
    * The first decision wins: under the idea's lock, the row leaves `waiting` only if it still
@@ -192,7 +195,7 @@ export const OWNER_DECISION_STORE = Symbol('OWNER_DECISION_STORE');
 const LIST_SQL = `
   SELECT d."id", d."origin", d."ideaId", d."generatedDraftId", d."round", d."submittedBy", d."submittedAt", d."status",
          d."decidedBy", d."decidedAt", d."assignee", d."assigneeUserId", d."assigneeSeenAt",
-         d."feedback", d."reason", d."opportunityId",
+         d."feedback", d."reason", d."opportunityId", d."ideaPageId",
          COALESCE(i."title", g."title") AS "title", g."summary" AS "draftSummary", left(i."words", 400) AS "ideaWords",
          i."state" AS "ideaState", i."ownerUserId",
          ou."name" AS "ownerName", du."name" AS "decidedByName", au."name" AS "assigneeName",
@@ -265,12 +268,43 @@ export class OwnerDecisionStore implements OwnerDecisionStorePort {
     );
   }
 
-  async submit(ideaId: string, by: number, opts: { firstOnly: boolean }) {
-    const rows: OwnerDecisionRow[] = await this.dataSource.query(
-      `INSERT INTO "product_hub_owner_decisions" ("ideaId", "round", "submittedBy", "submittedAt")
+  async submit(
+    ideaId: string,
+    by: number,
+    opts: { firstOnly: boolean; pageId?: string },
+  ) {
+    if (!opts.pageId)
+      return this.send(this.dataSource, ideaId, by, opts.firstOnly, null);
+    const pageId = opts.pageId;
+    return this.dataSource.transaction(async (m) => {
+      // The lock a new check takes, so what is sent is what passed.
+      await m.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [
+        IDEA_LOCK_NAMESPACE,
+        ideaId,
+      ]);
+      const [last] = await m.query(
+        `SELECT "id", "passed" FROM "product_hub_idea_pages"
+          WHERE "ideaId" = $1 ORDER BY "createdAt" DESC, "id" LIMIT 1`,
+        [ideaId],
+      );
+      return last?.id === pageId && last.passed
+        ? this.send(m, ideaId, by, opts.firstOnly, pageId)
+        : null;
+    });
+  }
+
+  private async send(
+    db: Pick<EntityManager, 'query'>,
+    ideaId: string,
+    by: number,
+    firstOnly: boolean,
+    pageId: string | null,
+  ) {
+    const rows: OwnerDecisionRow[] = await db.query(
+      `INSERT INTO "product_hub_owner_decisions" ("ideaId", "round", "submittedBy", "submittedAt", "ideaPageId")
        SELECT $1::uuid,
               COALESCE((SELECT MAX("round") FROM "product_hub_owner_decisions" WHERE "ideaId" = $1::uuid), 0) + 1,
-              $2, now()
+              $2, now(), $4::uuid
         WHERE ($3::boolean = false
                -- "Automatic": never sent, or the last round was withdrawn (closed while waiting).
                OR COALESCE((SELECT "status" FROM "product_hub_owner_decisions"
@@ -278,7 +312,7 @@ export class OwnerDecisionStore implements OwnerDecisionStorePort {
                            'withdrawn') = 'withdrawn')
        ON CONFLICT ("ideaId") WHERE "status" = 'waiting' DO NOTHING
        RETURNING ${ROW_COLUMNS}`,
-      [ideaId, by, opts.firstOnly],
+      [ideaId, by, firstOnly, pageId],
     );
     return rows[0] ?? null;
   }

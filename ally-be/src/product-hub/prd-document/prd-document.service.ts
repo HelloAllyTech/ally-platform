@@ -656,11 +656,15 @@ export class PrdDocumentService implements PrdDocumentHook {
       passes.find(
         (p) => p.status === 'written' && p.version != null && p.body,
       ) ?? null;
-    if (!latest) return { title: facts.title, version: null, sections: [] };
+    const writing = this.writingNow(passes);
+    if (!latest)
+      return { title: facts.title, version: null, writing, sections: [] };
     const owner = { userId: facts.ownerUserId, name: facts.ownerName };
     return {
       title: facts.title,
       version: latest.version!,
+      /** A newer version is being written. */
+      writing,
       sections: docSectionsOf(latest.body)
         .map((k) => ({
           key: k,

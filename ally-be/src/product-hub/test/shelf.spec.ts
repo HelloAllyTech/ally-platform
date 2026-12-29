@@ -274,7 +274,7 @@ describe('The shelf (12-29)', () => {
 
   it("shows three at most, people's own first, and never one without a page", async () => {
     const { service } = world({
-      rows: ['old', 'a', 'b', 'c'].map(agentRow).concat(personRow as never),
+      rows: ['old', 'a', 'b'].map(agentRow).concat(personRow as never),
       drafts: [
         draftOf('old', { onePage: null }),
         ...['a', 'b', 'c'].map((x) => draftOf(x)),
@@ -287,6 +287,25 @@ describe('The shelf (12-29)', () => {
       'PRD b',
     ]);
     expect(s).toMatchObject({ on: true, canDecide: false, next: 'full' });
+  });
+
+  it("a person's takes the next free place, and never pushes off one already shown", async () => {
+    const drafts = ['a', 'b', 'c'].map((x) => draftOf(x));
+    const full = ['a', 'b', 'c'].map(agentRow);
+    const titles = async (rows: unknown[]) =>
+      (await world({ rows, drafts }).service.shelf(OWNER)).items.map(
+        (i) => i.title,
+      );
+    expect(await titles([personRow, ...full])).toEqual([
+      'PRD a',
+      'PRD b',
+      'PRD c',
+    ]);
+    expect(await titles([...full.slice(1), personRow])).toEqual([
+      'A person’s',
+      'PRD b',
+      'PRD c',
+    ]);
   });
 
   it.each([

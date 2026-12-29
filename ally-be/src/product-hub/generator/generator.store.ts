@@ -654,11 +654,14 @@ export class GeneratorStore implements GeneratorStorePort {
 
   async spentSince(since: Date): Promise<number> {
     const [row] = await this.db.query(
-      `SELECT COALESCE(SUM(
+      `SELECT (SELECT COALESCE(SUM(
                 CASE WHEN "status" = 'running' THEN "capUsd"
-                     ELSE COALESCE("spendUsd", 0) END + "toolSpendUsd"), 0)::float AS "usd"
-         FROM "product_hub_generation_runs"
-        WHERE "startedAt" >= $1 AND "status" <> 'skipped'`,
+                     ELSE COALESCE("spendUsd", 0) END + "toolSpendUsd"), 0)
+                 FROM "product_hub_generation_runs"
+                WHERE "startedAt" >= $1 AND "status" <> 'skipped')::float
+              -- 12-29: the checks of people's own PRDs come out of the same budget.
+            + (SELECT COALESCE(SUM(CASE WHEN "status" = 'working' THEN "capUsd" ELSE "costUsd" END), 0)
+                 FROM "product_hub_idea_pages" WHERE "createdAt" >= $1)::float AS "usd"`,
       [since],
     );
     return Number(row?.usd ?? 0);

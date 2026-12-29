@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
@@ -29,6 +30,7 @@ import {
   type OwnerDecisionStorePort,
 } from '../owner-decisions/owner-decisions.store';
 import { byStrength } from '../ranking/ranking.rules';
+import { IDEA_PAGE_STORE, type IdeaPageStorePort } from './idea-page.store';
 import { HubMetricsService } from './metrics.service';
 import {
   applyEdit,
@@ -55,8 +57,8 @@ export type ShelfNext =
   | 'budget_spent';
 
 /**
- * 12-29 (owner): the shelf. Three PRDs at most wait for the product owner, people's own first, then
- * the agent's strongest; the next is written after each decision. Everyone in the Hub sees it; only
+ * 12-29 (owner): the shelf. Three PRDs at most wait for the product owner: the first three sent, people's
+ * own shown first, then the agent's strongest; the next is written after each decision. Everyone in the Hub sees it; only
  * a product owner decides, edits or asks.
  */
 @Injectable()
@@ -74,6 +76,10 @@ export class HubShelfService {
     private readonly metrics: HubMetricsService,
     private readonly toggles: FeatureToggleService,
     @Inject(SHELF_ANSWERER) private readonly answerer: ShelfAnswererPort,
+    /** People's own pages (absent in older specs). */
+    @Optional()
+    @Inject(IDEA_PAGE_STORE)
+    private readonly pages?: Pick<IdeaPageStorePort, 'one'>,
   ) {}
 
   /** `on: false`: no metric yet, so the Hub still works the old way. */
@@ -100,15 +106,30 @@ export class HubShelfService {
       supportedAt: r.supportedAt ?? null,
       submittedAt: r.submittedAt,
     });
-    rows.sort(
+    // The places go to those sent first, so a new one takes the next free place and never pushes off
+    // one already shown (the agent writes no more while a person's waits for a place).
+    const shown = [];
+    for (const r of rows.sort((a, b) => +a.submittedAt - +b.submittedAt)) {
+      if (shown.length >= SHELF.PLACES) break;
+      const d =
+        r.origin === 'agent'
+          ? await this.drafts.draft(r.generatedDraftId!)
+          : null;
+      // One from before the shelf is on its way back through the checks.
+      if (r.origin === 'agent' && !d?.onePage) continue;
+      shown.push({ r, d });
+    }
+    // In their places: people's own first, then the strongest.
+    shown.sort(
       (a, b) =>
-        Number(a.origin === 'agent') - Number(b.origin === 'agent') ||
-        byStrength(place(a), place(b)),
+        Number(!!a.d) - Number(!!b.d) || byStrength(place(a.r), place(b.r)),
     );
     const items = [];
-    for (const r of rows) {
-      if (items.length >= SHELF.PLACES) break;
-      if (r.origin === 'manual') {
+    for (const { r, d } of shown) {
+      if (!d) {
+        const page = r.ideaPageId
+          ? (await this.pages?.one(r.ideaPageId))?.onePage
+          : null;
         items.push({
           kind: 'person' as const,
           decisionId: r.id,
@@ -117,22 +138,27 @@ export class HubShelfService {
           summary: r.ideaWords ?? null,
           from: r.ownerName,
           since: r.submittedAt,
+          // Absent on one sent before there was a metric.
+          ...(page && {
+            bet: page.bet,
+            metric: page.metric,
+            effort: page.effort.size,
+            check: page.check.kind,
+          }),
         });
         continue;
       }
-      const d = await this.drafts.draft(r.generatedDraftId!);
-      // One from before the shelf is on its way back through the checks.
-      if (!d?.onePage) continue;
+      const p = d.onePage!;
       items.push({
         kind: 'agent' as const,
         decisionId: r.id,
         draftId: d.id,
         title: d.title,
         summary: d.summary,
-        bet: d.onePage.bet,
-        metric: d.onePage.metric,
-        effort: d.onePage.effort.size,
-        check: d.onePage.check.kind,
+        bet: p.bet,
+        metric: p.metric,
+        effort: p.effort.size,
+        check: p.check.kind,
         since: r.submittedAt,
         sentBackWith: d.againComment ?? null,
         /** Sent back with an approval, so it covers what was read. */

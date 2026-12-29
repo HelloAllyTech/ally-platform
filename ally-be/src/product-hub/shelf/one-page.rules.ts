@@ -106,6 +106,17 @@ export function parseOnePage(
   metrics: readonly HubMetric[],
   now = new Date(),
 ): OnePage | string {
+  const page = readOnePage(raw, metrics);
+  if (typeof page === 'string') return page;
+  if (!page.critic) return 'no critic has read it';
+  return onePageFault(page, now) ?? page;
+}
+
+/** The page as it is, even one with a fault or that no critic has read; a string when it bets on nothing. */
+export function readOnePage(
+  raw: unknown,
+  metrics: readonly HubMetric[],
+): OnePage | string {
   const r = obj(raw);
   const [bet, objection, effort, check, critic] = [
     'bet',
@@ -116,9 +127,8 @@ export function parseOnePage(
   ].map((k) => obj(r[k]));
   const metric = metrics.find((m) => m.id === bet.metricId);
   if (!metric) return 'the bet names no metric from the list';
-  if (CRITIC_CHECKS.some((k) => typeof critic[k] !== 'string'))
-    return 'no critic has read it';
-  const page: OnePage = {
+  const read = CRITIC_CHECKS.every((k) => typeof critic[k] === 'string');
+  return {
     bet: {
       build: line(bet.build),
       who: line(bet.who),
@@ -140,17 +150,18 @@ export function parseOnePage(
       why: line(check.why),
       how: line(check.how),
     },
-    critic: {
-      model: line(critic.model),
-      believable: line(critic.believable),
-      objectionAnswered: line(critic.objectionAnswered),
-      notBuilt: line(critic.notBuilt),
-      checkable: line(critic.checkable),
-      open: lines(critic.open).slice(0, CRITIC_CHECKS.length),
-    },
+    critic: read
+      ? {
+          model: line(critic.model),
+          believable: line(critic.believable),
+          objectionAnswered: line(critic.objectionAnswered),
+          notBuilt: line(critic.notBuilt),
+          checkable: line(critic.checkable),
+          open: lines(critic.open).slice(0, CRITIC_CHECKS.length),
+        }
+      : null,
     metric: metricShown(metric),
   };
-  return onePageFault(page, now) ?? page;
 }
 
 const sizeOf = (v: unknown) =>
@@ -187,16 +198,19 @@ export function betSentence(p: OnePage): string {
     : first;
 }
 
+/** How the result is checked, in one line. */
+export const checkSentence = (p: OnePage): string =>
+  `${p.check.kind === 'ab_test' ? 'A/B test' : 'Before and after'}: ${p.check.how}`;
+
 /** The accepted PRD keeps the bet and its check under "How we'll know it worked". */
 export function withOnePage(
   sections: Record<string, string>,
   p: OnePage | null | undefined,
 ): Record<string, string> {
   if (!p) return sections;
-  const check = `${p.check.kind === 'ab_test' ? 'A/B test' : 'Before and after'}: ${p.check.how}`;
   return {
     ...sections,
-    success: [betSentence(p), check, sections.success]
+    success: [betSentence(p), checkSentence(p), sections.success]
       .filter(Boolean)
       .join('\n\n'),
   };

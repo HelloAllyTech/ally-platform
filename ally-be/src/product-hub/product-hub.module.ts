@@ -174,6 +174,9 @@ import { METRICS_STORE, MetricsStore } from './shelf/metrics.store';
 import { LlmShelfAnswerer, SHELF_ANSWERER } from './shelf/shelf-answerer';
 import { HubShelfService } from './shelf/shelf.service';
 import { SHELF_STORE, ShelfStore } from './shelf/shelf.store';
+import { HubIdeaPageService } from './shelf/idea-page.service';
+import { IDEA_PAGE_STORE, IdeaPageStore } from './shelf/idea-page.store';
+import { PAGE_CHECK_AI, PageCheckAiClient } from './shelf/page-check-ai.client';
 import { RANKING_STORE, RankingStore } from './ranking/ranking.store';
 import { AgentLessonsService } from './generator/agent-lessons.service';
 import {
@@ -407,6 +410,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: METRICS_STORE, useClass: MetricsStore },
     HubMetricsService,
     { provide: SHELF_STORE, useClass: ShelfStore },
+    { provide: IDEA_PAGE_STORE, useClass: IdeaPageStore },
+    { provide: PAGE_CHECK_AI, useClass: PageCheckAiClient },
+    HubIdeaPageService,
     { provide: SHELF_ANSWERER, useClass: LlmShelfAnswerer },
     HubShelfService,
     OwnerDecisionsService,

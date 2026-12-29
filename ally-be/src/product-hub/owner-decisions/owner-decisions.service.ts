@@ -28,6 +28,11 @@ import {
 import { OPPORTUNITY_CHAT_LIMITS } from '../opportunity-chat/opportunity-chat.rules';
 import { PASS_LIMITS } from '../needs-you/needs-you.constants';
 import { byStrength, putOff } from '../ranking/ranking.rules';
+import {
+  HubIdeaPageService,
+  type IdeaPageEdit,
+  type TurnedDown,
+} from '../shelf/idea-page.service';
 import { LEFT_SHELF, SHELF } from '../shelf/shelf.constants';
 import { HubRankingService } from '../ranking/ranking.service';
 import {
@@ -48,6 +53,14 @@ import {
 
 const NOT_FOUND = "We couldn't find that.";
 const OFF = 'The Product Hub is not on for you.';
+
+/** The last word on it, when that was a no. */
+const turnedDown = (
+  r: OwnerDecisionListRow | null | undefined,
+): TurnedDown | null =>
+  r?.status === 'rejected' && r.decidedAt
+    ? { at: r.decidedAt, feedback: r.feedback ?? null }
+    : null;
 
 const placed = (r: OwnerDecisionListRow) => ({
   rank: r.rank ?? null,
@@ -97,6 +110,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     private readonly generated?: GeneratedDraftDecisionPort,
     /** 12-28: judges what still waits again after each decision (absent in older specs). */
     @Optional() private readonly ranking?: HubRankingService,
+    /** 12-29: a person's PRD passes the checks before it is sent (absent in older specs). */
+    @Optional() private readonly pages?: HubIdeaPageService,
   ) {}
 
   // ── Sending ─────────────────────────────────────────────────────────────────
@@ -123,6 +138,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     const idea = await this.captures.find(ideaId);
     if (!idea || idea.state !== 'in_interview') return null;
     if (!(await this.hasHub(idea.ownerUserId))) return null;
+    // 12-29: with a metric to bet on, its writer reads the checks and submits it themselves.
+    if (await this.pages?.on()) return null;
     if (!(await this.settled(ideaId))) return null;
     // 12-22: the agent wrote part of it, so its creator reads it and sends it themselves.
     if ((await this.parts(ideaId)).length) return null;
@@ -159,8 +176,38 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       throw new ConflictException(
         'Some of it is still being settled. Send it once every section is settled.',
       );
-    await this.store.submit(ideaId, userId, { firstOnly: false });
+    const pageId = (await this.pages?.on())
+      ? await this.pages!.toSend(ideaId, turnedDown(rows[0]))
+      : undefined;
+    const sent = await this.store.submit(ideaId, userId, {
+      firstOnly: false,
+      pageId,
+    });
+    if (!sent && pageId)
+      throw new ConflictException(
+        'It changed since it was checked. Look again, then submit it.',
+      );
     this.logger.info(`[PRODUCT_HUB_OWNER_DECISION] sent again idea=${ideaId}`);
+    return this.forIdea(userId, ideaId);
+  }
+
+  /** 12-29: its writer changes the one page and has it checked again; with no edit it is written anew. */
+  async checkPage(userId: number, ideaId: string, edit: IdeaPageEdit | null) {
+    await this.assertHub(userId);
+    const idea = await this.captures.find(ideaId);
+    if (!idea) throw new NotFoundException(NOT_FOUND);
+    if (idea.ownerUserId !== userId)
+      throw new ForbiddenException(
+        'Only the person who wrote it can change it.',
+      );
+    if (
+      !this.pages ||
+      idea.state !== 'in_interview' ||
+      !(await this.settled(ideaId))
+    )
+      throw new ConflictException('There is no page to check yet.');
+    const [latest] = await this.store.forIdea(ideaId);
+    await this.pages.change(userId, ideaId, turnedDown(latest), edit);
     return this.forIdea(userId, ideaId);
   }
 
@@ -212,6 +259,14 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     )
       rows = await this.store.forIdea(ideaId);
     const latest = rows[0] ?? null;
+    const mine = idea.ownerUserId === userId;
+    const checked = !!(await this.pages?.on());
+    // 12-29: the one page and its checks, for its writer, until it is with the product owner.
+    const page =
+      checked && mine && settled && latest?.status !== 'waiting'
+        ? await this.pages!.forWriter(ideaId, turnedDown(latest))
+        : null;
+    const ready = !checked || !!page?.passed;
     const parts = await this.parts(ideaId);
     const names = await this.store.names(owners);
     return {
@@ -220,19 +275,21 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       rounds: rows.map((r) => this.view(r, userId)),
       /** After a rejection and a reopen, once settled again: the creator sends it again. */
       canSendAgain:
-        idea.ownerUserId === userId &&
+        mine &&
         idea.state === 'in_interview' &&
         settled &&
+        ready &&
         latest?.status === 'rejected',
       /** 12-22: the agent wrote part of it and it was never sent: its creator reads and sends it. */
       canSend:
-        idea.ownerUserId === userId &&
+        mine &&
         idea.state === 'in_interview' &&
         settled &&
-        parts.length > 0 &&
+        (checked ? ready : parts.length > 0) &&
         (!latest || latest.status === 'withdrawn'),
       /** Every part with who wrote it, conflicts and open questions first (empty: none). */
       parts,
+      page,
       owners: owners.map((id) => ({ userId: id, name: names.get(id) ?? null })),
     };
   }
@@ -352,6 +409,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       canDecide: isOwner && row.status === 'waiting',
       earlier: idea.rounds.filter((r) => r.round < row.round),
       parts: idea.parts,
+      /** 12-29: the one page it was sent with (null: sent before there was a metric). */
+      page: row.ideaPageId ? await this.sentPage(row.ideaPageId) : null,
     };
   }
 
@@ -441,6 +500,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(id);
+    if (row.ideaPageId)
+      await this.pages?.keepBet(ideaId, row.ideaPageId, userId);
     this.ranking?.soon();
     this.generated?.placeFree?.();
     this.logger.info(
@@ -795,6 +856,13 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       heading,
       version,
     });
+  }
+
+  private async sentPage(id: string) {
+    const p = await this.pages?.one(id);
+    return p?.onePage
+      ? { onePage: p.onePage, miniPrd: p.miniPrd, checks: p.checks }
+      : null;
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────

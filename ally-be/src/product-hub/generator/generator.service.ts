@@ -140,11 +140,15 @@ import {
   parseLessonCare,
 } from './agent-lessons.rules';
 import { HUB_LESSONS, type LessonsPort } from './lessons.port';
-import { HubModelsService, pickHubModel } from '../hub-models';
+import {
+  HUB_MODEL_DEFAULTS,
+  HubModelsService,
+  pickHubModel,
+} from '../hub-models';
 import type { HubMetric } from '../shelf/metrics.rules';
 import { HubMetricsService } from '../shelf/metrics.service';
 import { draftVersion, keepParts } from '../shelf/one-page.rules';
-import { SHELF } from '../shelf/shelf.constants';
+import { IDEA_PAGE, SHELF } from '../shelf/shelf.constants';
 import { SHELF_STORE, type ShelfStorePort } from '../shelf/shelf.store';
 import { directVendorFor } from 'src/llm/router/openrouter-model';
 import { modelPrices } from 'src/debrief/util/debrief-budget.util';
@@ -3057,6 +3061,50 @@ export class HubGeneratorService
       Object.values(roles).flatMap((r) => [r.model, r.backupModel]),
     );
     return { roles, prices };
+  }
+
+  /**
+   * 12-29: what the check of a person's own PRD reads and may spend: the same models, definitions,
+   * "won't do" statements and released work as the agent's own. Null: the month's budget is spent.
+   */
+  async pageContext(now = new Date()) {
+    const s = await this.settings();
+    const budget = runBudget(
+      s,
+      await this.store.spentSince(istMonthStart(now)),
+      IDEA_PAGE.CAP_USD,
+    );
+    if ('skip' in budget) return null;
+    const [{ roles, prices }, definitions, statements, opportunities] =
+      await Promise.all([
+        this.roleModels(true),
+        this.definitions?.current('all'),
+        this.strategy
+          ? this.strategy
+              .statements()
+              .then((x) => x.statements)
+              .catch(() => [])
+          : [],
+        this.store.opportunities(L.OPPORTUNITIES_MAX),
+      ]);
+    const same = {
+      model: HUB_MODEL_DEFAULTS.drafter,
+      backupModel: null,
+    };
+    return {
+      writer: roles?.drafter ?? same,
+      critic: roles?.critic ?? {
+        model: GENERATOR_CRITIC_MODELS[0].model,
+        backupModel: GENERATOR_CRITIC_MODELS[0].backup,
+      },
+      prices: prices ?? {},
+      definitions: definitions?.text ?? '',
+      wontDo: goalSpecOf(statements, s).nonGoals,
+      released: opportunities
+        .filter((o) => o.stage === 'released')
+        .map((o) => o.title),
+      budgetUsd: budget.budgetUsd,
+    };
   }
 
   /** 12-29: Settings' critic when another company makes it than the drafter; else one that is. */

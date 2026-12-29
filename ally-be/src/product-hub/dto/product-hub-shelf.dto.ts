@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
@@ -8,6 +9,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
 import { METRIC_LIMITS } from '../shelf/metrics.rules';
 import type { ShelfEdit } from '../shelf/one-page.rules';
@@ -136,4 +138,13 @@ export class ProductHubShelfQuestionDto {
   @IsString()
   @MaxLength(SHELF.COMMENT_MAX)
   question!: string;
+}
+
+/** 12-29: the writer's changes to their own page. None: it is written again from the interview. */
+export class ProductHubIdeaPageDto {
+  @ApiPropertyOptional({ type: ProductHubShelfEditDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ProductHubShelfEditDto)
+  edit?: ProductHubShelfEditDto;
 }

@@ -21,6 +21,17 @@ export const SHELF = {
   TALK_STALE_MS: 5 * 60_000,
 } as const;
 
+/** 12-29 (owner): a person's PRD passes the same checks before they can submit it. */
+export const IDEA_PAGE = {
+  /** What one check may spend; most cost a few cents. */
+  CAP_USD: 0.5,
+  /** Checks of one PRD in a day: each is two to four model calls. */
+  CHECKS_PER_DAY: 15,
+  /** One still working after this was cut (a deploy, a crash). Longer than the call may take. */
+  STALE_MINUTES: 7,
+  TIMEOUT_MS: 6 * 60_000,
+} as const;
+
 /** `product_hub_owner_decisions.reason` of a row that left the shelf without being decided. */
 export const LEFT_SHELF = {
   /** The product owner sent it back with a comment. */
