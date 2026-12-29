@@ -56,6 +56,7 @@ export const CHART_HEIGHT_EXPANDED = "460px";
  */
 export const MIN_N_FOR_SCORE = 20;
 
+export * from "./chartProps";
 export { PALETTE } from "./chartScales";
 export type { ColorScale } from "./chartScales";
 

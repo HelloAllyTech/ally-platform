@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 
 import { Field, Select } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetUsageLevelsQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, ScrollableChart, buildSource, stackedBarOpts } from "./chartKit";
+import { buildSource, ChartCard, px, ScrollableChart, stackedBarProps } from "./chartKit";
 import {
   UsageDenominator,
   USAGE_DENOMINATORS,
@@ -78,7 +78,7 @@ export const UsageLevelCard = ({ tenantId }: { tenantId?: string }) => {
 
   const opts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "% of learners",
         bottomTitle: "Month",
         colorScale: scale,
@@ -138,7 +138,7 @@ export const UsageLevelCard = ({ tenantId }: { tenantId?: string }) => {
           </div>
 
           <ScrollableChart data={series}>
-            <StackedBarChart data={series} options={opts} />
+            <ColumnChart {...opts} data={pointsFromRows(series)} />
           </ScrollableChart>
 
           <div className="flex flex-col gap-1 text-xs text-typography-500">
@@ -174,7 +174,7 @@ export const UsageLevelCard = ({ tenantId }: { tenantId?: string }) => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <StackedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

@@ -1,18 +1,25 @@
 import { ReactNode, useMemo, useState } from "react";
 
 import { Select } from "@ally-ui-mono/design-system";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetFoundationalSkillsRetentionQuery,
   useGetFoundationalSkillsSegmentsQuery,
   useGetFoundationalSkillsTimeToCompetenceQuery,
   useGetPracticeProgressionQuery,
 } from "@api";
-import { LineChart, StackedBarChart } from "@components/charts";
 
 import { asOfStamp } from "./analyticsFilters";
 import { ChangeWhiskers } from "./ChangeWhiskers";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, ScrollableChart, buildSource, lineOpts, stackedBarOpts } from "./chartKit";
+import {
+  buildSource,
+  ChartCard,
+  lineProps,
+  px,
+  ScrollableChart,
+  stackedBarProps,
+} from "./chartKit";
 import {
   DIMENSION_NOTES,
   largestWithheld,
@@ -106,20 +113,6 @@ const stateOf = <T,>(q: {
   };
 };
 
-/** Tooltip lines Carbon has no option for: who was still in the curve at a point. */
-const competenceTooltip = (data: unknown, defaultHTML: string): string => {
-  const rows = Array.isArray(data) ? data : [data];
-  const extra = rows
-    .filter((d): d is { group: string; atRisk: number; reachedAtCut: number } =>
-      Boolean(d && typeof d === "object" && "atRisk" in d),
-    )
-    .map(d => `${d.group}: ${d.atRisk} still at risk, ${d.reachedAtCut} reached here`)
-    .join("<br/>");
-  return extra
-    ? `${defaultHTML}<div class="text-xs" style="padding:4px 8px">${extra}</div>`
-    : defaultHTML;
-};
-
 /**
  * Helping skills → "Time, breaks and difficulty": how much practice it takes
  * to reach competence (AAQ-205), whether a break in practice is associated
@@ -159,21 +152,12 @@ export const FoundationalSkillsTimeSection = ({
   const competencePoints = useMemo(() => (tc ? competenceSeries(tc) : []), [tc]);
   const competenceOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Reached competence (%)",
         bottomTitle: "Learner's Nth scored slice",
         colorScale: TIER_LINE_SCALE,
         domain: PCT_DOMAIN,
-        // A Kaplan–Meier curve only changes at an event: a step, not a slope
-        // that invents values between slices.
-        curve: "curveStepAfter",
-        extra: {
-          points: { enabled: true, radius: 3 },
-          tooltip: {
-            valueFormatter: (v: unknown) => (typeof v === "number" ? `${v.toFixed(1)}%` : "—"),
-            customHTML: competenceTooltip,
-          },
-        },
+        dots: true,
       }),
     [],
   );
@@ -181,7 +165,7 @@ export const FoundationalSkillsTimeSection = ({
   const progressionPoints = useMemo(() => (pp ? progressionSeries(pp, panel) : []), [pp, panel]);
   const progressionOpts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Share of sessions (%)",
         bottomTitle: "Learner's Nth countable session",
         colorScale: DIFFICULTY_SCALE,
@@ -269,7 +253,7 @@ export const FoundationalSkillsTimeSection = ({
           {tc && (
             <div className="flex flex-col gap-2">
               <ScrollableChart data={competencePoints}>
-                <LineChart data={competencePoints} options={competenceOpts} />
+                <LineChart {...competenceOpts} data={pointsFromRows(competencePoints)} />
               </ScrollableChart>
               {missing.length > 0 && (
                 <p className="text-xs leading-snug text-typography-500">
@@ -339,7 +323,7 @@ export const FoundationalSkillsTimeSection = ({
         >
           {pp && (
             <ScrollableChart data={progressionPoints}>
-              <StackedBarChart data={progressionPoints} options={progressionOpts} />
+              <ColumnChart {...progressionOpts} data={pointsFromRows(progressionPoints)} />
             </ScrollableChart>
           )}
         </ChartCard>
@@ -382,7 +366,11 @@ export const FoundationalSkillsTimeSection = ({
           caption="Per tier and slice: learners still in the curve, how many reached the tier there, how many stopped there without reaching it, and the share reached by then (blank under the floor)."
           source={tcSource}
           render={({ height }) => (
-            <LineChart data={competencePoints} options={{ ...competenceOpts, height }} />
+            <LineChart
+              {...competenceOpts}
+              height={px(height)}
+              data={pointsFromRows(competencePoints)}
+            />
           )}
           table={competenceTable(tc)}
           exportContext={competenceExportContext(tc)}
@@ -410,7 +398,11 @@ export const FoundationalSkillsTimeSection = ({
           caption="Sessions at each position by difficulty label: counts, then shares (blank under the floor). Difficulty is an authoring label that defaults to Medium."
           source={ppSource}
           render={({ height }) => (
-            <StackedBarChart data={progressionPoints} options={{ ...progressionOpts, height }} />
+            <ColumnChart
+              {...progressionOpts}
+              height={px(height)}
+              data={pointsFromRows(progressionPoints)}
+            />
           )}
           table={progressionTable(pp, panel)}
           exportContext={[pp.provenance.derivation, pp.provenance.note]}

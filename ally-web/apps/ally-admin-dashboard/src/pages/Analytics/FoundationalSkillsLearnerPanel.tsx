@@ -1,14 +1,14 @@
 import { useMemo } from "react";
 
 import { InlineMessage, SidePanel, Skeleton } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetFoundationalSkillsBehavioursQuery,
   useGetFoundationalSkillsLearnerQuery,
 } from "@api";
-import { LineChart } from "@components/charts";
 
 import { useAnalyticsOrgScope } from "./analyticsOrgScope";
-import { CHART_HEIGHT, ScrollableChart, lineOpts, single } from "./chartKit";
+import { CHART_HEIGHT, ScrollableChart, lineProps, single } from "./chartKit";
 import { ChartIdBadge } from "./chartKit";
 import { PALETTE } from "./chartScales";
 import { countText, trackabilityLabel } from "./foundationalSkillsHabits";
@@ -90,14 +90,14 @@ export const FoundationalSkillsLearnerPanel = ({
   );
   const opts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Score (1–4)",
         bottomTitle: "Cut",
         colorScale: single(COMPOSITE),
         domain: [1, 4],
         legend: false,
         height: CHART_HEIGHT,
-        extra: { points: { enabled: true } },
+        dots: true,
       }),
     [],
   );
@@ -153,7 +153,7 @@ export const FoundationalSkillsLearnerPanel = ({
           <section className="flex flex-col gap-1">
             <h4 className="text-sm font-medium text-typography-900">Overall, cut by cut</h4>
             <ScrollableChart data={series}>
-              <LineChart data={series} options={opts} />
+              <LineChart {...opts} data={pointsFromRows(series)} />
             </ScrollableChart>
           </section>
 

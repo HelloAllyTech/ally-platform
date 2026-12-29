@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetAnalyticsOverviewQuery } from "@api";
-import { LineChart } from "@components/charts";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import {
@@ -15,7 +15,7 @@ import {
 } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, GroupingPicker, ScrollableChart, buildSource, lineOpts } from "./chartKit";
+import { buildSource, ChartCard, GroupingPicker, lineProps, px, ScrollableChart } from "./chartKit";
 import { CUMULATIVE_USERS_SCALE, buildCumulativeUsersSeries, formatKpi } from "./highlightsChart";
 
 type ChartId = "cumulative";
@@ -55,7 +55,7 @@ export const CumulativeUsersCard = () => {
 
   const opts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Users",
         bottomTitle: bucketTitle(grain),
         colorScale: CUMULATIVE_USERS_SCALE,
@@ -115,7 +115,7 @@ export const CumulativeUsersCard = () => {
         chartId="AAQ-019"
       >
         <ScrollableChart data={series}>
-          <LineChart data={series} options={opts} />
+          <LineChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -132,7 +132,7 @@ export const CumulativeUsersCard = () => {
           exportContext={["Window: all time · platform-wide", groupingNote(grain)]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <LineChart data={series} options={{ ...opts, height }} />
+              <LineChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

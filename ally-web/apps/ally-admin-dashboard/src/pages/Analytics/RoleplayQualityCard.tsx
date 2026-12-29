@@ -1,20 +1,21 @@
 import { useMemo, useState } from "react";
 
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetQualitySentimentQuery } from "@api";
-import { LineChart } from "@components/charts";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import { GROUPINGS, bucketTitle, grainAsBucket, groupingNote } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
-  ChartCard,
-  GroupingPicker,
-  MIN_N_FOR_SCORE,
-  ScrollableChart,
   boundedDomainNote,
   buildSource,
-  lineOpts,
+  ChartCard,
+  GroupingPicker,
+  lineProps,
+  MIN_N_FOR_SCORE,
+  px,
+  ScrollableChart,
   single,
 } from "./chartKit";
 import {
@@ -64,7 +65,7 @@ export const RoleplayQualityCard = () => {
 
   const opts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Quality index",
         bottomTitle: bucketTitle(grain),
         colorScale: single(QUALITY_INDEX_LABEL),
@@ -141,7 +142,7 @@ export const RoleplayQualityCard = () => {
         chartId="AAQ-004"
       >
         <ScrollableChart data={series}>
-          <LineChart data={series} options={opts} />
+          <LineChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -159,7 +160,7 @@ export const RoleplayQualityCard = () => {
           exportContext={[`Window: ${windowLabel(data?.window)}`, groupingNote(grain)]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <LineChart data={series} options={{ ...opts, height }} />
+              <LineChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

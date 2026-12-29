@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 
 import { Select } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetFixSessionEngineCostQuery } from "@api";
-import { SimpleBarChart } from "@components/charts";
 
 import { asOf } from "./analyticsFilters";
-import { CHART_HEIGHT, ChartCard, ScrollableChart, barOpts, buildSource } from "./chartKit";
+import { CHART_HEIGHT, ChartCard, ScrollableChart, barProps, buildSource } from "./chartKit";
 import {
   buildFixSessionEngineCostBars,
   ENGINE_COST_SCALE,
@@ -52,7 +52,7 @@ export const FixSessionEngineCost = () => {
   const lowSampleEngines = byEngine.filter(row => row.sessionCount > 0 && row.sessionCount < 5);
 
   const options = useMemo(
-    () => barOpts({ leftTitle: "Avg cost per session (USD)", colorScale: ENGINE_COST_SCALE }),
+    () => barProps({ leftTitle: "Avg cost per session (USD)", colorScale: ENGINE_COST_SCALE }),
     [],
   );
 
@@ -120,7 +120,7 @@ export const FixSessionEngineCost = () => {
         </p>
       )}
       <ScrollableChart data={bars} on="group">
-        <SimpleBarChart data={bars} options={options} />
+        <ColumnChart {...options} data={pointsFromRows(bars)} />
       </ScrollableChart>
     </ChartCard>
   );

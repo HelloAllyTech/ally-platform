@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetXpByTenantQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 
 import { GROUPING_LABEL, inProgressCaption } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
+  px,
   ScrollableChart,
-  buildSource,
-  stackedBarOpts,
+  stackedBarProps,
 } from "./chartKit";
 import {
   DEFAULT_XP_BY_TENANT_GROUPING,
@@ -84,7 +85,7 @@ export const XpByTenantCard = () => {
 
   const opts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "XP",
         bottomTitle: grouped ? xpByTenantAxisTitle(grain) : "",
         colorScale: scale,
@@ -144,7 +145,7 @@ export const XpByTenantCard = () => {
       >
         <div className="flex flex-col gap-4">
           <ScrollableChart data={series}>
-            <StackedBarChart data={series} options={opts} />
+            <ColumnChart {...opts} data={pointsFromRows(series)} />
           </ScrollableChart>
         </div>
       </ChartCard>
@@ -170,7 +171,7 @@ export const XpByTenantCard = () => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <StackedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

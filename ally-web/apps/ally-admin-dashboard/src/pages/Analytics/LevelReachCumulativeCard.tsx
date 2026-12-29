@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 
 import { Select } from "@ally-ui-mono/design-system";
+import { ComboChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetXpLevelReachedQuery } from "@api";
-import { ComboChart } from "@components/charts";
 
 import { withoutInProgress } from "./analyticsGrouping";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, buildSource, comboOpts, integerTickValues } from "./chartKit";
+import { buildSource, ChartCard, comboProps, integerTickValues, px } from "./chartKit";
 import {
   DEFAULT_LEVEL_REACH_LEVEL,
   LEVEL_REACH_CUMULATIVE_GROUP,
@@ -38,7 +38,7 @@ const asOfStamp = (computedAt?: string): string | undefined => {
  * Monthly and all-time by design: no grain picker. The only control is which
  * level (L1-L5) is shown. Bars are the net addition over the previous month, the
  * line is the running total, each on its own labelled axis (the line is the
- * running total of the bars, which is the one case `comboOpts` allows a second
+ * running total of the bars, which is the one case `comboProps` allows a second
  * axis for). Reads the same all-time `xp-level-reached` response as AAQ-007; the
  * running sum of first-crossings is the unique cumulative count.
  */
@@ -71,7 +71,7 @@ export const LevelReachCumulativeCard = () => {
 
   const opts = useMemo(
     () =>
-      comboOpts({
+      comboProps({
         barGroup: LEVEL_REACH_NET_GROUP,
         lineGroup: LEVEL_REACH_CUMULATIVE_GROUP,
         leftTitle: "Net added in month",
@@ -137,7 +137,7 @@ export const LevelReachCumulativeCard = () => {
         height="340px"
         chartId="AAQ-253"
       >
-        <ComboChart data={series} options={opts} />
+        <ComboChart {...opts} data={pointsFromRows(series)} />
       </ChartCard>
 
       {expanded && (
@@ -152,7 +152,9 @@ export const LevelReachCumulativeCard = () => {
             `Level ${levelLabel(level)}`,
             "Monthly; a learner is counted once, in the month they first reached the level",
           ]}
-          render={({ height }) => <ComboChart data={series} options={{ ...opts, height }} />}
+          render={({ height }) => (
+            <ComboChart {...opts} height={px(height)} data={pointsFromRows(series)} />
+          )}
         />
       )}
     </>
