@@ -55,7 +55,7 @@ const XpLevelCard: FC<XpLevelCardProps> = ({ summary, onViewProgress, className 
           <div className="font-secondary text-lg text-typography-900">
             {t("progress.hero.level", { level: summary.level })}
           </div>
-          <div className="mt-1 text-sm text-typography-600" data-testid="progress-next-level">
+          <div className="mt-1 text-sm text-typography-800" data-testid="progress-next-level">
             {summary.isMaxLevel
               ? t("progress.hero.maxLevel")
               : t("progress.hero.toNextLevel", {
@@ -92,7 +92,7 @@ const XpLevelCard: FC<XpLevelCardProps> = ({ summary, onViewProgress, className 
           style={{ width: `${percent}%` }}
         />
       </div>
-      <div className="mt-2 text-xs tabular-nums text-typography-600">
+      <div className="mt-2 text-xs tabular-nums text-typography-800">
         {t("progress.hero.xpTotal", { count: summary.totalXp })}
       </div>
     </section>

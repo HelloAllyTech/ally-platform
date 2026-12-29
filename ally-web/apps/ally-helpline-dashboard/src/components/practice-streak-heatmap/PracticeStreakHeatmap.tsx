@@ -409,50 +409,80 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
         {/* The disclosure button wraps only the ring + copy, so the CTA inside
             the header is not nested inside another button. */}
         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <RowButton
-            onClick={() => {
-              if (!hasTimeline) return;
-              // Collapsing is not an expand — only report the opening direction.
-              if (!expanded) trackHistoryExpanded(groupBy);
-              setExpanded(prev => !prev);
-            }}
-            aria-expanded={hasTimeline ? expanded : undefined}
-            aria-controls={hasTimeline ? "practice-streak-detail" : undefined}
-            aria-label={
-              hasTimeline
-                ? expanded
-                  ? t("practiceStreak.a11y.collapse")
-                  : t("practiceStreak.a11y.expand")
-                : undefined
-            }
-            disabled={!hasTimeline}
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <StreakRing
-                currentStreak={summary?.currentStreak ?? 0}
-                progress={ring.progress}
-                state={state}
-                ariaLabel={ringAriaLabel()}
-              />
+          {hasTimeline ? (
+            <RowButton
+              onClick={() => {
+                if (!hasTimeline) return;
+                // Collapsing is not an expand — only report the opening direction.
+                if (!expanded) trackHistoryExpanded(groupBy);
+                setExpanded(prev => !prev);
+              }}
+              aria-expanded={hasTimeline ? expanded : undefined}
+              aria-controls={hasTimeline ? "practice-streak-detail" : undefined}
+              aria-label={
+                hasTimeline
+                  ? expanded
+                    ? t("practiceStreak.a11y.collapse")
+                    : t("practiceStreak.a11y.expand")
+                  : undefined
+              }
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <StreakRing
+                  currentStreak={summary?.currentStreak ?? 0}
+                  progress={ring.progress}
+                  state={state}
+                  ariaLabel={ringAriaLabel()}
+                />
 
-              <div className="flex min-w-0 flex-col">
-                <div className="ds-type-h4 truncate text-ds-ink" aria-live="polite">
-                  {copy?.headline}
+                <div className="flex min-w-0 flex-col">
+                  <div className="ds-type-h4 truncate text-ds-ink" aria-live="polite">
+                    {copy?.headline}
+                  </div>
+                  <div className="ds-type-caption mt-0.5 truncate text-ds-muted">{copy?.sub}</div>
+                  {renderGoalLine()}
+                  <div className="ds-type-caption mt-1 truncate text-ds-muted">
+                    {milestone && <span>{milestone}</span>}
+                    {milestone && <span className="mx-1.5">·</span>}
+                    {t("practiceStreak.stats.personalBest", {
+                      count: summary?.longestStreak ?? 0,
+                    })}
+                    <span className="mx-1.5">·</span>
+                    {t("practiceStreak.stats.totalMinutes", { count: totalMinutes })}
+                  </div>
                 </div>
-                <div className="ds-type-caption mt-0.5 truncate text-ds-muted">{copy?.sub}</div>
-                {renderGoalLine()}
-                <div className="ds-type-caption mt-1 truncate text-ds-muted">
-                  {milestone && <span>{milestone}</span>}
-                  {milestone && <span className="mx-1.5">·</span>}
-                  {t("practiceStreak.stats.personalBest", {
-                    count: summary?.longestStreak ?? 0,
-                  })}
-                  <span className="mx-1.5">·</span>
-                  {t("practiceStreak.stats.totalMinutes", { count: totalMinutes })}
+              </div>
+            </RowButton>
+          ) : (
+            // Nothing to open yet: a plain row, not a disabled button (which would fade the text).
+            <div className="flex w-full items-start gap-2 px-3 py-2 text-left text-ds-ink">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <StreakRing
+                  currentStreak={summary?.currentStreak ?? 0}
+                  progress={ring.progress}
+                  state={state}
+                  ariaLabel={ringAriaLabel()}
+                />
+
+                <div className="flex min-w-0 flex-col">
+                  <div className="ds-type-h4 truncate text-ds-ink" aria-live="polite">
+                    {copy?.headline}
+                  </div>
+                  <div className="ds-type-caption mt-0.5 truncate text-ds-muted">{copy?.sub}</div>
+                  {renderGoalLine()}
+                  <div className="ds-type-caption mt-1 truncate text-ds-muted">
+                    {milestone && <span>{milestone}</span>}
+                    {milestone && <span className="mx-1.5">·</span>}
+                    {t("practiceStreak.stats.personalBest", {
+                      count: summary?.longestStreak ?? 0,
+                    })}
+                    <span className="mx-1.5">·</span>
+                    {t("practiceStreak.stats.totalMinutes", { count: totalMinutes })}
+                  </div>
                 </div>
               </div>
             </div>
-          </RowButton>
+          )}
         </div>
 
         {renderTodayChip()}

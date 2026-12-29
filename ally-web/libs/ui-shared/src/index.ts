@@ -1,7 +1,6 @@
 import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
-import { ChipGroup } from "./lib/chip-group";
 import { CustomImage } from "./lib/custom-image";
 import { CustomVideo } from "./lib/custom-video";
 import { Dropdown, DropdownField } from "./lib/dropdown-field";
@@ -24,8 +23,6 @@ import {
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
 import SkeletonLoader from "./lib/skeleton-loader";
 import SuggestionsContainer from "./lib/suggestions-container";
-import { Tabs } from "./lib/tabs";
-import Toggle from "./lib/toggle";
 
 export * from "./lib/landing-page";
 
@@ -35,7 +32,6 @@ export { carbonTokens } from "./tokens";
 export type { CarbonTokens } from "./tokens";
 
 export type { Resource, SearchVariant, SimulationDetailsModalProps } from "./types";
-export type { ChipItem, ChipGroupProps } from "./lib/chip-group";
 export type { MaxActiveUsersDialogProps } from "./lib/max-active-users-dialog";
 export type {
   SimulationTranslations,
@@ -79,7 +75,6 @@ export {
   ActionDialogFooter,
   Badge,
   ButtonGroup,
-  ChipGroup,
   CustomImage,
   CustomVideo,
   Dropdown,
@@ -100,7 +95,5 @@ export {
   SimulationScoreMeter,
   SimulationDetailsModal,
   ImageUpload,
-  Toggle,
-  Tabs,
   RichTextRenderer,
 };

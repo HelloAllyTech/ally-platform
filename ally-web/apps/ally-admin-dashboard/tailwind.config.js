@@ -97,7 +97,6 @@ module.exports = withDarkMode({
         // Carbon look comes from the serif type family + tokens + component shapes.
         // Custom font sizes used throughout the application
         xs: ["12px", { lineHeight: "16px" }], // Extra small - labels, captions
-        chip: "12px", // ui-shared ChipGroup at Carbon's 12px floor (consumer app: 11px)
         sm: ["13px", { lineHeight: "20px" }], // Small - table text, secondary content
         base: ["14px", { lineHeight: "24px" }], // Base - body text, form fields
         md: ["15px", { lineHeight: "24px" }], // Medium - tabs, emphasized text

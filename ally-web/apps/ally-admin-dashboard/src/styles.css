@@ -53,8 +53,7 @@
    least 44px tall so a thumb can hit it. It overrides the admin's dense desktop scale (13px "sm")
    inside the Hub only; nothing outside `.hub-sans` (a size-only wrapper: the Hub is in the design system's serif like the rest of admin), and nothing at 768px and wider, changes. */
 @media (max-width: 767px) {
-  .hub-sans .text-xs,
-  .hub-sans .text-chip {
+  .hub-sans .text-xs {
     font-size: 14px;
     line-height: 20px;
   }
