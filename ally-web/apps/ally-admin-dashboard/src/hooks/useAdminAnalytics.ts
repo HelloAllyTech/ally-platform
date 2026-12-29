@@ -2,7 +2,7 @@ import { useCallback, useEffect } from "react";
 
 import { useSelector } from "react-redux";
 
-import { ANALYTICS_EVENTS, ANALYTICS_PROPS, useAnalytics } from "@ally-ui-mono/ui-shared";
+import { ANALYTICS_EVENTS, ANALYTICS_PROPS, useAnalytics } from "@ally-ui-mono/shared";
 
 // String literals (not UserRole) so tests that mock @constants can still import @hooks.
 const PLATFORM_ROLES: string[] = ["SUPER_ADMIN", "SUPER_DUPER_ADMIN", "MULTI_TENANT_ADMIN"];

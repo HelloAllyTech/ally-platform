@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 import path from "path";
 
-import { buildGtmHeadSnippet } from "../../libs/ui-shared/src/lib/analytics/gtmSnippet";
+import { buildGtmHeadSnippet } from "../../libs/shared/src/analytics/gtmSnippet";
 import { testResourceLimits } from "../../vitest.resource-limits";
 // Get absolute paths
 const projectRoot = __dirname;
@@ -134,8 +134,8 @@ export default defineConfig(({ mode }) => {
         ),
         "@ally-ui-mono/design-system": path.resolve(projectRoot, "../../libs/design-system/src"),
         "@ally-ui-mono/ui-shared": path.resolve(projectRoot, "../../libs/ui-shared/src"),
-        "@analytics": path.resolve(projectRoot, "../../libs/ui-shared/src/lib/analytics"),
-        "@analytics/*": path.resolve(projectRoot, "../../libs/ui-shared/src/lib/analytics/*"),
+        "@analytics": path.resolve(projectRoot, "../../libs/shared/src/analytics"),
+        "@analytics/*": path.resolve(projectRoot, "../../libs/shared/src/analytics/*"),
         // Add any other aliases from tsconfig.base.json here
       },
     },

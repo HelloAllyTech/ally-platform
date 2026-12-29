@@ -34,7 +34,6 @@ import SuggestionsContainer from "./lib/suggestions-container";
 import { Tabs } from "./lib/tabs";
 import Toggle from "./lib/toggle";
 
-export * from "./lib/analytics";
 export * from "./lib/landing-page";
 
 // Central design system: canonical Carbon primitives, the single theme

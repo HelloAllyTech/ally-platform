@@ -11,7 +11,7 @@ import {
   Tooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { ANALYTICS_EVENTS, useAnalytics } from "@ally-ui-mono/ui-shared";
+import { ANALYTICS_EVENTS, useAnalytics } from "@ally-ui-mono/shared";
 import {
   useCreateTrackMutation,
   useGetTrackTranslationsQuery,

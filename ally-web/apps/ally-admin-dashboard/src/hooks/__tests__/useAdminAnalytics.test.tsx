@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const track = vi.fn();
-vi.mock("@ally-ui-mono/ui-shared", () => ({
+vi.mock("@ally-ui-mono/shared", () => ({
   useAnalytics: () => ({ track }),
   ANALYTICS_EVENTS: {
     ADMIN_PAGE_VIEWED: "admin_page_viewed",

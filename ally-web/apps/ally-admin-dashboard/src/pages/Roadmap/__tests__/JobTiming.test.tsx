@@ -15,7 +15,7 @@ const mockReview = vi.hoisted(() => vi.fn());
 const unwrapOf = (fn: ReturnType<typeof vi.fn>) =>
   vi.fn((arg: unknown) => ({ unwrap: () => Promise.resolve(fn(arg)) }));
 
-vi.mock("@ally-ui-mono/ui-shared", async importOriginal => ({
+vi.mock("@ally-ui-mono/shared", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   captureEvent: capture,
 }));

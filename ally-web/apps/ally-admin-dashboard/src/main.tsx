@@ -4,7 +4,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import * as ReactDOM from "react-dom/client";
 import { Provider } from "react-redux";
 
-import { initAnalytics, AnalyticsProvider } from "@ally-ui-mono/ui-shared";
+import { initAnalytics, AnalyticsProvider } from "@ally-ui-mono/shared";
 
 import App from "./App";
 import { initColorMode } from "./hooks/useColorMode";
