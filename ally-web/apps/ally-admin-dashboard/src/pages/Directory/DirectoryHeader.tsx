@@ -19,20 +19,22 @@ export const DirectoryHeader: React.FC = () => {
     >
       <Link
         to={ROUTES.DIRECTORY}
-        className="flex items-center gap-2 font-secondary text-lg font-semibold tracking-[-0.03em]"
+        className="flex min-h-10 items-center gap-2 font-secondary text-lg font-semibold tracking-[-0.03em]"
       >
         <span>{DIR.wordmarkName}</span>
         <span className="bg-ds-accent px-2 pb-0.5 leading-tight text-ds-on-accent">
           {DIR.product}
         </span>
       </Link>
-      <span className="ml-auto ally-small text-typography-600 max-md:hidden">
-        {user?.email ?? ""}
-      </span>
-      <ColorModeToggle />
-      <Button variant="ghost" onClick={() => logout()} data-testid="directory-logout">
-        {DIR.logOut}
-      </Button>
+      {/* One group at the far end, so on a phone (no address) the switch and Log out still sit at
+          the right edge instead of beside the name. */}
+      <div className="ml-auto flex items-center gap-3">
+        <span className="ally-small text-typography-600 max-md:hidden">{user?.email ?? ""}</span>
+        <ColorModeToggle />
+        <Button variant="ghost" onClick={() => logout()} data-testid="directory-logout">
+          {DIR.logOut}
+        </Button>
+      </div>
     </header>
   );
 };

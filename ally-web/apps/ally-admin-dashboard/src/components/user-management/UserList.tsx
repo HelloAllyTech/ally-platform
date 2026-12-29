@@ -91,7 +91,7 @@ export const UserList: React.FC<UserListProps> = ({
                 </div>
               )}
               <div className="col-span-11 justify-start flex items-center min-w-0 overflow-hidden ">
-                <div className="w-10 h-10 rounded-full mr-3">
+                <div className="w-10 h-10 shrink-0 rounded-full mr-3">
                   <Image
                     src={user.profileImageUrl}
                     alt="user"
