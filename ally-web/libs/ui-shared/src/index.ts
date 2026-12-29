@@ -2,7 +2,6 @@ import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFoote
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
-import { CustomVideo } from "./lib/custom-video";
 import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
 import Pagination from "./lib/pagination";
 import { ProgressVideoPlayer } from "./lib/progress-video";
@@ -68,7 +67,6 @@ export {
   Badge,
   ButtonGroup,
   CustomImage,
-  CustomVideo,
   MaxActiveUsersDialog,
   Pagination,
   ProgressVideoPlayer,
