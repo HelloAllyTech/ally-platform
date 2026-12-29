@@ -90,7 +90,10 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -c 'CREATE DATABASE ally_ci_hub_test TEMPLATE ally_ci_test'
-          psql -h localhost -U postgres -d ally_ci_hub_test -v ON_ERROR_STOP=1 -f scripts/pg-specs-hub-people.sql
+          psql -h localhost -U postgres -d ally_ci_hub_test -v ON_ERROR_STOP=1 -c "
+            INSERT INTO users (email, name, status, username, tenant_id)
+            SELECT 'hub-spec-' || n || '@example.com', 'Hub Spec ' || n, 'ACTIVE', 'hub-spec-' || n, 'default'
+              FROM generate_series(1, 5) AS n"
       - name: Run the Postgres specs
         # One suite at a time: they share the database and truncate it between tests. The suites
         # in scripts/pg-specs-quarantine.txt are left out, each with its reason there.

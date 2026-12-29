@@ -130,7 +130,7 @@ function world(
 describe("A person's own page (12-29)", () => {
   it('is written and checked once when its writer opens it, and may then be sent', async () => {
     const w = world();
-    let answer = (_: PageCheckAnswer) => {};
+    let answer: (a: PageCheckAnswer) => void = () => undefined;
     w.state.answer = () => new Promise((r) => (answer = r));
     expect(await w.service.forWriter(IDEA, null)).toMatchObject({
       state: 'working',
