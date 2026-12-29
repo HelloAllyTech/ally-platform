@@ -19,6 +19,7 @@ export interface HubBuildPr {
   /** open / closed, as GitHub last said; merged when it has a merge time. */
   state: string | null;
   merged: boolean;
+  mergedAt?: Date | null;
 }
 
 /** What the Hub shows of a linked Builder session. */
@@ -160,6 +161,7 @@ export class HubBuilderAdapter implements HubBuilderPort {
         url: p.prUrl,
         state: p.state ?? null,
         merged: !!p.mergedAt,
+        mergedAt: p.mergedAt,
       });
     }
     return out;

@@ -1871,7 +1871,7 @@ export const roadmapCopy = {
     loading: "Loading the document…",
     failed: "The document didn't load.",
     claudePromptPrd: (code: string, title: string, markdown: string) =>
-      `This is the PRD for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
+      `This is the PRD for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository. Put ${code} in the title of every pull request for it, so the Product Hub can tell when it has merged.\n\n${markdown}`,
     claudePrompt: (code: string, title: string, piece: string, markdown: string) =>
       `This is the ${piece} for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
   },

@@ -141,6 +141,32 @@ describe("Decisions, one card at a time", () => {
     expect(api.answer).toHaveBeenCalledWith({ id: "c1", optionKey: "yes", text: "Most use it" });
   });
 
+  it("asks whether merged work is live, with no note box (12-30)", async () => {
+    vi.useFakeTimers();
+    show({
+      source: "hub_release",
+      title: "Is it live? A list of beds",
+      context:
+        "Its code last merged on 2 Dec.\nIts result is counted from the day you say it is live.",
+      options: [
+        { key: "live", label: "Yes, it's live", consequence: "It is marked released today." },
+        { key: "not_live", label: "Merged, not live yet" },
+        { key: "more", label: "More to build" },
+      ],
+      recommendedKey: null,
+      recommendedReason: null,
+      allowFreeText: false,
+      priority: "normal",
+    });
+    renderIt();
+    expect(screen.getByTestId("product-hub-stream-card").textContent).toContain("Merged work");
+    expect(screen.queryByLabelText("Add a note (optional)")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /it's live/ }));
+    decide();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith(expect.objectContaining({ optionKey: "live" }));
+  });
+
   describe("a note that looks like a bug (12-25)", () => {
     const bug = {
       source: "hub_bug_question",

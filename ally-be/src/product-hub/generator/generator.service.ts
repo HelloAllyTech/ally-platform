@@ -40,6 +40,7 @@ import { HubBugQuestionsService } from '../bug-questions/bug-questions.service';
 import type { PastBet } from '../outcomes/bet-result.rules';
 import { HubBetResultsService } from '../outcomes/bet-result.service';
 import { HubOutcomesService } from '../outcomes/outcomes.service';
+import { HubReleaseAskService } from '../outcomes/release-ask.service';
 import { PlanImportService } from '../plans/plan-import.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 import {
@@ -371,6 +372,8 @@ export class HubGeneratorService
     @Optional() private readonly budget?: QuestionBudgetService,
     /** 12-30: whether earlier PRDs paid off (absent in older specs). */
     @Optional() private readonly bets?: HubBetResultsService,
+    /** 12-30: "Is it live?", once a PRD's code has merged (absent in older specs). */
+    @Optional() private readonly releases?: HubReleaseAskService,
   ) {}
 
   /** Writes the next PRD in a moment, once several decisions in a row are made. */
@@ -482,6 +485,13 @@ export class HubGeneratorService
       .catch((e) =>
         this.logger.warn(
           `[PRODUCT_HUB_GENERATOR] outcomes not moved on: ${(e as Error)?.message}`,
+        ),
+      );
+    await this.releases
+      ?.advance(now)
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] "Is it live?" not moved on: ${(e as Error)?.message}`,
         ),
       );
     await this.advanceDrafts(now, s).catch((e) =>

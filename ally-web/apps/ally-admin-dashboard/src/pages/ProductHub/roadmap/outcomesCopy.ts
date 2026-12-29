@@ -17,6 +17,7 @@ export const outcomesCopy = {
   },
   card: {
     kind: "After release",
+    merged: "Merged work",
     about: "About",
   },
   bet: {

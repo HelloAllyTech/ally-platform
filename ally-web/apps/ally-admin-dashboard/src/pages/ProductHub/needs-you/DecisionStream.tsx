@@ -72,6 +72,8 @@ const SourceLink: React.FC<{ label: string; url: string }> = ({ label, url }) =>
 const BUG_SOURCE = "hub_bug_question";
 /** 12-25: "Did this solve the problem?": one of its answers, with a note if they like. */
 const OUTCOME_SOURCE = "hub_outcome";
+/** 12-30: "Is it live?", once a PRD's code has merged. */
+const RELEASE_SOURCE = "hub_release";
 
 /** The card that waits on me, as the shared card, with where it stands in the queue. */
 const StreamCard: React.FC<{
@@ -86,7 +88,8 @@ const StreamCard: React.FC<{
   const [skip, s] = useSkipHubDecisionCardMutation();
   const own = hasOwnInput(card);
   const several = card.format === "pick_several";
-  const outcome = card.source === OUTCOME_SOURCE;
+  const release = card.source === RELEASE_SOURCE;
+  const outcome = card.source === OUTCOME_SOURCE || release;
 
   // A new card starts clean, on its recommended option when it has one.
   const lastId = useRef(card.id);
@@ -177,7 +180,13 @@ const StreamCard: React.FC<{
       {bar}
       <DecisionCard
         kind="decision"
-        kindLabel={outcome ? outcomesCopy.card.kind : c.kind(sourceName(card.source))}
+        kindLabel={
+          release
+            ? outcomesCopy.card.merged
+            : outcome
+              ? outcomesCopy.card.kind
+              : c.kind(sourceName(card.source))
+        }
         compact
         id={`decision-card-${card.id}`}
         testId="product-hub-stream-card"

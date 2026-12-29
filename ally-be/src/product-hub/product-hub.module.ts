@@ -23,6 +23,11 @@ import { ProductHubNotesController } from './controller/product-hub-notes.contro
 import { HubBetResultsService } from './outcomes/bet-result.service';
 import { BET_RESULT_STORE, BetResultStore } from './outcomes/bet-result.store';
 import { HubOutcomesService } from './outcomes/outcomes.service';
+import { HubReleaseAskService } from './outcomes/release-ask.service';
+import {
+  RELEASE_ASK_STORE,
+  ReleaseAskStore,
+} from './outcomes/release-ask.store';
 import { OUTCOME_STORE, OutcomeStore } from './outcomes/outcomes.store';
 import { NoteMoveService } from './notes/note-move.service';
 import { NOTE_MOVE_STORE, NoteMoveStore } from './notes/note-move.store';
@@ -381,6 +386,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: BET_RESULT_STORE, useClass: BetResultStore },
     HubBetResultsService,
     HubOutcomesService,
+    // 12-30: "Is it live?", once a PRD's code has merged.
+    { provide: RELEASE_ASK_STORE, useClass: ReleaseAskStore },
+    HubReleaseAskService,
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
