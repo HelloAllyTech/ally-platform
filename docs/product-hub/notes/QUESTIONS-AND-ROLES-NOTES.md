@@ -12,7 +12,8 @@ Branch `feat/product-hub-questions-and-roles`, on top of [`NEW-PRD-NOTES.md`](NE
   inside each. A day is India time. A place used is used, so answering one doesn't bring an eleventh.
 - What doesn't fit stays open and competes again the next day. The page says how many wait. A card taken back
   shows again whatever the count. If the limit can't be read, everything shows.
-- People who don't decide opportunities have no limit.
+- People who don't decide opportunities have no limit. They keep the older cap of ten cards per agent; for
+  whoever decides, the day's limit replaces it, or the count of what waits would be short.
 
 ## Who may do what
 Every Hub, Strategy and Roadmap write was read. Reading, notes, comments and an idea of one's own are open to
@@ -45,6 +46,9 @@ anyone on release.
 ## How to test
 `npx jest src/product-hub/test/question-budget.spec.ts`; with `PRODUCT_HUB_TEST_DB`,
 `question-budget.pg.spec.ts` and `strategy-removals.pg.spec.ts`; ally-web `RoadmapStrategyPage.test.tsx`.
+
+Tried in the app with made-up data (12-30): 13 cards showed 10 and said 3 wait; deciding one left 9; a
+statement was removed and put back. The Strategy page's two columns now wrap by the room they have.
 
 ## Order of release
 ally-be, then the admin dashboard. The migration only adds.

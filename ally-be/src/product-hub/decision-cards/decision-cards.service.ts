@@ -21,6 +21,7 @@ import {
 import {
   answerProblem,
   cardProblem,
+  queueOrder,
   visibleQueue,
   type DecisionAnswer,
   type NewDecisionCard,
@@ -98,15 +99,16 @@ export class DecisionCardsService implements OnModuleInit {
   private async queue(userId: number): Promise<DecisionCardRow[]> {
     if (!(await this.hasHub(userId))) return [];
     await this.sync(userId);
-    return visibleQueue(await this.store.open(userId));
+    return queueOrder(await this.store.open(userId));
   }
 
   /** The ones to show now: the queue, within the day's questions for someone who decides. */
   private async shown(userId: number): Promise<DecisionCardRow[]> {
     const cards = await this.queue(userId);
-    return this.budget
+    // The day's questions already bound what shows, so the cap a source has is for everyone else.
+    return this.budget && (await this.budget.today(userId))
       ? this.budget.only(userId, 'card', cards, (c) => c.id)
-      : cards;
+      : visibleQueue(cards);
   }
 
   /**

@@ -132,6 +132,47 @@ describe('the day’s questions (12-29)', () => {
     expect(await shown()).toEqual(['a']);
   });
 
+  it('counts every card one agent left waiting, and a higher limit shows more than ten of them', async () => {
+    const store = new MemoryBudget();
+    const budget = new QuestionBudgetService(store);
+    const rows = new MemoryCards();
+    const cards = new DecisionCardsService(
+      rows,
+      { hasToggle: async () => true } as never,
+      budget,
+    );
+    cards.onModuleInit();
+    for (const recipientUserId of [DECIDER, STAFF])
+      for (let n = 0; n < 13; n++)
+        await cards.post({
+          source: 'other',
+          externalRef: `${recipientUserId}-${n}`,
+          recipientUserId,
+          title: `Which of these should come first, ${n}?`,
+          context: '',
+          options: [
+            {
+              key: 'a',
+              label: 'The first',
+              consequence: 'It is built next.',
+              recommended: true,
+            },
+            { key: 'b', label: 'The second', consequence: 'It waits.' },
+          ],
+          recommendedReason: 'More people asked for the first one this month.',
+          sources: [{ label: 'Notes', url: '/product-hub/ideas' }],
+        });
+    expect((await cards.next(DECIDER)).total).toBe(10);
+    expect(await budget.today(DECIDER)).toMatchObject({
+      asked: 10,
+      waiting: 3,
+    });
+    // Without a limit, one agent still shows at most ten at once.
+    expect((await cards.next(STAFF)).total).toBe(10);
+    store.hubAgent = { questionsPerDay: 12 };
+    expect((await cards.next(DECIDER)).total).toBe(12);
+  });
+
   it('counts agents’ cards with everything else, and shows a card taken back', async () => {
     const store = new MemoryBudget();
     store.hubAgent = { questionsPerDay: 2 };
