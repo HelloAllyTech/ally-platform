@@ -10,6 +10,7 @@ import { hubPath } from "../hubRoutes";
 import { useLooksAfterSettings, useSettingsHome } from "./access";
 import { HubAgentRunPage, HubAgentRuns } from "./AgentRuns";
 import { HubAgentSettings } from "./HubAgentSettings";
+import { MetricsSettings } from "./Metrics";
 import { OldRoadmap } from "./OldRoadmap";
 import { OpportunitySettings } from "./OpportunitySettings";
 import { PeopleSettings } from "./PeopleSettings";
@@ -96,6 +97,8 @@ export const HubSettings: React.FC = () => {
         <Route path="agent" element={tab(<HubAgentSettings settings={data} />)} />
         <Route path="agent/runs" element={tab(<HubAgentRuns />)} />
         <Route path="agent/runs/:id" element={tab(<HubAgentRunPage />)} />
+        {/* 12-29: everyone in the Hub may read them; ally-be says who changes them. */}
+        <Route path="metrics" element={<MetricsSettings />} />
         <Route path="old-roadmap" element={<OldRoadmap canEdit={data.canEdit} />} />
         {Object.entries(MOVED).map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={hubPath.settings(to)} replace />} />

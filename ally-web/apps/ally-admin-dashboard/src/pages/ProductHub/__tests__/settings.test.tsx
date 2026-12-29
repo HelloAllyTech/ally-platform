@@ -13,6 +13,7 @@ import {
   hubSettingsFixture,
 } from "./fixture";
 import { generatorApi } from "./generatorMock";
+import { ownerApi } from "./ownerDecisionsMock";
 
 // The screens' data comes from one query; each write is a mutation whose result the test decides.
 const api = vi.hoisted(() => {
@@ -77,6 +78,10 @@ vi.mock("@api/productHubDecisionRules", async importOriginal => ({
   useSaveDecisionRulesMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
+vi.mock("@api/productHubShelf", async () => (await import("./shelfMock")).module());
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The tools sit in Settings' Tools menu; which ones show is each tool's own gate, set per test.
 const tools = vi.hoisted(() => ({
@@ -155,6 +160,7 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
       "people",
       "opportunities",
       "agent",
+      "metrics",
       "strategy",
       "manual",
       "pm-agent",
@@ -190,6 +196,15 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
     tools.current = [];
     open("people");
     expect(where()).toBe("/product-hub");
+  });
+
+  it("everyone reads the metrics once the shelf is on, whoever looks after Settings (12-29)", () => {
+    api.mine.current = false;
+    ownerApi.shelf.current = { on: true, canDecide: false, items: [], fellOut: [] };
+    open("metrics");
+    expect(names()).toEqual(["metrics", "old-roadmap"]);
+    expect(screen.getByTestId("hub-settings-metrics")).toBeTruthy();
+    ownerApi.shelf.current = { on: false };
   });
 });
 

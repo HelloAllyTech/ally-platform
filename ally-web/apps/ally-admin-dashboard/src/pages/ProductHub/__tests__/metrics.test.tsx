@@ -1,0 +1,119 @@
+import React from "react";
+
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { metricRow } from "./shelfFixture";
+import { refused, shelfApi } from "./shelfMock";
+
+vi.mock("@api/productHubShelf", async () => (await import("./shelfMock")).module());
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const { MetricsSettings } = await import("../settings/Metrics");
+
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const openFirst = () =>
+  fireEvent.click(within(screen.getAllByTestId("hub-metric")[0]).getAllByRole("button")[0]);
+
+beforeEach(() => {
+  for (const f of [shelfApi.add, shelfApi.change, shelfApi.measure, shelfApi.remove]) f.mockReset();
+  shelfApi.metricsError.current = false;
+  shelfApi.metrics.current = { canEdit: true, metrics: [metricRow()] };
+});
+
+describe("Settings › Metrics (12-29)", () => {
+  it("with none, says what adding the first one does", () => {
+    shelfApi.metrics.current = { canEdit: true, metrics: [] };
+    render(<MetricsSettings />);
+    expect(screen.getByTestId("hub-metrics-empty").textContent).toContain(
+      "Adding the first metric switches the Hub to a shelf of three PRDs",
+    );
+    expect(screen.getByRole("button", { name: "Add a metric" })).toBeTruthy();
+  });
+
+  it("adds one with its first value", async () => {
+    shelfApi.metrics.current = { canEdit: true, metrics: [] };
+    render(<MetricsSettings />);
+    press("Add a metric");
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    type(/^Name/, " Beds watered ");
+    type("Unit", "%");
+    fireEvent.click(screen.getByLabelText("Should go down"));
+    expect(screen.queryByText("Measured on")).toBeNull();
+    type("Value today", "0");
+    expect(screen.getByText("Measured on")).toBeTruthy();
+    press("Save");
+    await waitFor(() => expect(shelfApi.add).toHaveBeenCalled());
+    expect(shelfApi.add.mock.calls[0][0]).toMatchObject({
+      name: "Beds watered",
+      unit: "%",
+      direction: "down",
+      value: 0,
+      measuredOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+  });
+
+  it("leaves the value out when nobody has measured it", async () => {
+    render(<MetricsSettings />);
+    press("Add a metric");
+    type(/^Name/, "Tools lent");
+    press("Save");
+    await waitFor(() => expect(shelfApi.add).toHaveBeenCalled());
+    expect(shelfApi.add.mock.calls[0][0]).not.toHaveProperty("value");
+  });
+
+  it("shows today's value, how it is measured and its history", () => {
+    render(<MetricsSettings />);
+    expect(screen.getByText("40% on 4 Jan 2027 · Should go up")).toBeTruthy();
+    openFirst();
+    expect(screen.getByText("Beds watered by 9 am, from the watering log.")).toBeTruthy();
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByText("4 Dec 2026")).toBeTruthy();
+  });
+
+  it("adds a value and edits the metric", async () => {
+    render(<MetricsSettings />);
+    openFirst();
+    press("Add a value");
+    type("Value", "42.5");
+    press("Save");
+    await waitFor(() => expect(shelfApi.measure).toHaveBeenCalled());
+    expect(shelfApi.measure.mock.calls[0][0]).toMatchObject({ id: "m1", value: 42.5 });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    press("Edit");
+    type("Unit", "beds");
+    press("Save");
+    await waitFor(() => expect(shelfApi.change).toHaveBeenCalled());
+    expect(shelfApi.change.mock.calls[0][0]).toMatchObject({ id: "m1", unit: "beds" });
+  });
+
+  it("warns before the last one goes, and says why it was refused", async () => {
+    shelfApi.remove.mockReturnValue(refused("Someone changed this list."));
+    render(<MetricsSettings />);
+    openFirst();
+    press("Take off the list");
+    expect(screen.getByText(/goes back to how it worked before the shelf/)).toBeTruthy();
+    press("Take it off");
+    expect(await screen.findByText("Someone changed this list.")).toBeTruthy();
+    expect(shelfApi.remove).toHaveBeenCalledWith("m1");
+  });
+
+  it("someone who can't change them reads them, history and all", () => {
+    shelfApi.metrics.current = { canEdit: false, metrics: [metricRow()] };
+    render(<MetricsSettings />);
+    openFirst();
+    expect(screen.getByText("4 Dec 2026")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add a metric" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a value" })).toBeNull();
+  });
+
+  it("a failed read never looks like an empty list", () => {
+    shelfApi.metricsError.current = true;
+    render(<MetricsSettings />);
+    expect(screen.getByRole("alert").textContent).toContain("The metrics didn't load.");
+    expect(screen.queryByTestId("hub-metrics-empty")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a metric" })).toBeNull();
+  });
+});

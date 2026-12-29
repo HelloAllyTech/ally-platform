@@ -15,6 +15,7 @@ import { hubAgentCopy, ownerDecisionCopy, shortDate } from "../copy";
 import { homeNeeds, type HomeNeedKind } from "../home/HomeNeeds";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import { useShelf } from "../shelf/useShelf";
 import { useHubSignedIn } from "../useHubSignedIn";
 
 const d = ownerDecisionCopy.decisions;
@@ -164,9 +165,11 @@ export const useDecisionRows = (
   const myQuery = useGetHubMyDecisionsQuery(null, hubWatch(true, 60_000));
   const mine = myQuery.data;
   const draftQuestions = useGetHubDraftQuestionsQuery(undefined, hubWatch(true, 60_000)).data;
+  const { shelf, loading: shelfLoading } = useShelf();
   const [seen] = useSeenHubOwnerDecisionMutation();
   const rows: DecisionRow[] = [
-    ...(mine?.owner ?? []).map(
+    // 12-29: once the shelf is on, these are on it, three at a time.
+    ...(shelf || shelfLoading ? [] : (mine?.owner ?? [])).map(
       (r): DecisionRow =>
         r.origin === "agent" && r.generatedDraftId
           ? {
@@ -255,7 +258,11 @@ export const useDecisionRows = (
     ),
   ];
   const listed = hidden ? rows.filter(r => !hidden(r.id)) : rows;
-  return { rows: listed, loading: myQuery.isLoading, markSeen: id => void seen(id) };
+  return {
+    rows: listed,
+    loading: myQuery.isLoading || shelfLoading,
+    markSeen: id => void seen(id),
+  };
 };
 
 /**

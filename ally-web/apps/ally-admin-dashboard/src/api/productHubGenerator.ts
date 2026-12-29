@@ -2,6 +2,8 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
 
+import type { HubOnePage } from "./productHubShelf";
+
 /**
  * Chunk 13g: the Hub agent. Once a week it proposes Opportunities as draft PRDs with questions;
  * ally-be decides what it reads and writes everything (`ally-be src/product-hub/generator`).
@@ -285,6 +287,13 @@ export interface HubGeneratedDraft {
     existing: string[];
     notIncluded: string[];
   } | null;
+  /** 12-29: the page read first, on a PRD built on a metric. Absent or null: an older one. */
+  onePage?: HubOnePage | null;
+  /** 12-29: the comment it was last sent back with. */
+  sentBackWith?: string | null;
+  /** 12-29: changes with every edit; sent back with an approval. */
+  version?: string;
+  canDecide?: boolean;
   signalMix: Record<string, number> | null;
   code: string | null;
   opportunityId: string | null;
