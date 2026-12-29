@@ -169,7 +169,7 @@ export const IconUploader: React.FC<IconUploaderProps> = ({
             ? "border-primary-500 bg-primary-50"
             : previewUrl
               ? "border-none "
-              : "border-border-light bg-white"
+              : "border-ds-line-strong bg-white"
         }`}
         onClick={!previewUrl ? handleClick : undefined}
       >

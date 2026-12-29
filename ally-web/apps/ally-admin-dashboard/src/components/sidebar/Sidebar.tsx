@@ -215,6 +215,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   const containerRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const navSearchRef = useRef<HTMLInputElement>(null);
+  const navListRef = useRef<HTMLElement>(null);
+  // Whether the nav list runs past the bottom of the rail (a tablet's height cuts it): the fade
+  // under it says so, and goes when the last icon is in view.
+  const [moreBelow, setMoreBelow] = useState(false);
+  const updateMoreBelow = () => {
+    const el = navListRef.current;
+    if (!el) return;
+    setMoreBelow(el.scrollHeight - el.clientHeight - el.scrollTop > 1);
+  };
+  // After every render (items, search and window height all change what fits); it sets state only
+  // when the answer does.
+  useEffect(updateMoreBelow);
+  useEffect(() => {
+    const el = navListRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(updateMoreBelow);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   // "/" from anywhere jumps to the menu search. A collapsed sidebar opens first, so the focus has to
   // wait for the box to exist; and when "/" is what opened it, it closes again once you leave it.
   const searchFocusPending = useRef(false);
@@ -517,7 +536,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     isNavItemActive(item, location.pathname, location.search);
 
   const sidebarItems = (
-    <div className="flex-1 min-h-0 flex flex-col pt-4">
+    <div className="relative flex-1 min-h-0 flex flex-col pt-4">
       {/* Kept outside the scrollable nav below so it stays visible ("sticky") at any scroll position. */}
       {showExpanded && (
         <div className="flex items-center gap-1 px-2 mb-3 flex-shrink-0">
@@ -566,6 +585,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         </div>
       )}
       <nav
+        ref={navListRef}
+        onScroll={updateMoreBelow}
         aria-label={en.nav.mainNavLabel}
         // The last 24px fade out, so a list cut off at the bottom reads as scrollable, not finished.
         className="custom-scrollbar flex-1 min-h-0 overflow-y-auto px-2 pb-8 [-webkit-mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)] [mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]"
@@ -613,6 +634,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
           </DndContext>
         </TooltipProvider>
       </nav>
+      {moreBelow && (
+        <div
+          aria-hidden="true"
+          data-testid="nav-more-below"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white to-transparent"
+        />
+      )}
     </div>
   );
 

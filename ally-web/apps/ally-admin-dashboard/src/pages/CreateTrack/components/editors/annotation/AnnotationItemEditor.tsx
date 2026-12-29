@@ -246,7 +246,7 @@ export const AnnotationItemEditor: FC<AnnotationItemEditorProps> = ({
         </p>
 
         {!annotation.units.length || !namedLabels.length ? (
-          <p className="rounded-md border border-dashed border-border-light px-3 py-6 text-center text-sm text-typography-500">
+          <p className="rounded-md border border-dashed border-ds-line-strong px-3 py-6 text-center text-sm text-typography-500">
             {!annotation.units.length
               ? "Paste an artifact above to start marking."
               : "Name at least one label above to start marking."}
