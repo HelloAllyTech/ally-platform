@@ -9,6 +9,7 @@ from bug_hunter.config import BugHunterConfig
 from bug_hunter.tools.runner import (
     Runner,
     RunnerError,
+    nx_name_filter,
     nx_project,
     parse_failing_tests,
     single_test_command,
@@ -48,9 +49,17 @@ def test_single_test_commands(config: BugHunterConfig) -> None:
     assert single_test_command(web, web_file, None) == (
         "npx nx test ally-admin-dashboard -- src/utils/__tests__/a.test.ts"
     )
+    # Nx re-runs the arguments through /bin/sh unquoted: one safe word, "." for the rest
     assert single_test_command(web, web_file, "formats a version") == (
         "npx nx test ally-admin-dashboard -- src/utils/__tests__/a.test.ts "
-        "--testNamePattern='formats a version'"
+        "--testNamePattern=formats.a.version"
+    )
+    # bug 178: an apostrophe broke that shell ("Unterminated quoted string")
+    assert single_test_command(
+        web, web_file, "persists the user's default (v2) > `$HOME`"
+    ) == (
+        "npx nx test ally-admin-dashboard -- src/utils/__tests__/a.test.ts "
+        "--testNamePattern=persists.the.user.s.default..v2......HOME."
     )
     assert single_test_command(config.app("ally-ai"), "tests/test_a.py", "test_b") == (
         "poetry run pytest tests/test_a.py -k test_b -v"
@@ -58,6 +67,16 @@ def test_single_test_commands(config: BugHunterConfig) -> None:
     assert single_test_command(
         config.app("ally-mobile"), "test/a_test.dart", "renders"
     ) == ("flutter test --no-pub test/a_test.dart --name renders")
+
+
+def test_nx_name_filter_is_one_shell_word_that_still_matches() -> None:
+    import re
+    import shlex
+
+    name = 'keeps the user\'s choice (draft) | "quoted" $x'
+    pattern = nx_name_filter(name)
+    assert shlex.split(pattern) == [pattern]  # no quoting, no splitting
+    assert re.fullmatch(pattern, name)
 
 
 def test_nx_project() -> None:

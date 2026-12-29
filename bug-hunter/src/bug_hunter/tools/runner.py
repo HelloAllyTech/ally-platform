@@ -94,6 +94,16 @@ def test_name_filter(app: AppConfig, name: str) -> str:
     return match.group(0) if match else name
 
 
+def nx_name_filter(name: str) -> str:
+    """A test name that survives Nx's ``run-script``: it joins the arguments after
+    ``--`` with spaces and runs them through ``/bin/sh`` again, unquoted. A name with
+    an apostrophe broke that shell ("Unterminated quoted string", bug 178) and a name
+    with spaces split into a short pattern plus file filters that ran unrelated test
+    files. Every character but ``[A-Za-z0-9_-]`` becomes ``.``, which matches it in
+    Vitest's ``--testNamePattern`` regular expression."""
+    return re.sub(r"[^A-Za-z0-9_-]", ".", name)
+
+
 def single_test_command(app: AppConfig, file: str, name: str | None) -> str:
     if not app.test_one:
         raise RunnerError(
@@ -104,10 +114,13 @@ def single_test_command(app: AppConfig, file: str, name: str | None) -> str:
         # drop the flag that carries {name}: "-t {name}", "--name {name}",
         # "--testNamePattern={name}"
         template = re.sub(r"\s+(?:\S+\s+\{name\}|\S*\{name\}\S*)", "", template)
-    values = {
-        "file": shlex.quote(file),
-        "name": shlex.quote(test_name_filter(app, name)) if name else "",
-    }
+    if not name:
+        pattern = ""
+    elif "{project}" in template:
+        pattern = nx_name_filter(name)  # already one safe shell word
+    else:
+        pattern = shlex.quote(test_name_filter(app, name))
+    values = {"file": shlex.quote(file), "name": pattern}
     if "{project}" in template:
         values["project"] = nx_project(file)
     if "{project_file}" in template:
