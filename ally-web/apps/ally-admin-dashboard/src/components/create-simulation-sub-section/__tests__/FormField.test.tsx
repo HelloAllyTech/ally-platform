@@ -62,8 +62,9 @@ vi.mock("@api", async importOriginal => {
 });
 
 // Mock child components
-vi.mock("../../dropdown-field", () => ({
-  DropdownField: ({ id, label, placeholder }: any) => (
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  Dropdown: ({ id, placeholder }: any) => (
     <div data-testid={`dropdown-${id}`}>
       <select>
         <option>{placeholder}</option>
@@ -291,7 +292,7 @@ describe("FormField", () => {
       isMandatory: true,
     };
 
-    it("renders DropdownField for select type", () => {
+    it("renders the Dropdown for select type", () => {
       render(
         <TestWrapper>
           {(formMethods: any) => <FormField config={selectConfig} formMethods={formMethods} />}
@@ -649,7 +650,7 @@ describe("FormField", () => {
   });
 
   describe("Props Passing", () => {
-    it("passes all relevant props to DropdownField", () => {
+    it("passes all relevant props to the Dropdown", () => {
       const config: FormFieldConfig = {
         id: "dropdown",
         label: "Dropdown",

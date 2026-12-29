@@ -1,5 +1,3 @@
-import { ReactNode } from "react";
-
 import { Button } from "@ally-ui-mono/design-system";
 import { PauseIcon, PlayIcon } from "@assets";
 
@@ -10,11 +8,8 @@ import { PauseIcon, PlayIcon } from "@assets";
  * list has to be playable in place — the choice is made by ear, before
  * committing, not after ("Sample strategies before committing to one").
  *
- * Extracted from the renderer that was inlined in notion-table/Cell.tsx so the
- * character side panel gets the same affordance rather than a second version of
- * it. Both `DropdownField.optionsRenderer` and `TextDropdown.optionRenderer`
- * take `(option, onSelect) => ReactNode`, so `createVoiceOptionRenderer` fits
- * either without adapting.
+ * `VoiceAuditionButton` is the same control, used as the trailing control of a
+ * library Dropdown row in the character side panel.
  */
 
 export interface VoiceOptionRowProps {
@@ -26,6 +21,47 @@ export interface VoiceOptionRowProps {
   onPlay: (voiceId: string) => void;
   onPause: () => void;
 }
+
+export interface VoiceAuditionButtonProps {
+  label: string;
+  isPlaying: boolean;
+  isLoading: boolean;
+  onPlay: () => void;
+  onPause: () => void;
+}
+
+/** The play / stop / loading control that auditions one voice. */
+export const VoiceAuditionButton = ({
+  label,
+  isPlaying,
+  isLoading,
+  onPlay,
+  onPause,
+}: VoiceAuditionButtonProps) =>
+  isLoading ? (
+    <div
+      className="w-5 h-5 border-2 border-gray-300 border-t-typography-800 rounded-full animate-spin"
+      aria-label="Loading preview"
+    />
+  ) : isPlaying ? (
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
+      onClick={onPause}
+      aria-label={`Stop ${label}`}
+      icon={<PauseIcon className="w-5 h-5" />}
+    />
+  ) : (
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
+      onClick={onPlay}
+      aria-label={`Play ${label}`}
+      icon={<PlayIcon className="w-5 h-5" />}
+    />
+  );
 
 export const VoiceOptionRow = ({
   option,
@@ -54,61 +90,15 @@ export const VoiceOptionRow = ({
         // Auditioning must not also pick: a trainer listening through five
         // voices would otherwise select each one on the way past.
         <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
-          {isLoading ? (
-            <div
-              className="w-5 h-5 border-2 border-gray-300 border-t-typography-800 rounded-full animate-spin"
-              aria-label="Loading preview"
-            />
-          ) : isPlaying ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              onClick={onPause}
-              aria-label={`Stop ${option.label}`}
-              icon={<PauseIcon className="w-5 h-5" />}
-            />
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              onClick={() => onPlay(option.value)}
-              aria-label={`Play ${option.label}`}
-              icon={<PlayIcon className="w-5 h-5" />}
-            />
-          )}
+          <VoiceAuditionButton
+            label={option.label}
+            isPlaying={isPlaying}
+            isLoading={isLoading}
+            onPlay={() => onPlay(option.value)}
+            onPause={onPause}
+          />
         </div>
       )}
     </div>
   );
 };
-
-export interface VoiceOptionRendererArgs {
-  /** Currently playing or loading voice, from useVoicePreview. */
-  playingVoiceId: string | null;
-  isLoading: boolean;
-  /** The value the field currently holds, so the row can show as selected. */
-  selectedValue?: string;
-  onPlay: (voiceId: string) => void;
-  onPause: () => void;
-}
-
-/** Build an option renderer for DropdownField / TextDropdown. */
-export const createVoiceOptionRenderer =
-  ({ playingVoiceId, isLoading, selectedValue, onPlay, onPause }: VoiceOptionRendererArgs) =>
-  (option: { value: string; label: string }, onSelect: (value: string) => void): ReactNode => {
-    const isCurrent = playingVoiceId === option.value;
-    return (
-      <VoiceOptionRow
-        key={option.value}
-        option={option}
-        onSelect={onSelect}
-        isSelected={(selectedValue ?? "") === option.value}
-        isPlaying={isCurrent && !isLoading}
-        isLoading={isCurrent && isLoading}
-        onPlay={onPlay}
-        onPause={onPause}
-      />
-    );
-  };

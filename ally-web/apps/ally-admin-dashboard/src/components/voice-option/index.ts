@@ -1,2 +1,2 @@
-export { VoiceOptionRow, createVoiceOptionRenderer } from "./VoiceOptionRow";
-export type { VoiceOptionRowProps, VoiceOptionRendererArgs } from "./VoiceOptionRow";
+export { VoiceOptionRow, VoiceAuditionButton } from "./VoiceOptionRow";
+export type { VoiceOptionRowProps, VoiceAuditionButtonProps } from "./VoiceOptionRow";
