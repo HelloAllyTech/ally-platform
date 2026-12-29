@@ -1,26 +1,18 @@
-"use client";
-
 import { FC, useMemo } from "react";
 
 import { TabStrip } from "@ally-ui-mono/design-system";
+import { Resource } from "@ally-ui-mono/ui-shared/types";
 
-import { Resource, SearchVariant } from "../../types";
-
-/**
- * ResourceTabs component displays category tabs for filtering resources.
- * @component
- * @param {ResourceTabsProps} props - Props for ResourceTabs
- */
 export interface ResourceTabsProps {
   resources: Resource[];
   categoryCountList?: { [key: string]: number };
   selectedCategory: string;
-  setSelectedCategory: (category: string, isSearchTriggered?: boolean) => void;
-  mode?: SearchVariant;
+  setSelectedCategory: (category: string) => void;
   allLabel?: string;
   translateCategory?: (category: string) => string;
 }
 
+/** Category tabs for the search results, each with its count. */
 const ResourceTabs: FC<ResourceTabsProps> = ({
   resources,
   selectedCategory,
@@ -29,20 +21,9 @@ const ResourceTabs: FC<ResourceTabsProps> = ({
   allLabel,
   translateCategory,
 }) => {
-  /**
-   * Returns the count of resources in a category.
-   * @param {string} category
-   * @returns {number}
-   */
-  const getCategoryCount = (category: string) => {
-    return resources?.filter(resource => resource.category === category).length;
-  };
+  const getCategoryCount = (category: string) =>
+    resources?.filter(resource => resource.category === category).length;
 
-  /**
-   * Returns the label for a category tab, including count.
-   * @param {string} category
-   * @returns {string}
-   */
   const getCategoryLabel = (category: string) => {
     const label = allLabel || "All";
     const displayCategory = translateCategory ? translateCategory(category) : category;
