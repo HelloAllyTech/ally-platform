@@ -44,11 +44,12 @@ vi.mock("../../chartKit", () => ({
     </section>
   ),
   ScrollableChart: ({ children }: any) => <div>{children}</div>,
-  lineOpts: (opts: any) => opts,
+  lineProps: (opts: any) => opts,
   single: (label: string) => ({ [label]: "#000000" }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => ({
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   LineChart: ({ data }: any) => <div data-testid="latency-trend-chart">{data.length}</div>,
 }));
 

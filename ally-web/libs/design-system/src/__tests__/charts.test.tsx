@@ -170,7 +170,7 @@ describe("charts: axis range and second axis", () => {
 });
 
 describe("pointsFromRows", () => {
-  it("turns keyed rows into series points, lone groups into categories, and drops gaps", () => {
+  it("turns keyed rows into series points, lone groups into categories, and keeps gaps as gaps", () => {
     expect(
       pointsFromRows([
         { group: "Chats", key: "Mon", value: 8 },
@@ -179,6 +179,7 @@ describe("pointsFromRows", () => {
       ]),
     ).toEqual([
       { x: "Mon", y: 8, series: "Chats" },
+      { x: "Tue", y: null, series: "Chats" },
       { x: "English", y: 3 },
     ]);
   });
@@ -208,5 +209,21 @@ describe("line chart point labels", () => {
     const labels = [...container.querySelectorAll("text")].map(t => t.textContent);
     expect(labels).toEqual(expect.arrayContaining(["n=8", "n=12"]));
     expect(labels.some(t => t === "n=1")).toBe(false);
+  });
+});
+
+describe("thresholds on sideways bars", () => {
+  it("draws a vertical reference line with its label", () => {
+    const { container } = render(
+      <ColumnChart
+        title="WER"
+        horizontal
+        data={[{ x: "Voice A", y: 24 }]}
+        thresholds={[{ value: 20, label: "20 — warn above", tone: "warning" }]}
+        {...size}
+      />,
+    );
+    expect(container.querySelector(".recharts-reference-line")).toBeTruthy();
+    expect(container.textContent).toContain("20 — warn above");
   });
 });

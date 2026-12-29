@@ -206,9 +206,30 @@ export const donutData = (
 /** Scatter points from `{group, x, y}` rows; the group is the series. */
 export const scatterPoints = (
   rows: ReadonlyArray<{ group?: string; x?: number; y?: number | null }>,
-): Array<ChartPoint & { x: number }> =>
+): Array<{ x: number; y: number; series?: string }> =>
   rows.flatMap(r =>
     typeof r.x === "number" && typeof r.y === "number"
       ? [{ x: r.x, y: r.y, series: r.group ?? "" }]
       : [],
   );
+
+/** Donut: keep to about four slices; group the tail into "Other". */
+export const donutProps = (o: { title?: string; centerLabel?: string; height?: string }) => ({
+  title: o.title ?? o.centerLabel ?? "Chart",
+  hideTitle: true as const,
+  height: px(o.height) ?? CHART_PX,
+  centerLabel: o.centerLabel || undefined,
+});
+
+/**
+ * A stacked area (the contributions) with a line (their sum) over it, on ONE value axis: the
+ * line is the sum of the layers at the same aggregation, so it gets no scale of its own.
+ */
+export const stackedAreaLineProps = (o: Base & { areaGroups: string[]; lineGroup: string }) => ({
+  ...common(o, { title: o.leftTitle ?? "Chart", legend: true }),
+  series: seriesOf(o.colorScale, name =>
+    name === o.lineGroup ? { kind: "line" as const } : { kind: "area" as const },
+  ),
+  xTitle: o.bottomTitle || undefined,
+  yTitle: o.leftTitle,
+});

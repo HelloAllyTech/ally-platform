@@ -21,6 +21,12 @@ import {
   Textarea,
 } from "@ally-ui-mono/design-system";
 import {
+  ColumnChart,
+  LineChart,
+  ScatterChart,
+  pointsFromRows,
+} from "@ally-ui-mono/design-system/charts";
+import {
   useAskAnalyticsAgentMutation,
   useGetAnalyticsAgentCatalogQuery,
   useGetAnalyticsAgentConversationsQuery,
@@ -28,7 +34,6 @@ import {
   useSetAnalyticsAgentFeedbackMutation,
 } from "@api";
 import { sharedMarkdownComponents } from "@components";
-import { LineChart, ScatterChart, SimpleBarChart, StackedBarChart } from "@components/charts";
 import { en } from "@constants";
 import {
   AnalyticsAgentConversationDetail,
@@ -40,7 +45,7 @@ import {
 } from "@types";
 
 import { AgentChartModel, buildAgentChart } from "../agentChart";
-import { CHART_HEIGHT, ChartIdBadge, ScrollableChart } from "../chartKit";
+import { CHART_HEIGHT, ChartIdBadge, scatterPoints, ScrollableChart } from "../chartKit";
 
 /**
  * Analytics Agent — the conversational tab of the analytics dashboard.
@@ -108,10 +113,10 @@ const fill = (template: string, values: Record<string, string | number>): string
  *  chart type is two edits in the same pair of files, not a hunt. */
 const AgentChart = ({ model }: { model: AgentChartModel }) => {
   const { kind, data, options } = model;
-  if (kind === "line") return <LineChart data={data} options={options} />;
-  if (kind === "bar") return <SimpleBarChart data={data} options={options} />;
-  if (kind === "stacked") return <StackedBarChart data={data} options={options} />;
-  return <ScatterChart data={data} options={options} />;
+  if (kind === "line") return <LineChart {...options} data={pointsFromRows(data)} />;
+  if (kind === "bar") return <ColumnChart {...options} data={pointsFromRows(data)} />;
+  if (kind === "stacked") return <ColumnChart {...options} data={pointsFromRows(data)} />;
+  return <ScatterChart {...options} data={scatterPoints(data)} />;
 };
 
 /** Non-answer outcomes: a sentence in a notification, plus the SQL when there

@@ -33,8 +33,7 @@ describe("whatsappBot API tag registration", () => {
 });
 
 /**
- * The chart library (the themed `@components/charts`, or the design system's own
- * `@ally-ui-mono/design-system/charts`) stays out of AI
+ * The chart library (the design system's `@ally-ui-mono/design-system/charts`) stays out of AI
  * Chatbots' pages.
  *
  * The AI Chatbots route loads eagerly, so one top-level chart import in any of its files pulls the
@@ -63,13 +62,8 @@ describe("AI Chatbots stay free of the chart library", () => {
 
   it("imports the chart library nowhere", () => {
     const chartImporters = Object.entries(sources)
-      // Charts arrive through the themed wrapper (`@components/charts`), the adapter or the library's
-      // own chart path; any of them pulls the chart library in.
-      .filter(([, source]) =>
-        /from "(@components\/charts|@ally-ui-mono\/design-system\/charts|@ally-ui-mono\/ui-shared\/lib\/carbon-chart-adapter)/.test(
-          source,
-        ),
-      )
+      // The library's chart path pulls the chart library in.
+      .filter(([, source]) => /from "@ally-ui-mono\/design-system\/charts/.test(source))
       .map(([path]) => path);
     expect(chartImporters).toEqual([]);
   });

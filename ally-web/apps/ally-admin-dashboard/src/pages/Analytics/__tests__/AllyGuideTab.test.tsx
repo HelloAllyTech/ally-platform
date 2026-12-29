@@ -20,14 +20,18 @@ const h = vi.hoisted(() => ({
   }[],
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => {
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => {
   const chart =
     (kind: string) =>
-    ({ data }: { data: { group: string; key: string; value: number | null }[] }) => {
+    ({ data }: { data: { series: string; x: string; y: number | null }[] }) => {
       h.chartCalls.push({ kind, data });
       return <div data-testid={`chart-${kind}`} data-points={data.length} />;
     };
-  return { LineChart: chart("line"), ComboChart: chart("combo") };
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    LineChart: chart("line"),
+    ComboChart: chart("combo"),
+  };
 });
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -246,9 +250,9 @@ describe("AllyGuideTab", () => {
     render(<AllyGuideTab {...filters} />);
 
     const voice = h.chartCalls.find(
-      call => call.data.length === 2 && call.data.every(point => point.group === "Spoke to Ally"),
+      call => call.data.length === 2 && call.data.every(point => point.series === "Spoke to Ally"),
     );
-    expect(voice?.data.map(point => point.value)).toEqual([10, null]);
+    expect(voice?.data.map(point => point.y)).toEqual([10, null]);
     // The note rides in a card's help tooltip, which opens on hover (one open at a time).
     const user = userEvent.setup();
     const note = "Fewer than 5 learners, so the rate is withheld.";

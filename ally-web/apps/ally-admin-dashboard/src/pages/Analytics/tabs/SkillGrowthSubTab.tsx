@@ -11,25 +11,32 @@ import {
   TableRow,
 } from "@ally-ui-mono/design-system";
 import {
+  ColumnChart,
+  LineChart,
+  ScatterChart,
+  pointsFromRows,
+} from "@ally-ui-mono/design-system/charts";
+import {
   useGetCompetencyMapQuery,
   useGetSkillGrowthLearnersQuery,
   useGetSkillGrowthQuery,
 } from "@api";
-import { LineChart, ScatterChart, StackedBarChart } from "@components/charts";
 import { SkillGrowthLearnersQuery } from "@types";
 
 import { AnalyticsTabFilters, asOfStamp } from "../analyticsFilters";
 import { ChartDetailModal } from "../ChartDetailModal";
 import {
-  ChartCard,
-  KpiTile,
-  MIN_N_FOR_SCORE,
-  ScrollableChart,
   boundedDomainNote,
   buildSource,
-  lineOpts,
-  scatterOpts,
-  stackedBarOpts,
+  ChartCard,
+  KpiTile,
+  lineProps,
+  MIN_N_FOR_SCORE,
+  px,
+  scatterPoints,
+  scatterProps,
+  ScrollableChart,
+  stackedBarProps,
 } from "../chartKit";
 import { LearnerSkillPanel } from "../LearnerSkillPanel";
 import {
@@ -169,20 +176,18 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const competencyOpts = useMemo(
     () =>
-      scatterOpts({
+      scatterProps({
         leftTitle: `Mean skill level (${cmDomain[0]}–${cmDomain[1]})`,
         bottomTitle: "Completed sessions",
         colorScale: competencyScale(competencyPoints),
         domain: cmDomain,
-        // The point's group is the skill it reads; say so in the tooltip.
-        extra: { tooltip: { groupLabel: "Skill" } },
       }),
     [competencyPoints, cmDomain],
   );
 
   const curveOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: `Helping-skills score (${domain[0]}–${domain[1]})`,
         bottomTitle: "Learner's Nth scored slice",
         colorScale: SKILL_GROWTH_SCALE,
@@ -193,7 +198,7 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
 
   const mixOpts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Learners",
         bottomTitle: "Month they reached enough slices to classify",
         colorScale: TREND_SCALE,
@@ -326,7 +331,7 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-046"
         >
           <ScrollableChart data={curveSeries}>
-            <LineChart data={curveSeries} options={curveOpts} />
+            <LineChart {...curveOpts} data={pointsFromRows(curveSeries)} />
           </ScrollableChart>
         </ChartCard>
 
@@ -349,7 +354,7 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-047"
         >
           <ScrollableChart data={mixSeries}>
-            <StackedBarChart data={mixSeries} options={mixOpts} />
+            <ColumnChart {...mixOpts} data={pointsFromRows(mixSeries)} />
           </ScrollableChart>
         </ChartCard>
 
@@ -371,7 +376,7 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-048"
         >
           {competencyPoints.length > 0 ? (
-            <ScatterChart data={competencyPoints} options={competencyOpts} />
+            <ScatterChart {...competencyOpts} data={scatterPoints(competencyPoints)} />
           ) : (
             <div className="flex h-40 items-center justify-center rounded border border-dashed border-border-light text-sm text-typography-500">
               No competency yet has {cmMin} scored slices on its skill
@@ -496,7 +501,9 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
         title="Helping-skills score by Nth slice"
         caption="Median with the interquartile range, at each learner's own Nth scored slice. The n is the learners with a scored slice at that index."
         source={curveSource}
-        render={({ height }) => <LineChart data={curveSeries} options={{ ...curveOpts, height }} />}
+        render={({ height }) => (
+          <LineChart {...curveOpts} height={px(height)} data={pointsFromRows(curveSeries)} />
+        )}
         table={{
           columns: ["Slice", "Median", "p25", "p75", "Learners"],
           rows: plottableOrdinals(data?.ordinals ?? [], variant).map(o => [
@@ -526,7 +533,7 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
         }
         source={mixSource}
         render={({ height }) => (
-          <StackedBarChart data={mixSeries} options={{ ...mixOpts, height }} />
+          <ColumnChart {...mixOpts} height={px(height)} data={pointsFromRows(mixSeries)} />
         )}
         table={{
           columns: ["Month", "Improving", "Holding steady", "Declining"],
@@ -575,7 +582,11 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
         source={competencySource}
         render={({ height }) =>
           competencyPoints.length > 0 ? (
-            <ScatterChart data={competencyPoints} options={{ ...competencyOpts, height }} />
+            <ScatterChart
+              {...competencyOpts}
+              height={px(height)}
+              data={scatterPoints(competencyPoints)}
+            />
           ) : null
         }
         table={{

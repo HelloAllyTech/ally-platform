@@ -14,9 +14,9 @@ vi.mock("@api", () => ({
 }));
 
 // Carbon charts need a real layout engine; these tests are about the tab's numbers and states.
-vi.mock("@components/charts", () => ({
-  SimpleBarChart: () => <div data-testid="chart" />,
-  StackedBarChart: () => <div data-testid="chart" />,
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ColumnChart: () => <div data-testid="chart" />,
 }));
 
 import { BugAgentTab } from "../tabs/BugAgentTab";
