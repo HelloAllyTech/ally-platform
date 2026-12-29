@@ -1,3 +1,5 @@
+import type { HubMetric } from '../shelf/metrics.rules';
+import { METRIC, rawPage } from './shelf.fixtures';
 import { testJobs } from './piece-world';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -357,6 +359,15 @@ class FakeStore {
   }));
 }
 
+const shelfFake = () => ({
+  peopleWaiting: jest.fn(async () => 0),
+  backlog: jest.fn(async () => 20),
+  writesSince: jest.fn(async () => 0),
+  recheckOld: jest.fn(async () => 0),
+  sendBack: jest.fn(async () => true),
+  saveParts: jest.fn(async () => undefined),
+});
+
 function world(
   opts: {
     on?: boolean;
@@ -371,6 +382,9 @@ function world(
     bugQuestions?: Record<string, jest.Mock>;
     autoDraft?: boolean;
     lessons?: Record<string, jest.Mock>;
+    /** 12-29: the shelf, with these metrics (absent: drafts as before). */
+    metrics?: HubMetric[];
+    shelf?: Record<string, jest.Mock>;
   } = {},
 ) {
   const store = new FakeStore();
@@ -550,6 +564,10 @@ function world(
     opts.plans as never,
     opts.bugQuestions as never,
     opts.lessons as never,
+    undefined,
+    undefined,
+    opts.metrics && ({ current: async () => opts.metrics } as never),
+    opts.metrics && ({ ...shelfFake(), ...opts.shelf } as never),
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -2663,6 +2681,144 @@ describe('Hub agent run report size (12-17)', () => {
         (await w.service.react(OWNER, w.id, { reaction: 'later' })).state,
       ).toBe('later');
       expect(await w.service.candidatesFor(OWNER)).toEqual([]);
+    });
+  });
+});
+
+describe('The shelf of three (12-29)', () => {
+  const NOW = new Date('2026-12-30T06:00:00Z');
+  const candidate = (n: number, over = {}) =>
+    ({
+      id: randomUUID(),
+      themeKey: `k${n}`,
+      title: `Problem ${n}`,
+      summary: 's',
+      prd: {},
+      claims: [],
+      questions: [],
+      state: 'candidate',
+      reaction: null,
+      reactedBy: null,
+      card: { score: n, problem: 'p' },
+      createdAt: new Date(),
+      ...over,
+    }) as any;
+  const shelfWorld = (shelf: Record<string, jest.Mock> = {}) => {
+    const w = world({ candidates: true, metrics: [METRIC], shelf });
+    w.store.drafts.push(candidate(1), candidate(2), candidate(3));
+    return w;
+  };
+
+  it('writes one at a time, the strongest, with the metrics it may bet on', async () => {
+    const w = shelfWorld();
+    await w.service.tick(NOW);
+    const body = w.posted[w.posted.length - 1];
+    expect(body.mode).toBe('draft_candidates');
+    expect(body.candidates).toHaveLength(1);
+    expect(body.candidates![0].title).toBe('Problem 3');
+    expect(body.metrics).toEqual([
+      expect.objectContaining({ id: METRIC.id, value: 40, direction: 'up' }),
+    ]);
+    expect(w.store.runs[0]).toMatchObject({
+      inputRefs: { metrics: [{ id: METRIC.id }] },
+    });
+  });
+
+  it("stops at three, people's own included, and after a day's writing", async () => {
+    for (const [open, shelf] of [
+      [3, {}],
+      [2, { peopleWaiting: jest.fn(async () => 1) }],
+      [0, { writesSince: jest.fn(async () => 12) }],
+    ] as [number, Record<string, jest.Mock>][]) {
+      const w = shelfWorld(shelf);
+      w.store.open = open;
+      await w.service.tick(NOW);
+      expect(w.posted).toHaveLength(0);
+    }
+  });
+
+  it('one sent back carries its last version and what the owner said', async () => {
+    const w = shelfWorld();
+    w.store.drafts.push(
+      candidate(0, {
+        reaction: 'up',
+        reactedBy: OWNER,
+        againAt: new Date(),
+        againComment: 'Make it smaller',
+        prd: { problem: 'p' },
+        onePage: rawPage(),
+      }),
+    );
+    await w.service.tick(NOW);
+    expect(w.posted[0].candidates![0]).toMatchObject({
+      again: true,
+      ownerComment: 'Make it smaller',
+      draft: { prd: { problem: 'p' }, onePage: { bet: { to: 55 } } },
+    });
+  });
+
+  it('looks for more only when few problems are left, never against a daily number', async () => {
+    const few = world({
+      candidates: true,
+      metrics: [METRIC],
+      shelf: { backlog: jest.fn(async () => 2) },
+    });
+    await few.service.tick(NOW);
+    expect(few.store.runs[0]).toMatchObject({ trigger: 'daily_min' });
+    const enough = world({ candidates: true, metrics: [METRIC] });
+    await enough.service.tick(NOW);
+    expect(enough.store.runs).toHaveLength(0);
+  });
+
+  it('with no metric it is the old way: nothing is sent back and no metric is sent', async () => {
+    const recheckOld = jest.fn(async () => 0);
+    const w = world({ candidates: true, metrics: [], shelf: { recheckOld } });
+    await w.service.tick(NOW);
+    expect(recheckOld).not.toHaveBeenCalled();
+    for (const b of w.posted) expect(b.metrics).toBeUndefined();
+  });
+
+  it('the critic runs on a model from another company than the drafter', async () => {
+    for (const [drafter, critic] of [
+      ['gemini-3-flash-preview', 'gpt-5.4'],
+      ['gpt-5.4', 'gemini-3-flash-preview'],
+    ]) {
+      const w = world({
+        candidates: true,
+        metrics: [METRIC],
+        models: {
+          pick: jest.fn(async () => ({ model: drafter, backup: null })),
+        } as never,
+      });
+      w.store.drafts.push(candidate(1));
+      await w.service.tick(NOW);
+      const { roles, prices } = w.posted[0];
+      expect(roles!.drafter.model).toBe(drafter);
+      expect(roles!.critic.model).toBe(critic);
+      expect(Object.keys(prices!)).toContain(critic);
+    }
+  });
+
+  it('approving part keeps those parts, and writes the rest down as left out', async () => {
+    const saveParts = jest.fn(async () => undefined);
+    const w = shelfWorld({ saveParts });
+    const d = candidate(9, {
+      state: 'with_owner',
+      miniPrd: { userStories: ['a', 'b'], existing: [], notIncluded: [] },
+    });
+    w.store.drafts.push(d);
+    const o = { generatedDraftId: d.id, decidedBy: OWNER, leaderUserId: OWNER };
+    await expect(
+      w.service.accept({} as never, { ...o, keep: [] } as never),
+    ).rejects.toThrow(/at least one/);
+    expect(saveParts).not.toHaveBeenCalled();
+    await w.service
+      .accept({} as never, { ...o, keep: [1] } as never)
+      .catch(() => undefined);
+    expect(saveParts).toHaveBeenCalledWith({}, d.id, {
+      userStories: ['b'],
+      existing: [],
+      notIncluded: ['a'],
     });
   });
 });

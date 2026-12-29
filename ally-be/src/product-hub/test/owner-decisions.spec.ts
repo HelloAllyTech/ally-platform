@@ -55,6 +55,10 @@ function world(
     reject: async (_m: unknown, o: unknown) => {
       draftCalls.push({ kind: 'reject', o });
     },
+    sendBack: async (_m: unknown, o: unknown) => {
+      draftCalls.push({ kind: 'sendBack', o });
+    },
+    placeFree: jest.fn(),
   };
   const listRow = (r: Partial<OwnerDecisionListRow>): OwnerDecisionListRow =>
     ({
@@ -140,8 +144,8 @@ function world(
         assignee: claim.status === 'accepted' ? claim.assignee : null,
         assigneeUserId:
           claim.status === 'accepted' ? claim.assigneeUserId : null,
-        feedback: claim.status === 'rejected' ? claim.feedback : null,
-        reason: claim.status === 'rejected' ? claim.reason : null,
+        feedback: claim.status === 'accepted' ? null : claim.feedback,
+        reason: claim.status === 'accepted' ? null : claim.reason,
       });
       const tx = {
         opportunity: () => ({
@@ -183,8 +187,8 @@ function world(
         assignee: claim.status === 'accepted' ? claim.assignee : null,
         assigneeUserId:
           claim.status === 'accepted' ? claim.assigneeUserId : null,
-        feedback: claim.status === 'rejected' ? claim.feedback : null,
-        reason: claim.status === 'rejected' ? claim.reason : null,
+        feedback: claim.status === 'accepted' ? null : claim.feedback,
+        reason: claim.status === 'accepted' ? null : claim.reason,
       });
       try {
         return { row: r, out: await then({} as never) };
@@ -343,6 +347,7 @@ function world(
     afterWrites,
     idea,
     addAgentRow,
+    placeFree: generatedPort.placeFree,
     draftCalls,
     feedbackLimits,
     notReady: () => {
@@ -703,6 +708,62 @@ describe('Product owner decisions (HP11)', () => {
       ]);
       expect(w.ideaStates).toEqual([]);
       expect(w.notices).toEqual([]);
+    });
+
+    it('12-29: sent back with a comment: undecided, written again, and a place is free', async () => {
+      const w = world({ generated: true });
+      const g = w.addAgentRow();
+      for (const c of ['', '  ', 'x'.repeat(2001), null])
+        await expect(w.service.sendBack(OWNER, g.id, c)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+      await expect(
+        w.service.sendBack(CREATOR, g.id, 'Make it smaller'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(w.draftCalls).toEqual([]);
+      expect(
+        await w.service.sendBack(OWNER, g.id, ' Make it smaller '),
+      ).toEqual({ status: 'sent_back' });
+      expect(w.draftCalls).toEqual([
+        {
+          kind: 'sendBack',
+          o: {
+            generatedDraftId: DRAFT,
+            decidedBy: OWNER,
+            comment: 'Make it smaller',
+          },
+        },
+      ]);
+      expect(w.rows.find((r) => r.id === g.id)).toMatchObject({
+        status: 'withdrawn',
+        reason: 'sent_back',
+        feedback: 'Make it smaller',
+      });
+      expect(w.placeFree).toHaveBeenCalledTimes(1);
+      // Not a rejection: nothing learns "no" from it.
+      expect(await w.service.rejectionFeedbackSince(new Date(0))).toEqual([]);
+      await expect(
+        w.service.accept(OWNER, g.id, { assignee: 'builder' }),
+      ).rejects.toThrow(/sent back/);
+    });
+
+    it("12-29: a person's own can't be sent back this way", async () => {
+      const w = world({ generated: true });
+      const d = await w.service.autoSubmit(IDEA);
+      await expect(
+        w.service.sendBack(OWNER, d!.id, 'Make it smaller'),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('12-29: only the parts the owner ticked are passed on', async () => {
+      const w = world({ generated: true });
+      const g = w.addAgentRow();
+      await w.service.accept(OWNER, g.id, {
+        assignee: 'person',
+        assigneeUserId: BUILDER_PERSON,
+        keep: [1],
+      });
+      expect(w.draftCalls[0].o).toMatchObject({ keep: [1] });
     });
 
     it('reads rejection feedback since a time, for both origins, with the decision id', async () => {
