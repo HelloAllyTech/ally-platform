@@ -3,7 +3,7 @@ import { FC } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
 import { Button, Input } from "@ally-ui-mono/design-system";
-import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/shared";
 import { Plus, Trash } from "@assets";
 import { ToggleSwitch } from "@components";
 import { RichTextEditor } from "@components/rich-text-editor";

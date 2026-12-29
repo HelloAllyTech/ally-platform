@@ -40,6 +40,19 @@ def test_a_merged_pr_closes_the_bug_with_the_merge_verdict() -> None:
     assert r.status == "merged" and r.verdict[:2] == ("correct", "worked")
 
 
+def test_a_merged_pr_keeps_githubs_merge_time() -> None:
+    at = "2026-12-29T08:34:03Z"
+    r = decide(
+        bug(), GH(pulls={421: {"state": "closed", "merged": True, "merged_at": at}})
+    )
+    assert r.merged_at == at
+    conn = Conn()
+    apply(conn, bug(), r)
+    update = next(s for s in conn.sql if s.startswith("UPDATE bughunter.bugs"))
+    assert "merged_at = coalesce(%s::timestamptz, now())" in update
+    assert conn.params[0][2] == at
+
+
 def test_a_pr_closed_unmerged_closes_without_a_verdict() -> None:
     r = decide(bug(), GH(pulls={421: {"state": "closed", "merged": False}}))
     assert r.status == "done" and r.verdict is None
@@ -92,6 +105,7 @@ def test_workflow_of_reads_the_ci_key() -> None:
 class Conn:
     def __init__(self, active_verdict=False):
         self.sql: list[str] = []
+        self.params: list[tuple] = []
         self.active = active_verdict
 
     @contextmanager
@@ -100,6 +114,7 @@ class Conn:
 
     def execute(self, sql, params=()):
         self.sql.append(" ".join(sql.split()))
+        self.params.append(tuple(params))
         conn = self
 
         class Cur:

@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button, Textarea } from "@ally-ui-mono/design-system";
-import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { useSaveJournalDraftMutation, useSubmitJournalMutation } from "@api";
 import { Cloud, RoundCheckmark, CrossRedBackground, TickGreenBackground } from "@assets";
 import { useDebounce } from "@hooks";
