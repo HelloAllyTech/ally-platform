@@ -612,7 +612,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       }`}
     >
       <NotificationBell placement="above" />
-      <ColorModeToggle />
+      {/* On a phone the app bar above the page carries the switch; the drawer needs no second one. */}
+      <span className="max-md:hidden">
+        <ColorModeToggle />
+      </span>
       {features && !features.includes(FeatureToggleKey.PRODUCT_HUB) && <ReportBugButton icon />}
     </div>
   );
