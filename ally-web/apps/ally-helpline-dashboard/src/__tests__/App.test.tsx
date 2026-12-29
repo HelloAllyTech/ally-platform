@@ -8,15 +8,6 @@ vi.mock("@routes/RouteLayout", () => ({
   default: () => <div data-testid="route-layout">Route Layout</div>,
 }));
 
-// Mock the shared Carbon design-system boundary. App now wraps its tree in
-// AllyThemeProvider (from @ally-ui-mono/ui-shared) instead of MUI's
-// ThemeProvider — there is no per-user theme switcher any more.
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AllyThemeProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="ally-theme-provider">{children}</div>
-  ),
-}));
-
 // Mock the org-branding provider: it reads the Redux store and RTK Query,
 // neither of which this file sets up. Its own behaviour is covered in
 // src/branding/__tests__.
@@ -47,14 +38,7 @@ vi.mock("sonner", () => ({
 describe("App", () => {
   it("renders without crashing", () => {
     render(<App />);
-    expect(screen.getByTestId("ally-theme-provider")).toBeInTheDocument();
-  });
-
-  it("wraps the app in the shared AllyThemeProvider", () => {
-    render(<App />);
-
-    const themeProvider = screen.getByTestId("ally-theme-provider");
-    expect(themeProvider).toBeInTheDocument();
+    expect(screen.getByTestId("route-layout")).toBeInTheDocument();
   });
 
   it("renders Toaster component with correct props", () => {
@@ -73,11 +57,7 @@ describe("App", () => {
   });
 
   it("has correct component structure", () => {
-    const { container } = render(<App />);
-
-    // AllyThemeProvider should be the root boundary
-    const themeProvider = screen.getByTestId("ally-theme-provider");
-    expect(container.firstChild).toBe(themeProvider);
+    render(<App />);
 
     // Should contain Toaster and RouteLayout
     expect(screen.getByTestId("toaster")).toBeInTheDocument();
@@ -104,21 +84,8 @@ describe("App", () => {
     render(<App />);
 
     // Check that all expected components are rendered
-    expect(screen.getByTestId("ally-theme-provider")).toBeInTheDocument();
     expect(screen.getByTestId("toaster")).toBeInTheDocument();
     expect(screen.getByTestId("route-layout")).toBeInTheDocument();
-  });
-
-  it("applies the theme boundary to the application", () => {
-    render(<App />);
-
-    // AllyThemeProvider should wrap the entire app
-    const themeProvider = screen.getByTestId("ally-theme-provider");
-    expect(themeProvider).toBeInTheDocument();
-
-    // RouteLayout should be inside AllyThemeProvider
-    const routeLayout = screen.getByTestId("route-layout");
-    expect(themeProvider).toContainElement(routeLayout);
   });
 
   it("configures Toaster with proper positioning", () => {

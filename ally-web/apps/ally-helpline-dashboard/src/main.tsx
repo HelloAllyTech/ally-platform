@@ -7,8 +7,6 @@ import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 
 import "./index.css";
-// Centralised IBM Carbon serif design system (single source for all apps).
-import "@ally-ui-mono/ui-shared/styles/carbon-serif.scss";
 // The design system's colours and fonts load with the app, not lazily: a library component drawn
 // outside a DesignSystemV2Scope (the sign-in terms dialog) would otherwise have no colours at all.
 import "@ally-ui-mono/design-system/tokens.css";

@@ -32,12 +32,8 @@ import Toggle from "./lib/toggle";
 
 export * from "./lib/landing-page";
 
-// Central design system: canonical Carbon primitives, the single theme
-// boundary, and JS token constants. Apps import these from
-// `@ally-ui-mono/ui-shared` and never from `@carbon/react` directly.
-export * from "./primitives";
-export { AllyThemeProvider } from "./theme";
-export type { AllyThemeProviderProps } from "./theme";
+// Central design system: JS token constants. Apps import these from
+// `@ally-ui-mono/ui-shared`.
 export { carbonTokens } from "./tokens";
 export type { CarbonTokens } from "./tokens";
 
