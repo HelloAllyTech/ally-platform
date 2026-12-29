@@ -83,7 +83,7 @@ export function TabStrip({
             disabled={t.disabled}
             onClick={() => onValueChange(t.value)}
             className={cx(
-              "inline-flex shrink-0 items-center gap-ds-2 whitespace-nowrap text-ds-muted transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50",
+              "inline-flex shrink-0 items-center gap-ds-2 whitespace-nowrap text-ds-muted max-md:min-h-ds-control transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:cursor-not-allowed disabled:opacity-50",
               "hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent",
               size === "sm" ? "ds-type-caption" : "ds-type-label",
               pill
