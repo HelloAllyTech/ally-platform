@@ -26,8 +26,6 @@ describe("NumberInput", () => {
     placeholder: "Enter number",
     disabled: false,
     className: "",
-    inputClassName: "",
-    spinnerClassName: "",
   };
 
   beforeEach(() => {
@@ -75,13 +73,6 @@ describe("NumberInput", () => {
 
       const buttons = screen.getAllByRole("button");
       expect(buttons).toHaveLength(2);
-    });
-
-    it("renders arrow icons", () => {
-      render(<NumberInput {...defaultProps} />);
-
-      const arrows = screen.getAllByTestId("arrow-down-icon");
-      expect(arrows).toHaveLength(2);
     });
   });
 
@@ -368,22 +359,6 @@ describe("NumberInput", () => {
 
       const customElement = container.querySelector(".custom-container");
       expect(customElement).toBeInTheDocument();
-    });
-
-    it("applies custom inputClassName", () => {
-      render(<NumberInput {...defaultProps} inputClassName="custom-input" />);
-
-      const input = screen.getByPlaceholderText("Enter number");
-      expect(input).toHaveClass("custom-input");
-    });
-
-    it("applies custom spinnerClassName", () => {
-      const { container } = render(
-        <NumberInput {...defaultProps} spinnerClassName="custom-spinner" />,
-      );
-
-      const spinner = container.querySelector(".custom-spinner");
-      expect(spinner).toBeInTheDocument();
     });
   });
 

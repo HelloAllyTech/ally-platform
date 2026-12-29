@@ -26,10 +26,7 @@
 }
 /* Claude's clay. A logotype, so it may use the decorative clay rather than the text accent. */
 .good-bots-wordmark__product {
-  font-family: var(--ds-font-serif);
-  font-style: italic;
-  font-weight: 600;
-  font-size: var(--good-bots-size);
-  line-height: 1;
+  /* style weight size/line-height family: the library's serif, through the shorthand. */
+  font: italic 600 var(--good-bots-size) / 1 var(--ds-font-serif);
   color: var(--ally-clay, var(--ds-accent));
 }

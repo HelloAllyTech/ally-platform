@@ -1,10 +1,10 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { Copy, Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { usePatchRoadmapItemMutation } from "@api";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
@@ -125,14 +125,6 @@ export const IdeaTitle: React.FC<{
   const [saved, setSaved] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => setValue(item.title), [item.title]);
-  // A title is prose, not a code: it must wrap and show in full. A one-line <input> scrolled
-  // sideways and clipped long titles, so grow the box to fit its content instead.
-  useLayoutEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
   useEffect(() => {
     if (!saved) return undefined;
     const t = setTimeout(() => setSaved(false), 1200);
@@ -168,7 +160,9 @@ export const IdeaTitle: React.FC<{
       tabIndex={-1}
       className={`flex min-w-0 items-center gap-2 outline-none ${className}`}
     >
-      <textarea
+      <Textarea
+        inherit
+        autoGrow
         ref={inputRef}
         rows={1}
         aria-label={copy.editTitle}
@@ -187,7 +181,6 @@ export const IdeaTitle: React.FC<{
             requestAnimationFrame(() => inputRef.current?.blur());
           }
         }}
-        className="min-w-0 flex-1 resize-none overflow-hidden rounded border border-transparent bg-transparent px-1 font-[inherit] text-[length:inherit] outline-none transition-colors duration-100 hover:border-border-light focus:border-primary-600"
       />
       <AnimatePresence>
         {saved && (

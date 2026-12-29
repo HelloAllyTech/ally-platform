@@ -43,21 +43,21 @@ describe("BlogSidePanel cover colour", () => {
 
   it("defaults a new post to the first palette colour", () => {
     renderPanel(null);
-    expect(screen.getByRole("radio", { name: BLOG_COVER_COLORS[0].name })).toHaveAttribute(
-      "aria-checked",
+    expect(screen.getByRole("button", { name: BLOG_COVER_COLORS[0].name })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
   });
 
   it("shows the post's saved colour as selected", () => {
     renderPanel(post);
-    expect(screen.getByRole("radio", { name: "Clay" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Sage" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("button", { name: "Clay" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Sage" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("saves the picked colour", () => {
     const onSave = renderPanel(post);
-    fireEvent.click(screen.getByRole("radio", { name: "Umber" }));
+    fireEvent.click(screen.getByRole("button", { name: "Umber" }));
     fireEvent.click(screen.getByRole("button", { name: "Save as draft" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ coverColor: "#565045", tags: ["Engineering"] }),

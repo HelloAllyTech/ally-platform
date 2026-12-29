@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CheckCircle2, CircleDashed, Copy, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, Combobox, Input } from "@ally-ui-mono/design-system";
+import { Button, Combobox, Input, StretchedButton } from "@ally-ui-mono/design-system";
 import { useGetContextChunksQuery, useSearchContextLibraryQuery } from "@api";
 import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
 import { en } from "@constants";
@@ -583,13 +583,7 @@ export const ChunkRow: React.FC<{
       data-testid="cl-chunk-row"
     >
       <div className="min-w-0 flex-1">
-        <button
-          type="button"
-          onClick={() => onOpen(chunk.code)}
-          className="text-left text-sm font-medium leading-snug text-typography-900 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-focus-within:underline"
-        >
-          {chunk.statement}
-        </button>
+        <StretchedButton onClick={() => onOpen(chunk.code)}>{chunk.statement}</StretchedButton>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           {meta && <span className="text-xs text-typography-600">{capitalise(meta)}</span>}
           {showCollection && (

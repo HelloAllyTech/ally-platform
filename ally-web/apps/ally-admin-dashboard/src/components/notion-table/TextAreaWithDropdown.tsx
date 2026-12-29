@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { useGetDynamicBranchingInstructionQuery } from "@api";
 import { useClickOutside } from "@hooks";
 
@@ -181,15 +182,20 @@ export const TextareaWithTriggerDropdown: React.FC<TextareaWithTriggerDropdownPr
               <HighlightLayer value={editValue} />
             </div>
 
-            <textarea
-              ref={textareaRef}
-              value={editValue}
-              onChange={handleChange}
-              autoFocus
-              disabled={disabled}
-              placeholder={placeholder}
-              className={`absolute inset-0 resize-none bg-transparent text-transparent caret-black focus:outline-none ${commonStyles} ${className}`}
-            />
+            <div className={`absolute inset-0 ${commonStyles} ${className}`}>
+              <Textarea
+                ref={textareaRef}
+                inherit
+                quiet
+                ghost
+                fill
+                value={editValue}
+                onChange={handleChange}
+                autoFocus
+                disabled={disabled}
+                placeholder={placeholder}
+              />
+            </div>
           </div>
 
           <PopupWrapper

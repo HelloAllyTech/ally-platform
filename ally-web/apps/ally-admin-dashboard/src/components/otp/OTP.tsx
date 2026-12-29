@@ -1,6 +1,6 @@
 import React, { useEffect, FC, useRef } from "react";
 
-import { Input } from "@components";
+import { Input } from "@ally-ui-mono/design-system";
 import { OTPProps } from "@components/types";
 import { KeyboardKeys, SINGLE_DIGIT_REGEX } from "@constants";
 
@@ -13,7 +13,6 @@ export const OTP: FC<OTPProps> = ({
   disabled = false,
   autoFocus = false,
   placeholder = "_",
-  inputClassName,
   ...props
 }) => {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -94,7 +93,7 @@ export const OTP: FC<OTPProps> = ({
           disabled={disabled}
           autoFocus={autoFocus && index === 0}
           placeholder={placeholder}
-          className={`max-w-14 h-14 sm:max-w-[64px] sm:h-[64px] bg-neutral-100 rounded-none text-center text-3xl font-medium placeholder:text-neutral-400 placeholder:font-normal placeholder:text-3xl border-0 focus-visible:ring-0 ${inputClassName ?? ""}`}
+          code
         />
       ))}
     </div>
