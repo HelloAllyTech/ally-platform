@@ -2,16 +2,15 @@ import React, { useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetMyCreditsQuery, useRequestCreditsMutation } from "@api";
 import type { CreditAccountView, CreditBudgetLine, MyCredits as MyCreditsView } from "@api";
-import { SimpleBarChart } from "@components/charts";
 import { Button, Textarea } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { CREDITS_COPY as C } from "./copy";
 import { groupDecimals, money, moneyAt, shortDay } from "./format";
 import { WalletCards } from "./WalletCards";
-import { PALETTE, hBarOpts, timeBarOpts } from "../Analytics/chartKit";
 import { fill } from "../WhatsAppBot/shared";
 
 import "../AssistantHome/ui/scale.css";
@@ -110,17 +109,9 @@ export const SpendCharts: React.FC<{ view: CreditAccountView; testId?: string }>
         .map(r => ({ group: C.spend.axis, key: r.day.slice(5), value: r.costUsd })),
     [view.spendByDay],
   );
-  const colour = { [C.spend.axis]: PALETTE.blue };
-  const hOpts = useMemo(
-    () => hBarOpts({ bottomTitle: C.spend.axis, colorScale: colour, height: "240px" }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  const dayOpts = useMemo(
-    () => timeBarOpts({ leftTitle: C.spend.axis, colorScale: colour, height: "240px" }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  const byDayPoints = useMemo(() => pointsFromRows(byDay), [byDay]);
+  const byTaskPoints = useMemo(() => pointsFromRows(byTask), [byTask]);
+  const byChatbotPoints = useMemo(() => pointsFromRows(byChatbot), [byChatbot]);
   const none = byTask.length === 0 && byChatbot.length === 0 && byDay.length === 0;
   return (
     <Card title={C.spend.title} testId={testId}>
@@ -136,37 +127,42 @@ export const SpendCharts: React.FC<{ view: CreditAccountView; testId?: string }>
           {byTask.length > 0 && (
             <div data-testid="credits-spend-task">
               <h3 className="ally-small">{C.spend.byTask}</h3>
-              <SimpleBarChart
-                data={byTask.map(d => ({ ...d, group: d.group }))}
-                options={
-                  {
-                    ...hOpts,
-                    color: { scale: Object.fromEntries(byTask.map(d => [d.group, PALETTE.blue])) },
-                  } as never
-                }
+              <ColumnChart
+                title={C.spend.byTask}
+                hideTitle
+                horizontal
+                height={240}
+                data={byTaskPoints}
+                series={{ "": { label: C.spend.axis, tone: "accent" } }}
+                yTitle={C.spend.axis}
               />
             </div>
           )}
           {byChatbot.length > 0 && (
             <div data-testid="credits-spend-chatbot">
               <h3 className="ally-small">{C.spend.byChatbot}</h3>
-              <SimpleBarChart
-                data={byChatbot}
-                options={
-                  {
-                    ...hOpts,
-                    color: {
-                      scale: Object.fromEntries(byChatbot.map(d => [d.group, PALETTE.teal])),
-                    },
-                  } as never
-                }
+              <ColumnChart
+                title={C.spend.byChatbot}
+                hideTitle
+                horizontal
+                height={240}
+                data={byChatbotPoints}
+                series={{ "": { label: C.spend.axis, tone: 5 } }}
+                yTitle={C.spend.axis}
               />
             </div>
           )}
           {byDay.length > 0 && (
             <div data-testid="credits-spend-day">
               <h3 className="ally-small">{C.spend.byDay}</h3>
-              <SimpleBarChart data={byDay} options={dayOpts as never} />
+              <ColumnChart
+                title={C.spend.byDay}
+                hideTitle
+                height={240}
+                data={byDayPoints}
+                series={{ [C.spend.axis]: { tone: "accent" } }}
+                yTitle={C.spend.axis}
+              />
             </div>
           )}
         </>

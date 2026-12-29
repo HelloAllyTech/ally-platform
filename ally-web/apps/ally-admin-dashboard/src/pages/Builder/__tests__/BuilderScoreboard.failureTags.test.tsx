@@ -17,7 +17,8 @@ vi.mock("react-router-dom", async () => {
 });
 
 // Carbon's chart package is heavy and irrelevant here.
-vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => ({
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   LineChart: () => <div />,
 }));
 vi.mock("../../Analytics/chartKit", () => ({
@@ -29,8 +30,6 @@ vi.mock("../../Analytics/chartKit", () => ({
     </div>
   ),
   buildSource: () => ({}),
-  lineOpts: () => ({}),
-  single: () => ({}),
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({

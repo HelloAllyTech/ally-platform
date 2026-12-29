@@ -1,16 +1,16 @@
 import React, { useMemo, useState } from "react";
 
 import { Button, Field, Select } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetDebriefGuidanceMetricsQuery } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { LineChart } from "@components/charts";
 import { en } from "@constants";
 import { useColorMode } from "@hooks/useColorMode";
 import { GuidanceMetrics, GuidanceMetricsMode } from "@types";
 
 import { NumbersTable } from "./metricsCharts";
-import { ChartCard, KpiTile, lineOpts } from "../../Analytics/chartKit";
+import { ChartCard, KpiTile } from "../../Analytics/chartKit";
 import { PALETTE } from "../../Analytics/chartScales";
 
 const DAY_CHOICES = [7, 30, 90];
@@ -250,12 +250,13 @@ const GuidanceBody: React.FC<{ d: GuidanceMetrics }> = ({ d }) => {
             emptyText={s.trend.empty}
           >
             <LineChart
-              data={agentDays}
-              options={lineOpts({
-                leftTitle: s.trend.countAxis,
-                legend: false,
-                colorScale: { [s.trend.withAgent]: colors.blue },
-              })}
+              title={s.trend.withAgent}
+              hideTitle
+              data={pointsFromRows(agentDays)}
+              series={{ [s.trend.withAgent]: { tone: "accent" } }}
+              yTitle={s.trend.countAxis}
+              legend={false}
+              straight
             />
           </ChartCard>
           <ChartCard
@@ -265,11 +266,12 @@ const GuidanceBody: React.FC<{ d: GuidanceMetrics }> = ({ d }) => {
             emptyText={s.trend.empty}
           >
             <LineChart
-              data={timeDays}
-              options={lineOpts({
-                leftTitle: s.trend.ms,
-                colorScale: { [s.trend.lookup]: colors.blue, [s.trend.agent]: colors.orange },
-              })}
+              title={s.trend.time}
+              hideTitle
+              data={pointsFromRows(timeDays)}
+              series={{ [s.trend.lookup]: { tone: "accent" }, [s.trend.agent]: { tone: 2 } }}
+              yTitle={s.trend.ms}
+              straight
             />
           </ChartCard>
         </div>

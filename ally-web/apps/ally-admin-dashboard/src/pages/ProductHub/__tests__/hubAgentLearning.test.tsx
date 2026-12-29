@@ -24,8 +24,9 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const chart = vi.hoisted(() => ({ data: [] as unknown[] }));
-vi.mock("@components/charts", () => ({
-  StackedBarChart: (p: { data: unknown[] }) => {
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ColumnChart: (p: { data: unknown[] }) => {
     chart.data = p.data;
     return null;
   },
@@ -251,7 +252,7 @@ describe("Settings › Agent: what it has learned", () => {
     open(<GettingBetterBlock />);
     expect(screen.getByText("7 decided")).toBeTruthy();
     expect(chart.data).toHaveLength(6);
-    expect(chart.data[2]).toEqual({ group: "Rejected", key: "Dec 2026", value: 2 });
+    expect(chart.data[2]).toEqual({ x: "Dec 2026", y: 2, series: "Rejected" });
     expect(screen.getByText("Jan 2027: 3 accepted, 1 edited, 0 rejected.")).toBeTruthy();
     expect(screen.getByText("First proposal written with a lesson: 28 Dec.")).toBeTruthy();
   });

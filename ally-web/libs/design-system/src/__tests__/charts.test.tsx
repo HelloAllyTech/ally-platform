@@ -1,7 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { AreaChart, ColumnChart, ComboChart, DonutChart, LineChart, ScatterChart } from "../charts";
+import {
+  AreaChart,
+  ColumnChart,
+  ComboChart,
+  DonutChart,
+  LineChart,
+  ScatterChart,
+  pointsFromRows,
+} from "../charts";
 
 const data = [
   { x: "Mon", y: 8, series: "Chats" },
@@ -158,5 +166,20 @@ describe("charts: axis range and second axis", () => {
       />,
     );
     expect(container.querySelectorAll(".recharts-area").length).toBe(2);
+  });
+});
+
+describe("pointsFromRows", () => {
+  it("turns keyed rows into series points, lone groups into categories, and drops gaps", () => {
+    expect(
+      pointsFromRows([
+        { group: "Chats", key: "Mon", value: 8 },
+        { group: "Chats", key: "Tue", value: null },
+        { group: "English", value: 3 },
+      ]),
+    ).toEqual([
+      { x: "Mon", y: 8, series: "Chats" },
+      { x: "English", y: 3 },
+    ]);
   });
 });

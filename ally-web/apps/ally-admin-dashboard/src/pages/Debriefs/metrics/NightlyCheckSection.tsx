@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from "react";
 
 import { Field, Select } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetDebriefNightlyQuery } from "@api";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { LineChart } from "@components/charts";
 import { en } from "@constants";
 import { DebriefNightlyRow } from "@types";
 
-import { ChartCard, lineOpts, PALETTE } from "../../Analytics/chartKit";
+import { ChartCard } from "../../Analytics/chartKit";
 
 type Point = { group: string; key: string; value: number };
 
@@ -132,14 +132,17 @@ export const NightlyCheckSection: React.FC = () => {
               empty={!day.length}
             >
               <LineChart
-                data={series(day, [
-                  [s.charts.p50, r => r.metrics.wordsP50],
-                  [s.charts.p90, r => r.metrics.wordsP90],
-                ])}
-                options={lineOpts({
-                  leftTitle: s.charts.words,
-                  colorScale: { [s.charts.p50]: PALETTE.blue, [s.charts.p90]: PALETTE.teal },
-                })}
+                title={s.charts.words}
+                hideTitle
+                data={pointsFromRows(
+                  series(day, [
+                    [s.charts.p50, r => r.metrics.wordsP50],
+                    [s.charts.p90, r => r.metrics.wordsP90],
+                  ]),
+                )}
+                series={{ [s.charts.p50]: { tone: "accent" }, [s.charts.p90]: { tone: 5 } }}
+                yTitle={s.charts.words}
+                straight
               />
             </ChartCard>
             <ChartCard
@@ -149,13 +152,14 @@ export const NightlyCheckSection: React.FC = () => {
               empty={!day.some(r => typeof r.metrics.sameness === "number")}
             >
               <LineChart
-                data={series(day, [[s.charts.sameness, r => r.metrics.sameness]])}
-                options={lineOpts({
-                  leftTitle: "0–1",
-                  domain: [0, 1],
-                  legend: false,
-                  colorScale: { [s.charts.sameness]: PALETTE.purple },
-                })}
+                title={s.charts.sameness}
+                hideTitle
+                data={pointsFromRows(series(day, [[s.charts.sameness, r => r.metrics.sameness]]))}
+                series={{ [s.charts.sameness]: { tone: 4 } }}
+                yTitle="0–1"
+                yDomain={[0, 1]}
+                legend={false}
+                straight
               />
             </ChartCard>
             <ChartCard
@@ -167,13 +171,16 @@ export const NightlyCheckSection: React.FC = () => {
               empty={!day.some(r => typeof r.metrics.specificity === "number")}
             >
               <LineChart
-                data={series(day, [[s.charts.specificity, r => r.metrics.specificity]])}
-                options={lineOpts({
-                  leftTitle: "0–10",
-                  domain: [0, 10],
-                  legend: false,
-                  colorScale: { [s.charts.specificity]: PALETTE.blue },
-                })}
+                title={s.charts.specificity}
+                hideTitle
+                data={pointsFromRows(
+                  series(day, [[s.charts.specificity, r => r.metrics.specificity]]),
+                )}
+                series={{ [s.charts.specificity]: { tone: "accent" } }}
+                yTitle="0–10"
+                yDomain={[0, 10]}
+                legend={false}
+                straight
               />
             </ChartCard>
             <ChartCard
@@ -183,12 +190,15 @@ export const NightlyCheckSection: React.FC = () => {
               empty={!day.some(r => typeof r.metrics.evaluatorJudgeGap === "number")}
             >
               <LineChart
-                data={series(day, [[s.charts.gap, r => r.metrics.evaluatorJudgeGap]])}
-                options={lineOpts({
-                  leftTitle: "points",
-                  legend: false,
-                  colorScale: { [s.charts.gap]: PALETTE.orange },
-                })}
+                title={s.charts.gap}
+                hideTitle
+                data={pointsFromRows(
+                  series(day, [[s.charts.gap, r => r.metrics.evaluatorJudgeGap]]),
+                )}
+                series={{ [s.charts.gap]: { tone: 2 } }}
+                yTitle="points"
+                legend={false}
+                straight
               />
             </ChartCard>
             <ChartCard
@@ -198,22 +208,23 @@ export const NightlyCheckSection: React.FC = () => {
               empty={!drift.length}
             >
               <LineChart
-                data={[
+                title={s.charts.drift}
+                hideTitle
+                data={pointsFromRows([
                   ...series(drift, [[s.charts.drift, r => r.metrics.drift]]),
                   ...drift.flatMap(r => [
                     { group: s.charts.limit, key: r.day, value: limit },
                     { group: `${s.charts.limit} `, key: r.day, value: -limit },
                   ]),
-                ]}
-                options={lineOpts({
-                  leftTitle: "points",
-                  legend: false,
-                  colorScale: {
-                    [s.charts.drift]: PALETTE.blue,
-                    [s.charts.limit]: PALETTE.red,
-                    [`${s.charts.limit} `]: PALETTE.red,
-                  },
-                })}
+                ])}
+                series={{
+                  [s.charts.drift]: { tone: "accent" },
+                  [s.charts.limit]: { tone: "danger" },
+                  [`${s.charts.limit} `]: { tone: "danger" },
+                }}
+                yTitle="points"
+                legend={false}
+                straight
               />
             </ChartCard>
           </div>

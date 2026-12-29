@@ -15,11 +15,10 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => ({
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   LineChart: () => null,
-  SimpleBarChart: () => null,
 }));
-vi.mock("../../chartKit", () => ({ PALETTE: { blue: "#000" }, lineOpts: () => ({}) }));
 vi.mock("@api", () => ({
   useGetStatisticsChartQuery: () => ({
     data: undefined,

@@ -16,8 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetBuilderScoreboardQuery } from "@api";
-import { LineChart } from "@components/charts";
 import { en, ROUTES } from "@constants";
 
 import { useAgentEmbed } from "./agentEmbed";
@@ -34,14 +34,7 @@ import {
   sortScoreboardBuilds,
 } from "./scoreboardChart";
 import { BUILDER_OUTCOME_TAG_TYPE } from "../../motion/builderMotion";
-import {
-  ChartCard,
-  ScrollableChart,
-  buildSource,
-  KpiTile,
-  lineOpts,
-  single,
-} from "../Analytics/chartKit";
+import { ChartCard, ScrollableChart, buildSource, KpiTile } from "../Analytics/chartKit";
 
 // Carbon tag colours in the design system's words: green is good, red is bad, the cool colours
 // are the accent, everything else is quiet.
@@ -202,8 +195,13 @@ export const BuilderScoreboard: React.FC = () => {
             >
               <ScrollableChart data={buildsSeries}>
                 <LineChart
-                  data={buildsSeries}
-                  options={lineOpts({ leftTitle: "Builds", colorScale: single("Builds") })}
+                  title="Builds"
+                  hideTitle
+                  data={pointsFromRows(buildsSeries)}
+                  series={{ Builds: { tone: "accent" } }}
+                  yTitle="Builds"
+                  legend={false}
+                  straight
                 />
               </ScrollableChart>
             </ChartCard>
@@ -216,12 +214,14 @@ export const BuilderScoreboard: React.FC = () => {
             >
               <ScrollableChart data={mergeSeries}>
                 <LineChart
-                  data={mergeSeries}
-                  options={lineOpts({
-                    leftTitle: "%",
-                    colorScale: single("Merge rate"),
-                    domain: [0, 100],
-                  })}
+                  title="Merge rate"
+                  hideTitle
+                  data={pointsFromRows(mergeSeries)}
+                  series={{ "Merge rate": { tone: "accent" } }}
+                  yTitle="%"
+                  yDomain={[0, 100]}
+                  legend={false}
+                  straight
                 />
               </ScrollableChart>
             </ChartCard>
@@ -234,8 +234,13 @@ export const BuilderScoreboard: React.FC = () => {
             >
               <ScrollableChart data={costSeries}>
                 <LineChart
-                  data={costSeries}
-                  options={lineOpts({ leftTitle: "USD", colorScale: single("Median cost") })}
+                  title="Median cost"
+                  hideTitle
+                  data={pointsFromRows(costSeries)}
+                  series={{ "Median cost": { tone: "accent" } }}
+                  yTitle="USD"
+                  legend={false}
+                  straight
                 />
               </ScrollableChart>
             </ChartCard>
@@ -248,11 +253,13 @@ export const BuilderScoreboard: React.FC = () => {
             >
               <ScrollableChart data={fixRunsSeries}>
                 <LineChart
-                  data={fixRunsSeries}
-                  options={lineOpts({
-                    leftTitle: "Fix runs",
-                    colorScale: single("Median fix runs"),
-                  })}
+                  title="Median fix runs"
+                  hideTitle
+                  data={pointsFromRows(fixRunsSeries)}
+                  series={{ "Median fix runs": { tone: "accent" } }}
+                  yTitle="Fix runs"
+                  legend={false}
+                  straight
                 />
               </ScrollableChart>
             </ChartCard>

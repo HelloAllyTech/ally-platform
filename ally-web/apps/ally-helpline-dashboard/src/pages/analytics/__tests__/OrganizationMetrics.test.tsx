@@ -89,9 +89,10 @@ vi.mock("@components", () => ({
   ),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/lib/carbon-chart-adapter/CarbonCharts", () => ({
+vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   LineChart: () => <div data-testid="line-chart" />,
-  SimpleBarChart: () => <div data-testid="bar-chart" />,
+  ColumnChart: () => <div data-testid="bar-chart" />,
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
