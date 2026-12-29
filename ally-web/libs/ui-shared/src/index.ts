@@ -1,5 +1,4 @@
 import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
-import { AutoExpandableTextarea } from "./lib/auto-expandable-textarea";
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { ChipGroup } from "./lib/chip-group";
@@ -32,12 +31,8 @@ import Toggle from "./lib/toggle";
 
 export * from "./lib/landing-page";
 
-// Central design system: canonical Carbon primitives, the single theme
-// boundary, and JS token constants. Apps import these from
-// `@ally-ui-mono/ui-shared` and never from `@carbon/react` directly.
-export * from "./primitives";
-export { AllyThemeProvider } from "./theme";
-export type { AllyThemeProviderProps } from "./theme";
+// Central design system: JS token constants. Apps import these from
+// `@ally-ui-mono/ui-shared`.
 export { carbonTokens } from "./tokens";
 export type { CarbonTokens } from "./tokens";
 
@@ -111,7 +106,6 @@ export {
   SimulationDetailsModal,
   ImageUpload,
   Toggle,
-  AutoExpandableTextarea,
   Tabs,
   RichTextRenderer,
 };

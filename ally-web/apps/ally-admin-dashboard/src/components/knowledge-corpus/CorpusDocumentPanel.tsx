@@ -2,8 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Input, TabStrip } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Input, TabStrip, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCreateKbDocumentMutation,
   useGetKbDocumentQuery,
@@ -323,14 +322,18 @@ export const CorpusDocumentPanel: React.FC<CorpusDocumentPanelProps> = ({
                 : undefined
           }
         >
-          <AutoExpandableTextarea
+          <Textarea
+            autoGrow
+            bare
+            rows={8}
+            maxRows={10}
             value={text}
-            onChange={setText}
+            onChange={e => setText(e.target.value)}
             placeholder={
               textReady ? en.whatsappBot.corpus.textPlaceholder : en.whatsappBot.corpus.textLoading
             }
             maxLength={DOCUMENT_MAX_PASTE_CHARS}
-            minHeight={180}
+            counter
             disabled={!textReady}
           />
         </EntityField>
@@ -341,14 +344,17 @@ export const CorpusDocumentPanel: React.FC<CorpusDocumentPanelProps> = ({
           label={en.whatsappBot.corpus.extractedTextLabel}
           help={en.whatsappBot.corpus.extractedTextHelp}
         >
-          <AutoExpandableTextarea
+          <Textarea
+            autoGrow
+            bare
+            rows={8}
+            maxRows={10}
             value={
               isLoadingText && !originalText
                 ? en.whatsappBot.corpus.textLoading
                 : originalText || en.whatsappBot.corpus.extractedTextEmpty
             }
-            onChange={() => undefined}
-            minHeight={180}
+            readOnly
             disabled
           />
         </EntityField>

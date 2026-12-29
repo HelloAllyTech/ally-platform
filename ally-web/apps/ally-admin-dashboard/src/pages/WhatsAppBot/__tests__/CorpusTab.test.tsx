@@ -173,7 +173,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   InlineNotification: ({ title }: { title: string }) => <div role="alert">{title}</div>,
   SkeletonText: () => <div data-testid="skeleton" />,
   Checkbox: ({ labelText }: { labelText: string }) => <label>{labelText}</label>,
-  AutoExpandableTextarea: () => null,
   ContentSwitcher: () => null,
   Switch: () => null,
   TextInput: () => null,

@@ -3,32 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import { EditableTextPopup } from "../EditableTextPopup";
 
-// Mock AutoExpandableTextarea component
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({
-    value,
-    onChange,
-    onKeyDown,
-    onBlur,
-    placeholder,
-    disabled,
-    className,
-    autoFocus,
-  }: any) => (
-    <textarea
-      data-testid="auto-expandable-textarea"
-      value={value}
-      onChange={event => onChange(event.target.value)}
-      onKeyDown={onKeyDown}
-      onBlur={onBlur}
-      placeholder={placeholder}
-      disabled={disabled}
-      className={className}
-      autoFocus={autoFocus}
-    />
-  ),
-}));
-
+// (the textarea is the real design-system Textarea)
 // Mock useClickOutside hook
 vi.mock("@hooks", () => ({
   useClickOutside: vi.fn(),
@@ -106,7 +81,7 @@ describe("EditableTextPopup", () => {
       const displayText = screen.getByText("Test value");
       fireEvent.click(displayText);
 
-      expect(screen.queryByTestId("auto-expandable-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
     it("applies disabled cursor styles", () => {
@@ -125,7 +100,7 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        expect(screen.getByTestId("auto-expandable-textarea")).toBeInTheDocument();
+        expect(screen.getByRole("textbox")).toBeInTheDocument();
       });
     });
 
@@ -136,7 +111,7 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         expect(textarea).toHaveValue("Test value");
       });
     });
@@ -147,7 +122,7 @@ describe("EditableTextPopup", () => {
       const disabledText = screen.getByText("Test value");
       fireEvent.click(disabledText);
 
-      expect(screen.queryByTestId("auto-expandable-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
   });
 
@@ -159,7 +134,7 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         fireEvent.change(textarea, { target: { value: "New value" } });
         expect(textarea).toHaveValue("New value");
       });
@@ -173,7 +148,7 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         fireEvent.change(textarea, { target: { value: "Updated value" } });
         fireEvent.blur(textarea);
       });
@@ -188,13 +163,13 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         fireEvent.change(textarea, { target: { value: "New value" } });
         fireEvent.blur(textarea);
       });
 
       await waitFor(() => {
-        expect(screen.queryByTestId("auto-expandable-textarea")).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       });
     });
   });
@@ -207,13 +182,13 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         fireEvent.change(textarea, { target: { value: "Modified value" } });
         fireEvent.keyDown(textarea, { key: "Escape" });
       });
 
       await waitFor(() => {
-        expect(screen.queryByTestId("auto-expandable-textarea")).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       });
     });
 
@@ -225,7 +200,7 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         fireEvent.change(textarea, { target: { value: "Modified value" } });
         fireEvent.keyDown(textarea, { key: "Escape" });
       });
@@ -240,11 +215,11 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         fireEvent.keyDown(textarea, { key: "Enter" });
       });
 
-      expect(screen.getByTestId("auto-expandable-textarea")).toBeInTheDocument();
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
   });
 
@@ -268,14 +243,14 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         expect(textarea).toHaveValue("Initial");
       });
 
       rerender(<EditableTextPopup {...defaultProps} value="Changed externally" />);
 
       await waitFor(() => {
-        const textarea = screen.queryByTestId("auto-expandable-textarea");
+        const textarea = screen.queryByRole("textbox");
         if (textarea) {
           expect(textarea).toHaveValue("Changed externally");
         }
@@ -300,7 +275,7 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         expect(textarea).toHaveAttribute("placeholder", "Custom placeholder");
       });
     });
@@ -312,8 +287,8 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
-        // AutoExpandableTextarea component receives autoFocus prop
+        const textarea = screen.getByRole("textbox");
+        // the textarea receives autoFocus
         expect(textarea).toBeInTheDocument();
       });
     });
@@ -325,7 +300,7 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const textarea = screen.getByTestId("auto-expandable-textarea");
+        const textarea = screen.getByRole("textbox");
         expect(textarea).toBeInTheDocument();
       });
     });
@@ -368,14 +343,14 @@ describe("EditableTextPopup", () => {
 
       fireEvent.click(displayText);
       await waitFor(() => {
-        expect(screen.getByTestId("auto-expandable-textarea")).toBeInTheDocument();
+        expect(screen.getByRole("textbox")).toBeInTheDocument();
       });
 
-      const textarea = screen.getByTestId("auto-expandable-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.keyDown(textarea, { key: "Escape" });
 
       await waitFor(() => {
-        expect(screen.queryByTestId("auto-expandable-textarea")).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       });
     });
   });
@@ -388,7 +363,7 @@ describe("EditableTextPopup", () => {
       fireEvent.click(displayText);
 
       await waitFor(() => {
-        const popup = screen.getByTestId("auto-expandable-textarea").parentElement;
+        const popup = screen.getByRole("textbox").parentElement;
         expect(popup).toHaveClass("absolute");
         expect(popup).toHaveClass("z-50");
       });

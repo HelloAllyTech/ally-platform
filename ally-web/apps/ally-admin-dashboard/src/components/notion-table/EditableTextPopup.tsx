@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Textarea } from "@ally-ui-mono/design-system";
 import { useClickOutside } from "@hooks";
 
 import { EditableTextPopupProps } from "./types";
@@ -104,18 +104,19 @@ export const EditableTextPopup: React.FC<EditableTextPopupProps> = ({
       </div>
       {isOpen && (
         <div ref={popupRef} className="absolute z-50 top-[8px] left-[0px]">
-          <AutoExpandableTextarea
+          <Textarea
+            autoGrow
+            rows={2}
+            maxRows={10}
             value={editValue}
-            width={width}
-            minWidth={minWidth}
             autoFocus={true}
-            onChange={setEditValue}
+            onChange={e => setEditValue(e.target.value)}
             onKeyDown={handleKeyDown}
             onBlur={handleSave}
             placeholder={placeholder}
             disabled={disabled}
             maxLength={maxLength}
-            className="w-full py-1 px-2 border-[0.5px] border-primary-500 rounded-sm focus:outline-none disabled:bg-neutral-100 disabled:text-typography-800 resize-none overflow-y-auto custom-scrollbar"
+            counter
           />
         </div>
       )}

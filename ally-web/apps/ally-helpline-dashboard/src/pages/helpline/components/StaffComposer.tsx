@@ -3,8 +3,7 @@ import { forwardRef, KeyboardEvent, useImperativeHandle, useRef } from "react";
 import { Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 
 export const STAFF_COMPOSER_ID = "helpline-staff-composer";
@@ -78,17 +77,21 @@ export const StaffComposer = forwardRef<StaffComposerHandle, StaffComposerProps>
             ref={boxRef}
             className="min-w-0 flex-1 rounded-xl border border-border-medium px-3 pb-1 pt-3 focus-within:ring-2 focus-within:ring-primary-500"
           >
-            <AutoExpandableTextarea
+            <Textarea
+              autoGrow
+              bare
+              rows={1}
+              maxRows={8}
               id={STAFF_COMPOSER_ID}
               value={value}
-              onChange={next => {
-                onChange(next.slice(0, HELPLINE_LIMITS.MESSAGE_MAX));
-                onTyping();
-              }}
+              onChange={e =>
+                (next => {
+                  onChange(next.slice(0, HELPLINE_LIMITS.MESSAGE_MAX));
+                  onTyping();
+                })(e.target.value)
+              }
               onKeyDown={onKeyDown}
               placeholder={t("helplineWorkspace.chat.composerPlaceholder")}
-              minHeight={28}
-              maxLines={8}
             />
           </div>
           <Button

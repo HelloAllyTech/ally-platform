@@ -29,13 +29,6 @@ vi.mock("../SimulationEvents", () => ({
 vi.mock("../../rich-text-renderer", () => ({
   RichTextRenderer: ({ content }: any) => <div data-testid="rich-text-renderer">{content}</div>,
 }));
-vi.mock("../../../primitives", () => ({
-  Tooltip: ({ children, label }: any) => (
-    <div data-testid="tooltip" title={label}>
-      {children}
-    </div>
-  ),
-}));
 
 const baseProps = {
   stateNames: [],

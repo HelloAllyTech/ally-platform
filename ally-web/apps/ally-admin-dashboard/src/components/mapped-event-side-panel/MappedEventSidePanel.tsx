@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from "react";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import { ArrowDownFilled, DoubleArrowRight, Trash } from "@assets";
 import {
   EmojiPickerComponent,
@@ -20,7 +19,6 @@ import { isObject, MAPPED_EVENT_FIELDS } from "@utils";
 // Constants
 const DEBOUNCE_DELAY = 500;
 const TEXTAREA_MAX_LINES = 20;
-const TEXTAREA_MIN_HEIGHT = 20;
 
 const FIELD_DEPENDENCIES: Record<string, readonly string[]> = {
   feedbackStatus: [
@@ -230,13 +228,14 @@ const FormTextarea: React.FC<{
   placeholder: string;
   disabled?: boolean;
 }> = ({ value, onChange, placeholder, disabled }) => (
-  <AutoExpandableTextarea
-    maxLines={TEXTAREA_MAX_LINES}
-    minHeight={TEXTAREA_MIN_HEIGHT}
+  <Textarea
+    autoGrow
+    bare
+    rows={1}
+    maxRows={TEXTAREA_MAX_LINES}
     value={value}
-    onChange={onChange}
+    onChange={e => onChange(e.target.value)}
     placeholder={placeholder}
-    className="py-2 pt-[16px] px-0 border-none disabled:bg-transparent focus:outline-none text-sm w-full resize-none overflow-y-auto custom-scrollbar"
     disabled={disabled}
   />
 );

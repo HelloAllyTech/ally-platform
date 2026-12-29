@@ -9,10 +9,8 @@ import { initAnalytics, AnalyticsProvider } from "@ally-ui-mono/shared";
 import App from "./App";
 import { initColorMode } from "./hooks/useColorMode";
 import { store } from "./store";
-// Tailwind + global serif base rules first, then the Carbon design-language
-// layer (tokens + component styles) so it cascades on top of Tailwind's reset.
+// Tailwind and the global serif base rules.
 import "./styles.css";
-import "@ally-ui-mono/ui-shared/styles/carbon-serif.scss";
 // The design system's colours and fonts load with the app, not lazily: a library component drawn
 // outside a DesignSystemV2Scope would otherwise have no colours at all.
 import "@ally-ui-mono/design-system/tokens.css";

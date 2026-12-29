@@ -11,8 +11,8 @@ import {
   RadioGroup,
   Select,
   Tag,
+  Textarea,
 } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   AgentBuilderAssessment,
   AgentBuilderCharacterSuggestions,
@@ -1465,13 +1465,13 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             <div className="min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-3">
               <h3 className="text-base font-medium text-typography-900">{QUESTIONS.describe}</h3>
               <p className="-mt-2 text-xs text-typography-600">{wizardStrings.describeHelp}</p>
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                rows={4}
+                maxRows={24}
                 value={description}
-                onChange={setDescription}
+                onChange={e => setDescription(e.target.value)}
                 placeholder="Describe the client, e.g. Aarav, 15, quiet and withdrawn for two weeks…"
-                minHeight={96}
-                maxLines={24}
-                className="w-full rounded border border-border-light px-3 py-2 bg-white text-base"
               />
               {!description.trim() && (
                 <div className="flex flex-col gap-1.5" data-testid="actor-ideas">
@@ -1811,13 +1811,13 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             data-testid="agent-chat-box"
           >
             <div className="flex items-end gap-2">
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                rows={2}
+                maxRows={6}
                 value={noteDraft}
-                onChange={setNoteDraft}
+                onChange={e => setNoteDraft(e.target.value)}
                 placeholder={chatStrings.placeholder[step] ?? chatStrings.placeholder.default}
-                minHeight={40}
-                maxLines={6}
-                className="w-full rounded border border-border-light px-3 py-2 bg-white text-sm"
               />
               <Button
                 variant={ButtonVariant.SECONDARY}
