@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { DropdownField } from "@ally-ui-mono/ui-shared";
+import { Dropdown } from "@ally-ui-mono/design-system";
 import { useGetAudioUrlQuery, useGetSimulationTranscriptQuery } from "@api";
 import { TranscriptListing } from "@components";
 import { RootState } from "@store";
@@ -178,18 +178,17 @@ const SimulationTranscriptTab: FC<SimulationTranscriptTabProps> = ({
           {t("postSim.tabs.transcript")}
         </span>
         <div className="w-full max-w-[200px] min-w-[140px]">
-          <DropdownField
-            label={undefined}
+          <Dropdown
+            aria-label={t("nav.language.selectorAria", "Language selector")}
             value={getTranscriptLanguageLabel(transcriptLanguage, originalLanguageCode)}
-            valueClassName="text-sm font-medium"
-            onChange={label => {
+            onValueChange={label => {
               hasUserSelectedLanguageRef.current = true;
               setTranscriptLanguage(getTranscriptLanguageCode(label, originalLanguageCode));
             }}
-            options={TRANSCRIPT_LANGUAGE_OPTIONS.map(option =>
-              getTranscriptLanguageLabel(option.code, originalLanguageCode),
-            )}
-            hideSearch
+            options={TRANSCRIPT_LANGUAGE_OPTIONS.map(option => {
+              const label = getTranscriptLanguageLabel(option.code, originalLanguageCode);
+              return { value: label, label };
+            })}
           />
         </div>
       </div>

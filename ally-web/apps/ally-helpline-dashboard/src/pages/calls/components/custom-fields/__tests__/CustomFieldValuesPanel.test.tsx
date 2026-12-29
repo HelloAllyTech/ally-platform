@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -87,7 +88,7 @@ describe("CustomFieldValuesPanel — BOOLEAN field default", () => {
     expect(screen.getByText("Yes")).toBeInTheDocument();
   });
 
-  it("lets a counsellor pick Yes from the unanswered state", () => {
+  it("lets a counsellor pick Yes from the unanswered state", async () => {
     const onValueChange = vi.fn();
     render(
       <CustomFieldValuesPanel
@@ -100,8 +101,8 @@ describe("CustomFieldValuesPanel — BOOLEAN field default", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /toggle/i }));
-    fireEvent.click(screen.getByText("Yes"));
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(await screen.findByRole("option", { name: "Yes" }));
 
     expect(onValueChange).toHaveBeenCalledWith("cf-bool-1", "true");
   });

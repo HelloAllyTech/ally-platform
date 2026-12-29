@@ -1,6 +1,13 @@
 import "@testing-library/jest-dom";
 import { vi } from "vitest";
 
+// jsdom has no pointer capture or scrollIntoView; the design system's Select (Radix) calls them.
+Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture ?? (() => false);
+Element.prototype.setPointerCapture = Element.prototype.setPointerCapture ?? (() => undefined);
+Element.prototype.releasePointerCapture =
+  Element.prototype.releasePointerCapture ?? (() => undefined);
+Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => undefined);
+
 // Mock IntersectionObserver
 global.IntersectionObserver = class IntersectionObserver {
   constructor() {}
