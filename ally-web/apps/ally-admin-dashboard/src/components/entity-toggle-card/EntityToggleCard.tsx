@@ -1,6 +1,6 @@
 import React, { ReactNode } from "react";
 
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image } from "@ally-ui-mono/design-system";
 import { ToggleSwitch } from "@components";
 import { en } from "@constants";
 
@@ -36,10 +36,10 @@ export const EntityToggleCard: React.FC<EntityToggleCardProps> = ({
       <div
         className={`w-[18%] md:w-[10%] lg:w-[7%] h-[56px] rounded-lg overflow-hidden flex-shrink-0 ${imageContainerClassName}`}
       >
-        <CustomImage
+        <Image
           src={entity.imageUrl}
           alt={entity.name}
-          className={`w-full h-full ${imageFit === "contain" ? "object-contain" : "object-cover"}`}
+          fit={imageFit === "contain" ? "contain" : "cover"}
         />
       </div>
 

@@ -1,7 +1,6 @@
 import { FC, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Image } from "@ally-ui-mono/design-system";
 import { SimulationSelectionModal } from "@components";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -62,11 +61,7 @@ export const ReferencePicker: FC<ReferencePickerProps> = ({
       {selected.id != null ? (
         <div className="flex items-center gap-3 border border-border-light rounded-md p-3">
           <div className="w-24 h-14 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
-            <CustomImage
-              src={selected.coverImageUrl ?? ""}
-              alt={selected.title ?? ""}
-              className="w-full h-full object-cover"
-            />
+            <Image src={selected.coverImageUrl ?? ""} alt={selected.title ?? ""} />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-typography-900 truncate">

@@ -6,12 +6,12 @@ import { toast } from "sonner";
 import {
   Button as DsButton,
   FileInput,
-  type FileInputHandle,
+  Image,
   Input,
   Tooltip,
   TooltipProvider,
+  type FileInputHandle,
 } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, ToggleSwitch } from "@components";
 import {
@@ -133,11 +133,7 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
           {coverImageUrl ? (
             <div className="flex items-center gap-3">
               <div className="w-40 h-24 rounded-md overflow-hidden bg-gray-100">
-                <CustomImage
-                  src={coverImageUrl}
-                  alt="Cover"
-                  className="w-full h-full object-cover"
-                />
+                <Image src={coverImageUrl} alt="Cover" />
               </div>
               <div className="flex flex-col gap-2">
                 <Button

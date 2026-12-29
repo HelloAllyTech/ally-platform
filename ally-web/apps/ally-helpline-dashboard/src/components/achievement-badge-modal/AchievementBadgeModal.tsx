@@ -2,8 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
 import { Badge, CloseIcon } from "@assets";
 import { cn } from "@utils";
 
@@ -31,11 +30,7 @@ export const AchievementBadgeModal: FC<AchievementBadgeModalProps> = ({
     if (badgeImageUrl) {
       return (
         <div className="rounded-full bg-primary-50 flex items-center justify-center">
-          <CustomImage
-            src={badgeImageUrl}
-            alt={title}
-            className="w-full h-full object-contain rounded-lg"
-          />
+          <Image src={badgeImageUrl} alt={title} fit="contain" shape="rounded" />
         </div>
       );
     }

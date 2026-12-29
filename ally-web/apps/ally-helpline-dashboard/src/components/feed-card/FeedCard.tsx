@@ -3,9 +3,8 @@ import { FC, useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
-import { Button, Tag } from "@ally-ui-mono/design-system";
+import { Button, Image, Tag } from "@ally-ui-mono/design-system";
 import { htmlToPlainText } from "@ally-ui-mono/shared";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useLazyGetGeneralCommentsOverviewQuery } from "@api";
 import { ReviewTranscript, ScribeImage } from "@assets";
 import { AudioTranscriptPlayer, ReactionsModal } from "@components";
@@ -170,12 +169,7 @@ const FeedCard: FC<FeedCardProps> = ({
           <div
             className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden ${!user?.profileImage ? "border border-border-light" : ""} flex items-center justify-center flex-shrink-0`}
           >
-            <CustomImage
-              src={userImage}
-              alt={user?.name ?? ""}
-              fallbackText={fallbackText()}
-              className="w-full h-full object-cover"
-            />
+            <Image src={userImage} alt={user?.name ?? ""} fallbackText={fallbackText()} />
           </div>
           <div className="flex flex-col">
             <span className="font-primary font-medium text-sm sm:text-base leading-[1.4] text-ds-ink">
@@ -274,11 +268,7 @@ const FeedCard: FC<FeedCardProps> = ({
                   <ScribeImage className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <CustomImage
-                  src={scenario?.coverImageUrl}
-                  alt={scenario?.title}
-                  className="w-full h-full object-cover"
-                />
+                <Image src={scenario?.coverImageUrl} alt={scenario?.title} />
               )}
             </div>
 

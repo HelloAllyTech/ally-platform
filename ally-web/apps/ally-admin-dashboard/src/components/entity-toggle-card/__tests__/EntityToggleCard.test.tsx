@@ -3,12 +3,6 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 
 import { EntityToggleCard } from "../EntityToggleCard";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ src, alt, className }: { src: string; alt: string; className: string }) => (
-    <img src={src} alt={alt} className={className} data-testid="custom-image" />
-  ),
-}));
-
 vi.mock("@components", () => ({
   ToggleSwitch: ({
     enabled,
@@ -72,7 +66,7 @@ describe("EntityToggleCard", () => {
   it("renders entity image with correct src and alt", () => {
     render(<EntityToggleCard {...defaultProps} />);
 
-    const image = screen.getByTestId("custom-image");
+    const image = screen.getByAltText("Test Entity");
     expect(image).toBeInTheDocument();
     expect(image).toHaveAttribute("src", "https://example.com/image.jpg");
     expect(image).toHaveAttribute("alt", "Test Entity");

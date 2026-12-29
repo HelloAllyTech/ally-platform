@@ -1,8 +1,7 @@
 import React from "react";
 
-import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { Button, Image, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { htmlToPlainText } from "@ally-ui-mono/shared";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Simulation, ScenarioPath } from "@types";
 
 // Generic type for items that can be displayed in the list
@@ -150,11 +149,7 @@ export function DataList<T extends DataListItem>({
               onClick={handleThumbnailClick}
               className={`${thumbnailConfig.width} ${thumbnailConfig.height} ${thumbnailConfig.onClick ? "cursor-pointer" : ""} relative rounded-lg overflow-hidden flex-shrink-0 bg-neutral-100`}
             >
-              <CustomImage
-                src={item.coverImageUrl}
-                alt={item.title}
-                className="w-full h-full object-cover"
-              />
+              <Image src={item.coverImageUrl} alt={item.title} />
               {thumbnailConfig?.renderExtraContent?.(item)}
             </div>
           )}

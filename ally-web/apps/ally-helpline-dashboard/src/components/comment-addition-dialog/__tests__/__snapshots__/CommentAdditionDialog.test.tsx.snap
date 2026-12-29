@@ -15,10 +15,11 @@ exports[`CommentAdditionDialog Component > should match snapshot when rendered 1
           class="w-8 h-8 rounded-full border flex items-center justify-center text-ds-muted text-sm font-medium"
         >
           <div
-            class="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
-            data-testid="custom-image"
+            class="flex h-full w-full items-center justify-center bg-ds-sunken text-center text-ds-muted ds-type-caption rounded-ds-full"
           >
-            J
+            <span>
+              J
+            </span>
           </div>
         </div>
         <div

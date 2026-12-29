@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal, CustomImage, DropdownField } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
+import { SimulationDetailsModal, DropdownField } from "@ally-ui-mono/ui-shared";
 import {
   useGetScenarioPathwayDetailsQuery,
   useLazyGetScenarioSessionByPathItemQuery,
@@ -290,11 +290,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
 
   const renderCoverImage = () => (
     <div className="relative h-[160px] sm:h-[240px] w-full rounded-ds-card overflow-hidden">
-      <CustomImage
-        src={data.coverImageUrl}
-        alt={data.title}
-        className="w-full h-full object-cover bg-background-secondary"
-      />
+      <Image src={data.coverImageUrl} alt={data.title} />
     </div>
   );
 
