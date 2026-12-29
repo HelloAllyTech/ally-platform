@@ -2,9 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Skeleton, Switch } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Skeleton, Switch, Textarea } from "@ally-ui-mono/design-system";
 import { Field, NumberField } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useGetChatbotSettingsQuery, useUpdateChatbotSettingsMutation } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -351,7 +350,14 @@ const InheritedText: React.FC<{
         )}
       </div>
       {customised && canEdit ? (
-        <AutoExpandableTextarea value={value} onChange={onChange} minHeight={60} />
+        <Textarea
+          autoGrow
+          bare
+          rows={3}
+          maxRows={10}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+        />
       ) : (
         <p className="text-sm text-typography-500 whitespace-pre-wrap border border-dashed border-border-light rounded px-3 py-2">
           {(customised ? value : defaultValue) || "—"}

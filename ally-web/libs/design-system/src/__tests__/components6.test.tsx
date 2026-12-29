@@ -420,3 +420,19 @@ describe("NumberField", () => {
     expect(screen.getByRole("button", { name: "More" })).toBeDisabled();
   });
 });
+
+describe("Textarea counter and mono", () => {
+  it("counts characters against maxLength and turns to the danger colour at the limit", () => {
+    const { rerender } = render(<Textarea value="abc" maxLength={5} counter onChange={() => {}} />);
+    const count = screen.getByText("3 / 5");
+    expect(count.className).toContain("text-ds-muted");
+    rerender(<Textarea value="abcde" maxLength={5} counter onChange={() => {}} />);
+    expect(screen.getByText("5 / 5").className).toContain("text-ds-danger");
+  });
+
+  it("shows no count without the counter prop, and can be mono", () => {
+    render(<Textarea aria-label="code" value="abc" maxLength={5} mono onChange={() => {}} />);
+    expect(screen.queryByText("3 / 5")).toBeNull();
+    expect(screen.getByLabelText("code").className).toContain("font-ds-mono");
+  });
+});

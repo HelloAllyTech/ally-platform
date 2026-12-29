@@ -49,17 +49,6 @@ vi.mock("@components/toggle-switch/ToggleSwitch", () => ({
 }));
 
 // Mock ally-ui-mono/ui-shared
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder }: any) => (
-    <textarea
-      data-testid="expandable-textarea"
-      value={value || ""}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-    />
-  ),
-}));
-
 // Mock constants
 vi.mock("@constants", () => ({
   en: {
@@ -223,7 +212,7 @@ describe("GuardrailSidePanel", () => {
     it("updates form state when helper dialogue is changed", () => {
       render(<GuardrailSidePanel {...defaultProps} />);
 
-      const textareas = screen.getAllByTestId("expandable-textarea");
+      const textareas = screen.getAllByRole("textbox");
       const helperTextarea = textareas[0];
 
       fireEvent.change(helperTextarea, { target: { value: "new helper text" } });

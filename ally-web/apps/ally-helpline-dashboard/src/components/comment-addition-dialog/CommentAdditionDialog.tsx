@@ -3,8 +3,7 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Image } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Image, Textarea } from "@ally-ui-mono/design-system";
 import { COMMENT_MAX_LENGTH } from "@constants";
 import { RootState } from "@store";
 
@@ -33,12 +32,15 @@ const CommentAdditionDialog: FC<CommentAdditionDialogProps> = ({ onCancel, onCom
           </div>
           <div className=" text-sm font-medium">{user?.name}</div>
         </div>
-        <AutoExpandableTextarea
+        <Textarea
+          autoGrow
+          rows={2}
+          maxRows={10}
           value={comment}
-          onChange={setComment}
+          onChange={e => setComment(e.target.value)}
           placeholder={t("review.details.addCommentPlaceholder", "Add a comment")}
           maxLength={COMMENT_MAX_LENGTH}
-          className="w-full border rounded-sm text-sm !px-2 !py-2 min-h-20"
+          counter
         />
         <div className="grid grid-cols-2 gap-2">
           <Button className="col-span-1" variant="secondary" onClick={onCancel}>

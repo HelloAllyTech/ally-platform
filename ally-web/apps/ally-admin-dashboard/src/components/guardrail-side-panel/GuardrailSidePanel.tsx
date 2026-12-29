@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import { DoubleArrowRight } from "@assets";
 import { Button } from "@components/button/Button";
 import { ButtonVariant } from "@components/types";
@@ -122,22 +121,26 @@ export const GuardrailSidePanel: React.FC<GuardrailSidePanelProps> = ({
               multiline={true}
               required={true}
             >
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                bare
+                rows={1}
+                maxRows={10}
                 value={formData.helperDialogue || ""}
-                onChange={val => handleChange("helperDialogue", val)}
+                onChange={e => handleChange("helperDialogue", e.target.value)}
                 placeholder="e.g. rude"
-                minHeight={20}
-                className="py-2 pt-[16px] px-0 border-none focus:outline-none text-base w-full resize-none"
               />
             </Field>
 
             <Field label="Actor should start by saying" multiline={true} required={true}>
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                bare
+                rows={1}
+                maxRows={10}
                 value={formData.actorDialogue || ""}
-                onChange={val => handleChange("actorDialogue", val)}
+                onChange={e => handleChange("actorDialogue", e.target.value)}
                 placeholder="e.g. why are you talking to me like that?"
-                minHeight={20}
-                className="py-2 pt-[16px] px-0 border-none focus:outline-none text-base w-full resize-none"
               />
             </Field>
           </div>
