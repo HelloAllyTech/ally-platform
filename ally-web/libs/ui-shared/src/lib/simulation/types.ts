@@ -1,8 +1,8 @@
 import type { MutableRefObject, ReactNode } from "react";
 
-import { RoomStatus } from "./SimulationInterface";
+import type { MicrophoneError } from "@ally-ui-mono/shared";
 
-import type { MicrophoneError } from "./microphoneError";
+import { RoomStatus } from "./SimulationInterface";
 
 export type AgentTurnStatus = "thinking" | "speaking" | "user_turn";
 

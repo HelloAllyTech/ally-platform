@@ -7,7 +7,8 @@ import { motion } from "framer-motion";
 import { RoomEvent } from "livekit-client";
 import { toast } from "sonner";
 
-import { isTextChatSession } from "./constants";
+import { isTextChatSession } from "@ally-ui-mono/shared";
+
 import { countLearnerTurns, formatTurnCounter, useVoiceLearnerTurns } from "./learnerTurns";
 import { SessionTimeBar } from "./SessionTimeBar";
 import { BottomSection } from "./SimulationBottomSection";
