@@ -302,7 +302,7 @@ export const Scenario: FC = () => {
 
   return (
     <AnimatePresence mode="wait">
-      <div className="h-full w-full flex flex-col bg-white" data-testid="scenario-page">
+      <div className="h-full w-full flex flex-col bg-ds-paper" data-testid="scenario-page">
         {scenario && isScenarioSuccess ? (
           <>
             {isAuthenticated() && (

@@ -153,12 +153,14 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
       <div className="absolute right-3 top-3">
         <DsButton
           variant="secondary"
-          iconOnly
+          size="sm"
           onClick={handleShareScenario}
           aria-label={t("learn.scenario.shareAria")}
           title={t("learn.scenario.shareTitle")}
           icon={<ShareIcon className="h-[18px] w-[18px]" />}
-        />
+        >
+          {t("learn.scenario.share")}
+        </DsButton>
       </div>
     </div>
   );
