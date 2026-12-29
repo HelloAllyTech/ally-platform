@@ -1,4 +1,3 @@
-import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import Pagination from "./lib/pagination";
@@ -10,14 +9,13 @@ import {
   SimulationScoreMeter,
 } from "./lib/simulation";
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
-import SuggestionsContainer from "./lib/suggestions-container";
 
 // Central design system: JS token constants. Apps import these from
 // `@ally-ui-mono/ui-shared`.
 export { carbonTokens } from "./tokens";
 export type { CarbonTokens } from "./tokens";
 
-export type { Resource, SearchVariant, SimulationDetailsModalProps } from "./types";
+export type { Resource, SimulationDetailsModalProps } from "./types";
 export type {
   SimulationTranslations,
   TurnIndicatorTranslations,
@@ -41,11 +39,9 @@ export {
 } from "./lib/artifact-marker/artifactSwatches";
 
 export {
-  Badge,
   ButtonGroup,
   CustomImage,
   Pagination,
-  SuggestionsContainer,
   SimulationPage,
   SimulationEvents,
   SimulationTimer,
