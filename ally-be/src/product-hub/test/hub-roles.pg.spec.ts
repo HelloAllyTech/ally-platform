@@ -9,7 +9,7 @@ import { loadHubJobs } from '../roles/hub-roles.store';
 /**
  * 12-25, against real Postgres: carrying today's settings over to roles, and every edit the People
  * page makes. All of it in one transaction that is rolled back. Runs only when
- * `PRODUCT_HUB_TEST_DB` names a migrated database; skipped in CI.
+ * `PRODUCT_HUB_TEST_DB` names a migrated database, as CI does.
  */
 const URL = process.env.PRODUCT_HUB_TEST_DB;
 const describePg = URL ? describe : describe.skip;
