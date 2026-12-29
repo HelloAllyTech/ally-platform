@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 
-import { SimpleBarChart } from "@components/charts";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { StickinessResponse } from "@types";
 
 import { asOfStamp } from "./analyticsFilters";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, ScrollableChart, barOpts, buildSource } from "./chartKit";
+import { barProps, buildSource, ChartCard, px, ScrollableChart } from "./chartKit";
 import {
   SPACING_TABLE_COLUMNS,
   buildSpacingBars,
@@ -50,7 +50,7 @@ export const PracticeSpacingCard = ({
   const bars = useMemo(() => buildSpacingBars(bands), [bands]);
   const opts = useMemo(
     () =>
-      barOpts({
+      barProps({
         leftTitle: "Share of gaps (%)",
         bottomTitle: "Days until the learner's next session",
         colorScale: spacingScale(bands),
@@ -104,7 +104,7 @@ export const PracticeSpacingCard = ({
         chartId="AAQ-224"
       >
         <ScrollableChart data={bars} on="group">
-          <SimpleBarChart data={bars} options={opts} />
+          <ColumnChart {...opts} data={pointsFromRows(bars)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -114,7 +114,9 @@ export const PracticeSpacingCard = ({
         title={TITLE}
         caption="Gap counts always; shares are withheld below the minimum number of gaps."
         source={source}
-        render={({ height }) => <SimpleBarChart data={bars} options={{ ...opts, height }} />}
+        render={({ height }) => (
+          <ColumnChart {...opts} height={px(height)} data={pointsFromRows(bars)} />
+        )}
         table={{ columns: SPACING_TABLE_COLUMNS, rows: spacingTableRows(bands) }}
         exportContext={[
           "Window: All time",

@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
 
 import { Select } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetXpLevelReachedQuery } from "@api";
-import { GroupedBarChart } from "@components/charts";
 
 import { withoutInProgress } from "./analyticsGrouping";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
-  ChartCard,
-  ScrollableChart,
   buildSource,
+  ChartCard,
   integerTickValues,
-  timeBarOpts,
+  px,
+  ScrollableChart,
+  timeBarProps,
 } from "./chartKit";
 import {
   XP_LEVEL_RANGE_SIZE,
@@ -111,7 +112,7 @@ export const XpLevelReachedCard = () => {
 
   const opts = useMemo(
     () =>
-      timeBarOpts({
+      timeBarProps({
         leftTitle: "Learners",
         bottomTitle: grainLabel(grain),
         colorScale: scale,
@@ -191,7 +192,7 @@ export const XpLevelReachedCard = () => {
         chartId="AAQ-007"
       >
         <ScrollableChart data={series}>
-          <GroupedBarChart data={series} options={opts} />
+          <ColumnChart {...opts} mode="grouped" data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -209,7 +210,12 @@ export const XpLevelReachedCard = () => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <GroupedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart
+                {...opts}
+                height={px(height)}
+                mode="grouped"
+                data={pointsFromRows(series)}
+              />
             </ScrollableChart>
           )}
         />

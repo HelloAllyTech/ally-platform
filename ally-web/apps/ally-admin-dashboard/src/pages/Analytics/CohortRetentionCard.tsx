@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 
 import { Field, Select, TabStrip } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetCohortRetentionQuery } from "@api";
-import { LineChart } from "@components/charts";
 
-import { ChartCard, ScrollableChart, buildSource, lineOpts } from "./chartKit";
+import { buildSource, ChartCard, lineProps, ScrollableChart } from "./chartKit";
 import {
   CohortGridRow,
   buildCohortCurveScale,
@@ -114,7 +114,7 @@ export const CohortRetentionCard = ({ tenantId }: { tenantId?: string }) => {
   const anyPartial = rows.some(r => r.cells.some(c => c?.partial));
   const anyBelowFloor = rows.some(r => r.belowFloor);
 
-  const curveOpts = lineOpts({
+  const curveOpts = lineProps({
     leftTitle: "% of cohort still practising",
     bottomTitle: "Months since signup",
     colorScale: curveScale,
@@ -232,7 +232,7 @@ export const CohortRetentionCard = ({ tenantId }: { tenantId?: string }) => {
           // The curve view scrolls sideways for the same reason the grid beside it
           // does: both grow a column per month of history.
           <ScrollableChart data={curves}>
-            <LineChart data={curves} options={curveOpts} />
+            <LineChart {...curveOpts} data={pointsFromRows(curves)} />
           </ScrollableChart>
         )}
 

@@ -439,6 +439,12 @@ export interface LineChartProps extends ChartBaseProps {
   straight?: boolean;
   /** Dots on every point. Default: only when there are 40 points or fewer. */
   dots?: boolean;
+  /**
+   * A small text beside a point, such as the sample size behind it: return `null` for none, and
+   * `below` to put it under the point rather than over. It is for sighted readers only; the same
+   * numbers belong in the chart's table or a detail view.
+   */
+  pointLabel?: (point: ChartPoint) => { text: string; below?: boolean } | null;
 }
 
 /** Trend over time or order: one line per series. */
@@ -472,6 +478,41 @@ export function LineChart(props: LineChartProps) {
               dot={dots ? { r: 3, fill: s.colour, strokeWidth: 0 } : false}
               activeDot={{ r: 4 }}
               isAnimationActive={!c.reduced}
+              label={
+                props.pointLabel
+                  ? (l: {
+                      x?: string | number;
+                      y?: string | number;
+                      index?: number;
+                      value?: unknown;
+                    }) => {
+                      const row = c.rows[l.index ?? -1];
+                      const found =
+                        row && typeof l.value === "number"
+                          ? props.pointLabel?.({
+                              x: row.x as string | number,
+                              y: l.value,
+                              series: s.name,
+                            })
+                          : null;
+                      return found && typeof l.x === "number" && typeof l.y === "number" ? (
+                        <text
+                          key={`${s.id}-${l.index}`}
+                          x={l.x}
+                          y={found.below ? l.y + 16 : l.y - 8}
+                          textAnchor="middle"
+                          aria-hidden
+                          fontSize={11}
+                          fill="var(--ds-muted)"
+                        >
+                          {found.text}
+                        </text>
+                      ) : (
+                        <g key={`${s.id}-${l.index}`} />
+                      );
+                    }
+                  : false
+              }
             />
           ))}
         </RLineChart>
@@ -690,6 +731,8 @@ export function ComboChart(props: ComboChartProps) {
 export interface ScatterChartProps extends Omit<ChartBaseProps, "thresholds"> {
   /** `x` must be a number for a scatter chart. */
   data: Array<ChartPoint & { x: number }>;
+  /** Fix the horizontal axis range instead of fitting it to the data. */
+  xDomain?: [number, number];
 }
 
 /** Two measures against each other, one dot per row. */
@@ -724,6 +767,7 @@ export function ScatterChart(props: ScatterChartProps) {
           <XAxis
             type="number"
             dataKey="x"
+            domain={props.xDomain}
             tick={AXIS_TEXT}
             axisLine={AXIS_LINE}
             tickLine={false}

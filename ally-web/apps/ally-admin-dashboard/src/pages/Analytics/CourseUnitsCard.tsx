@@ -1,11 +1,19 @@
 import { useMemo, useState } from "react";
 
+import { ComboChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetCourseUnitsQuery } from "@api";
-import { ComboChart } from "@components/charts";
 
 import { bucketTitle, withoutInProgress } from "./analyticsGrouping";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, ColorScale, GroupingPicker, buildSource, context, single } from "./chartKit";
+import {
+  buildSource,
+  ChartCard,
+  ColorScale,
+  context,
+  GroupingPicker,
+  seriesOf,
+  single,
+} from "./chartKit";
 import {
   COURSE_UNITS_COLORS,
   COURSE_UNITS_RANGE,
@@ -16,7 +24,6 @@ import {
   buildCourseUnitsTable,
   courseUnitsEmptyText,
   courseUnitsTakeaway,
-  formatAverage,
 } from "./courseUnitsChart";
 
 const EMPTY_POINTS: CourseUnitsPoint[] = [];
@@ -72,8 +79,7 @@ const buildSeries = (points: CourseUnitsPoint[], grain: CourseUnitsGrain) => {
     ),
     ...points.map((p, i) => ({ group: LEARNERS_GROUP, key: key(i), value: p.learners })),
   ];
-  const averages = new Map(points.map((p, i) => [key(i), p.avgUnitsPerLearner]));
-  return { data, averages };
+  return { data };
 };
 
 /**
@@ -91,52 +97,25 @@ const CourseUnitsPlot = ({
   grain: CourseUnitsGrain;
   expanded?: boolean;
 }) => {
-  const { data, averages } = useMemo(() => buildSeries(points, grain), [points, grain]);
+  const { data } = useMemo(() => buildSeries(points, grain), [points, grain]);
   const bottomTitle = bucketTitle(grain);
 
   const options = useMemo(
     () => ({
-      height: expanded ? "520px" : "420px",
-      axes: {
-        left: {
-          mapsTo: "value",
-          scaleType: "linear",
-          title: "Course units · learners",
-          includeZero: true,
-          main: true,
-          correspondingDatasets: [UNITS_GROUP, TARGET_GROUP, LEARNERS_GROUP],
-        },
-        bottom: { mapsTo: "key", scaleType: "labels", title: bottomTitle },
-      },
-      comboChartTypes: [
-        { type: "grouped-bar", correspondingDatasets: [UNITS_GROUP, TARGET_GROUP] },
-        {
-          type: "line",
-          // Markers on: a reader cannot tell a flat stretch from a segment drawn
-          // across missing periods without them.
-          options: { points: { enabled: true } },
-          correspondingDatasets: [LEARNERS_GROUP],
-        },
-      ],
-      curve: "curveLinear",
-      color: { scale: comboScale },
-      legend: { enabled: true },
-      toolbar: { enabled: false },
-      tooltip: {
-        customHTML: (hovered: Datum[], defaultHTML: string) => {
-          const avg = averages.get(hovered[0]?.key);
-          if (avg === null || avg === undefined) return defaultHTML;
-          return (
-            `${defaultHTML}<div class="cds--cc--tooltip" style="padding:0 16px 12px">` +
-            `Avg units per learner: <strong>${formatAverage(avg)}</strong></div>`
-          );
-        },
-      },
+      title: "Course units and learners",
+      hideTitle: true as const,
+      height: expanded ? 520 : 420,
+      series: seriesOf(comboScale, name =>
+        name === LEARNERS_GROUP ? { kind: "line" as const } : { kind: "bar" as const },
+      ),
+      xTitle: bottomTitle,
+      yTitle: "Course units · learners",
+      legend: true,
     }),
-    [averages, bottomTitle, expanded],
+    [bottomTitle, expanded],
   );
 
-  return <ComboChart data={data} options={options as never} />;
+  return <ComboChart {...options} data={pointsFromRows(data)} />;
 };
 
 /**

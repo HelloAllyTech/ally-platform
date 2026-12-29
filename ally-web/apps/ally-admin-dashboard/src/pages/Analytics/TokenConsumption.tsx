@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 
 import { Select } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetTokenConsumptionQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 
 import { AnalyticsTabFilters, asOf, windowLabel } from "./analyticsFilters";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { CHART_HEIGHT, ChartCard, ScrollableChart, buildSource } from "./chartKit";
+import { buildSource, ChartCard, px, ScrollableChart, stackedBarProps } from "./chartKit";
 import { PALETTE } from "./chartScales";
 import {
   TokenDim,
@@ -15,7 +15,6 @@ import {
   buildTokenCostData,
   formatPercent,
   formatUsd,
-  formatUsdCompact,
 } from "./tokenChart";
 
 const DIM_ITEMS: { id: TokenDim; label: string }[] = [
@@ -73,25 +72,14 @@ export const TokenConsumption = ({ query }: AnalyticsTabFilters) => {
   const cacheStats = useMemo(() => buildPromptCacheStats(points), [points]);
 
   const options = useMemo(
-    () => ({
-      // No `title` here: ChartCard renders the heading. Setting both drew two
-      // titles on one chart, each claiming to name it.
-      axes: {
-        left: {
-          mapsTo: "value",
-          scaleType: "linear",
-          stacked: true,
-          title: "Estimated cost (USD)",
-          ticks: { formatter: (tick: number | Date) => formatUsdCompact(Number(tick)) },
-        },
-        bottom: { mapsTo: "key", scaleType: "labels", title: xAxisTitle },
-      },
-      height: CHART_HEIGHT,
-      color: { scale: colorScale },
-      legend: { enabled: true },
-      tooltip: { valueFormatter: (value: number | Date) => formatUsd(Number(value)) },
-      toolbar: { enabled: false },
-    }),
+    () =>
+      stackedBarProps({
+        leftTitle: "Estimated cost (USD)",
+        bottomTitle: xAxisTitle,
+        colorScale,
+        legend: true,
+        formatY: formatUsd,
+      }),
     [colorScale, xAxisTitle],
   );
 
@@ -158,7 +146,7 @@ export const TokenConsumption = ({ query }: AnalyticsTabFilters) => {
         {/* "By model" is an open-ended axis — one category per model the platform
             has ever called, with long free-text names. */}
         <ScrollableChart data={chartData}>
-          <StackedBarChart data={chartData} options={options} />
+          <ColumnChart {...options} data={pointsFromRows(chartData)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -204,7 +192,7 @@ export const TokenConsumption = ({ query }: AnalyticsTabFilters) => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={chartData}>
-              <StackedBarChart data={chartData} options={{ ...options, height }} />
+              <ColumnChart {...options} height={px(height)} data={pointsFromRows(chartData)} />
             </ScrollableChart>
           )}
         />

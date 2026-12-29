@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetShipVolumeQuery } from "@api";
-import { StackedBarChart } from "@components/charts";
 
 import { GROUPING_LABEL, bucketTitle } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
+  px,
   ScrollableChart,
-  buildSource,
-  stackedBarOpts,
+  stackedBarProps,
 } from "./chartKit";
 import {
   SHIP_VOLUME_GROUPINGS,
@@ -96,7 +97,7 @@ export const ShipVolumeCard = () => {
 
   const opts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Changed lines",
         bottomTitle: grain === "week" ? "Week beginning" : GROUPING_LABEL[grain],
         colorScale: scale,
@@ -169,7 +170,7 @@ export const ShipVolumeCard = () => {
       >
         <div className="flex flex-col gap-4">
           <ScrollableChart data={series}>
-            <StackedBarChart data={series} options={opts} />
+            <ColumnChart {...opts} data={pointsFromRows(series)} />
           </ScrollableChart>
 
           {/* The routine footnotes (partial-week marker, churn breakdown) are folded
@@ -200,7 +201,7 @@ export const ShipVolumeCard = () => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <StackedBarChart data={series} options={{ ...opts, height }} />
+              <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

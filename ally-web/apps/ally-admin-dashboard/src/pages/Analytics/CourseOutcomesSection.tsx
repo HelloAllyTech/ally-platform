@@ -1,20 +1,25 @@
 import { useMemo, useState } from "react";
 
 import {
+  ColumnChart,
+  LineChart,
+  ScatterChart,
+  pointsFromRows,
+} from "@ally-ui-mono/design-system/charts";
+import {
   useGetCurriculumCourseFunnelQuery,
   useGetCurriculumKnowledgeVsSkillQuery,
   useGetCurriculumProgressCurveQuery,
   useGetCurriculumQuizOutcomesQuery,
   useGetCurriculumRoleplayGatesQuery,
 } from "@api";
-import { LineChart, ScatterChart, SimpleBarChart } from "@components/charts";
 import { AnalyticsRange } from "@types";
 
 import { AnalyticsTabFilters, asOfStamp, windowLabel } from "./analyticsFilters";
 import { ChangeWhiskers } from "./ChangeWhiskers";
 import { RANGE_LABEL, RangePicker, defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, buildSource, hBarOpts, scatterOpts } from "./chartKit";
+import { buildSource, ChartCard, hBarProps, scatterPoints, scatterProps } from "./chartKit";
 import {
   KNOWLEDGE_SCALE,
   belowFloorCourses,
@@ -315,7 +320,7 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
   const fpMeasurable = measurableQuizzes(fp?.quizzes ?? []);
   const barHeight = (rows: number) => `${Math.max(220, rows * 28 + 70)}px`;
   const barOptions = (height: string, colorScale = barScale) =>
-    hBarOpts({
+    hBarProps({
       bottomTitle: "Passed on the first attempt (%)",
       colorScale,
       domain: [0, 100],
@@ -362,7 +367,7 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
   const curveMinN = curve?.minSampleSize ?? 20;
   const curveBelow = curve ? belowFloorCourses(curve) : null;
   const curveOptions = (height?: string) =>
-    scatterOpts({
+    scatterProps({
       leftTitle: "Started learners who reached the item (%)",
       bottomTitle: "Position through the course (%)",
       colorScale: progressCurveScale(curve?.courses ?? []),
@@ -370,7 +375,6 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
       xDomain: [0, 100],
       legend: true,
       ...(height ? { height } : {}),
-      extra: { curve: "curveLinear", points: { radius: 2 } },
     });
   const curveSource = buildSource({
     derivation: "Furthest unlocked item per started enrolment, course order",
@@ -386,7 +390,7 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
   const knowMinN = know?.minSampleSize ?? 30;
   const knowNote = know ? knowledgeCoverageNote(know) : null;
   const knowOptions = (height?: string) =>
-    scatterOpts({
+    scatterProps({
       leftTitle: "Helping-skills score (1–4)",
       bottomTitle: "First-attempt quiz score (0–100)",
       colorScale: KNOWLEDGE_SCALE,
@@ -456,7 +460,7 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
           chartId="AAQ-211"
         >
           <div className="flex flex-col gap-2">
-            <SimpleBarChart data={bars} options={barOptions(barHeight(bars.length))} />
+            <ColumnChart {...barOptions(barHeight(bars.length))} data={pointsFromRows(bars)} />
             {fpMeasurable.length > QUIZ_CHART_ROWS && (
               <p className="text-xs text-typography-500">
                 The {QUIZ_CHART_ROWS} hardest of {fpMeasurable.length} rated quizzes; the rest are
@@ -554,7 +558,7 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
           chartId="AAQ-225"
         >
           <div className="flex flex-col gap-2">
-            <LineChart data={curvePoints} options={curveOptions()} />
+            <LineChart {...curveOptions()} data={pointsFromRows(curvePoints)} />
             {curve && curve.others.length > 0 && (
               <p className="text-xs text-typography-500">
                 {curve.others.length} more measurable course
@@ -590,7 +594,7 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
           chartId="AAQ-226"
         >
           <div className="flex flex-col gap-2">
-            <ScatterChart data={knowPts} options={knowOptions()} />
+            <ScatterChart {...knowOptions()} data={scatterPoints(knowPts)} />
             {knowNote && <p className="text-xs leading-snug text-typography-500">{knowNote}</p>}
           </div>
         </ChartCard>
@@ -624,12 +628,12 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
           return (
             <div className="flex flex-col gap-4">
               {all.length > 0 && (
-                <SimpleBarChart
-                  data={all}
-                  options={barOptions(
+                <ColumnChart
+                  {...barOptions(
                     `${Math.max(parseInt(height, 10), all.length * 28 + 70)}px`,
                     firstPassScale(all),
                   )}
+                  data={pointsFromRows(all)}
                 />
               )}
               <div className="flex flex-col gap-2">
@@ -703,7 +707,7 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
         render={({ height }) => (
           <div className="flex flex-col gap-4">
             {curvePoints.length > 0 && (
-              <LineChart data={curvePoints} options={curveOptions(height)} />
+              <LineChart {...curveOptions(height)} data={pointsFromRows(curvePoints)} />
             )}
             <ul className="flex flex-col gap-1 text-xs text-typography-700">
               {(curve ? [...curve.courses, ...curve.others] : []).map(c => {
@@ -735,7 +739,9 @@ export const CourseOutcomesSection = ({ query }: Pick<AnalyticsTabFilters, "quer
         caption="Each course on its own, where it has enough points: pooling mixes quizzes of different difficulty, so a per-course r is the cleaner read."
         source={knowSource}
         render={({ height }) =>
-          knowPts.length > 0 ? <ScatterChart data={knowPts} options={knowOptions(height)} /> : null
+          knowPts.length > 0 ? (
+            <ScatterChart {...knowOptions(height)} data={scatterPoints(knowPts)} />
+          ) : null
         }
         table={know ? knowledgeTable(know) : undefined}
         exportContext={[

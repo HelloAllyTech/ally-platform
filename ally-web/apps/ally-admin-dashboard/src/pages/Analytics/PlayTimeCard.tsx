@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetAnalyticsHighlightsQuery } from "@api";
-import { LineChart } from "@components/charts";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import {
@@ -15,7 +15,7 @@ import {
 } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, GroupingPicker, ScrollableChart, buildSource, lineOpts } from "./chartKit";
+import { buildSource, ChartCard, GroupingPicker, lineProps, px, ScrollableChart } from "./chartKit";
 import {
   PLAY_TIME_SCALE,
   buildPlayTimeSeries,
@@ -63,7 +63,7 @@ export const PlayTimeCard = () => {
 
   const opts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Minutes per session",
         bottomTitle: bucketTitle(grain),
         colorScale: PLAY_TIME_SCALE,
@@ -130,7 +130,7 @@ export const PlayTimeCard = () => {
         chartId="AAQ-026"
       >
         <ScrollableChart data={series}>
-          <LineChart data={series} options={opts} />
+          <LineChart {...opts} data={pointsFromRows(series)} />
         </ScrollableChart>
       </ChartCard>
 
@@ -158,7 +158,7 @@ export const PlayTimeCard = () => {
           ]}
           render={({ height }) => (
             <ScrollableChart data={series}>
-              <LineChart data={series} options={{ ...opts, height }} />
+              <LineChart {...opts} height={px(height)} data={pointsFromRows(series)} />
             </ScrollableChart>
           )}
         />

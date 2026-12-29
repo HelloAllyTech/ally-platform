@@ -15,11 +15,9 @@ import {
   buildLearnerCompositeSeries,
   buildTrendMixSeries,
   classifiedShareValue,
-  escapeHtml,
   formatBand,
   formatDelta,
   learnerName,
-  learnerSliceTooltip,
   learnerTableRows,
   learnerTakeaway,
   monthLabel,
@@ -208,28 +206,6 @@ describe("learner timeline", () => {
     expect(skillLevelsText(null)).toBe("");
     // An unknown key still shows rather than vanishing.
     expect(skillLevelsText({ newSkill: 2 })).toBe("newSkill 2");
-  });
-
-  it("appends scenarios and skill levels to Carbon's tooltip, escaped", () => {
-    const [point] = buildLearnerCompositeSeries([
-      { ...session(1, 2.5, { empathy: 3 }), scenarioTitle: "<b>Grief</b> · Exam stress" },
-    ]);
-    const html = learnerSliceTooltip([point], "<ul>default</ul>");
-
-    expect(html.startsWith("<ul>default</ul>")).toBe(true);
-    expect(html).toContain("Scenarios: &lt;b&gt;Grief&lt;/b&gt; · Exam stress");
-    expect(html).toContain("Skill levels: Empathy 3");
-    expect(html).not.toContain("<b>Grief</b>");
-  });
-
-  it("leaves the default tooltip alone for a datum without slice detail", () => {
-    expect(learnerSliceTooltip([{ group: "x", value: 1 }], "<p>d</p>")).toBe("<p>d</p>");
-  });
-
-  it("escapes every HTML-significant character", () => {
-    expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
-      "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;",
-    );
   });
 
   it("keeps quiz and annotation as separate series — different rulers", () => {

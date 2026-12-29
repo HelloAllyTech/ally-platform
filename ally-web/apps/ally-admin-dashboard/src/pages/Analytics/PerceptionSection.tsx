@@ -1,13 +1,21 @@
 import { useMemo, useState } from "react";
 
+import { LineChart, ScatterChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetFoundationalSkillsSelfEfficacyQuery } from "@api";
-import { LineChart, ScatterChart } from "@components/charts";
 import { QualityDistributionResponse } from "@types";
 
 import { asOfStamp } from "./analyticsFilters";
 import { ChangeWhiskers } from "./ChangeWhiskers";
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, boundedDomainNote, buildSource, lineOpts, scatterOpts } from "./chartKit";
+import {
+  boundedDomainNote,
+  buildSource,
+  ChartCard,
+  lineProps,
+  px,
+  scatterPoints,
+  scatterProps,
+} from "./chartKit";
 import {
   CALIBRATION_SCALE,
   ORDINAL_SCALE,
@@ -58,18 +66,6 @@ const stateOf = <T,>(q: {
   };
 };
 
-/** The scatter's own tooltip: the answer as given, not the jittered position. */
-const calibrationTooltip =
-  (names: Map<string, string>) =>
-  (data: unknown): string => {
-    const d = (Array.isArray(data) ? data[0] : data) as
-      | { selfRating?: number; level?: number; skill?: string }
-      | undefined;
-    if (!d || d.selfRating === undefined) return "";
-    const skill = names.get(d.skill ?? "") ?? d.skill ?? "";
-    return `<div class="text-xs" style="padding:4px 8px">${skill}: self-rated ${d.selfRating}/10 · judged level ${d.level}</div>`;
-  };
-
 /** "Internal" marker for safety numbers from unaudited judge coding. */
 const InternalTag = () => (
   <span className="rounded border border-red-700 px-1 text-xs font-semibold tracking-wide text-red-700">
@@ -111,24 +107,20 @@ export const PerceptionSection = ({
   const series = useMemo(() => (b ? ordinalSeries(b) : []), [b]);
   const ordinalOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Mean rating (1–5)",
         bottomTitle: "Learner's Nth rated session",
         colorScale: ORDINAL_SCALE,
         domain: distribution.data?.ratingDomain ?? [1, 5],
-        extra: { points: { enabled: true, radius: 3 } },
+        dots: true,
       }),
     [distribution.data?.ratingDomain],
   );
 
   const rows = useMemo(() => (se ? confidenceRows(se) : { self: [], judge: [] }), [se]);
   const points = useMemo(() => (se ? calibrationPoints(se) : []), [se]);
-  const skillNames = useMemo(
-    () => new Map((se?.calibration.skills ?? []).map(s => [s.skill, s.name])),
-    [se],
-  );
   const scatterOptions = (height?: string) =>
-    scatterOpts({
+    scatterProps({
       leftTitle: "Judged level (1–4)",
       bottomTitle: "Self-rated confidence (0–10)",
       colorScale: CALIBRATION_SCALE,
@@ -136,7 +128,6 @@ export const PerceptionSection = ({
       domain: [0.5, 4.5],
       xDomain: [-0.5, 10.5],
       ...(height ? { height } : {}),
-      extra: { tooltip: { customHTML: calibrationTooltip(skillNames) } },
     });
 
   const withheld = b ? withheldOrdinalCount(b) : 0;
@@ -201,7 +192,7 @@ export const PerceptionSection = ({
           onExpand={b ? () => setExpanded("ordinal") : undefined}
           chartId="AAQ-229"
         >
-          <LineChart data={series} options={ordinalOpts} />
+          <LineChart {...ordinalOpts} data={pointsFromRows(series)} />
         </ChartCard>
 
         <ChartCard
@@ -267,7 +258,7 @@ export const PerceptionSection = ({
           {se && (
             <div className="flex flex-col gap-2">
               {points.length > 0 ? (
-                <ScatterChart data={points} options={scatterOptions()} />
+                <ScatterChart {...scatterOptions()} data={scatterPoints(points)} />
               ) : (
                 <p className="text-xs text-typography-500">
                   No single skill has {se.minSampleSize} matched learners yet, so no dots are drawn;
@@ -294,7 +285,9 @@ export const PerceptionSection = ({
           title="Satisfaction by practice ordinal"
           caption="Mean rating and the share rated 4–5 at each rated session, every learner and the fixed panel. Blank = fewer ratings than the floor."
           source={ordinalSource}
-          render={({ height }) => <LineChart data={series} options={{ ...ordinalOpts, height }} />}
+          render={({ height }) => (
+            <LineChart {...ordinalOpts} height={px(height)} data={pointsFromRows(series)} />
+          )}
           table={ordinalTable(b)}
           exportContext={[b.provenance.derivation, b.provenance.note]}
           exportFilename="satisfaction-by-ordinal"
@@ -327,7 +320,7 @@ export const PerceptionSection = ({
           source={efficacySource}
           render={({ height }) =>
             points.length > 0 ? (
-              <ScatterChart data={points} options={scatterOptions(height)} />
+              <ScatterChart {...scatterOptions(height)} data={scatterPoints(points)} />
             ) : null
           }
           table={calibrationTable(se)}

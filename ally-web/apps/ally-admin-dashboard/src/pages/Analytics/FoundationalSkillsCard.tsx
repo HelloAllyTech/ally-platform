@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 
 import { Select } from "@ally-ui-mono/design-system";
+import { LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetFoundationalSkillsQuery } from "@api";
-import { LineChart } from "@components/charts";
 
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, ScrollableChart, buildSource, lineOpts } from "./chartKit";
+import { buildSource, ChartCard, lineProps, px, ScrollableChart } from "./chartKit";
 import {
   FHS_DOMAIN,
   FHS_GROUPS,
@@ -16,20 +16,11 @@ import {
   foundationalSkillsTable,
   foundationalSkillsTakeaway,
 } from "./foundationalSkillsChart";
-import { PointCountLabels } from "./PointCountLabels";
 
 const TITLE = "Foundational Helping Skills by Practice";
 
 /** A label above a point near the top of the 1–4 axis would run into the legend. */
 const LABEL_BELOW_FROM = 3.7;
-
-const nLabel = (datum: Record<string, unknown>): string | null =>
-  datum.group === FHS_GROUPS.average && typeof datum.learners === "number"
-    ? `n=${datum.learners.toLocaleString()}`
-    : null;
-
-const labelAbove = (datum: Record<string, unknown>): boolean =>
-  typeof datum.value !== "number" || datum.value < LABEL_BELOW_FROM;
 
 /**
  * Are learners getting better at the skills every helping conversation needs,
@@ -63,22 +54,21 @@ export const FoundationalSkillsCard = () => {
 
   const opts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Average score (1–4)",
         bottomTitle: "Cut (5,000 characters of the learner's own speech each)",
         colorScale: fhsScale(base),
         domain: FHS_DOMAIN,
         legend: true,
-        extra: {
-          // PointCountLabels reads the dots' positions; mid-transition they are stale.
-          animations: false,
-          points: { enabled: true, radius: 4 },
-          tooltip: {
-            valueFormatter: (v: unknown) => (typeof v === "number" ? v.toFixed(2) : String(v)),
-          },
+        dots: true,
+        pointLabel: p => {
+          const row = series.find(r => r.key === p.x && r.group === p.series);
+          return p.series === FHS_GROUPS.average && typeof row?.learners === "number"
+            ? { text: `n=${row.learners.toLocaleString()}`, below: p.y >= LABEL_BELOW_FROM }
+            : null;
         },
       }),
-    [base],
+    [base, series],
   );
 
   const loading = isLoading && !data;
@@ -110,9 +100,11 @@ export const FoundationalSkillsCard = () => {
 
   const chart = (height?: string) => (
     <ScrollableChart data={series}>
-      <PointCountLabels countOf={nLabel} above={labelAbove}>
-        <LineChart data={series} options={height ? { ...opts, height } : opts} />
-      </PointCountLabels>
+      <LineChart
+        {...opts}
+        {...(height ? { height: px(height) } : {})}
+        data={pointsFromRows(series)}
+      />
     </ScrollableChart>
   );
 

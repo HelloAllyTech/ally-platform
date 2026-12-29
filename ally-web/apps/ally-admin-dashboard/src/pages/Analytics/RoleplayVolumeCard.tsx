@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetRoleplayVolumeQuery } from "@api";
-import { SimpleBarChart } from "@components/charts";
 
 import { ChartDetailModal } from "./ChartDetailModal";
-import { ChartCard, barOpts, buildSource } from "./chartKit";
+import { barProps, buildSource, ChartCard, px } from "./chartKit";
 import {
   bandLabels,
   buildRoleplayVolumeBars,
@@ -64,7 +64,7 @@ export const RoleplayVolumeCard = ({ tenantId }: { tenantId?: string }) => {
 
   const opts = useMemo(
     () =>
-      barOpts({
+      barProps({
         leftTitle: "Learners",
         bottomTitle: "Completed roleplays (lifetime)",
         colorScale: scale,
@@ -107,7 +107,7 @@ export const RoleplayVolumeCard = ({ tenantId }: { tenantId?: string }) => {
         chartId="AAQ-155"
       >
         <div className="flex flex-col gap-4">
-          <SimpleBarChart data={series} options={opts} />
+          <ColumnChart {...opts} data={pointsFromRows(series)} />
 
           <div className="flex flex-col gap-1 text-xs text-typography-500">
             <span>
@@ -144,7 +144,9 @@ export const RoleplayVolumeCard = ({ tenantId }: { tenantId?: string }) => {
               ? [`Shares withheld: fewer than ${data?.minPopulationSize ?? 5} learners in scope`]
               : []),
           ]}
-          render={({ height }) => <SimpleBarChart data={series} options={{ ...opts, height }} />}
+          render={({ height }) => (
+            <ColumnChart {...opts} height={px(height)} data={pointsFromRows(series)} />
+          )}
         />
       )}
     </>
