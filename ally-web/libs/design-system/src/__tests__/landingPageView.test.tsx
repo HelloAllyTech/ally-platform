@@ -2,8 +2,8 @@ import userEvent from "@testing-library/user-event";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { LandingPageView, LandingPageViewProps } from "../LandingPageView";
-import { LandingPageConfig } from "../types";
+import { LandingPageView, LandingPageViewProps } from "../components/landing/LandingPageView";
+import { LandingPageConfig } from "../components/landing/types";
 
 const baseConfig = (): LandingPageConfig => ({
   version: 1,

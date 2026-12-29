@@ -145,3 +145,10 @@ export {
   type CallControlButtonProps,
   type CallControlTone,
 } from "./components/CallControlButton";
+export { LandingPageView, type LandingPageViewProps } from "./components/landing/LandingPageView";
+export { AllyLogo } from "./components/landing/AllyLogo";
+export {
+  LANGUAGE_LABELS as LANDING_LANGUAGE_LABELS,
+  LANGUAGE_NAMES_EN as LANDING_LANGUAGE_NAMES_EN,
+} from "./components/landing/languages";
+export * from "./components/landing/types";

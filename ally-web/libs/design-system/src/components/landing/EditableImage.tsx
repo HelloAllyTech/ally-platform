@@ -1,6 +1,11 @@
-import { ChangeEvent, FC, useRef, useState } from "react";
+import { FC, useRef, useState } from "react";
+
+import { ImagePlus, Upload, X } from "lucide-react";
 
 import { LandingImageUploader } from "./types";
+import { cx } from "../../lib/cx";
+import { Button } from "../Button";
+import { FileInput, type FileInputHandle } from "../FileInput";
 
 interface EditableImageProps {
   src: string | null;
@@ -16,6 +21,8 @@ interface EditableImageProps {
   imageClassName?: string;
   /** Hide the cross: for an image the page cannot do without. */
   removable?: boolean;
+  /** For a slot too small for words (an avatar): the empty slot is an icon named by `emptyLabel`. */
+  compact?: boolean;
 }
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/svg+xml";
@@ -35,8 +42,9 @@ export const EditableImage: FC<EditableImageProps> = ({
   className,
   imageClassName,
   removable = true,
+  compact = false,
 }) => {
-  const input = useRef<HTMLInputElement | null>(null);
+  const input = useRef<FileInputHandle | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,9 +56,7 @@ export const EditableImage: FC<EditableImageProps> = ({
     ) : null;
   }
 
-  const pick = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  const pick = async ([file]: File[]) => {
     if (!file || !onUpload) return;
     setBusy(true);
     setError(null);
@@ -65,50 +71,54 @@ export const EditableImage: FC<EditableImageProps> = ({
 
   return (
     <span
-      className={`lp-image ${src ? "" : "is-empty"} ${className ?? ""}`.trim()}
+      className={cx("group/img relative inline-block", busy && "opacity-60", className)}
       data-busy={busy}
     >
       {src ? (
         <img className={imageClassName} src={src} alt={alt} />
       ) : (
-        <button
-          type="button"
-          className="lp-image-add"
-          onClick={() => input.current?.click()}
+        <Button
+          variant="secondary"
+          size="sm"
+          wrap
+          iconOnly={compact}
+          aria-label={compact ? emptyLabel : undefined}
+          icon={compact ? <ImagePlus aria-hidden /> : undefined}
+          onClick={() => input.current?.open()}
           disabled={busy || !onUpload}
         >
           {busy ? "Uploading…" : emptyLabel}
-        </button>
+        </Button>
       )}
       {src && (
-        <span className="lp-image-controls">
-          <button
-            type="button"
-            className="lp-image-btn"
+        <span className="absolute right-0 top-0 flex gap-ds-1 opacity-0 group-focus-within/img:opacity-100 group-hover/img:opacity-100">
+          <Button
+            variant="secondary"
+            size="xs"
+            iconOnly
             aria-label={`Replace image: ${emptyLabel}`}
             title="Replace"
-            onClick={() => input.current?.click()}
+            icon={<Upload aria-hidden />}
+            onClick={() => input.current?.open()}
             disabled={busy || !onUpload}
-          >
-            {busy ? "…" : "↑"}
-          </button>
+          />
           {removable && (
-            <button
-              type="button"
-              className="lp-image-btn"
+            <Button
+              variant="secondary"
+              size="xs"
+              iconOnly
               aria-label={`Remove image: ${emptyLabel}`}
               title="Remove"
+              icon={<X aria-hidden />}
               onClick={() => onChange(null)}
               disabled={busy}
-            >
-              ×
-            </button>
+            />
           )}
         </span>
       )}
-      <input ref={input} type="file" accept={ACCEPT} hidden onChange={pick} />
+      <FileInput ref={input} accept={ACCEPT} onFiles={pick} />
       {error && (
-        <span className="lp-image-error" role="alert">
+        <span className="ds-type-caption mt-ds-1 block text-ds-danger" role="alert">
           {error}
         </span>
       )}
