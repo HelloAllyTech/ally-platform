@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Provider } from "react-redux";
@@ -439,6 +439,14 @@ describe("Sidebar", () => {
 
     fireEvent.keyDown(items[0], { key: "Escape" });
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("keeps the Reduce motion switch beside the account menu, not inside it", () => {
+    renderWithProvider(<Sidebar />);
+    fireEvent.click(screen.getByTestId("sidebar-profile-trigger"));
+    // A menu may hold only menu items: a switch inside it fails the ARIA required-children rule.
+    expect(within(screen.getByRole("menu")).queryByRole("switch")).not.toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /reduce motion/i })).toBeInTheDocument();
   });
 
   it("sits above page content in every mode, so its popovers are never painted under it", () => {

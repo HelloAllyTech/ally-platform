@@ -251,6 +251,12 @@
 .ally-list-page__choice > .ally-note {
   flex-basis: 100%;
 }
+/* The card's one way out is a 40px target, not the 17px strip a bare link is. */
+.ally-list-page__choice > .ally-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
 .ally-list-page__waiting {
   align-self: flex-start;
   /* FIX-14DEC 8 (UI12): red, so a person waiting isn't missed. */

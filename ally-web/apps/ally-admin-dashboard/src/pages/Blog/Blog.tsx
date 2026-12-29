@@ -192,81 +192,82 @@ export const BlogManagement: React.FC = () => {
       </div>
 
       <div className="mt-5">
-        <TableFrame aria-label="Blog posts">
-          <TableHead>
-            <TableRow header>
-              <TableHeader>Title</TableHeader>
-              <TableHeader>Tags</TableHeader>
-              <TableHeader>Status</TableHeader>
-              <TableHeader>Published</TableHeader>
-              <TableHeader>Updated</TableHeader>
-              <TableHeader align="right">Actions</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {blogs.map(blog => (
-              <TableRow key={blog.id}>
-                <TableCell onClick={() => openEdit(blog)}>
-                  <div className="font-medium">{blog.title}</div>
-                  {blog.tldr && (
-                    <div className="text-xs text-typography-500 line-clamp-1 max-w-md">
-                      {blog.tldr}
+        {!isFetching && blogs.length === 0 ? (
+          // Outside the table: a one-line message inside a table that scrolls sideways on a phone
+          // sits centred across the whole width and is cut off at the edge.
+          <p className="ds-type-body-compact text-ds-muted">
+            No posts yet. Create your first post to get started.
+          </p>
+        ) : (
+          <TableFrame aria-label="Blog posts">
+            <TableHead>
+              <TableRow header>
+                <TableHeader>Title</TableHeader>
+                <TableHeader>Tags</TableHeader>
+                <TableHeader>Status</TableHeader>
+                <TableHeader>Published</TableHeader>
+                <TableHeader>Updated</TableHeader>
+                <TableHeader align="right">Actions</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {blogs.map(blog => (
+                <TableRow key={blog.id}>
+                  <TableCell onClick={() => openEdit(blog)}>
+                    <div className="font-medium">{blog.title}</div>
+                    {blog.tldr && (
+                      <div className="text-xs text-typography-500 line-clamp-1 max-w-md">
+                        {blog.tldr}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell muted>
+                    <div className="line-clamp-1 max-w-xs">{blog.tags?.join(", ") || "—"}</div>
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={`text-xs px-2 py-1 rounded-full ${
+                        blog.status === "PUBLISHED"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-gray-100 text-typography-600"
+                      }`}
+                    >
+                      {blog.status === "PUBLISHED" ? "Published" : "Draft"}
+                    </span>
+                  </TableCell>
+                  <TableCell muted>{formatDate(blog.publishedAt)}</TableCell>
+                  <TableCell muted>{formatDate(blog.updatedAt)}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-3 whitespace-nowrap">
+                      <DsButton variant="link" size="sm" onClick={() => openEdit(blog)}>
+                        Edit
+                      </DsButton>
+                      <DsButton variant="ghost" size="sm" onClick={() => setPreviewBlog(blog)}>
+                        {en.blogPostPreview.button}
+                      </DsButton>
+                      <DsButton variant="ghost" size="sm" onClick={() => setShareBlog(blog)}>
+                        {en.blogShareReview.rowAction}
+                      </DsButton>
+                      <DsButton variant="ghost" size="sm" onClick={() => handleTogglePublish(blog)}>
+                        {blog.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+                      </DsButton>
+                      <DsButton variant="danger" size="sm" onClick={() => setPendingDelete(blog)}>
+                        Delete
+                      </DsButton>
                     </div>
-                  )}
-                </TableCell>
-                <TableCell muted>
-                  <div className="line-clamp-1 max-w-xs">{blog.tags?.join(", ") || "—"}</div>
-                </TableCell>
-                <TableCell>
-                  <span
-                    className={`text-xs px-2 py-1 rounded-full ${
-                      blog.status === "PUBLISHED"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-typography-600"
-                    }`}
-                  >
-                    {blog.status === "PUBLISHED" ? "Published" : "Draft"}
-                  </span>
-                </TableCell>
-                <TableCell muted>{formatDate(blog.publishedAt)}</TableCell>
-                <TableCell muted>{formatDate(blog.updatedAt)}</TableCell>
-                <TableCell>
-                  <div className="flex items-center justify-end gap-3 whitespace-nowrap">
-                    <DsButton variant="link" size="sm" onClick={() => openEdit(blog)}>
-                      Edit
-                    </DsButton>
-                    <DsButton variant="ghost" size="sm" onClick={() => setPreviewBlog(blog)}>
-                      {en.blogPostPreview.button}
-                    </DsButton>
-                    <DsButton variant="ghost" size="sm" onClick={() => setShareBlog(blog)}>
-                      {en.blogShareReview.rowAction}
-                    </DsButton>
-                    <DsButton variant="ghost" size="sm" onClick={() => handleTogglePublish(blog)}>
-                      {blog.status === "PUBLISHED" ? "Unpublish" : "Publish"}
-                    </DsButton>
-                    <DsButton variant="danger" size="sm" onClick={() => setPendingDelete(blog)}>
-                      Delete
-                    </DsButton>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {!isFetching && blogs.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} align="center" muted>
-                  No posts yet. Create your first post to get started.
-                </TableCell>
-              </TableRow>
-            )}
-            {isFetching && blogs.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} align="center" muted>
-                  Loading...
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </TableFrame>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {isFetching && blogs.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} muted>
+                    Loading...
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </TableFrame>
+        )}
       </div>
 
       {data && data.count > blogs.length && limit < 100 && (
