@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Dropdown, Field, Input } from "@ally-ui-mono/design-system";
 import {
   StaffTodoView,
   useCreateStaffTodoMutation,
@@ -15,7 +15,6 @@ import {
 import { Button, EmptyState } from "@components";
 import { ButtonVariant } from "@components/types";
 import { ROUTES, en } from "@constants";
-import { ChoiceDropdown } from "@pages/Contacts/ChoiceDropdown";
 import { RootState } from "@store";
 
 import {
@@ -216,32 +215,34 @@ export const StaffTodo: FC = () => {
 
       <div className="mt-2 grid grid-cols-2 md:grid-cols-3 gap-2 shrink-0">
         <div className="min-w-0">
-          <ChoiceDropdown
-            id="todo-filter-owner"
-            label={t.filters.owner}
-            choices={ownerChoices}
-            value={filters.owner}
-            onChange={owner => setFilters(prev => ({ ...prev, owner }))}
-          />
+          <Field id="todo-filter-owner" label={t.filters.owner}>
+            <Dropdown
+              options={ownerChoices}
+              value={filters.owner}
+              onValueChange={owner => setFilters(prev => ({ ...prev, owner }))}
+            />
+          </Field>
         </div>
         <div className="min-w-0">
-          <ChoiceDropdown
-            id="todo-filter-tag"
-            label={t.filters.tag}
-            choices={tagChoices}
-            value={filters.tag}
-            onChange={tag => setFilters(prev => ({ ...prev, tag }))}
-          />
+          <Field id="todo-filter-tag" label={t.filters.tag}>
+            <Dropdown
+              options={tagChoices}
+              value={filters.tag}
+              onValueChange={tag => setFilters(prev => ({ ...prev, tag }))}
+            />
+          </Field>
         </div>
         {view === "open" && (
           <div className="min-w-0 col-span-2 md:col-span-1">
-            <ChoiceDropdown
-              id="todo-filter-status"
-              label={t.filters.status}
-              choices={statusChoices}
-              value={filters.status}
-              onChange={status => setFilters(prev => ({ ...prev, status: status as StatusFilter }))}
-            />
+            <Field id="todo-filter-status" label={t.filters.status}>
+              <Dropdown
+                options={statusChoices}
+                value={filters.status}
+                onValueChange={status =>
+                  setFilters(prev => ({ ...prev, status: status as StatusFilter }))
+                }
+              />
+            </Field>
           </div>
         )}
       </div>
