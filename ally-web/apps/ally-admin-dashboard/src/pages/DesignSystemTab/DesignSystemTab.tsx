@@ -8,6 +8,7 @@ import {
   Badge,
   BarChart,
   Banner,
+  BugReportForm,
   Button,
   CallRoom,
   Callout,
@@ -146,6 +147,23 @@ const ToastDemo = () => {
     <Button variant="secondary" onClick={() => toast("Saved. Everyone can see the change.")}>
       Show a toast
     </Button>
+  );
+};
+
+const BugReportDemo = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Report a problem
+      </Button>
+      <BugReportForm
+        open={open}
+        onClose={() => setOpen(false)}
+        onSubmit={() => Promise.resolve()}
+        onSuccess={() => setOpen(false)}
+      />
+    </>
   );
 };
 
@@ -870,6 +888,7 @@ export const DesignSystemTab = () => {
             <InlineMessage tone="success">Saved.</InlineMessage>
             <Row>
               <ToastDemo />
+              <BugReportDemo />
               <Button variant="secondary" onClick={() => setOpen(true)}>
                 Open dialog
               </Button>

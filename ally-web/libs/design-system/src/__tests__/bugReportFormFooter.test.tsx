@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { BugReportForm } from "../BugReportForm";
+import { BugReportForm } from "../components/BugReportForm";
 
 describe("BugReportForm-visual", () => {
   it("renders the modal footer correctly", () => {

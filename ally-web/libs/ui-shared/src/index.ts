@@ -1,4 +1,3 @@
-import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
 import Badge from "./lib/badge";
 import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
@@ -51,19 +50,7 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export type {
-  BugReportFormProps,
-  BugReportFormLabels,
-  BugReportSubmitError,
-} from "./lib/bug-report-form/BugReportForm";
 export {
-  BugReportForm,
-  BUG_REPORT_DESCRIPTION_MAX,
-  DEFAULT_BUG_REPORT_LABELS,
-} from "./lib/bug-report-form/BugReportForm";
-
-export {
-  ActionDialogFooter,
   Badge,
   ButtonGroup,
   CustomImage,

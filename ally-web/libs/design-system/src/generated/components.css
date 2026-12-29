@@ -625,6 +625,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .divide-ds-line > :not([hidden]) ~ :not([hidden]) {
     border-color: var(--ds-line)
 }
+.self-end {
+    align-self: flex-end
+}
 .overflow-auto {
     overflow: auto
 }

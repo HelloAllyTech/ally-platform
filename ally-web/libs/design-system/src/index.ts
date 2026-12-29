@@ -128,3 +128,11 @@ export { SearchField, type SearchFieldProps } from "./components/SearchField";
 export { ExpandableCard, type ExpandableCardProps } from "./components/ExpandableCard";
 export { ImagePicker, type ImagePickerProps } from "./components/ImagePicker";
 export { Video, type VideoProps } from "./components/Video";
+export {
+  BugReportForm,
+  BUG_REPORT_DESCRIPTION_MAX,
+  DEFAULT_BUG_REPORT_LABELS,
+  type BugReportFormLabels,
+  type BugReportFormProps,
+  type BugReportSubmitError,
+} from "./components/BugReportForm";

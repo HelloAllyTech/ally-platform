@@ -1,21 +1,10 @@
-"use client";
-
-// Stateful form, so client-only — and exported from the ui-shared barrel that
-// `apps/ally-web`'s server components import, which makes the directive
-// required rather than optional. See ArtifactLabelPalette for the same note.
-
 import { FC, ReactNode, useState } from "react";
 
-import {
-  Button,
-  Dialog,
-  Field,
-  InlineMessage,
-  Spinner,
-  Textarea,
-} from "@ally-ui-mono/design-system";
-
-import { ActionDialogFooter } from "../action-dialog-footer/ActionDialogFooter";
+import { Button } from "./Button";
+import { InlineMessage } from "./Feedback";
+import { Field, Textarea } from "./Field";
+import { Spinner } from "./Loading";
+import { Dialog } from "./Overlay";
 
 /**
  * Matches ally-be's `ROADMAP_LIMITS.DESCRIPTION_MAX` (src/product-roadmap/constants/
@@ -199,7 +188,9 @@ export const BugReportForm: FC<BugReportFormProps> = ({
       title={labels.title}
       closeLabel={labels.close}
       size={fullScreen ? "lg" : "sm"}
-      footer={!fullScreen ? <ActionDialogFooter>{buttons}</ActionDialogFooter> : undefined}
+      footer={
+        !fullScreen ? <div className="flex w-full items-center gap-ds-4">{buttons}</div> : undefined
+      }
     >
       <div
         data-testid={fullScreen ? "bug-report-form-full-screen" : undefined}
