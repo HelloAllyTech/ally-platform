@@ -12,7 +12,7 @@ import {
   Select,
   Textarea,
 } from "@ally-ui-mono/design-system";
-import { hubErrorMessage } from "@api/productHub";
+import { hubErrorMessage, isHubConflict } from "@api/productHub";
 import {
   useAcceptHubOwnerDecisionMutation,
   useSendBackHubOwnerDecisionMutation,
@@ -30,11 +30,13 @@ const NONE = "__none";
 const COMMENT_MIN = 3;
 
 /** Approve and pick the builder. With `parts`, only the ticked ones are approved. */
-const ApproveDialog: React.FC<{ id: string; parts?: string[]; onClose: () => void }> = ({
-  id,
-  parts,
-  onClose,
-}) => {
+const ApproveDialog: React.FC<{
+  id: string;
+  version?: string;
+  parts?: string[];
+  onClose: () => void;
+  onStale: (message: string) => void;
+}> = ({ id, version, parts, onClose, onStale }) => {
   const { people, person, setPerson, labelOf } = useAcceptPerson();
   const [dropped, setDropped] = useState<number[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -42,6 +44,7 @@ const ApproveDialog: React.FC<{ id: string; parts?: string[]; onClose: () => voi
   const navigate = useNavigate();
   // The parts as they were ticked: they are sent by place, so a change under them must not count.
   const [shown] = useState(parts);
+  const [read] = useState(version);
   const keep = shown?.map((_, i) => i).filter(i => !dropped.includes(i));
   const nothing = !!keep && !keep.length;
   const go = async () => {
@@ -53,6 +56,7 @@ const ApproveDialog: React.FC<{ id: string; parts?: string[]; onClose: () => voi
         assignee: "person",
         assigneeUserId: Number(person),
         ...(keep ? { keep } : {}),
+        ...(read ? { version: read } : {}),
       }).unwrap();
       toast.success(c.approved(out.code), {
         action: { label: c.open, onClick: () => navigate(hubPath.opportunity(out.code)) },
@@ -60,7 +64,10 @@ const ApproveDialog: React.FC<{ id: string; parts?: string[]; onClose: () => voi
       // Back to the shelf: the next one is what waits.
       navigate(hubPath.needsYou());
     } catch (e) {
-      setProblem(hubErrorMessage(e, c.failed));
+      const message = hubErrorMessage(e, c.failed);
+      // It isn't what was read any more: say so on the page, which is loading again.
+      if (isHubConflict(e)) onStale(message);
+      else setProblem(message);
     }
   };
   return (
@@ -184,13 +191,29 @@ const SendBackDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onC
 };
 
 /** What a product owner can do with a waiting PRD. Asking is under the PRD's questions. */
-export const PrdActions: React.FC<{ decisionId: string; parts: string[]; onEdit: () => void }> = ({
-  decisionId,
-  parts,
-  onEdit,
-}) => {
+export const PrdActions: React.FC<{
+  decisionId: string;
+  version?: string;
+  parts: string[];
+  onEdit: () => void;
+  /** An approval was refused because the PRD changed; null when a new try begins. */
+  onStale: (message: string | null) => void;
+}> = ({ decisionId, version, parts, onEdit, onStale }) => {
   const [dialog, setDialog] = useState<"approve" | "part" | "back" | "reject" | null>(null);
   const close = () => setDialog(null);
+  const approve = (which: "approve" | "part") => {
+    onStale(null);
+    setDialog(which);
+  };
+  const approval = {
+    id: decisionId,
+    version,
+    onClose: close,
+    onStale: (message: string) => {
+      close();
+      onStale(message);
+    },
+  };
   return (
     <div
       role="group"
@@ -198,11 +221,11 @@ export const PrdActions: React.FC<{ decisionId: string; parts: string[]; onEdit:
       data-testid="hub-prd-actions"
       className="flex flex-wrap gap-2"
     >
-      <Button variant="primary" size="sm" onClick={() => setDialog("approve")}>
+      <Button variant="primary" size="sm" onClick={() => approve("approve")}>
         {c.approve}
       </Button>
       {parts.length > 1 && (
-        <Button variant="secondary" size="sm" onClick={() => setDialog("part")}>
+        <Button variant="secondary" size="sm" onClick={() => approve("part")}>
           {c.approvePart}
         </Button>
       )}
@@ -225,8 +248,8 @@ export const PrdActions: React.FC<{ decisionId: string; parts: string[]; onEdit:
       <Button variant="secondary" size="sm" onClick={() => setDialog("reject")}>
         {c.reject}
       </Button>
-      {dialog === "approve" && <ApproveDialog id={decisionId} onClose={close} />}
-      {dialog === "part" && <ApproveDialog id={decisionId} parts={parts} onClose={close} />}
+      {dialog === "approve" && <ApproveDialog {...approval} />}
+      {dialog === "part" && <ApproveDialog {...approval} parts={parts} />}
       {dialog === "back" && <SendBackDialog id={decisionId} onClose={close} />}
       {dialog === "reject" && (
         <RejectDialog id={decisionId} title={c.rejectTitle} body={c.rejectBody} onClose={close} />

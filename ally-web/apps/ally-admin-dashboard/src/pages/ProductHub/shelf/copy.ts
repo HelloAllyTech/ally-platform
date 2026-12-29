@@ -47,6 +47,10 @@ export const shelfCopy = {
     why: "Why it failed",
     unknown: "The checks didn't give a reason.",
   },
+  sentBackWaiting: {
+    title: "Sent back, waiting for an answer",
+    about: "Each has a question waiting for someone. It is written again after the answer.",
+  },
 };
 
 export const prdCopy = {

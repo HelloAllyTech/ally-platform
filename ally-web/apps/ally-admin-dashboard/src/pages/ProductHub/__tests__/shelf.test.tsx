@@ -119,6 +119,27 @@ describe("the shelf of three (12-29)", () => {
     expect(box.queryByRole("link")).toBeNull();
   });
 
+  it("words one that waits for an answer as waiting, not as failed", () => {
+    ownerApi.shelf.current = shelfFixture({
+      fellOut: [
+        {
+          id: "y",
+          title: "Seed swap",
+          reason: null,
+          comment: "Ask who runs it",
+          at: "2027-01-06T06:00:00Z",
+          waiting: true,
+        },
+      ],
+    });
+    open();
+    const box = screen.getByTestId("hub-shelf-sent-back-waiting");
+    expect(box.textContent).toContain("Sent back, waiting for an answer");
+    expect(box.textContent).toContain("Ask who runs it");
+    expect(box.textContent).not.toMatch(/fail|checks/i);
+    expect(screen.queryByTestId("hub-shelf-fell-out")).toBeNull();
+  });
+
   it("steps aside when an address opens one thing on its own", () => {
     ownerApi.shelf.current = shelfFixture();
     open("?q=abc");

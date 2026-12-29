@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
@@ -330,6 +330,11 @@ export const PrdPage: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> =
     article.current?.focus({ preventScroll: true });
     article.current?.scrollIntoView?.({ block: "start" });
   };
+  // Here and not with the actions: they go when it turns out to be decided already.
+  const [stale, setStale] = useState<string | null>(null);
+  useEffect(() => {
+    if (stale) article.current?.scrollIntoView?.({ block: "start" });
+  }, [stale]);
   const waiting = !!draft.waitingDecisionId;
   const canDecide = waiting && !!draft.canDecide;
   const state = waiting ? c.waiting : (c.states[draft.state] ?? c.notWaiting);
@@ -349,6 +354,11 @@ export const PrdPage: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> =
           <p className="m-0 pb-4 text-sm text-typography-700 md:pt-2">
             {c.written(shortDate(draft.createdAt) ?? "")}
           </p>
+          {stale && (
+            <div className="pb-5" role="alert" data-testid="hub-prd-stale">
+              <InlineMessage tone="warning">{stale}</InlineMessage>
+            </div>
+          )}
           {draft.sentBackWith && (
             <div className="pb-5" data-testid="hub-prd-sent-back">
               <InlineMessage tone="info" title={waiting ? c.sentBack : c.sentBackNow}>
@@ -356,7 +366,8 @@ export const PrdPage: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> =
               </InlineMessage>
             </div>
           )}
-          {editing && canDecide ? (
+          {/* An open form stays if it is decided meanwhile, so what was typed isn't lost. */}
+          {editing ? (
             <PrdEdit draft={draft} page={page} onClose={read} />
           ) : (
             <Read draft={draft} page={page} />
@@ -385,8 +396,13 @@ export const PrdPage: React.FC<{ draft: HubGeneratedDraft; page: HubOnePage }> =
             <div className="sticky top-0 z-10 order-1 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:static md:order-none md:border-b-0 md:p-0">
               <PrdActions
                 decisionId={draft.waitingDecisionId!}
+                version={draft.version}
                 parts={parts}
-                onEdit={() => setEditing(true)}
+                onStale={setStale}
+                onEdit={() => {
+                  setStale(null);
+                  setEditing(true);
+                }}
               />
             </div>
           )}

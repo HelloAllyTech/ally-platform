@@ -115,9 +115,18 @@ export const PrdEdit: React.FC<{
   page: HubOnePage;
   onClose: () => void;
 }> = ({ draft, page, onClose }) => {
-  // As it was when the edit began: someone else's change to another field isn't sent back over.
-  const [was] = useState(() => formOf(draft, page));
+  const [was, setWas] = useState(() => formOf(draft, page));
   const [form, setForm] = useState(was);
+  // Someone changed it meanwhile: their words come in, except where I have typed.
+  const fresh = JSON.stringify(formOf(draft, page));
+  const [seen, setSeen] = useState(fresh);
+  if (fresh !== seen) {
+    const next = JSON.parse(fresh) as Form;
+    const keys = Object.keys(next) as (keyof Form)[];
+    setSeen(fresh);
+    setWas(next);
+    setForm(f => Object.fromEntries(keys.map(k => [k, f[k] === was[k] ? next[k] : f[k]])) as Form);
+  }
   const [problem, setProblem] = useState<string | null>(null);
   const [save, saving] = useEditHubPrdMutation();
   const f = c.fields;

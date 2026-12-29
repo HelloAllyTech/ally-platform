@@ -33,17 +33,18 @@ vi.mock("../needs-you/useAcceptPerson", () => ({
 const { GeneratedDraftPage } = await import("../needs-you/GeneratedDraftPage");
 
 const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
+const tree = () => (
+  <MemoryRouter initialEntries={["/product-hub/needs-you/drafts/d1"]}>
+    <Where />
+    <Routes>
+      <Route path="/product-hub/needs-you/drafts/:id" element={<GeneratedDraftPage />} />
+      <Route path="*" element={null} />
+    </Routes>
+  </MemoryRouter>
+);
 const open = (over = {}) => {
   generatorApi.draft.current = prdFixture(over);
-  return render(
-    <MemoryRouter initialEntries={["/product-hub/needs-you/drafts/d1"]}>
-      <Where />
-      <Routes>
-        <Route path="/product-hub/needs-you/drafts/:id" element={<GeneratedDraftPage />} />
-        <Route path="*" element={null} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  return render(tree());
 };
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const press = (name: string | RegExp) => fireEvent.click(button(name));
@@ -206,13 +207,43 @@ describe("deciding a PRD (12-29)", () => {
   });
 
   it("a refused approval says why and stays open", async () => {
-    ownerApi.accept.mockReturnValue(refused("It is no longer waiting for you.", 409));
+    ownerApi.accept.mockReturnValue(refused("Pick someone else."));
     open();
     press("Approve…");
     await pickBuilder();
     press("Approve");
-    expect(await screen.findByText("It is no longer waiting for you.")).toBeTruthy();
+    expect(await screen.findByText("Pick someone else.")).toBeTruthy();
     expect(screen.getByTestId("hub-prd-approve")).toBeTruthy();
+  });
+
+  it("sends the version it was opened with, and says on the page when that is old", async () => {
+    const message = "It changed since you opened it. Look again, then decide.";
+    ownerApi.accept.mockReturnValue(refused(message, 409));
+    const view = open({ version: "v1" });
+    press("Approve part…");
+    // Someone edits it behind the dialog: what was ticked was read in v1.
+    generatorApi.draft.current = prdFixture({ version: "v2" });
+    view.rerender(tree());
+    await pickBuilder();
+    press("Approve");
+    expect((await screen.findByTestId("hub-prd-stale")).textContent).toBe(message);
+    expect(ownerApi.accept.mock.calls[0][0]).toMatchObject({ version: "v1", keep: [0, 1, 2] });
+    expect(screen.queryByTestId("hub-prd-approve")).toBeNull();
+    press("Approve…");
+    expect(screen.queryByTestId("hub-prd-stale")).toBeNull();
+  });
+
+  it("still says why when it turns out to be decided already", async () => {
+    ownerApi.accept.mockReturnValue(refused("It is no longer waiting for you.", 409));
+    const view = open({ version: "v1" });
+    press("Approve…");
+    await pickBuilder();
+    press("Approve");
+    await screen.findByTestId("hub-prd-stale");
+    generatorApi.draft.current = prdFixture({ waitingDecisionId: null, state: "accepted" });
+    view.rerender(tree());
+    expect(screen.queryByTestId("hub-prd-actions")).toBeNull();
+    expect(screen.getByText("It is no longer waiting for you.")).toBeTruthy();
   });
 
   it("sends it back with a comment", async () => {
@@ -264,6 +295,30 @@ describe("editing a PRD (12-29)", () => {
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("A shorter name");
   });
 
+  it("takes in someone else's change, keeps mine, and sends only mine", async () => {
+    const message = "Someone else is changing it too. Look again, then save.";
+    shelfApi.edit.mockReturnValue(refused(message, 409));
+    const view = open();
+    press("Edit");
+    type("Title", "A shorter name");
+    press("Save changes");
+    expect(await screen.findByText(message)).toBeTruthy();
+    const page = onePageFixture();
+    generatorApi.draft.current = prdFixture({
+      onePage: { ...page, objection: { ...page.objection, answer: "Their new answer" } },
+    });
+    view.rerender(tree());
+    expect(screen.getByDisplayValue("Their new answer")).toBeTruthy();
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("A shorter name");
+    press("Save changes");
+    await waitFor(() => expect(shelfApi.edit).toHaveBeenCalledTimes(2));
+    expect(shelfApi.edit.mock.calls[1][0]).toEqual({ id: "d1", edit: { title: "A shorter name" } });
+    // Decided meanwhile: the form and what was typed stay.
+    generatorApi.draft.current = prdFixture({ waitingDecisionId: null, state: "accepted" });
+    view.rerender(tree());
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("A shorter name");
+  });
+
   it("stops at what the page can hold, instead of losing it without a word", () => {
     open();
     press("Edit");
@@ -289,6 +344,18 @@ describe("editing a PRD (12-29)", () => {
 });
 
 describe("asking about a PRD (12-29)", () => {
+  it("says why a question can't be asked now, and keeps it", async () => {
+    const message = "The last question is still being answered.";
+    shelfApi.ask.mockReturnValue(refused(message, 409));
+    open();
+    type("Ask about this PRD", "Why now?");
+    press("Ask");
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect((screen.getByLabelText("Ask about this PRD") as HTMLTextAreaElement).value).toBe(
+      "Why now?",
+    );
+  });
+
   it("jumps to the box from the actions, where a phone has it far below", () => {
     open();
     press("Ask a question");

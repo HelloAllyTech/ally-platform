@@ -291,6 +291,8 @@ export interface HubGeneratedDraft {
   onePage?: HubOnePage | null;
   /** 12-29: the comment it was last sent back with. */
   sentBackWith?: string | null;
+  /** 12-29: changes with every edit; sent back with an approval. */
+  version?: string;
   canDecide?: boolean;
   signalMix: Record<string, number> | null;
   code: string | null;

@@ -88,14 +88,19 @@ const ShelfCard: React.FC<{ item: HubShelfItem; canDecide: boolean }> = ({ item,
   );
 };
 
-const FellOut: React.FC<{ items: HubShelf["fellOut"] }> = ({ items }) => (
+/** The PRDs that were sent back and are not on the shelf: failed, or waiting for an answer. */
+const SentBack: React.FC<{
+  items: HubShelf["fellOut"];
+  words: { title: string; about: string };
+  testId: string;
+}> = ({ items, words, testId }) => (
   <section
-    aria-label={c.fellOut.title}
-    data-testid="hub-shelf-fell-out"
+    aria-label={words.title}
+    data-testid={testId}
     className="flex flex-col border border-solid border-border-light bg-white px-4 py-4 sm:px-5"
   >
-    <h3 className="m-0 text-base font-semibold text-typography-900">{c.fellOut.title}</h3>
-    <p className="m-0 pt-1 text-sm text-typography-700">{c.fellOut.about}</p>
+    <h3 className="m-0 text-base font-semibold text-typography-900">{words.title}</h3>
+    <p className="m-0 pt-1 text-sm text-typography-700">{words.about}</p>
     <ul className="m-0 flex list-none flex-col p-0">
       {items.map(x => (
         <li
@@ -104,7 +109,9 @@ const FellOut: React.FC<{ items: HubShelf["fellOut"] }> = ({ items }) => (
         >
           <span className="text-sm font-semibold text-typography-900">{x.title}</span>
           <dl className="m-0 flex flex-col gap-2">
-            <Fact label={c.fellOut.why}>{plainReason(x.reason) ?? c.fellOut.unknown}</Fact>
+            {!x.waiting && (
+              <Fact label={c.fellOut.why}>{plainReason(x.reason) ?? c.fellOut.unknown}</Fact>
+            )}
             <Fact label={c.fellOut.comment}>{x.comment}</Fact>
           </dl>
         </li>
@@ -116,39 +123,48 @@ const FellOut: React.FC<{ items: HubShelf["fellOut"] }> = ({ items }) => (
 /**
  * 12-29 (owner): the PRDs waiting for a decision, three at most, over everything else in
  * Decisions. Everyone in the Hub sees it; a product owner decides. Under it, one line on what
- * happens next, and the PRDs that were sent back and then failed the checks.
+ * happens next, and the PRDs that were sent back and are not here again yet.
  */
-export const Shelf: React.FC<{ shelf: HubShelf }> = ({ shelf }) => (
-  <section
-    aria-labelledby="hub-shelf-title"
-    data-testid="hub-shelf"
-    className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-4 pt-4 md:px-6 md:pt-5"
-  >
-    <div className="flex flex-col gap-1">
-      <h2 id="hub-shelf-title" className="m-0 font-serif text-xl font-normal text-typography-900">
-        {c.title}
-      </h2>
-      <p className="m-0 text-sm text-typography-700">{c.about(shelf.places)}</p>
-    </div>
-    {shelf.items.length ? (
-      <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 lg:grid-cols-3">
-        {shelf.items.map(item => (
-          <ShelfCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
-        ))}
-      </ul>
-    ) : (
-      <p className="m-0 border border-solid border-border-light bg-white px-4 py-5 text-base text-typography-900">
-        {c.empty}
-      </p>
-    )}
-    {shelf.next && (
-      <p role="status" data-testid="hub-shelf-next" className="m-0 text-sm text-typography-700">
-        {c.next[shelf.next]}
-      </p>
-    )}
-    {shelf.fellOut.length > 0 && <FellOut items={shelf.fellOut} />}
-  </section>
-);
+export const Shelf: React.FC<{ shelf: HubShelf }> = ({ shelf }) => {
+  const asked = shelf.fellOut.filter(x => x.waiting);
+  const failed = shelf.fellOut.filter(x => !x.waiting);
+  return (
+    <section
+      aria-labelledby="hub-shelf-title"
+      data-testid="hub-shelf"
+      className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-4 pt-4 md:px-6 md:pt-5"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="hub-shelf-title" className="m-0 font-serif text-xl font-normal text-typography-900">
+          {c.title}
+        </h2>
+        <p className="m-0 text-sm text-typography-700">{c.about(shelf.places)}</p>
+      </div>
+      {shelf.items.length ? (
+        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 lg:grid-cols-3">
+          {shelf.items.map(item => (
+            <ShelfCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 border border-solid border-border-light bg-white px-4 py-5 text-base text-typography-900">
+          {c.empty}
+        </p>
+      )}
+      {shelf.next && (
+        <p role="status" data-testid="hub-shelf-next" className="m-0 text-sm text-typography-700">
+          {c.next[shelf.next]}
+        </p>
+      )}
+      {asked.length > 0 && (
+        <SentBack items={asked} words={c.sentBackWaiting} testId="hub-shelf-sent-back-waiting" />
+      )}
+      {failed.length > 0 && (
+        <SentBack items={failed} words={c.fellOut} testId="hub-shelf-fell-out" />
+      )}
+    </section>
+  );
+};
 
 /** The addresses in Decisions that open one thing on its own: the shelf steps aside for them. */
 const FOCUSED = [NEEDS_QUESTION_PARAM, NEEDS_DECISION_PARAM, NEEDS_SHOW_PARAM, "decided"];

@@ -177,6 +177,8 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
         assigneeUserId?: number;
         /** 12-29: approve only these parts, by their place in `miniPrd.userStories`. */
         keep?: number[];
+        /** 12-29: the PRD as it was read: a 409 when someone changed it since. */
+        version?: string;
       }
     >({
       query: ({ id, ...body }) => ({
@@ -184,7 +186,9 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body,
       }),
-      invalidatesTags: (_r, error) => (error ? [] : all),
+      // With a version, a 409 means what is on screen is old: read it again.
+      invalidatesTags: (_r, error, { version }) =>
+        error && !(version && (error as { status?: unknown }).status === 409) ? [] : all,
     }),
     rejectHubOwnerDecision: builder.mutation<
       { status: "rejected" },

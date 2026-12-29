@@ -88,6 +88,8 @@ export type HubShelfItem =
       check: HubCheckKind;
       since: string;
       sentBackWith: string | null;
+      /** Changes with every edit. Absent from an older ally-be. */
+      version?: string;
     };
 
 export interface HubShelf {
@@ -97,8 +99,15 @@ export interface HubShelf {
   places: number;
   items: HubShelfItem[];
   next: HubShelfNext | null;
-  /** Sent back, then failed the checks when written again. */
-  fellOut: { id: string; title: string; reason: string | null; comment: string; at: string }[];
+  /** Sent back and not on the shelf again: it failed the checks, or waits for an answer first. */
+  fellOut: {
+    id: string;
+    title: string;
+    reason: string | null;
+    comment: string;
+    at: string;
+    waiting?: boolean;
+  }[];
 }
 
 /** Only what is sent changes. */
@@ -147,14 +156,15 @@ export type HubMetricInput = Pick<HubShelfMetric, "name" | "unit" | "direction" 
 
 const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;
 const P = ApiEndpoints.PRODUCT_HUB;
+const conflict = (error: unknown) => (error as { status?: unknown }).status === 409;
 const talkTag = (id: string) => ({ type: tag, id: `prd-talk:${id}` });
 
 export const productHubShelfApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     editHubPrd: builder.mutation<{ changed: string[] }, { id: string; edit: HubPrdEdit }>({
       query: ({ id, edit }) => ({ url: P.SHELF_PRD(id), method: HttpMethod.PATCH, body: edit }),
-      // A refusal can mean it was decided meanwhile, but the edits on screen must stay.
-      invalidatesTags: (_r, error) => (error ? [] : [tag]),
+      // A 409: someone changed or decided it meanwhile, so read it again. The form keeps its edits.
+      invalidatesTags: (_r, error) => (error && !conflict(error) ? [] : [tag]),
     }),
     getHubPrdTalk: builder.query<{ talk: HubPrdTalk[] }, string>({
       query: id => ({ url: P.SHELF_PRD_TALK(id), method: HttpMethod.GET }),
@@ -166,8 +176,8 @@ export const productHubShelfApi = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body: { question },
       }),
-      // Only the thread: the PRD itself doesn't change.
-      invalidatesTags: (_r, error, { id }) => (error ? [] : [talkTag(id)]),
+      // Only the thread: the PRD itself doesn't change. A 409 can be someone else's question.
+      invalidatesTags: (_r, error, { id }) => (error && !conflict(error) ? [] : [talkTag(id)]),
     }),
     getHubMetrics: builder.query<HubMetrics, void>({
       query: () => ({ url: P.METRICS, method: HttpMethod.GET }),
