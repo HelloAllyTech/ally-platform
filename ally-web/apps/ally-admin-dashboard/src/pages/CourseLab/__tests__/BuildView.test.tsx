@@ -127,14 +127,41 @@ describe("Course Lab Build tab", () => {
     renderView();
     fireEvent.click(screen.getByRole("button", { name: "New build" }));
     const start = screen.getByRole("button", { name: "Start building" });
-    fireEvent.change(screen.getByLabelText("Brief"), { target: { value: "short" } });
+    fireEvent.change(screen.getByLabelText("Anything else"), { target: { value: "short" } });
     expect(start).toHaveProperty("disabled", true);
     expect(screen.getByText("Write at least 20 characters.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Brief"), {
+    fireEvent.change(screen.getByLabelText("Anything else"), {
       target: { value: "A 20-minute course on reflecting feelings." },
     });
     fireEvent.click(start);
     expect(create).toHaveBeenCalledWith({ brief: "A 20-minute course on reflecting feelings." });
+  });
+
+  it("sends the brief form's fields with the notes", async () => {
+    create.mockResolvedValue({ data: { ...VIEW, id: "b3" } });
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: "New build" }));
+    fireEvent.change(screen.getByLabelText("Who it is for"), {
+      target: { value: "New helpline volunteers" },
+    });
+    fireEvent.change(screen.getByLabelText("What they should be able to do afterwards"), {
+      target: { value: "Reflect a caller's feeling" },
+    });
+    fireEvent.change(screen.getByLabelText("Time (minutes)"), { target: { value: "25" } });
+    // The form alone is enough to start; the notes box can stay empty.
+    const start = screen.getByRole("button", { name: "Start building" });
+    expect(start).toHaveProperty("disabled", false);
+    fireEvent.click(start);
+    expect(create).toHaveBeenCalledWith({
+      brief: "",
+      fields: {
+        learners: "New helpline volunteers",
+        outcomes: "Reflect a caller's feeling",
+        skills: undefined,
+        languages: undefined,
+        minutes: 25,
+      },
+    });
   });
 
   it("explains a build stopped by an error", () => {

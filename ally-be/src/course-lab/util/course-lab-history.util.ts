@@ -13,7 +13,8 @@ import {
  *
  * - the course file: the newest `write_course_file` input or
  *   `read_course_file` result keeps it; older ones become a short note;
- * - the check report: only the newest `run_checks` result is kept.
+ * - the check reports: only the newest result of each of `run_checks`,
+ *   `check_answer_keys` and `review_course` is kept.
  *
  * Results of other tools from an earlier turn (before the person's latest
  * message) are cut to their first lines: the ids they found are already in
@@ -35,6 +36,19 @@ export const TRIMMED_REPORT =
 export const OLD_RESULT_CHARS = 600;
 
 const FILE_TOOLS = new Set(['write_course_file', 'read_course_file']);
+/** Tools whose newest result replaces every earlier one. */
+const REPORT_TOOLS = new Set([
+  'run_checks',
+  'check_answer_keys',
+  'review_course',
+]);
+
+/** What an earlier report from `name` is replaced with. */
+export function trimmedReport(name: string): string {
+  return name === 'run_checks'
+    ? TRIMMED_REPORT
+    : `(an earlier ${name} result, trimmed: the newest one is further down)`;
+}
 
 type Block = AgentContentBlock;
 
@@ -49,7 +63,7 @@ export function trimHistory(messages: AgentMessage[]): AgentMessage[] {
 
   // The newest file carrier and check report, found from the end.
   let newestFile: Block | null = null;
-  let newestReport: Block | null = null;
+  const newestReport = new Map<string, Block>();
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
     if (!Array.isArray(m.content)) continue;
@@ -72,12 +86,13 @@ export function trimHistory(messages: AgentMessage[]): AgentMessage[] {
         }
       }
       if (
-        !newestReport &&
         b.type === 'tool_result' &&
-        name === 'run_checks' &&
-        !b.is_error
+        name &&
+        REPORT_TOOLS.has(name) &&
+        !b.is_error &&
+        !newestReport.has(name)
       ) {
-        newestReport = b;
+        newestReport.set(name, b);
       }
     }
   }
@@ -111,7 +126,7 @@ function trimBlock(
   b: Block,
   names: Map<string, string>,
   newestFile: Block | null,
-  newestReport: Block | null,
+  newestReport: Map<string, Block>,
   earlierTurn: boolean,
 ): Block {
   if (b.type === 'tool_use') {
@@ -125,8 +140,10 @@ function trimBlock(
   if (name === 'read_course_file') {
     return b === newestFile ? b : { ...b, content: TRIMMED_READ };
   }
-  if (name === 'run_checks') {
-    return b === newestReport ? b : { ...b, content: TRIMMED_REPORT };
+  if (name && REPORT_TOOLS.has(name)) {
+    return newestReport.get(name) === b
+      ? b
+      : { ...b, content: trimmedReport(name) };
   }
   if (
     earlierTurn &&
