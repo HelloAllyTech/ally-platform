@@ -146,6 +146,15 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
       .getAllByRole("link", { hidden: true })
       .map(a => a.getAttribute("data-testid")?.replace("hub-settings-tab-", ""));
 
+  it("every tool link has an accessible name", () => {
+    tools.current = [link("pm-agent", "PM Agent")];
+    open("old-roadmap");
+    const tab = within(screen.getByTestId("hub-settings-tabs")).getByTestId(
+      "hub-settings-tab-pm-agent",
+    );
+    expect(tab).toHaveAccessibleName("PM Agent. About PM Agent");
+  });
+
   it("one row: your tabs, then every tool in its order with the import last", () => {
     tools.current = [
       link("updates", "Updates"),
