@@ -1,9 +1,8 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetTemplatePreviewQuery } from "@api";
 import { fillIn, rich } from "@components/assistant-workspace/te1/rich";
-import { Skeleton } from "@components/v2";
 
 import { TEMPLATE_PREVIEW } from "./copy";
 import { PlanParts } from "../AssistantHome/plan/PlanCard";
