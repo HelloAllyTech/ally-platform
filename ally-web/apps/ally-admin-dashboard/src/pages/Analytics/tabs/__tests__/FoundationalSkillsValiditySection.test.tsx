@@ -9,7 +9,7 @@ import type {
   PairedComparison,
 } from "../../foundationalSkillsValidityChart";
 
-// Carbon/d3 capture requestAnimationFrame at import time — hoisted stub, as the
+// The old chart library and d3 capture requestAnimationFrame at import time — hoisted stub, as the
 // sibling chart tests do.
 vi.hoisted(() => {
   if (typeof window !== "undefined") {

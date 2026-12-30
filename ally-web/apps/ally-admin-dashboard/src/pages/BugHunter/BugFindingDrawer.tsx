@@ -218,7 +218,7 @@ const decisionTone = (status: BugFindingStatus): string => {
 };
 
 /**
- * Carbon's menu item types no `target`, so its links open a new tab by hand —
+ * The legacy system's menu item types no `target`, so its links open a new tab by hand —
  * a PR or a GitHub run should never replace the console the reader came from.
  */
 const openInNewTab = (url: string | null) => {

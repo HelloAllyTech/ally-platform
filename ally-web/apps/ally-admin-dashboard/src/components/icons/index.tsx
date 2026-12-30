@@ -229,10 +229,10 @@ export const UserSpeaker = createIcon(LSpeech);
 export const MachineLearningModel = createIcon(LBrainCircuit);
 /** Model Catalog tab — the list of models, distinct from Language Model configs. */
 export const Catalog = createIcon(LBookOpen);
-/** Guardrails tab — Carbon's shield-with-a-checkmark, the same metaphor as the
+/** Guardrails tab — the legacy system's shield-with-a-checkmark, the same metaphor as the
  *  Material Symbols glyph it replaces. Not left as a custom SVG: that one was
  *  drawn on a 24-unit grid with 2-unit strokes and sized 21x23, so in the
- *  sidebar it rendered visibly heavier than the thin-line Carbon glyphs around
+ *  sidebar it rendered visibly heavier than the thin-line legacy glyphs around
  *  it. */
 export const Guardrails = createIcon(LShieldCheck);
 export const GroupBranch = createIcon(LWorkflow);
@@ -334,7 +334,7 @@ export const Heading3 = createIcon(LHeading3);
 /**
  * Material Symbols "vertical_align_top" — the votes-budget glyph in the roadmap header.
  *
- * A Material Symbol rather than a Carbon icon because Carbon has no equivalent mark: its
+ * A Material Symbol rather than a legacy icon because legacy has no equivalent mark: its
  * arrows are directional, and this is "to the top", which is what a vote does to a queue
  * position.
  *
@@ -349,7 +349,7 @@ export const Heading3 = createIcon(LHeading3);
 /**
  * Renders one Material Symbol.
  *
- * Takes `size` like the icon wrappers above so a symbol and a Carbon icon are interchangeable
+ * Takes `size` like the icon wrappers above so a symbol and a legacy icon are interchangeable
  * at a call site — `<Icon size={18} />` has to mean the same thing whichever set it came from,
  * or every icon map needs to know which kind each entry is. Size lands as font-size because a
  * symbol is a glyph, not an svg.
@@ -357,7 +357,7 @@ export const Heading3 = createIcon(LHeading3);
 const materialSymbol = (name: string) => {
   function Symbol({ size, width, height, className }: IconProps) {
     // size ?? width ?? height, the same precedence createIcon uses — so a call site can
-    // pass whichever it likes and a Carbon icon, an SVGR asset and a symbol stay interchangeable.
+    // pass whichever it likes and a legacy icon, an SVGR asset and a symbol stay interchangeable.
     const resolved = size ?? width ?? height ?? DEFAULT_SIZE;
     return (
       <span
@@ -376,13 +376,13 @@ const materialSymbol = (name: string) => {
 export const VerticalAlignTopIcon = materialSymbol("vertical_align_top");
 
 /*
- * Material Symbol twins for two Carbon glyphs, used where a row of icons has to read as one
- * weight. Carbon's icons are FILLED PATHS, not strokes, so there is no thickness to turn down —
+ * Material Symbol twins for two legacy glyphs, used where a row of icons has to read as one
+ * weight. The legacy system's icons are FILLED PATHS, not strokes, so there is no thickness to turn down —
  * next to a `wght 100` symbol they look like a different family, because they are. These carry
  * the same variation settings as every other symbol (see .material-symbols-outlined in
  * styles.css), so a row built from them is uniformly thin-line.
  *
- * Added rather than swapped into `Idea`/`Debug`: those two are the app-wide Carbon exports with
+ * Added rather than swapped into `Idea`/`Debug`: those two are the app-wide legacy exports with
  * call sites well outside the roadmap, and changing them would restyle every one of those.
  *
  * Both names MUST stay in index.html's `icon_names` subset. The font is requested with an
@@ -408,8 +408,8 @@ export const TriangleIcon = materialSymbol("change_history");
 /*
  * Thin-line glyphs for the roadmap Queue's collapsed toolbar controls.
  *
- * Material Symbols rather than the Carbon `Filter` / `Flag` / `SortAscending` already exported
- * above, for the reason given on LightbulbGuidedIcon: Carbon draws filled paths with no weight to turn
+ * Material Symbols rather than the legacy `Filter` / `Flag` / `SortAscending` already exported
+ * above, for the reason given on LightbulbGuidedIcon: legacy draws filled paths with no weight to turn
  * down, and this toolbar sits under a header row drawn at `wght 100`.
  *
  * BackArrowIcon is the collapse affordance, NOT navigation — it returns an expanded control to
@@ -429,9 +429,9 @@ export const BuilderAgentIcon = materialSymbol("auto_awesome");
 /**
  * The roadmap's admin drawer — product goals, strategy & ranking, merge and split.
  *
- * A Material Symbol, not the Carbon `Settings` exported above, because this sits in the roadmap
- * header beside LightbulbGuidedIcon and BugReportIcon: Carbon draws filled paths with no weight to turn
- * down, so a Carbon gear lands visibly heavier than the `wght 100` symbols either side of it.
+ * A Material Symbol, not the legacy `Settings` exported above, because this sits in the roadmap
+ * header beside LightbulbGuidedIcon and BugReportIcon: legacy draws filled paths with no weight to turn
+ * down, so a legacy gear lands visibly heavier than the `wght 100` symbols either side of it.
  *
  * REPLACES StrategyRankIcon (`materialSymbol("balance")`), which was removed rather than left
  * unused — "balance" was never added to index.html's `icon_names` subset, so for as long as it
@@ -442,11 +442,11 @@ export const BuilderAgentIcon = materialSymbol("auto_awesome");
 export const RoadmapSettingsIcon = materialSymbol("settings");
 
 /**
- * Standard tooltip affordance across the admin. Unlike the Carbon icons above
+ * Standard tooltip affordance across the admin. Unlike the legacy icons above
  * this renders the Material Symbols "sticky_note" glyph via a ligature — the
  * font is loaded in index.html (`icon_names=sticky_note,...`) and the thin
  * variation-settings + sizing live in styles.css under `.tooltip-icon`. Colour
- * follows the surrounding `color` (`currentColor`), same as the Carbon icons.
+ * follows the surrounding `color` (`currentColor`), same as the legacy icons.
  * Drop-in for the old `InfoIcon` tooltip trigger; `width`/`height`/`size` are
  * accepted but ignored (sizing is CSS-driven for visual consistency).
  *

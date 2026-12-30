@@ -284,7 +284,7 @@ export interface FoundationalSkillsBenchmarkResponse {
 /* Labels                                                                     */
 /* -------------------------------------------------------------------------- */
 
-/** Axis-safe skill names: Carbon truncates a labels-axis tick past 14 characters. */
+/** Axis-safe skill names: legacy truncates a labels-axis tick past 14 characters. */
 export const SKILL_SHORT: Record<string, string> = {
   verbal: "Verbal",
   confidentiality: "Confidential",
@@ -478,7 +478,7 @@ interface BandPoint {
 }
 
 /**
- * Carbon bounded-area data: the line is `value`, the band is `min`..`max`.
+ * Legacy bounded-area data: the line is `value`, the band is `min`..`max`.
  * A cut whose average was withheld stays on the axis with no value and no
  * band, so the reader sees a gap rather than a joined line.
  */
@@ -531,7 +531,7 @@ export const whiskerExtent = (skills: { change: number | null; ci: Ci }[]): numb
   return Math.ceil(m * 4) / 4;
 };
 
-/** Carbon draws the FIRST category of a horizontal chart at the BOTTOM: hand it rows reversed. */
+/** Legacy draws the FIRST category of a horizontal chart at the BOTTOM: hand it rows reversed. */
 const topDown = <T>(rows: T[]): T[] => [...rows].reverse();
 
 interface Point {

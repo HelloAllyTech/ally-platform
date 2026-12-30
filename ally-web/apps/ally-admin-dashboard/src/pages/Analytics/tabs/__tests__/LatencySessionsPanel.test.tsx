@@ -34,7 +34,7 @@ vi.mock("@utils", () => ({
   formatDate: (d: string) => d,
 }));
 
-// Isolate this panel test from the real chart-kit (carbon-charts) machinery —
+// Isolate this panel test from the real chart-kit machinery —
 // same convention as mocking V2VTestModal out of the RoleplaySessionLogs test.
 vi.mock("../../chartKit", () => ({
   ChartCard: ({ title, children }: any) => (

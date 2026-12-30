@@ -20,7 +20,7 @@ const tone: Record<SaveNoticeState["kind"], string> = {
 };
 
 /**
- * What a save did, under the editor that made it [BL-0062]. Carbon's InlineNotification can't hold
+ * What a save did, under the editor that made it [BL-0062]. The legacy system's InlineNotification can't hold
  * a button, and a conflict needs one ("Load the latest"), so this is its own small strip.
  */
 export const SaveNotice: React.FC<{

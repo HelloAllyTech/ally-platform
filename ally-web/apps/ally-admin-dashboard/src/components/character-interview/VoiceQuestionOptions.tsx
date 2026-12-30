@@ -14,7 +14,7 @@ import { CharacterInterviewQuestionOption } from "@types";
  * Step 6 of the interviewer prompt calls `get_voices` and offers the 3-5
  * best-fitting voices, each with a `description` saying why it fits. Both
  * halves of that were being lost: the `dropdown` branch renders options through
- * a Carbon combobox that shows only `label`, so the agent's reasoning never
+ * a legacy combobox that shows only `label`, so the agent's reasoning never
  * reached the screen, and nothing anywhere let the trainer hear a voice before
  * committing to it. A voice is chosen by ear — "Anushka" and "Priya" are not
  * distinguishable as words ("Sample strategies before committing to one").

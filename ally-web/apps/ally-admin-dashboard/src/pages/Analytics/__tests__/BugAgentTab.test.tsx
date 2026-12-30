@@ -13,7 +13,7 @@ vi.mock("@api", () => ({
   useGetBugHunterV2MetricsQuery: () => ({ ...state, refetch: vi.fn() }),
 }));
 
-// Carbon charts need a real layout engine; these tests are about the tab's numbers and states.
+// Legacy charts need a real layout engine; these tests are about the tab's numbers and states.
 vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ColumnChart: () => <div data-testid="chart" />,

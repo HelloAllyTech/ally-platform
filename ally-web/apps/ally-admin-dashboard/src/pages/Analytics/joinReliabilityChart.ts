@@ -3,7 +3,7 @@ import { AgentJoinReliabilityPoint, AnalyticsBucket, SessionOutcomeMix } from "@
 import { ColorScale, PALETTE, STAT } from "./chartScales";
 
 /**
- * Carbon plots a `null` value as a gap. Every rate builder here emits null
+ * Legacy plots a `null` value as a gap. Every rate builder here emits null
  * rather than 0 for a bucket with no sessions, because "no sessions ran" and
  * "sessions ran and none failed" are different facts and only one of them is
  * good news. The previous implementation returned 0 on a zero denominator, so a

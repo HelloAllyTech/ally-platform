@@ -37,9 +37,9 @@
 /*
  * ===== Design tokens — Claude design system, serif only =====
  * ONE locked theme, as before: the previous multi-theme switcher
- * (current/claude/carbon behind a `data-theme` attribute) is still gone. What
+ * (several named themes behind a `data-theme` attribute) is still gone. What
  * changed is which theme is locked in. The values below are the `claude` theme
- * this repo carried before the Carbon consolidation (commit f8918ee5), the same
+ * this repo carried before the legacy consolidation (commit f8918ee5), the same
  * ones the public /SJT1 self-check already ships (commit 73327ac7) — warm creams on a #29261F warm near-black. They are the team's
  * own prior values, not invented ones, so a reviewer can trace every hex.
  *
@@ -52,7 +52,7 @@
  * THE ADMIN CONSOLE IS NOT AFFECTED. It has its own tailwind.config.js with
  * literal font families and its own styles.css, which defines none of these
  * variables. Keep it that way: a shared component must name a token,
- * never a hex, so it can resolve to Carbon blue there and clay here.
+ * never a hex, so it can resolve to legacy blue there and clay here.
  *
  * THE ACCENT IS NOT THE TEXT COLOUR. --color-primary-* is Ally Blue: links,
  * selected and focus states, the brand mark, and the surfaces where the AI is
@@ -246,7 +246,7 @@
     --font-sans: "Source Serif 4", Georgia, "Times New Roman", serif;
 
     /*
-     * Carbon's sharp 2px is gone. 0.75rem gives Tailwind lg/md/sm = 12/10/8px,
+     * The legacy system's sharp 2px is gone. 0.75rem gives Tailwind lg/md/sm = 12/10/8px,
      * which is Claude's own card/control/chip scale.
      */
     --radius: 0.75rem;

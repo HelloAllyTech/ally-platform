@@ -452,8 +452,8 @@ export const BuildView: React.FC<BuildViewProps> = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col max-md:flex-none">
       {/* ActionableNotification, not InlineNotification with a button inside
-          it: Carbon forbids interactive children in an InlineNotification and
-          throws at render. `role="status"`, not Carbon's default
+          it: legacy forbids interactive children in an InlineNotification and
+          throws at render. `role="status"`, not the legacy system's default
           `alertdialog`, which moves focus to its action button on every
           render. Escape is off because there is no close button: the banner
           goes when the spend is back under the ceiling. */}

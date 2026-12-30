@@ -5,8 +5,8 @@ import type { BuilderBudgetState } from "@types";
 
 /**
  * The budget banner on the real design system. BuildView.budget.test.tsx mocks
- * `@ally-ui-mono/ui-shared`, so it cannot see how Carbon's notification treats
- * focus — and Carbon's ActionableNotification, as an `alertdialog`, focuses its
+ * `@ally-ui-mono/ui-shared`, so it cannot see how the legacy system's notification treats
+ * focus — and the legacy system's ActionableNotification, as an `alertdialog`, focuses its
  * own action button after every render and wraps focus back inside itself on
  * blur. BuildView re-renders on its own as it polls, so that pulled the admin's
  * focus to "Raise budget" over and over, out of whatever they were doing
@@ -57,7 +57,7 @@ const overBudget = (): BuilderBudgetState => ({
 
 const renderView = () => render(<BuildView sessionId="session-1" status="BUILDING" />);
 
-describe("BuildView budget banner on real Carbon — focus", () => {
+describe("BuildView budget banner on the real components — focus", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     budget = overBudget();

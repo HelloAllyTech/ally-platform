@@ -111,7 +111,7 @@ describe("VoicePicker", () => {
     render(<VoicePicker roleplay={roleplay} onClose={vi.fn()} />);
     await userEvent.click(screen.getByRole("radio", { name: /Asha/ }));
     await userEvent.click(screen.getByRole("button", { name: "Save voice" }));
-    // By its words: Carbon's text input keeps an empty alert of its own.
+    // By its words: the legacy system's text input keeps an empty alert of its own.
     expect(await screen.findByText("The voice wasn't saved. Try again.")).toHaveAttribute(
       "role",
       "alert",

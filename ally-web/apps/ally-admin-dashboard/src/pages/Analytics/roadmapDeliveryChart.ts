@@ -173,7 +173,7 @@ export const visibleOwners = (
 /**
  * Stacked series: one segment per owner per month.
  *
- * Emitted owner-by-owner in the server's rank order, because Carbon assigns
+ * Emitted owner-by-owner in the server's rank order, because legacy assigns
  * stack order from the order the groups first appear in the data. That puts the
  * biggest owner on the baseline and the context bands on top, so the owners below
  * keep a fixed floor all the way across the chart rather than shifting with a

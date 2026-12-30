@@ -20,7 +20,7 @@ import type { ManualGraph } from "@types";
 import { useReducedMotionPreference } from "../../../motion/index";
 import { MAP_HEADER, MAP_ROW_HEIGHT, mapColumns, mapGrid, neighboursOf } from "../utils/mapLayout";
 
-/** Carbon white-theme values for the canvas, which styles nodes inline rather than by class. */
+/** Legacy white-theme values for the canvas, which styles nodes inline rather than by class. */
 const INK = "var(--ally-ink, #161616)";
 const LINE = "var(--ally-line, #e0e0e0)";
 const ACCENT = "var(--ally-accent, #0f62fe)";

@@ -18,7 +18,7 @@ describe("TextField", () => {
   it("should render the label correctly", () => {
     const labelText = "User Name";
     render(<TextField {...defaultProps} label={labelText} hideError={true} />);
-    // The Carbon input is wired to the label text
+    // The legacy input is wired to the label text
     expect(screen.getByLabelText(labelText)).toBeInTheDocument();
   });
 
@@ -33,7 +33,7 @@ describe("TextField", () => {
     expect(mockOnChange).toHaveBeenCalledTimes(1);
   });
 
-  it("should pass disabled prop to the Carbon input", () => {
+  it("should pass disabled prop to the legacy input", () => {
     render(<TextField {...defaultProps} disabled={true} />);
     const input = screen.getByRole("textbox");
     expect(input).toBeDisabled();

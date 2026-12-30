@@ -29,8 +29,8 @@ const LEGEND_GROUPS = [LATENCY_GROUPS.p50, LATENCY_GROUPS.avg, LATENCY_GROUPS.p9
 const DEFAULT_VISIBLE = [LATENCY_GROUPS.p50];
 
 /**
- * The chart's legend, drawn here instead of by Carbon so each entry can carry a
- * hover explanation — Carbon's own legend has no per-item tooltip. Clicking an
+ * The chart's legend, drawn here instead of by legacy so each entry can carry a
+ * hover explanation — the legacy system's own legend has no per-item tooltip. Clicking an
  * entry shows or hides its line; the last visible line can't be switched off,
  * so the chart is never left empty.
  */

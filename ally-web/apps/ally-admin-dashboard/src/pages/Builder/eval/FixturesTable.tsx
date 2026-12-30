@@ -27,7 +27,7 @@ interface FixturesTableProps {
  * The fixtures: one row each, with the facts a person scans for before running a
  * suite: is it active, does it have a checklist yet, and why is it in the set.
  *
- * No row click handler: the kind is a Carbon Tag and the active flag a switch,
+ * No row click handler: the kind is a legacy Tag and the active flag a switch,
  * and a control nested in a clickable row is two actions on one press. The name
  * and the Edit button open the panel instead.
  */

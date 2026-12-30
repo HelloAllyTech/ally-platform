@@ -2,7 +2,7 @@
  * The agent chat feed (messages, question cards, receipts, composer) shared by Builder, Course
  * Copilot, the interviews and the Good Bots copilot. Plain CSS on the design-system tokens
  * (`var(--ally-*)`), so the feed takes the look of whatever screen it sits in: the Good Bots clay
- * and serif on a bot's builder, the Carbon defaults on the staff consoles. No colour, radius,
+ * and serif on a bot's builder, the legacy defaults on the staff consoles. No colour, radius,
  * shadow or font of its own, and never a `.ally-v2` of its own (a nested one would reset the
  * Good Bots tokens).
  */

@@ -6,7 +6,7 @@
  *
  * There is no single universal opt-out, so we set the hints each common
  * family honors. Spread these onto every free-text input the scribe flows
- * render — TextField applies them already; raw Carbon controls (the "carbon"
+ * render — TextField applies them already; raw legacy controls (the "note"
  * variant fields, the summary-loading notes box) must spread them explicitly.
  */
 export const formFieldProtectionProps = {

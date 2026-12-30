@@ -35,7 +35,7 @@ const SOURCE_LABEL: Record<RoadmapBriefEvidenceSource, string> = {
 const asList = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 
 export const BriefRatingChip: React.FC<{ rating: RoadmapBriefRating }> = ({ rating }) => (
-  // A plain span, not a Carbon Tag: Tag renders a <button>, which is invalid inside the
+  // A plain span, not a legacy Tag: Tag renders a <button>, which is invalid inside the
   // clickable rows this sometimes sits in.
   <span
     className={`inline-flex shrink-0 items-center rounded px-2 py-0.5 text-xs ${

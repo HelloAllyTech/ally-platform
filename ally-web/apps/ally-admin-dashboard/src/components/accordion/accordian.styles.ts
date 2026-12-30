@@ -1,4 +1,4 @@
-// Carbon migration: these were MUI `sx` objects for the MUI Accordion. The
+// Legacy migration: these were MUI `sx` objects for the MUI Accordion. The
 // component is now a plain (MUI-free) disclosure, so the styling is expressed
 // as Tailwind className strings applied to the root / summary / details nodes.
 export const accordionClassName =

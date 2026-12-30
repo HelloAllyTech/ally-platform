@@ -4,7 +4,7 @@ import { BuilderClient } from "@types";
 
 import { AllySocketStatus, useAllySocket } from "../../../hooks/useAllySocket";
 
-/** Carbon's breakpoints: sm under 672px is a phone, md up to 1055px, lg two columns. */
+/** The legacy system's breakpoints: sm under 672px is a phone, md up to 1055px, lg two columns. */
 const PHONE_QUERY = "(max-width: 671px)";
 const DESKTOP_QUERY = "(min-width: 1056px)";
 /** Key hints only for a fine pointer — never by width (a narrow desktop window keeps them). */

@@ -16,7 +16,7 @@ import {
  * Unlike Builder's own run status, GitHub Actions reports a run's state as
  * two separate fields rather than one enum — `status` (queued / in_progress /
  * completed) and, only once completed, `conclusion` (success / failure /
- * cancelled / skipped). This collapses that pair into a single Carbon Tag
+ * cancelled / skipped). This collapses that pair into a single legacy Tag
  * type + label so the table has one thing to render per row.
  */
 export type MobileReleaseTagType =
@@ -59,7 +59,7 @@ export const getMobileReleaseRunStatusDisplay = (
 /**
  * Status-tag colour + label for an iOS build's TestFlight review state —
  * same idea as getMobileReleaseRunStatusDisplay above, collapsing
- * `{ buildVersion, betaReviewState }` into one Carbon Tag type + label.
+ * `{ buildVersion, betaReviewState }` into one legacy Tag type + label.
  *
  * `betaReviewState` is Apple's own raw Beta App Review value, passed through
  * by the backend — mirrors how this file already treats GitHub Actions'

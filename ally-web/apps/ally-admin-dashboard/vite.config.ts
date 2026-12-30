@@ -100,9 +100,9 @@ export default defineConfig(() => ({
     botPageRoutes(),
     widgetBundle(),
   ],
-  // Carbon v11 ships SCSS that triggers many Dart-Sass deprecation warnings.
+  // Legacy v11 ships SCSS that triggers many Dart-Sass deprecation warnings.
   // quietDeps silences node_modules noise; silenceDeprecations keeps the
-  // remaining (expected) Carbon warnings from failing the build.
+  // remaining (expected) legacy warnings from failing the build.
   css: {
     preprocessorOptions: {
       scss: {

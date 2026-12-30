@@ -15,7 +15,7 @@ import { useUser } from "@hooks";
 
 import { getAnalyticsTypeOptions, ANALYTICS_DASHBOARD_REFRESH_INTERVAL } from "./constants";
 
-// Native (Carbon charts) Organization Metrics section — replaces the Metabase
+// Native (legacy charts) Organization Metrics section — replaces the Metabase
 // org dashboard. Lazy so the charts bundle only loads when the toggle is used.
 // OrganizationStatistics shows the chart-library dashboard for tenants it is
 // switched on for and the existing Organization Metrics view for everyone else.

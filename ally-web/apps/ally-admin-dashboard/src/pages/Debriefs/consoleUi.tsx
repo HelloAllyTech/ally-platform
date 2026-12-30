@@ -39,7 +39,7 @@ const TAG: Record<TagTone, string> = {
   flag: "bg-destructive-100 text-destructive-600",
 };
 
-/** A Carbon-coloured tag as a span: cards are links, and a Carbon Tag is a button. */
+/** A legacy-coloured tag as a span: cards are links, and a legacy Tag is a button. */
 export const ConsoleTag: React.FC<{
   tone?: TagTone;
   children: React.ReactNode;
