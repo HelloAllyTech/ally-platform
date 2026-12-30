@@ -3,8 +3,8 @@ import React from "react";
 import { en } from "@constants";
 import type { RoadmapQueueSort } from "@types";
 
+import { QUEUE_SORTS } from "../../Opportunity/utils/queueState";
 import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
-import { QUEUE_SORTS } from "../utils/queueState";
 
 /**
  * Sort, for whichever view you are on, default or saved: the order the list is in. On a default

@@ -1,7 +1,7 @@
 import React, { useId, useState } from "react";
 
+import { HelpPopover } from "@ally-ui-mono/design-system";
 import type { BookChapter, BookChapters } from "@api";
-import { HelpTip } from "@components/v2";
 
 import { AddPassage } from "./AddPassage";
 import { ChunkList } from "./ChunkList";
@@ -149,7 +149,7 @@ export const ChapterTree: React.FC<{
         <>
           <h3 className="ally-home__subhead ally-kb__shared-head">
             {BOOK.chapter.shared}
-            <HelpTip label={BOOK.chapter.sharedHelp} />
+            <HelpPopover>{BOOK.chapter.sharedHelp}</HelpPopover>
           </h3>
           <ul className="ally-kb__chapters" aria-label={BOOK.chapter.shared}>
             {rows(shared)}

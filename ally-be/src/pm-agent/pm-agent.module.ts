@@ -7,7 +7,7 @@ import { LlmModule } from 'src/llm/llm.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
-import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
+import { ProductOpportunitiesModule } from 'src/product-opportunities/product-opportunities.module';
 import { PmAgentController } from './controller/pm-agent.controller';
 import { PmAgentDeadCodeController } from './controller/pm-agent-dead-code.controller';
 import { PmAgentDeadCodeService } from './service/pm-agent-dead-code.service';
@@ -117,7 +117,7 @@ import { PmAgentPortHandOffService } from './shadow/pm-agent-port-handoff.servic
     ]),
     // RoadmapOpportunityRepository + RoadmapProductGoalRepository (already exported); the
     // roadmap's create, readiness-token and duplicate services via ModuleRef (PmAgentRoadmapPort).
-    ProductRoadmapModule,
+    ProductOpportunitiesModule,
     // RoadmapRoleService: PM Agent rights follow the Roadmap role (PmAgentAccessService).
     ProductPlanningModule,
     // The pipeline: the 15 exported analytics read services (lane tools), prompts, model

@@ -5,7 +5,7 @@ import {
   ROADMAP_VOTE_GRANT_EXPIRY_DAYS,
   ROADMAP_VOTE_GRANT_MONTHLY,
   ROADMAP_VOTE_GRANT_DAILY,
-} from '../constants/product-roadmap.constants';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
 
 const EXPIRY_INTERVAL_MS = ROADMAP_VOTE_GRANT_EXPIRY_DAYS * 24 * 60 * 60 * 1000;
 

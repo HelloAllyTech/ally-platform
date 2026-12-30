@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, StatusPill, Textarea } from "@components/v2";
+import { Button, Field, Tag, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AssistantCopilotHeadsUp } from "@types";
 
@@ -66,7 +66,7 @@ export const AssistantCopilotHeadsUpCard: React.FC<AssistantCopilotHeadsUpCardPr
     >
       <div className="ally-copilot__pills">
         <span className="ally-copilot__strong">{S.label}</span>
-        {headsUp.blocking && <StatusPill tone="stopped" label={S.blocks} />}
+        {headsUp.blocking && <Tag tone="neutral">{S.blocks}</Tag>}
       </div>
       <p className="ally-copilot__strong">{headsUp.what}</p>
       {headsUp.detail && <p>{headsUp.detail}</p>}
@@ -82,26 +82,16 @@ export const AssistantCopilotHeadsUpCard: React.FC<AssistantCopilotHeadsUpCardPr
         </p>
       ) : leaving ? (
         <div className="ally-copilot__stack">
-          <div className="ally-field">
-            <label className="ally-field__label" htmlFor={reasonId}>
-              {S.reasonLabel}
-            </label>
+          <Field label={S.reasonLabel} hint={S.reasonHelper} id={reasonId}>
             <Textarea
-              id={reasonId}
               placeholder={S.reasonPlaceholder}
               value={reason}
               maxLength={REASON_MAX}
+              counter
               rows={2}
-              aria-describedby={`${reasonId}-help`}
               onChange={e => setReason(e.target.value)}
             />
-            <p id={`${reasonId}-help`} className="ally-field__hint">
-              {S.reasonHelper}
-            </p>
-            <p className="ally-field__hint ally-copilot__counter" aria-hidden="true">
-              {reason.length}/{REASON_MAX}
-            </p>
-          </div>
+          </Field>
           {error && (
             <p role="alert" className="ally-copilot__error">
               {error}

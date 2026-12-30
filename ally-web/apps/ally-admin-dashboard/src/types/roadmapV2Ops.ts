@@ -2,7 +2,7 @@
  * Roadmap v2, P4 and P5 shapes: the build brief (D18, §4.5b), the Roadmap role radio (§3.2), the
  * weekly digest preference (§5.7b), the release plan behind the release dialog (P5, §5.5), and the
  * roadmap fields on Builder's settings (P0). Source of truth: ally-be's P4 controllers and DTOs
- * (`product-roadmap/item/roadmap-build.dto.ts`, `roadmap-people.controller.ts`,
+ * (`product-opportunities/item/roadmap-build.dto.ts`, `roadmap-people.controller.ts`,
  * `roadmap-item-build.service.ts`) and P5's `roadmap-release.controller.ts`.
  */
 import type { RoadmapRole } from "./roadmapV2";

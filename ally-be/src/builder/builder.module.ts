@@ -274,7 +274,7 @@ import { BuilderPlanConversationService } from './service/builder-plan-conversat
   ],
   exports: [
     BuilderSessionService,
-    // The roadmap's plan flow (product-roadmap/plan) keeps a plan in a Builder session from its
+    // The roadmap's plan flow (product-opportunities/plan) keeps a plan in a Builder session from its
     // first message, so it appends to the transcript and reads session rows directly.
     BuilderSessionRepository,
     BuilderMessageRepository,

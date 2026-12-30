@@ -6,9 +6,9 @@ import { Skeleton } from "@ally-ui-mono/design-system";
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 import { hubTakesOverOldRoadmap, oldRoadmapClosed } from "@utils";
 
+import { storedCode } from "../Opportunity/access/ideaCode";
+import { useRoadmapAccess } from "../Opportunity/access/useRoadmapAccess";
 import { hubPath } from "../ProductHub/hubRoutes";
-import { useRoadmapAccess } from "./hooks/useRoadmapAccess";
-import { storedCode } from "./utils/ideaCode";
 
 /**
  * `/roadmap/i/:code` since the old Roadmap closed (2026-12-30): an idea that is on the Hub's Roadmap

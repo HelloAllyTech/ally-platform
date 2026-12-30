@@ -12,10 +12,10 @@ import {
   ROADMAP_COPILOT,
   ROADMAP_QUALITY_DIMENSIONS,
   ROADMAP_READINESS_CRITERIA,
-} from '../../constants/product-roadmap.constants';
-import { RoadmapOpportunityEffort } from '../../enum/roadmap-opportunity.enum';
-import { RoadmapBriefRating } from '../../type/roadmap-brief.type';
-import { normaliseOpportunityBrief } from '../../util/roadmap-brief.util';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
+import { RoadmapOpportunityEffort } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
+import { RoadmapBriefRating } from 'src/product-opportunities/type/roadmap-brief.type';
+import { normaliseOpportunityBrief } from 'src/product-opportunities/util/roadmap-brief.util';
 
 const allIds = ROADMAP_READINESS_CRITERIA.map((c) => c.id);
 

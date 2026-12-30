@@ -3,8 +3,8 @@ import { LoggerService } from 'src/logger/logger.service';
 import {
   RoadmapOpportunityEffort,
   RoadmapOpportunityStage,
-} from 'src/product-roadmap/enum/roadmap-opportunity.enum';
-import { ROADMAP_READINESS_CRITERIA } from 'src/product-roadmap/constants/product-roadmap.constants';
+} from 'src/product-opportunities/enum/roadmap-opportunity.enum';
+import { ROADMAP_READINESS_CRITERIA } from 'src/product-opportunities/constants/product-roadmap.constants';
 import { PmAgentCard } from '../entity/pm-agent-card.entity';
 import { PmAgentOutbox } from '../entity/pm-agent-outbox.entity';
 import {

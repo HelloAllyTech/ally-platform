@@ -6,8 +6,8 @@ import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { hasCelebrated, markCelebrated } from "../../Opportunity/utils/localStore";
 import { isAuthorOf, outcomeLine, shippedFacts } from "../utils/delight";
-import { hasCelebrated, markCelebrated } from "../utils/localStore";
 
 /** About 40 particles over 1.2 s, from the card (§4.18). */
 export const SHIPPED_CONFETTI = { particleCount: 40, spread: 70, ticks: 120, startVelocity: 28 };

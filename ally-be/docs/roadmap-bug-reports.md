@@ -4,9 +4,9 @@ A bug report and an idea both live in `roadmap_opportunities`, but they are not 
 they do not walk the same stages. This page says how they relate, what happens to a report from the
 moment someone files it, and what the reporter can see.
 
-Code: `ally-be/src/product-roadmap/service/roadmap-opportunity.service.ts` (`createBugReport`),
-`ally-be/src/product-roadmap/service/roadmap-bug-intake.service.ts` (retry and the reporter's list),
-`ally-be/src/product-roadmap/util/bug-report-status.util.ts` (the reporter's status words),
+Code: `ally-be/src/product-opportunities/service/roadmap-opportunity.service.ts` (`createBugReport`),
+`ally-be/src/product-opportunities/service/roadmap-bug-intake.service.ts` (retry and the reporter's list),
+`ally-be/src/product-opportunities/util/bug-report-status.util.ts` (the reporter's status words),
 `ally-be/src/bug-hunter-approvals/service/bug-hunter-board.service.ts` (`enqueueReported`).
 
 ## 1. A bug is its own track

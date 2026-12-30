@@ -175,6 +175,18 @@ describe("looks and the brand override", () => {
     });
   }
 
+  it("the Good Bots look keeps controls at the 44px touch target, in either density", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    const head = css.slice(
+      css.indexOf('[data-look="good-bots"]'),
+      css.indexOf("--ds-paper", css.indexOf('[data-look="good-bots"]')),
+    );
+    expect(head).toContain('[data-look="good-bots"][data-density="compact"]');
+    expect(css).toMatch(
+      /\[data-look="good-bots"\][^{]*\{[^}]*--ds-control-height: var\(--ds-touch-target\)/,
+    );
+  });
+
   it("a look only overrides tokens that exist", () => {
     const names = new Set(tokens.color.tokens.map((x: { name: string }) => x.name));
     for (const x of look.tokens) expect(names.has(x.name), x.name).toBe(true);

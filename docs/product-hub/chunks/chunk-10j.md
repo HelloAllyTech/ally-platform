@@ -64,7 +64,7 @@ Only for `PRODUCT_HUB` holders (everyone else sees no change, with tests):
 | `pages/ProductHub/settings/ManualSettings.tsx`, `HubSettings.tsx` | Settings › Manual |
 | `pages/ProductHub/HubPanel.tsx`, `hubRoutes.ts`, `ProductHub.tsx`, `HubHeader.tsx`, `copy.ts` | The nav item, addresses and route (lazy, like the old one), phone title, Tools |
 | `pages/Roadmap/manual/…` | Reused: `TreeRail` (`showFilters`, `wrapTitles`), `AdminDrawer` (`ManualAdminSections`), `useManualHref` in the link sites, `ManualHubRedirect` |
-| `pages/Roadmap/components/RoadmapTopNav.tsx`, `RoadmapAreaNav.tsx`, `routes/RouteLayout.tsx` | Toggle-holder-only hiding and the redirect |
+| `pages/Builder/roadmap/components/RoadmapTopNav.tsx`, `RoadmapAreaNav.tsx`, `routes/RouteLayout.tsx` | Toggle-holder-only hiding and the redirect |
 
 (All under `ally-web/apps/ally-admin-dashboard/src/`.)
 
@@ -74,7 +74,7 @@ Only for `PRODUCT_HUB` holders (everyone else sees no change, with tests):
 Recent changes and Map; a page with status line, links in the Hub, On this page and backlinks;
 History; search to a page; the ask composer; settings for managers only);
 `pages/Roadmap/manual/__tests__/ManualHubRedirect.test.tsx` (toggle off: unchanged; on: redirect,
-same page); `pages/Roadmap/manual/__tests__/ManualNav.test.tsx` (the tab and More sheet entry leave
+same page); `pages/Builder/roadmap/manual/__tests__/ManualNav.test.tsx` (the tab and More sheet entry leave
 only with the toggle).
 
 Manual: none — Dark, owner-only (`PRODUCT_HUB`); the old Manual is unchanged for everyone else.

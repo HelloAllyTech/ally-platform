@@ -6,6 +6,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
+import { RoadmapSimilarIdeasService } from 'src/product-opportunities/item/roadmap-similar-ideas.service';
+import { RoadmapDraftAccessService } from 'src/product-opportunities/draft/roadmap-draft-access.service';
 import { RoadmapDraftService } from '../roadmap-draft.service';
 import { DRAFT_CHECK_ORDER } from '../roadmap-draft.util';
 
@@ -108,10 +110,21 @@ function build(opts: { role?: string; row?: any; messages?: any[] } = {}) {
       rowsFor: jest.fn(async () => []),
     },
   };
+  const access = new RoadmapDraftAccessService(
+    deps.dataSource as any,
+    deps.store as any,
+  );
+  const similarIdeas = new RoadmapSimilarIdeasService(
+    deps.dataSource as any,
+    deps.roadmapAi as any,
+    deps.reader as any,
+  );
   const service = new RoadmapDraftService(
-    ...(Object.values(deps) as unknown as ConstructorParameters<
-      typeof RoadmapDraftService
-    >),
+    ...([
+      ...Object.values(deps),
+      access,
+      similarIdeas,
+    ] as unknown as ConstructorParameters<typeof RoadmapDraftService>),
   );
   return { service, deps, row: () => row };
 }
@@ -240,40 +253,6 @@ describe('RoadmapDraftService', () => {
     await expect(
       service.patch(ME, 'OPP-0900', { text: 'mine now?' }),
     ).rejects.toBeInstanceOf(NotFoundException);
-  });
-
-  // Claiming or handing over a draft is a request the other person accepts
-  // (RoadmapTransferService, its own spec); accepting lands here.
-  describe('changing authors on an accepted hand-over or claim', () => {
-    it('hands the draft over and keeps the change of hands', async () => {
-      const { service, deps } = build({ row: draftRow({}, { createdBy: 99 }) });
-      deps.dataSource.query.mockImplementation(async (sql: string) =>
-        sql.includes('SET "createdBy" = $2') ? [[{ id: 'x' }], 1] : [],
-      );
-      await expect(service.transferAuthor(SESSION, 99, ME)).resolves.toBe(true);
-      const update = deps.dataSource.query.mock.calls.find(([sql]: any[]) =>
-        String(sql).includes('SET "createdBy" = $2'),
-      );
-      // Compare-and-set on the previous author: two changes at once end with one author.
-      expect(update?.[1]).toEqual([SESSION, ME, 99]);
-      expect(deps.store.patchPlan).toHaveBeenCalledWith(
-        SESSION,
-        expect.objectContaining({
-          authorClaims: [
-            expect.objectContaining({ fromUserId: 99, toUserId: ME }),
-          ],
-        }),
-      );
-    });
-
-    it('changes nothing when the author is no longer the one asked about', async () => {
-      const { service, deps } = build({ row: draftRow({}, { createdBy: 99 }) });
-      deps.dataSource.query.mockResolvedValue([[], 0]);
-      await expect(service.transferAuthor(SESSION, 99, ME)).resolves.toBe(
-        false,
-      );
-      expect(deps.store.patchPlan).not.toHaveBeenCalled();
-    });
   });
 
   it('shows the pending hand-over or claim on the draft page', async () => {

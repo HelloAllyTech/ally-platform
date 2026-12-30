@@ -746,6 +746,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'A request concerns filing, prioritising or voting on product work, or planning an ' +
       'idea through PRD, design and outcome.',
     modules: [
+      'ally-be:src/product-opportunities',
       'ally-be:src/product-roadmap',
       'ally-be:src/public-roadmap',
       'ally-be:src/product-planning',

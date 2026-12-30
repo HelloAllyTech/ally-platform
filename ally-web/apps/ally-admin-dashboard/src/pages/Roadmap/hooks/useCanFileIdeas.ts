@@ -1,6 +1,6 @@
 import { useUser } from "@hooks";
 
-import { canFileIdeas } from "../utils/access";
+import { canFileIdeas } from "../../Opportunity/access/access";
 
 /**
  * Whether the signed-in person may write ideas: the one rule the bulb, Quick open, the New idea

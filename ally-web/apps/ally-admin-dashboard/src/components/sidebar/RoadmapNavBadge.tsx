@@ -1,7 +1,7 @@
 import { FC } from "react";
 
 import { en } from "@constants";
-import { useRoadmapNeedsYou } from "@pages/Roadmap/hooks/useRoadmapNeedsYou";
+import { useRoadmapNeedsYou } from "@pages/Opportunity/access/useRoadmapNeedsYou";
 
 /**
  * The Roadmap's badge: how many things wait on you (US-40), from the Roadmap's one notice API

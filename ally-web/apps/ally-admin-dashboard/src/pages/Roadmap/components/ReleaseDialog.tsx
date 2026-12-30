@@ -15,9 +15,9 @@ import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapReleasePlan, RoadmapReleaseService } from "@types";
 import { ROADMAP_RELEASE_SERVICES } from "@types";
 
-import { BottomSheet } from "./BottomSheet";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { haptic } from "../../../motion";
+import { BottomSheet } from "../../Opportunity/components/BottomSheet";
 
 const isPolicyService = (value: string): value is RoadmapReleaseService =>
   (ROADMAP_RELEASE_SERVICES as string[]).includes(value);

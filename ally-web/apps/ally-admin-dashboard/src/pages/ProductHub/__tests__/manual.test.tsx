@@ -127,7 +127,7 @@ vi.mock("@api/productHub", () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 // The chat's stream: what the composer sends is all this suite checks.

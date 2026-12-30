@@ -4,7 +4,7 @@ An idea reaches the board for voting only after the idea agent (the "interview" 
 page) has judged it good enough. This page defines "good enough", says why, and points at the code that
 enforces it. It is the spec the interview prompt, the checks, the score and the filing gate all follow.
 
-Code: `ally-be/src/product-roadmap/constants/product-roadmap.constants.ts` (the numbers),
+Code: `ally-be/src/product-opportunities/constants/product-roadmap.constants.ts` (the numbers),
 `ally-be/src/product-roadmap/util/roadmap-quality.util.ts` (the scoring),
 the `roadmap_opportunity_copilot` prompt (how the agent interviews; live text in the Skills Store),
 `ally-be/src/product-roadmap/draft/roadmap-draft.util.ts` (`submitBlock`, the draft-side gate).

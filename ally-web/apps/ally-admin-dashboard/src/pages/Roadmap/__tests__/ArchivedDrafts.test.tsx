@@ -35,7 +35,7 @@ vi.mock("../../../api/roadmapV2Flow", () => ({
   useArchiveRoadmapDraftMutation: () => [archive],
   useRestoreRoadmapDraftMutation: () => [restore],
 }));
-vi.mock("../components/TransferControls", () => ({
+vi.mock("../../Opportunity/components/TransferControls", () => ({
   TransferMenu: () => null,
   TransferPending: () => null,
 }));

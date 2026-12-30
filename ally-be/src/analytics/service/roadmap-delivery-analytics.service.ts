@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RoadmapOpportunityType } from '../../product-roadmap/enum/roadmap-opportunity.enum';
+import { RoadmapOpportunityType } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 import {
   ROADMAP_DELIVERY_MAX_OWNERS,
   ROADMAP_DELIVERY_OTHER_LABEL,

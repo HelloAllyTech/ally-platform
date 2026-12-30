@@ -84,7 +84,7 @@ vi.mock("@pages/ProductHub/report-bug/ReportBugModal", () => ({
     </div>
   ),
 }));
-vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

@@ -9,7 +9,7 @@ import { RootState, store } from "@store";
 import type { RoadmapQueueSort } from "@types";
 import { hasPermissions } from "@utils";
 
-import { QUEUE_SORTS } from "../utils/queueState";
+import { QUEUE_SORTS } from "../../Opportunity/utils/queueState";
 
 /**
  * The sort each default view opens on for this person, kept in their user preferences

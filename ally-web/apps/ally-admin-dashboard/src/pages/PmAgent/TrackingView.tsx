@@ -26,7 +26,7 @@ import { NeedsYouPanel } from "./NeedsYouPanel";
 import { InfoTip } from "../../components/ally-guide/InfoTip";
 import { ROUTES } from "../../constants/common";
 import { IDEA_STAGE_WORDS } from "../../constants/ideaStages";
-import { displayCode } from "../Roadmap/utils/ideaCode";
+import { displayCode } from "../Opportunity/access/ideaCode";
 
 const stageWord = (stage: string | null): string => (stage && IDEA_STAGE_WORDS[stage]) || "";
 

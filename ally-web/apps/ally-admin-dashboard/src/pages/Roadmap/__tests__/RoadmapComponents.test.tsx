@@ -26,8 +26,8 @@ import { IdeaScore, IdeaTitle, PrimaryAction } from "../components/IdeaControls"
 import { QueueList, sectionsFor } from "../components/QueueList";
 import { QueueRow } from "../components/QueueRow";
 import { Tracker } from "../components/Tracker";
-import { applyPresence } from "../hooks/useRoadmapRealtime";
-import { primaryActionFor } from "../utils/primaryAction";
+import { applyPresence } from "../../Opportunity/hooks/useRoadmapRealtime";
+import { primaryActionFor } from "../../Opportunity/utils/primaryAction";
 import { oldRoadmapClosed } from "@utils/hubTakeover";
 
 // The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.

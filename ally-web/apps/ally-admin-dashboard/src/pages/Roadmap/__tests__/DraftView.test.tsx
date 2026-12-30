@@ -58,7 +58,7 @@ import { toast } from "sonner";
 
 import { setReduceMotionSwitch, __resetReduceMotionForTests } from "../../../motion/roadmapMotion";
 import { DraftView } from "../drafts/DraftView";
-import { __resetDeviceStoreForTests } from "../utils/deviceStore";
+import { __resetDeviceStoreForTests } from "../../Opportunity/utils/deviceStore";
 import { oldRoadmapClosed } from "@utils/hubTakeover";
 
 // The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.

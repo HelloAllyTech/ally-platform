@@ -1,8 +1,8 @@
 import { DataSource } from 'typeorm';
-import { RoadmapOpportunity } from '../../../product-roadmap/entity/roadmap-opportunity.entity';
-import { RoadmapAllocation } from '../../../product-roadmap/entity/roadmap-allocation.entity';
-import { RoadmapOpportunityComment } from '../../../product-roadmap/entity/roadmap-opportunity-comment.entity';
-import { RoadmapInterviewNote } from '../../../product-roadmap/entity/roadmap-interview-note.entity';
+import { RoadmapOpportunity } from '../../../product-opportunities/entity/roadmap-opportunity.entity';
+import { RoadmapAllocation } from '../../../product-opportunities/entity/roadmap-allocation.entity';
+import { RoadmapOpportunityComment } from '../../../product-opportunities/entity/roadmap-opportunity-comment.entity';
+import { RoadmapInterviewNote } from '../../../product-opportunities/entity/roadmap-interview-note.entity';
 import { RoadmapSavedView } from '../../../product-roadmap/entity/roadmap-saved-view.entity';
 import { RoadmapUserTabOrder } from '../../../product-roadmap/entity/roadmap-user-tab-order.entity';
 import { RoadmapVoteGrant } from '../../../product-roadmap/entity/roadmap-vote-grant.entity';
@@ -10,16 +10,16 @@ import { RoadmapVoteGrantRepository } from '../../../product-roadmap/repository/
 import {
   RoadmapOpportunityStage,
   RoadmapOpportunityType,
-} from '../../../product-roadmap/enum/roadmap-opportunity.enum';
+} from '../../../product-opportunities/enum/roadmap-opportunity.enum';
 import {
   ROADMAP_VOTE_GRANT_DAILY,
   ROADMAP_VOTE_GRANT_EXPIRY_DAYS,
   ROADMAP_VOTE_GRANT_MONTHLY,
-} from '../../../product-roadmap/constants/product-roadmap.constants';
+} from '../../../product-opportunities/constants/product-roadmap.constants';
 import {
   currentDayKey,
   currentPeriodKey,
-} from '../../../product-roadmap/util/roadmap-period.util';
+} from '../../../product-opportunities/util/roadmap-period.util';
 import { getRepo, log, upsert } from '../helpers';
 
 interface OpportunityFixture {

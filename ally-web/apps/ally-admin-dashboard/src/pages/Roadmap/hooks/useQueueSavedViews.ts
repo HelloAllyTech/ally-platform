@@ -18,7 +18,7 @@ import {
   queueSignature,
   savedViewPayload,
   stateFromSavedView,
-} from "../utils/queueState";
+} from "../../Opportunity/utils/queueState";
 import { applySavedViewOrder } from "../utils/views";
 
 /** Only views saved from the new Queue carry `state.queue`; the old board's views stay there. */

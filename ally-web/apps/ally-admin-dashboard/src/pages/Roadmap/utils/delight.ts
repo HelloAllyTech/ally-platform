@@ -1,7 +1,7 @@
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
-import { shortDate } from "./copy";
+import { shortDate } from "../../Opportunity/utils/copy";
 
 /**
  * The earned moments (§4.14, §4.18): the Shipped card's facts and the outcome line. Credit is

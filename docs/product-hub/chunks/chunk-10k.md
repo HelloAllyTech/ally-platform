@@ -76,7 +76,7 @@ polling while a run is in flight, a callback when it ends).
 | `pages/ProductHub/updates/copy.ts` | The Hub-only words; the rest are the old page's `en.productUpdates` |
 | `pages/ProductHub/HubPanel.tsx`, `hubRoutes.ts`, `ProductHub.tsx`, `HubHeader.tsx`, `copy.ts` | The nav item, the addresses and routes, the phone title |
 | `pages/ProductUpdates/*` | The shared pieces above |
-| `pages/Roadmap/components/RoadmapTopNav.tsx`, `pages/Roadmap/RoadmapProductUpdatesPage.tsx`, `routes/RouteLayout.tsx` | The holder-only hiding and the redirect |
+| `pages/Builder/roadmap/components/RoadmapTopNav.tsx`, `pages/Roadmap/RoadmapProductUpdatesPage.tsx`, `routes/RouteLayout.tsx` | The holder-only hiding and the redirect |
 
 (All under `ally-web/apps/ally-admin-dashboard/src/`.)
 

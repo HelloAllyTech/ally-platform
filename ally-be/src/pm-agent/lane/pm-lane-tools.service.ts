@@ -20,7 +20,7 @@ import { ScribeAnalyticsService } from 'src/analytics/service/scribe-analytics.s
 import { SkillGrowthAnalyticsService } from 'src/analytics/service/skill-growth-analytics.service';
 import { TrackDropoffAnalyticsService } from 'src/analytics/service/track-dropoff-analytics.service';
 import { UsageLevelAnalyticsService } from 'src/analytics/service/usage-level-analytics.service';
-import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
 import {
   DEAD_CODE_LIMITS,
   DEAD_CODE_SIGNAL_FRESH_DAYS,
@@ -225,7 +225,7 @@ export class PmLaneToolsService implements PmToolbox {
   private async delegated(): Promise<DelegatedTools> {
     if (this.delegatedCache) return this.delegatedCache;
     const { RoadmapCopilotToolsService } =
-      await import('../../product-roadmap/service/roadmap-copilot-tools.service');
+      await import('../../product-opportunities/service/roadmap-copilot-tools.service');
     this.delegatedCache = this.moduleRef.get(RoadmapCopilotToolsService, {
       strict: false,
     }) as unknown as DelegatedTools;

@@ -11,7 +11,7 @@ import {
 import {
   RoadmapOpportunitySource,
   RoadmapReviewState,
-} from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+} from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 import { PmAgentCard } from '../entity/pm-agent-card.entity';
 import { customerTenantNames } from '../util/scrub.util';
 import { PmAgentCardEvent } from '../entity/pm-agent-card-event.entity';

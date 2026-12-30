@@ -17,10 +17,19 @@ export interface InlineMessageProps {
   tone?: FeedbackTone;
   title?: string;
   children: ReactNode;
+  /** Lets the person dismiss it; give `closeLabel` too (translated where the app is). */
+  onClose?: () => void;
+  closeLabel?: string;
 }
 
 /** Message tied to a part of the page (a form, a card). Errors and warnings are announced. */
-export function InlineMessage({ tone = "info", title, children }: InlineMessageProps) {
+export function InlineMessage({
+  tone = "info",
+  title,
+  children,
+  onClose,
+  closeLabel = "Close",
+}: InlineMessageProps) {
   const { box, Icon } = TONE[tone];
   return (
     <div
@@ -28,10 +37,20 @@ export function InlineMessage({ tone = "info", title, children }: InlineMessageP
       className={cx("ds-type-body-compact flex gap-ds-3 rounded-ds-control border p-ds-3", box)}
     >
       <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-      <div>
+      <div className="min-w-0 flex-1">
         {title && <p className="ds-type-label">{title}</p>}
         <div className="text-ds-ink">{children}</div>
       </div>
+      {onClose && (
+        <button
+          type="button"
+          aria-label={closeLabel}
+          onClick={onClose}
+          className="-m-ds-1 h-fit shrink-0 cursor-pointer p-ds-1 text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
+        >
+          <X aria-hidden className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }
@@ -62,19 +81,31 @@ export function Banner({
   );
 }
 
+/** A button inside a toast, e.g. "Undo". It runs, then the toast closes. */
+export interface ToastAction {
+  label: string;
+  onAction: () => void;
+}
+
 interface ToastItem {
   id: number;
   tone: FeedbackTone;
   message: string;
+  action?: ToastAction;
 }
-const ToastCtx = createContext<((message: string, tone?: FeedbackTone) => void) | null>(null);
+const ToastCtx = createContext<
+  ((message: string, tone?: FeedbackTone, action?: ToastAction) => void) | null
+>(null);
 
 /** Mount once near the app root. `useToast()` then shows a brief confirmation anywhere. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
-  const show = useCallback((message: string, tone: FeedbackTone = "success") => {
-    setItems(cur => [...cur, { id: Date.now() + Math.random(), tone, message }]);
-  }, []);
+  const show = useCallback(
+    (message: string, tone: FeedbackTone = "success", action?: ToastAction) => {
+      setItems(cur => [...cur, { id: Date.now() + Math.random(), tone, message, action }]);
+    },
+    [],
+  );
   const value = useMemo(() => show, [show]);
   return (
     <ToastCtx.Provider value={value}>
@@ -95,6 +126,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <ToastPrimitive.Description className="flex-1 text-ds-ink">
                 {t.message}
               </ToastPrimitive.Description>
+              {t.action && (
+                <ToastPrimitive.Action altText={t.action.label} asChild>
+                  <button
+                    type="button"
+                    onClick={t.action.onAction}
+                    className="ds-type-label cursor-pointer text-ds-accent-text underline underline-offset-2 hover:text-ds-accent-text-hover"
+                  >
+                    {t.action.label}
+                  </button>
+                </ToastPrimitive.Action>
+              )}
               <ToastPrimitive.Close
                 aria-label="Dismiss"
                 className="text-ds-muted hover:text-ds-ink"

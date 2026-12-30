@@ -8,7 +8,7 @@ import {
   RoadmapDeliveryRow,
   RoadmapUndatedRow,
 } from '../../repository/roadmap-delivery-analytics.repository';
-import { RoadmapOpportunityType } from '../../../product-roadmap/enum/roadmap-opportunity.enum';
+import { RoadmapOpportunityType } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 
 /** Fixed "now" = 2026-08-10, so the current (incomplete) month is 2026-08. */
 const FIXED_NOW = new Date('2026-08-10T12:00:00.000Z');

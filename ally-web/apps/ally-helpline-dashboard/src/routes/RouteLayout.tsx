@@ -32,6 +32,7 @@ import {
 } from "@pages";
 
 import { PageviewTracker } from "../analytics";
+import { RouteTitle } from "./components/RouteTitle";
 import HybridRouteLayout from "./HybridRouteLayout";
 import PrivateRouteLayout from "./PrivateRouteLayout";
 import PublicLayout from "./PublicRouteLayout";
@@ -41,6 +42,7 @@ const RouteLayout = () => {
     <BrowserRouter>
       {/* Fires $pageview to PostHog on every route transition */}
       <PageviewTracker />
+      <RouteTitle />
       <Routes>
         {/* Public Routes */}
         <Route element={<PublicLayout />}>

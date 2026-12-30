@@ -19,6 +19,10 @@ import "../../../components/v2/core/tokens.css";
 import "../../ProductManual/manual.css";
 import { PageSkeleton, PageView } from "./components/PageView";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { RoadmapAreaHeader } from "../../Builder/roadmap/components/RoadmapAreaHeader";
+import { RoadmapBottomBar } from "../../Builder/roadmap/components/RoadmapBottomBar";
+import { BottomSheet } from "../../Opportunity/components/BottomSheet";
+import { useRoadmapBreakpoint } from "../../Opportunity/hooks/useRoadmapBreakpoint";
 import { AdminDrawer } from "../../ProductManual/components/AdminDrawer";
 import { ChangeLogPanel } from "../../ProductManual/components/ChangeLogPanel";
 import { ChatPanel } from "../../ProductManual/components/ChatPanel";
@@ -36,11 +40,7 @@ import { TreeRail } from "../../ProductManual/components/TreeRail";
 import { useManualChatStream } from "../../ProductManual/hooks/useManualChatStream";
 import { ManualDataContext, usePageVisible } from "../../ProductManual/hooks/useManualData";
 import { useRecentPages } from "../../ProductManual/hooks/useRecentPages";
-import { BottomSheet } from "../components/BottomSheet";
 import { CONCEPTS_WIKI_URL } from "../components/ConceptsLink";
-import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
-import { RoadmapBottomBar } from "../components/RoadmapBottomBar";
-import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 
 import type { ManualChatServerEvent } from "../../ProductManual/utils/chatState";
 

@@ -4,7 +4,7 @@ import {
   AgentContentBlock,
   AgentToolDefinition,
 } from 'src/llm-agent/type/agent-llm.type';
-import { ROADMAP_READINESS_CRITERIA } from 'src/product-roadmap/constants/product-roadmap.constants';
+import { ROADMAP_READINESS_CRITERIA } from 'src/product-opportunities/constants/product-roadmap.constants';
 import {
   PM_PIPELINE,
   PM_PROMPT_CODES,

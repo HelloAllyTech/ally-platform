@@ -1,7 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { DataSource, In, MoreThan, Not } from 'typeorm';
-import { RoadmapOpportunityRepository } from 'src/product-roadmap/repository/roadmap-opportunity.repository';
-import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
+import { RoadmapOpportunityRepository } from 'src/product-opportunities/repository/roadmap-opportunity.repository';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
 import { PmAgentCard } from '../entity/pm-agent-card.entity';
 import { PmAgentCardEvent } from '../entity/pm-agent-card-event.entity';
 import { PmAgentMemory } from '../entity/pm-agent-memory.entity';

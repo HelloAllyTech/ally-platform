@@ -1257,6 +1257,17 @@ class AgentWorker:
         self.session.on("agent_state_changed")(state_handlers["agent_state"])
         self.session.on("user_state_changed")(state_handlers["user_state"])
 
+        # Who is speaking when: lets the echo guard tell the client's own voice,
+        # picked up by the learner's mic, from a learner repeating its words.
+        echo_guard = getattr(self.agent, "echo_guard", None)
+        if echo_guard is not None:
+            self.session.on("agent_state_changed")(
+                lambda ev: echo_guard.on_agent_state(ev.new_state)
+            )
+            self.session.on("user_state_changed")(
+                lambda ev: echo_guard.on_user_state(ev.new_state)
+            )
+
         # Latency metrics: LiveKit emits per-component timings (end-of-utterance
         # delay, LLM time-to-first-token, TTS time-to-first-byte). Record them
         # into the per-turn accumulator so they ship to Core with the app-stage
@@ -3676,9 +3687,16 @@ class AgentWorker:
         except Exception as e:  # noqa: BLE001 - must never break a session
             logger.warning("[FILLER] in-turn handler error: %s", e)
 
+    def _note_clip_for_echo_guard(self, text: str) -> None:
+        """Tell the echo guard about a line played outside the TTS path."""
+        echo_guard = getattr(getattr(self, "agent", None), "echo_guard", None)
+        if echo_guard is not None:
+            echo_guard.note_clip(text)
+
     def _emit_filler_transcript(self, phrase: str, created_at) -> None:
         """Send the spoken filler phrase to Core as a CLIENT transcript line so
         the transcript reflects what the agent actually said. Fire-and-forget."""
+        self._note_clip_for_echo_guard(phrase)
         try:
             from app.core.events.base import ChatMessage
             from app.core.events.handlers import (
@@ -4180,6 +4198,7 @@ class AgentWorker:
         — if non-committal — utterance the learner heard, so it is recorded. The
         real reply follows as its own CLIENT line. Fire-and-forget; never raises.
         """
+        self._note_clip_for_echo_guard(text)
         try:
             from app.core.events.base import ChatMessage
             from app.core.events.handlers import (

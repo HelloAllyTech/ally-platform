@@ -97,6 +97,7 @@ import { NotFound } from "./NotFound";
 import { PmAgentRedirect } from "./PmAgentRedirect";
 import { PrivateLayout } from "./PrivateLayout";
 import { PublicRoute } from "./PublicRoute";
+import { StandaloneRouteTitle } from "./StandaloneRouteTitle";
 import { AssistantHome } from "../pages/AssistantHome";
 import { AssistantInvite } from "../pages/AssistantInvite";
 import { CreateGate } from "../pages/BuilderHome/CreateGate";
@@ -256,6 +257,7 @@ const BugHunterAddressRedirect: React.FC = () => {
 export const RouteLayout: React.FC = () => {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      <StandaloneRouteTitle />
       <Routes>
         {/* Public Routes */}
         <Route

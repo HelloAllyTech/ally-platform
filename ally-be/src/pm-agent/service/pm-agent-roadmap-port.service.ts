@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { DataSource, In } from 'typeorm';
-import { RoadmapOpportunityRepository } from 'src/product-roadmap/repository/roadmap-opportunity.repository';
-import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
+import { RoadmapOpportunityRepository } from 'src/product-opportunities/repository/roadmap-opportunity.repository';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
 import {
   RoadmapOpportunityEffort,
   RoadmapOpportunitySource,
   RoadmapOpportunityStage,
   RoadmapOpportunityType,
-} from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+} from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
 import { landAgentIdeaInReview } from 'src/pm-agent/util/agent-idea-review.util';
 import { pmIdeaStageOf, pmRoadmapStageOf } from '../util/pm-roadmap-stage.util';
@@ -57,7 +57,7 @@ export interface PmRoadmapDuplicate {
  * is the token service's own model: sign the first reading, never re-grade on write.
  *
  * Services are resolved lazily through ModuleRef (strict: false), as the Builder port did:
- * the readiness-token and AI services are not exported by ProductRoadmapModule, and resolving
+ * the readiness-token and AI services are not exported by ProductOpportunitiesModule, and resolving
  * on use keeps the PM Agent off the roadmap module's import graph beyond its repositories.
  *
  * A seam for tests, too: PmAgentFilingService is specified against this class.
@@ -121,7 +121,7 @@ export class PmAgentRoadmapPort {
     productGoal: string,
   ): Promise<PmRoadmapDuplicate[]> {
     const { RoadmapAiService } =
-      await import('../../product-roadmap/service/roadmap-ai.service');
+      await import('../../product-opportunities/service/roadmap-ai.service');
     const ai = this.moduleRef.get(RoadmapAiService, { strict: false });
     const { matches } = await ai.findDuplicates(description, productGoal);
     if (!matches.length) return [];
@@ -160,8 +160,8 @@ export class PmAgentRoadmapPort {
   }): Promise<{ id: string; code: string }> {
     const [{ RoadmapOpportunityService }, { RoadmapReadinessTokenService }] =
       await Promise.all([
-        import('../../product-roadmap/service/roadmap-opportunity.service'),
-        import('../../product-roadmap/service/roadmap-readiness-token.service'),
+        import('../../product-opportunities/service/roadmap-opportunity.service'),
+        import('../../product-opportunities/service/roadmap-readiness-token.service'),
       ]);
     const opportunities = this.moduleRef.get(RoadmapOpportunityService, {
       strict: false,

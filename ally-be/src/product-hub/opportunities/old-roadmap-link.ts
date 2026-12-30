@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
-import { RoadmapItemReadService } from 'src/product-roadmap/item/roadmap-item-read.service';
-import { titleOf } from 'src/product-roadmap/item/roadmap-item-query.util';
+import { RoadmapItemReadService } from 'src/product-opportunities/item/roadmap-item-read.service';
+import { titleOf } from 'src/product-opportunities/item/roadmap-item-query.util';
 import {
   MANUAL_IDEA_STAGES,
   type IdeaStage,
