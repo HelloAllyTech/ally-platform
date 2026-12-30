@@ -37,6 +37,7 @@ import {
   ScoreMeter,
   ParticipantCard,
   CallControls,
+  SimulationDetailsDialog,
   CallSidebar,
   TextChatPanel,
   StateStepper,
@@ -273,6 +274,7 @@ export const DesignSystemTab = () => {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [open, setOpen] = useState(false);
+  const [scenarioOpen, setScenarioOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [combo, setCombo] = useState<string>();
@@ -692,6 +694,17 @@ export const DesignSystemTab = () => {
                 />
               </div>
             </div>
+            <Button onClick={() => setScenarioOpen(true)}>Scenario details dialog</Button>
+            <SimulationDetailsDialog
+              open={scenarioOpen}
+              onClose={() => setScenarioOpen(false)}
+              heading="Simulation Preview"
+              title="Difficult conversation"
+              description={<p>A learner supports a client who is not sure why they are here.</p>}
+              triggerWarnings={[{ id: "1", name: "Grief" }]}
+              primary={{ label: "Start session", onClick: () => setScenarioOpen(false) }}
+              secondary={{ label: "Close", onClick: () => setScenarioOpen(false) }}
+            />
             <ImagePicker
               title="Profile image"
               hint="PNG or JPG files only, square (max 2 MB)"

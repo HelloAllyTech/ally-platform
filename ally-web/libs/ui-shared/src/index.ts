@@ -1,8 +1,6 @@
 import { RichTextRenderer } from "./lib/rich-text-renderer";
 import { SimulationPage } from "./lib/simulation";
-import { SimulationDetailsModal } from "./lib/simulation-details-modal";
 
-export type { SimulationDetailsModalProps } from "./types";
 export type {
   SimulationTranslations,
   TurnIndicatorTranslations,
@@ -25,4 +23,4 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export { SimulationPage, SimulationDetailsModal, RichTextRenderer };
+export { SimulationPage, RichTextRenderer };

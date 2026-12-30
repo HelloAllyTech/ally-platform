@@ -18,7 +18,12 @@ vi.mock("react-router-dom", () => ({
 
 vi.mock("@ally-ui-mono/ui-shared/index", () => ({
   CustomImage: ({ alt }: { alt: string }) => <img alt={alt} />,
-  SimulationDetailsModal: () => null,
+  RichTextRenderer: () => null,
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  SimulationDetailsDialog: () => null,
 }));
 
 vi.mock("@assets", async importOriginal => ({

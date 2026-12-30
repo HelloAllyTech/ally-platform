@@ -6,8 +6,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Image, Tag } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
+import { Button, Image, SimulationDetailsDialog, Tag } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useAddReactionMutation,
   useGetGeneralCommentsQuery,
@@ -681,17 +681,15 @@ export const ReviewDetails = () => {
         isScribeReview={isScribeReview}
       />
 
-      <SimulationDetailsModal
-        isOpen={showSimulationDetailsModal}
-        title={reviewDetails?.scenario?.title}
-        description={reviewDetails?.scenario?.description}
+      <SimulationDetailsDialog
+        open={showSimulationDetailsModal}
+        onClose={() => setShowSimulationDetailsModal(false)}
+        heading={`${t("learn.details.modal.headerTitle")} ${t("learn.details.modal.headerSubtitle")}`}
+        title={reviewDetails?.scenario?.title ?? ""}
+        description={<RichTextRenderer content={reviewDetails?.scenario?.description ?? ""} />}
         coverImageUrl={reviewDetails?.scenario?.coverImageUrl}
         coverVideoUrl={reviewDetails?.scenario?.coverVideoUrl}
-        headerTitle={t("learn.details.modal.headerTitle")}
-        headerSubtitle={t("learn.details.modal.headerSubtitle")}
         scenarioLabel={t("common.scenario")}
-        showActionButtons={false}
-        onClickOutside={() => setShowSimulationDetailsModal(false)}
       />
       <ShareForReview
         isOpen={showShareForReviewModal}
