@@ -418,15 +418,6 @@
   justify-content: space-between;
   gap: 16px;
 }
-.corner-changelog__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ally-accent);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
 
 /* ── The builder's top bar and the corner drawer's frame: tokens only, no utility classes. ── */
 .ally-topbar {

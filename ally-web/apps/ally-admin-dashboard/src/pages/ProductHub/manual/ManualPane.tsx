@@ -80,7 +80,7 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
     <section
       aria-label={c.heading}
       data-testid="hub-manual-pane"
-      className="ally-v2 flex min-h-0 flex-1 flex-col"
+      className="flex min-h-0 flex-1 flex-col"
     >
       <h2 className="m-0 px-[18px] pb-2 pt-3 text-xs font-semibold text-typography-700">
         {c.heading}

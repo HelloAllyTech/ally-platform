@@ -35,7 +35,7 @@ export const ManualSettings: React.FC = () => {
     body = (
       <div
         data-testid="hub-manual-settings"
-        className="ally-v2 flex max-w-[44rem] flex-col gap-5 border border-solid border-border-light bg-white p-6"
+        className="flex max-w-[44rem] flex-col gap-5 border border-solid border-border-light bg-white p-6"
       >
         <ManualAdminSections state={state} />
       </div>

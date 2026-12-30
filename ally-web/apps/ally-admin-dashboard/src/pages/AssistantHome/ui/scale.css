@@ -8,51 +8,40 @@
  *   Radius  12 inputs and buttons · 16 cards · 999 chips and badges
  */
 
-:where(.ally-home, .ally-inbox, .ally-list-page) {
-  --ally-space-1: 4px;
-  --ally-space-2: 8px;
-  --ally-space-3: 12px;
-  --ally-space-4: 16px;
-  --ally-space-5: 24px;
-  --ally-space-6: 32px;
-  --ally-h: 44px;
-  --ally-h-sm: 36px;
-}
-
 /* One height: the primary is the same height as every other button here. */
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn,
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--primary {
-  min-height: var(--ally-h);
+  min-height: var(--ds-touch-target);
   padding: 0 16px;
 }
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--sm {
-  min-height: var(--ally-h-sm);
+  min-height: 36px;
   padding: 0 12px;
   font-size: 14px;
 }
 @media (pointer: coarse) {
   :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--sm {
-    min-height: var(--ally-h);
+    min-height: var(--ds-touch-target);
   }
 }
 /* S-202: an outlined danger button needs its own background, or core's solid red stays under the
    red text ("Delete list" read as a blank red box), on hover too. */
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--danger {
-  background: var(--ally-surface);
-  color: var(--ally-danger);
-  border-color: color-mix(in srgb, var(--ally-danger) 40%, var(--ally-line-strong));
+  background: var(--ds-surface);
+  color: var(--ds-danger);
+  border-color: color-mix(in srgb, var(--ds-danger) 40%, var(--ds-line-strong));
 }
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ally-danger) 8%, var(--ally-surface));
+  background: color-mix(in srgb, var(--ds-danger) 8%, var(--ds-surface));
 }
 
 /* Inputs: the screen's UI font token (Plex Serif here, like the dashboard), digits included. */
 :where(.ally-home, .ally-inbox, .ally-list-page) :is(.ally-input, input, select, textarea) {
-  font-family: var(--ally-font-ui);
+  font-family: var(--ds-font-serif);
 }
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-input--compact {
   width: auto;
-  min-height: var(--ally-h);
+  min-height: var(--ds-touch-target);
   padding-right: 32px;
 }
 
@@ -61,16 +50,16 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-list__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ally-space-3);
+  gap: var(--ds-space-3);
   min-height: 52px;
-  padding: var(--ally-space-2) 0;
-  border-bottom: 1px solid var(--ally-line);
+  padding: var(--ds-space-2) 0;
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-list__main {
   /* Below about 200px of room the actions go under the words, never squeeze them. */
@@ -84,14 +73,14 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ally-space-2);
-  font: 500 15px/1.4 var(--ally-font-ui);
-  color: var(--ally-ink);
+  gap: var(--ds-space-2);
+  font: 500 15px/1.4 var(--ds-font-serif);
+  color: var(--ds-ink);
   overflow-wrap: anywhere;
 }
 .ally-list__meta {
-  font: 400 13px/1.4 var(--ally-font-ui);
-  color: var(--ally-faint);
+  font: 400 13px/1.4 var(--ds-font-serif);
+  color: var(--ds-muted);
   overflow-wrap: anywhere;
 }
 .ally-list__actions {
@@ -99,7 +88,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--ally-space-2);
+  gap: var(--ds-space-2);
 }
 .ally-list__row--skeleton {
   min-height: 52px;
@@ -109,28 +98,28 @@
   width: 60%;
   height: 14px;
   border-radius: 0;
-  background: var(--ally-sunken);
+  background: var(--ds-line);
 }
 .ally-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--ally-h-sm, 36px);
-  height: var(--ally-h-sm, 36px);
+  width: 36px;
+  height: 36px;
   border: 1px solid transparent;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: transparent;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   cursor: pointer;
 }
 .ally-icon-btn:hover:not(:disabled) {
-  background: var(--ally-sunken);
-  color: var(--ally-ink);
+  background: var(--ds-line);
+  color: var(--ds-ink);
 }
 .ally-icon-btn:focus-visible {
   outline: none;
-  border-color: var(--ally-accent);
-  box-shadow: 0 0 0 4px var(--ally-accent-soft);
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 4px var(--ds-accent-soft);
 }
 .ally-icon-btn:disabled {
   opacity: 0.45;
@@ -145,7 +134,7 @@
 .ally-add-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ally-space-2);
+  gap: var(--ds-space-2);
   align-items: center;
 }
 .ally-add-row > .ally-input:first-of-type,
@@ -156,76 +145,76 @@
 .ally-inline-confirm {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-2);
+  gap: var(--ds-space-2);
   max-width: 420px;
 }
 .ally-home__list-block {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3);
+  gap: var(--ds-space-3);
 }
 .ally-home__subhead {
-  margin: var(--ally-space-2) 0 0;
-  font: 600 15px/1.3 var(--ally-font-ui);
+  margin: var(--ds-space-2) 0 0;
+  font: 600 15px/1.3 var(--ds-font-serif);
 }
 .ally-note {
   margin: 0;
-  padding: var(--ally-space-3) var(--ally-space-4);
-  border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface-2);
-  font: 400 14px/1.45 var(--ally-font-ui);
-  color: var(--ally-ink-2);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-radius: 0;
+  background: var(--ds-sunken);
+  font: 400 14px/1.45 var(--ds-font-serif);
+  color: var(--ds-ink-2);
 }
 .ally-note--warn {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-home__radios {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ally-space-2);
+  gap: var(--ds-space-2);
 }
 .ally-home__radio {
   display: inline-flex;
   align-items: center;
-  gap: var(--ally-space-2);
-  min-height: var(--ally-h);
+  gap: var(--ds-space-2);
+  min-height: var(--ds-touch-target);
   padding: 0 14px;
-  border: 1px solid var(--ally-line-strong);
-  border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface);
-  font: 400 15px/1.3 var(--ally-font-ui);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 0;
+  background: var(--ds-surface);
+  font: 400 15px/1.3 var(--ds-font-serif);
   cursor: pointer;
 }
 .ally-home__radio.is-on {
-  border-color: var(--ally-accent);
-  background: var(--ally-accent-soft);
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
 }
 .ally-home__reply-text {
   margin: 4px 0 0;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-home__reply-form {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3);
-  padding: var(--ally-space-4);
-  border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface-2);
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
+  border-radius: 0;
+  background: var(--ds-sunken);
 }
 
 /* ── Badges ── */
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-badge--good {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-badge--warn {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-badge--muted {
-  background: var(--ally-sunken);
-  color: var(--ally-muted);
+  background: var(--ds-line);
+  color: var(--ds-muted);
 }
 
 /* ── Sheets: a panel over the page with a scrim ── */
@@ -246,9 +235,9 @@
   width: min(440px, 100vw);
   height: 100%;
   overflow-y: auto;
-  padding: var(--ally-space-5);
-  background: var(--ally-bg);
-  box-shadow: var(--ally-shadow-float);
+  padding: var(--ds-space-6);
+  background: var(--ds-paper);
+  box-shadow: var(--ds-shadow-float);
   outline: none;
 }
 .ally-sheet--bottom {
@@ -263,20 +252,20 @@
 .ally-sheet--center {
   align-items: center;
   justify-content: center;
-  padding: var(--ally-space-4);
+  padding: var(--ds-space-4);
 }
 .ally-sheet--center .ally-sheet__panel {
   width: min(420px, 100%);
   height: auto;
-  border-radius: var(--ally-radius-lg);
-  background: var(--ally-surface);
+  border-radius: 0;
+  background: var(--ds-surface);
 }
 .ally-sheet__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ally-space-3);
-  margin-bottom: var(--ally-space-4);
+  gap: var(--ds-space-3);
+  margin-bottom: var(--ds-space-4);
 }
 .ally-sheet__head .ally-heading {
   margin: 0;
@@ -284,7 +273,7 @@
 @media (max-width: 959px) {
   .ally-sheet__panel {
     width: 100vw;
-    padding: var(--ally-space-4);
+    padding: var(--ds-space-4);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -334,10 +323,10 @@
   margin: 0;
   padding: 6px;
   list-style: none;
-  background: var(--ally-surface);
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-md);
-  box-shadow: var(--ally-shadow-float);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
+  box-shadow: var(--ds-shadow-float);
 }
 .ally-more__menu :is(a, button) {
   display: flex;
@@ -346,44 +335,44 @@
   min-height: 40px;
   padding: 0 12px;
   border: 0;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: none;
-  color: var(--ally-ink);
-  font: 400 15px/1.3 var(--ally-font-ui);
+  color: var(--ds-ink);
+  font: 400 15px/1.3 var(--ds-font-serif);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 .ally-more__menu :is(a, button):is(:hover, :focus-visible) {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   outline: none;
 }
 /* A destructive entry, such as Remove assistant. */
 .ally-more__menu button.ally-more__danger {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 
 /* Remove assistant (ui/RemoveDialog.tsx). */
 .ally-remove {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3);
+  gap: var(--ds-space-3);
 }
 .ally-remove .ally-heading {
   margin: 0;
 }
 .ally-remove .ally-small {
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-remove .ally-remove__error {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .ally-remove__actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--ally-space-2);
-  margin-top: var(--ally-space-2);
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-2);
 }
 
 /* UX2 (§7): "16 px body text minimum on the builder". Reading text is 16px here; hints 14px;
@@ -403,7 +392,7 @@
    its one action. */
 .ally-home .ally-empty {
   font-size: 16px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-home div.ally-empty {
   display: grid;

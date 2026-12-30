@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { HelpPopover } from "@ally-ui-mono/design-system";
+import { HelpPopover, RowButton } from "@ally-ui-mono/design-system";
 import type { BookChapter, BookChapters } from "@api";
 
 import { AddPassage } from "./AddPassage";
@@ -48,34 +48,33 @@ const ChapterRow: React.FC<{
   return (
     <li className="ally-kb__chapter" data-testid={`chapter-${chapter.id}`}>
       <h4 className="ally-kb__chapter-head">
-        <button
-          type="button"
-          className="ally-kb__chapter-toggle"
-          aria-expanded={open}
-          aria-controls={panel}
-          onClick={onToggle}
-        >
-          <span className="ally-kb__chevron" aria-hidden="true">
-            {open ? "▾" : "▸"}
-          </span>
-          <span className="ally-kb__chapter-title">{chapter.title}</span>
-          {isNew && (
-            <span className="ally-badge ally-kb__badge ally-kb__badge--new" data-testid="badge-new">
-              {BOOK.chapter.isNew}
+        <RowButton aria-expanded={open} aria-controls={panel} onClick={onToggle}>
+          <span className="ally-kb__chapter-toggle">
+            <span className="ally-kb__chevron" aria-hidden="true">
+              {open ? "▾" : "▸"}
             </span>
-          )}
-          {chapter.readOnly && (
-            <span
-              className="ally-badge ally-kb__badge ally-kb__badge--shared"
-              data-testid="badge-shared"
-            >
-              {BOOK.chapter.shared}
+            <span className="ally-kb__chapter-title">{chapter.title}</span>
+            {isNew && (
+              <span
+                className="ally-badge ally-kb__badge ally-kb__badge--new"
+                data-testid="badge-new"
+              >
+                {BOOK.chapter.isNew}
+              </span>
+            )}
+            {chapter.readOnly && (
+              <span
+                className="ally-badge ally-kb__badge ally-kb__badge--shared"
+                data-testid="badge-shared"
+              >
+                {BOOK.chapter.shared}
+              </span>
+            )}
+            <span className="ally-kb__chapter-count ally-small">
+              {plural(chapter.chunks, BOOK.chapter.count)}
             </span>
-          )}
-          <span className="ally-kb__chapter-count ally-small">
-            {plural(chapter.chunks, BOOK.chapter.count)}
           </span>
-        </button>
+        </RowButton>
       </h4>
       {sentences.length > 0 && (
         <p className="ally-kb__chapter-sub ally-small">{sentences.join(". ")}.</p>

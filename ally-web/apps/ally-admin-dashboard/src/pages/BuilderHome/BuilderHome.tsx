@@ -39,11 +39,10 @@ import { fill, LoadError } from "../WhatsAppBot/shared";
 
 import type { LandingTab, LandingTile } from "../Onboarding/flow/staticTiles";
 
-import "../../components/good-bots/legacy/tokens.css";
 import "../AssistantHome/ui/scale.css";
 import "../Login/landing.css";
-import "../Onboarding/flow/flow.css";
 import "../WhatsAppBot/list-page.css";
+import "./builderHome.css";
 
 // The credits content (and its charts) loads only when the Credits tab is first opened.
 const CreditsPanel = lazy(() =>
@@ -152,11 +151,7 @@ export const BuilderHome: React.FC = () => {
   const archivedBots = (archived.data?.chatbots ?? []).filter(bot => botMatches(bot, query));
 
   return (
-    <div
-      data-look="good-bots"
-      className="ally-v2 ally-gb ally-list-page"
-      data-testid="builder-home"
-    >
+    <div data-look="good-bots" className="ally-gb ally-list-page" data-testid="builder-home">
       {headerSlot ? (
         createPortal(
           <>
@@ -168,7 +163,7 @@ export const BuilderHome: React.FC = () => {
       ) : (
         <header className="ally-list-page__head">
           <div className="ally-list-page__title">
-            <h1 className="ally-display">{c.title}</h1>
+            <h1 className="bh-display">{c.title}</h1>
           </div>
         </header>
       )}
@@ -203,7 +198,7 @@ export const BuilderHome: React.FC = () => {
             {tabUndecided ? <ListSkeleton /> : tab === "create" && <CreateTab />}
             {tab === "credits" && (
               <div className="ally-gb corner-drawer__plan" data-testid="builder-credits">
-                <Suspense fallback={<p className="ally-small">{c.creditsLoading}</p>}>
+                <Suspense fallback={<p className="bh-small">{c.creditsLoading}</p>}>
                   <CreditsPanel />
                 </Suspense>
               </div>
@@ -449,7 +444,7 @@ const botMatches = (bot: Chatbot, query: string): boolean => {
 const ListSkeleton: React.FC = () => (
   <div className="ally-list-page__grid" aria-busy="true">
     {[0, 1, 2].map(n => (
-      <span key={n} className="ally-card ally-list-page__card ally-list-page__card--skeleton" />
+      <span key={n} className="bh-card ally-list-page__card ally-list-page__card--skeleton" />
     ))}
   </div>
 );
@@ -485,7 +480,7 @@ const ChatbotList: React.FC<{
 
   const searching = query.trim() !== "";
   const noMatch = (
-    <p className="ally-small" role="status" data-testid="bots-none">
+    <p className="bh-small" role="status" data-testid="bots-none">
       {fill(c.noMatch, { query: query.trim() })}
     </p>
   );
@@ -496,7 +491,7 @@ const ChatbotList: React.FC<{
     ) : archivedBots.length ? (
       <ArchivedCards bots={archivedBots} />
     ) : (
-      <p className="ally-small" data-testid="archived-empty">
+      <p className="bh-small" data-testid="archived-empty">
         {t.archived.empty}. {t.archived.emptyHint}
       </p>
     );
@@ -531,7 +526,7 @@ const ChatbotList: React.FC<{
     if (searching) return noMatch;
     if (bots.length) {
       return (
-        <p className="ally-small" data-testid={`${view}-empty`}>
+        <p className="bh-small" data-testid={`${view}-empty`}>
           {c.empty[view]}
         </p>
       );
@@ -556,19 +551,19 @@ const ArchivedCards: React.FC<{ bots: Chatbot[] }> = ({ bots }) => {
             <button
               type="button"
               onClick={() => navigate(ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id))}
-              className="ally-card ally-list-page__card ally-list-page__card--archived"
+              className="bh-card ally-list-page__card ally-list-page__card--archived"
             >
               <span className="ally-list-page__card-top">
                 <span className="ally-list-page__name">
                   <span className="ally-list-page__bot">{bot.name}</span>
                 </span>
                 {bot.archivedAt && (
-                  <span className="ally-badge ally-badge--muted ally-list-page__status">
+                  <span className="bh-badge bh-badge--muted ally-list-page__status">
                     {fill(t.archived.removed, { date: day(bot.archivedAt) })}
                   </span>
                 )}
               </span>
-              <span className="ally-list-page__stats ally-small">
+              <span className="ally-list-page__stats bh-small">
                 <span>{cardMessages(bot.stats.messages)}</span>
               </span>
             </button>
@@ -609,13 +604,13 @@ const CardProgress: React.FC<{
   return (
     <span className="ally-list-page__progress" data-testid="card-progress">
       {!live && (
-        <span className="ally-small">
+        <span className="bh-small">
           {fill(UX3_COPY.card.progress, { done: summary.done, total: summary.total })} ·{" "}
-          <span className="ally-link">{UX3_COPY.card.open}</span>
+          <span className="bh-link">{UX3_COPY.card.open}</span>
         </span>
       )}
       {summary.problem && line && (
-        <span className="ally-small ally-list-page__problem" data-testid="card-problem">
+        <span className="bh-small ally-list-page__problem" data-testid="card-problem">
           ! {CHECKLIST_COPY.items[summary.problem.id]}: {line}
         </span>
       )}
@@ -664,13 +659,13 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
             <button
               type="button"
               onClick={() => navigate(botTarget(bot))}
-              className="ally-card ally-list-page__card"
+              className="bh-card ally-list-page__card"
             >
               <span className="ally-list-page__card-top">
                 <span className="ally-list-page__name">
                   <span className="ally-list-page__bot">{bot.name}</span>
                   {bot.persona.displayName && bot.persona.displayName !== bot.name && (
-                    <span className="ally-small">{bot.persona.displayName}</span>
+                    <span className="bh-small">{bot.persona.displayName}</span>
                   )}
                 </span>
                 <span className="ally-list-page__badges">
@@ -678,35 +673,35 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                       beside the one status; it was a small grey tag further down. */}
                   {waiting > 0 && (
                     <span
-                      className="ally-badge ally-list-page__waiting"
+                      className="bh-badge ally-list-page__waiting"
                       data-testid={`waiting-${bot.id}`}
                     >
                       {fill(c.waiting, { count: waiting })}
                     </span>
                   )}
                   <span
-                    className={`ally-badge ally-list-page__status ally-list-page__status--${bot.status}`}
+                    className={`bh-badge ally-list-page__status ally-list-page__status--${bot.status}`}
                   >
                     {UX3_COPY.status[bot.status]}
                   </span>
                 </span>
               </span>
               {bot.description && (
-                <span className="ally-small ally-list-page__desc">{bot.description}</span>
+                <span className="bh-small ally-list-page__desc">{bot.description}</span>
               )}
               <CardProgress summary={summaryOf(bot.id)} live={bot.status === "live"} />
               <span className="ally-list-page__channels">
                 {bot.connectors.length ? (
                   bot.connectors.map(connector => (
-                    <span key={connector.id} className="ally-badge ally-badge--muted">
+                    <span key={connector.id} className="bh-badge bh-badge--muted">
                       {connector.typeLabel} {connector.summary?.address ?? ""}
                     </span>
                   ))
                 ) : (
-                  <span className="ally-small">{t.noConnector}</span>
+                  <span className="bh-small">{t.noConnector}</span>
                 )}
               </span>
-              <span className="ally-list-page__stats ally-small">
+              <span className="ally-list-page__stats bh-small">
                 <span>{cardMessages(bot.stats.messages)}</span>
                 {/* UX3 (U14): who can use it, the checklist's count; not who chatted. */}
                 <span>

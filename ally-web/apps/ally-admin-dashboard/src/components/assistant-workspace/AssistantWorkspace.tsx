@@ -301,15 +301,15 @@ const ChangeToast: React.FC<{
       {/* A summary in words already ends its sentence ("… Live now."). */}
       <span>{/[.!?]”?$/.test(row.summary) ? row.summary : `${row.summary}.`}</span>
       {canUndo && (
-        <button
-          type="button"
+        <Button
+          variant="link"
           onClick={() => {
             onUndo();
             onDone();
           }}
         >
           {WS.toast.undo}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -926,9 +926,9 @@ export const AssistantWorkspace: React.FC<{
         ? INTERVIEW_COPY.creditsOut
         : INTERVIEW_COPY.aiDownBanner}{" "}
       {interview.unlockReason !== "credits" && canResume && (
-        <button type="button" className="ally-link" onClick={resumeInterview}>
+        <Button variant="link" onClick={resumeInterview}>
           {INTERVIEW_COPY.tryAgain}
-        </button>
+        </Button>
       )}
     </p>
   );

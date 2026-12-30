@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Button, Dropdown, Orb, Tag } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Orb, RowButton, Tag, ToggleChip } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotsQuery,
   useGetInboxCountsQuery,
@@ -213,21 +213,17 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         <div className="ally-inbox__controls">
           <div className="ally-inbox__filters" role="group" aria-label={INBOX.nav}>
             {VIEWS.map(v => (
-              <button
-                key={v}
-                type="button"
-                className="ally-inbox__tab"
-                aria-pressed={view === v}
-                onClick={() => set("view", v)}
-              >
-                {INBOX.filters[v]}
-                {v === "needs_person" && waiting ? (
-                  <span className="ally-inbox__tab-count"> ({waiting})</span>
-                ) : null}
-                {v === "live" && people && people.live > 0 ? (
-                  <span className="ally-inbox__tab-count"> ({people.live})</span>
-                ) : null}
-              </button>
+              <ToggleChip key={v} selected={view === v} onClick={() => set("view", v)}>
+                <span>
+                  {INBOX.filters[v]}
+                  {v === "needs_person" && waiting ? (
+                    <span className="ally-inbox__tab-count"> ({waiting})</span>
+                  ) : null}
+                  {v === "live" && people && people.live > 0 ? (
+                    <span className="ally-inbox__tab-count"> ({people.live})</span>
+                  ) : null}
+                </span>
+              </ToggleChip>
             ))}
           </div>
           <div className="ally-inbox__selects">
@@ -283,9 +279,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         <ul className="ally-inbox__list" data-testid="inbox-list">
           {items.map(item => (
             <li key={item.id}>
-              <button
-                type="button"
-                className="ally-inbox__item"
+              <RowButton
                 aria-current={item.id === selected ? "true" : undefined}
                 onClick={() => {
                   const next = new URLSearchParams(params);
@@ -294,34 +288,36 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                   setParams(next);
                 }}
               >
-                <span className="ally-inbox__item-top">
-                  <span className="ally-inbox__who">
-                    <ChannelIcon chat={item} />
-                    <strong>{item.visitor}</strong>
+                <span className="ally-inbox__item">
+                  <span className="ally-inbox__item-top">
+                    <span className="ally-inbox__who">
+                      <ChannelIcon chat={item} />
+                      <strong>{item.visitor}</strong>
+                    </span>
+                    <span className="ally-inbox__small">{ago(item.lastMessageAt)}</span>
                   </span>
-                  <span className="ally-inbox__small">{ago(item.lastMessageAt)}</span>
-                </span>
-                <span className="ally-inbox__small ally-inbox__preview">{item.preview}</span>
-                <span className="ally-inbox__tags">
-                  {/* FIX-14DEC 9: one tag, the most urgent: Safety, then waiting (and why), then
+                  <span className="ally-inbox__small ally-inbox__preview">{item.preview}</span>
+                  <span className="ally-inbox__tags">
+                    {/* FIX-14DEC 9: one tag, the most urgent: Safety, then waiting (and why), then
                       who is replying. How many chats goes in the grey line. */}
-                  <ItemTag item={item} />
-                  <span className="ally-inbox__small">
-                    {locked ? channelLabel(item) : `${item.assistant} · ${channelLabel(item)}`}
-                    {(item.chats ?? 1) > 1 && (
-                      <span data-testid="inbox-chats">
-                        {" · "}
-                        {fill(TF1_COPY.inbox.chats, { n: item.chats ?? 1 })}
+                    <ItemTag item={item} />
+                    <span className="ally-inbox__small">
+                      {locked ? channelLabel(item) : `${item.assistant} · ${channelLabel(item)}`}
+                      {(item.chats ?? 1) > 1 && (
+                        <span data-testid="inbox-chats">
+                          {" · "}
+                          {fill(TF1_COPY.inbox.chats, { n: item.chats ?? 1 })}
+                        </span>
+                      )}
+                    </span>
+                    {item.unread > 0 && (
+                      <span className="ally-inbox__unread" aria-label={`${item.unread} unread`}>
+                        {item.unread}
                       </span>
                     )}
                   </span>
-                  {item.unread > 0 && (
-                    <span className="ally-inbox__unread" aria-label={`${item.unread} unread`}>
-                      {item.unread}
-                    </span>
-                  )}
                 </span>
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

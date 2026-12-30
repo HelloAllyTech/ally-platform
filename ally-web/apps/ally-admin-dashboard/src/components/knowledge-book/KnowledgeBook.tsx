@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, TabStrip } from "@ally-ui-mono/design-system";
 import { useGetBookChaptersQuery, useGetBookRegroupQuery, useGetBookSourcesQuery } from "@api";
 
 import { AddSource } from "./AddSource";
@@ -230,30 +230,19 @@ export const KnowledgeBook: React.FC<{
             {!searching && (
               <>
                 {editing && (
-                  <div className="ally-kb__tabs" role="tablist" aria-label={BOOK.tabs.label}>
-                    {(["chapters", "sources"] as const).map((tab, index, all) => (
-                      <button
-                        key={tab}
-                        type="button"
-                        role="tab"
-                        id={`kb-tab-${tab}`}
-                        aria-selected={view === tab}
-                        aria-controls={`kb-panel-${tab}`}
-                        tabIndex={view === tab ? 0 : -1}
-                        className="ally-home__part"
-                        onClick={() => setView(tab)}
-                        onKeyDown={event => {
-                          const step =
-                            event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                          if (!step) return;
-                          const next = all[(index + step + all.length) % all.length];
-                          setView(next);
-                          document.getElementById(`kb-tab-${next}`)?.focus();
-                        }}
-                      >
-                        {BOOK.tabs[tab]}
-                      </button>
-                    ))}
+                  <div className="ally-kb__tabs">
+                    <TabStrip
+                      label={BOOK.tabs.label}
+                      variant="pill"
+                      idPrefix="kb-tab"
+                      value={view}
+                      onValueChange={tab => setView(tab as View)}
+                      items={(["chapters", "sources"] as const).map(tab => ({
+                        value: tab,
+                        label: BOOK.tabs[tab],
+                        "aria-controls": `kb-panel-${tab}`,
+                      }))}
+                    />
                   </div>
                 )}
                 {view === "chapters" || !editing ? (
