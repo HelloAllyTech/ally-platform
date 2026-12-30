@@ -97,3 +97,18 @@ DEFAULT_STT_CONFIG = {"provider": "google", "model": "chirp_2", "location": "asi
 - `app/stt/sarvam.py` -- `SarvamSTTClient`
 - `app/stt/elevenlabs.py` -- `ElevenLabsSTTClient`
 - `app/core/constants.py` -- `STTProvider` enum, `GoogleSTTConfig`
+
+## Echo guard
+
+**File:** `app/core/livekit/echo_guard.py` · **Switch:** `ECHO_GUARD_ENABLED` (default on)
+
+If the learner's device does not cancel echo, STT hears the client's own voice and transcribes it
+as the learner. The client is then cut off by itself and replies to itself. `GlossarySwapAgent.stt_node`
+removes those words before LiveKit's interruption check and turn detection see them.
+
+Words are removed only when the speech overlapped the client's **and** repeats it verbatim for several
+words. A learner who waits for the client to finish and then mirrors a phrase is not affected.
+
+Symptom of an echo in a session log: learner lines that repeat the client's previous line. With the guard
+on, look for `[ECHO_GUARD]` in the worker log and `echo_removed` in the turn metadata. The real fix is on
+the device: the call must run with echo cancellation on (`ally-mobile`'s `roleplay_audio_session.dart`).
