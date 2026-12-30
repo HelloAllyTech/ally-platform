@@ -155,6 +155,12 @@ export const en = {
       evaluatorRecords: "Evaluations",
       evaluatorRecord: "Evaluation",
       roleplayPreview: "Roleplay preview",
+      designSystem: "Design system",
+      landingPages: "Landing pages",
+      landingPage: "Landing page",
+      bugReport: "Bug report",
+      courseLab: "Course Lab",
+      connectClaudeCode: "Connect Claude Code",
     },
     palette: {
       open: "Search pages (Ctrl+K)",
