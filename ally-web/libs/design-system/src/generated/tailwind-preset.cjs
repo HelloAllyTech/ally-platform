@@ -185,6 +185,22 @@ module.exports = {
           }
         ]
       },
+      "keyframes": {
+        "ds-breathe": {
+          "0%, 100%": {
+            "transform": "scale(1)",
+            "boxShadow": "0 0 0 0 var(--ds-accent-soft)"
+          },
+          "50%": {
+            "transform": "scale(1.07)",
+            "boxShadow": "0 0 18px 4px var(--ds-accent-soft)"
+          }
+        }
+      },
+      "animation": {
+        "ds-breathe": "ds-breathe 3.2s ease-in-out infinite",
+        "ds-breathe-fast": "ds-breathe 1.4s ease-in-out infinite"
+      },
       "height": {
         "ds-control": "var(--ds-control-height)"
       },

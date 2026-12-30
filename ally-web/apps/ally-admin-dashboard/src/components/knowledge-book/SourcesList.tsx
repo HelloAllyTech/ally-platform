@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
+import { Button, HelpPopover } from "@ally-ui-mono/design-system";
 import {
   useArchiveBookSourceMutation,
   useRemoveBookSourceMutation,
   useResyncBookSourceMutation,
 } from "@api";
 import type { BookSource } from "@api";
-import { Button, HelpTip } from "@components/v2";
 
 import { sourceKind, sourceName, sourceState, stepsOf } from "./bookState";
 import { BOOK, fill, plural } from "./copy";
@@ -122,7 +122,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
                 >
                   {BOOK.sources.resync}
                 </Button>
-                <HelpTip label={BOOK.sources.resyncHelp} />
+                <HelpPopover>{BOOK.sources.resyncHelp}</HelpPopover>
               </span>
             )}
             {source.actions.archive && (
@@ -135,7 +135,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
                 >
                   {BOOK.sources.archive}
                 </Button>
-                <HelpTip label={BOOK.sources.archiveHelp} />
+                <HelpPopover>{BOOK.sources.archiveHelp}</HelpPopover>
               </span>
             )}
             {source.actions.remove && (

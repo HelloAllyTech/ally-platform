@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetBookChangesQuery } from "@api";
 import type { BookSource } from "@api";
-import { Button } from "@components/v2";
 
 import { summaryLines } from "./bookState";
 import { BOOK } from "./copy";
