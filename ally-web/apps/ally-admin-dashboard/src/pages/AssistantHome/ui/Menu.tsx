@@ -1,5 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
+import { MoreHorizontal } from "lucide-react";
+
+import { Button } from "@ally-ui-mono/design-system";
+
 export interface MenuItem {
   label: string;
   /** A link opens in place (or a new tab with `external`); otherwise `onSelect` runs. */
@@ -60,24 +64,18 @@ export const MoreMenu: React.FC<{ label: string; items: MenuItem[] }> = ({ label
   const onlyOnPhones = items.every(item => item.phoneOnly);
   return (
     <div className={`ally-more${onlyOnPhones ? " ally-more--phone" : ""}`}>
-      <button
+      <Button
         ref={button}
-        type="button"
-        className="ally-btn ally-btn--secondary ally-more__button"
+        variant="secondary"
+        iconOnly
+        icon={<MoreHorizontal aria-hidden />}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
         aria-label={label}
         title={label}
         onClick={() => setOpen(o => !o)}
-      >
-        {/* UX2 (§7): dots big enough to read as "more" (they looked like a dash at 1.6). */}
-        <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
-          <circle cx="4" cy="10" r="2.2" fill="currentColor" />
-          <circle cx="10" cy="10" r="2.2" fill="currentColor" />
-          <circle cx="16" cy="10" r="2.2" fill="currentColor" />
-        </svg>
-      </button>
+      />
       {open && (
         <ul
           ref={menu}
@@ -104,18 +102,17 @@ export const MoreMenu: React.FC<{ label: string; items: MenuItem[] }> = ({ label
                   {item.label}
                 </a>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant={item.danger ? "danger" : "ghost"}
                   role="menuitem"
                   tabIndex={-1}
-                  className={item.danger ? "ally-more__danger" : undefined}
                   onClick={() => {
                     setOpen(false);
                     item.onSelect?.();
                   }}
                 >
                   {item.label}
-                </button>
+                </Button>
               )}
             </li>
           ))}

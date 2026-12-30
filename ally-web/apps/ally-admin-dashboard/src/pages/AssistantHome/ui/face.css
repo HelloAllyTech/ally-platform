@@ -3,7 +3,7 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  color: #fff;
+  color: var(--ds-on-accent);
   font-weight: 600;
   line-height: 1;
 }

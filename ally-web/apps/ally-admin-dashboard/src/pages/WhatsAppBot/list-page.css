@@ -130,14 +130,14 @@
   top: 12px;
   right: 12px;
 }
-.ally-list-page__menu .ally-more__button {
+.ally-list-page__menu .ally-more > button {
   width: 34px;
   min-height: 34px;
   border-color: transparent;
   background: transparent;
   color: var(--ds-muted);
 }
-.ally-list-page__menu .ally-more__button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+.ally-list-page__menu .ally-more > button:is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: var(--ds-line);
   color: var(--ds-ink);
 }
