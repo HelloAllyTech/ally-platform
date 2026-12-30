@@ -5,8 +5,6 @@ import storage from "redux-persist/lib/storage";
 
 import { baseAPI } from "@api/baseAPI";
 import { guideVisitorAPI } from "@api/guideVisitor";
-import { handbookMeAPI } from "@api/handbookMe";
-import { handbookPublicAPI } from "@api/handbookPublic";
 import { helplineGuestAPI } from "@api/helplineGuest";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import callsSlice from "@reducer/callsReducer";
@@ -49,10 +47,6 @@ export const store = configureStore({
     [helplineGuestAPI.reducerPath]: helplineGuestAPI.reducer,
     // Ally's anonymous visitors: the same no-logout-on-401 reasoning.
     [guideVisitorAPI.reducerPath]: guideVisitorAPI.reducer,
-    // The public Handbook reader (/book/:slug): anonymous, a 404 is "not live".
-    [handbookPublicAPI.reducerPath]: handbookPublicAPI.reducer,
-    // A signed-in reader's own Handbook data: no logout on 401, never cached.
-    [handbookMeAPI.reducerPath]: handbookMeAPI.reducer,
     user: persistedUserReducer,
     calls: callsSlice.reducer,
     chatHistory: chatHistorySlice.reducer,
@@ -67,8 +61,6 @@ export const store = configureStore({
       .concat(baseAPI.middleware)
       .concat(helplineGuestAPI.middleware)
       .concat(guideVisitorAPI.middleware)
-      .concat(handbookPublicAPI.middleware)
-      .concat(handbookMeAPI.middleware)
       .concat(analyticsMiddleware),
 });
 
