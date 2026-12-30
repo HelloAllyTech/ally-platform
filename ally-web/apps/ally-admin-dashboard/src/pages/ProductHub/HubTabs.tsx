@@ -148,7 +148,7 @@ export const HubTabs: React.FC<{
     );
   }
 
-  // The new design system's tab bar (toggle `design_system_v2`): the same sections and
+  // The design system's tab bar: the same sections and
   // counts as the old row below, drawn by the library. The Decisions sub-row is unchanged for now.
   const v2Item = (key: HubTab, label: string, to: string, badge?: React.ReactNode): TabNavItem => ({
     id: key,
