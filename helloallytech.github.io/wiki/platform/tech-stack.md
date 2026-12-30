@@ -12,7 +12,7 @@ Ally runs on a modern, polyglot stack focused on reliability, security, and spee
 ## Frontend
 - React 18 with Vite 5 powers the web surfaces: the helpline and admin dashboards. (The Next.js landing app was removed in August 2026.)
 - TypeScript everywhere, with Tailwind CSS, Ally's own design system (`libs/design-system`: tokens, Radix-based components and charts, light and dark; the IBM Carbon packages are being removed), and Redux Toolkit with RTK Query for stateful experiences.
-- Nx monorepo tooling; the design system library, a non-visual shared-code library (`libs/shared`) and the shrinking old `ui-shared`; Vitest for tests, Playwright for browser tests.
+- Nx monorepo tooling; the design system library and a non-visual shared-code library (`libs/shared`); Vitest for tests, Playwright for browser tests.
 - See [ally-web](../repos/ally-web.md).
 
 ## Mobile

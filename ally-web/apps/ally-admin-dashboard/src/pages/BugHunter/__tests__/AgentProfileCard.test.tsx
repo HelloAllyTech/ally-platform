@@ -28,26 +28,6 @@ vi.mock("@components/action-confirmation-popup", () => ({
     ) : null,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled, iconDescription }: any) => (
-    <button onClick={onClick} disabled={disabled} aria-label={iconDescription}>
-      {children}
-    </button>
-  ),
-  // Always open: Carbon's own open/close and focus handling is not what this
-  // suite is about, only which items the menu offers and what they do.
-  OverflowMenu: ({ children, iconDescription }: any) => (
-    <div role="menu" aria-label={iconDescription}>
-      {children}
-    </div>
-  ),
-  OverflowMenuItem: ({ itemText, onClick, disabled }: any) => (
-    <button role="menuitem" onClick={onClick} disabled={disabled}>
-      {itemText}
-    </button>
-  ),
-}));
-
 import * as api from "@api";
 import { pickOption } from "@src/test-utils/dsPick";
 import { BugFinding, BugFindingStatus, BugHunterMode } from "@types";

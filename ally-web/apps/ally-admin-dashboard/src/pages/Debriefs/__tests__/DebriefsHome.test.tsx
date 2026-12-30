@@ -16,11 +16,6 @@ const h = vi.hoisted(() => ({
   permissions: [] as string[],
 }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("react-redux", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),

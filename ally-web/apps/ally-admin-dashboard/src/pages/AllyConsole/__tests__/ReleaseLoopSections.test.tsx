@@ -17,11 +17,6 @@ const h = vi.hoisted(() => ({
   userId: { current: 7 as number | undefined },
 }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("sonner", () => ({
   toast: { error: (m: string) => h.toastError(m), success: (m: string) => h.toastSuccess(m) },
 }));

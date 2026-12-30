@@ -10,12 +10,6 @@ vi.mock("@store", () => ({
   store: { dispatch: vi.fn(), getState: () => ({}), subscribe: vi.fn() },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  InlineLoading: ({ description }: any) => <div>{description}</div>,
-  InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-}));
-
 const navigateMock = vi.fn();
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual<any>("react-router-dom");

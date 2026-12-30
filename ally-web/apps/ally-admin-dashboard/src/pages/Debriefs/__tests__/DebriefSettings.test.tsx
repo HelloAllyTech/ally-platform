@@ -26,11 +26,6 @@ const h = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("sonner", () => ({
   toast: { error: (m: string) => h.toastError(m), success: (m: string) => h.toastSuccess(m) },
 }));

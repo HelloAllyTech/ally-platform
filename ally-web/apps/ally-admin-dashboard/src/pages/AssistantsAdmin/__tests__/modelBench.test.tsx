@@ -8,11 +8,6 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: (...a: unknown[]) => toastError(...a) },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  InlineNotification: ({ title }: any) => <div role="status">{title}</div>,
-  SkeletonText: () => <div>Loading…</div>,
-}));
-
 const BOT = "0f0e0d0c-0b0a-4909-8807-060504030201";
 const ok = (value: unknown = {}) => ({ unwrap: () => Promise.resolve(value) });
 const m = { estimate: vi.fn(), start: vi.fn(), cancel: vi.fn() };

@@ -14,17 +14,6 @@ vi.mock("@assets", () => ({
   Trash: () => <span data-testid="trash-icon" />,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextInput: ({ labelText, value, onChange, id }: any) => (
-    <div>
-      <label htmlFor={id}>{labelText}</label>
-      <input id={id} type="text" value={value} onChange={e => onChange(e)} />
-    </div>
-  ),
-  Tooltip: ({ children }: any) => <div>{children}</div>,
-  Stack: ({ children }: any) => <div>{children}</div>,
-}));
-
 const Harness = ({ defaultValues }: { defaultValues: any }) => {
   const methods = useForm<TrackFormValues>({ defaultValues });
   return (

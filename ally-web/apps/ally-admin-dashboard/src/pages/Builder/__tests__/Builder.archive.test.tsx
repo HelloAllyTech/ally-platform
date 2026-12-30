@@ -53,29 +53,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled, iconDescription }: any) => (
-    <button onClick={onClick} disabled={disabled} aria-label={iconDescription}>
-      {children}
-    </button>
-  ),
-  Checkbox: ({ id, labelText, checked, onChange }: any) => (
-    <label htmlFor={id}>
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={event => onChange(event, { checked: event.target.checked })}
-      />
-      {labelText}
-    </label>
-  ),
-  InlineNotification: ({ title }: any) => <div>{title}</div>,
-  SkeletonText: () => <div>Loading…</div>,
-  Tag: ({ children }: any) => <span>{children}</span>,
-  Tile: ({ children, onClick }: any) => <div onClick={onClick}>{children}</div>,
-}));
-
 const getSessionsSpy = vi.fn();
 const getArchivedSpy = vi.fn();
 const archiveSpy = vi.fn();

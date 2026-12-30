@@ -26,7 +26,7 @@ launch jobs.
 
 ## Design rules
 
-- **Two levels, no more.** Section tabs (Carbon-style underline tabs, `Tabs` from ui-shared) and, where
+- **Two levels, no more.** Section tabs (Carbon-style underline tabs, `Tabs` from the design system) and, where
   a section has several screens, a Carbon `ContentSwitcher`. A one-line hint under the switcher says
   what the selected view is for.
 - **Every section opens with a purpose line and the jobs you can do there**, so nobody has to guess.

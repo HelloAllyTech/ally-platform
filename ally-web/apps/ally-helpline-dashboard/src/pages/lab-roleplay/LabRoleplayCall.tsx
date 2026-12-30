@@ -25,7 +25,7 @@ import {
 
 /**
  * A released Roleplay Lab roleplay, played from Learn → Simulations (or a course): the shared
- * join and call screens (ui-shared, the same as the admin Lab's), without Behind the scenes —
+ * join and call screens (design system, the same as the admin Lab's), without Behind the scenes —
  * the worker never sends a counselor's room the character's inner state. The live coach is on at
  * the start; the counselor can hide it. When the call ends, the results open.
  */

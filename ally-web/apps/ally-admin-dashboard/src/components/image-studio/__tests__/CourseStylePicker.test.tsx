@@ -30,10 +30,6 @@ vi.mock("@api", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
-}));
-
 import CourseStylePicker from "../CourseStylePicker";
 
 describe("CourseStylePicker", () => {

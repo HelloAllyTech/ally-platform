@@ -21,7 +21,6 @@ const h = vi.hoisted(() => ({
   access: { current: { canEditOrg: true, canViewOrg: true } as Record<string, boolean> },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", async () => (await import("./uiSharedFakes")).uiSharedFakes);
 vi.mock("sonner", () => ({
   toast: { error: (m: string) => h.toastError(m), success: (m: string) => h.toastSuccess(m) },
 }));

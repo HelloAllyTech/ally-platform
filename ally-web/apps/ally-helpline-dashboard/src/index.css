@@ -51,7 +51,7 @@
  *
  * THE ADMIN CONSOLE IS NOT AFFECTED. It has its own tailwind.config.js with
  * literal font families and its own styles.css, which defines none of these
- * variables. Keep it that way: a shared ui-shared component must name a token,
+ * variables. Keep it that way: a shared component must name a token,
  * never a hex, so it can resolve to Carbon blue there and clay here.
  *
  * THE ACCENT IS NOT THE TEXT COLOUR. --color-primary-* is Ally Blue: links,

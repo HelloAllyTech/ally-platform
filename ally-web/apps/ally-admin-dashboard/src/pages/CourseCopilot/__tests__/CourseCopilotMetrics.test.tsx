@@ -10,11 +10,6 @@ vi.mock("@store", () => ({
   store: { dispatch: vi.fn(), getState: () => ({}), subscribe: vi.fn() },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-  SkeletonText: () => <div>Loading…</div>,
-}));
-
 let result: any;
 const calls: any[] = [];
 vi.mock("@api", () => ({

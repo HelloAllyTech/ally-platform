@@ -4,14 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 // See BuildView.budget.test.tsx for why the barrel and the design system are
 // stubbed rather than loaded.
 vi.mock("@components", () => ({ cellTypes: {} }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  InlineNotification: ({ title }: any) => <div data-testid="inline-notification">{title}</div>,
-  ActionableNotification: ({ title }: any) => <div>{title}</div>,
-  Tag: ({ children }: any) => <span>{children}</span>,
-  Tile: ({ children }: any) => <div>{children}</div>,
-}));
-
 // The feed is stubbed to report what it was HANDED. What this file tests is the
 // wiring — that the failure reaches the feed at all, and which of the two
 // accounts of it becomes the headline. How it then renders is

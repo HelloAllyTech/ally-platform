@@ -95,22 +95,6 @@ vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
   ColumnChart: () => <div data-testid="bar-chart" />,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tile: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  SkeletonText: () => <div data-testid="skeleton-text" />,
-  SkeletonPlaceholder: ({ className }: any) => (
-    <div data-testid="skeleton-placeholder" className={className} />
-  ),
-  InlineNotification: ({ title, subtitle }: any) => (
-    <div data-testid="inline-notification">
-      {title}
-      {subtitle}
-    </div>
-  ),
-  Button: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  logger: { info: vi.fn() },
-}));
-
 const BASE_RESPONSE = {
   range: "30d" as const,
   bucket: "day" as const,

@@ -3,17 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@components", () => ({ cellTypes: {} }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  InlineNotification: ({ title }: any) => <div>{title}</div>,
-  SkeletonText: () => <div>Loading…</div>,
-  Tag: ({ children }: any) => <span>{children}</span>,
-}));
-
 // IssueSteerHint and CollapsibleAside render only in the build layout, which no
 // test reached until the restart cases below.
 let startDialogProps: any;

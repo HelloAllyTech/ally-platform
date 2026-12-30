@@ -2,7 +2,7 @@
 
 The analytics code lives in `libs/shared/src/analytics/` and is shared by the helpline and
 admin dashboards: import `useAnalytics`, `ANALYTICS_EVENTS` and `ANALYTICS_PROPS` from
-`@ally-ui-mono/ui-shared`. The helpline's old `src/constants/analyticsEvents.ts`,
+`@ally-ui-mono/shared`. The helpline's old `src/constants/analyticsEvents.ts`,
 `src/hooks/useAnalytics.ts` and `src/utils/analytics.ts` are now one-line re-exports, so don't
 add anything to them.
 

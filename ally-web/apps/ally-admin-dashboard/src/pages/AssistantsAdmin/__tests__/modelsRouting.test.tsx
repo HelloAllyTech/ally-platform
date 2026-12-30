@@ -13,22 +13,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  InlineNotification: ({ title }: any) => <div role="status">{title}</div>,
-  SkeletonText: () => <div>Loading…</div>,
-  Tag: ({ children }: any) => <span>{children}</span>,
-  CarbonToggle: ({ id, labelText, toggled, disabled, onToggle }: any) => (
-    <input
-      type="checkbox"
-      id={id}
-      aria-label={labelText}
-      checked={toggled}
-      disabled={disabled}
-      onChange={event => onToggle(event.target.checked)}
-    />
-  ),
-}));
-
 const ok = (value: unknown = {}) => ({ unwrap: () => Promise.resolve(value) });
 const m = {
   setModels: vi.fn(),

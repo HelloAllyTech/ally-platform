@@ -12,12 +12,6 @@ vi.mock("@hooks", () => ({
 vi.mock("@assets", () => ({ TooltipIcon: () => null }));
 vi.mock("@components", () => ({ ToggleSwitch: () => null }));
 vi.mock("@constants", () => ({ QUIZ_SHOW_EXPLANATIONS_OPTIONS: [] }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Select: () => null,
-  SelectItem: () => null,
-  Tooltip: ({ children }: any) => children,
-}));
-
 const Harness = ({
   maxAttempts,
   isPublished,

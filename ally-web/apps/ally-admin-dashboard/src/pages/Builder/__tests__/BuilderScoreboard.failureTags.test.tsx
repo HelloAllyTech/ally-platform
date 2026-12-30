@@ -32,19 +32,6 @@ vi.mock("../../Analytics/chartKit", () => ({
   buildSource: () => ({}),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  CarbonDropdown: ({ titleText }: any) => <div>{titleText}</div>,
-  InlineNotification: ({ title }: any) => <div>{title}</div>,
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  TableCell: ({ children }: any) => <td>{children}</td>,
-  TableHead: ({ children }: any) => <thead>{children}</thead>,
-  TableHeader: ({ children }: any) => <th>{children}</th>,
-  TableRow: ({ children }: any) => <tr>{children}</tr>,
-  Tag: ({ children }: any) => <span>{children}</span>,
-}));
-
 let scoreboardResult: any;
 vi.mock("@api", () => ({
   useGetBuilderScoreboardQuery: () => scoreboardResult,

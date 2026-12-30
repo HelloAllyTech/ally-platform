@@ -9,16 +9,6 @@ import { useStartSimulation } from "../useStartSimulation";
 
 vi.mock("sonner");
 vi.mock("react-router-dom");
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: {
-    error: vi.fn(),
-    info: vi.fn(),
-  },
-  FEATURE_FLAGS_MAP: {
-    PEER_REVIEW_FLAG: false,
-  },
-}));
-
 const mockGetUser = vi.fn();
 // The engine lookup a start makes when the caller didn't say: a Simulation unless a test says so.
 const mockGetScenario = vi.fn((_args?: unknown, _cache?: boolean) => ({

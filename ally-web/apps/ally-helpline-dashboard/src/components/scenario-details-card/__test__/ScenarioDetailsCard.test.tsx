@@ -64,12 +64,6 @@ vi.mock("@components", () => ({
   ButtonVariant: { PRIMARY: "primary", SECONDARY: "secondary" },
 }));
 
-// Mock RichTextRenderer and FEATURE_FLAGS_MAP from ui-shared
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Loading: () => <div data-testid="loading-indicator" />,
-  FEATURE_FLAGS_MAP: {},
-}));
-
 // Mock Clipboard API - this will be set up in beforeEach
 let mockWriteText: any;
 

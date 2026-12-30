@@ -25,7 +25,6 @@ export default [
       "apps/ally-web/.next/**",
       "apps/ally-helpline-dashboard/dist/**",
       "apps/ally-web/dist/**",
-      "libs/ui-shared/dist/**",
       "**/*.config.js",
       "**/*.config.cjs",
       "**/*.config.mjs",
@@ -89,7 +88,6 @@ export default [
             "./tsconfig.json",
             "./apps/ally-helpline-dashboard/tsconfig.json",
             "./apps/ally-web/tsconfig.json",
-            "./libs/ui-shared/tsconfig.lib.json",
             "./libs/shared/tsconfig.lib.json",
           ],
         },
@@ -186,7 +184,7 @@ export default [
             {
               group: ["@mui", "@mui/*", "@emotion/*"],
               message:
-                "MUI/Emotion are removed. Import UI primitives from @ally-ui-mono/ui-shared instead.",
+                "MUI/Emotion are removed. Import UI primitives from @ally-ui-mono/design-system instead.",
             },
             {
               group: ["@carbon/*"],
@@ -217,28 +215,6 @@ export default [
     },
     rules: {
       "no-console": "off",
-    },
-  },
-
-  // 8️⃣ libs/ui-shared overrides the pattern list above, so it repeats the bans.
-  {
-    files: ["libs/ui-shared/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["@mui", "@mui/*", "@emotion/*"],
-              message: "MUI/Emotion are removed from the design system.",
-            },
-            {
-              group: ["@carbon/*"],
-              message: "Carbon is removed. Use @ally-ui-mono/design-system.",
-            },
-          ],
-        },
-      ],
     },
   },
 ];

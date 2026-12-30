@@ -29,12 +29,6 @@ import AdminLogsTable from "../AdminLogsTable";
 // column config and drive that callback directly.
 const tableProps: { current: any } = { current: null };
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  // Carbon Loading replaces MUI CircularProgress for the table spinner.
-  Loading: () => <div data-testid="loading">Loading...</div>,
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
   ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
   DataTable: React.forwardRef((props: any, ref: any) => {

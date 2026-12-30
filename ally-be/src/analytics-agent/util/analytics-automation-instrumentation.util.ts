@@ -18,7 +18,7 @@ export interface InstrumentationViolations {
 }
 
 /** The one place web code may touch PostHog directly. */
-const WEB_ANALYTICS_LIB = 'ally-web/libs/ui-shared/src/lib/analytics/';
+const WEB_ANALYTICS_LIB = 'ally-web/libs/shared/src/analytics/';
 /** The one place backend code builds the client. */
 const BE_POSTHOG_MODULE = 'ally-be/src/posthog/';
 

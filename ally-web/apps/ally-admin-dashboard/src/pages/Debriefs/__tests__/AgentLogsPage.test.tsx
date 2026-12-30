@@ -8,11 +8,6 @@ import "@constants";
 
 const h = vi.hoisted(() => ({ logs: vi.fn() }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("@api", async importOriginal => {
   const { ok, MODELS } = await import("./consoleFixtures");
   return {
