@@ -124,7 +124,7 @@ describe("the one-page PRD (12-29)", () => {
     const box = screen.getByTestId("hub-prd-open");
     expect(box.textContent).toContain("Say who fills the list on weekends.");
     expect(box.previousElementSibling).toBe(screen.getByTestId("hub-prd-objection"));
-    expect(screen.getByTestId("hub-prd-critic").textContent).toContain("Passed, 1 still open");
+    expect(screen.getByTestId("hub-prd-critic").textContent).toContain("1 to weigh");
     unmount();
     for (const none of [[], undefined]) {
       const view = open(withOpen(none));

@@ -95,6 +95,7 @@ import {
   enabledSources,
   dailyMinimumDue,
   dailyNotesDue,
+  istDateOf,
   istDayStartOf,
   askedToday,
   leftOutToday,
@@ -610,7 +611,10 @@ export class HubGeneratorService
   }
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
-  /** 12-29: too few researched problems are left to choose from: look once more, at most once a day. */
+  /**
+   * 12-30: too few researched problems are left to choose from: look for more, once a day. When what
+   * is left would not fill even one day, look again every few hours.
+   */
   private async lookForMore(
     now: Date,
     s: HubAgentSettings,
@@ -621,10 +625,15 @@ export class HubGeneratorService
       { ...s, autoDraft: true, minPerDay: 1 },
       0,
     );
-    if (!date || (await this.shelf!.backlog()) >= SHELF.BACKLOG_MIN)
+    const left = await this.shelf!.backlog();
+    if (left >= SHELF.BACKLOG_MIN) return null;
+    if (date && !(await this.store.scheduledRunTaken('daily_min', date)))
+      return this.start('daily_min', date, null, s, now);
+    const since = new Date(now.getTime() - SHELF.LOOK_AGAIN_MS);
+    if (left >= SHELF.PLACES || (await this.shelf!.looksSince(since)))
       return null;
-    if (await this.store.scheduledRunTaken('daily_min', date)) return null;
-    return this.start('daily_min', date, null, s, now);
+    if ('skip' in runBudget(s, await this.monthSpent(s, now))) return null;
+    return this.start('manual', null, null, s, now);
   }
 
   private async sweepStale(now: Date) {
@@ -742,8 +751,10 @@ export class HubGeneratorService
       await this.monthSpent(s, now),
       trigger === 'new_notes' ||
         trigger === 'daily_min' ||
-        // One PRD, not a week's work.
-        (metrics && trigger === 'candidate')
+        // A few PRDs, not a week's work.
+        (metrics && trigger === 'candidate') ||
+        // The shelf's own extra look, not a person's Run now.
+        (trigger === 'manual' && requestedBy === null)
         ? dailyRunCapUsd(s)
         : undefined,
     );
@@ -973,12 +984,17 @@ export class HubGeneratorService
     if (!live || (await this.store.runningRun())) return null;
     const shelf = await this.betMetrics();
     const open = await this.store.openDraftCount();
-    // 12-29: one at a time, so each is written knowing the last answer. People's own go first.
+    // 12-30: ten wait at all times (more when asked), written a few at a time so a day's worth is
+    // ready in minutes.
     const room = shelf
-      ? (await this.shelf!.writesSince(istDayStartOf(now))) >=
-        SHELF.WRITES_PER_DAY
-        ? 0
-        : Math.min(1, SHELF.PLACES - open - (await this.shelf!.peopleWaiting()))
+      ? Math.min(
+          SHELF.AT_ONCE,
+          SHELF.WRITES_PER_DAY -
+            (await this.shelf!.writesSince(istDayStartOf(now))),
+          (await this.shelf!.places(istDateOf(now))) -
+            open -
+            (await this.shelf!.peopleWaiting()),
+        )
       : Math.min(
           live.maxDrafts,
           live.queueMax - open,
@@ -2086,6 +2102,8 @@ export class HubGeneratorService
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted candidates=${written.length} dropped=${gate.dropped.length}`,
     );
+    // 12-30: on the shelf, what it found is written up next, not at the next tick.
+    if (written.length) this.placeFree();
     return {
       ok: true,
       accepted: written,
@@ -3105,20 +3123,26 @@ export class HubGeneratorService
       );
   }
 
-  /** 12-29: the next PRD is written soon after a decision, not at the next tick. */
-  placeFree(): void {
+  /** 12-29: the next PRDs are written soon after a decision, not at the next tick. */
+  placeFree(now = false): void {
     if (!this.shelf) return;
     if (this.nextTimer) clearTimeout(this.nextTimer);
-    this.nextTimer = setTimeout(() => {
-      this.nextTimer = null;
-      void this.fillShelf();
-    }, SHELF.NEXT_SOON_MS);
+    this.nextTimer = setTimeout(
+      () => {
+        this.nextTimer = null;
+        void this.fillShelf();
+      },
+      now ? 0 : SHELF.NEXT_SOON_MS,
+    );
     this.nextTimer.unref?.();
   }
 
   async fillShelf(): Promise<GenerationRunRow | null> {
     try {
-      return (await this.betMetrics()) ? await this.draftLiked() : null;
+      if (!(await this.betMetrics())) return null;
+      const run = await this.draftLiked();
+      const s = run ? null : await this.live();
+      return s ? await this.lookForMore(new Date(), s) : run;
     } catch (e) {
       this.logger.warn(
         `[PRODUCT_HUB_GENERATOR] shelf not filled: ${(e as Error)?.message}`,

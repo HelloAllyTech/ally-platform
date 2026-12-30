@@ -1,13 +1,20 @@
-/** 12-29 (owner): the shelf holds three PRDs, refilled one at a time. */
+/** 12-30 (owner): at least ten PRDs wait to be decided every day, and more when asked for. */
 export const SHELF = {
-  PLACES: 3,
-  /** Researched problems kept unwritten: with fewer, the agent looks for more (once a day). */
-  BACKLOG_MIN: 8,
+  PLACES: 10,
+  /** "Write more" adds this many places, for that day. */
+  MORE: 5,
+  PLACES_MAX: 50,
+  /** PRDs one run writes side by side. */
+  AT_ONCE: 5,
+  /** Researched problems kept unwritten, two days' worth: with fewer, the agent looks for more. */
+  BACKLOG_MIN: 20,
+  /** With too few left for even one day, it looks again this long after its last look. */
+  LOOK_AGAIN_MS: 4 * 60 * 60_000,
   /**
-   * PRDs written in a day at most, whatever becomes of them: when every one fails its checks, the
-   * agent stops until tomorrow instead of spending the month on it.
+   * PRDs tried in a day at most, whatever becomes of them. Only a stop for a day when everything
+   * goes wrong (each costs a few cents): it must stay well above what a day needs.
    */
-  WRITES_PER_DAY: 12,
+  WRITES_PER_DAY: 60,
   /** After a decision, so the order it teaches is worked out first. */
   NEXT_SOON_MS: 20_000,
   COMMENT_MIN: 3,

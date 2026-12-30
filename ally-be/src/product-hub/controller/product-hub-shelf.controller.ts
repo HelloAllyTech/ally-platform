@@ -52,9 +52,16 @@ export class ProductHubShelfController {
   ) {}
 
   @Get('shelf')
-  @ApiOperation({ summary: 'The PRDs waiting for a decision, three at most' })
+  @ApiOperation({ summary: 'The PRDs waiting for a decision' })
   shelf(@Req() req: AuthedRequest) {
     return this.shelves.shelf(req.user.id);
+  }
+
+  @Post('shelf/more')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Write more PRDs today' })
+  more(@Req() req: AuthedRequest) {
+    return this.shelves.more(req.user.id);
   }
 
   @Patch('shelf/drafts/:id')
