@@ -5049,7 +5049,7 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
       'One critic pass after every build job settles: outcome coverage, ' +
       'difficulty progression, quiz keys against article facts, missing trigger ' +
       'warnings. At most 10 findings, posted to the chat (in Course Lab, returned to the ' +
-      'builder as check 9, which never blocks). JSON mode.',
+      'builder as check 9, which never blocks and runs once per build). JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',

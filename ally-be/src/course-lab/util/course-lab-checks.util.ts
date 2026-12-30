@@ -180,13 +180,29 @@ export function designReviewResult(
   };
 }
 
-/** Checks kept on the report with the file they read. */
-const MODEL_CHECK_IDS = new Set([4, 9]);
+/** "2 to fix, 1 to consider", from a review's stored findings. */
+const reviewCounts = (nine: CourseCheckResult): string => {
+  const fixes = nine.problems.filter((p) => p.startsWith('Fix')).length;
+  return nine.problems.length
+    ? `${fixes} to fix, ${nine.problems.length - fixes} to consider`
+    : 'the reviewer found nothing to change';
+};
+
+/** The note check 9 carries once the file has changed since its one review. */
+export const REVIEWED_EARLIER =
+  'From the one design review, on an earlier version of the file';
 
 /**
- * The builder's report: the code report, check 5, and checks 4 and 9 carried
- * over from `previous` when they read this same file. A course with quizzes
- * is not ready until check 4 passed on this version of the file.
+ * The builder's report: the code report, check 5, check 4 carried over from
+ * `previous` when it read this same file, and check 9 carried over whatever
+ * the file is now. A course with quizzes is not ready until check 4 passed on
+ * this version of the file.
+ *
+ * Check 9 is different on purpose. The reviewer finds something new on every
+ * read, so a review that had to be fresh for the current file never ends: the
+ * builder fixes, the fix makes the review stale, and it reviews again. The
+ * review runs once per build (`reviewedFileHash` records that it did, and on
+ * which version) and its findings stay on the report for the person.
  */
 export function builderReport(
   code: CourseCheckReport,
@@ -198,12 +214,27 @@ export function builderReport(
   const hash = fileHash(file);
   const kept =
     previous?.fileHash === hash
-      ? (previous.checks ?? []).filter((c) => MODEL_CHECK_IDS.has(c.id))
+      ? (previous.checks ?? []).filter((c) => c.id === 4)
       : [];
+  const reviewedNow = fresh.some((c) => c.id === 9);
+  const reviewedFileHash = reviewedNow ? hash : previous?.reviewedFileHash;
+  const earlierReview =
+    !reviewedNow && reviewedFileHash
+      ? (previous?.checks ?? []).find((c) => c.id === 9)
+      : undefined;
   const byId = new Map<number, CourseCheckResult>();
   for (const c of code.checks) byId.set(c.id, c);
   byId.set(5, roleplayFit);
   for (const c of [...kept, ...fresh]) byId.set(c.id, c);
+  if (earlierReview) {
+    byId.set(9, {
+      ...earlierReview,
+      note:
+        reviewedFileHash === hash
+          ? earlierReview.note
+          : `${REVIEWED_EARLIER}: ${reviewCounts(earlierReview)}`,
+    });
+  }
 
   const quizzes = keyedQuizzes(file).length;
   const four = byId.get(4);
@@ -231,7 +262,7 @@ export function builderReport(
   if (nine && nine.status === 'not_run') {
     byId.set(9, {
       ...nine,
-      note: 'Not run on this version: call review_course before loading',
+      note: 'Not run yet: call review_course once, when the content is final',
     });
   }
 
@@ -241,6 +272,7 @@ export function builderReport(
     estimatedMinutes: code.estimatedMinutes,
     checks,
     fileHash: hash,
+    ...(reviewedFileHash ? { reviewedFileHash } : {}),
   };
 }
 
