@@ -224,6 +224,49 @@
     --ds-on-danger: #2a0f0d;
   }
 }
+/* Buttons draw as the old Good Bots buttons did: the primary is ink on paper (not the accent), the
+   danger button is outlined, labels are 500 at 15px, and the focus ring has the soft halo. A
+   visitor page's brand (data-brand) inside a look keeps its accent primary. */
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"]) {
+  font-weight: 500;
+}
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"])[data-size="md"],
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"])[data-size="lg"] {
+  font-size: 15px;
+}
+[data-look="good-bots"] button[data-variant]:active {
+  transform: none;
+}
+[data-look="good-bots"] button[data-variant]:disabled {
+  opacity: 0.45;
+}
+[data-look="good-bots"] button[data-variant]:focus-visible {
+  box-shadow: 0 0 0 4px var(--ds-accent-soft);
+}
+[data-look="good-bots"] button[data-variant="primary"],
+[data-look="good-bots"] button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-ink);
+  color: var(--ds-surface);
+}
+[data-look="good-bots"] [data-brand] button[data-variant="primary"] {
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+[data-look="good-bots"] [data-brand] button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-accent-hover);
+}
+[data-look="good-bots"] button[data-variant="danger"] {
+  background: var(--ds-surface);
+  color: var(--ds-danger);
+  border-color: color-mix(in srgb, var(--ds-danger) 40%, var(--ds-line-strong));
+}
+[data-look="good-bots"] button[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-danger) 8%, var(--ds-surface));
+  opacity: 1;
+}
+[data-look="good-bots"] button[data-variant="ghost"] {
+  color: var(--ds-ink-2);
+}
 
 /* Brand override: A visitor-facing page that wears its owner's brand. Put data-brand on the page root and set --brand-accent and --brand-on-accent inline from the owner's (contrast-corrected) colour; everything else follows the theme (data-theme light, dark or auto). Every library component then draws in the owner's colours. */
 [data-brand] {
