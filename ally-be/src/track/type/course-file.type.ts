@@ -105,10 +105,17 @@ export interface CourseCheckReport {
   estimatedMinutes: number | null;
   checks: CourseCheckResult[];
   /**
-   * The file the Course Lab builder's model checks (4 and 9) read, by hash;
-   * they count only while the file is unchanged. Absent on code-only reports.
+   * The file this report was made from, by hash. The Course Lab builder's
+   * answer-key check (4) counts only while the file is unchanged. Absent on
+   * code-only reports.
    */
   fileHash?: string;
+  /**
+   * Set once the builder's design review (check 9) has run: the hash of the
+   * file it read. The review runs once per build, so its findings stay on
+   * the report after later edits.
+   */
+  reviewedFileHash?: string;
 }
 
 /** What a course loaded from a file keeps on `tracks.courseLab`. */
