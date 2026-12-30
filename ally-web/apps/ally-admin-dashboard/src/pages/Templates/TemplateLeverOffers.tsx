@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useSaveAssistantConfigFieldMutation } from "@api";
-import { Button } from "@components/v2";
 import type { TemplateLeverOutcome } from "@types";
 
 import { TEMPLATE_COPY } from "./copy";

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Checkbox } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Input } from "@ally-ui-mono/design-system";
 import {
   useAddPublicBenchmarkMutation,
   useDecideWisdomProposalMutation,
@@ -9,7 +9,7 @@ import {
   useRunWisdomMutation,
 } from "@api";
 import type { PublicBenchmarkInput, WisdomProposal, WisdomScoreRow } from "@api";
-import { Button, Input, Notice, PrimaryButton } from "@components/v2";
+import { Notice, PrimaryButton } from "@components/v2";
 
 import { WISDOM_COPY as T } from "../wisdomCopy";
 
@@ -126,12 +126,20 @@ export const WisdomPanel: React.FC = () => {
                 onChange={e => setNotes(n => ({ ...n, [p.id]: e.target.value }))}
               />
               <PrimaryButton onClick={() => act(p, "approve")}>{T.approve}</PrimaryButton>
-              <Button onClick={() => act(p, "reject")}>{T.reject}</Button>
-              {p.status === "open" && <Button onClick={() => act(p, "snooze")}>{T.snooze}</Button>}
+              <Button variant="secondary" onClick={() => act(p, "reject")}>
+                {T.reject}
+              </Button>
+              {p.status === "open" && (
+                <Button variant="secondary" onClick={() => act(p, "snooze")}>
+                  {T.snooze}
+                </Button>
+              )}
             </div>
           )}
           {p.status === "approved" && (
-            <Button onClick={() => act(p, "rollback")}>{T.rollback}</Button>
+            <Button variant="secondary" onClick={() => act(p, "rollback")}>
+              {T.rollback}
+            </Button>
           )}
           {!!p.decisions.length && (
             <ul aria-label={T.decisions}>
@@ -262,7 +270,9 @@ const Benchmarks: React.FC<{
                 </a>
               </>
             )}{" "}
-            <Button onClick={() => remove(b.id).unwrap().catch(fail)}>{T.remove}</Button>
+            <Button variant="secondary" onClick={() => remove(b.id).unwrap().catch(fail)}>
+              {T.remove}
+            </Button>
           </li>
         ))}
       </ul>

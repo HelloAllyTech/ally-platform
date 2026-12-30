@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   useEditMemoryLineMutation,
   useForgetMemoryLineMutation,
@@ -9,7 +10,7 @@ import {
   useGetPersonMemoryQuery,
   type MemoryLine,
 } from "@api";
-import { Button, Input } from "@components/v2";
+import { Button } from "@components/v2";
 
 import { INBOX, fill } from "./copy";
 import { useReadOnly } from "../AssistantHome/readOnly";
@@ -76,15 +77,15 @@ const Line: React.FC<{
             }}
           />
           <div className="ally-btn-row">
-            <Button
+            <DsButton
               variant="secondary"
               type="button"
               disabled={editing$.isLoading}
               onClick={() => void save()}
             >
               {t.save}
-            </Button>
-            <Button
+            </DsButton>
+            <DsButton
               variant="secondary"
               type="button"
               onClick={() => {
@@ -94,7 +95,7 @@ const Line: React.FC<{
               }}
             >
               {t.cancel}
-            </Button>
+            </DsButton>
           </div>
         </div>
       ) : (
@@ -102,14 +103,9 @@ const Line: React.FC<{
       )}
       <p className="ally-small ally-memory__meta">
         {line.sourceMessageId ? (
-          <Button
-            variant="bare"
-            type="button"
-            className="ally-link ally-link--inline"
-            onClick={() => onOpenSource(line)}
-          >
+          <DsButton variant="link" type="button" onClick={() => onOpenSource(line)}>
             {fill(here ? t.saidHere : t.saidEarlier, { date: dayOf(line.saidAt) })}
-          </Button>
+          </DsButton>
         ) : (
           <span>{dayOf(line.saidAt)}</span>
         )}
@@ -126,10 +122,9 @@ const Line: React.FC<{
       )}
       {canEdit && !editing && (
         <div className="ally-btn-row">
-          <Button
-            variant="bare"
+          <DsButton
+            variant="link"
             type="button"
-            className="ally-link ally-link--inline ally-small"
             aria-label={fill(t.forgetLine, { line: line.text })}
             disabled={forgetting.isLoading}
             onClick={async () => {
@@ -142,15 +137,10 @@ const Line: React.FC<{
             }}
           >
             {t.forget}
-          </Button>
-          <Button
-            variant="bare"
-            type="button"
-            className="ally-link ally-link--inline ally-small"
-            onClick={() => setEditing(true)}
-          >
+          </DsButton>
+          <DsButton variant="link" type="button" onClick={() => setEditing(true)}>
             {t.edit}
-          </Button>
+          </DsButton>
         </div>
       )}
     </li>
@@ -179,9 +169,9 @@ const ForgetPersonDialog: React.FC<{
           </p>
         )}
         <div className="ally-remove__actions">
-          <Button variant="secondary" type="button" onClick={onClose}>
+          <DsButton variant="secondary" type="button" onClick={onClose}>
             {t.keep}
-          </Button>
+          </DsButton>
           <Button
             variant="bare"
             type="button"
@@ -240,14 +230,9 @@ export const MemoryPanel: React.FC<{
     body = (
       <p className="ally-note ally-note--warn" role="alert">
         {t.loadFailed}{" "}
-        <Button
-          variant="bare"
-          type="button"
-          className="ally-link ally-link--inline"
-          onClick={() => void refetch()}
-        >
+        <DsButton variant="link" type="button" onClick={() => void refetch()}>
           {t.retry}
-        </Button>
+        </DsButton>
       </p>
     );
   } else {
@@ -396,14 +381,9 @@ export const MemoryPanel: React.FC<{
       {/* FX20 J (T20-18): whenever there is something to forget (a name, a line, a summary),
           memory on or off. With memory off the name stayed, and the button was hidden. */}
       {canEdit && data && Boolean(data.lines.length > 0 || data.name || data.summary) && (
-        <Button
-          variant="bare"
-          type="button"
-          className="ally-link ally-link--inline ally-small ally-memory__forget-person"
-          onClick={() => setConfirming(true)}
-        >
+        <DsButton variant="link" type="button" onClick={() => setConfirming(true)}>
           {t.forgetPerson}
-        </Button>
+        </DsButton>
       )}
       {confirming && (
         <ForgetPersonDialog

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
 import {
   useGetSafetyMessagesQuery,
   useRemoveOwnSafetyMessageMutation,
@@ -7,7 +8,7 @@ import {
   useWriteLikelyQuestionsMutation,
 } from "@api";
 import type { LikelyQuestion, OwnSafetyMessage, SafetyMessage, SafetyReply } from "@api";
-import { Button, Input } from "@components/v2";
+import { Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { TEST_IT_COPY } from "./testItCopy";
@@ -161,7 +162,7 @@ const OwnSafetyMessages: React.FC<{
 
   const form = (
     <div className="ally-testit__form" data-testid="own-safety-form">
-      <Input
+      <DsInput
         aria-label={S.ownPlaceholder}
         placeholder={S.ownPlaceholder}
         value={send}
@@ -338,7 +339,7 @@ export const LikelyReview: React.FC<{
           <ol className="ally-testit__questions">
             {list.map((q, n) => (
               <li key={n} className="ally-testit__question">
-                <Input
+                <DsInput
                   aria-label={fill(L.question, { n: n + 1 })}
                   value={q.question}
                   maxLength={300}
@@ -361,7 +362,7 @@ export const LikelyReview: React.FC<{
           </ol>
           {!locked && list.length < MAX_QUESTIONS && (
             <div className="ally-testit__form">
-              <Input
+              <DsInput
                 aria-label={L.add}
                 placeholder={L.addPlaceholder}
                 value={adding}
