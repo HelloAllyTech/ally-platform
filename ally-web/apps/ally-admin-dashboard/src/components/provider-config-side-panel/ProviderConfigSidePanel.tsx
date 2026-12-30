@@ -282,7 +282,7 @@ export const ProviderConfigSidePanel: React.FC<ProviderConfigSidePanelProps> = (
 
           <div className="space-y-3">
             <Field label="Provider">
-              {/* Native select rather than the Carbon Dropdown: its absolutely
+              {/* Native select rather than the legacy Dropdown: its absolutely
                   positioned hidden label leaks onto <html> and creates phantom
                   horizontal scroll in this admin app. */}
               <Select

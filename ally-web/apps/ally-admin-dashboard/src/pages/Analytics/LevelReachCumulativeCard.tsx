@@ -117,7 +117,7 @@ export const LevelReachCumulativeCard = () => {
         empty={!isLoading && Boolean(emptyText)}
         emptyText={emptyText}
         controls={
-          // `relative`: keeps Carbon's open list from inflating an ancestor's
+          // `relative`: keeps the legacy system's open list from inflating an ancestor's
           // scroll height (see XpLevelReachedCard).
           <div className="relative w-28">
             <Select

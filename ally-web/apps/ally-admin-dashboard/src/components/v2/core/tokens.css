@@ -30,7 +30,7 @@
 }
 
 /*
- * Admin screens wear Carbon (white theme) and the design system's serif, matching the rest of the dashboard
+ * Admin screens wear legacy (white theme) and the design system's serif, matching the rest of the dashboard
  * (fonts.css of the design system loads the face; the app is serif-only). These override the shared block above on
  * `.ally-v2` only: `.brand-surface` (visitor screens) keeps the Ally look, and because it matches
  * its own element it wins over this block when nested inside an admin preview.

@@ -36,7 +36,7 @@ import { FunnelStage } from "./FunnelBars";
  *
  * The rules that recur here:
  *  - **A null stays null.** The server sends null for a rate over a zero
- *    denominator and for a score below the sample floor. Carbon breaks a line at
+ *    denominator and for a score below the sample floor. Legacy breaks a line at
  *    a null, which is exactly right — a gap reads as missing data, where a zero
  *    reads as a measurement of nothing happening.
  *  - **Shares are computed from counts, once, against a named denominator.** No

@@ -12,7 +12,7 @@ export default [
   },
   {
     // The public bot page (chunk 12b) is its own entry. It must not pull in the dashboard: its
-    // barrels bring Redux, Carbon, PostHog and the admin API (whose 401 sends a visitor to /login).
+    // barrels bring Redux, the old design system, PostHog and the admin API (whose 401 sends a visitor to /login).
     // Import by path from a module with no dashboard imports, as theme.ts does with brandColour.
     files: ["src/botPage/**/*.ts", "src/botPage/**/*.tsx"],
     rules: {

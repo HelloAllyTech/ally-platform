@@ -10,7 +10,7 @@ import {
   MobileReleaseStatusDisplay,
 } from "../mobileReleaseStatus";
 
-/** The status helpers name a Carbon colour; the design-system tag speaks in tones. */
+/** The status helpers name a legacy colour; the design-system tag speaks in tones. */
 const TAG_TONE: Record<string, TagTone> = {
   green: "success",
   red: "danger",

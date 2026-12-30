@@ -269,7 +269,7 @@ describe("RoadmapMeasuresPage", () => {
   it("keeps the picked range in the URL", () => {
     mockMetrics.mockReturnValue({ isLoading: false, isError: false, data: metrics() });
     renderPage();
-    // A Carbon listbox, not a native <select>: open it, then pick the option by its words.
+    // A legacy listbox, not a native <select>: open it, then pick the option by its words.
     fireEvent.click(screen.getByRole("combobox", { name: copy.rangeLabel }));
     fireEvent.click(screen.getByRole("option", { name: copy.ranges["90"] }));
     expect(screen.getByTestId("where")).toHaveTextContent("/roadmap/measures?range=90");

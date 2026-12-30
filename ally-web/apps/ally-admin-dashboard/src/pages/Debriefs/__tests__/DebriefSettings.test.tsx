@@ -171,7 +171,7 @@ describe("Debrief owner settings (v9 FR-60)", () => {
     );
   });
 
-  it("toggles a yes/no setting with a Carbon toggle and saves it", async () => {
+  it("toggles a yes/no setting with a legacy toggle and saves it", async () => {
     render(<SettingsTab />);
     const toggle = screen.getByLabelText("No new serious problems");
     expect(toggle).toHaveAttribute("role", "switch");

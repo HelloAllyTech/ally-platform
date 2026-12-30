@@ -34,7 +34,7 @@ vi.mock("@utils", () => ({
 }));
 
 // Same isolation convention as LatencySessionsPanel.test.tsx — keep this test
-// about data-wiring and interaction, not real chart-kit/carbon-charts machinery.
+// about data-wiring and interaction, not real chart-kit machinery.
 vi.mock("../../chartKit", () => ({
   ChartCard: ({ title, caption, loading, error, empty, emptyText, onRetry, children }: any) => (
     <section>

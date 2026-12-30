@@ -219,7 +219,7 @@ describe("BugFindingsTable — triage controls", () => {
     mount([finding({ id: "a", title: "Reachable by keyboard" })]);
 
     // A native <button> in the title cell, not role="button" on the <tr>:
-    // Carbon's TableRow destructures `aria-label` out of its props, so a name
+    // The legacy system's TableRow destructures `aria-label` out of its props, so a name
     // set there never reaches the DOM — live testing found twenty *unnamed*
     // buttons. The name states the affordance and contains the visible text,
     // which is what WCAG 2.5.3 asks for.

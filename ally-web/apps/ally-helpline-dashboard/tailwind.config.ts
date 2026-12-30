@@ -25,7 +25,7 @@ export default {
       // Font families resolve per design system from CSS variables defined in
       // index.css (--font-*). The "current" system's values reproduce the
       // original stacks (IBM Plex Serif / Replay Pro) exactly, so there is zero
-      // regression; claude/carbon override them via [data-design-system].
+      // regression; other design systems override them via [data-design-system].
       sans: "var(--font-sans)",
       primary: "var(--font-primary)",
       secondary: "var(--font-secondary)",
@@ -244,7 +244,7 @@ export default {
          * Dropdown and ButtonGroup — paired with the admin console's config like
          * `badge` above. These hold the literals the old shared library hardcoded until now, so
          * this app renders exactly as before; admin resolves the same names to
-         * Carbon values.
+         * Legacy values.
          */
         dropdown: {
           border: "#DBDBDB",
@@ -428,7 +428,7 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
-        // Paired with admin (see `dropdown` colours): today's literals here, Carbon's
+        // Paired with admin (see `dropdown` colours): today's literals here, the legacy system's
         // square corners there.
         dropdown: "8px",
         "dropdown-item": "4px",

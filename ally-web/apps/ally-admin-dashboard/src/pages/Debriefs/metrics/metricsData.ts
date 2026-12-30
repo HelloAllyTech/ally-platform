@@ -127,7 +127,7 @@ export const headlineNumbers = (view: DebriefMetricsView): HeadlineNumbers => {
   };
 };
 
-/** A Carbon bounded-line point: the line is `value`, the 95% band `min`..`max`, all in %. */
+/** A legacy bounded-line point: the line is `value`, the 95% band `min`..`max`, all in %. */
 export interface BandPoint {
   group: string;
   key: string;

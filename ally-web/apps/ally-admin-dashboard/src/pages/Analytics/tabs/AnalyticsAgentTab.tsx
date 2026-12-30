@@ -109,7 +109,7 @@ const fill = (template: string, values: Record<string, string | number>): string
     template,
   );
 
-/** The Carbon component for a mapped chart. Kept beside the mapper so adding a
+/** The legacy component for a mapped chart. Kept beside the mapper so adding a
  *  chart type is two edits in the same pair of files, not a hunt. */
 const AgentChart = ({ model }: { model: AgentChartModel }) => {
   const { kind, data, options } = model;

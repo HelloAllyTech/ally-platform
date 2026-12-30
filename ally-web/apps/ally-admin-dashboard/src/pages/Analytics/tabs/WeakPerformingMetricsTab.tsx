@@ -636,7 +636,7 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
   // default without ever overriding a choice someone made on purpose.
   const [bucketPreference, setBucketPreference] = useState<WeakMetricBucket | null>(null);
 
-  // Memoised for a stable `items` identity: Carbon's Dropdown is a Downshift
+  // Memoised for a stable `items` identity: the legacy system's Dropdown is a Downshift
   // that rebuilds its menu state when the array changes, and this one is
   // recomputed on every keystroke in the filters above it.
   const bucketItems = useMemo<WeakMetricBucket[]>(

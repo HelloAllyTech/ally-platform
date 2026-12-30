@@ -34,7 +34,7 @@ import { Contacts } from "../Contacts";
 import { formatDay } from "../formatDay";
 import { diffFormValues } from "../ContactPanel";
 
-/** Open a Carbon dropdown by its id (the trigger is a button, never a native select). */
+/** Open a legacy dropdown by its id (the trigger is a button, never a native select). */
 const openDropdown = (id: string) => {
   const el = document.getElementById(id) as HTMLElement;
   fireEvent.click(el.tagName === "BUTTON" ? el : (el.querySelector("button") as HTMLElement));

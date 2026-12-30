@@ -126,8 +126,8 @@ describe("buildRoadmapDeliveryMonths", () => {
     expect(months.map(m => m.partial)).toEqual([false, false, true]);
   });
 
-  it("keeps every axis label inside Carbon's 14-character tick limit", () => {
-    // THE BUG THIS PREVENTS: "Aug 2026 (so far)" is 17 characters and Carbon
+  it("keeps every axis label inside the legacy system's 14-character tick limit", () => {
+    // THE BUG THIS PREVENTS: "Aug 2026 (so far)" is 17 characters and the legacy system
     // renders it as "Aug 2026 (so f...", which is a flag that says nothing.
     const months = buildRoadmapDeliveryMonths(data, "all");
 
@@ -172,7 +172,7 @@ describe("visibleOwners", () => {
 
 describe("buildRoadmapDeliverySeries", () => {
   it("emits owner-by-owner so the stack order follows the server ranking", () => {
-    // Carbon assigns stack order from the order groups first appear in the data.
+    // Legacy assigns stack order from the order groups first appear in the data.
     const data = response(
       [
         month("2026-06-01", [{ owner: "Gopi", ideaVotes: 5, bugVotes: 0 }]),

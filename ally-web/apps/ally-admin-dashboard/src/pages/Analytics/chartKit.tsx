@@ -90,7 +90,7 @@ export const context = (label: string): ColorScale => ({ [label]: CONTEXT.line }
  * instead of compressing.
  *
  * 28px is roughly what a rotated `2026-06-09` tick label needs to stand clear of
- * its neighbours, and enough for a bar to read as a bar. Below that Carbon keeps
+ * its neighbours, and enough for a bar to read as a bar. Below that legacy keeps
  * fitting categories in — it never overflows — so fifty days in a half-width card
  * renders as hairline bars under a solid band of overlapping dates, which is the
  * state this constant exists to prevent.
@@ -192,7 +192,7 @@ export const ScrollableChart = ({
   );
 };
 
-/** Presentation properties copied inline, since the copy sits outside Carbon's CSS scope. */
+/** Presentation properties copied inline, since the copy sits outside the legacy system's CSS scope. */
 const AXIS_STYLE_PROPS = [
   "fill",
   "stroke",
@@ -221,10 +221,10 @@ const backgroundBehind = (el: HTMLElement | null): string => {
  * A pinned copy of the chart's value axis, laid over the left edge of a
  * {@link ScrollableChart} that overflows.
  *
- * Carbon draws the axis and the plot in one SVG, so the real axis cannot be made
+ * Legacy draws the axis and the plot in one SVG, so the real axis cannot be made
  * sticky — it scrolls away with the plot and the reader loses the scale. Instead
- * this clones Carbon's `g.axis.left` into its own SVG that does not scroll,
- * re-cloning whenever Carbon redraws (new data, a resize). It is a read-only
+ * this clones the legacy system's `g.axis.left` into its own SVG that does not scroll,
+ * re-cloning whenever legacy redraws (new data, a resize). It is a read-only
  * picture: `pointer-events: none` lets hover and clicks reach the chart beneath.
  */
 const PinnedValueAxis = ({ scroller }: { scroller: React.RefObject<HTMLDivElement> }) => {

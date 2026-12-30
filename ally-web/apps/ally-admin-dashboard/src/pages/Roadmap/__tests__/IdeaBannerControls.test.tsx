@@ -72,7 +72,7 @@ describe("release date", () => {
 describe("the banner's controls follow can{}", () => {
   it("an Owner can change the goal, saved at once, and see the builder control", async () => {
     wrap(<IdeaBannerControls item={item({ editGoal: true, editLead: true })} />);
-    // The goal is a Carbon dropdown (the app's own listbox), not a native select.
+    // The goal is a legacy dropdown (the app's own listbox), not a native select.
     fireEvent.click(screen.getByRole("combobox", { name: "Goal" }));
     fireEvent.click(await screen.findByRole("option", { name: "Retention" }));
     await waitFor(() =>

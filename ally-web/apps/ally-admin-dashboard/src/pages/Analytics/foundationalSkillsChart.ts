@@ -62,7 +62,7 @@ export interface FoundationalSkillsResponse {
 }
 
 /**
- * Legend names. Short on purpose: Carbon truncates legend items at ~14
+ * Legend names. Short on purpose: legacy truncates legend items at ~14
  * characters, and the caption carries the full definition of each line.
  */
 export const FHS_GROUPS = {

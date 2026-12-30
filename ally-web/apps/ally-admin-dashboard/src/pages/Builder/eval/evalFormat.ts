@@ -20,7 +20,7 @@ import type { BuilderTagType } from "../../../motion/builderMotion";
  * Separate from the components for the usual Builder reasons: the eval's data
  * is written by agents and by people pasting JSON, so every array and every
  * nullable has to be treated as suspect before it reaches a `.map`, and the
- * Carbon table the page uses renders no rows in jsdom, so the row shaping has
+ * Legacy table the page uses renders no rows in jsdom, so the row shaping has
  * to be testable as plain functions.
  */
 

@@ -196,7 +196,7 @@ describe("learner timeline", () => {
     expect(point.skills).toBe("Verbal 2 · Empathy 3");
   });
 
-  it("keeps a slice tick inside the Carbon truncation limit", () => {
+  it("keeps a slice tick inside the legacy truncation limit", () => {
     expect(sessionTick(session(12, 2.6)).length).toBeLessThanOrEqual(14);
   });
 

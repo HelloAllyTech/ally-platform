@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 /**
  * The sibling BuilderPipeline.test.tsx mocks `@ally-ui-mono/ui-shared` wholesale,
  * which makes its assertions fast and precise but means it would still pass if
- * the page crashed inside a real Carbon Table or Dropdown. This one renders the
+ * the page crashed inside a the real components Table or Dropdown. This one renders the
  * page with the real components and stubs only the network, so a mount-time
  * failure in the design system is caught here rather than in the browser.
  */
@@ -52,7 +52,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import { BuilderPipeline } from "../BuilderPipeline";
 
-describe("BuilderPipeline with real Carbon", () => {
+describe("BuilderPipeline with the real components", () => {
   it("mounts and renders its tables", () => {
     render(
       <MemoryRouter>
