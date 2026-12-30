@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 
 import { HOME, fill } from "./copy";
 import { HelpToggle } from "./ui/Help";
@@ -230,10 +230,8 @@ export const CollapsibleGroup: React.FC<{
   return (
     <section className="ally-card ally-home__group ally-collapsible" data-testid={testId}>
       <h3 className="ally-home__group-title">
-        <Button
-          variant="bare"
+        <RowButton
           type="button"
-          className="ally-collapsible__toggle"
           aria-expanded={open}
           aria-controls={`${id}-body`}
           onClick={() => setOpen(o => !o)}
@@ -255,7 +253,7 @@ export const CollapsibleGroup: React.FC<{
               strokeLinecap="round"
             />
           </svg>
-        </Button>
+        </RowButton>
       </h3>
       <div id={`${id}-body`} hidden={!open} className="ally-collapsible__body">
         {hint && <p className="ally-field__hint">{hint}</p>}

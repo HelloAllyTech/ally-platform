@@ -286,7 +286,7 @@ describe("AssistantHome as one shell (TE1 UI)", () => {
     width.px = 390;
     show("?section=knowledge&part=media");
     const picker = screen.getByTestId("home-menu-picker");
-    expect(within(picker).getByText("What it can send")).toBeInTheDocument();
+    expect(within(picker).getByRole("combobox")).toHaveValue("What it can send");
   });
 
   it("with the copilot switch off, the tabs stay and there is no menu", () => {

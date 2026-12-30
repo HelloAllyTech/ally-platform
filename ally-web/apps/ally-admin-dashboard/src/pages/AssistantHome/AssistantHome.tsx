@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { useParams, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, ToastProvider, useToast } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantChecklistQuery,
   useGetAssistantCopilotThreadQuery,
@@ -24,7 +24,6 @@ import {
 import type { ShellPanel, WorkspaceShell } from "@components/assistant-workspace";
 import { copilotRequestFor } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
-import { Toast } from "@components/v2";
 import { en } from "@constants";
 import { Chatbot, ChatbotStatus } from "@types";
 import type { AssistantCopilotRequest } from "@types";
@@ -105,6 +104,30 @@ const useMedia = (query: string): boolean => {
   }, [query]);
   return matches;
 };
+
+type UndoChange = { run: () => void; key: number; message?: string };
+
+const FireUndo: React.FC<{ undo: UndoChange | null }> = ({ undo }) => {
+  const toast = useToast();
+  useEffect(() => {
+    if (undo) {
+      toast(undo.message ?? COPY.look.changed, "success", {
+        label: COPY.look.undo,
+        onAction: undo.run,
+      });
+    }
+    // One toast per change: the key says which change this is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [undo?.key]);
+  return null;
+};
+
+/** "Changed · Undo": a library toast with an Undo action, shown for each change a field makes. */
+const UndoToaster: React.FC<{ undo: UndoChange | null }> = ({ undo }) => (
+  <ToastProvider>
+    <FireUndo undo={undo} />
+  </ToastProvider>
+);
 
 /**
  * The assistant home (chunk 20d, screenshot 03-assistant-home): everything about one assistant,
@@ -197,7 +220,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
   // The page's one save status and "Changed · Undo" toast, fed by every field.
   const [saveState, setSaveState] = useState<SaveState>("idle");
-  const [undo, setUndo] = useState<{ run: () => void; key: number; message?: string } | null>(null);
+  const [undo, setUndo] = useState<UndoChange | null>(null);
   const saves = useMemo<HomeSaves>(
     () => ({
       changed: (run, message) => setUndo({ run, key: Date.now(), message }),
@@ -255,7 +278,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // On a phone the section chips scroll sideways: keep the open one in view.
   useEffect(() => {
     document
-      .querySelector<HTMLElement>('.ally-bot-header__tab[aria-current="page"]')
+      .querySelector<HTMLElement>('.ally-bot-header__tabs button[aria-current="page"]')
       ?.scrollIntoView?.({ inline: "center", block: "nearest" });
   }, [section]);
 
@@ -836,15 +859,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   </Sheet>
                 )}
 
-                {undo && (
-                  <Toast
-                    key={undo.key}
-                    message={undo.message ?? COPY.look.changed}
-                    actionLabel={COPY.look.undo}
-                    onAction={undo.run}
-                    onDone={() => setUndo(null)}
-                  />
-                )}
+                <UndoToaster undo={undo} />
               </div>
             </UnsavedChangesContext.Provider>
           </ChatbotContext.Provider>

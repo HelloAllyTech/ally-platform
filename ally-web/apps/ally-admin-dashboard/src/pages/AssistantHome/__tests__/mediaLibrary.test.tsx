@@ -43,6 +43,8 @@ vi.mock("@api", async importOriginal => ({
   useTryMediaMutation: mutation("try"),
 }));
 
+import { ToastProvider } from "@ally-ui-mono/design-system";
+
 import { MEDIA } from "../copy/media";
 import { MediaLibrary } from "../media/MediaLibrary";
 
@@ -89,7 +91,11 @@ beforeEach(() => {
 
 describe("What it can send (MM1)", () => {
   it("shows an empty library with the approved examples", () => {
-    render(<MediaLibrary botId="bot" canEdit />);
+    render(
+      <ToastProvider>
+        <MediaLibrary botId="bot" canEdit />
+      </ToastProvider>,
+    );
     expect(screen.getByText(MEDIA.empty.title)).toBeInTheDocument();
     for (const example of MEDIA.empty.examples)
       expect(screen.getByText(example)).toBeInTheDocument();
@@ -117,7 +123,11 @@ describe("What it can send (MM1)", () => {
       }),
       item({ id: "m4", kind: "document", title: "Fees and timings", active: false }),
     ]);
-    render(<MediaLibrary botId="bot" canEdit />);
+    render(
+      <ToastProvider>
+        <MediaLibrary botId="bot" canEdit />
+      </ToastProvider>,
+    );
     expect(screen.getByText("13.6 MB of 200 MB used")).toBeInTheDocument();
     const map = screen.getByTestId("media-item-m1");
     expect(within(map).getByText("Live")).toBeInTheDocument();
@@ -142,7 +152,11 @@ describe("What it can send (MM1)", () => {
 
   it("switches a file off from the list", () => {
     h.library.current = library([item()]);
-    render(<MediaLibrary botId="bot" canEdit />);
+    render(
+      <ToastProvider>
+        <MediaLibrary botId="bot" canEdit />
+      </ToastProvider>,
+    );
     fireEvent.click(screen.getByRole("switch", { name: "On: Map to the clinic" }));
     expect(h.calls.update).toEqual([{ id: "bot", mediaId: "m1", patch: { active: false } }]);
   });
@@ -154,7 +168,11 @@ describe("What it can send (MM1)", () => {
         mismatchExamples: ["Is parking free there?", "Home visits?", "Reports?"],
       }),
     ]);
-    render(<MediaLibrary botId="bot" canEdit />);
+    render(
+      <ToastProvider>
+        <MediaLibrary botId="bot" canEdit />
+      </ToastProvider>,
+    );
     const note = screen.getByTestId("media-mismatch-m1");
     expect(note).toHaveTextContent("Sent 3 times when it may not have fitted.");
     fireEvent.click(within(note).getByRole("button", { name: "See examples" }));
@@ -168,7 +186,11 @@ describe("What it can send (MM1)", () => {
 
   it("is read-only for a viewer", () => {
     h.library.current = library([item()]);
-    render(<MediaLibrary botId="bot" canEdit={false} />);
+    render(
+      <ToastProvider>
+        <MediaLibrary botId="bot" canEdit={false} />
+      </ToastProvider>,
+    );
     expect(screen.getByTestId("media-viewer-note")).toHaveTextContent(MEDIA.library.viewerNote);
     expect(screen.queryByTestId("media-add")).toBeNull();
     expect(screen.queryByRole("button", { name: /Edit/ })).toBeNull();
@@ -177,7 +199,11 @@ describe("What it can send (MM1)", () => {
 
   describe("adding a file", () => {
     const upload = async (file: File) => {
-      render(<MediaLibrary botId="bot" canEdit />);
+      render(
+        <ToastProvider>
+          <MediaLibrary botId="bot" canEdit />
+        </ToastProvider>,
+      );
       fireEvent.click(screen.getByTestId("media-add"));
       const dialog = screen.getByTestId("media-add-dialog");
       for (const [kind, limit] of MEDIA.add.limits) {
@@ -257,7 +283,11 @@ describe("What it can send (MM1)", () => {
       },
     ];
     h.results.fromDocument = () => Promise.resolve({ id: "x" });
-    render(<MediaLibrary botId="bot" canEdit />);
+    render(
+      <ToastProvider>
+        <MediaLibrary botId="bot" canEdit />
+      </ToastProvider>,
+    );
     fireEvent.click(screen.getByTestId("media-pick"));
     const dialog = screen.getByTestId("media-pick-dialog");
     expect(within(dialog).getByText("PDF · 240 KB · Already added")).toBeInTheDocument();
@@ -274,7 +304,11 @@ describe("What it can send (MM1)", () => {
   describe("the edit drawer", () => {
     const open = (extra: Partial<MediaItemView> = {}) => {
       h.library.current = library([item(extra)]);
-      render(<MediaLibrary botId="bot" canEdit />);
+      render(
+        <ToastProvider>
+          <MediaLibrary botId="bot" canEdit />
+        </ToastProvider>,
+      );
       fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
       return screen.getByTestId("media-edit");
     };

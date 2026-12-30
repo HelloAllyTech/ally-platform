@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Dropdown } from "@ally-ui-mono/design-system";
 import {
   useGetShelfSavableQuery,
   useSaveShelfPartMutation,
   useSuggestShelfPartMutation,
 } from "@api";
 import type { ShelfCard, ShelfSavable } from "@api";
-import { Select } from "@components/v2";
 
 import { MESH5_COPY } from "../copy/mesh5";
 
@@ -82,16 +81,17 @@ export const SaveYourParts: React.FC<{ chatbotId: string; yours: ShelfCard[] }> 
       <h3 className="ally-label">{C.save.title}</h3>
       {choices.length > 0 && (
         <div className="ally-shelf__row">
-          <Select
-            label={C.save.which}
-            value={picked}
-            onChange={value => setPicked(value)}
-            options={choices.map(c => ({
-              value: valueOf(c),
-              label: `${C.panel.kinds[c.kind]}: ${c.label}`,
-            }))}
-            testId="shelf-save-which"
-          />
+          <div data-testid="shelf-save-which">
+            <Dropdown
+              aria-label={C.save.which}
+              value={picked}
+              onValueChange={value => setPicked(value)}
+              options={choices.map(c => ({
+                value: valueOf(c),
+                label: `${C.panel.kinds[c.kind]}: ${c.label}`,
+              }))}
+            />
+          </div>
           <Button
             variant="secondary"
             type="button"

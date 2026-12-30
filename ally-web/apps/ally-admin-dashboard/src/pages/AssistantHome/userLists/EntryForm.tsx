@@ -1,6 +1,15 @@
 import React, { useId, useMemo, useState } from "react";
 
-import { Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Combobox,
+  DateField,
+  Field,
+  Input,
+  Select,
+  Textarea,
+  ToggleChip,
+} from "@ally-ui-mono/design-system";
 import {
   listRefusalOf,
   useAddListContactMutation,
@@ -10,13 +19,10 @@ import {
   useLazySearchListContactsQuery,
   useUpdateListEntryMutation,
 } from "@api";
-import { Button, Chip, Combobox, DatePicker, Input, Select, TimePicker } from "@components/v2";
-import type { SelectOption } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListRefusal, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
 import {
-  formatDate,
   formatDateTime,
   human,
   isoOf,
@@ -204,14 +210,11 @@ export const EntryForm: React.FC<{
               {saved ? t().form.saved : ""}
             </span>
             {onDelete && (
-              <Button
-                variant="danger"
-                type="button"
-                className="ally-lists__form-delete"
-                onClick={onDelete}
-              >
-                {t().remove.confirm}
-              </Button>
+              <span className="ally-lists__form-delete">
+                <Button variant="danger" type="button" onClick={onDelete}>
+                  {t().remove.confirm}
+                </Button>
+              </span>
             )}
           </div>
         )}
@@ -336,18 +339,17 @@ export const FieldInput: React.FC<{
       }
       control = (
         <Select
-          label={plainLabel}
-          showLabel={false}
+          aria-label={plainLabel}
           value={String(value ?? "")}
           placeholder={t().form.choose}
           disabled={disabled}
-          invalid={invalid}
-          describedBy={describedBy}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           options={[
             ...(field.required ? [] : [{ value: "", label: t().table.notSet }]),
             ...values.map(v => ({ value: v, label: human(v) })),
           ]}
-          onChange={v => onChange(v || null)}
+          onValueChange={v => onChange(v || null)}
         />
       );
       break;
@@ -366,16 +368,11 @@ export const FieldInput: React.FC<{
       );
     case "date":
       control = (
-        <DatePicker
-          label={plainLabel}
+        <DateField
+          aria-label={plainLabel}
           value={String(value ?? "")}
-          onChange={onChange}
-          labels={t().picker}
-          format={formatDate}
+          onValueChange={onChange}
           disabled={disabled}
-          invalid={invalid}
-          describedBy={describedBy}
-          today={todayIn(list.time_zone)}
         />
       );
       break;
@@ -387,23 +384,20 @@ export const FieldInput: React.FC<{
         <fieldset className="ally-field ally-lists__datetime">
           <legend className="ally-field__label">{label}</legend>
           <div className="ally-lists__datetime-row">
-            <DatePicker
-              label={t().picker.date}
+            <DateField
+              aria-label={t().picker.date}
               value={day}
-              onChange={d => put(d, time || "10:00")}
-              labels={t().picker}
-              format={formatDate}
+              onValueChange={d => put(d, time || "10:00")}
               disabled={disabled}
-              invalid={invalid}
-              describedBy={describedBy}
-              today={todayIn(list.time_zone)}
             />
-            <TimePicker
-              label={t().picker.time}
+            <DateField
+              kind="time"
+              aria-label={t().picker.time}
               value={time}
-              onChange={h => put(day || todayIn(list.time_zone), h)}
+              onChange={e => put(day || todayIn(list.time_zone), e.target.value)}
               disabled={disabled}
-              invalid={invalid}
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
             />
           </div>
           <FieldError id={errorId} refusal={refusal} />
@@ -421,7 +415,6 @@ export const FieldInput: React.FC<{
             entry={entry}
             value={value}
             label={plainLabel}
-            labelNode={label}
             disabled={disabled}
             invalid={invalid}
             describedBy={describedBy}
@@ -495,12 +488,12 @@ const FieldError: React.FC<{
           <span className="ally-small">{t().form.freeNearby}</span>
           <div className="ally-chips">
             {refusal.conflict.alternatives.map(a => (
-              <Chip key={a.id} outline onToggle={() => onPick(a)}>
+              <ToggleChip key={a.id} outline onClick={() => onPick(a)}>
                 <span aria-hidden="true">{noYear(a.title)}</span>
                 <span className="sr-only">
                   {fill(t().form.useThis, { title: noYear(a.title) })}
                 </span>
-              </Chip>
+              </ToggleChip>
             ))}
           </div>
         </div>
@@ -512,6 +505,8 @@ const FieldError: React.FC<{
  * A detail linked to another list, or to a person: a combobox that searches the target. Options
  * read as the entry's title and its first text detail ("Thu 19 Nov, 11:00 · Dr Mehta").
  */
+type PickerOption = { value: string; label: string; name?: string };
+
 const LinkedPicker: React.FC<{
   bot: Chatbot;
   list: UserList;
@@ -520,7 +515,6 @@ const LinkedPicker: React.FC<{
   entry: ListEntry | null;
   value: unknown;
   label: string;
-  labelNode: React.ReactNode;
   disabled: boolean;
   invalid: boolean;
   describedBy?: string;
@@ -534,7 +528,6 @@ const LinkedPicker: React.FC<{
   entry,
   value,
   label,
-  labelNode,
   disabled,
   invalid,
   describedBy,
@@ -547,16 +540,16 @@ const LinkedPicker: React.FC<{
   const [findEntries, entries] = useLazyGetListEntriesQuery();
   const [findPeople, people] = useLazySearchListContactsQuery();
   const [addPerson, adding] = useAddListContactMutation();
-  const [picked, setPicked] = useState<SelectOption | null>(null);
+  const [picked, setPicked] = useState<PickerOption | null>(null);
   // SV3-21 (E-31): what was typed, so a new person can be added under that name.
   const [typed, setTyped] = useState("");
 
-  const options = useMemo<SelectOption[]>(() => {
+  const options = useMemo<PickerOption[]>(() => {
     if (toPerson) {
       const found = (people.data?.contacts ?? []).map(c => ({
         value: c.id,
-        label: c.name,
-        hint: c.hint,
+        label: c.hint ? `${c.name} · ${c.hint}` : c.name,
+        name: c.name,
       }));
       const name = typed.trim();
       return name
@@ -576,7 +569,7 @@ const LinkedPicker: React.FC<{
     });
   }, [toPerson, people.data, entries.data, target, typed]);
 
-  const shown: SelectOption | null =
+  const shown: PickerOption | null =
     picked && picked.value === value
       ? picked
       : value && knownLabel
@@ -585,48 +578,52 @@ const LinkedPicker: React.FC<{
           ? { value: String(value), label: showValue(list, field, entry) || String(value) }
           : null;
 
+  const inList = shown ? options.some(o => o.value === shown.value) : true;
+  const choices = shown && !inList ? [shown, ...options] : options;
+
   return (
-    <Combobox
-      label={label}
-      labelNode={labelNode}
-      value={shown}
-      options={options}
-      loading={entries.isFetching || people.isFetching || adding.isLoading}
-      disabled={disabled}
-      invalid={invalid}
-      describedBy={describedBy}
-      placeholder={
-        toPerson
-          ? t().form.choosePerson
-          : fill(t().form.chooseFrom, { list: target?.name ?? field.label })
-      }
-      emptyText={t().form.noMatches}
-      onSearch={query => {
-        if (toPerson) {
-          setTyped(query);
-          void findPeople({ id: bot.id, search: query });
-        } else if (target)
-          void findEntries({
-            id: bot.id,
-            key: target.key,
-            query: { ...(query ? { search: query } : {}), limit: 20 },
-          });
-      }}
-      onChange={option => {
-        if (option?.value === NEW_PERSON) {
-          void addPerson({ id: bot.id, name: typed.trim() })
-            .unwrap()
-            .then(person => {
-              const made = { value: person.id, label: person.name };
-              setPicked(made);
-              onChange(made.value, made.label);
-            })
-            .catch(() => undefined);
-          return;
+    <Field label={label}>
+      <Combobox
+        value={shown?.value ?? ""}
+        options={choices}
+        loading={entries.isFetching || people.isFetching || adding.isLoading}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        placeholder={
+          toPerson
+            ? t().form.choosePerson
+            : fill(t().form.chooseFrom, { list: target?.name ?? field.label })
         }
-        setPicked(option);
-        onChange(option?.value ?? null, option?.label);
-      }}
-    />
+        emptyText={t().form.noMatches}
+        onQueryChange={query => {
+          if (toPerson) {
+            setTyped(query);
+            void findPeople({ id: bot.id, search: query });
+          } else if (target)
+            void findEntries({
+              id: bot.id,
+              key: target.key,
+              query: { ...(query ? { search: query } : {}), limit: 20 },
+            });
+        }}
+        onValueChange={chosen => {
+          const option = choices.find(o => o.value === chosen) ?? null;
+          if (option?.value === NEW_PERSON) {
+            void addPerson({ id: bot.id, name: typed.trim() })
+              .unwrap()
+              .then(person => {
+                const made = { value: person.id, label: person.name };
+                setPicked(made);
+                onChange(made.value, made.label);
+              })
+              .catch(() => undefined);
+            return;
+          }
+          setPicked(option);
+          onChange(option?.value ?? null, option?.name ?? option?.label);
+        }}
+      />
+    </Field>
   );
 };
