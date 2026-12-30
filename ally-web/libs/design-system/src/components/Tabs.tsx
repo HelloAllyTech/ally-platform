@@ -37,6 +37,7 @@ export function Tabs({ items, variant = "underline", label, fill = false, ...res
         onScroll={fade.onScroll}
         style={fade.style}
         aria-label={label}
+        data-segmented={seg || undefined}
         className={cx(
           "flex max-w-full overflow-x-auto",
           seg
@@ -49,6 +50,7 @@ export function Tabs({ items, variant = "underline", label, fill = false, ...res
             key={t.value}
             value={t.value}
             disabled={t.disabled}
+            data-segmented={seg || undefined}
             className={cx(
               "ds-type-label shrink-0 whitespace-nowrap text-ds-muted max-md:inline-flex max-md:min-h-ds-control max-md:items-center transition-[color,background-color,box-shadow] duration-ds-base ease-ds-liquid disabled:opacity-50",
               "hover:text-ds-ink data-[state=active]:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent",
