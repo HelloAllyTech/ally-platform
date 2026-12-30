@@ -117,9 +117,8 @@
   color: var(--ds-ink);
 }
 .ally-icon-btn:focus-visible {
-  outline: none;
+  outline: 4px solid var(--ds-accent-soft);
   border-color: var(--ds-accent);
-  box-shadow: 0 0 0 4px var(--ds-accent-soft);
 }
 .ally-icon-btn:disabled {
   opacity: 0.45;
@@ -228,7 +227,7 @@
 .ally-sheet__scrim {
   position: absolute;
   inset: 0;
-  background: rgba(23, 23, 28, 0.32);
+  background: color-mix(in srgb, var(--ds-ink) 32%, transparent);
 }
 .ally-sheet__panel {
   position: relative;
@@ -301,19 +300,6 @@
 .ally-more {
   position: relative;
 }
-.ally-more__button {
-  width: 44px;
-  padding: 0;
-}
-/* UX2 (§7): the buttons' 16px side padding (above) won over `padding: 0` and squeezed the three
-   dots into a dash. The menu button keeps no padding, and its icon never shrinks. */
-.ally-more .ally-more__button {
-  padding: 0;
-  justify-content: center;
-}
-.ally-more__button svg {
-  flex: none;
-}
 .ally-more__menu {
   position: absolute;
   right: 0;
@@ -346,10 +332,6 @@
 .ally-more__menu :is(a, button):is(:hover, :focus-visible) {
   background: var(--ds-line);
   outline: none;
-}
-/* A destructive entry, such as Remove assistant. */
-.ally-more__menu button.ally-more__danger {
-  color: var(--ds-danger);
 }
 
 /* Remove assistant (ui/RemoveDialog.tsx). */

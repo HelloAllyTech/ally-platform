@@ -1,18 +1,11 @@
 {
   "components/v2/core/core.css": 7,
   "components/good-bots/good-bots.css": 8,
-  "pages/AssistantHome/home.css": 48,
   "pages/AssistantHome/look/LookPreview.tsx": 4,
   "pages/AssistantHome/look/LookTab.tsx": 4,
   "pages/AssistantHome/look/look.css": 21,
-  "pages/AssistantHome/media/media.css": 23,
   "pages/AssistantHome/sections/whatsapp/waSetup.css": 20,
   "pages/AssistantHome/sections/yourAnswers.css": 1,
-  "pages/AssistantHome/ui/AssistantFace.tsx": 1,
-  "pages/AssistantHome/ui/checklist.css": 8,
-  "pages/AssistantHome/ui/face.css": 1,
-  "pages/AssistantHome/ui/scale.css": 2,
   "pages/AssistantHome/ui/team.css": 1,
-  "pages/AssistantHome/userLists/lists.css": 6,
   "pages/Onboarding/flow/flow.css": 1
 }
