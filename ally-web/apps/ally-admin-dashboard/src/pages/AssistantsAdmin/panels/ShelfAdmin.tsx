@@ -10,7 +10,6 @@ import {
   useSignOffShelfPartMutation,
 } from "@api";
 import type { StaffShelfPart } from "@api";
-import { Toast } from "@components/v2";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "../copy";
 
@@ -108,7 +107,11 @@ export const ShelfPartsPanel: React.FC = () => {
           ))}
         </tbody>
       </table>
-      {done && <Toast message={done} onDone={clearDone} />}
+      {done && (
+        <InlineMessage tone="success" onClose={clearDone}>
+          {done}
+        </InlineMessage>
+      )}
     </section>
   );
 };
