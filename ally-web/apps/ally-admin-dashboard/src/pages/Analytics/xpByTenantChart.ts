@@ -25,8 +25,6 @@ export const XP_BY_TENANT_WINDOW_LABEL: Record<XpByTenantWindow, string> = {
   all: "All time",
 };
 
-export const DEFAULT_XP_BY_TENANT_WINDOW: XpByTenantWindow = "90d";
-
 /**
  * Wire grain — the shared grouping vocabulary, with all-time spelled `all`
  * (matching goals-xp). Mirrors ally-be's `XP_BY_TENANT_GRAINS`.

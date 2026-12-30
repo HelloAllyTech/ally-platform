@@ -210,5 +210,3 @@ export const HelplineHistory: FC = () => {
     </div>
   );
 };
-
-export default HelplineHistory;

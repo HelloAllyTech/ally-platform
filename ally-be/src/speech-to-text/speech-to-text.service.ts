@@ -10,7 +10,8 @@ import { AppConfigService } from 'src/config/config.service';
 import { LoggerService } from 'src/logger/logger.service';
 
 /**
- * Speech-to-text for the idea-capture mic.
+ * Speech-to-text for the mics that record a short clip: Product Hub capture, the learner journal and
+ * the Roadmap boxes. Lives outside the Roadmap since 12-30, so the old one can be deleted.
  *
  * It replaced the browser's own speech recognition (Chrome's Web Speech API), which in production
  * Chrome sat on "Listening…" and returned no words: it listens on the OS default input rather
@@ -22,10 +23,8 @@ import { LoggerService } from 'src/logger/logger.service';
  * database, and the transcript is not logged.
  */
 @Injectable()
-export class RoadmapIdeaTranscriptionService {
-  private readonly logger = LoggerService.getInstance(
-    RoadmapIdeaTranscriptionService.name,
-  );
+export class SpeechToTextService {
+  private readonly logger = LoggerService.getInstance(SpeechToTextService.name);
   private readonly openai: OpenAI;
   private readonly model: string;
 

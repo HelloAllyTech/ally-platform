@@ -3,22 +3,6 @@ import { AnalyticsGrain, ShipVolumeResponse, ShipVolumeWeek } from "@types";
 import { ColorScale, PALETTE, stableScale } from "./chartScales";
 
 /**
- * Pure transforms for the ship-volume card. Kept out of the component so the
- * honesty rules they encode — which week is too unfinished to compare, what a
- * missing repo does to every bar, and the fact that churn is an output measure —
- * are unit-testable without a DOM.
- */
-
-/** Windows the chart offers. Mirrors SHIP_VOLUME_WINDOWS on the server. */
-export const SHIP_VOLUME_WINDOWS: { weeks: number; label: string }[] = [
-  { weeks: 12, label: "Last 12 weeks" },
-  { weeks: 26, label: "Last 26 weeks" },
-  { weeks: 52, label: "Last 52 weeks" },
-];
-
-export const DEFAULT_SHIP_VOLUME_WEEKS = 12;
-
-/**
  * A week ready to draw.
  *
  * `label` carries the axis marker for the in-progress week and `plainLabel` does

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { FeatureToggleKey, Permissions } from "@constants";
 
@@ -9,6 +9,15 @@ import {
   canOpenRoadmapBuilder,
   roadmapRoleFor,
 } from "../access";
+import { oldRoadmapClosed } from "@utils/hubTakeover";
+
+// The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.
+beforeEach(() => {
+  oldRoadmapClosed.on = false;
+});
+afterEach(() => {
+  oldRoadmapClosed.on = true;
+});
 
 const EDIT = Permissions.EDIT_PRODUCT_ROADMAP;
 const TOGGLE = FeatureToggleKey.PRODUCT_ROADMAP_MANAGE;
@@ -134,5 +143,13 @@ describe("canLeadRoadmapPlans", () => {
     expect(canLeadRoadmapPlans(BUILDER_PERMS, [ROADMAP, BUILDER], true)).toBe(false);
     expect(canLeadRoadmapPlans(BUILDER_PERMS, [])).toBe(false);
     expect(canLeadRoadmapPlans(undefined, undefined)).toBe(false);
+  });
+});
+
+describe("once the old Roadmap closed (12-30)", () => {
+  it("offers a new idea to nobody, whatever their role", () => {
+    oldRoadmapClosed.on = true;
+    const all = Object.values(Permissions);
+    expect(canFileIdeas(all, [FeatureToggleKey.PRODUCT_ROADMAP], "owner" as never)).toBe(false);
   });
 });

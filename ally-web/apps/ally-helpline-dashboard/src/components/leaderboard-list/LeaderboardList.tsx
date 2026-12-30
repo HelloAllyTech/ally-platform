@@ -69,14 +69,6 @@ export const getTimeFilterOptions = (
   { label: t("community.filters.allTime"), value: "ALL_TIME" },
 ];
 
-// Keep for backwards compat with older imports/tests.
-export const TIME_FILTER_OPTIONS: { label: string; value: LeaderboardTimeFilter }[] = [
-  { label: "Last 7 days", value: "LAST_WEEK" },
-  { label: "Last 28 days", value: "LAST_MONTH" },
-  { label: "Last 364 days", value: "LAST_YEAR" },
-  { label: "All time", value: "ALL_TIME" },
-];
-
 const getRankBadgeStyle = (rank: number): string => {
   switch (rank) {
     case 1:

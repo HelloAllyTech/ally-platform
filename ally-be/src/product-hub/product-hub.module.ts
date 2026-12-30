@@ -9,7 +9,7 @@ import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { PmAgentModule } from 'src/pm-agent/pm-agent.module';
 import { StrategyAgentModule } from 'src/strategy-agent/strategy-agent.module';
-import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
+import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 import { CaptureDictationService } from './capture/capture-dictation.service';
 import { CaptureService } from './capture/capture.service';
 import { CAPTURE_STORE, CaptureStore } from './capture/capture.store';
@@ -337,7 +337,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     OldRoadmapRunService,
     // Chunk 04: capture. The transcriber is the Roadmap mic's own class (stateless; needs only
     // AppConfigService), provided here rather than importing the whole Roadmap module.
-    RoadmapIdeaTranscriptionService,
+    SpeechToTextService,
     { provide: CAPTURE_STORE, useClass: CaptureStore },
     { provide: CAPTURE_UNDERSTANDER, useClass: CaptureUnderstander },
     CaptureService,

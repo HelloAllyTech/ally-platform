@@ -78,5 +78,3 @@ const FixtureJourney: FC<{ trackId: string; visitor: boolean }> = ({ trackId, vi
     </Suspense>
   );
 };
-
-export default GuidedCourseGate;

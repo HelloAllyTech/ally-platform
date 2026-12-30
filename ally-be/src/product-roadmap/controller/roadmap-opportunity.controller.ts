@@ -46,6 +46,7 @@ import { RoadmapBugIntakeService } from '../service/roadmap-bug-intake.service';
 import { RoadmapOpportunityService } from '../service/roadmap-opportunity.service';
 import { RoadmapMultiplierService } from '../service/roadmap-multiplier.service';
 import { RoadmapAllocationService } from '../service/roadmap-allocation.service';
+import { OldRoadmapClosed } from '../closed/old-roadmap-closed.guard';
 
 /**
  * What is left of the old board's opportunity routes once the Roadmap (v2) replaced it: the
@@ -227,6 +228,7 @@ export class RoadmapOpportunityController {
     return { reports: await this.bugIntake.myReports(user.id) };
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, {
     permissions: [PERMISSIONS.VOTE_PRODUCT_ROADMAP],
   })

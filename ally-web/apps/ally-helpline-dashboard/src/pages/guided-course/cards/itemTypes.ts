@@ -123,5 +123,3 @@ export const ITEM_TYPE_FACTS: Record<GuideItemType, ItemTypeFacts> = {
     verbKey: "guide.card.verb.play",
   },
 };
-
-export const factsFor = (type: GuideItemType): ItemTypeFacts => ITEM_TYPE_FACTS[type];

@@ -1,6 +1,6 @@
 import { EventDetectionConfig } from "@types";
 
-import { SimulationStatus, ScenarioVoice } from "./createSimulation";
+import { SimulationStatus } from "./createSimulation";
 import { BinaryClassificationExample } from "./triggerConditions";
 
 export enum RoomStatus {
@@ -416,12 +416,6 @@ export interface StartSimulationResponse {
   stateNames: { name: string; stateId: string }[];
 }
 
-export enum VisibilityType {
-  ACTIVE = "ACTIVE",
-  INACTIVE = "INACTIVE",
-  HIDDEN = "HIDDEN",
-}
-
 export enum SessionEventDetectionType {
   SENTENCE_SIMILARITY = "SENTENCE_SIMILARITY",
   SEMANTIC_SIMILARITY = "SEMANTIC_SIMILARITY",
@@ -442,11 +436,6 @@ export enum SessionEventDetectionCondition {
 export interface SessionEventResponse {
   data: SessionEvent[];
   pagination: Pagination;
-}
-
-export interface ScenarioVoiceResponse {
-  data: ScenarioVoice[];
-  pagination?: Pagination;
 }
 
 export interface Pagination {
@@ -834,48 +823,6 @@ export interface CreateAgentTestCaseRequest {
 export interface UpdateAgentTestCaseRequest {
   id: string;
   data: CreateAgentTestCaseRequest;
-}
-
-export interface ScenarioContext {
-  title?: string;
-  name?: string;
-  age?: number;
-  gender?: string;
-  genderIdentity?: string;
-  sexualOrientation?: string;
-  profession?: string;
-  currentLocation?: string;
-  competency?: string;
-  characterProfileText?: string;
-  challengeDescription?: string;
-  languageId?: string;
-  languageCode?: string;
-  languageName?: string;
-  /**
-   * Number of states to produce — only set when fieldName is "states".
-   * The studio passes the count of state cards currently on screen so
-   * the LLM generates exactly that many.
-   */
-  numStates?: number;
-  /**
-   * Stringified JSON of already-filled states — only set when fieldName
-   * is "states" and the user has filled cards alongside blank ones.
-   * Lets the LLM compose new states that don't duplicate names or
-   * overlap score ranges with the existing ones.
-   */
-  existingStates?: string;
-  /**
-   * Number of knowledge source documents to produce — only set when
-   * fieldName is "knowledgeSources". Studio passes the current document
-   * count so the LLM produces exactly that many.
-   */
-  numKnowledgeSources?: number;
-  /**
-   * Stringified JSON of existing knowledge source titles — only set
-   * when fieldName is "knowledgeSources". Lets the LLM avoid producing
-   * duplicates of titles already in the form.
-   */
-  existingKnowledgeSources?: string;
 }
 
 export interface AutofillModelOption {

@@ -103,5 +103,3 @@ export const OrganizationList: React.FC<OrganizationListProps> = ({
     </div>
   );
 };
-
-export default OrganizationList;

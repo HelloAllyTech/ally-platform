@@ -31,7 +31,7 @@ The applications integrate with the `ally-be` backend (REST + Socket.IO) and wit
 | --- | --- |
 | Dashboard framework | Vite `^5.4.11` + React 18.3.1 |
 | Language | TypeScript `~5.9.3` |
-| Styling | Tailwind CSS `3.4.3` with the design system's preset (`@ally-ui-mono/design-system/tailwind-preset`), `tailwind-merge`, `tailwindcss-animate`; components are Radix primitives, icons `lucide-react`, charts Recharts. MUI `@mui/material` v7 and `@carbon/react` are legacy and being removed (**in progress**) |
+| Styling | Tailwind CSS `3.4.3` with the design system's preset (`@ally-ui-mono/design-system/tailwind-preset`), `tailwind-merge`, `tailwindcss-animate`; components are Radix primitives, icons `lucide-react`, charts Recharts. MUI and Carbon are gone: no `@mui/*` or `@carbon/*` package is installed, and lint rejects an import of `@carbon/*` |
 | State management | Redux Toolkit `^2.11.2` / RTK Query, `react-redux`, `redux-persist` |
 | Routing | `react-router` / `react-router-dom` v7 |
 | Real-time | `socket.io-client` `^4.8.3`, `livekit-client` `^2.17.0`, `@livekit/components-react` |

@@ -29,5 +29,3 @@ export const EventMapTableLoader: React.FC = () => {
     </div>
   );
 };
-
-export default EventMapTableLoader;

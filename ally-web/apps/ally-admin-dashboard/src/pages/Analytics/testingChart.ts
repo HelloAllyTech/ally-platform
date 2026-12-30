@@ -515,18 +515,6 @@ export const buildRankedBarScale = (bars: BarDatum[]): ColorScale =>
     return scale;
   }, {});
 
-/* -------------------------------------------------------------------------- */
-/* Competency map                                                             */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Kept for callers that colour a single unnamed series; the map itself now
- * names each point (see {@link competencyScale}).
- */
-export const COMPETENCY_SCALE: ColorScale = {
-  [TESTING_GROUPS.competency]: PALETTE.blue,
-};
-
 /**
  * A point's name: the rubric skill whose level the y-axis reads, falling back
  * to the competency's own name. The y value IS that skill's level (since
@@ -812,9 +800,6 @@ export const ORG_STATUS_COLOR: Record<OrgStatus, string> = {
   dormant: PALETTE.red,
   "never started": CONTEXT.line,
 };
-
-/** Sparkline values for a row, index-aligned with the shared week axis. */
-export const orgTrendValues = (row: OrgHealthRow): number[] => row.trend;
 
 /**
  * Utilisation as a percentage, or an explicit "no limit set".

@@ -43,6 +43,7 @@ import {
   RoadmapNewIdeaPage,
   RoadmapIdeaPage,
   RoadmapLegacyRedirect,
+  OldIdeaRoute,
   RoadmapHomeRoute,
   RoadmapSuggestedRoute,
   RoadmapPickPage,
@@ -103,6 +104,7 @@ import { ALLY_MCP_PERMISSIONS } from "../pages/ConnectClaudeCode/connectSnippets
 import { Demos } from "../pages/Demos";
 import { OrLearning } from "../pages/Learning/OrLearning";
 import { NewAssistantSession, OnboardingStart } from "../pages/Onboarding";
+import { hubPath } from "../pages/ProductHub/hubRoutes";
 import { ManualHubRedirect } from "../pages/Roadmap/manual/ManualHubRedirect";
 import { ManualRouteFallback } from "../pages/Roadmap/manual/ManualRouteFallback";
 import { StrategyRouteFallback } from "../pages/Roadmap/strategy/StrategyRouteFallback";
@@ -351,7 +353,9 @@ export const RouteLayout: React.FC = () => {
               isPreview={true}
               requiredPermissions={[Permissions.VOTE_PRODUCT_ROADMAP]}
             >
-              <RoadmapPickPage />
+              <RoadmapHomeRoute>
+                <RoadmapPickPage />
+              </RoadmapHomeRoute>
             </PrivateLayout>
           }
         />
@@ -792,7 +796,9 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapDraftsPage />
+                    <RoadmapHomeRoute to={hubPath.home()}>
+                      <RoadmapDraftsPage />
+                    </RoadmapHomeRoute>
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>
@@ -828,7 +834,9 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapNewIdeaPage />
+                    <RoadmapHomeRoute to={hubPath.home()}>
+                      <RoadmapNewIdeaPage />
+                    </RoadmapHomeRoute>
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>
@@ -844,7 +852,9 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapIdeaPage />
+                    <OldIdeaRoute>
+                      <RoadmapIdeaPage />
+                    </OldIdeaRoute>
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>
@@ -898,7 +908,9 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapMeasuresPage />
+                    <RoadmapHomeRoute>
+                      <RoadmapMeasuresPage />
+                    </RoadmapHomeRoute>
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>

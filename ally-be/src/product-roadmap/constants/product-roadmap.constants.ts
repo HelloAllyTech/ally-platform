@@ -16,8 +16,8 @@ import { TIME } from 'src/common/constants/time.constants';
  *  - each grant spendable for ROADMAP_VOTE_GRANT_EXPIRY_DAYS days from issuance, then it lapses
  *    unused — there is no rollover, and no way to "save up" past 30 days
  *
- * Issued by RoadmapVoteGrantSchedulerRegistrationService ('daily'/'monthly' scheduler
- * intervals), spent FIFO-by-expiry by RoadmapAllocationService, and validated as a backstop by
+ * No longer issued: the daily and monthly jobs stopped when the old Roadmap closed (12-30). The
+ * ledger's rows stay. Spent FIFO-by-expiry by RoadmapAllocationService, and validated as a backstop by
  * roadmap_enforce_vote_grant_balance() (migration 1962100000000). See RoadmapVoteGrant's
  * docblock for the full ledger shape.
  */

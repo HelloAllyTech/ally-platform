@@ -209,5 +209,3 @@ export const CourseAssessmentDrawer: FunctionComponent<CourseAssessmentDrawerPro
     </Drawer>
   );
 };
-
-export default CourseAssessmentDrawer;

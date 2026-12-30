@@ -72,7 +72,7 @@ Plan approved 2026-11-06 at `~/.claude/plans/pasted-content-id-053d-we-re-starti
 
 ### ally-web: existing SSE client
 
-- `apps/ally-admin-dashboard/src/hooks/useRoadmapCopilotStream.ts`:
+- `apps/ally-admin-dashboard/src/hooks/useRoadmapCopilotStream.ts`: <!-- docs-path-lint: ignore -->
   - `parseCopilotSse(buffer)` (exported, tested, `:27-52`);
   - `fetchWithReauth(url, body, signal)`: bearer from localStorage, one 401 refresh-and-retry (`:87-117`);
   - a reader loop with `TextDecoder` (`:149-176`), and an `AbortController` aborted on unmount.

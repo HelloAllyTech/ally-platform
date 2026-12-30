@@ -65,9 +65,6 @@ export const useEditing = (): boolean => useContext(SjtCopyContext).editing;
 /** The copy in force — defaults, or this browser's edits over them. */
 export const useCopy = (): SjtCopy => useContext(SjtCopyContext).copy;
 
-/** One line as a plain string, for a title or an aria-label. */
-export const useCopyText = (path: string): string => readCopy(useCopy(), path);
-
 /**
  * Fills `{token}` placeholders with rendered values, so a line that carries
  * emphasis or a number keeps it while still being one editable sentence.

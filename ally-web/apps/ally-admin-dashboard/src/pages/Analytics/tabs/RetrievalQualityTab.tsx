@@ -345,5 +345,3 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
     </div>
   );
 };
-
-export default RetrievalQualityTab;

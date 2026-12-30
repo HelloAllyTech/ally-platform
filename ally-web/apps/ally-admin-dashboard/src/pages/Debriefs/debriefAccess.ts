@@ -94,16 +94,6 @@ export const debriefAccessFor = (permissions: string[] | undefined): DebriefAcce
   };
 };
 
-/**
- * May this viewer decide on this flag? The team on any flag; the clinical advisor only on one
- * escalated to them. ally-be's per-flag `canDecide` wins when it has one.
- */
-export const canDecideFlag = (
-  access: DebriefAccess,
-  escalated: boolean,
-  canDecide?: boolean,
-): boolean => canDecide ?? (access.decideFlags || (access.advisor && escalated));
-
 export const useDebriefAccess = (viewer?: DebriefViewer | null): DebriefAccess => {
   const permissions = useSelector((state: RootState) => state.user?.permissions);
   return useMemo(

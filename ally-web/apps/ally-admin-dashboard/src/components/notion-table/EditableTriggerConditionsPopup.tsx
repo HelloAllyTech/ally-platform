@@ -126,5 +126,3 @@ export const EditableTriggerConditionsPopup: React.FC<EditableTriggerConditionsP
     </div>
   );
 };
-
-export default EditableTriggerConditionsPopup;

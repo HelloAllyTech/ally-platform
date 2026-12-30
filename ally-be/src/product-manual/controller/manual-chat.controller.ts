@@ -129,7 +129,7 @@ export class ManualChatController {
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_MANUAL, VIEW)
   @Post('drafts')
-  @ApiOperation({ summary: 'Save a tray card as a roadmap draft' })
+  @ApiOperation({ summary: 'Save a tray card as an idea in the Product Hub' })
   async saveDraft(
     @Body() dto: SaveManualDraftDto,
     @CurrentUser() user: TokenUser,

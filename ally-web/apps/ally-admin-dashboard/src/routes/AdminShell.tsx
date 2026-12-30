@@ -155,8 +155,8 @@ const SignedInShell: React.FC = () => {
                 wrapper is the one scroll area. A page that sets its own overflow fills the wrapper
                 exactly; a tall page with no own overflow scrolls the wrapper — one scrollbar either
                 way. `relative` makes it the containing block for absolutely-positioned
-                descendants (Carbon's `cds--visually-hidden` labels would otherwise stretch the
-                page's scroll height). */}
+                descendants (visually-hidden labels would otherwise stretch the page's scroll
+                height). */}
               <main
                 id="admin-main-content"
                 tabIndex={-1}

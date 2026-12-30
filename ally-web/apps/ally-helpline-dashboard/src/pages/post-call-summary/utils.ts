@@ -19,11 +19,6 @@ export const getSectionFields = (
   );
 };
 
-export const getNextSection = (section: SectionType) => {
-  const index = postCallSectionOrder.indexOf(section);
-  return postCallSectionOrder[index + 1];
-};
-
 export const getSectionTabForIndex = (order: number) => postCallSectionOrder[order - 1] ?? null;
 
 export const getNumberForSectionKey = (section: SectionType) =>
