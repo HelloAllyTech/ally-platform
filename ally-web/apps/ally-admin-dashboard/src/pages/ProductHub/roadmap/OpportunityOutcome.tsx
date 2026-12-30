@@ -1,16 +1,21 @@
 import React, { useState } from "react";
 
-import { Button, Dialog, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dialog, RadioGroup, Tag, Textarea } from "@ally-ui-mono/design-system";
 import type {
+  HubBetVerdict,
+  HubBetView,
   HubOpportunity,
   HubOpportunityDetails,
+  HubOutcome,
   HubOutcomeFigure,
   HubStopReason,
 } from "@api/productHubRoadmap";
 
 import { shortDate } from "../copy";
+import { BetChange } from "./BetChange";
 import { card, cardHead } from "./OpportunityStage";
 import { outcomesCopy as c } from "./outcomesCopy";
+import { betSentence, dayLabel, withUnit } from "../shelf/prdWords";
 
 const NOTE_MAX = 1000;
 
@@ -110,9 +115,118 @@ const Figure: React.FC<{ label: string; figure: HubOutcomeFigure | null }> = ({
   </div>
 );
 
+const verdictTone: Record<HubBetVerdict, "success" | "warning" | "danger" | "neutral"> = {
+  worked: "success",
+  partly: "warning",
+  no: "danger",
+  cant_tell: "neutral",
+};
+
+/** Whether a release paid off, in a word; nothing while its result is still to come. */
+export const VerdictTag: React.FC<{ verdict: HubBetVerdict }> = ({ verdict }) => (
+  <Tag tone={verdictTone[verdict]}>{c.bet.verdicts[verdict]}</Tag>
+);
+
+const Value: React.FC<{ label: string; children: React.ReactNode; on?: string }> = ({
+  label,
+  children,
+  on,
+}) => (
+  <div className="flex min-w-0 flex-col gap-0.5">
+    <dt className="text-xs text-typography-700">{label}</dt>
+    <dd className="m-0 break-words text-lg text-typography-900">
+      {children}
+      {on && <span className="block text-xs text-typography-700">{on}</span>}
+    </dd>
+  </div>
+);
+
+/** 12-30 (owner): the bet a PRD was approved on, what its metric did, and its builder's report. */
+const BetCard: React.FC<{
+  code: string;
+  owner: boolean;
+  view: HubBetView;
+  checks: HubOutcome["checks"];
+}> = ({ code, owner, view: v, checks }) => {
+  const b = c.bet;
+  const said = checks.filter(k => k.answer).at(-1);
+  const test = v.check === "ab_test";
+  return (
+    <section className={`${card} flex flex-col gap-3 px-5 py-4`} data-testid="opportunity-bet">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className={cardHead}>{b.title}</h2>
+        {v.verdict ? (
+          <VerdictTag verdict={v.verdict} />
+        ) : (
+          v.state !== "not_released" && <Tag tone="neutral">{b.open}</Tag>
+        )}
+      </div>
+      <p className="m-0 break-words text-base leading-relaxed text-typography-900">
+        {betSentence(v.bet, v.metric)}
+      </p>
+      {v.state !== "not_released" && (
+        <>
+          <span className="text-sm font-semibold text-typography-900">{v.metric.name}</span>
+          <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Value label={b.before} on={v.before ? dayLabel(v.before.measuredOn) : undefined}>
+              {v.before ? withUnit(v.before.value, v.metric.unit) : b.notMeasured}
+            </Value>
+            <Value
+              label={b.after}
+              on={
+                v.after
+                  ? dayLabel(v.after.measuredOn)
+                  : v.dueOn && v.state === "running"
+                    ? b.due(dayLabel(v.dueOn))
+                    : undefined
+              }
+            >
+              {v.after
+                ? withUnit(v.after.value, v.metric.unit)
+                : v.state === "running"
+                  ? b.notYet
+                  : b.notMeasured}
+            </Value>
+            {v.bet.to !== null && (
+              <Value label={b.goal} on={dayLabel(v.bet.by)}>
+                {withUnit(v.bet.to, v.metric.unit)}
+              </Value>
+            )}
+          </dl>
+        </>
+      )}
+      <p className="m-0 text-sm text-typography-700">
+        {v.why}
+        {v.state === "done" && v.before && v.after && !test && ` ${b.otherCauses}`}
+      </p>
+      {said?.answer ? (
+        <div className="flex flex-col gap-0.5 border-0 border-t border-solid border-border-light pt-3 text-sm">
+          <span className="text-xs text-typography-700">{b.report}</span>
+          <span className="text-typography-900">
+            {(test ? b.test : c.result.answers)[said.answer]}
+          </span>
+          {said.note && (
+            <span className="whitespace-pre-wrap break-words text-typography-900">{said.note}</span>
+          )}
+          <span className="text-xs text-typography-700">
+            {c.result.by(said.answeredBy?.name ?? null, shortDate(said.answeredAt))}
+          </span>
+        </div>
+      ) : (
+        v.state === "running" && <p className="m-0 text-sm text-typography-700">{b.reportAsked}</p>
+      )}
+      <BetChange code={code} view={v} owner={owner} />
+    </section>
+  );
+};
+
 /** An accepted proposal's figures, and each answer to "Did it solve the problem?". */
 export const OutcomeCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   const outcome = o.outcome;
+  if (o.bet)
+    return (
+      <BetCard code={o.code} owner={!!o.bet.decides} view={o.bet} checks={outcome?.checks ?? []} />
+    );
   if (!outcome) return null;
   const last = outcome.checks.at(-1);
   const r = c.result;

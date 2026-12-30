@@ -25,6 +25,7 @@ from app.core.llm.dispatch import PROVIDER_GEMINI
 from app.core.llm_usage.emitter import emit_llm_usage
 from app.core.llm_usage.tasks import LLMTask
 from app.core.product_hub.generator import prompts
+from app.core.product_hub.generator.one_page import CRITIC_SYSTEM
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from app.core.product_hub.generator.state import SubagentState
 from app.core.strategy_agent.gateway import StrategyGateway
@@ -80,6 +81,13 @@ ROLE_DEFAULTS: Dict[str, Dict[str, Any]] = {
         "task_id": "product-hub-generator-reviewer",
         "prompt_code": "product_hub_generator_reviewer",
         "system": prompts.REVIEWER_SYSTEM,
+        "max_tokens": 2000,
+    },
+    # 12-29: ally-be sends it a model from another family than the drafter's.
+    "critic": {
+        "task_id": "product-hub-generator-critic",
+        "prompt_code": "product_hub_generator_critic",
+        "system": CRITIC_SYSTEM,
         "max_tokens": 2000,
     },
     # Pieces 8-9 (12-18): the weekly candidates run's agent, and the card writer.

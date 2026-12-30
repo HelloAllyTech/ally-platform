@@ -2,6 +2,7 @@ import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
+import { QuestionBudgetService } from '../question-budget/question-budget.service';
 import { DecisionCardsService } from '../decision-cards/decision-cards.service';
 import type { DecisionCardRow } from '../decision-cards/decision-cards.store';
 import { InterviewService } from '../interview/interview.service';
@@ -72,6 +73,8 @@ export class NeedsYouRemindersService implements OnModuleInit {
     @Inject(BET_DECISION_STORE)
     private readonly bets?: BetDecisionStorePort,
     @Optional() private readonly decisionCards?: DecisionCardsService,
+    /** 12-29: the day's questions for whoever decides (absent in older specs: no limit). */
+    @Optional() private readonly budget?: QuestionBudgetService,
   ) {}
 
   onModuleInit(): void {
@@ -289,10 +292,16 @@ export class NeedsYouRemindersService implements OnModuleInit {
     for (const userId of holders) {
       const to = contacts.get(userId)?.email;
       if (!to) continue;
-      const cards = await this.store.held(userId);
-      const bets = this.bets
+      const held = await this.store.held(userId);
+      const waiting = this.bets
         ? await this.bets.heldBy(userId).catch(() => [] as HeldBetDecision[])
         : [];
+      const cards = this.budget
+        ? await this.budget.only(userId, 'passed', held, (c) => c.id)
+        : held;
+      const bets = this.budget
+        ? await this.budget.only(userId, 'bet', waiting, (b) => b.id)
+        : waiting;
       const updates = await this.store.unemailedUpdates(
         userId,
         EMAILED_UPDATE_KINDS,

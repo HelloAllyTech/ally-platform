@@ -142,6 +142,18 @@ Queues a deep pass. Returns `{ queued: boolean, runId: string | null, reason?: s
 
 The request body is `{ elementId?: string, text: string }`. An edit to an element, or a new statement when `elementId` is absent. It counts as an owner decision. Returns `{ editId }`.
 
+### `POST /v1/strategy-agent/elements/:id/remove`
+
+Takes a statement out of the strategy and publishes a new version. The statement is kept. Returns `{ editId }`; 404 when it was already removed.
+
+### `POST /v1/strategy-agent/elements/:id/restore`
+
+Puts a removed statement back as it was. Returns `{ editId }`; 409 when it is already in the strategy, 400 when its section is gone.
+
+### `GET /v1/strategy-agent/removed`
+
+A reader route. The statements taken out, latest first: `Array<{ id, sectionKey, statement, status, removedAt }>`.
+
 ### `POST /v1/strategy-agent/sections/:key/comment`
 
 The request body is `{ text: string }`. Returns `{ editId }`.

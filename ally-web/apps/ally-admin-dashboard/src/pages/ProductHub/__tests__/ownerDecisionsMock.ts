@@ -13,12 +13,18 @@ export const ownerApi = {
   draft: { current: undefined as unknown },
   changes: { current: { changes: [] } as unknown },
   detail: { current: undefined as unknown },
+  /** 12-29: off unless a test puts it on: every other screen is then as it was. */
+  shelf: { current: { on: false } as unknown },
+  shelfError: { current: undefined as unknown },
+  sendBack: vi.fn(),
+  decideChange: vi.fn(),
   accept: vi.fn(),
   reject: vi.fn(),
   notNow: vi.fn(),
   seen: vi.fn(),
   sendAgain: vi.fn(),
   ask: vi.fn(),
+  checkPage: vi.fn(),
 };
 
 const mutation = (fn: ReturnType<typeof vi.fn>) => () => [
@@ -32,6 +38,15 @@ const mutation = (fn: ReturnType<typeof vi.fn>) => () => [
 ];
 
 export const module = () => ({
+  useGetHubShelfQuery: () => ({
+    data: ownerApi.shelfError.current ? undefined : ownerApi.shelf.current,
+    isLoading: ownerApi.shelf.current === undefined && !ownerApi.shelfError.current,
+    isError: !!ownerApi.shelfError.current,
+    error: ownerApi.shelfError.current,
+    refetch: vi.fn(),
+  }),
+  useDecideHubBetChangeMutation: mutation(ownerApi.decideChange),
+  useSendBackHubOwnerDecisionMutation: mutation(ownerApi.sendBack),
   useGetHubMyDecisionsQuery: () => ({ data: ownerApi.mine.current }),
   useGetHubOwnerDecidedQuery: () => ({ data: ownerApi.decided.current, isLoading: false }),
   useGetHubOwnerDecisionQuery: () => ({
@@ -55,5 +70,6 @@ export const module = () => ({
   useSeenHubOwnerDecisionMutation: mutation(ownerApi.seen),
   useSendHubIdeaAgainMutation: mutation(ownerApi.sendAgain),
   useAskHubDraftChangeMutation: mutation(ownerApi.ask),
+  useCheckHubIdeaPageMutation: mutation(ownerApi.checkPage),
   hubDraftChanged: () => ({ type: "noop" }),
 });

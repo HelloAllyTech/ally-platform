@@ -119,7 +119,7 @@ const page = () =>
   );
 const screens: [string, () => unknown, string][] = [
   ["the card in Decisions", card, "hub-draft-card-section"],
-  ["the draft page", page, "hub-case-criterion"],
+  ["the PRD page", page, "hub-case-criterion"],
 ];
 
 beforeEach(() => {
@@ -311,7 +311,7 @@ describe("an idea that waits for an answer", () => {
   it.each(screens)("%s marks it unfinished, and what isn't sure yet", (_n, show, section) => {
     generatorApi.draft.current = draft();
     show();
-    expect(screen.getByTestId("hub-draft-unfinished").textContent).toBe("Unfinished draft");
+    expect(screen.getByTestId("hub-draft-unfinished").textContent).toBe("Unfinished PRD");
     // Sure, unsure by its own word, no source, and not written.
     const parts = screen.getAllByTestId(section);
     expect(parts.map(p => !!within(p).queryByTestId("hub-draft-unsure"))).toEqual([
@@ -351,7 +351,7 @@ describe("an idea that waits for an answer", () => {
   it.each([
     ["waiting", { userId: 8, name: "Ravi" }, "Thanks. Ravi is asked next."],
     ["waiting", null, "Thanks. Nobody is left to ask, so the agent sets this idea aside."],
-    ["asking", null, "Thanks. Nobody is left to ask, so the draft goes on without this answer."],
+    ["asking", null, "Thanks. Nobody is left to ask, so the PRD goes on without this answer."],
   ])("I don't know (%s) says who is asked next: %o", async (state, passedTo, said) => {
     generatorApi.draft.current = draft({ state });
     generatorApi.unsure.mockReturnValue({ unwrap: () => Promise.resolve({ passedTo }) });
@@ -373,7 +373,7 @@ describe("an idea that waits for an answer", () => {
     expect(screen.queryByRole("button", { name: "I don't know" })).toBeNull();
   });
 
-  it("a finished draft has none of the marks, and says what an answer does", () => {
+  it("a finished PRD has none of the marks, and says what an answer does", () => {
     generatorApi.draft.current = draft({ state: "asking", waiting: null });
     const { unmount } = card();
     expect(screen.queryByTestId("hub-draft-unfinished")).toBeNull();
@@ -389,7 +389,7 @@ describe("an idea that waits for an answer", () => {
     );
   });
 
-  it("a run's report lists it apart from the drafts it wrote", () => {
+  it("a run's report lists it apart from the PRDs it wrote", () => {
     const row = { themeKey: "t", summary: "", dropReason: null, signalMix: {}, exploration: false };
     generatorApi.run.current = {
       id: "r1",
@@ -426,7 +426,7 @@ describe("an idea that waits for an answer", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByText("1 draft written")).toBeTruthy();
+    expect(screen.getByText("1 PRD written")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Waiting for an answer" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Held idea" })).toBeTruthy();
     const left = screen.getAllByTestId("hub-agent-run-dropped").map(x => x.textContent);

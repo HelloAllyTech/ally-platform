@@ -58,11 +58,20 @@ const SOURCE_GROUPS: { name: string; sources: HubAgentSource[] }[] = [
   { name: c.groups.people, sources: ["notes", "draft_answers", "hub_questions", "issue_reports"] },
   {
     name: c.groups.tools,
-    sources: ["pm_agent", "bug_hunter", "ux_signals", "quality_judges", "org_usage", "analytics"],
+    sources: [
+      "pm_agent",
+      "bug_hunter",
+      "ux_signals",
+      "quality_judges",
+      "org_usage",
+      "analytics",
+      "ai_costs",
+      "unused_code",
+    ],
   },
   {
     name: c.groups.plans,
-    sources: ["strategy_questions", "shipped", "roadmap_ideas", "codebase", "web"],
+    sources: ["strategy_questions", "shipped", "roadmap_ideas", "codebase", "web", "watch_list"],
   },
 ];
 const SOURCES = SOURCE_GROUPS.flatMap(g => g.sources);
@@ -81,6 +90,16 @@ type Switches = {
   researchWebSearch: boolean;
   composerAgent: boolean;
   composerReportsBugs: boolean;
+};
+
+/** Where this month's money went, whichever way it is limited. */
+const MonthSoFar: React.FC = () => {
+  const { data } = useGetHubAgentRunsQuery(undefined, hubWatch(true, 30_000));
+  return data?.agents ? (
+    <Hint>
+      {c.when.soFar(usd(data.agents.hub), usd(data.agents.strategy), usd(data.agents.pm))}
+    </Hint>
+  ) : null;
 };
 
 const GRID = "grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3";
@@ -179,6 +198,7 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
   // Short cards first: the agent waits for a pick instead of writing up its own.
   const cardsFirst = values.autoDraft === false;
   const hour = hourOf(values.hourIst);
+  const month = values.sharedMonthlyUsd || values.monthlyUsd || 0;
   const daily = (values.minPerDay ?? 0) > 0 || values.dailyNotes;
   const read = SOURCES.filter(k => values.sources[k] ?? true).length;
   const picked = MODEL_ROLES.filter(role => models[role]).length;
@@ -217,6 +237,13 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
           </div>
           <Hint>{c.many.plans}</Hint>
         </div>
+        {values.questionsPerDay !== undefined && (
+          <div className="flex flex-col gap-3">
+            <SubHead>{c.many.asks}</SubHead>
+            <div className={GRID}>{num("questionsPerDay")}</div>
+            <Hint>{c.many.asksNote}</Hint>
+          </div>
+        )}
         <Tick
           id="hub-agent-cards"
           label={c.many.cards}
@@ -232,8 +259,8 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
         title={c.when.title}
         summary={
           daily
-            ? c.when.summary(hour, values.monthlyUsd || 0)
-            : c.when.summaryWeekly(c.when.days[values.weekday], hour, values.monthlyUsd || 0)
+            ? c.when.summary(hour, month)
+            : c.when.summaryWeekly(c.when.days[values.weekday], hour, month)
         }
         testId="hub-block-when"
       >
@@ -257,7 +284,7 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
                 options={c.when.days.map((day, i) => ({ value: String(i), label: day }))}
               />
             </Field>
-            {num("monthlyUsd")}
+            {values.sharedMonthlyUsd === undefined && num("monthlyUsd")}
           </div>
           {/* On everywhere today: the tick is only there to put it back. */}
           {saved.dailyNotes === false ? (
@@ -271,6 +298,18 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
             <Hint>{c.when.otherDays}</Hint>
           )}
         </div>
+        {values.sharedMonthlyUsd !== undefined && (
+          <div className="flex flex-col gap-3" data-testid="hub-agent-money">
+            <SubHead>{c.when.money}</SubHead>
+            <div className={GRID}>
+              {num("sharedMonthlyUsd")}
+              {/* One total replaces the agent's own limit. */}
+              {!values.sharedMonthlyUsd && num("monthlyUsd")}
+            </div>
+            <Hint>{values.sharedMonthlyUsd ? c.when.togetherOn : c.when.togetherOff}</Hint>
+            <MonthSoFar />
+          </div>
+        )}
         <div className="flex flex-col gap-3">
           <SubHead>{c.when.home}</SubHead>
           <Tick
@@ -322,6 +361,15 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
           ))}
         </div>
         <Hint>{c.reads.note}</Hint>
+        {values.runsPmJobs !== undefined && (
+          <Tick
+            id="hub-agent-runsPmJobs"
+            label={c.pmJobs.tick}
+            note={c.pmJobs.note}
+            checked={values.runsPmJobs}
+            onChange={runsPmJobs => set({ runsPmJobs })}
+          />
+        )}
       </SettingsBlock>
 
       <SettingsBlock

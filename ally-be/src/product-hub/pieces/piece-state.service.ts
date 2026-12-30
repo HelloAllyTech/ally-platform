@@ -76,7 +76,7 @@ import {
 const NOT_FOUND = "We couldn't find that idea.";
 const PIECE_NOT_FOUND = "We couldn't find that piece on this idea.";
 const CLOSED_IDEA =
-  'This idea is closed. It stays here for reference; its pieces can no longer change.';
+  'This idea is closed. It stays here for reference; its sections can no longer change.';
 
 export interface EvidenceInput {
   criterionKey?: unknown;
@@ -282,7 +282,7 @@ export class PieceStateService {
     if (idea.state === 'closed') return refuse(CLOSED_IDEA);
     if (idea.state === 'not_started') {
       return refuse(
-        'Start the interview first. Pieces are set up when it starts.',
+        'Start the interview first. Sections are set up when it starts.',
       );
     }
     // 12-23: the same checks for every manual idea. Its type is a label.
@@ -293,7 +293,7 @@ export class PieceStateService {
     }
     if (!idea.typeId) {
       return refuse(
-        'Pick a type first: the type decides which pieces this idea needs.',
+        'Pick a type first: the type decides which sections this idea needs.',
       );
     }
     const matrix = await tx.currentMatrixForType(idea.typeId);
@@ -423,7 +423,7 @@ export class PieceStateService {
       const piece = this.piece(loaded, ideaPieceId);
       if (piece.state === 'locked') {
         throw new ConflictException(
-          `${piece.pieceName} is locked. Reopen it to change its evidence.`,
+          `${piece.pieceName} is agreed. Reopen it to change its evidence.`,
         );
       }
       const row = loaded.evidence.find(
@@ -1030,9 +1030,7 @@ export class PieceStateService {
   }> {
     const hook = this.opportunities;
     if (!hook?.accept) {
-      throw new ConflictException(
-        'Making it an Opportunity is not available yet.',
-      );
+      throw new ConflictException('Making it a PRD is not available yet.');
     }
     // 12-15 (HP11): a product owner decides now; the creator's accept in the chat is gone.
     if (this.ownerDecisions) {
@@ -1058,7 +1056,7 @@ export class PieceStateService {
         };
       case 'not_owner':
         throw new ForbiddenException(
-          "Only the idea's owner can make it an Opportunity.",
+          "Only the idea's owner can make it a PRD.",
         );
       case 'off':
         throw new ForbiddenException('The Product Hub is not on for you.');
@@ -1066,7 +1064,7 @@ export class PieceStateService {
         throw new NotFoundException(NOT_FOUND);
       default:
         throw new ConflictException(
-          'Something this idea needs changed since you looked, so it is not ready to be an Opportunity yet.',
+          'Something this idea needs changed since you looked, so it is not ready to be a PRD yet.',
         );
     }
   }
@@ -1425,7 +1423,7 @@ export class PieceStateService {
   ) {
     if (!(await this.canReopen(tx, idea, piece, userId))) {
       throw new ForbiddenException(
-        'Reopening a locked piece is decided by the person Settings names for it.',
+        'Reopening an agreed section is decided by the person Settings names for it.',
       );
     }
   }

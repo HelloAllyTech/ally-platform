@@ -269,7 +269,7 @@ export class PrdDocumentStore implements PrdDocumentStorePort {
 
   async acceptedDraft(ideaId: string): Promise<AcceptedDraft | null> {
     const [draft]: Omit<AcceptedDraft, 'signals'>[] = await this.db.query(
-      `SELECT g."id", g."summary", g."prd", g."miniPrd", g."caseCriteriaSetId", g."claims",
+      `SELECT g."id", g."summary", g."prd", g."miniPrd", g."onePage", g."caseCriteriaSetId", g."claims",
               g."questions", g."reviewer", g."createdAt"
          FROM "product_hub_generated_drafts" g
          JOIN "product_hub_opportunities" o ON o."id" = g."opportunityId"

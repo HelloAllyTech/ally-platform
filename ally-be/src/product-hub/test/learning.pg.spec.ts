@@ -5,7 +5,7 @@ import { LearningStore } from '../generator/learning.store';
 /**
  * Piece 10, against real Postgres: the learning store's raw SQL (camelCase columns, the kind and
  * status CHECKs, the decided and accepted reads). Rows it writes are deleted afterwards. Runs only
- * when `PRODUCT_HUB_TEST_DB` names a database migrated to the latest migration; skipped in CI.
+ * when `PRODUCT_HUB_TEST_DB` names a database migrated to the latest migration, as CI does.
  */
 const URL = process.env.PRODUCT_HUB_TEST_DB;
 const describePg = URL ? describe : describe.skip;

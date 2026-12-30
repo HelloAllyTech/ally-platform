@@ -193,7 +193,7 @@ const prdDoc = () => ({
       code: "OPP-0142",
       title: "Faster session notes",
       pieceKey: "opportunity_case",
-      pieceName: "Opportunity case",
+      pieceName: "PRD case",
       label: "Problem & evidence",
       state: "locked",
       lockedAt: "2026-12-07T10:00:00Z",
@@ -238,14 +238,14 @@ const writtenPrd = (over: Record<string, unknown> = {}) => ({
     {
       version: 2,
       writtenAt: "2026-12-10T10:00:00Z",
-      label: "all sections locked",
+      label: "all sections agreed",
       author: { kind: "hub", name: null },
       changeSummary: null,
     },
     {
       version: 1,
       writtenAt: "2026-12-09T10:00:00Z",
-      label: "Problem & evidence locked",
+      label: "Problem & evidence agreed",
       author: { kind: "hub", name: null },
       changeSummary: null,
     },
@@ -255,7 +255,7 @@ const writtenPrd = (over: Record<string, unknown> = {}) => ({
   version: {
     version: 2,
     writtenAt: "2026-12-10T10:00:00Z",
-    label: "all sections locked",
+    label: "all sections agreed",
     content: {
       summary: {
         text: "Counsellors spend twenty minutes on notes after each session.",
@@ -277,11 +277,11 @@ const writtenPrd = (over: Record<string, unknown> = {}) => ({
         wontDo: null,
       },
       scope: {
-        in: [{ text: "Drafting notes from the transcript.", sources: ["a1"] }],
+        in: [{ text: "Writing notes from the transcript.", sources: ["a1"] }],
         out: [{ text: "Billing.", sources: ["a1"] }],
       },
       userStory: null,
-      acceptance: [{ text: "A draft appears after the session.", sources: ["a1"] }],
+      acceptance: [{ text: "A PRD appears after the session.", sources: ["a1"] }],
       success: {
         target: { text: "Median time on notes drops by half.", sources: ["a1"] },
         baseline: {
@@ -326,9 +326,9 @@ const writtenPrd = (over: Record<string, unknown> = {}) => ({
       summary: "Counsellors spend twenty minutes on notes after each session.",
       problem: "**Who is affected.** Counsellors who write notes after a session.",
       goal: "Notes in under five minutes.",
-      scope: "**In scope**\n\n- Drafting notes from the transcript.",
+      scope: "**In scope**\n\n- Writing notes from the transcript.",
       userStory: "",
-      acceptance: "1. A draft appears after the session.",
+      acceptance: "1. A PRD appears after the session.",
       success: "> Median time on notes drops by half.",
       evidence: "1. Notes take 21 minutes on average.",
       openQuestions: "- Tamil has no data yet.",
@@ -391,7 +391,7 @@ const opportunity = (over: Record<string, unknown> = {}) => ({
   documents: [
     {
       pieceKey: "opportunity_case",
-      name: "Opportunity case",
+      name: "PRD case",
       state: "locked",
       lockedAt: "2026-12-07T10:00:00Z",
       met: 2,
@@ -431,7 +431,7 @@ const opportunity = (over: Record<string, unknown> = {}) => ({
       name: "Ravi Kumar",
       question: "How long do notes take?",
       answer: "Over 20 minutes",
-      piece: "Opportunity case",
+      piece: "PRD case",
       at: "2026-12-06T10:00:00Z",
     },
   ],
@@ -490,10 +490,10 @@ beforeEach(() => {
 });
 
 describe("Roadmap feed", () => {
-  it("says there are no Opportunities yet", () => {
+  it("says there are no PRDs yet", () => {
     api.roadmap.current = { items: [], counts: { all: 0, needsLeader: 0, revisiting: 0 } };
     renderAt("/product-hub/roadmap");
-    expect(screen.getByTestId("hub-roadmap-empty").textContent).toMatch(/No Opportunities yet/);
+    expect(screen.getByTestId("hub-roadmap-empty").textContent).toMatch(/No PRDs yet/);
   });
 
   const board = () => {
@@ -515,7 +515,7 @@ describe("Roadmap feed", () => {
     const strip = screen.getByTestId("hub-board-phone-tabs");
     expect(strip.className).toMatch(/md:hidden/);
     const tabs = within(strip).getAllByRole("tab");
-    expect(tabs.map(t => t.textContent)).toContain("Opportunity4");
+    expect(tabs.map(t => t.textContent)).toContain("PRD4");
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
     const scroller = screen.getByTestId("hub-board-columns");
     scroller.scrollTo = vi.fn();
@@ -536,11 +536,11 @@ describe("Roadmap feed", () => {
     expect(document.activeElement).not.toBe(within(phone).getByRole("combobox"));
   });
 
-  it("shows each Opportunity on the board in its stage's column (revamp R4a)", () => {
+  it("shows each PRD on the board in its stage's column (revamp R4a)", () => {
     board();
     renderAt("/product-hub/roadmap");
     const toBuild = screen.getByTestId("hub-board-to_build");
-    expect(toBuild.textContent).toMatch(/Opportunity4/);
+    expect(toBuild.textContent).toMatch(/PRD4/);
     // Three cards, then "+ 1 more" opens the rest.
     expect(within(toBuild).getAllByTestId("hub-board-card")).toHaveLength(3);
     fireEvent.click(within(toBuild).getByRole("button", { name: "+ 1 more" }));
@@ -554,7 +554,7 @@ describe("Roadmap feed", () => {
     expect(screen.getByTestId("hub-board-closed").textContent).toMatch(/Old one/);
   });
 
-  it("has no New Opportunity button: every Opportunity starts as an idea (HP11)", () => {
+  it("has no New PRD button: every PRD starts as an idea (HP11)", () => {
     board();
     renderAt("/product-hub/roadmap");
     expect(screen.queryByTestId("hub-new-opportunity")).toBeNull();
@@ -568,10 +568,10 @@ describe("Roadmap feed", () => {
     await pickOption(screen.getByRole("combobox", { name: "Leader" }), "You");
     await waitFor(() => expect(screen.getAllByTestId("hub-roadmap-row")).toHaveLength(1));
     const rows = screen.getAllByTestId("hub-roadmap-row");
-    expect(rows[0].textContent).toMatch(/Faster session notes.*OPP-0142.*Opportunity.*You/);
+    expect(rows[0].textContent).toMatch(/Faster session notes.*OPP-0142.*PRD.*You/);
   });
 
-  it("a card or a row opens the Opportunity's page, and an old ?open= link goes there (12-24)", () => {
+  it("a card or a row opens the PRD's page, and an old ?open= link goes there (12-24)", () => {
     board();
     const { unmount } = renderAt("/product-hub/roadmap");
     const href = () =>
@@ -658,7 +658,13 @@ describe("Roadmap feed", () => {
       items: [
         // An imported old-Roadmap release: no stage history, only its release date.
         row({ code: "OPP-0001", title: "Old import", stage: "released", releasedAt: daysAgo(400) }),
-        row({ code: "OPP-0002", title: "Last week", stage: "released", releasedAt: daysAgo(7) }),
+        row({
+          code: "OPP-0002",
+          title: "Last week",
+          stage: "released",
+          releasedAt: daysAgo(7),
+          result: { state: "done", verdict: "worked" },
+        }),
         row({ code: "OPP-0003", title: "Undated", stage: "released" }),
         row({ code: "OPP-0004", title: "Yesterday", stage: "released", releasedAt: daysAgo(1) }),
         row({ code: "OPP-0005", title: "Last year", stage: "released", releasedAt: daysAgo(300) }),
@@ -678,6 +684,8 @@ describe("Roadmap feed", () => {
     fireEvent.click(within(released).getByRole("button", { name: "+ 2 more" }));
     expect(titles()).toEqual(["Yesterday", "Last week", "Last year", "Old import", "Undated"]);
     expect(released.textContent).toMatch(/Live, newest first/);
+    // 12-30: whether it paid off, on the card.
+    expect(within(released).getAllByText("Paid off")).toHaveLength(1);
     // An old release carries its year; a released item without a leader is not flagged red.
     const old = within(released).getAllByTestId("hub-board-card")[3];
     expect(old.textContent).toMatch(
@@ -724,7 +732,7 @@ describe("Roadmap feed", () => {
     expect(screen.getByRole("alert").textContent).toContain("didn't load");
   });
 
-  it("shows the Opportunity in full: case, PRD and the leader, with no way back", () => {
+  it("shows the PRD in full: case, PRD and the leader, with no way back", () => {
     renderAt("/product-hub/roadmap/OPP-0142");
     const page = screen.getByTestId("opportunity-page");
     // Chunk 10p: the PRD is the page's document, and its sections sit in the right column.
@@ -854,7 +862,7 @@ describe("The Roadmap in order (12-23)", () => {
   });
 });
 
-describe("An Opportunity's page", () => {
+describe("A PRD's page", () => {
   it("on a phone opens on the PRD, with the chat one tap away (12-24)", () => {
     renderAt("/product-hub/roadmap/OPP-0142");
     const tabs = within(screen.getByTestId("workspace-pane-switch")).getAllByRole("tab");
@@ -883,7 +891,7 @@ describe("An Opportunity's page", () => {
     expect(prd()).toMatch(/^flex /);
   });
 
-  it("never shows another Opportunity under a code it couldn't find, and offers no retry (audit #2, #4)", () => {
+  it("never shows another PRD under a code it couldn't find, and offers no retry (audit #2, #4)", () => {
     api.opportunityError.current = { status: 404 };
     renderAt("/product-hub/roadmap/OPP-0999");
     expect(screen.getByTestId("opportunity-error").textContent).toBe(
@@ -896,9 +904,7 @@ describe("An Opportunity's page", () => {
   it("calls a failed load a failed load, and lets me try again (audit #4)", () => {
     api.opportunityError.current = { status: "FETCH_ERROR" };
     renderAt("/product-hub/roadmap/OPP-0142");
-    expect(screen.getByTestId("opportunity-error").textContent).toBe(
-      "Couldn't load this Opportunity.",
-    );
+    expect(screen.getByTestId("opportunity-error").textContent).toBe("Couldn't load this PRD.");
     expect(screen.queryByText(/isn't on the Roadmap/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(api.refetchOpportunity).toHaveBeenCalled();
@@ -930,7 +936,7 @@ describe("An Opportunity's page", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Details/ }));
     expect(screen.getByTestId("opportunity-details").textContent).toContain("Asha Rao");
     // Its history is Activity's alone, not repeated under the Decision log (audit #26).
-    expect(screen.queryByText(/^Became an Opportunity/)).toBeNull();
+    expect(screen.queryByText(/^Became a PRD/)).toBeNull();
   });
 
   it("shows who we're waiting on, and asks nothing, when I don't choose", () => {
@@ -969,12 +975,12 @@ describe("An Opportunity's page", () => {
 });
 
 describe("The PRD", () => {
-  it("stays one row that closes in place on an Opportunity with no idea behind it", () => {
+  it("stays one row that closes in place on a PRD with no idea behind it", () => {
     api.opportunity.current = opportunity({ ideaId: "" });
     renderAt("/product-hub/roadmap/OPP-0142");
     const prd = screen.getByTestId("opportunity-documents");
     expect(within(prd).getByText("PRD")).toBeTruthy();
-    expect(within(prd).getByText("1 section, locked")).toBeTruthy();
+    expect(within(prd).getByText("1 section, agreed")).toBeTruthy();
     expect(screen.queryByText("Engineering doc")).toBeNull();
     const toggle = within(prd).getByRole("button", { name: /Hide the PRD/ });
     const open = screen.getByTestId("prd-expanded");
@@ -1056,7 +1062,7 @@ describe("The PRD", () => {
     expect(screen.queryByText(/^Backed by:/)).toBeNull();
   });
 
-  it("an Opportunity written without an interview has no checks to show (12-24)", () => {
+  it("a PRD written without an interview has no checks to show (12-24)", () => {
     api.prd.current = { ...prdDoc(), sections: [] };
     renderAt("/product-hub/roadmap/OPP-0142/prd");
     openChecks();
@@ -1093,7 +1099,7 @@ describe("The PRD", () => {
 });
 
 describe("The PRD's old page (12-24)", () => {
-  it.each(["/prd", "/documents/opportunity_case"])("%s opens the Opportunity with its PRD", end => {
+  it.each(["/prd", "/documents/opportunity_case"])("%s opens the PRD with its PRD", end => {
     renderAt(`/product-hub/roadmap/OPP-0142${end}`);
     expect(screen.getByTestId("prd-document")).toBeTruthy();
     expect(screen.queryByText(/Back to the PRD/)).toBeNull();
@@ -1157,8 +1163,8 @@ describe("The PRD document (chunk 10p)", () => {
     const menu = within(screen.getByTestId("prd-version-menu")).getByRole("combobox");
     await userEvent.click(menu);
     expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
-      "2 · 10 Dec, the Hub: all sections locked",
-      "1 · 9 Dec, the Hub: Problem & evidence locked",
+      "2 · 10 Dec, the Hub: all sections agreed",
+      "1 · 9 Dec, the Hub: Problem & evidence agreed",
     ]);
     await userEvent.click(screen.getByRole("option", { name: /^1 · 9 Dec/ }));
     expect(api.prdDocArgs.current.at(-1)).toEqual({ code: "OPP-0142", version: 1 });
@@ -1191,7 +1197,7 @@ describe("The PRD document (chunk 10p)", () => {
     await waitFor(() => expect(api.writePrd).toHaveBeenCalledWith("OPP-0142"));
   });
 
-  it("says nothing is settled yet when no section has locked", () => {
+  it("says nothing is settled yet when no section has agreed", () => {
     api.prdDoc.current = writtenPrd({ status: "empty", version: null, versions: [], latest: null });
     api.me.current = 1;
     renderAt("/product-hub/roadmap/OPP-0142");
@@ -1202,14 +1208,14 @@ describe("The PRD document (chunk 10p)", () => {
     );
   });
 
-  it("says which section is being updated while a piece is reopened", () => {
+  it("says which section is being updated while a section is reopened", () => {
     api.prdDoc.current = writtenPrd({ beingUpdated: ["Requirements & scope"] });
     renderAt("/product-hub/roadmap/OPP-0142");
     // 12-15: a short "Updating…" in the header line; the whole sentence is its tooltip.
     const line = screen.getByTestId("prd-being-updated");
     expect(line.textContent).toBe("Updating Requirements & scope…");
     expect(line.getAttribute("title")).toBe(
-      "Being updated: Requirements & scope. Version 2 stays the current PRD until it locks again.",
+      "Being updated: Requirements & scope. Version 2 stays the current PRD until it is agreed again.",
     );
   });
 });
@@ -1246,22 +1252,22 @@ const newLayoutPrd = (existing: Record<string, unknown> | null) => {
         existing,
         requirements: [
           {
-            title: "Draft notes from the transcript",
-            text: { text: "The Hub drafts a note when a session ends.", sources: ["a1"] },
+            title: "PRD notes from the transcript",
+            text: { text: "The Hub PRDs a note when a session ends.", sources: ["a1"] },
             acceptance: [
-              { text: "A draft appears after the session.", sources: ["a1"] },
-              { text: "The counsellor can edit the draft before saving.", sources: ["a1"] },
+              { text: "A PRD appears after the session.", sources: ["a1"] },
+              { text: "The counsellor can edit the PRD before saving.", sources: ["a1"] },
             ],
           },
           {
-            title: "Keep the draft private",
+            title: "Keep the PRD private",
             text: null,
-            acceptance: [{ text: "Only the counsellor sees the draft.", sources: ["a1"] }],
+            acceptance: [{ text: "Only the counsellor sees the PRD.", sources: ["a1"] }],
           },
         ],
         assumptions: [
           {
-            text: { text: "Counsellors read the draft before saving it.", sources: ["a1"] },
+            text: { text: "Counsellors read the PRD before saving it.", sources: ["a1"] },
             check: { text: "Watch five counsellors save a note.", sources: [] },
           },
         ],
@@ -1277,8 +1283,8 @@ const newLayoutPrd = (existing: Record<string, unknown> | null) => {
         ...v.sectionMarkdown,
         users: "**Who is affected.** Counsellors who write notes after a session.",
         existing: "",
-        requirements: "**1. Draft notes from the transcript**",
-        assumptions: "- Counsellors read the draft before saving it.",
+        requirements: "**1. PRD notes from the transcript**",
+        assumptions: "- Counsellors read the PRD before saving it.",
       },
     },
     sections: order.map(([key, heading]) => ({ key, heading, waitingOn: null })),
@@ -1318,14 +1324,14 @@ describe("The PRD's new sections (chunk 10t)", () => {
     expect(screen.queryByTestId("prd-section-acceptance")).toBeNull();
     const reqs = screen.getAllByTestId("prd-requirement");
     expect(reqs).toHaveLength(2);
-    expect(within(reqs[0]).getByText("1. Draft notes from the transcript")).toBeTruthy();
+    expect(within(reqs[0]).getByText("1. PRD notes from the transcript")).toBeTruthy();
     expect(
       within(within(reqs[0]).getByTestId("prd-requirement-criteria")).getAllByRole("listitem")
         .length,
     ).toBe(2);
-    expect(within(reqs[1]).getByText("Only the counsellor sees the draft.")).toBeTruthy();
+    expect(within(reqs[1]).getByText("Only the counsellor sees the PRD.")).toBeTruthy();
     const assumption = screen.getByTestId("prd-assumption");
-    expect(assumption.textContent).toContain("Counsellors read the draft before saving it.");
+    expect(assumption.textContent).toContain("Counsellors read the PRD before saving it.");
     expect(assumption.textContent).toContain("How to check: Watch five counsellors save a note.");
     const existing = screen.getByTestId("prd-section-existing");
     expect(within(existing).getByText(/already records a transcript/)).toBeTruthy();
@@ -1346,7 +1352,7 @@ describe("The PRD's new sections (chunk 10t)", () => {
     expect(screen.getByTestId("prd-edit-requirements")).toBeTruthy();
     fireEvent.click(screen.getByTestId("prd-edit-requirements"));
     expect((screen.getByLabelText("Requirements, as Markdown") as HTMLTextAreaElement).value).toBe(
-      "**1. Draft notes from the transcript**",
+      "**1. PRD notes from the transcript**",
     );
   });
 
@@ -1384,7 +1390,7 @@ describe("The PRD's new sections (chunk 10t)", () => {
     ]);
     expect(
       within(screen.getByTestId("prd-section-acceptance")).getByText(
-        "A draft appears after the session.",
+        "A PRD appears after the session.",
       ),
     ).toBeTruthy();
     expect(
@@ -1603,8 +1609,8 @@ describe("Editing a PRD section (12-10)", () => {
     await userEvent.click(within(screen.getByTestId("prd-version-menu")).getByRole("combobox"));
     expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
       "3 · 10 Dec, Asha Rao: Shorter summary",
-      "2 · 10 Dec, the Hub: all sections locked",
-      "1 · 9 Dec, the Hub: Problem & evidence locked",
+      "2 · 10 Dec, the Hub: all sections agreed",
+      "1 · 9 Dec, the Hub: Problem & evidence agreed",
     ]);
   });
 

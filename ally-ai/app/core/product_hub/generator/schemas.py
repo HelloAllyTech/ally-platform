@@ -178,6 +178,34 @@ class GoalSpecIn(_Camel):
     non_goals: List[GoalIn] = Field(default_factory=list)
 
 
+class MetricIn(_Camel):
+    """12-29: a metric the strategy names, with its value today when there is one."""
+
+    id: str
+    name: str
+    unit: str = ""
+    #: None: nobody has measured it yet.
+    value: Optional[float] = None
+    measured_at: Optional[str] = None
+    direction: Literal["up", "down"] = "up"
+    #: What it counts and where the number comes from.
+    how: str = ""
+    goal_id: Optional[str] = None
+
+
+class PastBetIn(_Camel):
+    """12-30: what became of an earlier PRD's bet, once released."""
+
+    title: str
+    metric_id: str = ""
+    metric: str = ""
+    promised: str = ""
+    happened: str = ""
+    result: str = "cant_tell"
+    #: What its builder said.
+    report: str = ""
+
+
 class BucketShares(_Camel):
     """Piece 8: each week's split (a setting people change on purpose; feedback never
     moves it)."""
@@ -225,6 +253,9 @@ class HeldDraftIn(_Camel):
     summary: str = ""
     prd: Dict[str, str] = Field(default_factory=dict)
     claims: List[HeldClaimIn] = Field(default_factory=list)
+    # 12-29: the rest of the page the product owner read, when it is written again.
+    mini_prd: Optional[Dict[str, Any]] = None
+    one_page: Optional[Dict[str, Any]] = None
 
 
 class CandidateIn(_Camel):
@@ -243,6 +274,11 @@ class CandidateIn(_Camel):
     #: 12-25: what people answered while it waited, and what was written before.
     answers: List[AnswerIn] = Field(default_factory=list)
     draft: Optional[HeldDraftIn] = None
+    #: 12-29 (additive): it was proposed before and is written again on purpose, so
+    #: having been proposed is no reason to drop it.
+    again: bool = False
+    #: What the product owner said when they sent it back.
+    owner_comment: Optional[str] = None
 
 
 class RoleOverride(_Camel):
@@ -366,6 +402,11 @@ class GeneratorRunRequest(_Camel):
     #: 12-25 (additive): how many questions one draft asks people. None: the drafter
     #: decides, as before.
     question_limits: Optional[QuestionLimitsIn] = None
+    #: 12-29 (additive): when sent, each draft gets a one-page PRD built on one of
+    #: these, and the critic. Empty: drafts are as before.
+    metrics: List[MetricIn] = Field(default_factory=list)
+    #: 12-30 (additive): newest first; only with `metrics`.
+    past_bets: List[PastBetIn] = Field(default_factory=list)
     bucket_shares: BucketShares = Field(default_factory=BucketShares)
     #: How much one signal of each source counts when ranking (missing = 1.0).
     source_weights: Dict[str, float] = Field(default_factory=dict)
@@ -440,6 +481,55 @@ class MiniPrdOut(_Camel):
     not_included: List[str] = Field(default_factory=list)
 
 
+class BetOut(_Camel):
+    build: str
+    who: str
+    metric_id: str
+    from_: Optional[float] = Field(default=None, alias="from")
+    to: Optional[float] = None
+    by: str
+    because: str
+    because_refs: List[str] = Field(default_factory=list)
+    collect: str = ""
+
+
+class ObjectionOut(_Camel):
+    text: str
+    answer: str
+
+
+class EffortOut(_Camel):
+    size: Literal["small", "medium", "large"]
+    why: str = ""
+
+
+class ResultCheckOut(_Camel):
+    kind: Literal["ab_test", "before_after"]
+    why: str = ""
+    how: str
+
+
+class CriticOut(_Camel):
+    """What the critic said of the version that passed, and which model it was."""
+
+    model: Optional[str] = None
+    believable: str = ""
+    objection_answered: str = ""
+    not_built: str = ""
+    checkable: str = ""
+    #: What it still wanted better after the one rewrite: the product owner sees it.
+    open: List[str] = Field(default_factory=list)
+
+
+class OnePageOut(_Camel):
+    bet: BetOut
+    objection: ObjectionOut
+    effort: EffortOut
+    sees: List[str] = Field(default_factory=list)
+    check: ResultCheckOut
+    critic: Optional[CriticOut] = None
+
+
 class DoubtOut(_Camel):
     check: DoubtCheck
     text: str
@@ -454,6 +544,8 @@ class DraftOut(_Camel):
     prd: Dict[str, str]
     #: Additive: an older ally-be ignores it.
     mini_prd: Optional[MiniPrdOut] = None
+    #: 12-29 (additive): only when the run had `metrics`.
+    one_page: Optional[OnePageOut] = None
     signals: List[SignalOut]
     claims: List[ClaimOut]
     questions: List[QuestionOut]

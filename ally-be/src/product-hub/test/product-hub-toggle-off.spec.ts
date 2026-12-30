@@ -25,6 +25,7 @@ import { ProductHubOwnerDecisionsController } from '../controller/product-hub-ow
 import { ProductHubPiecesController } from '../controller/product-hub-pieces.controller';
 import { ProductHubOldRoadmapController } from '../controller/product-hub-old-roadmap.controller';
 import { ProductHubRoadmapController } from '../controller/product-hub-roadmap.controller';
+import { ProductHubShelfController } from '../controller/product-hub-shelf.controller';
 import { ProductHubSettingsController } from '../controller/product-hub-settings.controller';
 
 /**
@@ -84,6 +85,7 @@ describe('Product Hub with the toggle off', () => {
   // (chunk 04).
   const hubRoutes = [
     ...routesOf(ProductHubSettingsController),
+    ...routesOf(ProductHubShelfController),
     ...routesOf(ProductHubOldRoadmapController),
     ...routesOf(ProductHubIdeasController),
     // Piece state and locking (chunk 05).

@@ -13,8 +13,8 @@
 # a finding or the agent's words, and nothing is published as an issue or an artifact.
 #
 # Required repository secrets / variables:
-#   OPENAI_API_KEY        — used by opencode when the model is an OpenAI one
-#   GEMINI_API_KEY        — used when the model is a Gemini one, and by the fallback
+#   OPENAI_API_KEY        — used by opencode when the model is an OpenAI one, and by the fallback
+#   GEMINI_API_KEY        — used when the model is a Gemini one
 #   SECURITY_AUDIT_MODEL  — (variable) opencode model id. One opencode does not know
 #                           (`opencode models`) is skipped, with a warning, for FALLBACK_MODEL.
 #   ALLY_BE_API_KEY       — ally-be's platform API_KEY
@@ -58,8 +58,9 @@ jobs:
       SERVICE: ${{ matrix.service }}
       DEEP: ${{ inputs.deep || 'false' }}
       MODEL: ${{ vars.SECURITY_AUDIT_MODEL }}
-      # What builder-context-refresh.yml runs every week on this opencode version.
-      FALLBACK_MODEL: google/gemini-3.1-pro-preview
+      # Both steps need a model that agrees to do a security review: Gemini 3.1 Pro refuses, in
+      # words, and exits 0. Try a new one on this prompt before setting it here or in the variable.
+      FALLBACK_MODEL: openai/gpt-5.4
 
     steps:
       - uses: actions/checkout@v4
@@ -155,12 +156,20 @@ jobs:
 
           review() {
             rm -f /tmp/audit-report.md /tmp/audit-findings.json
-            (cd "$SERVICE" && timeout --kill-after=60s "$2" opencode run --format default --auto \
+            (cd "$SERVICE" && timeout --kill-after=60s "$2" opencode run --format json --auto \
               --print-logs --log-level WARN --model "$1" "$(cat /tmp/audit-prompt.txt)") \
               < /dev/null > /tmp/opencode-out.txt 2> /tmp/opencode-err.txt
             local rc=$?
             python3 scripts/security-audit/audit.py check-findings /tmp/audit-findings.json && return 0
-            echo "::warning::The review on $1 left no valid findings list (exit ${rc})."
+            # A model that refuses says so and exits 0. Its words stay out of this public log, so
+            # tell a refusal from a crash by whether it ever opened a file.
+            local actions
+            actions=$(grep -c '^{"type":"tool_use"' /tmp/opencode-out.txt || true)
+            if [ "$rc" -eq 0 ] && [ "$actions" -eq 0 ]; then
+              echo "::warning::$1 answered without opening a file: it probably refuses security reviews. Choose another model."
+            else
+              echo "::warning::The review on $1 left no valid findings list (exit ${rc}, ${actions} actions)."
+            fi
             # The engine's own errors only: the rest is the agent's words, and this log is public.
             grep -oE 'level=ERROR .* error="[^"]*"' /tmp/opencode-err.txt | cut -c1-400 | tail -n 5 || true
             return 1

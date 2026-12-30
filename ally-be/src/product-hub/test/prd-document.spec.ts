@@ -45,6 +45,13 @@ import {
   type WriterInput,
 } from '../prd-document/prd-document.rules';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
+import {
+  betSentence,
+  checkSentence,
+  type OnePage,
+  parseOnePage,
+} from '../shelf/one-page.rules';
+import { METRIC, rawPage } from './shelf.fixtures';
 import type {
   NewPass,
   PassResult,
@@ -60,6 +67,9 @@ import type {
 } from '../prd-document/prd-writer';
 
 const IDEA = '00000000-0000-4000-8000-0000000000aa';
+import type { JobHolder } from '../roles/hub-roles.rules';
+import { testJobs } from './piece-world';
+
 const OWNER = 7;
 const PO = 9;
 const LEADER = 11;
@@ -806,6 +816,9 @@ describe('PRD document (chunk 10p)', () => {
   const world = (
     writer: FakeWriter,
     hubFor: number[] = [OWNER, PO, LEADER, OTHER],
+    jobs: Record<string, JobHolder[]> = {},
+    /** It stands on an approved bet. */
+    bet = false,
   ) => {
     const store = new MemoryPrdStore();
     const pieces = [
@@ -846,7 +859,10 @@ describe('PRD document (chunk 10p)', () => {
             }
           : null,
       answers: async () => [],
-      leaderSettings: async () => ({ productOwnerUserId: PO }),
+      leaderSettings: async () => ({
+        productOwnerUserId: PO,
+        jobs: testJobs(jobs),
+      }),
       names: async (ids: number[]) =>
         new Map(ids.map((id) => [id, NAMES[id] ?? null])),
     };
@@ -860,6 +876,8 @@ describe('PRD document (chunk 10p)', () => {
       writer,
       toggles as never,
       { statements: async () => ({ version: 1, statements: [BET] }) } as never,
+      bet ? { bets: async () => [{}] as never } : undefined,
+      { ownerIds: async () => [PO] },
     );
     const settle = () => Promise.all([...service.running]);
     return { store, service, settle, pieces };
@@ -931,7 +949,7 @@ describe('PRD document (chunk 10p)', () => {
       await w.settle();
       const view = await w.service.read(OWNER, 'OPP-0999');
       expect(view.versions.map((v) => v.version)).toEqual([2, 1]);
-      expect(view.versions[0].label).toBe('all sections locked');
+      expect(view.versions[0].label).toBe('all sections agreed');
       expect(w.store.rows.find((r) => r.version === 2)?.trigger).toBe('locked');
     });
 
@@ -957,8 +975,11 @@ describe('PRD document (chunk 10p)', () => {
       },
       goal: { text: { text: 'Better roleplays in Hindi.', facts: ['F1'] } },
     });
-    const written = async (answers: string[] = [good, later]) => {
-      const w = world(new FakeWriter(answers));
+    const written = async (
+      jobs: Record<string, JobHolder[]> = {},
+      bet = false,
+    ) => {
+      const w = world(new FakeWriter([good, later]), undefined, jobs, bet);
       await w.service.read(OWNER, 'OPP-0999');
       await w.settle();
       return w;
@@ -1025,6 +1046,69 @@ describe('PRD document (chunk 10p)', () => {
         baseVersion: 2,
       });
       expect(w.store.rows.filter((r) => r.author === 'person')).toHaveLength(2);
+    });
+
+    it('12-30: once Settings names who updates the Roadmap, the owner only reads', async () => {
+      const w = await written({
+        update_roadmap: [
+          { kind: 'auto', auto: 'opportunity_leader' },
+          { kind: 'person', userId: OTHER },
+        ],
+      });
+      expect((await w.service.read(OWNER, 'OPP-0999')).canEdit).toBe(false);
+      for (const id of [LEADER, OTHER, PO])
+        expect((await w.service.read(id, 'OPP-0999')).canEdit).toBe(true);
+      await expect(
+        w.service.editSection(OWNER, 'OPP-0999', 'summary', {
+          markdown: 'Mine.',
+          baseVersion: 1,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('12-30: only the product owner rewrites the part that holds an approved bet', async () => {
+      const w = await written({}, true);
+      const edit = (id: number, key: string, baseVersion = 1) =>
+        w.service.editSection(id, 'OPP-0999', key, {
+          markdown: 'Something easier.',
+          baseVersion,
+        });
+      await expect(edit(LEADER, 'success')).rejects.toThrow(/Change the bet/);
+      await expect(edit(LEADER, 'summary')).resolves.toBeDefined();
+      await expect(edit(PO, 'success', 2)).resolves.toBeDefined();
+      // Without a bet it is the leader's, as before.
+      const old = await written();
+      await expect(
+        old.service.editSection(LEADER, 'OPP-0999', 'success', {
+          markdown: 'Something easier.',
+          baseVersion: 1,
+        }),
+      ).resolves.toBeDefined();
+    });
+
+    it('12-30: an approved change replaces the old bet in the PRD, and keeps the rest', async () => {
+      const w = await written({}, true);
+      const page = parseOnePage(rawPage(), [METRIC]) as OnePage;
+      const next: OnePage = {
+        ...page,
+        bet: { ...page.bet, who: 'returning operators' },
+      };
+      await w.service.editSection(PO, 'OPP-0999', 'success', {
+        markdown: `${betSentence(page)}\n\n${checkSentence(page)}\n\nCount calls too.`,
+        baseVersion: 1,
+      });
+      await w.service.betChanged(IDEA, PO, page, next);
+      const view = await w.service.read(OWNER, 'OPP-0999');
+      expect(view.version?.version).toBe(3);
+      expect(view.versions[0].label).toBe('The bet changed');
+      const said = view.version!.sectionMarkdown.success!;
+      expect(said).toContain('for returning operators');
+      expect(said).not.toContain('for new operators');
+      expect(said).toContain('Count calls too.');
+      // A PRD with no written version is left alone, and nothing is thrown.
+      await expect(
+        world(new FakeWriter([good])).service.betChanged(IDEA, PO, page, next),
+      ).resolves.toBeUndefined();
     });
 
     it('refuses an edit made from an older version, and an empty one', async () => {

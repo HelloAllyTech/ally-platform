@@ -370,7 +370,7 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
     await waitFor(() => expect(screen.getByText(/I've treated it as a Feature/)).toBeTruthy());
   });
 
-  it("waiting on someone: the state is a message, and the composer asks for changes to the draft (HP11)", () => {
+  it("waiting on someone: the state is a message, and the composer asks for changes to the PRD (HP11)", () => {
     api.agentOn.current = true;
     api.view.current = view({
       current: null,
@@ -418,7 +418,7 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
     expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
   });
 
-  it("already an Opportunity: opens its Opportunity's page, where its chat and PRD are one (12-15)", () => {
+  it("already a PRD: opens its PRD's page, where its chat and PRD are one (12-15)", () => {
     api.idea.current = { state: "opportunity" };
     api.opportunity.current = { code: "OPP-0996" };
     api.view.current = view({
@@ -431,11 +431,11 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
       <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
         <Routes>
           <Route path="/product-hub/ideas/:id" element={<IdeaPage />} />
-          <Route path="/product-hub/roadmap/:code" element={<p>opportunity page</p>} />
+          <Route path="/product-hub/roadmap/:code" element={<p>PRD page</p>} />
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByText("opportunity page")).toBeTruthy();
+    expect(screen.getByText("PRD page")).toBeTruthy();
     expect(screen.queryByTestId("product-hub-interview")).toBeNull();
   });
 });
@@ -443,7 +443,7 @@ describe("every idea opens as its chat, in every state (chunk 10f)", () => {
 // Owner, 12-10 (prod): "Start again" locked the last piece and made OPP-0999, but the chat stopped
 // at "Requirements & scope is complete" until a reload. The page now keeps the status line while
 // the pass runs, waits for the Opportunity in plain words, and ends with it once it's read.
-describe("the last piece locks and the idea becomes an Opportunity", () => {
+describe("the last section is agreed and the idea becomes a PRD", () => {
   const lockedView = (over: Record<string, unknown> = {}) =>
     view({
       current: null,
@@ -473,24 +473,22 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
       ...over,
     });
 
-  it("keeps the status line while the pass is still running, even once the piece shows locked", () => {
+  it("keeps the status line while the pass is still running, even once the section shows agreed", () => {
     api.view.current = lockedView({ working: true });
     renderPage();
     expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     expect(screen.queryByText(/is complete/)).toBeNull();
   });
 
-  it("says it is making it an Opportunity, re-reads the idea, then ends with it once read", () => {
+  it("says it is making it a PRD, re-reads the idea, then ends with it once read", () => {
     api.idea.current = { state: "opportunity" };
     api.view.current = lockedView({ ideaState: "opportunity" });
     const { rerender } = renderPage();
-    expect(screen.getByTestId("idea-becoming").textContent).toMatch(/Making it an Opportunity…$/);
+    expect(screen.getByTestId("idea-becoming").textContent).toMatch(/Making it a PRD…$/);
     expect(
       screen.getByText("Requirements & scope is complete: every required check has evidence."),
     ).toBeTruthy();
-    expect(
-      screen.getByText("Nothing to answer: this idea is becoming an Opportunity."),
-    ).toBeTruthy();
+    expect(screen.getByText("Nothing to answer: this idea is becoming a PRD.")).toBeTruthy();
     return waitFor(() => expect(api.refresh).toHaveBeenCalled()).then(() => {
       // The re-read brings the Opportunity: no reload.
       api.opportunity.current = { code: "OPP-0999" };
@@ -514,7 +512,7 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
     });
   });
 
-  it("every needed piece locked but no Opportunity after a few tries: says so plainly", () => {
+  it("every needed section agreed but no PRD after a few tries: says so plainly", () => {
     vi.useFakeTimers();
     try {
       api.view.current = lockedView();
@@ -527,7 +525,7 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
       expect(api.refresh).toHaveBeenCalledTimes(4);
       expect(screen.queryByTestId("idea-becoming")).toBeNull();
       expect(screen.getByTestId("idea-becoming-failed").textContent).toBe(
-        "Couldn't open the Opportunity yet. Reload in a moment.",
+        "Couldn't open the PRD yet. Reload in a moment.",
       );
     } finally {
       vi.useRealTimers();
@@ -592,7 +590,7 @@ describe("every section settled: it goes to the product owner, who decides (HP11
     expect(screen.getByTestId("owner-sending").textContent).toMatch(
       /Sending it to the product owner/,
     );
-    expect(screen.queryByRole("button", { name: "Make it an Opportunity" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Make it a PRD" })).toBeNull();
     ownerApi.decision.current = decision(round());
     rerender(
       <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
@@ -615,7 +613,7 @@ describe("every section settled: it goes to the product owner, who decides (HP11
     );
   });
 
-  it("while it waits, the composer asks for a change to the draft in words", async () => {
+  it("while it waits, the composer asks for a change to the PRD in words", async () => {
     api.view.current = readyView();
     ownerApi.decision.current = decision(round());
     ownerApi.ask.mockReturnValue({ unwrap: () => Promise.resolve({ id: "c1" }) });
@@ -685,14 +683,14 @@ describe("every section settled: it goes to the product owner, who decides (HP11
       }),
     );
     renderPage();
-    expect(screen.getByTestId("owner-rejected-next").textContent).toMatch(/It's Closed/);
+    expect(screen.getByTestId("owner-rejected-next").textContent).toMatch(/It's closed/);
     // The owner sent it back: the chat doesn't also say the creator closed it.
     expect(screen.queryByText("You closed this.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reopen and refine" }));
     await waitFor(() => expect(api.action).toHaveBeenCalledWith({ id: "i1", action: "reopen" }));
   });
 
-  it("accepted: Opportunity created, with its link and who builds it", () => {
+  it("accepted: PRD created, with its link and who builds it", () => {
     api.view.current = readyView();
     ownerApi.decision.current = decision(
       round({
@@ -705,7 +703,7 @@ describe("every section settled: it goes to the product owner, who decides (HP11
     );
     renderPage();
     const done = screen.getByTestId("owner-accepted");
-    expect(done.textContent).toMatch(/Opportunity created:\s*OPP-1042/);
+    expect(done.textContent).toMatch(/PRD created:\s*OPP-1042/);
     expect(done.textContent).toMatch(/Sandeep accepted it and assigned it to Shubham/);
     expect(screen.getByTestId("owner-accepted-link").getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-1042",

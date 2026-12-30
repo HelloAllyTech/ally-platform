@@ -2825,6 +2825,40 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_agent_answer',
   },
   {
+    id: 'product-hub-shelf-answer',
+    task: LlmTask.PRODUCT_HUB_SHELF_ANSWER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'A product owner asks a question about a PRD waiting for their decision (Product Hub shelf, 12-29)',
+    detail:
+      'One call answers from the PRD, its critic and its sources, with the last six questions on it. The answer is ' +
+      "kept beside the question; the PRD doesn't change.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Agent › Which models it uses: the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts)",
+    promptOverride: 'product_hub_shelf_answer',
+  },
+  {
+    id: 'product-hub-page-check',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "A person's New PRD interview is settled and Settings has a metric (12-29): when they open it, after each change " +
+      'they make to its page, and when they ask for it to be written again',
+    detail:
+      "ally-ai app/core/product_hub/page_check.py. The drafter writes the PRD's one page (once more on a fault or on what " +
+      "the critic asks), then the agent's own critic reads it (role critic, on another company's model: gpt-5.4 beside a " +
+      'Gemini drafter). A page changed by hand is only read by the critic. Two to four calls, at most $0.50, 15 checks ' +
+      "of one PRD a day, inside the Hub's monthly budget. ally-be keeps the answer; only a page that passed can be submitted.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Agent › Which models it uses: the Hub drafter and critic, as the Hub agent's own runs (generator.service.ts pageContext)",
+  },
+  {
     id: 'product-hub-generator',
     task: LlmTask.PRODUCT_HUB_GENERATOR,
     runtime: LlmRuntime.ALLY_AI,
@@ -2845,6 +2879,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'writing lessons, which only the first draft and its one rewrite read; at most 3 more calls a run give a lesson ' +
       'other words when people went against it or two say the same (lesson_care.py). ' +
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
+      '12-29 (one_page.py), once Settings has a metric: one PRD a run, on a page that bets on one metric, read by ' +
+      "a critic (role critic: one call a draft, one more after its one rewrite) on another company's model than the " +
+      'drafter (GENERATOR_CRITIC_MODELS: gpt-5.4 beside a Gemini drafter). A PRD it says no to is not shown; ' +
+      'what it still wants better goes on the page. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +
@@ -2899,6 +2937,39 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
       "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Gemini Flash)",
+  },
+  {
+    id: 'product-hub-watch-search',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Hub agent's watch list: each organisation once a week, organisations to add once a month, and a closer " +
+      'look when someone, or a big change, asks for one',
+    detail:
+      'Gemini grounded on Google Search, asked a plain question; only what its pages back is used. The weekly check ' +
+      'uses Flash, and Pro once when Flash answered without searching; the other two use Pro. One llm_usage row a call, ' +
+      'the search fee in metadata.grounding.feeUsd. Outside facts only: no Hub or strategy text is sent.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'StrategyLlmService.webResearchTarget (the newest Gemini Flash and Pro in the registry)',
+  },
+  {
+    id: 'product-hub-watch-read',
+    task: LlmTask.PRODUCT_HUB_GENERATOR,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'Right after a watch list check or search for organisations, when the pages said something',
+    detail:
+      'Turns the sourced sentences into dated changes, or organisations, as JSON. Code then keeps only what a passage ' +
+      'itself dates or names and what is not known yet (watch.rules.ts).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy: 'StrategyLlmService.webResearchTarget (cheaper)',
   },
   {
     id: 'product-hub-dictation',
@@ -4716,8 +4787,8 @@ const BUILDER_TASKS: AiTaskEntry[] = [
       'deep check. Its findings are filed as Product Hub notes. A model opencode does not know, ' +
       'or a run that leaves no findings list, falls back to the default here.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'gemini',
-    defaultModel: 'gemini-3.1-pro-preview',
+    provider: 'openai',
+    defaultModel: 'gpt-5.4',
     configuredBy:
       'SECURITY_AUDIT_MODEL (Actions variable on the monorepo, read by .github/workflows/security-audit.yml)',
   },

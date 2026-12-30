@@ -27,7 +27,7 @@ vi.mock("@api/productHubRoadmap", () => ({
   useSendHubToBuilderMutation: () => [api.toBuilder, { isLoading: false }],
 }));
 vi.mock("../home/OwnerDecision", () => ({
-  IdeaDraftDocument: () => <p>draft prd</p>,
+  IdeaDraftDocument: () => <p>PRD prd</p>,
   DraftChangeTurns: () => null,
   useDraftChange: () => ({ send: vi.fn(), busy: false }),
 }));
@@ -63,8 +63,8 @@ const renderPage = () =>
     <MemoryRouter initialEntries={["/product-hub/needs-you/decide/d1"]}>
       <Routes>
         <Route path="/product-hub/needs-you/decide/:id" element={<OwnerDecisionPage />} />
-        <Route path="/product-hub/roadmap/:code" element={<p>opportunity page</p>} />
-        <Route path="/product-hub/needs-you" element={<p>decisions page</p>} />
+        <Route path="/product-hub/roadmap/:code" element={<p>PRD page</p>} />
+        <Route path="/product-hub/needs-you/prds" element={<p>decisions page</p>} />
         <Route path="/builder/sessions/:id" element={<p>builder session</p>} />
         <Route path="*" element={<p>elsewhere</p>} />
       </Routes>
@@ -77,9 +77,9 @@ beforeEach(() => {
 });
 
 describe("the product owner decides (HP11)", () => {
-  it("shows the draft, who sent it, and Accept… / Reject…", () => {
+  it("shows the PRD, who sent it, and Accept… / Reject…", () => {
     renderPage();
-    expect(screen.getByText("draft prd")).toBeTruthy();
+    expect(screen.getByText("PRD prd")).toBeTruthy();
     expect(screen.getByTestId("owner-decision-status").textContent).toBe(
       "Waiting for your decision",
     );
@@ -96,7 +96,7 @@ describe("the product owner decides (HP11)", () => {
     expect(within(actions).getByRole("button", { name: "Reject…" })).toBeTruthy();
   });
 
-  it("Accept needs an assignee: a person, then opens the Opportunity", async () => {
+  it("Accept needs an assignee: a person, then opens the PRD", async () => {
     ownerApi.accept.mockReturnValue({ unwrap: () => Promise.resolve({ code: "OPP-1042" }) });
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Accept…" }));
@@ -113,7 +113,7 @@ describe("the product owner decides (HP11)", () => {
         assigneeUserId: 9,
       }),
     );
-    await screen.findByText("opportunity page");
+    await screen.findByText("PRD page");
   });
 
   it("Accept to Builder reuses Send to Builder", async () => {

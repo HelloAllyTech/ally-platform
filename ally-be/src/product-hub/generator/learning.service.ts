@@ -19,6 +19,8 @@ import {
   GENERATOR_LIMITS as L,
   type HubAgentSettings,
 } from './generator.constants';
+import { QUESTION_RANK } from '../question-budget/question-budget.rules';
+import { QuestionBudgetService } from '../question-budget/question-budget.service';
 import { goalSpecOf } from './generator.rules';
 import { HubGeneratorService } from './generator.service';
 import {
@@ -75,9 +77,19 @@ export class HubAgentLearningService implements OnModuleInit {
     @Optional()
     @Inject(STRATEGY_LINK)
     private readonly strategy?: StrategyLinkPort,
+    /** 12-29: the day's questions for whoever decides (absent in older specs: no limit). */
+    @Optional() private readonly budget?: QuestionBudgetService,
   ) {}
 
   onModuleInit(): void {
+    this.budget?.registerSource('hub-learning', async (userId) =>
+      (await this.openProposals(userId)).map((p) => ({
+        kind: 'proposal' as const,
+        id: p.id,
+        rank: QUESTION_RANK.low,
+        since: p.since,
+      })),
+    );
     scheduledTaskRegistry.register(
       LEARNING_TICK.interval,
       LEARNING_TICK.task,
@@ -231,6 +243,14 @@ export class HubAgentLearningService implements OnModuleInit {
 
   /** What waits on me as a product owner: tuning suggestions and strategy questions. */
   async proposalsFor(userId: number, now = new Date()) {
+    const open = await this.openProposals(userId, now);
+    return this.budget
+      ? this.budget.only(userId, 'proposal', open, (p) => p.id)
+      : open;
+  }
+
+  /** Every one of them, whatever the day's limit. */
+  private async openProposals(userId: number, now = new Date()) {
     if (!(await this.generator.hasHub(userId))) return [];
     if (!(await this.generator.ownersWithHub()).includes(userId)) return [];
     return (await this.store.open(now)).map((p) => this.view(p));
@@ -300,7 +320,7 @@ export class HubAgentLearningService implements OnModuleInit {
           .slice(0, 3)
           .map((t) => `"${t}"`)
           .join(', ')}), outside every current bet. Should it be a bet?`,
-        why: `${p.payload.accepts ?? 0} Opportunities accepted from ${((p.payload.sources as string[]) ?? []).length} kinds of evidence. A product owner asked for this; the Hub treats it as a lane until you decide.`,
+        why: `${p.payload.accepts ?? 0} PRDs accepted from ${((p.payload.sources as string[]) ?? []).length} kinds of evidence. A product owner asked for this; the Hub treats it as a lane until you decide.`,
         refId: p.id,
         affects: [],
         options: [

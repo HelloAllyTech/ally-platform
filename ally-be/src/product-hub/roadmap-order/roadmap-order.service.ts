@@ -42,7 +42,7 @@ export const ROADMAP_ORDER_TICK = {
   task: 'product_hub_roadmap_order',
 } as const;
 
-const NOT_OPEN = 'Only an open Opportunity has a place in the order.';
+const NOT_OPEN = 'Only an open PRD has a place in the order.';
 const NO_RIGHTS = 'Only a product owner can change the order of the Roadmap.';
 
 /**
@@ -215,7 +215,7 @@ export class RoadmapOrderService implements OnModuleInit {
         : 'Has a leader.';
     };
     const stage: Record<string, string> = {
-      to_build: 'Opportunity, not accepted for building yet',
+      to_build: 'PRD, not accepted for building yet',
       accepted: 'Accepted for building',
       building: 'Being built now',
     };

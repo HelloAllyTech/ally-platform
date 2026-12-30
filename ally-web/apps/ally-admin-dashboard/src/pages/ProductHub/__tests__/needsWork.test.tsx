@@ -153,12 +153,12 @@ describe("Needs you: Edits to review and Replies & mentions (revamp R7)", () => 
       }),
       "ready",
     );
-    expect(screen.queryByRole("button", { name: "Make it an Opportunity" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Make it a PRD" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
     await waitFor(() => expect(ownerApi.sendAgain).toHaveBeenCalledWith("i9"));
   });
 
-  it("asks whether a stuck Opportunity is still the plan, and accepts it for building", async () => {
+  it("asks whether a stuck PRD is still the plan, and accepts it for building", async () => {
     show(
       data({
         stuck: [
@@ -173,7 +173,7 @@ describe("Needs you: Edits to review and Replies & mentions (revamp R7)", () => 
       }),
       "stuck",
     );
-    expect(screen.getByText("In Opportunity for 21 days. Still the plan?")).toBeTruthy();
+    expect(screen.getByText("In PRD for 21 days. Still the plan?")).toBeTruthy();
     expect(screen.getByText("OPP-0994 · Quiz-score digest")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accept for building" }));
     await waitFor(() =>

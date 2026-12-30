@@ -17,6 +17,8 @@ import {
   OWNER_DECISION_STORE,
   type OwnerDecisionStorePort,
 } from '../owner-decisions/owner-decisions.store';
+import { askReport } from './bet-result.rules';
+import { HubBetResultsService } from './bet-result.service';
 import {
   OUTCOME_ANSWERS,
   OUTCOME_LIMITS,
@@ -44,7 +46,9 @@ const WEEK_MS = 7 * 86_400_000;
  * What became of the Hub agent's accepted proposals (12-25, owner): the success signal's figure on
  * the day of the accept, and "Did this solve the problem?" in Decisions some weeks after release.
  * Its leader is asked; without one who holds the Hub, or with no answer within Settings' working
- * days, the product owners are (the first answer settles it). The agent reads none of it yet.
+ * days, the product owners are (the first answer settles it).
+ * 12-30: one with a bet is asked on the bet's own day, with what its metric did (`bet-result.*`); the
+ * agent reads those results before it writes and ranks.
  */
 @Injectable()
 export class HubOutcomesService implements OnModuleInit {
@@ -57,6 +61,8 @@ export class HubOutcomesService implements OnModuleInit {
     private readonly people: Pick<OwnerDecisionStorePort, 'ownerIds'>,
     private readonly toggles: FeatureToggleService,
     @Optional() private readonly analytics?: AnalyticsAgentService,
+    /** 12-30: the bets' results (absent in older specs). */
+    @Optional() private readonly bets?: HubBetResultsService,
   ) {}
 
   onModuleInit(): void {
@@ -111,6 +117,14 @@ export class HubOutcomesService implements OnModuleInit {
       await this.withdrawCards(c.id, c.askedUserIds);
       return this.store.withdraw(c.id);
     }
+    const read =
+      c.page && c.opportunityId
+        ? await this.bets?.one(c.opportunityId, now)
+        : null;
+    const bet = read ? { page: read.bet.page, result: read.result } : null;
+    // Asked once the metric has its value, so the builder reports with the number in front of them.
+    if (bet && !c.askedUserIds.length && !askReport(bet.result, bet.page, now))
+      return;
     let asked = c.askedUserIds;
     const next = await this.nextAsked(c, owners, workingDays, now);
     if (next.length) {
@@ -124,15 +138,16 @@ export class HubOutcomesService implements OnModuleInit {
       asked = [...asked, ...next];
     }
     if (!asked.length) return;
-    const figureAfter =
-      c.figureAfter ??
-      (await this.store.saveAfter(
-        c.id,
-        await this.figureAfter(c.figureBefore),
-      ));
+    const figureAfter = bet
+      ? null
+      : (c.figureAfter ??
+        (await this.store.saveAfter(
+          c.id,
+          await this.figureAfter(c.figureBefore),
+        )));
     // Posting the same card twice is safe, so a post that failed is made good on the next tick.
     for (const userId of asked)
-      await this.cards.post(outcomeCard({ ...c, figureAfter }, userId));
+      await this.cards.post(outcomeCard({ ...c, figureAfter, bet }, userId));
   }
 
   /** Who is asked now, besides those already asked. */

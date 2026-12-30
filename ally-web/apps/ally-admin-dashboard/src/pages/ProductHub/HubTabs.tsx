@@ -7,25 +7,30 @@ import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
-import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
+import { decisionFeedFor, type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import {
   isNeedsShow,
   NEEDS_SHOW_PARAM,
-  NEEDS_SHOWS,
   type NeedsShow,
   needsShowHref,
 } from "./needs-you/NeedsWork";
+import { usePrdWaitingCount } from "./needs-you/useDecisionsTotal";
 import { useSeesSettings } from "./settings/access";
 import { useLitTabInView } from "./useLitTabInView";
 import { usePhone } from "./usePhone";
 
 const p = hubCopy.panel;
 
-/** Radix Select cannot hold an empty value: the Questions list (no filter) is this stand-in. */
-const NEEDS_ALL = "__questions";
+/** Decisions' two places in the phone's picker, beside the lists `NeedsShow` names. */
+const PRDS = "__prds";
+const QUESTIONS = "__questions";
+
+/** Where Decisions opens: PRDs, unless only questions wait on me. */
+const decisionsHome = (prds: number, questions: number) =>
+  prds > 0 || questions === 0 ? hubPath.prds() : hubPath.needsYou();
 
 /** The tools that are Settings tabs (12-15): their pages light Settings. */
-const SETTINGS_TOOLS: HubTab[] = ["interviews", "manual", "updates", "strategy", "pmAgent"];
+const SETTINGS_TOOLS: HubTab[] = ["bugs", "interviews", "manual", "updates", "strategy", "pmAgent"];
 
 /** A count beside a tab: red for what waits on you, grey for bugs; nothing when none wait. */
 const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string }> = ({
@@ -48,10 +53,10 @@ const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string
 
 /**
  * The Hub's sections as a tab bar under the page title (12-15, owner: canvas "Layout ideas",
- * like the admin's Ally Learning tabs): Home · Notes (12-22) · Roadmap · Needs you · Bugs, and Settings at the
- * right end. It replaces the left panel, so the page gets the width.
- * On a phone the tabs scroll sideways. On Needs you, its lists (Questions, Edits to review…) are
- * a second row, each only where this ally-be counts it.
+ * like the admin's Ally Learning tabs): Ideas · Decisions · Roadmap, and Settings at the right end
+ * (12-30, owner). It replaces the left panel, so the page gets the width.
+ * Under Decisions a second row has its two places, PRDs and Questions; a list opened from elsewhere
+ * (Edits to review…) joins them while it is open.
  */
 export const HubTabs: React.FC<{
   needsYouCount: number;
@@ -64,27 +69,29 @@ export const HubTabs: React.FC<{
   // Home is lit on Home itself, and on an idea's chat (Home is where chats start). 12-15: the
   // tools are Settings tabs, so Settings is lit on their pages too.
   const lit: HubTab = SETTINGS_TOOLS.includes(tab) ? "settings" : tab;
-  // Bugs (chunk 10l), for whoever could open the old Roadmap's Bugs tab.
-  const bugs = useHubBugs().allowed;
-  const bugsWaiting = useBugsWaitingCount();
+  // Bugs are a Settings tool (12-30), so what waits there is counted on Settings.
+  const bugsAllowed = useHubBugs().allowed;
+  const bugsCount = useBugsWaitingCount();
+  const bugsWaiting = bugsAllowed ? bugsCount : 0;
+  const prds = usePrdWaitingCount();
+  const questions = Math.max(0, needsYouCount - prds);
+  const feed = decisionFeedFor(pathname);
   const seesSettings = useSeesSettings();
-  // The unread updates are at the bottom of Home (12-23); a count on Home says so.
   const show = new URLSearchParams(search).get(NEEDS_SHOW_PARAM);
   const shown: NeedsShow | null = isNeedsShow(show) ? show : null;
-  const split = needs?.edits !== undefined;
 
   const row = React.useRef<HTMLElement>(null);
   useLitTabInView(row, lit);
   const phone = usePhone();
 
-  const sub = (key: NeedsShow | null, label: string, to: string, n: number) => {
-    const on = shown === key;
+  const sub = (key: NeedsShow | typeof feed, label: string, to: string, n: number) => {
+    const on = key === (shown ?? feed);
     return (
       <Link
-        key={key ?? "questions"}
+        key={key}
         to={to}
         aria-current={on ? "page" : undefined}
-        data-testid={`hub-nav-${key ?? "questions"}`}
+        data-testid={`hub-nav-${key}`}
         className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap px-3 text-sm no-underline ${
           on
             ? "bg-primary-50 font-medium text-primary-600"
@@ -92,24 +99,28 @@ export const HubTabs: React.FC<{
         }`}
       >
         {label}
-        <Count n={n} red={key === null} label={`${label}: ${n}`} />
+        <Count n={n} red={key === "prds" || key === "questions"} label={`${label}: ${n}`} />
       </Link>
     );
   };
 
-  // 12-18: on a phone the sections are in the Menu drawer (`HubSections`), and Decisions' lists
+  // 12-18: on a phone the sections are in the Menu drawer (`HubSections`), and Decisions' places
   // are one select, so nothing here scrolls sideways.
   if (phone) {
-    if (lit !== "needsYou" || !shown) return null;
-    const options: { key: NeedsShow | null; label: string; n: number }[] = [
-      {
-        key: null,
-        label: p.questions,
-        n: split ? (needs?.questions ?? 0) : needsYouCount,
-      },
-      ...NEEDS_SHOWS.flatMap(key =>
-        needs?.[key] === undefined ? [] : [{ key, label: p[key], n: needs[key] ?? 0 }],
-      ),
+    if (lit !== "needsYou") return null;
+    const options = [
+      { key: PRDS, label: p.prds, n: prds, to: hubPath.prds() },
+      { key: QUESTIONS, label: p.questions, n: questions, to: hubPath.needsYou() },
+      ...(shown
+        ? [
+            {
+              key: shown as string,
+              label: p[shown],
+              n: needs?.[shown] ?? 0,
+              to: needsShowHref(shown),
+            },
+          ]
+        : []),
     ];
     return (
       <div
@@ -121,13 +132,13 @@ export const HubTabs: React.FC<{
           <span className="min-w-0 flex-1" data-testid="hub-needs-select">
             <Select
               aria-label={p.show}
-              value={shown ?? NEEDS_ALL}
+              value={shown ?? (feed === "prds" ? PRDS : QUESTIONS)}
               onValueChange={v => {
-                const key = (v === NEEDS_ALL ? "" : v) as NeedsShow | "";
-                navigate(key ? needsShowHref(key) : hubPath.needsYou());
+                const to = options.find(o => o.key === v)?.to;
+                if (to) navigate(to);
               }}
               options={options.map(o => ({
-                value: o.key ?? NEEDS_ALL,
+                value: o.key,
                 label: o.n > 0 ? `${o.label} (${o.n})` : o.label,
               }))}
             />
@@ -165,7 +176,7 @@ export const HubTabs: React.FC<{
         v2Item(
           "needsYou",
           p.needsYou,
-          hubPath.needsYou(),
+          decisionsHome(prds, questions),
           v2Count(
             needsYouCount,
             "danger",
@@ -174,41 +185,34 @@ export const HubTabs: React.FC<{
           ),
         ),
         v2Item("roadmap", p.roadmap, hubPath.roadmap()),
-        ...(bugs
+      ]}
+      endItems={
+        seesSettings
           ? [
               v2Item(
-                "bugs",
-                p.bugs,
-                hubPath.bugs(),
+                "settings",
+                p.settings,
+                hubPath.settings(),
                 v2Count(bugsWaiting, "neutral", p.bugsWaiting(bugsWaiting), "hub-bugs-waiting"),
               ),
             ]
-          : []),
-      ]}
-      endItems={seesSettings ? [v2Item("settings", p.settings, hubPath.settings())] : []}
+          : []
+      }
     />
   );
 
   return (
     <div data-testid="hub-tabs" className="shrink-0 bg-ds-paper">
       {v2Row}
-      {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}
-      {lit === "needsYou" && shown && (
+      {lit === "needsYou" && (
         <nav
           aria-label={p.needsYou}
           data-testid="hub-needs-tabs"
           className="flex items-center gap-1 overflow-x-auto border-0 border-b border-solid border-border-light px-3 py-1.5 lg:px-5"
         >
-          {sub(
-            null,
-            p.questions,
-            hubPath.needsYou(),
-            split ? (needs?.questions ?? 0) : needsYouCount,
-          )}
-          {NEEDS_SHOWS.map(key => {
-            const n = needs?.[key];
-            return n === undefined ? null : sub(key, p[key], needsShowHref(key), n);
-          })}
+          {sub("prds", p.prds, hubPath.prds(), prds)}
+          {sub("questions", p.questions, hubPath.needsYou(), questions)}
+          {shown && sub(shown, p[shown], needsShowHref(shown), needs?.[shown] ?? 0)}
         </nav>
       )}
     </div>
@@ -227,17 +231,30 @@ export const HubSections: React.FC<{ needsYouCount: number; onNavigate?: () => v
   const navigate = useNavigate();
   const tab = hubTabFor(pathname);
   const lit: HubTab = SETTINGS_TOOLS.includes(tab) ? "settings" : tab;
-  const bugs = useHubBugs().allowed;
-  const bugsWaiting = useBugsWaitingCount();
+  const bugsAllowed = useHubBugs().allowed;
+  const bugsCount = useBugsWaitingCount();
+  const prds = usePrdWaitingCount();
   const seesSettings = useSeesSettings();
   const rows: { key: HubTab; label: string; to: string; n?: number; red?: boolean }[] = [
     { key: "home", label: p.home, to: hubPath.home() },
-    { key: "needsYou", label: p.needsYou, to: hubPath.needsYou(), n: needsYouCount, red: true },
+    {
+      key: "needsYou",
+      label: p.needsYou,
+      to: decisionsHome(prds, needsYouCount - prds),
+      n: needsYouCount,
+      red: true,
+    },
     { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
-    ...(bugs ? [{ key: "bugs" as HubTab, label: p.bugs, to: hubPath.bugs(), n: bugsWaiting }] : []),
     // 12-25: not for someone who looks after no tab and can open no tool.
     ...(seesSettings
-      ? [{ key: "settings" as HubTab, label: p.settings, to: hubPath.settings() }]
+      ? [
+          {
+            key: "settings" as HubTab,
+            label: p.settings,
+            to: hubPath.settings(),
+            n: bugsAllowed ? bugsCount : 0,
+          },
+        ]
       : []),
   ];
   return (

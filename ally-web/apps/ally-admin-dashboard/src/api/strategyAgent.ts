@@ -17,6 +17,7 @@ import type {
   StrategyTargetsPage,
   StrategyTargetsQuery,
   StrategyTargetsSummary,
+  StrategyRemovedStatement,
   StrategyVersionSummary,
 } from "@types";
 
@@ -167,6 +168,28 @@ export const strategyAgentAPI = baseAPI.injectEndpoints({
       ],
     }),
 
+    /** Statements taken out of the strategy, the latest first. */
+    getRemovedStrategyStatements: builder.query<StrategyRemovedStatement[], void>({
+      query: () => ({ url: ApiEndpoints.STRATEGY_AGENT.REMOVED, method: HttpMethod.GET }),
+      providesTags: [{ type: TAG_TYPES.STRATEGY_AGENT_DOCUMENT, id: "LATEST" }],
+    }),
+
+    removeStrategyStatement: builder.mutation<{ editId: string }, { elementId: string }>({
+      query: ({ elementId }) => ({
+        url: ApiEndpoints.STRATEGY_AGENT.ELEMENT_REMOVE(elementId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: [TAG_TYPES.STRATEGY_AGENT_DOCUMENT, TAG_TYPES.STRATEGY_AGENT_STATE],
+    }),
+
+    restoreStrategyStatement: builder.mutation<{ editId: string }, { elementId: string }>({
+      query: ({ elementId }) => ({
+        url: ApiEndpoints.STRATEGY_AGENT.ELEMENT_RESTORE(elementId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: [TAG_TYPES.STRATEGY_AGENT_DOCUMENT, TAG_TYPES.STRATEGY_AGENT_STATE],
+    }),
+
     commentStrategySection: builder.mutation<
       { editId: string },
       { sectionKey: string; text: string }
@@ -282,6 +305,9 @@ export const {
   useRefreshStrategyAgentMutation,
   useEditStrategySectionMutation,
   useCommentStrategySectionMutation,
+  useGetRemovedStrategyStatementsQuery,
+  useRemoveStrategyStatementMutation,
+  useRestoreStrategyStatementMutation,
   useGetStrategyAgentSettingsQuery,
   useUpdateStrategyAgentSettingsMutation,
   useGetStrategyAgentBudgetQuery,

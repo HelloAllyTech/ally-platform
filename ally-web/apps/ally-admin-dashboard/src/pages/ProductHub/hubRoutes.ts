@@ -29,6 +29,8 @@ export const HUB_SEGMENTS = {
 export const hubPath = {
   home: (): string => ROUTES.PRODUCT_HUB,
   needsYou: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}`,
+  /** 12-30: the PRDs to decide, apart from the questions (which keep `needsYou`). */
+  prds: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/prds`,
   /** 12-15 (HP11): a product owner's decision on a manual Opportunity, under Decisions. */
   ownerDecision: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/decide/${encodeURIComponent(id)}`,
@@ -107,6 +109,10 @@ export type HubTab =
   | "pmAgent"
   | "roadmap"
   | "settings";
+
+/** Which of Decisions' two places an address is in: PRDs, a PRD's own page included, or Questions. */
+export const decisionFeedFor = (pathname: string): "prds" | "questions" =>
+  /\/needs-you\/(prds|decide|drafts)(\/|$)/.test(pathname) ? "prds" : "questions";
 
 export const hubTabFor = (pathname: string): HubTab => {
   const rest = pathname.slice(ROUTES.PRODUCT_HUB.length).replace(/^\/+/, "");

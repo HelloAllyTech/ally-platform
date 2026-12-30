@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { DataSource, In, MoreThan, Not } from 'typeorm';
 import { RoadmapOpportunityRepository } from 'src/product-roadmap/repository/roadmap-opportunity.repository';
 import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
@@ -31,6 +31,7 @@ import {
   PmAgentSignalRepository,
 } from '../repository/pm-agent.repositories';
 import { PmAgentBudgetService } from '../service/pm-agent-budget.service';
+import { PmAgentTakeoverService } from '../service/pm-agent-takeover.service';
 import { PM_DEDUPE } from '../constants/pm-agent-pipeline.constants';
 import { PM_PLATFORM_USER_ID } from '../constants/pm-agent.constants';
 import {
@@ -92,6 +93,7 @@ export class PmAgentPipelineStore implements PmPipelineStore {
     private readonly budget: PmAgentBudgetService,
     private readonly goals: RoadmapProductGoalRepository,
     private readonly outbox: PmAgentOutboxRepository,
+    @Optional() private readonly takeover?: PmAgentTakeoverService,
   ) {}
 
   getSettings(): Promise<PmAgentSettings> {
@@ -198,6 +200,14 @@ export class PmAgentPipelineStore implements PmPipelineStore {
 
   monthCommittedUsd(now: Date): Promise<number> {
     return this.budget.committedThisMonthUsd(now);
+  }
+
+  sharedRoomUsd(now: Date): Promise<number> {
+    return this.budget.sharedRoomUsd(now);
+  }
+
+  async takenOver(): Promise<boolean> {
+    return (await this.takeover?.active()) ?? false;
   }
 
   async pendingFeedback(

@@ -1,6 +1,7 @@
 /**
  * What happens to accepted proposals (12-25, owner): why work stopped, the figure before it, and
- * whether it solved the problem. Collected now; the agent does not learn from it yet. The migration
+ * whether it solved the problem. 12-30: with a bet, the metric's own values say
+ * whether it paid off (`bet-result.rules.ts`) and the agent reads that. The migration
  * 1996660000000-AddProductHubAskLearnOutcomes repeats the lists in its CHECKs.
  */
 export const STOP_REASONS = [

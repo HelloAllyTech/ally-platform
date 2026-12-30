@@ -9,8 +9,10 @@ import { toast } from "sonner";
 import {
   Button as DsButton,
   Checkbox,
+  Field,
   GoogleSignInButton,
   Image,
+  Input,
 } from "@ally-ui-mono/design-system";
 import { useGenerateOTPMutation, useVerifyOTPMutation, useGoogleSignInMutation } from "@api";
 import { BackCircle, LoginImage } from "@assets";
@@ -422,20 +424,17 @@ export const Login: React.FC = () => {
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <TextField
-              fieldSize="medium"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              enterKeyHint="next"
-              label={en.auth.email}
-              value={email}
-              onChange={handleEmailChange as any}
-              errorMessage={emailError}
-              hideError={false}
-              placeholder={en.auth.enterEmailPlaceholder}
-              className="w-full rounded-xs text-base sm:text-base"
-            />
+            <Field label={en.auth.email} error={emailError || undefined}>
+              <Input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                enterKeyHint="next"
+                value={email}
+                onChange={handleEmailChange}
+                placeholder={en.auth.enterEmailPlaceholder}
+              />
+            </Field>
 
             <div className="flex items-center gap-2">
               <Checkbox

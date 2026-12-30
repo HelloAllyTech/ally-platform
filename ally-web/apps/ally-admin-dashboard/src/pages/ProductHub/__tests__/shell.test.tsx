@@ -17,8 +17,16 @@ const api = vi.hoisted(() => ({
 // Chunk 10c: the top-bar search and the activity log read the front door.
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
 // The badge's shared count reads what waits; here the server's count stands for it.
-vi.mock("../settings/access", () => ({ useSeesSettings: () => true }));
-vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
+vi.mock("../settings/access", () => ({
+  useSeesSettings: () => true,
+  useLooksAfterSettings: () => ({ mine: true, known: true, failed: false, retry: () => undefined }),
+  useSettingsTools: () => [],
+  useSettingsHome: () => ({ home: "/product-hub/settings/people", known: true }),
+}));
+vi.mock("../needs-you/useDecisionsTotal", () => ({
+  useDecisionsTotal: (n: number) => n,
+  usePrdWaitingCount: () => 1,
+}));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -73,6 +81,7 @@ vi.mock("../bugs/useHubBugs", () => ({
   useBugsView: () => ({ allowed: false, rows: [], findings: [] }),
   useBugsWaitingCount: () => 0,
 }));
+vi.mock("../needs-you/PrdsPage", () => ({ PrdsPage: () => <p>PRDs page</p> }));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
 vi.mock("../home/IdeaPage", () => ({ IdeaPage: () => <p>idea page</p> }));
 vi.mock("../needs-you/DecisionStream", () => ({
@@ -152,8 +161,9 @@ describe("Product Hub shell", () => {
     ["/product-hub", [], "Product Hub"],
     ["/product-hub/roadmap", ["Roadmap"], "Roadmap"],
     ["/product-hub/roadmap/OPP-0001", ["Roadmap", "OPP-0001"], "OPP-0001"],
-    ["/product-hub/needs-you", ["Decisions"], "Decisions"],
-    ["/product-hub/bugs", ["Decisions", "Bugs"], "Bugs"],
+    ["/product-hub/needs-you", ["Decisions", "Questions"], "Questions"],
+    ["/product-hub/needs-you/prds", ["Decisions", "PRDs"], "PRDs"],
+    ["/product-hub/bugs", ["Settings", "Bugs"], "Bugs"],
     ["/product-hub/settings", ["Settings"], "Settings"],
   ])("on %s the trail adds %j and the title is %s (12-15)", (path, more, title) => {
     renderAt(path);
@@ -207,9 +217,9 @@ describe("Product Hub shell", () => {
   // 12-15 (owner): the sections are tabs under the title; only the lit tab changes. Needs you's
   // lists are a second row on its page, Questions lit on the page itself.
   it.each([
-    ["/product-hub", ["Home"]],
-    ["/product-hub/ideas/i-1", ["Home"]],
-    ["/product-hub/needs-you", ["Decisions"]],
+    ["/product-hub", ["Ideas"]],
+    ["/product-hub/ideas/i-1", ["Ideas"]],
+    ["/product-hub/needs-you", ["Decisions", "Questions"]],
     ["/product-hub/roadmap", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-0001", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-0001/documents/prd", ["Roadmap"]],
@@ -224,8 +234,8 @@ describe("Product Hub shell", () => {
       .filter(a => a.getAttribute("aria-current") === "page")
       .map(a => a.textContent);
     expect(current).toEqual(lit);
-    // HP11: Decisions is one list with a kind filter; no second row of lists on it.
-    expect(screen.queryByTestId("hub-needs-tabs")).toBeNull();
+    // 12-30: Decisions has two places, PRDs and Questions, in a second row.
+    expect(!!screen.queryByTestId("hub-needs-tabs")).toBe(lit.includes("Decisions"));
   });
 
   it("counts what waits on you beside Needs you, and shows nothing when it is zero", () => {
@@ -239,13 +249,13 @@ describe("Product Hub shell", () => {
   });
 
   describe("the tab bar and Recent chats (12-15)", () => {
-    it("is Home, Decisions, Roadmap, then Settings at the right end; no left panel", () => {
+    it("is Ideas, Decisions, Roadmap, then Settings at the right end; no left panel", () => {
       renderAt("/product-hub");
       expect(
         within(tabs())
           .getAllByRole("link")
           .map(a => a.textContent),
-      ).toEqual(["Home", "Decisions", "Roadmap", "Settings"]);
+      ).toEqual(["Ideas", "Decisions", "Roadmap", "Settings"]);
       expect(tabs().querySelector("nav")?.className).toMatch(/(^| )overflow-x-auto( |$)/);
       expect(screen.queryByTestId("hub-panel")).toBeNull();
       expect(screen.queryByTestId("hub-rail")).toBeNull();

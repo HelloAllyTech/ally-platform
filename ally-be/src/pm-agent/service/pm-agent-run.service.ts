@@ -147,7 +147,7 @@ export class PmAgentRunSchedulerService {
           this.logger.warn(`[PM_AGENT] Marked ${failed} stale run(s) failed.`);
         }
         const settings = await this.store.getSettings();
-        if (!settings.enabled) return;
+        if (!settings.enabled || (await this.store.takenOver())) return;
         const now = new Date();
         const ranToday = await this.store.hasRunFor(
           istDate(now),

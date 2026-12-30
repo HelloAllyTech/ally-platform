@@ -136,7 +136,7 @@ describe('Deleting a Hub idea (chunk 10i)', () => {
         .catch((e: unknown) => e);
       expect(err).toBeInstanceOf(ConflictException);
       expect((err as Error).message).toBe(
-        "This note became an Opportunity, so it can't be deleted.",
+        "This note became a PRD, so it can't be deleted.",
       );
       expect(deletes(sql)).toEqual([]);
     }

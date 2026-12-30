@@ -22,7 +22,7 @@ import {
   type ChatSuggesterPort,
 } from './opportunity-chat.writer';
 
-const NOT_FOUND = "We couldn't find that Opportunity.";
+const NOT_FOUND = "We couldn't find that PRD.";
 
 type ChatView = Awaited<ReturnType<PrdDocumentService['forChat']>>;
 

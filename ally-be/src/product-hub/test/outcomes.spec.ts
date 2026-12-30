@@ -13,6 +13,9 @@ import type {
   OpenOutcomeCheck,
   OutcomeStorePort,
 } from '../outcomes/outcomes.store';
+import { betResult } from '../outcomes/bet-result.rules';
+import type { OnePage } from '../shelf/one-page.rules';
+import { METRIC, rawPage } from './shelf.fixtures';
 import { MemoryCards } from './decision-cards.fake';
 
 /** What became of accepted proposals (12-25, owner): the figures, who is asked, each answer. */
@@ -140,6 +143,7 @@ const make = (
     hub?: number[];
     owners?: number[];
     check?: Partial<OpenOutcomeCheck>;
+    bets?: object;
   } = {},
 ) => {
   const holders = new Set(o.hub ?? [LEADER, OWNER, OWNER2]);
@@ -201,6 +205,7 @@ const make = (
     { ownerIds: async () => o.owners ?? [OWNER, OWNER2] },
     toggles,
     { askTotals, repeatTotals } as never,
+    o.bets as never,
   );
   service.onModuleInit();
   const open = () => cardStore.rows.filter((c) => c.status === 'open');
@@ -220,6 +225,43 @@ const make = (
       ),
   };
 };
+
+describe('one with a bet (12-30)', () => {
+  const page = {
+    ...rawPage({ check: { kind: 'before_after' }, bet: { by: '2026-12-20' } }),
+    metric: METRIC,
+  } as unknown as OnePage;
+  const withBet = (value: number | null) => {
+    const bets = {
+      one: async (_id: string, now: Date) => ({
+        bet: { page },
+        result: betResult(
+          { page, releasedAt: facts().releasedAt, answer: null },
+          value === null ? [] : [{ value, measuredOn: '2026-12-20' }],
+          now,
+        ),
+      }),
+    };
+    return make({ check: { opportunityId: 'o1', page }, bets });
+  };
+
+  it('is asked with what the metric did, and looks no figure up', async () => {
+    const t = withBet(50);
+    await t.service.advance(MONDAY);
+    expect(t.asked()).toEqual([LEADER]);
+    expect(t.repeatTotals).not.toHaveBeenCalled();
+    expect(t.store.saveAfter).not.toHaveBeenCalled();
+  });
+
+  it('waits for a value, but not for ever', async () => {
+    const t = withBet(null);
+    await t.service.advance(MONDAY);
+    expect(t.asked()).toEqual([]);
+    expect(t.store.ask).not.toHaveBeenCalled();
+    await t.service.advance(new Date('2027-01-05T04:00:00Z'));
+    expect(t.asked()).toEqual([LEADER]);
+  });
+});
 
 describe('the figure at the accept', () => {
   it('saves what the lookup found', async () => {

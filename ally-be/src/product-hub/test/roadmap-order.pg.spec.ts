@@ -6,7 +6,7 @@ import { RoadmapOrderStore } from '../roadmap-order/roadmap-order.store';
 /**
  * 12-23, against real Postgres: the Roadmap order's SQL, and the read that packs a rejected PRD.
  * Rows it writes are deleted afterwards. Runs only when `PRODUCT_HUB_TEST_DB` names a database
- * migrated to the latest migration; skipped in CI.
+ * migrated to the latest migration, as CI does.
  */
 const URL = process.env.PRODUCT_HUB_TEST_DB;
 const describePg = URL ? describe : describe.skip;
