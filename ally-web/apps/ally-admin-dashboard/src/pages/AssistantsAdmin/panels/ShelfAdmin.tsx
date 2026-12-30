@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, PrimaryAction } from "@ally-ui-mono/design-system";
 import {
   useDecideShelfSuggestionMutation,
   useGetStaffShelfPartsQuery,
@@ -10,7 +10,7 @@ import {
   useSignOffShelfPartMutation,
 } from "@api";
 import type { StaffShelfPart } from "@api";
-import { Notice, PrimaryButton, Toast } from "@components/v2";
+import { Notice, Toast } from "@components/v2";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "../copy";
 
@@ -59,7 +59,7 @@ export const ShelfPartsPanel: React.FC = () => {
       <p className="aa__lede">{T.lede}</p>
       {error && <Notice kind="warning" title={T.off} />}
       {message && <Notice kind="error" title={message} onClose={() => setMessage(null)} />}
-      <PrimaryButton
+      <PrimaryAction
         disabled={seeding.isLoading}
         onClick={() =>
           run(async () => {
@@ -69,7 +69,7 @@ export const ShelfPartsPanel: React.FC = () => {
         }
       >
         {T.seed}
-      </PrimaryButton>
+      </PrimaryAction>
       <table className="aa-onboarding__table">
         <thead>
           <tr>
@@ -130,9 +130,9 @@ export const ShelfSuggestionsPanel: React.FC = () => {
             value={notes[s.id] ?? ""}
             onChange={e => setNotes(n => ({ ...n, [s.id]: e.target.value }))}
           />
-          <PrimaryButton onClick={() => decide({ id: s.id, accept: true, needsClinician: true })}>
+          <PrimaryAction onClick={() => decide({ id: s.id, accept: true, needsClinician: true })}>
             {T.acceptClinician}
-          </PrimaryButton>
+          </PrimaryAction>
           <Button
             variant="secondary"
             onClick={() => decide({ id: s.id, accept: true, needsClinician: false })}

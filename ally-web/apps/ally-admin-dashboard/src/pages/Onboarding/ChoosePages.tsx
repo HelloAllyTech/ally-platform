@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, ChoiceInput, PrimaryAction, ToggleChip } from "@ally-ui-mono/design-system";
 import { useChoosePagesMutation, useGetFoundPagesQuery, useUndoPagesMutation } from "@api";
-import { Chip, Input, PrimaryButton, Toast } from "@components/v2";
+import { Toast } from "@components/v2";
 
 import { COPY, fill } from "./copy";
 import { SHORTCUTS, choiceFrom, leftOutBy, pagesIn } from "./pageChoice";
@@ -65,8 +65,8 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
       <h2 className="ally-heading">{t.title}</h2>
       <p className="ally-small">{t.note}</p>
       <div className="ally-pages__shortcuts">
-        <Chip onToggle={() => shortcut(SHORTCUTS.blog)}>{t.leaveOutBlog}</Chip>
-        <Chip onToggle={() => shortcut(SHORTCUTS.careers)}>{t.leaveOutCareers}</Chip>
+        <ToggleChip onClick={() => shortcut(SHORTCUTS.blog)}>{t.leaveOutBlog}</ToggleChip>
+        <ToggleChip onClick={() => shortcut(SHORTCUTS.careers)}>{t.leaveOutCareers}</ToggleChip>
       </div>
       {found.isLoading && <p className="ally-small">{COPY.working.thinking}</p>}
       {found.isError && <p className="ally-error">{COPY.problems.generic}</p>}
@@ -79,7 +79,11 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
               <legend className="ally-label">
                 {group.section ? (
                   <label>
-                    <Input type="checkbox" checked={allIn} onChange={() => toggle(urls, allIn)} />{" "}
+                    <ChoiceInput
+                      type="checkbox"
+                      checked={allIn}
+                      onChange={() => toggle(urls, allIn)}
+                    />{" "}
                     {fill(t.all, { section: group.section })}
                   </label>
                 ) : (
@@ -90,7 +94,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
                 {group.pages.map(page => (
                   <li key={page.url}>
                     <label>
-                      <Input
+                      <ChoiceInput
                         type="checkbox"
                         checked={!group.section || !leftOut.has(page.url)}
                         disabled={!group.section}
@@ -112,9 +116,9 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
         </p>
       )}
       <div className="ally-btn-row">
-        <PrimaryButton onClick={() => void save()} disabled={!found.data || choosing.isLoading}>
+        <PrimaryAction onClick={() => void save()} disabled={!found.data || choosing.isLoading}>
           {t.save}
-        </PrimaryButton>
+        </PrimaryAction>
         <Button variant="ghost" onClick={onClose}>
           {t.readEverything}
         </Button>

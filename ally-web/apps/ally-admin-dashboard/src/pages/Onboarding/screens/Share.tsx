@@ -2,8 +2,15 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
-import { AssistantLine, Input, PrimaryButton, Question, useEnterToSubmit } from "@components/v2";
+import {
+  AssistantLine,
+  Button,
+  ChoiceInput,
+  PrimaryAction,
+  Question,
+  Textarea,
+  useEnterToSubmit,
+} from "@ally-ui-mono/design-system";
 import type { TemplateOrigin } from "@types";
 
 import { reasonOf } from "../../AssistantHome/checkupCases";
@@ -103,7 +110,7 @@ export const ShareScreen: React.FC<{
               data-checked={access === option.id}
               style={option.disabled ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
             >
-              <Input
+              <ChoiceInput
                 type="radio"
                 name="access"
                 checked={access === option.id}
@@ -232,9 +239,9 @@ export const ShareScreen: React.FC<{
             </div>
           </div>
         )}
-        <PrimaryButton enterHint={COPY.frame.enterHint} disabled={!ready} onClick={publish}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} disabled={!ready} onClick={publish}>
           {publishing ? COPY.share.publishing : COPY.share.publish}
-        </PrimaryButton>
+        </PrimaryAction>
       </Question>
     </>
   );

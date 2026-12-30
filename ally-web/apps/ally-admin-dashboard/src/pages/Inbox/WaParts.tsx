@@ -1,8 +1,12 @@
-import React from "react";
+import React, { useRef } from "react";
 
-import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  FileInput,
+  type FileInputHandle,
+  Input as DsInput,
+} from "@ally-ui-mono/design-system";
 import type { InboxAttachment, InboxDeliveryStatus, InboxMessage } from "@api";
-import { Input } from "@components/v2";
 
 import { fill, INBOX_WA, TEAM_FILE_LIMITS_MB } from "./copy";
 
@@ -133,64 +137,71 @@ export const ReplyExtras: React.FC<{
   buttons: string[] | null;
   onButtons: (buttons: string[] | null) => void;
   disabled?: boolean;
-}> = ({ file, onFile, buttons, onButtons, disabled }) => (
-  <div className="ally-inbox__extras">
-    {file ? (
-      <p className="ally-small" data-testid="inbox-attached">
-        {file.name}{" "}
-        <Button variant="link" type="button" onClick={() => onFile(null)}>
-          {INBOX_WA.removeFile}
-        </Button>
-      </p>
-    ) : (
-      <label
-        className="ally-link ally-small ally-inbox__attach"
-        title={fill(INBOX_WA.attachHint, {
-          imageMb: String(TEAM_FILE_LIMITS_MB.image),
-          documentMb: String(TEAM_FILE_LIMITS_MB.document),
-        })}
-      >
-        {INBOX_WA.attach}
-        <Input
-          type="file"
-          className="sr-only"
-          accept={ACCEPTED_FILES}
-          disabled={disabled}
-          data-testid="inbox-attach-input"
-          onChange={event => onFile(event.target.files?.[0] ?? null)}
-        />
-      </label>
-    )}
-    {!file &&
-      (buttons === null ? (
-        <Button
-          variant="link"
-          type="button"
-          disabled={disabled}
-          title={INBOX_WA.buttonsHint}
-          onClick={() => onButtons(["", "", ""])}
-        >
-          {INBOX_WA.addButtons}
-        </Button>
-      ) : (
-        <fieldset className="ally-inbox__buttons">
-          <legend className="ally-small">{INBOX_WA.buttonsHint}</legend>
-          {buttons.map((value, i) => (
-            <DsInput
-              key={i}
-              maxLength={20}
-              aria-label={fill(INBOX_WA.buttonLabel, { n: String(i + 1) })}
-              value={value}
-              disabled={disabled}
-              onChange={event =>
-                onButtons(buttons.map((b, j) => (j === i ? event.target.value : b)))
-              }
-            />
-          ))}
-          <Button variant="link" type="button" onClick={() => onButtons(null)}>
+}> = ({ file, onFile, buttons, onButtons, disabled }) => {
+  const picker = useRef<FileInputHandle>(null);
+  return (
+    <div className="ally-inbox__extras">
+      {file ? (
+        <p className="ally-small" data-testid="inbox-attached">
+          {file.name}{" "}
+          <Button variant="link" type="button" onClick={() => onFile(null)}>
             {INBOX_WA.removeFile}
           </Button>
-        </fieldset>
-      ))}
-  </div>
-);
+        </p>
+      ) : (
+        <>
+          <Button
+            variant="link"
+            type="button"
+            disabled={disabled}
+            title={fill(INBOX_WA.attachHint, {
+              imageMb: String(TEAM_FILE_LIMITS_MB.image),
+              documentMb: String(TEAM_FILE_LIMITS_MB.document),
+            })}
+            onClick={() => picker.current?.open()}
+          >
+            {INBOX_WA.attach}
+          </Button>
+          <FileInput
+            ref={picker}
+            accept={ACCEPTED_FILES}
+            disabled={disabled}
+            data-testid="inbox-attach-input"
+            onFiles={files => onFile(files[0] ?? null)}
+          />
+        </>
+      )}
+      {!file &&
+        (buttons === null ? (
+          <Button
+            variant="link"
+            type="button"
+            disabled={disabled}
+            title={INBOX_WA.buttonsHint}
+            onClick={() => onButtons(["", "", ""])}
+          >
+            {INBOX_WA.addButtons}
+          </Button>
+        ) : (
+          <fieldset className="ally-inbox__buttons">
+            <legend className="ally-small">{INBOX_WA.buttonsHint}</legend>
+            {buttons.map((value, i) => (
+              <DsInput
+                key={i}
+                maxLength={20}
+                aria-label={fill(INBOX_WA.buttonLabel, { n: String(i + 1) })}
+                value={value}
+                disabled={disabled}
+                onChange={event =>
+                  onButtons(buttons.map((b, j) => (j === i ? event.target.value : b)))
+                }
+              />
+            ))}
+            <Button variant="link" type="button" onClick={() => onButtons(null)}>
+              {INBOX_WA.removeFile}
+            </Button>
+          </fieldset>
+        ))}
+    </div>
+  );
+};

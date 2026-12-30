@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Orb } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotsQuery,
   useGetInboxCountsQuery,
@@ -11,7 +11,7 @@ import {
   type InboxItem,
   type InboxView,
 } from "@api";
-import { Orb, Select } from "@components/v2";
+import { Select } from "@components/v2";
 import { useUser } from "@hooks";
 
 import { ChannelIcon } from "./ChannelIcon";

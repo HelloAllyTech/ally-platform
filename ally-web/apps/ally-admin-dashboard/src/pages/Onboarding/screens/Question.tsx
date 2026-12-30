@@ -1,15 +1,15 @@
 import React, { useState } from "react";
 
-import { Textarea } from "@ally-ui-mono/design-system";
 import {
   AssistantLine,
-  Chip,
-  OptionList,
-  PrimaryButton,
-  Question,
   keysHintFor,
+  OptionList,
+  PrimaryAction,
+  Question,
+  Textarea,
+  ToggleChip,
   useEnterToSubmit,
-} from "@components/v2";
+} from "@ally-ui-mono/design-system";
 
 import { COPY } from "../copy";
 import { withBold } from "./text";
@@ -82,9 +82,9 @@ export const QuestionScreen: React.FC<{
           }
         }}
       />
-      <PrimaryButton type="submit" enterHint={COPY.frame.enterHint} disabled={!text.trim()}>
+      <PrimaryAction type="submit" enterHint={COPY.frame.enterHint} disabled={!text.trim()}>
         {COPY.gaps.ok}
-      </PrimaryButton>
+      </PrimaryAction>
     </form>
   );
   return (
@@ -96,26 +96,26 @@ export const QuestionScreen: React.FC<{
           <>
             <div className="ally-chips" role="group" aria-label={title}>
               {options.map(option => (
-                <Chip
+                <ToggleChip
                   key={option}
                   selected={chosen.includes(option)}
-                  onToggle={() =>
+                  onClick={() =>
                     setChosen(c =>
                       c.includes(option) ? c.filter(x => x !== option) : [...c, option],
                     )
                   }
                 >
                   {option}
-                </Chip>
+                </ToggleChip>
               ))}
             </div>
-            <PrimaryButton
+            <PrimaryAction
               enterHint={COPY.frame.enterHint}
               disabled={!chosen.length}
               onClick={submitMulti}
             >
               {COPY.gaps.ok}
-            </PrimaryButton>
+            </PrimaryAction>
           </>
         ) : options.length ? (
           <OptionList

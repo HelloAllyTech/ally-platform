@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Checkbox, Input } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Input, PrimaryAction } from "@ally-ui-mono/design-system";
 import {
   useAddPublicBenchmarkMutation,
   useDecideWisdomProposalMutation,
@@ -9,7 +9,7 @@ import {
   useRunWisdomMutation,
 } from "@api";
 import type { PublicBenchmarkInput, WisdomProposal, WisdomScoreRow } from "@api";
-import { Notice, PrimaryButton } from "@components/v2";
+import { Notice } from "@components/v2";
 
 import { WISDOM_COPY as T } from "../wisdomCopy";
 
@@ -75,7 +75,7 @@ export const WisdomPanel: React.FC = () => {
       {message && (
         <Notice kind={message.kind} title={message.text} onClose={() => setMessage(null)} />
       )}
-      <PrimaryButton
+      <PrimaryAction
         disabled={running.isLoading}
         onClick={() =>
           run(async () => {
@@ -85,7 +85,7 @@ export const WisdomPanel: React.FC = () => {
         }
       >
         {T.run}
-      </PrimaryButton>
+      </PrimaryAction>
 
       <h3>{T.proposals}</h3>
       {!data.proposals.length && <p>{T.noProposals}</p>}
@@ -125,7 +125,7 @@ export const WisdomPanel: React.FC = () => {
                 value={notes[p.id] ?? ""}
                 onChange={e => setNotes(n => ({ ...n, [p.id]: e.target.value }))}
               />
-              <PrimaryButton onClick={() => act(p, "approve")}>{T.approve}</PrimaryButton>
+              <PrimaryAction onClick={() => act(p, "approve")}>{T.approve}</PrimaryAction>
               <Button variant="secondary" onClick={() => act(p, "reject")}>
                 {T.reject}
               </Button>
@@ -311,7 +311,7 @@ const Benchmarks: React.FC<{
           value={form.link ?? ""}
           onChange={set("link")}
         />
-        <PrimaryButton
+        <PrimaryAction
           disabled={adding.isLoading || !form.name || !form.onDate || !form.model || !form.jobType}
           onClick={() =>
             add({ ...form, link: form.link || null })
@@ -321,7 +321,7 @@ const Benchmarks: React.FC<{
           }
         >
           {T.addBenchmark}
-        </PrimaryButton>
+        </PrimaryAction>
       </div>
     </>
   );

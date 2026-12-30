@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, PrimaryAction, Question } from "@ally-ui-mono/design-system";
 import {
   useAnswerGapMutation,
   useGetBotPageQuery,
@@ -9,7 +9,7 @@ import {
   useMarkNotOfferedMutation,
   useRunDraftCheckupMutation,
 } from "@api";
-import { CheckRow, GapCard, PrimaryButton, Question } from "@components/v2";
+import { CheckRow, GapCard } from "@components/v2";
 
 import { COPY, fill } from "./copy";
 import { accuracyPct, gapsOf, hasTotals, statusOf } from "../AssistantHome/checkup";
@@ -226,13 +226,13 @@ export const CheckupScreen: React.FC<{ view: BotDraftView; onContinue: () => voi
       )}
       <div className="ally-btn-row">
         {totals && gaps.length > 0 ? (
-          <PrimaryButton onClick={() => setAnswering(true)}>
+          <PrimaryAction onClick={() => setAnswering(true)}>
             {gaps.length === 1 ? t.answerOne : fill(t.answerN, { n: gaps.length })}
-          </PrimaryButton>
+          </PrimaryAction>
         ) : (
-          <PrimaryButton onClick={onContinue} disabled={running && !error}>
+          <PrimaryAction onClick={onContinue} disabled={running && !error}>
             {COPY.make.continue}
-          </PrimaryButton>
+          </PrimaryAction>
         )}
         <Button
           variant="secondary"

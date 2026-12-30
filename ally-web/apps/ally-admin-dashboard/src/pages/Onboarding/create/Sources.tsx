@@ -1,9 +1,13 @@
 import React, { useRef, useState } from "react";
 
-import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  FileInput,
+  type FileInputHandle,
+  Input as DsInput,
+} from "@ally-ui-mono/design-system";
 import { useGetBotDraftQuery, useGetBotDraftSourcesQuery, useGetChatbotDocumentsQuery } from "@api";
 import type { PendingChange } from "@api";
-import { Input } from "@components/v2";
 
 import { BUILD_COPY, PAUSED_REASON_COPY, PausedKind, pausedKindOf } from "./copy";
 import { crawlFailureText, isCreditsRequired, codeOf, messageOf, isInternalSource } from "./logic";
@@ -63,7 +67,7 @@ export const SourcesSection: React.FC<{
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FileInputHandle>(null);
   const off = Boolean(disabled) || creditsOut;
   const staged = stagedOf(pending);
   // TF1 round 2: the setup's own working documents are not sources the owner added.
@@ -201,16 +205,13 @@ export const SourcesSection: React.FC<{
           {T.addAddress}
         </Button>
       </form>
-      <Input
+      <FileInput
         ref={fileRef}
-        type="file"
         multiple
-        hidden
         accept={SOURCE_ACCEPT}
         data-testid="sources-upload"
-        onChange={event => {
-          const { files, leftOut } = readableFiles(Array.from(event.target.files ?? []));
-          event.target.value = "";
+        onFiles={picked => {
+          const { files, leftOut } = readableFiles(picked);
           if (!filesOk(files)) {
             setProblem(BUILD_COPY.start.fileLimits);
             return;
@@ -224,7 +225,7 @@ export const SourcesSection: React.FC<{
       <Button
         variant="ghost"
         disabled={off || busy || !chatbotId}
-        onClick={() => fileRef.current?.click()}
+        onClick={() => fileRef.current?.open()}
       >
         {T.addFiles}
       </Button>

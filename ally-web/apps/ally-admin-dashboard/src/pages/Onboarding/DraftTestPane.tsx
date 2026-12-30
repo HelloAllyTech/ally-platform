@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { Bot } from "lucide-react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, Orb, ToggleChip } from "@ally-ui-mono/design-system";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
 import { useWorkspaceShell } from "@components/assistant-workspace/shell";
-import { Chip, HelpTip, Orb, Segmented } from "@components/v2";
+import { HelpTip, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type { WhatsAppPreview } from "@types";
@@ -828,9 +828,9 @@ export const DraftTestPane: React.FC<{
               {!finished && !aiOff && suggestions.length > 0 && (
                 <div className="ally-chips" role="group" aria-label={T.suggested}>
                   {suggestions.map(question => (
-                    <Chip key={question} outline onToggle={() => void send(question, "new")}>
+                    <ToggleChip key={question} outline onClick={() => void send(question, "new")}>
                       {question}
-                    </Chip>
+                    </ToggleChip>
                   ))}
                 </div>
               )}
