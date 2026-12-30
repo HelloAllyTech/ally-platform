@@ -415,7 +415,7 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
                   key={`${assumption.id ?? "assumption"}-${assumptionIndex}`}
                   className="flex items-start gap-2"
                 >
-                  {/* shrink-0 on the tag and min-w-0 on the text: a Carbon Tag
+                  {/* shrink-0 on the tag and min-w-0 on the text: a legacy Tag
                       will not shrink below its label, so without these the
                       assumption text is squeezed to zero width and wraps back
                       underneath the tag it is meant to sit beside. */}

@@ -184,13 +184,13 @@ export const TIER_LINE_SCALE: ColorScale = {
   [TIER_LABELS.support]: PALETTE.teal,
 };
 
-/** "Slice 3" — the x-axis key; ≤ 14 characters for Carbon's tick truncation. */
+/** "Slice 3" — the x-axis key; ≤ 14 characters for the legacy system's tick truncation. */
 export const sliceKey = (cut: number): string => `Slice ${cut}`;
 
 export interface CompetencePoint {
   group: string;
   key: string;
-  /** Null where the server withheld the share: Carbon breaks the line there. */
+  /** Null where the server withheld the share: legacy breaks the line there. */
   value: number | null;
   atRisk: number;
   reachedAtCut: number;

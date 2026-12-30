@@ -99,7 +99,7 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
     >
       <div className="flex flex-col gap-4">
         {/* A plain div, not an InlineNotification: this is read, not acted on, but the
-            sibling dialogs learned that Carbon's notifications are not a place to put
+            sibling dialogs learned that the legacy system's notifications are not a place to put
             anything interactive, and keeping the warning plain keeps it that way. */}
         <div
           role="note"

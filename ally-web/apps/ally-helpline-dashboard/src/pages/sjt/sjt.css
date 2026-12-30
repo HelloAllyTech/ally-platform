@@ -2,7 +2,7 @@
  *
  * Every rule is nested under `.sjt`, so nothing here can leak into another
  * route. What this file no longer owns is the PALETTE. When it was written the
- * rest of the app was still on IBM Carbon, so it carried a private copy of the
+ * rest of the app was still on the legacy design system, so it carried a private copy of the
  * `claude` theme (commit f8918ee5) to get the look it wanted. The app has since
  * moved onto those same values globally, so the copy became a second source of
  * truth for one page — the thing most likely to drift.

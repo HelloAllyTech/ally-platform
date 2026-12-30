@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * The four Roadmap layouts (§4.17), on Carbon's grid: phone < 672, tablet 672–1055,
+ * The four Roadmap layouts (§4.17), on the legacy system's grid: phone < 672, tablet 672–1055,
  * laptop 1056–1311, desktop ≥ 1312. Rotating or resizing never loses state; the components switch
  * layout only, and everything that matters (open idea, tab, scroll) lives in the URL or above them.
  */

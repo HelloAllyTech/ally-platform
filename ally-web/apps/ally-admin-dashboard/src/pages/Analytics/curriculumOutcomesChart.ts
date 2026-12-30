@@ -280,7 +280,7 @@ export const missedQuestionText = (q: QuizMissedQuestion): string =>
   }`;
 
 /**
- * Bar labels that stay distinct. Carbon draws one bar per distinct `group`, so
+ * Bar labels that stay distinct. Legacy draws one bar per distinct `group`, so
  * two courses that both call their quiz "Module 1 quiz" would merge into one
  * bar; the second gets its course appended.
  */
@@ -311,7 +311,7 @@ export const withheldQuizzes = (quizzes: QuizOutcome[]): QuizOutcome[] =>
 
 /**
  * AAQ-211 bars: the hardest `limit` quizzes (default {@link QUIZ_CHART_ROWS}), hardest at the TOP.
- * Carbon draws a horizontal chart's first category at the bottom, so the
+ * Legacy draws a horizontal chart's first category at the bottom, so the
  * hardest-first list is handed over reversed.
  */
 export const firstPassBars = (

@@ -40,7 +40,7 @@ export interface LevelIndicatorProps {
  * rather than sharing a component and hoping the units are read correctly.
  *
  * No tooltip. NavbarWrapper's `overflow-y-hidden` computes overflow-x to `auto`, making
- * it a clipping ancestor on both axes, and the Carbon tooltip is not portaled — the same
+ * it a clipping ancestor on both axes, and the legacy tooltip is not portaled — the same
  * trap the streak pill documents. The meaning lives in `ariaLabel`.
  */
 const LevelIndicator: FC<LevelIndicatorProps> = ({

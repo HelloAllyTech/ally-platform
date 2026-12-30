@@ -23,9 +23,9 @@
  * file, and the baseline is refreshed to lock the gain in.
  *
  * WHY .ts/.tsx ONLY. Literals are correct in the stylesheets that DEFINE the
- * palette (index.css, carbon-claude.css, sjt.css). The bug is a component
+ * palette (index.css, sjt.css). The bug is a component
  * naming a colour, because that is the thing that can't be re-themed per app —
- * and per-app theming is what keeps the admin console on Carbon while this app
+ * and per-app theming is what keeps the admin console on legacy while this app
  * runs on Claude.
  *
  * Usage:
@@ -124,7 +124,7 @@ if (isCli)
       }
       console.error(
         "\n  A component must name a token, not a colour: that is what lets the same\n" +
-          "  shared component render Carbon blue in the admin console and clay here.\n" +
+          "  shared component render legacy blue in the admin console and clay here.\n" +
           "  Use a Tailwind token class (bg-primary-500, text-typography-Default,\n" +
           "  bg-status-sageBg, ...). If the colour genuinely has no token, add one to\n" +
           "  BOTH apps' tailwind configs rather than inlining it.\n\n" +

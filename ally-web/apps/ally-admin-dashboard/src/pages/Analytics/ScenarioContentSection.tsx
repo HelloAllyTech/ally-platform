@@ -344,7 +344,7 @@ const BandLegend = ({
  * One 100%-stacked row per scenario version: where its session scores land,
  * beside its authored difficulty label. Plain HTML because scenario titles are
  * long, and because rows mix two band sets (shares of a scoring range, or raw
- * points when there is no usable range) that one Carbon stack could not label
+ * points when there is no usable range) that one legacy stack could not label
  * honestly. The shares are the server's; empty bands are left out of the bar.
  */
 export const CalibrationRows = ({ rows }: { rows: CalibrationRowView[] }) => (

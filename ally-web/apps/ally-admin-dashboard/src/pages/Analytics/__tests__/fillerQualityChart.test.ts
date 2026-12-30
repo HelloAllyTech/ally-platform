@@ -55,7 +55,7 @@ describe("buildFillerFindingSeries", () => {
   });
 
   it("keeps a null rate as null so the line breaks over it", () => {
-    // Carbon breaks a path on null. Substituting 0 would draw a confident
+    // Legacy breaks a path on null. Substituting 0 would draw a confident
     // plunge to "no findings" across a gap in judging.
     const series = buildFillerFindingSeries([
       point({ characterFitPer100: null, contextFitPer100: 1 }),

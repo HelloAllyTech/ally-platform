@@ -23,7 +23,7 @@ import {
   type SuiteRow,
 } from "./evalFormat";
 
-// Carbon tag colours in the design system's words: green is good, red is bad, the cool colours
+// Legacy tag colours in the design system's words: green is good, red is bad, the cool colours
 // are the accent, everything else is quiet.
 const TAG_TONE: Record<string, TagTone> = {
   green: "success",

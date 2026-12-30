@@ -101,7 +101,7 @@ describe("rowsOfItemsResponse", () => {
 });
 
 describe("breakpoints", () => {
-  it("uses Carbon's grid", () => {
+  it("uses the legacy system's grid", () => {
     expect(breakpointFor(360)).toBe("phone");
     expect(breakpointFor(768)).toBe("tablet");
     expect(breakpointFor(1280)).toBe("laptop");

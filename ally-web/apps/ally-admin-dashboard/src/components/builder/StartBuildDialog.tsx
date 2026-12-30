@@ -155,7 +155,7 @@ export const StartBuildDialog: React.FC<StartBuildDialogProps> = ({
           </InlineMessage>
         )}
 
-        {/* The action sits under the notification, not inside it: Carbon's InlineNotification
+        {/* The action sits under the notification, not inside it: the legacy system's InlineNotification
               throws on a control among its children (a notification is announced as one block of
               text, so a control in it is unreachable), and since this dialog stays mounted while
               closed, that took the whole session page down on load. Not ActionableNotification

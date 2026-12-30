@@ -387,7 +387,7 @@ describe("HelplineChatView", () => {
       // The visible text is unchanged; only the accessible name is fuller.
       expect(use).toHaveTextContent(/^Use$/);
       expect(use).toHaveAccessibleName("Use this suggestion");
-      // Carbon hides its tooltip body from the accessibility tree (aria-hidden) but a button's
+      // Legacy hides its tooltip body from the accessibility tree (aria-hidden) but a button's
       // aria-describedby may still point at it, which is how a screen reader reads it second.
       const describedBy = use.getAttribute("aria-describedby");
       expect(describedBy).toBeTruthy();

@@ -157,7 +157,7 @@ const ChatbotDetailRoute: React.FC = () => (
   </PrivateLayout>
 );
 
-// Lazy-loaded (the shell's Suspense shows the loading state) so IBM Carbon + Carbon Charts (+ d3) and the scoped Carbon
+// Lazy-loaded (the shell's Suspense shows the loading state) so legacy + the legacy charts (+ d3) and the scoped the legacy system
 // stylesheet ship as their own chunk, loaded only when the Analytics tab opens.
 const Analytics = lazy(() =>
   import("../pages/Analytics/Analytics").then(module => ({ default: module.Analytics })),

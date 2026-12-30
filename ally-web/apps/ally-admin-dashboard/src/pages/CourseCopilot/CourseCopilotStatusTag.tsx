@@ -22,7 +22,7 @@ const PUBLISHED_CLASSES = "bg-success-600 text-white";
 /**
  * A session's status as a pill.
  *
- * A styled span, not Carbon's `<Tag>`: Tag renders a `<button>`, and the sessions list puts this
+ * A styled span, not the legacy system's `<Tag>`: Tag renders a `<button>`, and the sessions list puts this
  * inside a clickable card (a button in a button is invalid DOM and steals the click).
  */
 export const CourseCopilotStatusTag: React.FC<{

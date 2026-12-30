@@ -50,7 +50,7 @@ describe("ToggleButtonGroup", () => {
     expect(optionB).toBeInTheDocument();
     expect(optionC).toBeInTheDocument();
 
-    // Carbon ContentSwitcher marks the active Switch with aria-checked="true".
+    // Legacy ContentSwitcher marks the active Switch with aria-checked="true".
     expect(optionB.closest("button")).toHaveAttribute("aria-checked", "true");
     expect(optionA.closest("button")).toHaveAttribute("aria-checked", "false");
   });

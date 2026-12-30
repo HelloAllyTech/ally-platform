@@ -34,7 +34,7 @@ const ACCEPT_BY_SOURCE: Record<UploadableSource, string> = {
 /**
  * Single-file upload: validate, presign, PUT straight to S3, hand the URL back.
  *
- * Follows the comfort-audio pattern (plain input + presigned PUT) rather than Carbon's FileUploader
+ * Follows the comfort-audio pattern (plain input + presigned PUT) rather than the legacy system's FileUploader
  * or the app's FileUpload component, for three reasons:
  *
  *  - A corpus document has exactly ONE source, so a multi-file uploader has nothing to list.

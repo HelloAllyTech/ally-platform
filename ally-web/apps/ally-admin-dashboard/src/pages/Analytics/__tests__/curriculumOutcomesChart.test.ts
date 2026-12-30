@@ -215,9 +215,9 @@ describe("quiz outcomes", () => {
     }),
   ];
 
-  it("hands Carbon the hardest quiz LAST so it draws at the top, with distinct labels", () => {
+  it("hands legacy the hardest quiz LAST so it draws at the top, with distinct labels", () => {
     const bars = firstPassBars(list);
-    // Carbon draws a horizontal chart's first category at the bottom.
+    // Legacy draws a horizontal chart's first category at the bottom.
     expect(bars.map(b => b.value)).toEqual([90, 61, 38.1]);
     expect(bars.at(-1)?.group).toBe("Module 1 quiz · Listening basics");
     expect(bars[1].group).toBe("Module 1 quiz · Safety first");

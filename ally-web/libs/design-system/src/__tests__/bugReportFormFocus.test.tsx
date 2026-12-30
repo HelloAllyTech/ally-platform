@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BugReportForm } from "../components/BugReportForm";
 
-// Repro for: Report a problem modal doesn’t set primary focus; Carbon defaults
+// Repro for: Report a problem modal doesn’t set primary focus; legacy defaults
 // to focusing the close icon and shows its tooltip immediately.
 // Expected behaviour: the description textbox should receive initial focus.
 

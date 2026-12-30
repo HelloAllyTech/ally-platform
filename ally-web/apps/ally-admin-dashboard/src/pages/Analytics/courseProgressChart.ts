@@ -83,7 +83,7 @@ export interface ProgressCurveResponse {
 export const itemTypeWord = (type: string): string => type.toLowerCase().replace(/_/g, " ");
 
 /**
- * One series name per course that stays distinct: Carbon draws one line per
+ * One series name per course that stays distinct: legacy draws one line per
  * distinct `group`, so two courses with the same title would merge into one
  * line. The second gets its status appended, then a counter.
  */

@@ -21,7 +21,7 @@ vi.mock("@hooks", () => ({ useUser: () => ({ permissions: [] }) }));
 /**
  * The real GenericTable is left in place — the point of these tests is what
  * the columns render, which a stub would erase. @assets and @components are
- * stubbed because they pull SVG and Carbon imports this suite doesn't need.
+ * stubbed because they pull SVG and legacy imports this suite doesn't need.
  */
 vi.mock("@assets", () => ({
   Download: () => <span data-testid="download-icon" />,

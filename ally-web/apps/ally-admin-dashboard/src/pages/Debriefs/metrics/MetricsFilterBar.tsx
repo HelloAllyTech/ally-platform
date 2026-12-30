@@ -173,7 +173,7 @@ export const useMedia = (query: string): boolean => {
 
 /**
  * The six filters, applied to every live metric on the page. They render into the Analytics page's
- * shared filter row (beside its time range), as Carbon dropdowns like every other tab's filters.
+ * shared filter row (beside its time range), as legacy dropdowns like every other tab's filters.
  * Only values that exist in the window are offered; the first item of each means "all".
  */
 export const FilterBar: React.FC<{

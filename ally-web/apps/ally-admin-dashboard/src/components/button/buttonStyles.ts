@@ -1,7 +1,7 @@
 import { ButtonProps, ButtonVariant } from "../types";
 
 // Kept apart from utils/common so the button pulls in nothing heavy (utils drags in the store).
-// Maps button variants to IBM Carbon button "kinds": Primary (Blue 60),
+// Maps button variants to legacy button "kinds": Primary (Blue 60),
 // Secondary (Gray 80 fill), Danger (Red 60), and Ghost (transparent).
 export const getButtonStyles = (variant: ButtonProps["variant"]) => {
   switch (variant) {

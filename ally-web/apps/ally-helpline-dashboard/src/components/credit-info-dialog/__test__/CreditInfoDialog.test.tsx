@@ -54,7 +54,7 @@ describe("CreditInfoDialog", () => {
 
   it("should not render the dialog when open is false", () => {
     renderComponent({ open: false });
-    // Carbon keeps the modal mounted but marks it aria-hidden when closed,
+    // Legacy keeps the modal mounted but marks it aria-hidden when closed,
     // so it is absent from the accessibility tree.
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

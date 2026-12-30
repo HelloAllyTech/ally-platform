@@ -30,9 +30,9 @@ import {
  *    a broken panel rather than as an absence of data.
  */
 
-/** One Carbon datum. `key`/`group`/`value` for the axis charts, `x`/`y` for
+/** One legacy datum. `key`/`group`/`value` for the axis charts, `x`/`y` for
  *  scatter; the unused fields are simply absent. */
-interface CarbonDatum {
+interface ChartDatum {
   group: string;
   key?: string;
   value?: number | null;
@@ -41,7 +41,7 @@ interface CarbonDatum {
 }
 
 interface AgentChartBase {
-  data: CarbonDatum[];
+  data: ChartDatum[];
   /** Rows the chart could not plot (non-numeric measure, or a missing axis
    *  value). Surfaced next to the chart — a plot over 8 of 12 rows that does not
    *  say so is a misread waiting to happen. */
@@ -116,7 +116,7 @@ const cellToLabel = (value: unknown): string => {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   const text = String(value);
   // Timestamps arrive as full ISO strings; a bucket axis reads better as a date,
-  // and Carbon renders the label verbatim.
+  // and legacy renders the label verbatim.
   const isoDate = /^(\d{4}-\d{2}-\d{2})T00:00:00/.exec(text);
   return isoDate ? isoDate[1] : text;
 };
@@ -137,7 +137,7 @@ export const buildAgentChart = (
   const bottomTitle = axisLabel(chart.xLabel, chart.x);
 
   if (chart.type === "scatter") {
-    const points: CarbonDatum[] = [];
+    const points: ChartDatum[] = [];
     let skipped = 0;
     for (const row of rows) {
       const x = toNumberOrNull(row[chart.x]);
@@ -165,7 +165,7 @@ export const buildAgentChart = (
   // A categorical bar with no series: the x column becomes the bar's category,
   // which is what `barProps` maps its axis to.
   if (chart.type === "bar" && !groupColumn) {
-    const bars: CarbonDatum[] = [];
+    const bars: ChartDatum[] = [];
     let skipped = 0;
     for (const row of rows) {
       const value = toNumberOrNull(row[chart.y]);
@@ -196,7 +196,7 @@ export const buildAgentChart = (
   // are unreadable, while a stack stays legible and still answers "is the mix
   // shifting?".
   const singleSeriesLabel = leftTitle;
-  const points: CarbonDatum[] = [];
+  const points: ChartDatum[] = [];
   const seriesSeen: string[] = [];
   let skipped = 0;
 
@@ -213,7 +213,7 @@ export const buildAgentChart = (
     }
     const value = toNumberOrNull(row[chart.y]);
     if (chart.type === "line") {
-      // Null is kept on a line: Carbon draws a break, which is the honest render
+      // Null is kept on a line: legacy draws a break, which is the honest render
       // of a period that was not measured.
       points.push({ group: series, key: cellToLabel(row[chart.x]), value });
       if (value === null) skipped += 1;

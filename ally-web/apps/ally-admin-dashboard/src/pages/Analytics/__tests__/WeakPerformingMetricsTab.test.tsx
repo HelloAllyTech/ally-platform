@@ -28,7 +28,7 @@ vi.mock("@api", () => {
 });
 
 /**
- * Carbon draws through d3, which captures `window.requestAnimationFrame` at
+ * Legacy draws through d3, which captures `window.requestAnimationFrame` at
  * IMPORT time. Its transition callbacks reach into SVG geometry jsdom does not
  * implement and run after the render being asserted on, surfacing as unhandled
  * errors from inside the library.
@@ -840,12 +840,12 @@ describe("WeakPerformingMetricsTab", () => {
     // The picker is addressed by role and label, not by its "All models" text.
     // That string is on the trigger AND on the "" item, so a text query becomes
     // ambiguous the moment the menu opens — and `findByText` for an option
-    // returns the inner text <div>, while Carbon puts Downshift's click handler
+    // returns the inner text <div>, while legacy puts Downshift's click handler
     // on the <li role="option"> around it.
     await user.click(screen.getByRole("combobox", { name: /model/i }));
     await user.click(await screen.findByRole("option", { name: "gpt-4.1-mini" }));
 
-    // waitFor, not a bare assertion: Carbon does not call `onChange` from the
+    // waitFor, not a bare assertion: legacy does not call `onChange` from the
     // click handler. Downshift raises it from the effect in its enhanced
     // reducer, so `setLlmModel` — and the refetch on the new args — lands an
     // effect flush after the click promise resolves. Asserting synchronously

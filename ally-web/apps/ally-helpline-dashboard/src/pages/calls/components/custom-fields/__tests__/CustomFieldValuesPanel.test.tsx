@@ -108,7 +108,7 @@ describe("CustomFieldValuesPanel — BOOLEAN field default", () => {
   });
 });
 
-describe("CustomFieldValuesPanel — carbon (New note drawer) values", () => {
+describe("CustomFieldValuesPanel — note (New note drawer) values", () => {
   const field = (over: Partial<CustomFieldValue>): CustomFieldValue => ({
     fieldDefinitionId: "cf-1",
     name: "Field",
@@ -128,7 +128,7 @@ describe("CustomFieldValuesPanel — carbon (New note drawer) values", () => {
         chatId={0}
         canEdit
         isCounsellor
-        variant="carbon"
+        variant="note"
         externalFieldValues={[field({ name: "Theme" })]}
         externalLocalValues={{ "cf-1": "Exam stress" }}
         onValueChange={vi.fn()}
@@ -143,7 +143,7 @@ describe("CustomFieldValuesPanel — carbon (New note drawer) values", () => {
         chatId={0}
         canEdit
         isCounsellor
-        variant="carbon"
+        variant="note"
         externalFieldValues={[
           field({
             name: "Ongoing risks",

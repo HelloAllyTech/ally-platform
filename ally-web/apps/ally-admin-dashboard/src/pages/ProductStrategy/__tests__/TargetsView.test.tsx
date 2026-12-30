@@ -219,7 +219,7 @@ describe("Strategy → Targets", () => {
   it("refuses a file that is not a CSV or is too big, without sending it", () => {
     render(<TargetsView />);
     pickFile(csv("orgs.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
-    // Carbon's search box carries an empty alert region of its own, so find the message by text.
+    // The legacy system's search box carries an empty alert region of its own, so find the message by text.
     expect(screen.getByText(t.notCsv)).toHaveAttribute("role", "alert");
     pickFile(csv("big.csv", "text/csv", 6 * 1024 * 1024));
     expect(screen.getByText(t.tooBig)).toHaveAttribute("role", "alert");

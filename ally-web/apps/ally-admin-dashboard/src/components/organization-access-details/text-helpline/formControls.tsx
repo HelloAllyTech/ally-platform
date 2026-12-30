@@ -13,9 +13,9 @@ import { en } from "@src/constants";
 
 /**
  * The help marker, as in the rest of the admin console (see ally-web's CLAUDE.md), with one
- * deliberate difference: the hint goes in Carbon's `description`, not its `label`.
+ * deliberate difference: the hint goes in the legacy system's `description`, not its `label`.
  *
- * `label` makes Carbon point `aria-labelledby` at the tooltip text, and `aria-labelledby` outranks
+ * `label` makes legacy point `aria-labelledby` at the tooltip text, and `aria-labelledby` outranks
  * `aria-label` — so the button's name would be the whole hint paragraph and "About <field>" would
  * never be announced. `description` uses `aria-describedby` instead: the name says what the button
  * is about, the hint is read after it. Looks the same.

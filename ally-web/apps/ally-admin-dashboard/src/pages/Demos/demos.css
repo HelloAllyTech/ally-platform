@@ -46,7 +46,7 @@
   margin-bottom: 8px;
   color: var(--ally-ink-2, var(--ally-ink));
 }
-/* Same height as the dropdowns beside it (Carbon medium, 40px), so the row lines up. */
+/* Same height as the dropdowns beside it (legacy medium, 40px), so the row lines up. */
 .demos__search input {
   box-sizing: border-box;
   width: 100%;
@@ -54,7 +54,7 @@
   min-height: 40px;
   padding-top: 0;
   padding-bottom: 0;
-  /* The same field look as the Carbon dropdowns beside it. */
+  /* The same field look as the legacy dropdowns beside it. */
   background: var(--ds-sunken);
   border: 0;
   border-bottom: 1px solid var(--ds-line-strong);

@@ -34,7 +34,7 @@ vi.mock("@assets", () => ({
   TooltipIcon: () => <svg data-testid="tooltip-icon" />,
 }));
 
-// Carbon components stand in as their essential DOM shape — a real ContentSwitcher's
+// Legacy components stand in as their essential DOM shape — a real ContentSwitcher's
 // exact markup isn't what this test verifies, only that the tab wires the right
 // label/state/handler into it.
 // Real motion timing isn't what a layout test is about.

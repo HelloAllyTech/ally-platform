@@ -17,7 +17,7 @@ import {
 import { SkillCutGrid } from "../SkillCutGrid";
 
 /**
- * Carbon options are opaque to the typechecker: a wrong `mapsTo`, a bounds key
+ * Legacy options are opaque to the typechecker: a wrong `mapsTo`, a bounds key
  * that does not match the data, or a colour scale whose keys do not match the
  * groups all typecheck and then throw at render. These mirror the tab's shapes.
  */

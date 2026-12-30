@@ -1,5 +1,5 @@
 /*
- * The assistant workspace (book plan P6). A builder surface: Carbon white-theme tokens through
+ * The assistant workspace (book plan P6). A builder surface: legacy white-theme tokens through
  * `.ally-v2` (square corners, #f4f4f4 layer, #e0e0e0 borders) and IBM Plex Serif. Only the test
  * pane's visitor preview wears the visitor design (DraftTestPane's own `.brand-surface`).
  */
@@ -260,7 +260,7 @@
 .ally-ws__field-head--bare:empty {
   display: none;
 }
-/* Good Bots phase 1: a lever merged from several settings, one Carbon control per part. */
+/* Good Bots phase 1: a lever merged from several settings, one legacy control per part. */
 .ally-ws__lever-parts {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,6 @@
 /*
  * MM1: "What it can send", as in the approved mock (docs/agents-v2/mm1/mock/media.html). The admin
- * skin's tokens, with its own dark values (Carbon Gray 100, as the app shell's dark mode), like
+ * skin's tokens, with its own dark values (legacy Gray 100, as the app shell's dark mode), like
  * WA-G's setup, since the v2 skin has none. The dialogs and drawer use the home's Sheet.
  */
 .mm-lib,

@@ -49,7 +49,7 @@ const response = (over: Partial<ShipVolumeResponse> = {}): ShipVolumeResponse =>
 // so these assert the properties that must hold in ANY locale rather than a
 // day-month order that only holds in some.
 describe("weekLabel", () => {
-  it("stays inside Carbon's 14-character tick truncation", () => {
+  it("stays inside the legacy system's 14-character tick truncation", () => {
     expect(weekLabel("2026-08-30").length).toBeLessThanOrEqual(14);
   });
 

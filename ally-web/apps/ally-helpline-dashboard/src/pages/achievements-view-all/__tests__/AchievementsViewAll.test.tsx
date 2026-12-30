@@ -797,7 +797,7 @@ describe("AchievementsViewAll Component", () => {
         </TestWrapper>,
       );
 
-      // Carbon's Tooltip generates a unique id per render (via useId) that shows
+      // The legacy system's Tooltip generates a unique id per render (via useId) that shows
       // up in `id`/`aria-labelledby`; normalize those so we compare structure.
       const normalize = (html: string) => html.replace(/tooltip-:[^:"]+:/g, "tooltip-ID");
       expect(normalize(container1.innerHTML)).toBe(normalize(container2.innerHTML));

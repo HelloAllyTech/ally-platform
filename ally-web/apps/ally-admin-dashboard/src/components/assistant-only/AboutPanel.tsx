@@ -101,7 +101,7 @@ const FeatureCarousel: React.FC = () => {
 /**
  * The drawer's About tab: what Ally Chatbots is, how it works, what a builder can control and who
  * does what. The feature carousel is the sign-in page's own list, so the two never disagree.
- * Drawn on the Carbon tokens (`corner-drawer.css`): flat tiles, Plex Serif, no radii.
+ * Drawn on the legacy tokens (`corner-drawer.css`): flat tiles, Plex Serif, no radii.
  */
 export const AboutPanel: React.FC = () => (
   <div className="ally-v2 ally-gb corner-about" data-testid="corner-menu-about">

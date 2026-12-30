@@ -77,7 +77,7 @@ describe("LineRating", () => {
     expect(screen.getAllByText("Why not real?").length).toBeGreaterThan(1);
     await userEvent.click(screen.getByLabelText("Other"));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    // Carbon's text area has its own (empty) live region, so find the message by its words.
+    // The legacy system's text area has its own (empty) live region, so find the message by its words.
     expect(screen.getByText(/Say what is wrong/)).toHaveAttribute("role", "alert");
     expect(mockRate).not.toHaveBeenCalled();
     await userEvent.click(screen.getByLabelText("Too polished"));

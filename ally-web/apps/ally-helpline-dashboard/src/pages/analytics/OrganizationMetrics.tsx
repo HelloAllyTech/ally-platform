@@ -84,7 +84,7 @@ interface KpiTileConfig {
 }
 
 /**
- * Organization Metrics — the native (Carbon charts) replacement for the old
+ * Organization Metrics — the native (legacy charts) replacement for the old
  * Metabase "Organization Metrics" dashboard. Rendered inside the Session
  * Metrics page when a tenant admin picks the Organization Metrics toggle; the
  * other toggles (Real call logs / Simulations) stay Metabase-embedded.
@@ -464,7 +464,7 @@ export const OrganizationMetrics: FunctionComponent = () => {
   );
 };
 
-// Default export so Analytics.tsx can React.lazy() this section — the Carbon
+// Default export so Analytics.tsx can React.lazy() this section — the the legacy system
 // charts bundle+CSS then only loads when the Organization Metrics toggle is
 // actually opened.
 export default OrganizationMetrics;

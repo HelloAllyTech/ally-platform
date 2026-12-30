@@ -6,7 +6,7 @@ import { ColorScale, PALETTE, stableScale } from "./chartScales";
  * A week ready to draw.
  *
  * `label` carries the axis marker for the in-progress week and `plainLabel` does
- * not: Carbon truncates a tick label past 14 characters, so the axis gets a
+ * not: legacy truncates a tick label past 14 characters, so the axis gets a
  * one-character marker whose meaning lives in prose under the chart, while the
  * table and the export — which have room for words — say "in progress".
  */
@@ -21,7 +21,7 @@ export interface ShipVolumeWeekView {
   churnByRepo: Record<string, number>;
 }
 
-/** "30 Aug" — short enough to survive Carbon's 14-character tick truncation. */
+/** "30 Aug" — short enough to survive the legacy system's 14-character tick truncation. */
 export const weekLabel = (weekStart: string): string => {
   const d = new Date(`${weekStart}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return weekStart;
