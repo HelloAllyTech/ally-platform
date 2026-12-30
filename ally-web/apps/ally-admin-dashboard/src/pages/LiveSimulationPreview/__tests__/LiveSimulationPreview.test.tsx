@@ -28,10 +28,10 @@ vi.mock("@hooks/useLiveKitRoom", () => ({
   },
 }));
 
-// Mock SimulationPage from ui-shared
+// Mock SimulationPage from the design system
 const mockSimulationPageProps = vi.fn();
-vi.mock("@ally-ui-mono/ui-shared", async importOriginal => {
-  const actual = await importOriginal<typeof import("@ally-ui-mono/ui-shared")>();
+vi.mock("@ally-ui-mono/design-system", async importOriginal => {
+  const actual = await importOriginal<typeof import("@ally-ui-mono/design-system")>();
   return {
     ...actual,
     SimulationPage: (props: any) => {

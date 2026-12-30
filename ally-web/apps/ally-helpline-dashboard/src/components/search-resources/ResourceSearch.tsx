@@ -1,13 +1,13 @@
 import { FC, useRef, useCallback, useEffect, useState } from "react";
 
 import { ExpandableCard, InfiniteScroll, SearchField, Spinner } from "@ally-ui-mono/design-system";
-import { SuggestionsContainer } from "@ally-ui-mono/ui-shared";
-import { Resource } from "@ally-ui-mono/ui-shared/types";
+import type { Resource } from "@src/types/search";
 
 import { sampleSuggestions } from "./constants";
 import ResourceTabs from "./ResourceTabs";
 import ResultsSkeleton from "./ResultsSkeleton";
 import SearchPageHeader from "./SearchPageHeader";
+import SuggestionsContainer from "./SuggestionsContainer";
 
 export interface ResourceSearchProps {
   selectedCategory?: string;

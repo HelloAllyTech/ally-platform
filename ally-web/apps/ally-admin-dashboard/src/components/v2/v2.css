@@ -451,6 +451,11 @@ a.ally-source:hover {
   color: var(--ally-muted);
   cursor: pointer;
 }
+@media (max-width: 767px) {
+  .ally-segmented button {
+    min-height: 40px;
+  }
+}
 .ally-segmented button[aria-checked="true"] {
   background: var(--ally-surface);
   color: var(--ally-ink);

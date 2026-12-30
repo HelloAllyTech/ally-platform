@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetTooltipsQuery, useCreateTooltipMutation, useUpdateTooltipMutation } from "@api";
 import { NotionTable, ListToolbar, TooltipSidePanel } from "@components";
+import { ListError } from "@components/list-states/ListStates";
 import { ButtonVariant } from "@components/types";
 import { en, TOOLTIPS_TABLE_COLUMNS, SORT_BY, SORT_ORDER } from "@constants";
 import { Tooltip } from "@types";
@@ -18,7 +19,7 @@ export const TooltipManagement: React.FC = () => {
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [selectedTooltip, setSelectedTooltip] = useState<Tooltip | null>(null);
 
-  const { data, isFetching } = useGetTooltipsQuery({
+  const { data, isFetching, isError, refetch } = useGetTooltipsQuery({
     search: search || undefined,
     limit: LIMIT,
     offset,
@@ -188,16 +189,20 @@ export const TooltipManagement: React.FC = () => {
           }}
         />
         <div className="flex flex-col gap-4 h-[calc(100vh-100px)] relative mt-4 md:mt-[20px]">
-          <NotionTable
-            tableData={{
-              columns: TOOLTIPS_TABLE_COLUMNS,
-              data: formatTableData,
-            }}
-            onRowClick={handleRowClick}
-            onRowChange={handleTableRowChange}
-            tableFooter={tableFooter}
-            hideSelectionColumn
-          />
+          {isError && tooltips.length === 0 ? (
+            <ListError what="the tooltips" onRetry={refetch} />
+          ) : (
+            <NotionTable
+              tableData={{
+                columns: TOOLTIPS_TABLE_COLUMNS,
+                data: formatTableData,
+              }}
+              onRowClick={handleRowClick}
+              onRowChange={handleTableRowChange}
+              tableFooter={tableFooter}
+              hideSelectionColumn
+            />
+          )}
         </div>
       </div>
 

@@ -70,7 +70,12 @@ export function useOrganizationManagement() {
     search: orgSearch || undefined,
   };
 
-  const { data: tenantsResponse, isFetching: isTenantsFetching } = useGetTenantsQuery(tenantParams);
+  const {
+    data: tenantsResponse,
+    isFetching: isTenantsFetching,
+    isError: isTenantsError,
+    refetch: refetchTenants,
+  } = useGetTenantsQuery(tenantParams);
 
   useEffect(() => {
     setTenantsOffset(0);
@@ -256,6 +261,8 @@ export function useOrganizationManagement() {
     // data
     tenants,
     tenantsCount,
+    isTenantsError,
+    refetchTenants,
     tenantsOffset,
     loadTenants,
     isTenantsFetching,

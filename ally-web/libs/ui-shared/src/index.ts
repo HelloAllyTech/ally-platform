@@ -1,42 +1,5 @@
-import { ActionDialogFooter } from "./lib/action-dialog-footer/ActionDialogFooter";
-import Badge from "./lib/badge";
-import ButtonGroup from "./lib/button-group";
-import { CustomImage } from "./lib/custom-image";
-import { CustomVideo } from "./lib/custom-video";
-import { GoogleSignInButton } from "./lib/google-sign-in-button";
-import { MaxActiveUsersDialog } from "./lib/max-active-users-dialog";
-import Pagination from "./lib/pagination";
-import { ProgressVideoPlayer } from "./lib/progress-video";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
-import {
-  SimulationPage,
-  SimulationEvents,
-  SimulationTimer,
-  SimulationScoreMeter,
-} from "./lib/simulation";
-import { SimulationDetailsModal } from "./lib/simulation-details-modal";
-import SuggestionsContainer from "./lib/suggestions-container";
 
-export * from "./lib/landing-page";
-
-// Central design system: JS token constants. Apps import these from
-// `@ally-ui-mono/ui-shared`.
-export { carbonTokens } from "./tokens";
-export type { CarbonTokens } from "./tokens";
-
-export type { Resource, SearchVariant, SimulationDetailsModalProps } from "./types";
-export type { GoogleSignInButtonProps } from "./lib/google-sign-in-button";
-export type { MaxActiveUsersDialogProps } from "./lib/max-active-users-dialog";
-export type {
-  SimulationTranslations,
-  TurnIndicatorTranslations,
-  TextChatTranslations,
-} from "./lib/simulation";
-export type {
-  ProgressVideoPlayerProps,
-  ProgressVideoPlayerProgress,
-  ProgressVideoPlayerHandle,
-} from "./lib/progress-video";
 export type {
   ArtifactUnit,
   ArtifactLabel,
@@ -54,32 +17,4 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export type {
-  BugReportFormProps,
-  BugReportFormLabels,
-  BugReportSubmitError,
-} from "./lib/bug-report-form/BugReportForm";
-export {
-  BugReportForm,
-  BUG_REPORT_DESCRIPTION_MAX,
-  DEFAULT_BUG_REPORT_LABELS,
-} from "./lib/bug-report-form/BugReportForm";
-
-export {
-  ActionDialogFooter,
-  Badge,
-  ButtonGroup,
-  CustomImage,
-  CustomVideo,
-  GoogleSignInButton,
-  MaxActiveUsersDialog,
-  Pagination,
-  ProgressVideoPlayer,
-  SuggestionsContainer,
-  SimulationPage,
-  SimulationEvents,
-  SimulationTimer,
-  SimulationScoreMeter,
-  SimulationDetailsModal,
-  RichTextRenderer,
-};
+export { RichTextRenderer };

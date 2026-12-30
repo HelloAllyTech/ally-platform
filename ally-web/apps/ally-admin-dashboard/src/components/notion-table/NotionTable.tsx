@@ -123,7 +123,7 @@ export const NotionTable = ({
   editIndex = 1,
   hasResizer = true,
   hideSelectionColumn = false,
-  fillWidth = false,
+  fillWidth = true,
   rowClickTrigger = "hover",
 }: NotionTableProps) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -353,7 +353,7 @@ export const NotionTable = ({
           {...getTableProps()}
           className={clsx("w-full font-primary text-sm", isTableResizing() && "select-none")}
         >
-          <div className="flex w-full sticky top-0 z-10">
+          <div role="rowgroup" className="flex w-full sticky top-0 z-10">
             {headerGroups.map(headerGroup => {
               const headerGroupProps = headerGroup.getHeaderGroupProps();
               const { key, ...restHeaderGroupProps } = headerGroupProps;
@@ -375,6 +375,8 @@ export const NotionTable = ({
                       <div
                         key={colKey}
                         {...restHeaderProps}
+                        // The Header inside is the column header; this box only sizes it.
+                        role="presentation"
                         style={
                           isLastHeader
                             ? { flex: 1, minWidth: column.minWidth }
@@ -407,9 +409,10 @@ export const NotionTable = ({
             ) : (
               rowElements
             )}
-            {tableFooter}
           </div>
         </div>
+        {/* Outside the table: a button is not a row, and a table may hold only rows. */}
+        {tableFooter}
       </div>
       {moreToRight && (
         <div

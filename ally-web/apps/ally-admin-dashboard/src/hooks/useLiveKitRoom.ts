@@ -3,8 +3,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Room, RoomEvent, Participant } from "livekit-client";
 import { useParams, useNavigate } from "react-router-dom";
 
+import { EndSimulationSound } from "@ally-ui-mono/design-system";
 import { logger } from "@ally-ui-mono/shared";
-import { AutoTermination } from "@ally-ui-mono/ui-shared/assets";
 import { useDispatchPreviewAgentMutation, useEndScenarioPreviewMutation } from "@api";
 import {
   LIVEKIT_CONFIG,
@@ -69,7 +69,7 @@ export const useLiveKitRoom = (
   const [startTime, setStartTime] = useState(null);
 
   const lastEventTimestampRef = useRef<number | null>(null);
-  const autoTerminationAudio = useRef<HTMLAudioElement | null>(new Audio(AutoTermination));
+  const autoTerminationAudio = useRef<HTMLAudioElement | null>(new Audio(EndSimulationSound));
 
   // Tracks whether we've already transitioned to AGENT_JOINED in this session;
   // prevents the grace timer + active-speakers handler from racing.

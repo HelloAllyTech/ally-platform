@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Dropdown, Image } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
+import { Button, Dropdown, Image, SimulationDetailsDialog } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useGetScenarioPathwayDetailsQuery,
   useLazyGetScenarioSessionByPathItemQuery,
@@ -255,7 +255,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-full bg-white">
+      <div className="flex items-center justify-center min-h-full bg-ds-paper">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500" />
       </div>
     );
@@ -263,7 +263,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
 
   if (!data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-full bg-white px-4 text-center">
+      <div className="flex flex-col items-center justify-center min-h-full bg-ds-paper px-4 text-center">
         <div className="text-typography-700 text-lg mb-4">{currentLabels.notFound}</div>
         <Button onClick={() => navigate(ROUTES.LEARN)}>{t("common.backToLearn")}</Button>
       </div>
@@ -359,31 +359,31 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
     if (!selectedScenario) return null;
 
     return (
-      <SimulationDetailsModal
-        isOpen={isModalOpen}
+      <SimulationDetailsDialog
+        open={isModalOpen}
+        onClose={handleCloseModal}
+        heading={`${t("common.simulation")} ${t("common.details")}`}
         title={selectedScenario.title}
-        description={selectedScenario.description}
+        description={<RichTextRenderer content={selectedScenario.description} />}
         coverImageUrl={selectedScenario.coverImageUrl}
         coverVideoUrl={selectedScenario.coverVideoUrl}
-        headerTitle={t("common.simulation")}
-        headerSubtitle={t("common.details")}
         scenarioLabel={t("learn.scenario.scenarioLabel")}
-        primaryButtonText={isStarting ? t("common.starting") : t("common.startSimulation")}
-        secondaryButtonText={t("common.cancel")}
-        onPrimaryClick={handleStartSimulation}
-        onSecondaryClick={handleCloseModal}
-        onClickOutside={handleCloseModal}
-        isPrimaryLoading={isStarting}
         triggerWarnings={selectedScenario.triggerWarnings}
         triggerWarningsLabel={t("common.triggerWarnings")}
-        renderAdditionalContent={renderLanguageDropdown}
+        extra={renderLanguageDropdown()}
+        primary={{
+          label: isStarting ? t("common.starting") : t("common.startSimulation"),
+          onClick: handleStartSimulation,
+          loading: isStarting,
+        }}
+        secondary={{ label: t("common.cancel"), onClick: handleCloseModal }}
       />
     );
   };
 
   return (
     <>
-      <div className="min-h-full w-full max-w-3xl mx-auto bg-white px-4 sm:px-6 font-primary">
+      <div className="min-h-full w-full max-w-3xl mx-auto bg-ds-paper px-4 sm:px-6 font-primary">
         {renderHeaderSection()}
         {renderScenariosList()}
       </div>

@@ -2,8 +2,7 @@ import { FormEvent, forwardRef } from "react";
 
 import { Trans, useTranslation } from "react-i18next";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
-import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
+import { Button, GoogleSignInButton, Input } from "@ally-ui-mono/design-system";
 import { OTP } from "@components";
 import { ROUTES } from "@constants";
 import { cn } from "@utils";

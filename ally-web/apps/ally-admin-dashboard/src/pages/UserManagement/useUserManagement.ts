@@ -199,7 +199,12 @@ export function useUserManagement(
     includePlatformAdmins: includePlatformAdmins || undefined,
   };
 
-  const { data: usersResponse, isFetching: isUsersFetching } = useGetUsersQuery(userParams, {
+  const {
+    data: usersResponse,
+    isFetching: isUsersFetching,
+    isError: isUsersError,
+    refetch: refetchUsers,
+  } = useGetUsersQuery(userParams, {
     skip: !canListUsers,
   });
 
@@ -599,6 +604,8 @@ export function useUserManagement(
     usersOffset,
     loadUsers,
     isUsersFetching,
+    isUsersError,
+    refetchUsers,
 
     // chips
     filterChips,

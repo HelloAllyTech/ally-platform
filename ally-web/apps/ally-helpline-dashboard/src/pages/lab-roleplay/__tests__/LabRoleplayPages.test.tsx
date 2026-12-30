@@ -38,7 +38,7 @@ vi.mock("@constants", () => ({
   ROUTES: { LEARN: "/learn" },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/lib/roleplay-lab-call", async importOriginal => ({
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   JoinScreen: (props: Record<string, unknown>) => {
     joinProps.current = props;

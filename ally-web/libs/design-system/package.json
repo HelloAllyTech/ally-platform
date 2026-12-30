@@ -28,5 +28,12 @@
   },
   "sideEffects": [
     "**/*.css"
-  ]
+  ],
+  "peerDependencies": {
+    "@livekit/components-react": "*",
+    "@react-oauth/google": "^0.13.4",
+    "framer-motion": "*",
+    "livekit-client": "*",
+    "sonner": "*"
+  }
 }

@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 
+import { Controller } from "react-hook-form";
+
+import { Dropdown } from "@ally-ui-mono/design-system";
 import { useGetScenarioVoicesQuery } from "@api/simulationStudio";
 import { en } from "@constants";
 import { getSimulationVoiceOptions } from "@utils";
-
-import { DropdownField } from "../dropdown-field/DropdownField";
 
 interface VoiceDropdownProps {
   id?: string;
@@ -45,12 +46,21 @@ export const VoiceDropdown: React.FC<VoiceDropdownProps> = ({
         {label}
         <span className="text-destructive-500">*</span>
       </label>
-      <DropdownField
-        id={id}
-        label={label}
-        formMethods={formMethods}
-        options={getSimulationVoiceOptions(data ?? [])}
-        isMandatory={isMandatory}
+      <Controller
+        name={id}
+        control={formMethods.control}
+        defaultValue={formMethods.getValues(id) ?? ""}
+        rules={{ required: isMandatory ? `${label} is required` : false }}
+        render={({ field }) => (
+          <Dropdown
+            id={id}
+            aria-label={label}
+            options={getSimulationVoiceOptions(data ?? [])}
+            placeholder={en.common.select}
+            value={field.value ?? ""}
+            onValueChange={field.onChange}
+          />
+        )}
       />
       {errors[id]?.message.length && (
         <p className="text-destructive-500 text-sm">{errors[id].message}</p>

@@ -10,6 +10,7 @@ import {
   useUpdatePromptMutation,
 } from "@api";
 import { FilterDropdown, NotionTable, ListToolbar, PromptSidePanel } from "@components";
+import { ListError } from "@components/list-states/ListStates";
 import { en, PROMPT_COLUMNS, SORT_BY, SORT_ORDER } from "@constants";
 import { Prompt } from "@types";
 
@@ -45,7 +46,12 @@ export const PromptManagement: React.FC<PromptManagementProps> = ({ header }) =>
     categories: [],
   });
 
-  const { data: promptsResponse, isFetching: isQueryFetching } = useGetPromptsQuery({
+  const {
+    data: promptsResponse,
+    isFetching: isQueryFetching,
+    isError,
+    refetch,
+  } = useGetPromptsQuery({
     searchName: debouncedSearchQuery,
     limit,
     offset,
@@ -336,18 +342,22 @@ export const PromptManagement: React.FC<PromptManagementProps> = ({ header }) =>
           addFilterButtonRef={addFilterBtnRef}
         />
         <div className="flex flex-col gap-4 h-[calc(100vh-100px)] relative mt-4 md:mt-[20px]">
-          <NotionTable
-            tableData={{
-              data: formatTableData,
-              columns: PROMPT_COLUMNS,
-            }}
-            hideSelectionColumn={true}
-            editIndex={0}
-            onRowChange={() => {}}
-            onRowClick={handlePromptSelect}
-            onSelectionChange={() => {}}
-            tableFooter={tableFooter}
-          />
+          {isError && formatTableData.length === 0 ? (
+            <ListError what="the prompts" onRetry={refetch} />
+          ) : (
+            <NotionTable
+              tableData={{
+                data: formatTableData,
+                columns: PROMPT_COLUMNS,
+              }}
+              hideSelectionColumn={true}
+              editIndex={0}
+              onRowChange={() => {}}
+              onRowClick={handlePromptSelect}
+              onSelectionChange={() => {}}
+              tableFooter={tableFooter}
+            />
+          )}
         </div>
       </div>
       <FilterDropdown<PromptManagementFilters>

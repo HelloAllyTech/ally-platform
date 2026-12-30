@@ -9,7 +9,7 @@ exports[`Scenario Component > Snapshot Testing > should match snapshot with scen
       data-testid="animate-presence"
     >
       <div
-        class="h-full w-full flex flex-col bg-white"
+        class="h-full w-full flex flex-col bg-ds-paper"
         data-testid="scenario-page"
       >
         <div
@@ -170,7 +170,7 @@ exports[`Scenario Component > Snapshot Testing > should match snapshot with scen
       data-testid="animate-presence"
     >
       <div
-        class="h-full w-full flex flex-col bg-white"
+        class="h-full w-full flex flex-col bg-ds-paper"
         data-testid="scenario-page"
       >
         <div

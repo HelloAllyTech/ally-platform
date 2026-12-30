@@ -70,8 +70,12 @@ vi.mock("@components", () => ({
         </button>
       </div>
     ) : null,
-  DropdownField: ({ options, value, onChange }: any) => (
-    <select data-testid="type-filter" value={value} onChange={e => onChange(e.target.value)}>
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  Dropdown: ({ options, value, onValueChange }: any) => (
+    <select data-testid="type-filter" value={value} onChange={e => onValueChange(e.target.value)}>
       {options.map((option: any) => (
         <option key={option.value} value={option.value}>
           {option.label}

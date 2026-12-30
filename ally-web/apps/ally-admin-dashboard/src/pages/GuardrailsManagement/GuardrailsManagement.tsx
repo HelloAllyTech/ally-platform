@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, EmptyState } from "@ally-ui-mono/design-system";
 import {
   useCreateGuardrailMutation,
   useGetGuardrailsQuery,
@@ -10,6 +10,7 @@ import {
 } from "@api";
 import { Trash, Add } from "@assets";
 import { NotionTable, ListToolbar, ActionConfirmationPopup, GuardrailSidePanel } from "@components";
+import { ListError, ListLoading } from "@components/list-states/ListStates";
 import { ButtonVariant } from "@components/types";
 import { SORT_BY, SORT_ORDER, en, GUARDRAILS_TABLE_COLUMNS } from "@constants";
 import { UpdateConversationalGuardrailInput } from "@types";
@@ -28,7 +29,12 @@ export const GuardrailsManagement: React.FC = () => {
   const [showDeleteConfirmationPopup, setShowDeleteConfirmationPopup] = useState<boolean>(false);
 
   // API Hooks
-  const { data: guardrailsData, isFetching } = useGetGuardrailsQuery({
+  const {
+    data: guardrailsData,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetGuardrailsQuery({
     search,
     limit,
     offset,
@@ -288,13 +294,26 @@ export const GuardrailsManagement: React.FC = () => {
           action={listToolbarAction}
         />
         <div className="flex flex-col gap-4 h-[calc(100vh-100px)] relative mt-4 md:mt-[20px]">
-          <NotionTable
-            tableData={tableData}
-            onRowChange={handleUpdateTable}
-            onRowClick={handleGuardrailSelect}
-            tableFooter={tableFooter}
-            onSelectionChange={handleSelectionChange}
-          />
+          {guardrails.length === 0 && isError ? (
+            <ListError what="the guardrails" onRetry={refetch} />
+          ) : guardrails.length === 0 && isFetching ? (
+            <ListLoading />
+          ) : guardrails.length === 0 ? (
+            <EmptyState
+              title={search ? "No guardrails match." : "No guardrails yet."}
+              description={
+                search ? "Try a different search." : "Add one to set a rule for conversations."
+              }
+            />
+          ) : (
+            <NotionTable
+              tableData={tableData}
+              onRowChange={handleUpdateTable}
+              onRowClick={handleGuardrailSelect}
+              tableFooter={tableFooter}
+              onSelectionChange={handleSelectionChange}
+            />
+          )}
         </div>
 
         <GuardrailSidePanel

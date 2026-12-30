@@ -21,6 +21,7 @@ import {
   BulkActionBar,
   useConfirm,
 } from "@components";
+import { ListError } from "@components/list-states/ListStates";
 import { ButtonVariant, FilterValues } from "@components/types";
 import {
   addCredit,
@@ -77,9 +78,10 @@ export const UserManagement: FC = () => {
 
   // Platform-admin count for the tab strip. RTK Query shares this cache entry
   // with the SuperAdmins tab itself, so no duplicate request is made.
-  const { data: platformAdminsForCount } = useListPlatformAdminsQuery(undefined, {
-    skip: !canManagePlatformAdmins,
-  });
+  const { data: platformAdminsForCount, isError: isAdminCountError } = useListPlatformAdminsQuery(
+    undefined,
+    { skip: !canManagePlatformAdmins },
+  );
   const superAdminTierCount = platformAdminsForCount?.count ?? 0;
 
   // The Users toggle switches off the Users and Organizations sub-tabs. The
@@ -111,6 +113,8 @@ export const UserManagement: FC = () => {
   const {
     dashboardSettingsAll,
     tenantsCount,
+    isTenantsError,
+    refetchTenants,
     orgSearch,
     setOrgSearch,
     addOrganizationModalOpen,
@@ -155,6 +159,8 @@ export const UserManagement: FC = () => {
     users,
     loadUsers,
     isUsersFetching,
+    isUsersError,
+    refetchUsers,
     filterChips,
     getField,
     addUsermodalOpen,
@@ -215,16 +221,27 @@ export const UserManagement: FC = () => {
   const TABS = [
     ...(canSeeUsersAndOrgs
       ? [
-          { id: TabType.USERS, label: en.userManagement.users, count: usersCount },
+          {
+            id: TabType.USERS,
+            label: en.userManagement.users,
+            // A failed request is not a count of zero: show no number rather than a false one.
+            count: isUsersError ? undefined : usersCount,
+          },
           {
             id: TabType.ORGANIZATIONS,
             label: en.userManagement.organizations,
-            count: tenantsCount,
+            count: isTenantsError ? undefined : tenantsCount,
           },
         ]
       : []),
     ...(canManagePlatformAdmins
-      ? [{ id: TabType.SUPER_ADMINS, label: en.superAdmins.title, count: superAdminTierCount }]
+      ? [
+          {
+            id: TabType.SUPER_ADMINS,
+            label: en.superAdmins.title,
+            count: isAdminCountError ? undefined : superAdminTierCount,
+          },
+        ]
       : []),
   ];
 
@@ -572,6 +589,8 @@ export const UserManagement: FC = () => {
 
             {users.length === 0 && isUsersFetching ? (
               <UserListLoader />
+            ) : users.length === 0 && isUsersError ? (
+              <ListError what="the users" onRetry={refetchUsers} />
             ) : users.length === 0 && !isUsersFetching ? (
               <EmptyState
                 title={
@@ -659,6 +678,8 @@ export const UserManagement: FC = () => {
             />
             {isTenantsFetching ? (
               <OrganizationListLoader />
+            ) : tenants.length === 0 && isTenantsError ? (
+              <ListError what="the organizations" onRetry={refetchTenants} />
             ) : tenants.length === 0 ? (
               <EmptyState
                 title={en.userManagement.noOrganization}
@@ -691,7 +712,7 @@ export const UserManagement: FC = () => {
         items={TABS.map(t => ({
           value: t.id,
           label: t.label,
-          badge: <Tag>{t.count}</Tag>,
+          badge: t.count === undefined ? undefined : <Tag>{t.count}</Tag>,
         }))}
         value={activeTab}
         onValueChange={id => setSearchParams({ tab: id })}

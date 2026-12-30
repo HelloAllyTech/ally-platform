@@ -2,8 +2,12 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Dropdown } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal, CustomImage, MaxActiveUsersDialog } from "@ally-ui-mono/ui-shared";
+import {
+  Dropdown,
+  MaxActiveUsersDialog,
+  SimulationDetailsDialog,
+} from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { useEndScenarioPreviewMutation, useScenarioPreviewMutation } from "@api";
 import { ActionConfirmationPopup } from "@components";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
@@ -207,26 +211,23 @@ export const SimulationPreview: FC<SimulationPreviewProps> = ({ simulation, isOp
 
   return (
     <>
-      <SimulationDetailsModal
-        isOpen={isOpen}
+      <SimulationDetailsDialog
+        open={isOpen}
+        onClose={onClose}
+        heading={`${en.simulation.simulation} ${en.simulation.preview}`}
         title={simulation.title}
-        description={simulation.description}
+        description={<RichTextRenderer content={simulation.description} />}
         coverImageUrl={simulation.coverImageUrl}
         coverVideoUrl={simulation.coverVideoUrl}
-        headerTitle={en.simulation.simulation}
-        headerSubtitle={en.simulation.preview}
         scenarioLabel={`${en.simulation.scenario}:`}
-        primaryButtonText={isLoading ? en.simulation.starting : en.simulation.startSession}
-        secondaryButtonText={en.simulation.close}
-        onPrimaryClick={handleStartSessionClick}
-        onSecondaryClick={onClose}
-        onClickOutside={onClose}
-        isPrimaryLoading={isLoading}
         triggerWarnings={simulation.triggerWarnings}
-        renderCustomImage={({ src, alt, className }) => (
-          <CustomImage src={src} alt={alt} className={className} />
-        )}
-        renderAdditionalContent={renderAdditionalContent}
+        extra={renderAdditionalContent()}
+        primary={{
+          label: isLoading ? en.simulation.starting : en.simulation.startSession,
+          onClick: handleStartSessionClick,
+          loading: isLoading,
+        }}
+        secondary={{ label: en.simulation.close, onClick: onClose }}
       />
       <ActionConfirmationPopup
         isOpen={showNotification}

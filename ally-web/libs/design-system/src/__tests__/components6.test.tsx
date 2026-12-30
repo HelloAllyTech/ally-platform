@@ -309,7 +309,7 @@ describe("Button align and wrap", () => {
   it("keeps the default classes when the new props are absent", () => {
     render(<Button>Go</Button>);
     expect(screen.getByRole("button").className).toBe(
-      "relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-accent text-ds-on-accent hover:bg-ds-accent-hover border border-transparent h-ds-control px-ds-4 ds-type-label",
+      "relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-accent text-ds-on-accent hover:bg-ds-accent-hover border border-transparent h-ds-control px-ds-4 ds-type-label",
     );
   });
   it("align start left-aligns the content", () => {

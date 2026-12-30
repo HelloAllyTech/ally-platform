@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { describe, test, expect, beforeEach, vi } from "vitest";
 
-import { Resource } from "@ally-ui-mono/ui-shared";
+import type { Resource } from "@src/types/search";
 
 import ResourceSearchMock from "../ResourceSearch";
 

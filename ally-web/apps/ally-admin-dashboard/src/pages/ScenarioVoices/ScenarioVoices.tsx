@@ -11,6 +11,7 @@ import {
 } from "@api";
 import { NotionTable, ListToolbar, ScenarioVoiceSidePanel } from "@components";
 import { FilterDropdown } from "@components/filters/FilterDropdown";
+import { ListError } from "@components/list-states/ListStates";
 import { ButtonVariant } from "@components/types";
 import { en, SCENARIO_VOICE_COLUMNS, SORT_BY, SORT_ORDER } from "@constants";
 import {
@@ -80,7 +81,12 @@ export const ScenarioVoices: React.FC<{ hideTitle?: boolean }> = ({ hideTitle })
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const addFilterBtnRef = useRef<HTMLButtonElement>(null);
 
-  const { data: voicesResponse, isFetching: isQueryFetching } = useGetScenarioVoicesQuery({
+  const {
+    data: voicesResponse,
+    isFetching: isQueryFetching,
+    isError,
+    refetch,
+  } = useGetScenarioVoicesQuery({
     searchName: debouncedSearchQuery,
     limit,
     offset,
@@ -515,16 +521,20 @@ export const ScenarioVoices: React.FC<{ hideTitle?: boolean }> = ({ hideTitle })
           ]}
         />
         <div className="flex flex-col gap-4 h-[calc(100vh-100px)] relative mt-4 md:mt-[20px]">
-          <NotionTable
-            tableData={{
-              data: formatTableData,
-              columns: tableColumns,
-            }}
-            onRowChange={handleTableRowChange}
-            onRowClick={handleVoiceSelect}
-            onSelectionChange={() => {}}
-            tableFooter={tableFooter}
-          />
+          {isError && formatTableData.length === 0 ? (
+            <ListError what="the voices" onRetry={refetch} />
+          ) : (
+            <NotionTable
+              tableData={{
+                data: formatTableData,
+                columns: tableColumns,
+              }}
+              onRowChange={handleTableRowChange}
+              onRowClick={handleVoiceSelect}
+              onSelectionChange={() => {}}
+              tableFooter={tableFooter}
+            />
+          )}
         </div>
       </div>
       {isSidePanelOpen && (

@@ -9,8 +9,8 @@ import {
   FileInput,
   Image as DsImage,
   type FileInputHandle,
+  Video,
 } from "@ally-ui-mono/design-system";
-import { CustomVideo } from "@ally-ui-mono/ui-shared";
 import {
   useGetCoverImageUrlMutation,
   useDeleteCoverImageMutation,
@@ -457,11 +457,9 @@ export const FileUpload = ({
     if (!isNonEmptyString(uploadedFileUrl)) return null;
 
     return isVideoFile ? (
-      <CustomVideo
-        src={uploadedFileUrl}
-        alt="Uploaded file preview"
-        className="absolute inset-0 w-full h-full object-cover aspect-video"
-      />
+      <div className="absolute inset-0">
+        <Video src={uploadedFileUrl} alt="Uploaded file preview" />
+      </div>
     ) : (
       <div className="absolute inset-0">
         <DsImage src={uploadedFileUrl} alt="Uploaded file preview" />
@@ -507,7 +505,7 @@ export const FileUpload = ({
         <div
           {...getRootProps()}
           className={`text-center transition-colors h-64 relative overflow-hidden rounded-lg 
-          ${!isNonEmptyString(uploadedFileUrl) && "border-2 border-dashed border-border-light hover:border-primary"}
+          ${!isNonEmptyString(uploadedFileUrl) && "border-2 border-dashed border-ds-line-strong hover:border-primary"}
           ${isDragActive && "border-primary-500 bg-primary-50"}`}
         >
           <FileInput
