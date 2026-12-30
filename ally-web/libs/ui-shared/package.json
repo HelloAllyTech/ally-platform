@@ -14,11 +14,6 @@
       "import": "./src/assets/index.ts",
       "default": "./src/assets/index.ts"
     },
-    "./tokens": {
-      "types": "./src/tokens/index.ts",
-      "import": "./src/tokens/index.ts",
-      "default": "./src/tokens/index.ts"
-    },
     "./package.json": "./package.json"
   },
   "dependencies": {
