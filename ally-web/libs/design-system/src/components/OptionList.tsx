@@ -118,6 +118,7 @@ export function OptionList({
             refs.current[index] = el;
           }}
           keyed
+          data-ds="option-row"
           role="radio"
           aria-checked={picked === option.id}
           aria-pressed={undefined}
@@ -138,7 +139,10 @@ export function OptionList({
           }}
           selected={picked === option.id}
         >
-          <kbd className="ds-type-code hidden h-6 min-w-6 items-center justify-center border border-ds-line-strong bg-ds-surface px-ds-1 text-ds-ink-2 sm:inline-flex">
+          <kbd
+            data-ds="option-key"
+            className="ds-type-code hidden h-6 min-w-6 items-center justify-center border border-ds-line-strong bg-ds-surface px-ds-1 text-ds-ink-2 sm:inline-flex"
+          >
             {optionKey(index)}
           </kbd>
           <span className="flex min-w-0 flex-col">

@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 
-import { Button, InlineMessage, Input, PrimaryAction, useToast } from "@ally-ui-mono/design-system";
+import { Button, InlineMessage, Input, PrimaryAction } from "@ally-ui-mono/design-system";
 import {
   useDecideShelfSuggestionMutation,
   useGetStaffShelfPartsQuery,
@@ -39,10 +39,12 @@ export const ShelfPartsPanel: React.FC = () => {
   // FX21 TA-30: failures stay in an error notice; a finished seed is a confirmation (the ink toast),
   // never the pink error box.
   const [message, setMessage] = useState<string | null>(null);
-  const toast = useToast();
+  const [done, setDone] = useState<string | null>(null);
+  const clearDone = useCallback(() => setDone(null), []);
 
   const run = async (fn: () => Promise<unknown>) => {
     setMessage(null);
+    setDone(null);
     try {
       await fn();
     } catch (e) {
@@ -65,7 +67,7 @@ export const ShelfPartsPanel: React.FC = () => {
         onClick={() =>
           run(async () => {
             const r = await seed().unwrap();
-            toast(`${T.seeded} ${r.added}`);
+            setDone(`${T.seeded} ${r.added}`);
           })
         }
       >
@@ -105,6 +107,11 @@ export const ShelfPartsPanel: React.FC = () => {
           ))}
         </tbody>
       </table>
+      {done && (
+        <InlineMessage tone="success" onClose={clearDone}>
+          {done}
+        </InlineMessage>
+      )}
     </section>
   );
 };

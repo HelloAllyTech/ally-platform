@@ -643,8 +643,7 @@ const InterviewSteps: React.FC<{
                   aria-label={IV.change(e.label)}
                   onClick={() => onChange(e.id)}
                 >
-                  <span aria-hidden="true">✓</span>
-                  {e.label}
+                  <span aria-hidden="true">✓</span> {e.label}
                 </ToggleChip>
               ) : (
                 <span className={cls} aria-current={current ? "step" : undefined}>

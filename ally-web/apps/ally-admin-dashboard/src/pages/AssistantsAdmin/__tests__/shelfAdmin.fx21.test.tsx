@@ -1,13 +1,9 @@
 import React from "react";
 
-import { fireEvent, render as baseRender, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { ToastProvider } from "@ally-ui-mono/design-system";
-
 import "@constants";
-
-const render = (ui: React.ReactElement) => baseRender(<ToastProvider>{ui}</ToastProvider>);
 
 const seed = vi.fn();
 
@@ -26,12 +22,14 @@ import { ShelfPartsPanel } from "../panels/ShelfAdmin";
 describe("Shelf parts: the seed result", () => {
   it("confirms a finished seed politely, not as an error", async () => {
     seed.mockReturnValue({ unwrap: () => Promise.resolve({ added: 37 }) });
-    render(<ShelfPartsPanel />);
+    const { container } = render(<ShelfPartsPanel />);
 
     fireEvent.click(screen.getByRole("button", { name: /Add the template parts/ }));
 
-    expect((await screen.findAllByText("Parts added: 37")).length).toBeGreaterThan(0);
+    const confirmation = await screen.findByText("Parts added: 37");
+    expect(confirmation.closest('[role="status"]')).not.toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(container.querySelector(".ally-notice--error")).toBeNull();
   });
 
   it("still shows a failed seed as an error", async () => {

@@ -48,6 +48,15 @@ The wording follows the terms the same file already uses: सत्र / ಸೆ�
 | `courses.article.callout.info` | Good to know | जानने योग्य बात | ತಿಳಿದಿರಲಿ | हे जाणून घ्या | தெரிந்துகொள்ளுங்கள் |
 | `courses.article.callout.warn` | Watch out | सावधान रहें | ಎಚ್ಚರಿಕೆ | सावध राहा | கவனம் |
 
+## Voice note failures (2)
+
+Copied word for word from the helpline web app's locale files, which use the same keys. Needs a native speaker's read.
+
+| Key | English | Hindi | Kannada | Marathi | Tamil |
+|---|---|---|---|---|---|
+| `calls.createNote.voice.extractionFailed` | We saved what you dictated, but couldn't fill the fields from it. Please fill them in below, or try recording again. | आपने जो बोला वह सहेज लिया गया है, लेकिन उससे फ़ील्ड नहीं भरे जा सके। कृपया नीचे भरें, या दोबारा रिकॉर्ड करें। | ನೀವು ಹೇಳಿದ್ದನ್ನು ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಅದರಿಂದ ಕ್ಷೇತ್ರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಭರ್ತಿ ಮಾಡಿ, ಅಥವಾ ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ. | तुम्ही जे सांगितले ते जतन केले आहे, पण त्यातून फील्ड भरता आली नाहीत. कृपया खाली भरा, किंवा पुन्हा रेकॉर्ड करा. | நீங்கள் சொன்னது சேமிக்கப்பட்டது, ஆனால் அதிலிருந்து புலங்களை நிரப்ப முடியவில்லை. கீழே நிரப்பவும், அல்லது மீண்டும் பதிவு செய்யவும். |
+| `calls.createNote.voice.notEnabled` | Voice notes aren't switched on for your organisation. Ask an administrator to enable them. | आपके संगठन के लिए वॉइस नोट चालू नहीं हैं। कृपया प्रशासक से इन्हें चालू करने को कहें। | ನಿಮ್ಮ ಸಂಸ್ಥೆಗೆ ಧ್ವನಿ ಟಿಪ್ಪಣಿಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿಲ್ಲ. ಅವುಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲು ನಿರ್ವಾಹಕರನ್ನು ಕೇಳಿ. | तुमच्या संस्थेसाठी व्हॉइस नोट्स सुरू केलेले नाहीत. ते सुरू करण्यासाठी प्रशासकाला सांगा. | உங்கள் நிறுவனத்திற்கு குரல் குறிப்புகள் இயக்கப்படவில்லை. அவற்றை இயக்க நிர்வாகியிடம் கேட்கவும். |
+
 ## Not referenced by the app today (80)
 
 These keys are in `en.json` but no code in `lib/` refers to them by name. Most are left over from the early development screens (`home.*`, the `scribe.*` and `conferenceListening.*` debug labels). They are translated only so every locale has every key; they could be deleted instead.
