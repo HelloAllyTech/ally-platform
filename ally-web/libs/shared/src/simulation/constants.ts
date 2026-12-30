@@ -1,4 +1,4 @@
-import { DifficultyLevel, StateScoreConfig } from "./types";
+import { DifficultyLevel, StateScoreConfig } from "./difficulty";
 
 export const DIFFICULTY_STATE_SCORE_MAP: Record<DifficultyLevel, StateScoreConfig[]> = {
   [DifficultyLevel.EASY]: [

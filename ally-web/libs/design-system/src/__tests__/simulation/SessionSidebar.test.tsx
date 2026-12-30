@@ -2,8 +2,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi } from "vitest";
 
-import { SessionSidebar } from "../SessionSidebar";
-import { ChecklistMode } from "../types";
+import { SessionSidebar } from "../../components/simulation/SessionSidebar";
+import { ChecklistMode } from "../../components/simulation/types";
 
 vi.mock("framer-motion", () => ({
   motion: {
@@ -11,21 +11,23 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
-  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+vi.mock("../../components/StateStepper", () => ({
   StateStepper: (props: any) => (
     <div data-testid="session-progress" data-hide-time-bar={String(!!props.hideTimeBar)} />
   ),
+}));
+vi.mock("../../components/Checklist", async importOriginal => ({
+  ...(await importOriginal<typeof import("../../components/Checklist")>()),
   Checklist: (props: any) => (
     <div data-testid="session-checklist" data-hide-header={String(!!props.hideHeader)} />
   ),
+}));
+vi.mock("../../components/EventFeed", () => ({
   EventFeed: (props: any) => (
     <div data-testid="simulation-events" data-hide-header={String(!!props.hideHeader)} />
   ),
 }));
-vi.mock("../../rich-text-renderer", () => ({
-  RichTextRenderer: ({ content }: any) => <div data-testid="rich-text-renderer">{content}</div>,
-}));
+const renderRichText = (content: string) => <div data-testid="rich-text-renderer">{content}</div>;
 
 const baseProps = {
   stateNames: [],
@@ -34,6 +36,7 @@ const baseProps = {
   checklistMode: ChecklistMode.OFF,
   checklistItems: [],
   events: [],
+  renderRichText,
 };
 
 describe("SessionSidebar", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useRef, useState, useMemo } from "react";
+import { FC, ReactNode, useEffect, useRef, useState, useMemo } from "react";
 
 import {
   RoomAudioRenderer,
@@ -8,11 +8,19 @@ import {
   useRemoteParticipants,
 } from "@livekit/components-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { LogOut, Mic, RotateCw } from "lucide-react";
 
-import { ParticipantCard, TextChatPanel, TurnState } from "@ally-ui-mono/design-system";
-import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/shared";
-import type { MicrophoneError, MicrophoneErrorKind } from "@ally-ui-mono/shared";
+import { FEATURE_FLAGS_MAP, TEXT_CHAT_MAX_MESSAGE_LENGTH } from "@ally-ui-mono/shared";
+import type {
+  MicrophoneError,
+  MicrophoneErrorKind,
+  TextChatController,
+} from "@ally-ui-mono/shared";
 
+import { CallControlButton } from "../CallControlButton";
+import { ParticipantCard } from "../ParticipantCard";
+import { TextChatPanel } from "../TextChatPanel";
+import { TurnState } from "../TurnIndicator";
 import { ActorVideo } from "./ActorVideo";
 import { SessionSidebar } from "./SessionSidebar";
 import {
@@ -21,10 +29,11 @@ import {
   ChecklistMode,
   StateInstruction,
   SimulationTranslations,
-  SupervisorNoteType,
   SessionSidebarExtraTab,
+  AgentTurnStatus,
 } from "./types";
-import { TEXT_CHAT_MAX_MESSAGE_LENGTH, TextChatController } from "./useTextChat";
+
+import type { SupervisorNoteType } from "../SupervisorNotes";
 
 export enum RoomStatus {
   CONNECTED = "connected",
@@ -48,8 +57,6 @@ export enum RoomStatus {
 const COUNTDOWN_STEPS = [3, 2, 1] as const;
 const COUNTDOWN_STEP_MS = 1000;
 
-export type AgentTurnStatus = "thinking" | "speaking" | "user_turn";
-
 export interface SimulationInterfaceProps {
   roomStatus: RoomStatus;
   roomData: any;
@@ -67,6 +74,7 @@ export interface SimulationInterfaceProps {
   videoActorEnabled?: boolean;
   liveTabEnabled?: boolean;
   sidebarExtraTabs?: SessionSidebarExtraTab[];
+  renderRichText?: (content: string) => ReactNode;
   isFocusMode: boolean;
   isMuted: boolean;
   isPaused?: boolean;
@@ -123,6 +131,7 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
   videoActorEnabled = false,
   liveTabEnabled = true,
   sidebarExtraTabs,
+  renderRichText,
   isFocusMode,
   isMuted,
   isPaused = false,
@@ -322,6 +331,7 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
               supervisorNotesEnabled={supervisorNotesEnabled}
               liveTabEnabled={liveTabEnabled}
               extraTabs={sidebarExtraTabs}
+              renderRichText={renderRichText}
               translations={translations}
             />
           </div>
@@ -358,7 +368,7 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
               equal-size card of its own. */}
             <div
               data-testid="simulation-pip-self-view"
-              className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 w-24 h-32 sm:w-28 sm:h-36 md:w-32 md:h-40 lg:w-36 lg:h-44 rounded-xl overflow-hidden border-2 border-[#3D4045] shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
+              className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 w-24 h-32 sm:w-28 sm:h-36 md:w-32 md:h-40 lg:w-36 lg:h-44 rounded-ds-card overflow-hidden border-2 border-ds-immersive-line shadow-ds-float"
             >
               <ParticipantCard
                 name={roomData?.localParticipant?.name || "You"}
@@ -390,34 +400,33 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
   const renderPendingStartContent = () => (
     <div
       data-testid="simulation-interface-pending-start"
-      className="flex flex-col items-center text-center font-['IBM_Plex_Serif'] gap-4"
+      className="flex flex-col items-center text-center gap-ds-4"
     >
-      <p className="text-[20px] text-white">
+      <p className="ds-type-h3 text-ds-immersive-ink">
         <span className="font-medium italic">{connectingText}</span>
       </p>
-      <p className="text-[12px] text-[#B6B5B9]">
+      <p className="ds-type-caption text-ds-immersive-muted">
         {translations?.microphonePromptBrowser ??
           "To start the simulation, please allow microphone permission from your browser."}
       </p>
-      <button
-        type="button"
+      <CallControlButton
+        icon={<Mic />}
+        tone="active"
         onClick={onEnableMicrophone}
-        className="px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors"
-      >
-        {translations?.allowMicrophone ?? "Allow microphone permission"}
-      </button>
+        label={translations?.allowMicrophone ?? "Allow microphone permission"}
+      />
     </div>
   );
 
   const renderLoadingContent = () => (
     <div
-      data-testid="simulation-interface-connecting bg-[#1D2020] rounded-lg"
-      className="flex flex-col items-center text-center font-['IBM_Plex_Serif']"
+      data-testid="simulation-interface-connecting"
+      className="flex flex-col items-center text-center"
     >
-      <p className="text-[20px] text-white">
+      <p className="ds-type-h3 text-ds-immersive-ink">
         <span className="font-medium italic">{connectingText}</span>
       </p>
-      <p className="text-[12px] text-[#B6B5B9]">
+      <p className="ds-type-caption text-ds-immersive-muted">
         {isTextChat
           ? (translations?.textChat?.connectingHint ??
             "Your conversation will appear here as soon as it opens.")
@@ -497,30 +506,27 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
         data-testid="simulation-interface-connection-error"
         data-failure-kind={failureKind}
         role="alert"
-        className="flex flex-col items-center text-center font-['IBM_Plex_Serif'] gap-4 max-w-[440px] px-4"
+        className="flex max-w-md flex-col items-center gap-ds-4 px-ds-4 text-center"
       >
-        <p className="text-[20px] font-medium italic text-white">{title}</p>
-        <p className="text-[13px] text-[#B6B5B9] font-['Roboto'] leading-relaxed">{message}</p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <p className="ds-type-h3 italic text-ds-immersive-ink">{title}</p>
+        <p className="ds-type-body-compact text-ds-immersive-muted">{message}</p>
+        <div className="flex flex-wrap items-center justify-center gap-ds-3">
           {onRetryConnection && (
-            <button
-              type="button"
+            <CallControlButton
+              icon={<RotateCw />}
+              tone="active"
               data-testid="simulation-retry-connection"
               onClick={onRetryConnection}
-              className="px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors"
-            >
-              {translations?.retryConnection ?? "Try again"}
-            </button>
+              label={translations?.retryConnection ?? "Try again"}
+            />
           )}
           {onExitSimulation && (
-            <button
-              type="button"
+            <CallControlButton
+              icon={<LogOut />}
               data-testid="simulation-exit-session"
               onClick={onExitSimulation}
-              className="px-6 py-3 border border-[#3D4045] hover:bg-[#282B31] text-white font-medium rounded-lg transition-colors"
-            >
-              {translations?.exitSimulation ?? "Leave this session"}
-            </button>
+              label={translations?.exitSimulation ?? "Leave this session"}
+            />
           )}
         </div>
         {/* The underlying message, kept small: useless to most learners but the
@@ -528,7 +534,7 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
         {!!errorDetail && (
           <p
             data-testid="simulation-connection-error-detail"
-            className="text-[11px] text-[#8A8A8F] font-['Roboto'] break-words"
+            className="ds-type-caption break-words text-ds-immersive-muted"
           >
             {errorDetail}
           </p>
@@ -551,9 +557,12 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
             data-testid="simulation-reconnecting-pill"
             role="status"
             aria-live="polite"
-            className="flex items-center gap-2 rounded-full bg-[#282B31] px-3 py-1 text-[12px] font-medium text-white shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+            className="flex items-center gap-2 rounded-full bg-ds-immersive-surface px-ds-3 py-ds-1 ds-type-caption text-ds-immersive-ink shadow-ds-float"
           >
-            <span aria-hidden className="h-2 w-2 rounded-full bg-[#E8B93C] animate-pulse" />
+            <span
+              aria-hidden
+              className="h-2 w-2 rounded-full bg-ds-immersive-warning animate-pulse"
+            />
             {translations?.reconnecting ?? "Reconnecting…"}
           </div>
         )}
@@ -562,7 +571,7 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
             data-testid="simulation-missed-hints-pill"
             role="status"
             aria-live="polite"
-            className="rounded-full bg-[#282B31] px-3 py-1 text-[11px] text-[#B6B5B9] shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+            className="rounded-full bg-ds-immersive-surface px-ds-3 py-ds-1 ds-type-caption text-ds-immersive-muted shadow-ds-float"
           >
             {translations?.missedSupervisorHints ??
               "Some supervisor hints may not have reached you"}
@@ -589,12 +598,12 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 1.3 }}
           transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-          className="flex items-center justify-center w-[120px] h-[120px] sm:w-[140px] sm:h-[140px] rounded-full border-2 border-primary-500 bg-[#1D2020] text-white font-['IBM_Plex_Serif'] font-medium text-[56px] sm:text-[64px]"
+          className="flex items-center justify-center w-[120px] h-[120px] sm:w-[140px] sm:h-[140px] ds-type-display rounded-full border-2 border-ds-immersive-accent bg-ds-immersive-surface text-ds-immersive-ink"
         >
           {countdownStep}
         </motion.div>
       </AnimatePresence>
-      <p className="text-[14px] text-[#B6B5B9] font-['Roboto']">
+      <p className="ds-type-body-compact text-ds-immersive-muted">
         {translations?.simulationCountdownLabel ?? "Your simulation is about to begin…"}
       </p>
     </div>

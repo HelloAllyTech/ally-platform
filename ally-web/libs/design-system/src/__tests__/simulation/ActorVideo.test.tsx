@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-import { ActorVideo } from "../ActorVideo";
+import { ActorVideo } from "../../components/simulation/ActorVideo";
 
 const useTracks = vi.fn();
 

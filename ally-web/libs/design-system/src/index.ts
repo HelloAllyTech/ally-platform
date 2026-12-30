@@ -205,3 +205,23 @@ export {
   type SimulationDetailsAction,
   type SimulationDetailsDialogProps,
 } from "./components/SimulationDetailsDialog";
+export { SimulationPage } from "./components/simulation/SimulationPage";
+export { RoomStatus, SimulationInterface } from "./components/simulation/SimulationInterface";
+export type { SimulationInterfaceProps } from "./components/simulation/SimulationInterface";
+export { SimulationControls } from "./components/simulation/SimulationControls";
+export { BottomSection } from "./components/simulation/SimulationBottomSection";
+export { SessionSidebar } from "./components/simulation/SessionSidebar";
+export { ActorVideo } from "./components/simulation/ActorVideo";
+export type {
+  AgentTurnStatus,
+  SimulationTranslations,
+  TurnIndicatorTranslations,
+  TextChatTranslations,
+  SimulationEventType,
+  SimulationPageProps,
+  SessionSidebarProps,
+  SessionSidebarExtraTab,
+  RenderWarningDialogParams,
+  StateInstruction,
+} from "./components/simulation/types";
+export { StartSimulationSound, EndSimulationSound } from "./sounds";

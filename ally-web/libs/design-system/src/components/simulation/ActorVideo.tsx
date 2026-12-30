@@ -45,7 +45,7 @@ export const ActorVideo: FC = () => {
   return (
     <div
       data-testid="simulation-actor-video"
-      className="absolute inset-0 z-10 overflow-hidden rounded-2xl bg-black"
+      className="absolute inset-0 z-10 overflow-hidden rounded-ds-card bg-ds-immersive-bg"
     >
       <VideoTrack trackRef={actorTrack} className="w-full h-full object-cover" />
     </div>

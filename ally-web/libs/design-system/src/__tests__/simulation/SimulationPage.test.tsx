@@ -2,8 +2,8 @@ import { act, render } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-import { SimulationPage } from "../SimulationPage";
-import { WARNING_THRESHOLD } from "../waveformConstants";
+import { SimulationPage } from "../../components/simulation/SimulationPage";
+import { WARNING_THRESHOLD } from "@ally-ui-mono/shared";
 
 vi.mock("framer-motion", () => ({
   motion: {
@@ -23,7 +23,7 @@ vi.mock("@livekit/components-react", () => ({
 const interfaceProps = vi.hoisted(() => ({ current: null as any }));
 const controlsProps = vi.hoisted(() => ({ current: null as any }));
 
-vi.mock("../SimulationInterface", () => ({
+vi.mock("../../components/simulation/SimulationInterface", () => ({
   RoomStatus: { AGENT_JOINED: "AGENT_JOINED" },
   SimulationInterface: (props: any) => {
     interfaceProps.current = props;
@@ -31,7 +31,7 @@ vi.mock("../SimulationInterface", () => ({
   },
 }));
 
-vi.mock("../SimulationControls", () => ({
+vi.mock("../../components/simulation/SimulationControls", () => ({
   SimulationControls: (props: any) => {
     controlsProps.current = props;
     return <div data-testid="simulation-controls" />;
@@ -187,14 +187,13 @@ describe("SimulationPage rendering", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
-  
+
   it("should not receive a warning about a non-boolean attribute `layout`", () => {
     const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     renderPage();
     expect(consoleWarnSpy).not.toHaveBeenCalledWith(
-      expect.stringContaining("Warning: Received `true` for a non-boolean attribute `layout`.")
+      expect.stringContaining("Warning: Received `true` for a non-boolean attribute `layout`."),
     );
     consoleWarnSpy.mockRestore();
   });
 });
-
