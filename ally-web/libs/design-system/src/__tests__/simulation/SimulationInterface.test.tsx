@@ -2,8 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-import { RoomStatus, SimulationInterface } from "../SimulationInterface";
-import { ChecklistMode } from "../types";
+import { RoomStatus, SimulationInterface } from "../../components/simulation/SimulationInterface";
+import { ChecklistMode } from "../../components/simulation/types";
 
 vi.mock("framer-motion", () => ({
   motion: {
@@ -18,22 +18,23 @@ vi.mock("@livekit/components-react", () => ({
   useRemoteParticipants: () => [{ isSpeaking: false }],
 }));
 
-vi.mock("../SessionSidebar", () => ({
+vi.mock("../../components/simulation/SessionSidebar", () => ({
   SessionSidebar: (props: any) => (
     <div data-testid="session-sidebar" data-reminders={JSON.stringify(props.reminders)} />
   ),
 }));
-vi.mock("../ActorVideo", () => ({
+vi.mock("../../components/simulation/ActorVideo", () => ({
   ActorVideo: () => <div data-testid="simulation-actor-video" />,
 }));
-vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
-  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+vi.mock("../../components/ParticipantCard", () => ({
   ParticipantCard: (props: any) => (
     <div
       data-testid={props.compact ? "user-call-card-local" : "user-call-card-remote"}
       data-name={props.name}
     />
   ),
+}));
+vi.mock("../../components/TextChatPanel", () => ({
   TextChatPanel: (props: any) => (
     <div
       data-testid="text-chat-panel"

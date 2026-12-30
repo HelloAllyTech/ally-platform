@@ -4,11 +4,11 @@ import { FC } from "react";
 
 import { ShieldCheck } from "lucide-react";
 
-import { SessionTimer } from "@ally-ui-mono/design-system";
+import { MAX_SESSION_MINUTES, WARNING_THRESHOLD } from "@ally-ui-mono/shared";
 
+import { SessionTimer } from "../SessionTimer";
 import { SimulationControls } from "./SimulationControls";
 import { BottomSectionProps } from "./types";
-import { MAX_SESSION_MINUTES, WARNING_THRESHOLD } from "./waveformConstants";
 
 export const BottomSection: FC<BottomSectionProps> = ({
   onTimeLimitWarning,

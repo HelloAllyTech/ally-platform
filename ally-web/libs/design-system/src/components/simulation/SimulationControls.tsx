@@ -4,8 +4,8 @@ import { FC } from "react";
 
 import { Focus, Mic, MicOff, Pause, Play, Square } from "lucide-react";
 
-import { CallControls, Spinner } from "@ally-ui-mono/design-system";
-
+import { CallControls } from "../CallControls";
+import { Spinner } from "../Loading";
 import { SimulationControlsProps } from "./types";
 
 export const SimulationControls: FC<SimulationControlsProps> = ({

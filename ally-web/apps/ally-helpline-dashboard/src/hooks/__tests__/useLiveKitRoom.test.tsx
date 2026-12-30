@@ -49,8 +49,8 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/assets", () => ({
-  AutoTermination: "",
+vi.mock("@ally-ui-mono/design-system", () => ({
+  EndSimulationSound: "",
 }));
 
 vi.mock("@constants", () => ({
