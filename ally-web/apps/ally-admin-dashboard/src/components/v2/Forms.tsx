@@ -174,142 +174,6 @@ export const Select: React.FC<{
   );
 };
 
-/**
- * A searchable combobox: type to search, arrows move, Enter picks. `onSearch` asks for matches
- * (the parent fetches them); `options` are what to show now.
- */
-export const Combobox: React.FC<{
-  label: string;
-  /** What shows as the label, when it carries more than words (a "Needed" tag). */
-  labelNode?: React.ReactNode;
-  value: SelectOption | null;
-  options: SelectOption[];
-  onSearch: (query: string) => void;
-  onChange: (option: SelectOption | null) => void;
-  placeholder?: string;
-  emptyText: string;
-  loading?: boolean;
-  disabled?: boolean;
-  invalid?: boolean;
-  describedBy?: string;
-  testId?: string;
-}> = ({
-  label,
-  labelNode,
-  value,
-  options,
-  onSearch,
-  onChange,
-  placeholder,
-  emptyText,
-  loading,
-  disabled,
-  invalid,
-  describedBy,
-  testId,
-}) => {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  useOutside(open, () => setOpen(false), input, list);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const timer = setTimeout(() => onSearch(query), 200);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, open]);
-  useEffect(() => setActive(0), [options]);
-
-  const pick = (option: SelectOption) => {
-    onChange(option);
-    setQuery("");
-    setOpen(false);
-  };
-
-  return (
-    <div className="ally-combobox" data-testid={testId}>
-      <label htmlFor={`${id}-input`} className="ally-field__label">
-        {labelNode ?? label}
-      </label>
-      <div className="ally-combobox__box">
-        <SearchIcon />
-        <input
-          ref={input}
-          id={`${id}-input`}
-          className="ally-input ally-combobox__input"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={`${id}-list`}
-          aria-autocomplete="list"
-          aria-activedescendant={open && options.length ? `${id}-opt-${active}` : undefined}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          disabled={disabled}
-          placeholder={value ? value.label : placeholder}
-          value={open ? query : (value?.label ?? "")}
-          onFocus={() => setOpen(true)}
-          onChange={event => {
-            setQuery(event.target.value);
-            setOpen(true);
-          }}
-          onKeyDown={event => {
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              setOpen(true);
-              const step = event.key === "ArrowDown" ? 1 : -1;
-              setActive(at => (options.length ? (at + step + options.length) % options.length : 0));
-            } else if (event.key === "Enter" && open && options[active]) {
-              event.preventDefault();
-              pick(options[active]);
-            } else if (event.key === "Escape") {
-              setOpen(false);
-              setQuery("");
-            }
-          }}
-        />
-      </div>
-      {open && (
-        <ul
-          ref={list}
-          id={`${id}-list`}
-          className="ally-select__list"
-          role="listbox"
-          aria-label={label}
-        >
-          {loading && !options.length ? (
-            <li className="ally-select__empty" aria-hidden="true">
-              <Skeleton width="60%" />
-            </li>
-          ) : options.length ? (
-            options.map((option, index) => (
-              <li
-                key={option.value}
-                id={`${id}-opt-${index}`}
-                role="option"
-                aria-selected={option.value === value?.value}
-                className={`ally-select__option${index === active ? " is-active" : ""}`}
-                onMouseEnter={() => setActive(index)}
-                onMouseDown={event => event.preventDefault()}
-                onClick={() => pick(option)}
-              >
-                <span>{option.label}</span>
-                {option.hint && <span className="ally-select__hint">{option.hint}</span>}
-                {option.value === value?.value && <Tick />}
-              </li>
-            ))
-          ) : (
-            <li className="ally-select__empty">{emptyText}</li>
-          )}
-        </ul>
-      )}
-    </div>
-  );
-};
-
 /** An on/off switch with its words beside it. */
 export const Switch: React.FC<{
   label: string;
@@ -346,19 +210,6 @@ export const Switch: React.FC<{
     </div>
   );
 };
-
-export type StatusTone = "new" | "active" | "done" | "stopped" | "neutral";
-
-/** A status as a coloured pill. The tone follows where it sits in the list's order. */
-export const StatusPill: React.FC<{ label: string; tone: StatusTone }> = ({ label, tone }) => (
-  <span className={`ally-status-pill ally-status-pill--${tone}`}>{label}</span>
-);
-
-/** A grey bar while something loads. Hidden from screen readers; the region says it's busy. */
-export const Skeleton: React.FC<{ width?: string; height?: number }> = ({
-  width = "100%",
-  height = 14,
-}) => <span className="ally-skeleton" style={{ width, height }} aria-hidden="true" />;
 
 // ---- Date and time --------------------------------------------------------------------------
 
@@ -649,18 +500,6 @@ const Tick = () => (
       fill="none"
       strokeLinecap="round"
     />
-  </svg>
-);
-const SearchIcon = () => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 20 20"
-    width="16"
-    height="16"
-    className="ally-combobox__icon"
-  >
-    <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6" fill="none" />
-    <path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
   </svg>
 );
 const CalendarIcon = () => (

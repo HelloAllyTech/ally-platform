@@ -71,51 +71,6 @@
   },
   "ignore": [
     {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/Checkup.tsx",
-      "name": "MeasureCard",
-      "why": "The owner's Checkup now draws its measures with a screen-local card built from the library (AssistantHome/ui/MeasureCard.tsx). The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/LookPickers.tsx",
-      "name": "SwatchPicker",
-      "why": "The Look tab now draws its colours with the library Swatch. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/Forms.tsx",
-      "name": "StatusPill",
-      "why": "The Assistant home now uses the library Tag (ui/StatusTag.tsx). The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/Cards.tsx",
-      "name": "Segmented",
-      "why": "The Assistant home now uses the library Tabs and RadioGroup. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/LookPickers.tsx",
-      "name": "ChoiceRows",
-      "why": "The Assistant home now uses the library RadioGroup. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/core/Toast.tsx",
-      "name": "Toast",
-      "why": "The Assistant home Undo toast now uses the library toast with an action. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/Forms.tsx",
-      "name": "Combobox",
-      "why": "The Assistant home lists now use the library Combobox. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/core/Chip.tsx",
-      "name": "Chip",
-      "why": "The Assistant home now uses the library ToggleChip. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/core/Text.tsx",
-      "name": "AssistantLine",
-      "why": "The Assistant home change panel now uses the library AssistantLine. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
-    },
-    {
       "path": "ally-ai/app/core/decision_cards/client.py",
       "name": "withdraw",
       "why": "Part of the agent endpoint's client (post, read, take back); the first agent that asks the owner a question will call it. Covered by tests/core/decision_cards."

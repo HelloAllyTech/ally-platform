@@ -334,17 +334,7 @@
 }
 
 /* ── AssistantLine ── */
-.ally-assistant-line {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  font-size: 17px;
-  line-height: 1.55;
-  color: var(--ally-ink-2);
-}
-.ally-assistant-line .ally-orb {
-  margin-top: 2px;
-}
+
 .ally-caret {
   display: inline-block;
   width: 2px;
@@ -365,12 +355,6 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-.ally-question__subtitle {
-  font-size: 17px;
-  line-height: 1.55;
-  color: var(--ally-muted);
-  margin: 0;
 }
 
 /* ── Card ── */
@@ -402,12 +386,7 @@
   box-shadow: 0 0 0 4px var(--ally-accent-soft);
 }
 /* A field inside a frame that already shows focus (a pill, a composer) draws no ring of its own. */
-.ally-input--bare:focus,
-.ally-input--bare:focus-visible {
-  border-color: transparent;
-  outline: none;
-  box-shadow: none;
-}
+
 textarea.ally-input {
   resize: vertical;
   min-height: 96px;
