@@ -597,8 +597,12 @@ const LinkedPicker: React.FC<{
           ? { value: String(value), label: showValue(list, field, entry) || String(value) }
           : null;
 
+  // The chosen option keeps the label it was chosen with, whether or not the list holds it too.
   const inList = shown ? options.some(o => o.value === shown.value) : true;
-  const choices = shown && !inList ? [shown, ...options] : options;
+  const choices =
+    shown && !inList
+      ? [shown, ...options]
+      : options.map(o => (o.value === shown?.value ? shown : o));
 
   return (
     <Field label={label}>

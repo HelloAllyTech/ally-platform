@@ -81,6 +81,16 @@
       "why": "The Assistant home now uses the library Tag (ui/StatusTag.tsx). The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
     },
     {
+      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/Cards.tsx",
+      "name": "Segmented",
+      "why": "The Assistant home now uses the library Tabs and RadioGroup. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
+    },
+    {
+      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/LookPickers.tsx",
+      "name": "ChoiceRows",
+      "why": "The Assistant home now uses the library RadioGroup. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
+    },
+    {
       "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/Forms.tsx",
       "name": "Combobox",
       "why": "The Assistant home lists now use the library Combobox. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
