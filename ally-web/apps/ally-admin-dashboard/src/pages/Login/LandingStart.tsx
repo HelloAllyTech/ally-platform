@@ -8,7 +8,6 @@ import { LANDING } from "./heroCopy";
 import { TemplateGallery } from "./TemplateGallery";
 import { STATIC_TILES } from "../Onboarding/flow/staticTiles";
 
-import "../Onboarding/flow/flow.css";
 import "./landing.css";
 
 const GALLERY_ID = "templates";

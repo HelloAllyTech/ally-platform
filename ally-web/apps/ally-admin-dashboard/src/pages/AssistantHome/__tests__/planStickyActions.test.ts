@@ -20,8 +20,8 @@ describe("Template sheet's pinned buttons (S-168)", () => {
       .map(body => body.match(/top:\s*([^;]+);/)?.[1].trim())
       .filter(Boolean);
     expect(tops).toEqual([
-      "calc(-1 * var(--ally-space-5))", // the panel's padding, wide
-      "calc(-1 * var(--ally-space-4))", // and up to 959px
+      "calc(-1 * var(--ds-space-6))", // the panel's padding, wide
+      "calc(-1 * var(--ds-space-4))", // and up to 959px
     ]);
   });
 });

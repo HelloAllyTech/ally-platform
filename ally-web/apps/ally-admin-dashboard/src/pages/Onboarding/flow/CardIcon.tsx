@@ -1,5 +1,7 @@
 import React from "react";
 
+import "./cardIcon.css";
+
 /**
  * Screen 1 and the landing page: a small dot-matrix mark for each starting point. Each is an
  * 8×8 grid of squares — `x` is an ink dot, `a` an accent dot, `.` a dot that is switched off (drawn
