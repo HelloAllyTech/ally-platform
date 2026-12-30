@@ -249,15 +249,17 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
               />
             </div>
             {!locked && (
-              <Dropdown
-                aria-label={INBOX.allAssistants}
-                value={chatbotId ?? ""}
-                options={[
-                  { value: "", label: INBOX.allAssistants },
-                  ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
-                ]}
-                onValueChange={value => set("assistant", value || null)}
-              />
+              <div>
+                <Dropdown
+                  aria-label={INBOX.allAssistants}
+                  value={chatbotId ?? ""}
+                  options={[
+                    { value: "", label: INBOX.allAssistants },
+                    ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
+                  ]}
+                  onValueChange={value => set("assistant", value || null)}
+                />
+              </div>
             )}
           </div>
         </div>
