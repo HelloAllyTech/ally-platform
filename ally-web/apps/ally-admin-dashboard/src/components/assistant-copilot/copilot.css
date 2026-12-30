@@ -34,16 +34,6 @@
   gap: 4px;
   margin-left: auto;
 }
-.ally-btn.ally-copilot__tool {
-  min-height: 32px;
-  padding: 0 10px;
-  font-size: 13px;
-}
-@media (max-width: 767px) {
-  .ally-btn.ally-copilot__tool {
-    min-height: 40px;
-  }
-}
 
 /*
  * TE1 UI audit (W6): the message box takes the panel's full width; under it one row with Add a
@@ -299,9 +289,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-.ally-copilot__counter {
-  text-align: right;
 }
 .ally-copilot__quotes {
   display: flex;
