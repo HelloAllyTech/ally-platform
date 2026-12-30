@@ -35,56 +35,7 @@ vi.mock("@api", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  SimulationDetailsModal: ({
-    isOpen,
-    title,
-    description,
-    coverImageUrl,
-    headerTitle,
-    headerSubtitle,
-    scenarioLabel,
-    primaryButtonText,
-    secondaryButtonText,
-    onPrimaryClick,
-    onSecondaryClick,
-    isPrimaryLoading,
-    renderCustomImage,
-    renderAdditionalContent,
-  }: any) =>
-    isOpen ? (
-      <div>
-        <h2 className="text-4xl text-typography-900 mb-4 font-thin font-secondary">
-          <span>{headerTitle}</span>
-          <span className="font-secondary">{headerSubtitle && ` ${headerSubtitle}`}</span>
-        </h2>
-        {renderAdditionalContent && <div className="mb-4 w-full">{renderAdditionalContent()}</div>}
-        <div className="flex flex-col items-center border border-border-light rounded-lg p-3 ">
-          <div className="mb-6 w-full">
-            <div className="w-full h-64 rounded-lg flex items-center justify-center relative overflow-hidden bg-background-secondary ">
-              {renderCustomImage &&
-                renderCustomImage({
-                  src: coverImageUrl,
-                  alt: title,
-                  className: "w-full h-full object-cover",
-                })}
-            </div>
-          </div>
-          <div className="space-y-3 w-full">
-            <h3 className="text-lg text-typography-900">{title}</h3>
-            <div>
-              <h4 className="text-base font-semibold text-typography-800">{scenarioLabel}</h4>
-              <p className="text-base text-typography-800 leading-relaxed max-h-[300px] overflow-y-auto">
-                {description}
-              </p>
-            </div>
-          </div>
-        </div>
-        <button onClick={onSecondaryClick}>{secondaryButtonText}</button>
-        <button onClick={onPrimaryClick} disabled={isPrimaryLoading}>
-          {primaryButtonText}
-        </button>
-      </div>
-    ) : null,
+  RichTextRenderer: ({ content }: any) => <p>{content}</p>,
   CustomImage: (props: any) => <img data-testid="custom-image" {...props} />,
   FEATURE_FLAGS_MAP: {
     LANGUAGE_CAPABILITY_FLAG: true,
@@ -141,6 +92,33 @@ vi.mock("@hooks", () => ({
 
 vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
   ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  SimulationDetailsDialog: ({
+    open,
+    heading,
+    title,
+    description,
+    coverImageUrl,
+    scenarioLabel,
+    extra,
+    primary,
+    secondary,
+  }: any) =>
+    open ? (
+      <div>
+        <h2>{heading}</h2>
+        {extra && <div>{extra}</div>}
+        <img data-testid="custom-image" src={coverImageUrl} alt={title} />
+        <h3>{title}</h3>
+        <h4>{scenarioLabel}</h4>
+        {description}
+        {secondary && <button onClick={secondary.onClick}>{secondary.label}</button>}
+        {primary && (
+          <button onClick={primary.onClick} disabled={primary.loading}>
+            {primary.label}
+          </button>
+        )}
+      </div>
+    ) : null,
   MaxActiveUsersDialog: ({ open, onClose, onRetry, translations }: any) =>
     open ? (
       <div data-testid="max-active-users-dialog">

@@ -200,3 +200,8 @@ export {
   type TextChatMessage as TextChatPanelMessage,
   type TextChatPanelProps,
 } from "./components/TextChatPanel";
+export {
+  SimulationDetailsDialog,
+  type SimulationDetailsAction,
+  type SimulationDetailsDialogProps,
+} from "./components/SimulationDetailsDialog";

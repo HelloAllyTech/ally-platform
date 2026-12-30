@@ -3,8 +3,8 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Image } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal } from "@ally-ui-mono/ui-shared/index";
+import { Image, SimulationDetailsDialog } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared/index";
 import { InfoIcon, SimulationWarningIllustration } from "@assets";
 import { Button } from "@components";
 import { ROUTES } from "@constants";
@@ -92,17 +92,15 @@ export const TechnicalInterruptionUI: FC<TechnicalInterruptionUIProps> = ({
           <Button onClick={() => navigate(ROUTES.LEARN)}>{t("postSim.common.tryAnother")}</Button>
         </div>
       </div>
-      <SimulationDetailsModal
-        isOpen={showSimulationDetailsModal}
-        title={summaryData?.scenario?.title}
-        description={summaryData?.scenario?.description}
+      <SimulationDetailsDialog
+        open={showSimulationDetailsModal}
+        onClose={() => setShowSimulationDetailsModal(false)}
+        heading={`${t("postSim.titlePrefix")} ${t("postSim.common.details")}`}
+        title={summaryData?.scenario?.title ?? ""}
+        description={<RichTextRenderer content={summaryData?.scenario?.description ?? ""} />}
         coverImageUrl={summaryData?.scenario?.coverImageUrl}
         coverVideoUrl={summaryData?.scenario?.coverVideoUrl}
-        headerTitle={t("postSim.titlePrefix")}
-        headerSubtitle={t("postSim.common.details")}
         scenarioLabel={t("postSim.common.scenario")}
-        showActionButtons={false}
-        onClickOutside={() => setShowSimulationDetailsModal(false)}
       />
     </>
   );
