@@ -336,6 +336,7 @@ const buildTable = (): RouteMetaEntry[] => {
     // Settings & Logs
     { path: ROUTES.SETTINGS, title: i.settings, section: "settings-logs" },
     { path: ROUTES.LOGS, title: i.logs, section: "settings-logs" },
+    { path: ROUTES.EMAIL_LOGS, title: i.emailLogs, section: "settings-logs" },
   ];
 };
 

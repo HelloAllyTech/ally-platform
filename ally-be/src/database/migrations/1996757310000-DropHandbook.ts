@@ -17,8 +17,8 @@ import { CreateHandbookReaderSync1991132000000 } from './1991132000000-CreateHan
  * `down()` recreates the empty tables (and the one seeded book row) by re-running the migrations
  * that made them. It cannot bring any content or toggle holder back.
  */
-export class DropHandbook1996756000000 implements MigrationInterface {
-  name = 'DropHandbook1996756000000';
+export class DropHandbook1996757310000 implements MigrationInterface {
+  name = 'DropHandbook1996757310000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

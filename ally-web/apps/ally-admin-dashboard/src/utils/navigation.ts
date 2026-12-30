@@ -211,6 +211,7 @@ const buildNavigationItems = (): NavigationItem[] => {
     // Settings & Logs
     { id: S.SETTINGS, label: l.settings, path: ROUTES.SETTINGS, section: "settings-logs" },
     { id: S.LOGS, label: l.logs, path: ROUTES.LOGS, section: "settings-logs" },
+    { id: S.EMAIL_LOGS, label: l.emailLogs, path: ROUTES.EMAIL_LOGS, section: "settings-logs" },
   ];
 };
 

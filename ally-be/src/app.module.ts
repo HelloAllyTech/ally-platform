@@ -56,6 +56,7 @@ import { ScenarioSessionReviewModule } from './scenario-session-review/scenario-
 import { ScribeSessionReviewModule } from './scribe-session-review/scribe-session-review.module';
 import { BadgeModule } from './badge/badge.module';
 import { CommunityModule } from './community/community.module';
+import { EmailLogModule } from './email-log/email-log.module';
 import { EngagementReminderModule } from './engagement-reminder/engagement-reminder.module';
 import { CourseReminderModule } from './course-reminder/course-reminder.module';
 import { LearnerTourModule } from './learner-tour/learner-tour.module';
@@ -225,6 +226,7 @@ import { ShelfModule } from './shelf/shelf.module';
     UxSignalsModule,
     FoundationalSkillsModule,
     MobileReleasesModule,
+    EmailLogModule,
     HelplineModule,
     DebriefFeedbackModule,
   ],

@@ -1526,6 +1526,10 @@ export const ApiEndpoints = {
     LIST: "/v1/roleplay-session-logs",
     BY_ID: (id: string) => `/v1/roleplay-session-logs/${id}`,
   },
+  EMAIL_LOGS: {
+    LIST: "/v1/email-logs",
+    BY_ID: (id: string) => `/v1/email-logs/${id}`,
+  },
   AWS_LOGS: {
     LIST: "/v1/aws-logs",
     STREAMS: "/v1/aws-logs/streams",
@@ -2021,6 +2025,7 @@ export const ROUTES = {
   ROLEPLAY_SESSION_LOG_DETAIL: (id: string | number) => `/roleplay-session-logs/${id}`,
   SETTINGS: "/settings",
   LOGS: "/logs",
+  EMAIL_LOGS: "/email-logs",
   MOBILE_RELEASES: "/mobile-releases",
   /** The assistants area (A1): its own space, out of Ally admin's navigation. */
   WHATSAPP_BOT: "/assistants",

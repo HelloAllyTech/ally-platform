@@ -55,7 +55,7 @@ export const LiveSimulationPreview: React.FC = () => {
   // The monologue rides in the session sidebar, next to Live events, rather
   // than in a column of its own: it is where a curator is already looking
   // during a run, and switching tabs is all "hide it" needs to mean. Supplied
-  // from here and never from ui-shared, so a learner's session cannot render
+  // from here and never from a shared library, so a learner's session cannot render
   // it — the client's private appraisal of the counsellor is not something the
   // person being appraised should read.
   const monologueTab = useMemo(

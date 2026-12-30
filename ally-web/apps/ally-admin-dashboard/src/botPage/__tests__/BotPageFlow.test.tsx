@@ -166,6 +166,45 @@ describe("BotPageApp", () => {
     expect(screen.queryByRole("button", { name: "Start" })).not.toBeInTheDocument();
   });
 
+  it("draws an assistant reply's formatting, but leaves the visitor's own words as typed", async () => {
+    const api = fakeApi({
+      conversation: vi.fn().mockResolvedValue({
+        conversationId: "c1",
+        messages: [
+          {
+            id: "m1",
+            role: "user",
+            text: "What is **new**? <b>x</b>",
+            citations: [],
+            createdAt: "",
+          },
+          {
+            id: "m2",
+            role: "assistant",
+            text: "**Fees**\n- Basic: 100\n- Plus: 200\nSee https://sunrise.example/fees <script>x</script>",
+            citations: [],
+            createdAt: "",
+          },
+        ],
+      }),
+      session: vi.fn().mockResolvedValue({ ...READY, intakeDone: true }),
+    });
+    render(<BotPageApp slug="sunrise-mind" api={api} />);
+    const items = await screen.findAllByRole("listitem");
+    expect(items.length).toBeGreaterThan(0);
+    const reply = document.querySelector(".bp-bubble--assistant .bp-md") as HTMLElement;
+    expect(reply.querySelector("strong")).toHaveTextContent("Fees");
+    expect([...reply.querySelectorAll("li")].map(li => li.textContent)).toEqual([
+      "Basic: 100",
+      "Plus: 200",
+    ]);
+    expect(reply.querySelector("a")).toHaveAttribute("href", "https://sunrise.example/fees");
+    expect(reply.querySelector("script")).toBeNull();
+    const mine = document.querySelector(".bp-bubble--user") as HTMLElement;
+    expect(mine.querySelector("strong,b")).toBeNull();
+    expect(mine).toHaveTextContent("What is **new**? <b>x</b>");
+  });
+
   it("New chat clears the thread", async () => {
     const user = userEvent.setup();
     const api = fakeApi({

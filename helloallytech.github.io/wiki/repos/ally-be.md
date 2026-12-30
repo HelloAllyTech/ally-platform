@@ -144,6 +144,7 @@ Feature modules live under `src/<domain>/` (controllers, services, DTOs, and `en
 - `language/`, `dynamic-i18n/` — translation service and internationalization.
 - `scheduler/`, `health/`, `rate-limit/`, `database/` — background jobs, health checks, throttling, TypeORM data source/migrations/seeds.
 - `notification/` — the in-app notification feed, mobile push (FCM, off unless configured), SES email and Slack; other modules write to the feed.
+- `email-log/` — the **Email logs** screen's data: each email sent through SES and its delivery status, read from SES events when connected. See [`docs/email-delivery-tracking.md`](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/email-delivery-tracking.md).
 
 **WebSocket gateways**
 - `/microphone-chat` — live audio chat with message streaming.
@@ -192,7 +193,7 @@ Role and permission lookups are cached in Redis (`user:roles:<id>`, `user:groups
 - **ally-web / ally-mobile** — consume the versioned REST API plus the Socket.IO gateways above. CORS origins are configured via `ALLOWED_ORIGINS` (defaults include the landing page :3000, helpline dashboard :8080, admin dashboard :8081). The website widget's two public routes are the exception: owners' own sites call them, so they answer CORS themselves, only for each chatbot's allowed websites. The directory's two landing-page reads are open to any origin (no cookies or tokens), because a collection's page can be served from its owner's own domain.
 - **Redis message broker** — pub/sub for inter-service event delivery (`message-broker/`).
 - **Metabase** — analytics dashboards via `METABASE_URL` / `METABASE_API_KEY`.
-- **AWS SES** — transactional email.
+- **AWS SES** — transactional email. Delivery events come back over SNS → SQS when `SES_CONFIGURATION_SET` and `SQS_EMAIL_EVENTS_QUEUE_URL` are set.
 
 ## Local Setup
 

@@ -1,8 +1,7 @@
 import { FC, ReactNode } from "react";
 
-import { Combobox, Dropdown, Input, Select, Textarea } from "@ally-ui-mono/design-system";
+import { Combobox, Dropdown, Field, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { TextField } from "@components";
-import { noteField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
 import { SummaryFieldKey } from "@types";
 
@@ -61,16 +60,13 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
   variant = "default",
 }) => {
   if (variant === "note") {
-    const labelEl = <label className={noteField.label}>{field.label}</label>;
-
     if (field.type === FieldType.Dropdown) {
       const dropdownOptions = [
         { value: "", label: field.placeholder ?? "--" },
         ...(options ?? []).map(opt => ({ value: opt, label: opt })),
       ];
       return (
-        <div className={noteField.group}>
-          {labelEl}
+        <Field label={field.label} id={`summary-field-${field.key}`}>
           {dropdownOptions.length >= 8 ? (
             <Combobox
               id={`summary-field-${field.key}`}
@@ -90,14 +86,13 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
               options={dropdownOptions}
             />
           )}
-        </div>
+        </Field>
       );
     }
 
     if (field.type === FieldType.Multiline) {
       return (
-        <div className={noteField.group}>
-          {labelEl}
+        <Field label={field.label} id={`summary-field-${field.key}`}>
           <Textarea
             id={`summary-field-${field.key}`}
             aria-label={field.label}
@@ -108,13 +103,12 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
             onChange={e => onChange(field.key, e.target.value)}
             {...formFieldProtectionProps}
           />
-        </div>
+        </Field>
       );
     }
 
     return (
-      <div className={noteField.group}>
-        {labelEl}
+      <Field label={field.label}>
         <Input
           type={field.type === FieldType.Number ? "number" : "text"}
           disabled={disabled}
@@ -130,7 +124,7 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
             }
           }}
         />
-      </div>
+      </Field>
     );
   }
 
