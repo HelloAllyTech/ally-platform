@@ -30,9 +30,9 @@ agent and lives only in the database, like the card itself.
 | Prompts shipped with the deploy | Migration `ally-be/src/database/migrations/1994580000000-PublishStrategyInsightPrompts.ts`; listed in `OWNER_APPROVED` in `scripts/prompts/check-prompts.mjs` |
 | API | `insightView` in `service/strategy-view.service.ts`; shape in `docs/strategy-agent/api.md` |
 | Prompts | `ally-be/src/prompts/strategy_agent/questions.txt` (new section "Every card also teaches"), `interpreter.txt` (follow-ups); contract descriptions in `ally-be/src/prompt/contracts/prompt-contracts.ts`; the registry row's detail |
-| Admin card | `pages/Roadmap/strategy/components/QuestionInsight.tsx`, used by `StrategyQuestionCard.tsx`; copy in `copy.ts`; types in `types/strategyAgent.ts` |
+| Admin card | `pages/Roadmap/strategy/components/QuestionInsight.tsx`, used by `StrategyQuestionCard.tsx`; copy in `copy.ts`; types in `types/strategyAgent.ts` | <!-- docs-path-lint: ignore -->
 | Port contract | `evals/strategy-agent/contract/gateway-tools.json` (`propose_questions` → `insight`) |
-| Tests | `ally-be/src/strategy-agent/test/strategy-insights.spec.ts` (16); `pages/Roadmap/strategy/__tests__/QuestionInsight.test.tsx` (6); `ally-ai/tests/core/strategy_eval/test_harness.py::test_question_drafts_may_carry_an_insight_for_the_owner` |
+| Tests | `ally-be/src/strategy-agent/test/strategy-insights.spec.ts` (16); `pages/Roadmap/strategy/__tests__/QuestionInsight.test.tsx` (6); `ally-ai/tests/core/strategy_eval/test_harness.py::test_question_drafts_may_carry_an_insight_for_the_owner` | <!-- docs-path-lint: ignore -->
 
 ## Decisions
 

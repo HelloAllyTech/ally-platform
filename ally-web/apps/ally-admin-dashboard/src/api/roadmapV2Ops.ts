@@ -3,9 +3,6 @@ import type {
   RoadmapBuildBrief,
   RoadmapGrantableRole,
   RoadmapItemDetail,
-  RoadmapReleasePlan,
-  RoadmapReleaseResult,
-  RoadmapReleaseService,
   RoadmapResumeResult,
   RoadmapRoleEntry,
   RoadmapV2SettingsPatch,
@@ -72,30 +69,6 @@ export const roadmapV2OpsAPI = baseAPI.injectEndpoints({
       ],
     }),
 
-    /** Reads GitHub: fetched when the release dialog opens, not kept for long. */
-    getRoadmapReleasePlan: builder.query<RoadmapReleasePlan, RoadmapReleaseService>({
-      query: service => ({
-        url: ApiEndpoints.ROADMAP_V2_OPS.RELEASE_PLAN,
-        method: HttpMethod.GET,
-        params: { service },
-      }),
-      providesTags: (_result, _error, service) => [
-        { type: TAG_TYPES.ROADMAP_V2_RELEASE, id: service },
-      ],
-      keepUnusedDataFor: 15,
-    }),
-
-    releaseRoadmapService: builder.mutation<
-      RoadmapReleaseResult,
-      { service: RoadmapReleaseService; serviceHeadSha: string }
-    >({
-      query: body => ({ url: ApiEndpoints.ROADMAP_V2_OPS.RELEASE, method: HttpMethod.POST, body }),
-      invalidatesTags: (_result, _error, { service }) => [
-        { type: TAG_TYPES.ROADMAP_V2_RELEASE, id: service },
-        { type: TAG_TYPES.ROADMAP_V2_ITEMS, id: "LIST" },
-      ],
-    }),
-
     resumeRoadmapAutoRelease: builder.mutation<RoadmapResumeResult, void>({
       query: () => ({ url: ApiEndpoints.ROADMAP_V2_OPS.RELEASE_RESUME, method: HttpMethod.POST }),
       invalidatesTags: [TAG_TYPES.ROADMAP_V2_RELEASE, TAG_TYPES.BUILDER_SETTINGS],
@@ -115,8 +88,6 @@ export const {
   useListRoadmapRolesQuery,
   useGetRoadmapRoleForQuery,
   useSetRoadmapRoleForMutation,
-  useGetRoadmapReleasePlanQuery,
-  useReleaseRoadmapServiceMutation,
   useResumeRoadmapAutoReleaseMutation,
   useUpdateRoadmapV2SettingsMutation,
 } = roadmapV2OpsAPI;

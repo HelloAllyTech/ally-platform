@@ -234,11 +234,6 @@ describe("403 toast", () => {
     );
   });
 
-  it("stays quiet for the daily email's pick page, which says a pair sent to someone else can't count", async () => {
-    const { silentForbiddenReads } = await import("../baseApi");
-    expect(silentForbiddenReads()).toContain("/pick");
-  });
-
   describe("an expired session (handleLogout)", () => {
     const realLocation = window.location;
     const reload = vi.fn();

@@ -52,7 +52,10 @@ export * from "./RoleplaySessionLogs/RoleplaySessionLogs";
 export * from "./RoleplaySessionLogs/RoleplaySessionLogDetail";
 export * from "./Terms/Terms";
 export * from "./Privacy/Privacy";
-export * from "./Roadmap";
+export { RoadmapGate } from "./Opportunity/access/RoadmapGate";
+export { RoadmapAgentPage } from "./Builder/roadmap/RoadmapAgentPage";
+export { RoadmapFrame } from "./Builder/roadmap/RoadmapFrame";
+export { RoadmapSettingsPage } from "./Builder/roadmap/RoadmapSettingsPage";
 export * from "./BuilderHome";
 export * from "./WhatsAppBot";
 // NOTE: Analytics is intentionally NOT re-exported here. It pulls in IBM the legacy system

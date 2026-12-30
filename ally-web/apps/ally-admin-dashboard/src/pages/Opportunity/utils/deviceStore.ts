@@ -43,16 +43,6 @@ const openDb = (): Promise<IDBDatabase | null> => {
 
 const lsKey = (store: DeviceStoreName, key: string) => `${LS_PREFIX}${store}.${key}`;
 
-const fallbackGet = <T>(store: DeviceStoreName, key: string): T | undefined => {
-  try {
-    const raw = window.localStorage.getItem(lsKey(store, key));
-    if (raw != null) return JSON.parse(raw) as T;
-  } catch {
-    // fall through to memory
-  }
-  return memory.get(lsKey(store, key)) as T | undefined;
-};
-
 const fallbackSet = (store: DeviceStoreName, key: string, value: unknown) => {
   memory.set(lsKey(store, key), value);
   try {
@@ -112,12 +102,6 @@ const run = <T>(
       }),
   );
 
-export const deviceGet = async <T>(store: DeviceStoreName, key: string): Promise<T | undefined> => {
-  const db = await openDb();
-  if (!db) return fallbackGet<T>(store, key);
-  return run<T>(store, "readonly", s => s.get(key));
-};
-
 export const deviceSet = async (store: DeviceStoreName, key: string, value: unknown) => {
   const db = await openDb();
   if (!db) {
@@ -147,20 +131,6 @@ export const __resetDeviceStoreForTests = () => {
   dbPromise = null;
   memory.clear();
 };
-
-// ── shapes ─────────────────────────────────────────────────────────────────────────────────────
-
-/** A draft as the device holds it. `code` is "new" until the server gives the draft its code. */
-export interface DeviceDraft {
-  code: string;
-  text: string;
-  goalId: string | null;
-  /** The server version this text was written on; omitted for a draft not yet created. */
-  baseVersion?: number;
-  updatedAt: number;
-  /** False until the server has this exact text. */
-  synced: boolean;
-}
 
 /** An answer or comment waiting for the network, sent later with the same idempotency key. */
 export interface OutboxEntry {

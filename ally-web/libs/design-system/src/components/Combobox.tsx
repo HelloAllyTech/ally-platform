@@ -25,6 +25,10 @@ export interface ComboboxProps {
   /** Defaults to the surrounding Field's id, so its label names the input. */
   id?: string;
   "aria-label"?: string;
+  /** Ties the control to its hint or error text; defaults to the surrounding Field's. */
+  "aria-describedby"?: string;
+  /** Marks the control as holding an invalid value; defaults to the surrounding Field's error state. */
+  "aria-invalid"?: boolean;
   /**
    * For lists too long to load whole: called as the reader types, and the options are shown as
    * given (the server has already narrowed them) instead of being filtered here. Include the
@@ -48,6 +52,8 @@ export function Combobox({
   disabled = false,
   id: idProp,
   "aria-label": ariaLabel,
+  "aria-describedby": describedByProp,
+  "aria-invalid": invalidProp,
   onQueryChange,
   emptyText = "No options",
   loading = false,
@@ -56,6 +62,8 @@ export function Combobox({
   const list = useId();
   const field = useField();
   const id = idProp ?? field?.id;
+  const describedBy = describedByProp ?? field?.describedBy;
+  const invalid = invalidProp ?? (field?.invalid || undefined);
   const selected = options.find(o => o.value === value);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -80,6 +88,8 @@ export function Combobox({
             id={id}
             role="combobox"
             aria-label={ariaLabel}
+            aria-describedby={describedBy}
+            aria-invalid={invalid}
             disabled={disabled}
             aria-expanded={open && !disabled}
             aria-controls={list}

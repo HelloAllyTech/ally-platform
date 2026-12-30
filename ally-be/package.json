@@ -40,7 +40,6 @@
     "seed:reset": "ts-node -r tsconfig-paths/register src/database/seeds/reset.ts",
     "generate:linguistic-samples": "ts-node -r tsconfig-paths/register src/database/scripts/generate-linguistic-style-samples.ts",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
-    "migration:roadmap-import": "ts-node -r tsconfig-paths/register src/database/scripts/import-roadmap-from-supabase.ts",
     "verify:pdf-extractor": "ts-node -T -r tsconfig-paths/register scripts/verify-pdf-extractor.ts",
     "chatbot:basics": "node dist/chatbot/basics/run-basics.js",
     "usecases:local-publish": "node dist/chatbot/basics/usecase-local-publish.js",

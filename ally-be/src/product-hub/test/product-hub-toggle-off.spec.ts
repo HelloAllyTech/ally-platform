@@ -15,7 +15,7 @@ import {
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDictationController } from 'src/product-opportunities/draft/roadmap-dictation.controller';
-import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
+import { RoadmapItemController } from 'src/product-opportunities/item/roadmap-item.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
 import { ProductHubFrontDoorController } from '../controller/product-hub-front-door.controller';
 import { ProductHubAgentLessonsController } from '../controller/product-hub-agent-lessons.controller';
@@ -175,9 +175,9 @@ describe('Product Hub with the toggle off', () => {
       { [FeatureToggleKey.PRODUCT_ROADMAP]: true },
       UserRole.PLATFORM_ADMIN,
     );
-    for (const route of ['create', 'list', 'detail', 'archive']) {
+    for (const route of ['list', 'search', 'detail', 'patch']) {
       await expect(
-        guard.canActivate(context(RoadmapDraftController, route)),
+        guard.canActivate(context(RoadmapItemController, route)),
       ).resolves.toBe(true);
     }
     // The Roadmap's own mic included: the Hub mic is a separate route and leaves it alone.
@@ -189,7 +189,7 @@ describe('Product Hub with the toggle off', () => {
       guardFor(
         { [FeatureToggleKey.PRODUCT_HUB]: true },
         UserRole.PLATFORM_ADMIN,
-      ).canActivate(context(RoadmapDraftController, 'list')),
+      ).canActivate(context(RoadmapItemController, 'list')),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 

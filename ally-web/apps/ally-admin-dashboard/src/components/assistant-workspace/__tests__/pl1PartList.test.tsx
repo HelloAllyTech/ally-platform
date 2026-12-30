@@ -63,14 +63,15 @@ const renderList = (
   return { onSelect, c };
 };
 
+/** A row's state: its mark carries it (the row itself is the library's list item). */
+const markIn = (row: Element) => row.querySelector("[data-mark]")?.getAttribute("data-mark");
+
 describe("PL1 PartList", () => {
   it("shows the checklist's own count, and every row's ! adds up to it", () => {
     const { c } = renderList({ answers: "done", safety: "done" });
     expect(screen.getByTestId("part-list-count").textContent).toBe(leftLabel(leftToDo(c)));
     expect(leftToDo(c)).toBe(11);
-    const needs = screen
-      .getAllByRole("button")
-      .filter(b => b.getAttribute("data-mark") === "needs").length;
+    const needs = screen.getAllByRole("button").filter(b => markIn(b) === "needs").length;
     expect(needs).toBeGreaterThan(0);
   });
 
@@ -82,9 +83,9 @@ describe("PL1 PartList", () => {
       common_questions: "done",
       lists: "todo",
     });
-    expect(screen.getByTestId("part-row-knowledge").getAttribute("data-mark")).toBe("done");
-    expect(screen.getByTestId("part-row-lists").getAttribute("data-mark")).toBe("needs");
-    expect(screen.getByTestId("part-row-instructions").getAttribute("data-mark")).toBe("none");
+    expect(markIn(screen.getByTestId("part-row-knowledge"))).toBe("done");
+    expect(markIn(screen.getByTestId("part-row-lists"))).toBe("needs");
+    expect(markIn(screen.getByTestId("part-row-instructions"))).toBe("none");
   });
 
   it("counts lists and sessions, and locks Safety whatever its mark", () => {
@@ -92,15 +93,15 @@ describe("PL1 PartList", () => {
     expect(screen.getByTestId("part-row-lists").textContent).toContain("Lists (2)");
     expect(screen.getByTestId("part-row-sessions").textContent).toContain("Sessions (0)");
     const safety = screen.getByTestId("part-row-safety");
-    expect(safety.getAttribute("data-mark")).toBe("done");
+    expect(markIn(safety)).toBe("done");
     expect(within(safety).getByText("Set by its safety pack")).toBeTruthy();
   });
 
   it("puts the name and Turn it on on Settings, and Try it on Preview", () => {
     // FX21 TA-23: the common questions are a test on Preview too, so they're run here.
     renderList({ name: "done", turn_on: "todo", try_it: "done", common_questions: "done" });
-    expect(screen.getByTestId("part-row-settings").getAttribute("data-mark")).toBe("needs");
-    expect(screen.getByTestId("part-row-preview").getAttribute("data-mark")).toBe("done");
+    expect(markIn(screen.getByTestId("part-row-settings"))).toBe("needs");
+    expect(markIn(screen.getByTestId("part-row-preview"))).toBe("done");
   });
 
   it("says all done when nothing is left", () => {

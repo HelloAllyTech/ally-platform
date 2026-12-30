@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, Menu, type MenuItem, Tag } from "@ally-ui-mono/design-system";
+import { Button, Menu, type MenuItem } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapTransfer } from "@types";
 
@@ -11,7 +11,6 @@ import { RoadmapDialog } from "./RoadmapDialog";
 import {
   useDecideRoadmapTransferMutation,
   useGetRoadmapPeopleQuery,
-  useGetRoadmapTransfersQuery,
   useRequestRoadmapTransferMutation,
 } from "../../../api/roadmapTransfers";
 import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
@@ -163,92 +162,5 @@ const HandoverDialog: React.FC<{
         autoAlign
       />
     </RoadmapDialog>
-  );
-};
-
-/**
- * An older hand-over still waiting on a card or draft, said plainly; its recipient gets Accept and
- * Decline right there. New hand-overs apply at once. Nothing when there is none.
- */
-export const TransferPending: React.FC<{ pending?: RoadmapTransfer; currentUserId?: number }> = ({
-  pending,
-  currentUserId,
-}) => {
-  const copy = en.roadmapV2.transfer;
-  const { run, isLoading } = useDecide();
-  if (!pending || pending.status !== "pending") return null;
-  const mine = pending.recipient?.id != null && pending.recipient.id === currentUserId;
-  const label = copy.pendingHandover(pending.to.name);
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <Tag tone="warning">{label}</Tag>
-      {mine && (
-        <>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={isLoading}
-            onClick={() => void run(pending, "accept")}
-          >
-            {copy.accept}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={isLoading}
-            onClick={() => void run(pending, "decline")}
-          >
-            {copy.decline}
-          </Button>
-        </>
-      )}
-    </span>
-  );
-};
-
-/**
- * Older hand-overs still waiting for you, at the top of Opportunities and Drafts, each with Accept
- * and Decline. Nothing when there are none.
- */
-export const TransferInbox: React.FC<{ subject?: "card" | "draft" }> = ({ subject }) => {
-  const copy = en.roadmapV2.transfer;
-  const { data } = useGetRoadmapTransfersQuery(undefined, { pollingInterval: 60_000 });
-  const { run, isLoading } = useDecide();
-  const incoming = (data?.incoming ?? []).filter(t => !subject || t.subject === subject);
-  if (!incoming.length) return null;
-  return (
-    <section
-      aria-label={copy.inboxTitle(incoming.length)}
-      className="border-b border-warning-200 bg-warning-50 px-4 py-2"
-    >
-      <h2 className="m-0 mb-1 text-sm font-semibold text-typography-900">
-        {copy.inboxTitle(incoming.length)}
-      </h2>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {incoming.map(t => (
-          <li key={t.id} className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
-            <span className="min-w-0 flex-1">
-              {copy.inboxHandover(t.requestedBy.name, t.title)}
-            </span>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={isLoading}
-              onClick={() => void run(t, "accept")}
-            >
-              {copy.accept}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isLoading}
-              onClick={() => void run(t, "decline")}
-            >
-              {copy.decline}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 };

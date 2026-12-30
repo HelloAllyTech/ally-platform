@@ -94,8 +94,6 @@ import { LandingPageModule } from './landing-page/landing-page.module';
 import { LabModule } from './lab/lab.module';
 import { SkillExperimentModule } from './skill-experiment/skill-experiment.module';
 import { ProductOpportunitiesModule } from './product-opportunities/product-opportunities.module';
-import { ProductRoadmapModule } from './product-roadmap/product-roadmap.module';
-import { RoadmapPairsModule } from './product-roadmap/roadmap-pairs.module';
 import { ProductPlanningModule } from './product-planning/product-planning.module';
 import { LogsModule } from './logs/logs.module';
 import { PostHogModule } from './posthog/posthog.module';
@@ -213,8 +211,6 @@ import { ShelfModule } from './shelf/shelf.module';
     LabModule,
     SkillExperimentModule,
     ProductOpportunitiesModule,
-    ProductRoadmapModule,
-    RoadmapPairsModule,
     ProductManualModule,
     RoleplayLabModule,
     AllyMcpModule,

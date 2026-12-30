@@ -13,7 +13,6 @@ import {
   IsObject,
   IsOptional,
   IsString,
-  IsUUID,
   Matches,
   MaxLength,
   Min,
@@ -299,14 +298,6 @@ export class RoadmapReferenceImageDto {
   @IsString()
   @MaxLength(ROADMAP_LIMITS.REFERENCE_IMAGE_CAPTION_MAX)
   caption?: string | null;
-}
-
-export class SuggestTitleDto {
-  @ApiProperty({ maxLength: ROADMAP_LIMITS.DESCRIPTION_MAX })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(ROADMAP_LIMITS.DESCRIPTION_MAX)
-  text!: string;
 }
 
 export class CreateOpportunityDto {
@@ -742,25 +733,4 @@ export class UpdateOpportunityDto {
   @ValidateNested({ each: true })
   @Type(() => RoadmapReferenceImageDto)
   referenceImages?: RoadmapReferenceImageDto[];
-}
-
-/**
- * Setting a vote count. Note there is deliberately NO periodKey field: the server computes
- * it in UTC. The source's RLS allowed writes to any period_key, and because the priority
- * score sums every period forever, that was unbounded score inflation; it also used
- * browser-local time, so a tab open across midnight on the 1st voted into the wrong month.
- * Historical periods are read-only by construction.
- *
- * votes = 0 deletes the allocation row rather than storing a zero.
- */
-export class SetAllocationDto {
-  @ApiProperty()
-  @IsUUID()
-  opportunityId!: string;
-
-  @ApiProperty({ minimum: 0, maximum: 100 })
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  votes!: number;
 }

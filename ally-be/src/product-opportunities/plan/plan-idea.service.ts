@@ -19,19 +19,9 @@ import { PlanView, PlanViewService } from './plan-view.service';
 const IDEA_STAGE = { planStage: 'idea' } as const;
 
 /**
- * The copilot's line once the private draft's interview budget is used up and its closing turn has
- * already graded what there was. It says what is true and what to do next: nothing here tells the
- * author to fill the checks in themselves (that was removed 2026-11-18).
- */
-export const IDEA_WRAP_UP_REPLY =
-  "I've used this draft's assistant allowance, so I can't ask more questions. " +
-  'The checklist shows where it stands. If everything is covered, you can submit it. ' +
-  'If not, an Owner can raise the allowance, or you can come back to it later. Nothing is lost.';
-
-/**
  * What is left of the first plan flow's private Idea stage (US-45 clean-up, 2026-11-28): starting
- * a private plan session (discovery). The draft's interview, submit, archive and restore live in
- * RoadmapDraftService now, and nothing archives or deletes a draft on a clock: the daily expiry
+ * a private plan session (discovery). Drafts closed with the old Roadmap
+ * (2026-12-30), and nothing archives or deletes a draft on a clock: the daily expiry
  * sweep was retired on 2026-12-03.
  */
 @Injectable()

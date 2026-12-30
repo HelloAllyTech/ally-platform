@@ -1,5 +1,6 @@
 import React, { useId, useState } from "react";
 
+import { Button, Field, Skeleton, Textarea } from "@ally-ui-mono/design-system";
 import {
   type AssistantGap,
   useAnswerAssistantGapMutation,
@@ -7,7 +8,6 @@ import {
   useDismissAssistantGapMutation,
   useGetAssistantGapsQuery,
 } from "@api/assistantGaps";
-import { Button, Skeleton, Textarea } from "@components/v2";
 
 import { EA, GAPS, STATES } from "./exactAnswersGapsCopy";
 
@@ -126,7 +126,7 @@ export const GapsScreen: React.FC<SectionScreenProps> = ({ chatbotId, canEdit, o
           {notice.tone === "ok" && notice.undo && (
             <Button
               variant="ghost"
-              className="ally-gaps__undo"
+              size="sm"
               disabled={busy}
               onClick={() => void undo(notice.undo as string)}
             >
@@ -196,7 +196,6 @@ const AnswerForm: React.FC<{
   onCancel: () => void;
   onAskCopilot?: () => void;
 }> = ({ gap, text, setText, busy, onSave, onCancel, onAskCopilot }) => {
-  const id = useId();
   return (
     <form
       className="ally-gaps__form"
@@ -205,19 +204,16 @@ const AnswerForm: React.FC<{
         if (text.trim()) onSave();
       }}
     >
-      <label className="ally-gaps__label" htmlFor={id}>
-        {GAPS.whatShouldItSay(gap.question)}
-      </label>
-      <Textarea
-        id={id}
-        className="ally-gaps__text"
-        rows={3}
-        maxLength={2000}
-        value={text}
-        // The form opens on the person's own click, so taking focus here is expected.
-        autoFocus
-        onChange={event => setText(event.target.value)}
-      />
+      <Field label={GAPS.whatShouldItSay(gap.question)}>
+        <Textarea
+          rows={3}
+          maxLength={2000}
+          value={text}
+          // The form opens on the person's own click, so taking focus here is expected.
+          autoFocus
+          onChange={event => setText(event.target.value)}
+        />
+      </Field>
       <div className="ally-gaps__form-actions">
         <Button variant="primary" type="submit" disabled={busy || !text.trim()}>
           {GAPS.saveAsExact}

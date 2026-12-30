@@ -20,6 +20,10 @@ import { FOLLOW_UPS_COPY as C } from "../followUps/copy";
 // eslint-disable-next-line import/first
 import { EXAMPLE_END, FollowUpsPreview } from "../followUps/FollowUpsPreview";
 
+/** A library tab switches on mouse-down (what Radix listens for), not on click. */
+const pickTab = (name: string | RegExp) =>
+  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_m, key: string) => String(values[key] ?? ""));
 
@@ -80,9 +84,9 @@ describe("FollowUpsPreview (Good Bots phase 5)", () => {
 
   it("switches language, and says when a language falls back to another", () => {
     preview(lever());
-    fireEvent.click(screen.getByRole("radio", { name: C.languageNames["hi-latn"] }));
+    pickTab(C.languageNames["hi-latn"]);
     expect(screen.getByText("Namaste, aapka plan kaisa raha?")).toBeTruthy();
-    expect(screen.queryByRole("radio", { name: C.languageNames.hi })).toBeNull();
+    expect(screen.queryByRole("tab", { name: C.languageNames.hi })).toBeNull();
   });
 
   it("follows the good bot's own quiet hours when the follow-ups set none, and says so", () => {

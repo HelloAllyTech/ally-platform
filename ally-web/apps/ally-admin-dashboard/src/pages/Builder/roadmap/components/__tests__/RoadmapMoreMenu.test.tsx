@@ -5,7 +5,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ROUTES, en } from "@constants";
 
@@ -29,24 +29,14 @@ vi.mock("@api", async importOriginal => ({
 
 import { MoreSheetContent, RoadmapMoreMenu } from "../RoadmapAreaNav";
 
-import { oldRoadmapTakeover } from "@utils";
-
-// These cover the cut-over, when the old Roadmap hands these pages to the Hub (hubTakeover.ts).
-beforeAll(() => {
-  oldRoadmapTakeover.on = true;
-});
-afterAll(() => {
-  oldRoadmapTakeover.on = false;
-});
-
 const Where: React.FC = () => <span data-testid="where">{useLocation().pathname}</span>;
 
-const renderMenu = (features: string[] = []) => {
-  const store = configureStore({ reducer: { user: () => ({ features, permissions: [] }) } });
+const renderMenu = (role: "idea" | "owner" = "owner") => {
+  const store = configureStore({ reducer: { user: () => ({ features: [], permissions: [] }) } });
   render(
     <Provider store={store}>
       <MemoryRouter>
-        <RoadmapMoreMenu role="idea" />
+        <RoadmapMoreMenu role={role} />
         <Where />
       </MemoryRouter>
     </Provider>,
@@ -59,43 +49,27 @@ const renderMenu = (features: string[] = []) => {
 describe("RoadmapMoreMenu", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("lists User Interviews and Your bug reports, and no longer Core concepts", () => {
+  it("opens Settings from the menu, for a role that has it", () => {
     renderMenu();
-    expect(screen.getByText(en.nav.items.userInterviews)).toBeInTheDocument();
-    expect(screen.getByText(en.roadmapV2.newIdea.myBugReports)).toBeInTheDocument();
-    // Core concepts moved to the Product Manual's toolbar (2026-12-03).
-    expect(screen.queryByText(en.roadmapV2Tools.concepts.button)).not.toBeInTheDocument();
+    expect(screen.getByText(en.roadmapV2Tools.tabs.agent)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(en.roadmapV2Tools.tabs.settings));
+    expect(screen.getByTestId("where")).toHaveTextContent(ROUTES.ROADMAP_SETTINGS);
   });
 
-  it("opens User Interviews from the menu", () => {
-    renderMenu();
-    fireEvent.click(screen.getByText(en.nav.items.userInterviews));
-    expect(screen.getByTestId("where")).toHaveTextContent(ROUTES.USER_INTERVIEWS);
-  });
-
-  // Chunk 10e: a Product Hub holder finds User Interviews in the Hub instead.
-  it("leaves User Interviews out for a Product Hub holder, on desktop and on a phone", () => {
-    renderMenu(["product_hub"]);
-    expect(screen.queryByText(en.nav.items.userInterviews)).not.toBeInTheDocument();
+  it("offers neither page to a role without them, on desktop and on a phone", () => {
+    renderMenu("idea");
+    expect(screen.queryByText(en.roadmapV2Tools.tabs.agent)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.roadmapV2Tools.tabs.settings)).not.toBeInTheDocument();
     expect(screen.getByText(en.roadmapV2.newIdea.myBugReports)).toBeInTheDocument();
   });
 
-  it("keeps User Interviews in the phone sheet only without the Product Hub toggle", () => {
-    const sheet = (features: string[]) =>
-      render(
-        <Provider
-          store={configureStore({ reducer: { user: () => ({ features, permissions: [] }) } })}
-        >
-          <MemoryRouter>
-            <MoreSheetContent role="idea" onNavigate={() => undefined} />
-          </MemoryRouter>
-        </Provider>,
-      );
-    const { unmount } = sheet([]);
-    expect(screen.getByText(en.nav.items.userInterviews)).toBeInTheDocument();
-    unmount();
-    sheet(["product_hub"]);
-    expect(screen.queryByText(en.nav.items.userInterviews)).not.toBeInTheDocument();
+  it("lists both pages in the phone's sheet for the owner", () => {
+    render(
+      <MemoryRouter>
+        <MoreSheetContent role="owner" onNavigate={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
   it("opens the reporter's own bug reports with where each one stands (US-12)", () => {

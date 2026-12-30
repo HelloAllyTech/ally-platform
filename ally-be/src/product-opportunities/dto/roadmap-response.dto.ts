@@ -250,33 +250,6 @@ export class GetOpportunitiesResponseDto {
   @ApiProperty() periodKey!: string;
 }
 
-/**
- * The caller's live, spendable vote balance — every unexpired grant (50/month + 5/day, each
- * good for 30 days) minus what's already been drawn from it. Not scoped to a calendar month:
- * there's no fixed monthly total to compare against anymore, so there is deliberately no
- * "of N" figure alongside it. See RoadmapVoteGrant's docblock for the full ledger shape.
- */
-export class VoteBudgetDto {
-  @ApiProperty() available!: number;
-}
-
-/**
- * Returned by PUT /allocations. Carries BOTH the updated opportunity aggregate and the
- * caller's budget, so the frontend can reconcile its optimistic patch in one round-trip
- * instead of refetching the list (which would stomp an in-flight vote).
- */
-export class SetAllocationResponseDto {
-  @ApiProperty() opportunityId!: string;
-  @ApiProperty() periodKey!: string;
-  @ApiProperty() votes!: number;
-  @ApiProperty() priorityScore!: number;
-  @ApiProperty({ type: VoteBudgetDto }) budget!: VoteBudgetDto;
-  /** The breadth multiplier this vote was weighted with (1 when the feature is off). */
-  @ApiProperty() multiplier!: number;
-  /** Distinct colleagues now counted toward the caller's breadth. */
-  @ApiProperty() qualifying!: number;
-}
-
 /** One admin's vote total on one opportunity, across every period. */
 export class RoadmapVoterDto {
   @ApiProperty() userId!: number;
@@ -286,25 +259,6 @@ export class RoadmapVoterDto {
   @ApiProperty() votes!: number;
   /** What those votes are worth to the score; equals `votes` when no breadth bonus applied. */
   @ApiProperty() weightedVotes!: number;
-}
-
-/** The caller's breadth multiplier and what's behind it. */
-export class BreadthDto {
-  /** False when the feature flag is off — the UI renders none of the breadth surface. */
-  @ApiProperty() enabled!: boolean;
-  @ApiProperty() multiplier!: number;
-  /** Distinct colleagues backed inside the window. */
-  @ApiProperty() qualifying!: number;
-  /** Colleagues needed for the full bonus right now (capped, and never more than exist). */
-  @ApiProperty() target!: number;
-  @ApiProperty() windowDays!: number;
-  /** The multiplier at full breadth, i.e. the ceiling for this caller today. */
-  @ApiProperty() maxMultiplier!: number;
-  /** When the multiplier will next fall from votes ageing out; null if nothing is due. */
-  @ApiPropertyOptional({ nullable: true }) nextDropAt!: string | null;
-  @ApiPropertyOptional({ nullable: true }) nextDropMultiplier!: number | null;
-  /** The colleague whose vote is ageing out, for the "why" line. */
-  @ApiPropertyOptional({ nullable: true }) nextDropAuthorName!: string | null;
 }
 
 export class RoadmapFacetsDto {
@@ -326,146 +280,6 @@ export class DuplicateMatchDto {
 
 export class DuplicatesResponseDto {
   @ApiProperty({ type: [DuplicateMatchDto] }) matches!: DuplicateMatchDto[];
-}
-
-/** One criterion's live verdict, as the interview's checklist renders it. */
-export class OpportunityInterviewGateDto {
-  @ApiProperty({ description: 'A ROADMAP_READINESS_CRITERIA id' })
-  id!: string;
-
-  @ApiProperty({
-    description:
-      'True only when the conversation so far actually establishes it',
-  })
-  met!: boolean;
-
-  @ApiProperty({ description: 'What satisfied it, or what is still missing' })
-  note!: string;
-}
-
-/** The draft an interview hands over once every gate is met. */
-export class OpportunityInterviewDraftDto {
-  @ApiProperty() description!: string;
-
-  @ApiPropertyOptional({
-    description:
-      "A short title the copilot suggests for the idea; the Roadmap v2 draft page offers it beside the author's words",
-  })
-  title?: string;
-
-  @ApiProperty({
-    nullable: true,
-    description: 'One of the live product goal names, or null when none fit',
-  })
-  productGoal!: string | null;
-
-  @ApiProperty({ enum: RoadmapOpportunityEffort, nullable: true })
-  effort!: RoadmapOpportunityEffort | null;
-}
-
-/** One graded quality dimension. */
-export class OpportunityQualityDimensionDto {
-  @ApiProperty({ description: 'A ROADMAP_QUALITY_DIMENSIONS id' }) id!: string;
-  @ApiProperty() label!: string;
-  @ApiProperty({
-    description:
-      '0 absent · 1 vague · 2 adequate · 3 specific · 4 specific and evidenced',
-  })
-  score!: number;
-  @ApiProperty({ description: 'Share of the 100-point score' }) weight!: number;
-  @ApiProperty({
-    description:
-      'Score this dimension must reach for the idea to pass, whatever the total',
-  })
-  floor!: number;
-  @ApiProperty({
-    description: 'What earned the grade, or the one thing that would raise it',
-  })
-  note!: string;
-}
-
-/** The quality verdict. Computed server-side from the model's per-dimension grades. */
-export class OpportunityQualityDto {
-  @ApiProperty({ description: '0-100' }) score!: number;
-  @ApiProperty() passScore!: number;
-  @ApiProperty() scaleMax!: number;
-  @ApiProperty({
-    description:
-      'Score at the pass mark and no floored dimension below its floor',
-  })
-  passed!: boolean;
-  @ApiProperty({ type: [OpportunityQualityDimensionDto] })
-  dimensions!: OpportunityQualityDimensionDto[];
-  @ApiProperty({
-    nullable: true,
-    description: 'The dimension to strengthen next',
-  })
-  weakest!: string | null;
-}
-
-/** One independently fileable slice of a too-big idea, with its own signed token. */
-export class OpportunityInterviewSliceDto {
-  @ApiPropertyOptional({ nullable: true }) title!: string | null;
-  @ApiProperty() description!: string;
-  @ApiProperty({ nullable: true }) productGoal!: string | null;
-  @ApiProperty({ enum: RoadmapOpportunityEffort })
-  effort!: RoadmapOpportunityEffort;
-  @ApiProperty({
-    nullable: true,
-    description: 'Signed readiness verdict for exactly this slice',
-  })
-  readinessToken!: string | null;
-}
-
-export class OpportunityInterviewTurnResponseDto {
-  @ApiProperty({
-    description: "The agent's next question, or its hand-over line",
-  })
-  reply!: string;
-
-  @ApiProperty({
-    type: [OpportunityInterviewGateDto],
-    description:
-      'One entry per readiness criterion, in the criteria order — the same ones the filing ' +
-      'gate grades, so a completed interview cannot produce a draft that gate would reject.',
-  })
-  gates!: OpportunityInterviewGateDto[];
-
-  @ApiPropertyOptional({
-    type: OpportunityInterviewDraftDto,
-    nullable: true,
-    description: 'Null until every gate is met.',
-  })
-  draft!: OpportunityInterviewDraftDto | null;
-
-  /**
-   * The signed readiness verdict for `draft.description`, to be handed back on
-   * `POST /opportunities` as `readinessToken` — exactly as the "Check readiness" button's token
-   * is. Issued only alongside a draft, and only because the interview grades the SAME criteria:
-   * a token minted from a private rubric would be a signature over a check nobody ran.
-   */
-  @ApiPropertyOptional({ nullable: true })
-  readinessToken!: string | null;
-
-  /** The 0-100 quality grade after this turn, with each dimension. Always present. */
-  @ApiProperty({ type: OpportunityQualityDto })
-  quality!: OpportunityQualityDto;
-
-  /**
-   * Set instead of `draft` when the idea is too big for one filing (XL/XXL) or is really several
-   * independent ideas: two to five slices, each fileable on its own. Empty otherwise.
-   */
-  @ApiProperty({ type: [OpportunityInterviewSliceDto] })
-  slices!: OpportunityInterviewSliceDto[];
-
-  /**
-   * The copilot's working brief after this turn: strategic fit, reach, evidence it found,
-   * success metric, assumptions, what was dropped, and its assessment. Send it back unchanged
-   * as `brief` on the next turn, and on `POST /opportunities` alongside `readinessToken` —
-   * the token is minted over it. Null until the copilot has anything to put in it.
-   */
-  @ApiPropertyOptional({ type: RoadmapOpportunityBriefDto, nullable: true })
-  brief!: RoadmapOpportunityBriefDto | null;
 }
 
 export class AiTextResponseDto {
