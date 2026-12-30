@@ -3792,6 +3792,7 @@ export const decisionStreamCopy = {
     hub_bug_question: "Hub agent",
     hub_outcome: "Hub agent",
     agents_v2: "Agents v2",
+    code_cleanup: "code cleanup routine",
     other: "agent",
   } as Record<string, string>,
   blocking: "An agent is waiting on this",

@@ -25,14 +25,38 @@ export const dayLabel = (day: string | null | undefined): string => {
 export const today = (at = new Date()): string =>
   new Date(at.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 
+/** The number a bet names: the work's own, or (a person's PRD, an older one) the metric's. */
+export const goalOf = (bet: HubBet, metric: HubShelfMetric) =>
+  bet.result
+    ? {
+        own: true,
+        name: bet.result.what,
+        unit: bet.result.unit,
+        direction: bet.result.better,
+        from: bet.result.from,
+        to: bet.result.to,
+        collect: bet.result.collect,
+      }
+    : {
+        own: false,
+        name: metric.name,
+        unit: metric.unit,
+        direction: metric.direction,
+        from: bet.from,
+        to: bet.to,
+        collect: bet.collect,
+      };
+
 const stop = (s: string) => s.replace(/[.\s]+$/, "");
 
 /** The bet in one sentence. `short` leaves out the numbers, where they stand beside it. */
 export const betSentence = (bet: HubBet, metric: HubShelfMetric, short = false): string => {
+  const g = goalOf(bet, metric);
+  const name = g.own ? g.name : `“${g.name}”`;
   const goes =
-    short || bet.from === null || bet.to === null
-      ? `“${metric.name}” should go ${metric.direction}`
-      : `“${metric.name}” should go from ${withUnit(bet.from, metric.unit)} to ${withUnit(bet.to, metric.unit)}`;
+    short || g.from === null || g.to === null
+      ? `${name} should go ${g.direction}`
+      : `${name} should go from ${withUnit(g.from, g.unit)} to ${withUnit(g.to, g.unit)}`;
   const by = short ? "" : ` by ${dayLabel(bet.by)}`;
   return `If we build ${stop(bet.build)} for ${stop(bet.who)}, ${goes}${by}, because ${stop(bet.because)}.`;
 };

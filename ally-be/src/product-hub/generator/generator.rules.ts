@@ -711,6 +711,8 @@ export interface GateContext {
   laneIds?: Set<string>;
   /** 12-29: the metrics the run was sent: every draft must then carry a one page that holds. */
   metrics?: readonly HubMetric[];
+  /** Each bet must be on the number its own work moves. */
+  directResult?: boolean;
 }
 
 export interface GateOutcome {
@@ -1138,7 +1140,12 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
     const read = parseDraft(raw, ctx.case, ctx.typeIds);
     const page =
       typeof read !== 'string' && ctx.metrics?.length
-        ? parseOnePage((raw as { onePage?: unknown }).onePage, ctx.metrics)
+        ? parseOnePage(
+            (raw as { onePage?: unknown }).onePage,
+            ctx.metrics,
+            new Date(),
+            ctx.directResult,
+          )
         : null;
     const parsed =
       typeof read === 'string'

@@ -143,6 +143,7 @@ Feature modules live under `src/<domain>/` (controllers, services, DTOs, and `en
 - `language/`, `dynamic-i18n/` — translation service and internationalization.
 - `scheduler/`, `health/`, `rate-limit/`, `database/` — background jobs, health checks, throttling, TypeORM data source/migrations/seeds.
 - `notification/` — the in-app notification feed, mobile push (FCM, off unless configured), SES email and Slack; other modules write to the feed.
+- `code-cleanup/` — counts calls per API route (`endpoint_usage_daily`, counts only) and gives the code cleanup routine its usage evidence and its questions, asked as Product Hub decision cards. See [`docs/code-cleanup/README.md`](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/code-cleanup/README.md).
 - `email-log/` — the **Email logs** screen's data: each email sent through SES and its delivery status, read from SES events when connected. See [`docs/email-delivery-tracking.md`](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/email-delivery-tracking.md).
 
 **WebSocket gateways**

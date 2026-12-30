@@ -1,5 +1,5 @@
 import type { OnePage } from '../shelf/one-page.rules';
-import { withUnit } from '../shelf/one-page.rules';
+import { goalOf, withUnit } from '../shelf/one-page.rules';
 import { OUTCOME_LIMITS, type OutcomeAnswer } from './outcomes.constants';
 
 /**
@@ -96,7 +96,10 @@ export function betResult(
   // The first value on or after the day: a later one never judges it again.
   const after =
     days.find((d) => d.measuredOn >= due && d.measuredOn <= today) ?? null;
-  const out = { dueOn: due, before, after };
+  // We keep no values of the number a bet names for itself: its builder counts it.
+  const out = bet.result
+    ? { dueOn: due, before: null, after: null }
+    : { dueOn: due, before, after };
   const say = (state: BetState, verdict: BetVerdict | null, why: string) => ({
     ...out,
     state,
@@ -114,6 +117,21 @@ export function betResult(
     return today < due
       ? say('running', null, 'The test is still running.')
       : say('waiting_value', null, 'Waiting for its builder to say who won.');
+  }
+  if (bet.result) {
+    if (today < due)
+      return say('running', null, 'It is too early to count the result.');
+    if (!b.answer)
+      return say(
+        'waiting_value',
+        null,
+        'Waiting for its builder to count the result.',
+      );
+    if (b.answer === 'yes')
+      return say('done', 'worked', 'Its builder counted it, and it worked.');
+    if (b.answer === 'no')
+      return say('done', 'no', 'Its builder counted it, and it did not work.');
+    return say('done', 'cant_tell', 'Its builder could not tell.');
   }
   if (today < due)
     return say('running', null, 'It is too early to read the metric.');
@@ -157,6 +175,7 @@ export const askReport = (r: BetResult, page: OnePage, now: Date): boolean =>
   r.dueOn !== null &&
   r.state !== 'running' &&
   (page.check.kind === 'ab_test' ||
+    !!page.bet.result ||
     r.after !== null ||
     istDay(now) >= addDays(r.dueOn, BET_RESULT.ASK_WITHOUT_VALUE_DAYS));
 
@@ -183,15 +202,17 @@ export const resultWords = (v: BetVerdict): string => VERDICT_WORDS[v];
 
 export function pastBet(b: ReleasedBet, r: BetResult): PastBet {
   const { bet, metric } = b.page;
-  const show = (n: number) => withUnit(n, metric.unit);
+  const goal = goalOf(b.page);
+  const show = (n: number) => withUnit(n, goal.unit);
+  const of = bet.result ? `${goal.name}: ` : '';
   return {
     title: b.title,
     metricId: metric.id,
     metric: metric.name,
     promised:
-      bet.from === null || bet.to === null
-        ? `It should go ${metric.direction} by ${bet.by}.`
-        : `From ${show(bet.from)} to ${show(bet.to)} by ${bet.by}, because ${bet.because}`,
+      goal.from === null || goal.to === null
+        ? `${of}It should go ${goal.direction} by ${bet.by}.`
+        : `${of}From ${show(goal.from)} to ${show(goal.to)} by ${bet.by}, because ${bet.because}`,
     happened: [
       r.before && r.after
         ? `From ${show(r.before.value)} to ${show(r.after.value)}.`

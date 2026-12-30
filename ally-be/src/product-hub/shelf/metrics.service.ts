@@ -49,6 +49,22 @@ export class HubMetricsService {
     return this.store.current();
   }
 
+  /**
+   * The same, each with what its value is made of: a writer that sees "3.7" alone promises 3.9 from
+   * one organisation in five.
+   */
+  async forWriting(now = new Date()): Promise<HubMetric[]> {
+    const metrics = await this.store.current();
+    const reads = await this.store.readStates(metrics.map((m) => m.id));
+    return Promise.all(
+      metrics.map(async (m) => {
+        const reading = reads.get(m.id)?.reading;
+        const madeOf = reading ? await this.readings.madeOf(reading, now) : '';
+        return madeOf ? { ...m, madeOf } : m;
+      }),
+    );
+  }
+
   async list(userId: number) {
     const metrics = await this.store.current();
     const ids = metrics.map((m) => m.id);
