@@ -1,7 +1,7 @@
 import React from "react";
 
 import { AssistantLine, PrimaryAction, useEnterToSubmit } from "@ally-ui-mono/design-system";
-import { SafetyCard as SafetyCardView } from "@components/v2";
+import { SafetyCard as SafetyCardView } from "@components/good-bots";
 
 import { PackChoices } from "../../AssistantHome/sections/Safety";
 import { COPY, fill } from "../copy";

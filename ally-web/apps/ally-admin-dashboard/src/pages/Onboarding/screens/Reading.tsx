@@ -7,10 +7,10 @@ import {
   ToggleChip,
   useEnterToSubmit,
 } from "@ally-ui-mono/design-system";
-import { FindingLine } from "@components/v2";
 
 import { ChoosePages } from "../ChoosePages";
 import { COPY, fill } from "../copy";
+import { FindingLine } from "../parts";
 
 import type { BotDraftView } from "../types";
 import type { ReadingProgress } from "../useBotDraftSession";

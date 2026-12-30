@@ -16,24 +16,3 @@ export const AssistantLine: React.FC<{
     </p>
   </div>
 );
-
-/** The thin progress bar (3 px; width eases over 600 ms). */
-export const ProgressBar: React.FC<{ value: number; max?: number; label: string }> = ({
-  value,
-  max = 100,
-  label,
-}) => (
-  <div
-    className="ally-progress"
-    role="progressbar"
-    aria-label={label}
-    aria-valuemin={0}
-    aria-valuemax={max}
-    aria-valuenow={Math.round(value)}
-  >
-    <div
-      className="ally-progress__bar"
-      style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%` }}
-    />
-  </div>
-);

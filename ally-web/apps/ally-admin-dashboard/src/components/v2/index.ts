@@ -7,24 +7,10 @@ import "./forms.css";
 import "./split.css";
 
 export * from "./core";
-export {
-  BuildSteps,
-  DesignCard,
-  FindingLine,
-  LearnedCard,
-  SafetyCard,
-  Segmented,
-  SourceChip,
-} from "./Cards";
-export type { DesignCardLabels, LearnedCardLabels } from "./Cards";
-export { CheckRow, GapCard, MeasureCard } from "./Checkup";
-export type { CheckRowLabels, CheckStatus, GapCardLabels } from "./Checkup";
-export { PhonePreview } from "./PhonePreview";
-export { SPLIT_MIN_WIDTH, SplitBuild, useWideViewport } from "./SplitBuild";
-export type { SplitBuildLabels } from "./SplitBuild";
-export { StepFrame } from "./StepFrame";
-export type { StepFrameLabels } from "./StepFrame";
-export { TellMeSomethingElse } from "./TellMeSomethingElse";
+export { Segmented, SourceChip } from "./Cards";
+export { MeasureCard } from "./Checkup";
+export { GapCard, PhonePreview, SafetyCard, SplitBuild } from "../good-bots";
+export type { GapCardLabels, SplitBuildLabels } from "../good-bots";
 export {
   Combobox,
   DatePicker,
