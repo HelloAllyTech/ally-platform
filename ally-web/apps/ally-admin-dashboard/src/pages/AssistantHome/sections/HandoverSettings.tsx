@@ -1,6 +1,6 @@
-import React, { useId } from "react";
+import React from "react";
 
-import { Input, TimePicker } from "@components/v2";
+import { Checkbox, DateField, Field, Input } from "@ally-ui-mono/design-system";
 import type { HandoverSettings as Settings } from "@types";
 
 import { HOME } from "../copy";
@@ -22,97 +22,94 @@ export const HandoverSettingsGroup: React.FC<{
   /** The assistant's time zone (chunk 6b): opening hours start in it; they keep their own after. */
   zone?: string;
 }> = ({ field, disabled, zone = "Asia/Kolkata" }) => {
-  const id = useId();
   const value = field.value;
   const set = (patch: Partial<Settings>, now = false) => field.set({ ...value, ...patch }, { now });
   const hours = value.hours;
 
   return (
     <Group title={t.title} testId="share-handover">
-      <div className="ally-field">
-        <label className="ally-field__label" htmlFor={`${id}-within`}>
-          {t.replyWithin}
-        </label>
+      <Field label={t.replyWithin}>
         <Input
-          id={`${id}-within`}
           value={value.replyWithin}
           maxLength={40}
           disabled={disabled}
           onChange={event => set({ replyWithin: event.target.value })}
           onBlur={field.flush}
         />
-      </div>
+      </Field>
 
       <fieldset className="ally-field ally-home__hours" disabled={disabled}>
         <legend className="ally-field__label">{t.hours}</legend>
         <span className="ally-field__hint">{t.hoursHint}</span>
-        <label className="ally-home__check">
-          <Input
-            type="checkbox"
-            checked={hours !== null}
-            onChange={event =>
-              set(
-                {
-                  hours: event.target.checked
-                    ? {
-                        timeZone: zone,
-                        days: [1, 2, 3, 4, 5],
-                        from: "09:00",
-                        to: "18:00",
-                      }
-                    : null,
-                },
-                true,
-              )
-            }
-          />{" "}
-          {t.setHours}
-        </label>
+        <Checkbox
+          label={t.setHours}
+          checked={hours !== null}
+          disabled={disabled}
+          onCheckedChange={on =>
+            set(
+              {
+                hours: on
+                  ? {
+                      timeZone: zone,
+                      days: [1, 2, 3, 4, 5],
+                      from: "09:00",
+                      to: "18:00",
+                    }
+                  : null,
+              },
+              true,
+            )
+          }
+        />
         {hours && (
           <>
             <div className="ally-home__days" role="group" aria-label={t.days}>
               {DAYS.map(day => (
-                <label key={day} className="ally-home__check">
-                  <Input
-                    type="checkbox"
-                    checked={hours.days.includes(day)}
-                    onChange={event =>
-                      set(
-                        {
-                          hours: {
-                            ...hours,
-                            days: event.target.checked
-                              ? [...hours.days, day].sort()
-                              : hours.days.filter(d => d !== day),
-                          },
+                <Checkbox
+                  key={day}
+                  label={t.dayNames[day]}
+                  checked={hours.days.includes(day)}
+                  disabled={disabled}
+                  onCheckedChange={on =>
+                    set(
+                      {
+                        hours: {
+                          ...hours,
+                          days: on
+                            ? [...hours.days, day].sort()
+                            : hours.days.filter(d => d !== day),
                         },
-                        true,
-                      )
-                    }
-                  />{" "}
-                  {t.dayNames[day]}
-                </label>
+                      },
+                      true,
+                    )
+                  }
+                />
               ))}
             </div>
             <div className="ally-home__times">
-              <TimePicker
-                label={t.from}
-                value={hours.from}
-                onChange={from => set({ hours: { ...hours, from } }, true)}
-              />
-              <TimePicker
-                label={t.to}
-                value={hours.to}
-                onChange={to => set({ hours: { ...hours, to } }, true)}
-              />
+              <Field label={t.from}>
+                <DateField
+                  kind="time"
+                  value={hours.from}
+                  disabled={disabled}
+                  onChange={event => set({ hours: { ...hours, from: event.target.value } }, true)}
+                />
+              </Field>
+              <Field label={t.to}>
+                <DateField
+                  kind="time"
+                  value={hours.to}
+                  disabled={disabled}
+                  onChange={event => set({ hours: { ...hours, to: event.target.value } }, true)}
+                />
+              </Field>
             </div>
           </>
         )}
       </fieldset>
 
       <div className="ally-home__numbers">
-        <label className="ally-field">
-          <span className="ally-field__label">{t.autoHandBack}</span>
+        <Field label={t.autoHandBack}>
           <Input
             type="number"
             min={1}
@@ -122,9 +119,8 @@ export const HandoverSettingsGroup: React.FC<{
             onChange={event => set({ autoHandBackHours: Number(event.target.value) })}
             onBlur={field.flush}
           />
-        </label>
-        <label className="ally-field">
-          <span className="ally-field__label">{t.emailAfter}</span>
+        </Field>
+        <Field label={t.emailAfter}>
           <Input
             type="number"
             min={5}
@@ -134,18 +130,15 @@ export const HandoverSettingsGroup: React.FC<{
             onChange={event => set({ emailAfterMinutes: Number(event.target.value) })}
             onBlur={field.flush}
           />
-        </label>
+        </Field>
       </div>
 
-      <label className="ally-home__check">
-        <Input
-          type="checkbox"
-          checked={value.showFirstName}
-          disabled={disabled}
-          onChange={event => set({ showFirstName: event.target.checked }, true)}
-        />{" "}
-        {t.showFirstName}
-      </label>
+      <Checkbox
+        label={t.showFirstName}
+        checked={value.showFirstName}
+        disabled={disabled}
+        onCheckedChange={on => set({ showFirstName: on }, true)}
+      />
 
       {field.error && (
         <p className="ally-error" role="alert">

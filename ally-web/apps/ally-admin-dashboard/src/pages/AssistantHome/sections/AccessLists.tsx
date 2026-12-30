@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
-import { Input, Select } from "@components/v2";
+import { Button, Dropdown, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { ChatbotAccessMode } from "@types";
 import type { BotPageAccess, HomeListEntry } from "@types";
 
@@ -175,34 +174,25 @@ export const WhatsAppAudience: React.FC<{
   mode: HomeField<ChatbotAccessMode>;
   canEdit: boolean;
 }> = ({ botId, mode, canEdit }) => {
-  const name = useId();
   const listed = mode.value === ChatbotAccessMode.LISTED;
   const list = useHomeList(botId, "audience", { skip: !listed });
   const [kind, setKind] = useState<"phone" | "email">("phone");
 
   return (
     <div className="ally-home__list-block" data-testid="whatsapp-audience">
-      <fieldset className="ally-segmented-field" disabled={!canEdit}>
-        <legend className="ally-field__label">{t.whatsapp.who}</legend>
-        <div className="ally-home__radios">
-          {MODES.map(option => (
-            <label
-              key={option.id}
-              className={`ally-home__radio${mode.value === option.id ? " is-on" : ""}`}
-            >
-              <Input
-                type="radio"
-                name={name}
-                value={option.id}
-                checked={mode.value === option.id}
-                onChange={() => mode.set(option.id, { now: true })}
-              />
-              <span>{option.label}</span>
-            </label>
-          ))}
-        </div>
+      <div className="ally-segmented-field">
+        <span className="ally-field__label" aria-hidden>
+          {t.whatsapp.who}
+        </span>
+        <RadioGroup
+          label={t.whatsapp.who}
+          disabled={!canEdit}
+          options={MODES.map(option => ({ value: option.id, label: option.label }))}
+          value={mode.value}
+          onValueChange={value => mode.set(value as ChatbotAccessMode, { now: true })}
+        />
         <span className="ally-field__hint">{t.whatsapp.listHint}</span>
-      </fieldset>
+      </div>
       {mode.error && (
         <p className="ally-error" role="alert">
           {mode.error}
@@ -258,16 +248,14 @@ export const WhatsAppAudience: React.FC<{
                   addLabel={t.add}
                   disabled={list.saving}
                   extra={
-                    <Select
-                      label={t.whatsapp.who}
-                      showLabel={false}
-                      compact
+                    <Dropdown
+                      aria-label={t.whatsapp.who}
                       value={kind}
                       options={[
                         { value: "phone", label: t.whatsapp.kindPhone },
                         { value: "email", label: t.whatsapp.kindEmail },
                       ]}
-                      onChange={value => setKind(value as "phone" | "email")}
+                      onValueChange={value => setKind(value as "phone" | "email")}
                     />
                   }
                   onAdd={value =>

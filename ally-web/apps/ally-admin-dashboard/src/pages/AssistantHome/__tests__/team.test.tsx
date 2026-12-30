@@ -1,6 +1,7 @@
 import React from "react";
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { pickOption } from "@src/test-utils/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -168,8 +169,7 @@ describe("remove, leave and make someone else the author", () => {
     expect(screen.getByTestId("team-transfer")).toHaveTextContent(
       "They'll be able to change everything, including removing you.",
     );
-    fireEvent.click(screen.getByRole("button", { name: /^Who becomes the author/ }));
-    fireEvent.click(screen.getByRole("option", { name: "Meera" }));
+    await pickOption(screen.getByRole("combobox", { name: /^Who becomes the author/ }), "Meera");
     fireEvent.click(screen.getByRole("button", { name: "Make someone else the author" }));
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Make them the author" })),

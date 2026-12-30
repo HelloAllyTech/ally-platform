@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Segmented, Select } from "@components/v2";
+import { Button, Dropdown, Field, Tabs } from "@ally-ui-mono/design-system";
 
 import { fill } from "../copy";
 import { START_CARDS_COPY as C } from "../copy/startCards";
@@ -113,14 +112,15 @@ export const StartCardsEditor: React.FC<{
     const shown = options.slice(0, AUTOMATIC_SHOWN);
     return (
       <div className="cp1-start" data-testid="start-cards-editor">
-        <Segmented
+        <Tabs
+          variant="segmented"
           label={C.title}
-          options={[
-            { id: "automatic" as const, label: C.automatic },
-            { id: "own" as const, label: C.own },
+          items={[
+            { value: "automatic", label: C.automatic, content: null },
+            { value: "own", label: C.own, content: null },
           ]}
           value={mode}
-          onChange={choose}
+          onValueChange={next => choose(next as "automatic" | "own")}
         />
         {shown.length ? (
           <p className="ally-small">
@@ -190,14 +190,15 @@ export const StartCardsEditor: React.FC<{
 
   return (
     <div className="cp1-start" data-testid="start-cards-editor">
-      <Segmented
+      <Tabs
+        variant="segmented"
         label={C.title}
-        options={[
-          { id: "automatic" as const, label: C.automatic },
-          { id: "own" as const, label: C.own },
+        items={[
+          { value: "automatic", label: C.automatic, content: null },
+          { value: "own", label: C.own, content: null },
         ]}
         value={mode}
-        onChange={choose}
+        onValueChange={next => choose(next as "automatic" | "own")}
       />
 
       <h4 className="ally-field__label">{C.yourCards}</h4>
@@ -312,13 +313,13 @@ export const StartCardsEditor: React.FC<{
                 field={ownField("send")}
                 maxLength={START_CARD_LIMITS.send}
               />
-              <Select
-                label={C.ownCard.icon}
-                value={own.icon}
-                options={ICONS.map(icon => ({ value: icon, label: C.icons[icon] }))}
-                onChange={icon => setOwn({ ...own, icon: icon as OwnCardIcon })}
-                testId="own-card-icon"
-              />
+              <Field label={C.ownCard.icon}>
+                <Dropdown
+                  value={own.icon}
+                  options={ICONS.map(icon => ({ value: icon, label: C.icons[icon] }))}
+                  onValueChange={icon => setOwn({ ...own, icon: icon as OwnCardIcon })}
+                />
+              </Field>
               {ownError && (
                 <p className="ally-error" role="alert">
                   {ownError}
