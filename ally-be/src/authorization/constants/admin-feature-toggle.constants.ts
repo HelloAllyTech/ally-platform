@@ -115,6 +115,8 @@ export enum FeatureToggleKey {
   SETTINGS = 'settings',
   // Also gates the backend's VIEW_AWS_LOGS permission — one feature, one key.
   LOGS = 'logs',
+  // Every email Ally sent, with its recipient and delivery status.
+  EMAIL_LOGS = 'email_logs',
   AGENT_TEST_CASES = 'agent_test_cases',
   // Also gates the backend's VIEW_MOBILE_RELEASES permission — one feature, one key.
   MOBILE_RELEASES = 'mobile_releases',
@@ -470,6 +472,15 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     description: 'View AWS CloudWatch application logs.',
     legacyGrants: SDA_ONLY,
     // Application logs carry no organization at all.
+    platformOnly: true,
+  },
+  {
+    key: FeatureToggleKey.EMAIL_LOGS,
+    label: 'Email Logs',
+    description:
+      'See every email Ally has sent, who it went to and whether it arrived.',
+    legacyGrants: SDA_ONLY,
+    // Every organization's recipients.
     platformOnly: true,
   },
   {

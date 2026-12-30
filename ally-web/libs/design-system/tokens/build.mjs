@@ -31,6 +31,79 @@ export const buildCss = t => {
     [...group(t.color), ...group(t.shadow)]
       .map(x => `  --ds-${x.name}: ${themed(x.value, theme)};`)
       .join("\n");
+  // A look re-skins the whole library under one attribute: `data-look="<name>"` on a screen's
+  // root. Light values apply by default; the dark values apply under the dark theme, the same
+  // switches as the base tokens (and, like them, never on paper).
+  const looks = (t.looks ?? [])
+    .map(look => {
+      const vars = theme =>
+        [
+          ...look.tokens.map(x => `  --ds-${x.name}: ${themed(x.value, theme)};`),
+          ...(theme === "light"
+            ? Object.entries(look.fonts ?? {}).map(([k, v]) => `  --ds-font-${k}: ${v};`)
+            : []),
+        ].join("\n");
+      const sel = `[data-look="${look.name}"]`;
+      return `/* Look "${look.name}": ${look.note} */
+${sel} {
+${vars("light")}
+}
+
+@media not print {
+  html.dark ${sel},
+  [data-theme="dark"] ${sel},
+  ${sel}[data-theme="dark"] {
+${vars("dark").replace(/^/gm, "  ")}
+  }
+}
+`;
+    })
+    .join("\n");
+  // A visitor-facing page in its owner's brand: the library's colours are re-pointed at a few
+  // `--brand-*` inputs, which the page sets inline. Declared after the dark theme so the brand wins.
+  const brand = t.brand
+    ? (() => {
+        const b = t.brand;
+        const inputs = o => Object.entries(o).map(([k, v]) => `  --${k}: ${v};`);
+        const darkInputs = inputs(b.inputs.dark).join("\n");
+        return `/* Brand override: ${b.note} */
+[data-brand] {
+${inputs(b.inputs.light).join("\n")}
+  --brand-accent-soft: color-mix(in srgb, var(--brand-accent) 8%, transparent);
+  --ds-paper: var(--brand-bg);
+  --ds-surface: var(--brand-surface);
+  --ds-sunken: color-mix(in srgb, var(--brand-ink) 6%, var(--brand-surface));
+  --ds-line: var(--brand-line);
+  --ds-line-strong: color-mix(in srgb, var(--brand-ink) 16%, var(--brand-surface));
+  --ds-ink: var(--brand-ink);
+  --ds-ink-2: var(--brand-ink);
+  --ds-muted: var(--brand-muted);
+  --ds-accent: var(--brand-accent);
+  --ds-accent-hover: color-mix(in srgb, var(--brand-accent) 85%, var(--brand-ink));
+  --ds-accent-text: var(--brand-accent);
+  --ds-accent-text-hover: color-mix(in srgb, var(--brand-accent) 85%, var(--brand-ink));
+  --ds-accent-soft: var(--brand-accent-soft);
+  --ds-on-accent: var(--brand-on-accent);
+  --ds-danger: ${b.danger};
+  --ds-on-danger: #ffffff;
+}
+
+@media not print {
+  [data-brand][data-theme="dark"] {
+${darkInputs.replace(/^/gm, "  ")}
+    color-scheme: dark;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  [data-brand][data-theme="auto"] {
+${darkInputs.replace(/^/gm, "  ")}
+    color-scheme: dark;
+  }
+}
+`;
+      })()
+    : "";
   const flat = list => group(list).map(x => `  --ds-${x.name}: ${x.value};`);
   const flatAll = [t.spacing, t.radius, t.size, t.duration, t.easing].flatMap(flat).join("\n");
   const families = Object.entries(t.type.families)
@@ -61,6 +134,8 @@ ${colour("dark").replace(/^/gm, "  ")}
   }
 }
 
+${looks}
+${brand}
 :root {
 ${flatAll}
 ${families}
