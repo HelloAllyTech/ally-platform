@@ -17,28 +17,6 @@ export const AssistantLine: React.FC<{
   </div>
 );
 
-/**
- * A screen's question (DESIGN.md §4): mono eyebrow, display-size question, optional subtitle,
- * then the answer control. The heading takes focus when the screen opens (`headingRef`).
- */
-export const Question: React.FC<{
-  eyebrow?: string;
-  title: string;
-  subtitle?: React.ReactNode;
-  headingRef?: React.Ref<HTMLHeadingElement>;
-  as?: "h1" | "h2";
-  children?: React.ReactNode;
-}> = ({ eyebrow, title, subtitle, headingRef, as: Heading = "h1", children }) => (
-  <div className="ally-question">
-    {eyebrow && <span className="ally-label">{eyebrow}</span>}
-    <Heading ref={headingRef} tabIndex={-1} className="ally-display">
-      {title}
-    </Heading>
-    {subtitle && <p className="ally-question__subtitle">{subtitle}</p>}
-    {children}
-  </div>
-);
-
 /** The thin progress bar (3 px; width eases over 600 ms). */
 export const ProgressBar: React.FC<{ value: number; max?: number; label: string }> = ({
   value,
