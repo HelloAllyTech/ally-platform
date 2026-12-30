@@ -12,9 +12,9 @@ import "./markdown.css";
  * suited to chat bubbles and side panels.
  */
 export const sharedMarkdownComponents: Components = {
-  h1: ({ children }) => <h1 className="ds-type-body ally-md__h1">{children}</h1>,
-  h2: ({ children }) => <h2 className="ds-type-body ally-md__h2">{children}</h2>,
-  h3: ({ children }) => <h3 className="ds-type-body-compact ally-md__h3">{children}</h3>,
+  h1: ({ children }) => <h1 className="ds-type-h4 ally-md__h1">{children}</h1>,
+  h2: ({ children }) => <h2 className="ds-type-h4 ally-md__h2">{children}</h2>,
+  h3: ({ children }) => <h3 className="ds-type-label ally-md__h3">{children}</h3>,
   p: ({ children }) => <p className="ds-type-body-compact ally-md__p">{children}</p>,
   ul: ({ children }) => <ul className="ally-md__list ally-md__list--bullets">{children}</ul>,
   ol: ({ children }) => <ol className="ally-md__list ally-md__list--numbers">{children}</ol>,

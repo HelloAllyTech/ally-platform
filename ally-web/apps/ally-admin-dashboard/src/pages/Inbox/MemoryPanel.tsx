@@ -275,7 +275,7 @@ export const MemoryPanel: React.FC<{
           </p>
         )}
         <section className="ally-memory__block" aria-label={t.about}>
-          <h4 className="ds-type-body-compact ally-memory__title">{t.about}</h4>
+          <h4 className="ds-type-label ally-memory__title">{t.about}</h4>
           <dl className="ally-memory__facts">
             <div>
               <dt className="ds-type-body-compact ally-inbox__small">{t.name}</dt>
@@ -304,12 +304,12 @@ export const MemoryPanel: React.FC<{
           )}
         </section>
         <section className="ally-memory__block" aria-label={t.notes}>
-          <h4 className="ds-type-body-compact ally-memory__title">{t.notes}</h4>
+          <h4 className="ds-type-label ally-memory__title">{t.notes}</h4>
           {notes}
         </section>
         {data.summary && (
           <section className="ally-memory__block" aria-label={t.summary}>
-            <h4 className="ds-type-body-compact ally-memory__title">{t.summary}</h4>
+            <h4 className="ds-type-label ally-memory__title">{t.summary}</h4>
             <p className="ds-type-body-compact ally-inbox__small ally-memory__hint">
               {t.summaryHint}
             </p>
@@ -324,7 +324,7 @@ export const MemoryPanel: React.FC<{
             aria-label={t.chatEnd}
             data-testid="memory-chat-end"
           >
-            <h4 className="ds-type-body-compact ally-memory__title">{t.chatEnd}</h4>
+            <h4 className="ds-type-label ally-memory__title">{t.chatEnd}</h4>
             <p className="ds-type-body-compact ally-inbox__small ally-memory__hint">
               {data.chatEndNote.reason === "handover" ? t.chatEndHandover : t.chatEndIdle}{" "}
               {t.chatEndStaff}
@@ -358,7 +358,7 @@ export const MemoryPanel: React.FC<{
         )}
         {data.on && data.neverStore.length > 0 && (
           <section className="ally-memory__block" aria-label={t.neverKeeps}>
-            <h4 className="ds-type-body-compact ally-memory__title">{t.neverKeeps}</h4>
+            <h4 className="ds-type-label ally-memory__title">{t.neverKeeps}</h4>
             <ul className="ally-memory__never">
               {data.neverStore.map(item => (
                 <li key={item}>
