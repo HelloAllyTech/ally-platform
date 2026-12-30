@@ -8,13 +8,16 @@ import { Fragment, type ReactNode } from "react";
  * Safe by construction: the text is parsed into React elements and never into HTML, so a "<script>"
  * or "<img onerror>" in a reply is just words. A link is drawn only for http, https, mailto and
  * tel, with rel="noopener noreferrer"; anything else (javascript:, data:) is left as plain text.
- * Tables are not drawn: their lines stay as written. Kept small on purpose, the public page has a
- * size budget (scripts/check-bot-page-size.mjs).
+ * A simple table (a header row, a divider row, then rows) is drawn as a table that scrolls sideways
+ * inside the bubble; table-looking lines that are not one stay as written. Kept small on purpose,
+ * the public page has a size budget (scripts/check-bot-page-size.mjs).
  */
 
+type Align = "left" | "right" | "center" | undefined;
 type Block =
   | { kind: "p"; lines: string[] }
   | { kind: "raw"; lines: string[] }
+  | { kind: "table"; head: string[]; align: Align[]; rows: string[][] }
   | { kind: "h"; text: string }
   | { kind: "ul" | "ol"; items: string[]; start?: number }
   | { kind: "code"; text: string };
@@ -24,14 +27,59 @@ const HEADING = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/;
 const BULLET = /^\s*[-*\u2022]\s+(.+)$/;
 const NUMBERED = /^\s*(\d{1,3})[.)]\s+(.+)$/;
 // A table row ("| a | b |") or its divider ("|---|---|").
-const TABLE = /^\s*\|.*\|\s*$|^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/;
+const TABLE = /^\s*\|.*\S|^\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/;
+const DIVIDER_CELL = /^:?-+:?$/;
+
+/** A table row's cells: the outer pipes dropped, split on pipes that are not written `\|`. */
+const splitCells = (line: string): string[] => {
+  const cells: string[] = [];
+  let cell = "";
+  const text = line.trim();
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === "\\" && text[i + 1] === "|") {
+      cell += "|";
+      i += 1;
+    } else if (ch === "|") {
+      cells.push(cell);
+      cell = "";
+    } else cell += ch;
+  }
+  cells.push(cell);
+  if (text.startsWith("|")) cells.shift();
+  if (text.endsWith("|") && !text.endsWith("\\|")) cells.pop();
+  return cells.map(c => c.trim());
+};
+
+/** The lines as a table (header, divider, rows), or null when they are not one. */
+const tableFrom = (lines: string[]): Block | null => {
+  if (lines.length < 2) return null;
+  const head = splitCells(lines[0]);
+  const divider = splitCells(lines[1]);
+  if (head.length !== divider.length || !divider.every(c => DIVIDER_CELL.test(c))) return null;
+  const align = divider.map<Align>(c =>
+    c.startsWith(":")
+      ? c.endsWith(":")
+        ? "center"
+        : "left"
+      : c.endsWith(":")
+        ? "right"
+        : undefined,
+  );
+  // A row with too few cells is padded and one with too many is cut, as GitHub does.
+  const rows = lines
+    .slice(2)
+    .map(line => splitCells(line))
+    .map(cells => head.map((_, i) => cells[i] ?? ""));
+  return { kind: "table", head, align, rows };
+};
 
 export const parseBlocks = (text: string): Block[] => {
   const blocks: Block[] = [];
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   let open: Block | null = null;
   const close = () => {
-    if (open) blocks.push(open);
+    if (open) blocks.push(open.kind === "raw" ? (tableFrom(open.lines) ?? open) : open);
     open = null;
   };
   for (let i = 0; i < lines.length; i += 1) {
@@ -201,10 +249,44 @@ export function ReplyText({ text, trailing }: { text: string; trailing?: ReactNo
                 {tail}
               </p>
             );
+          case "table":
+            return (
+              <Fragment key={key}>
+                {/* Focusable so the keyboard can scroll it sideways. */}
+                <div className="bp-md__table-wrap bp-md__scroll" tabIndex={0}>
+                  <table className="bp-md__table">
+                    <thead>
+                      <tr>
+                        {block.head.map((cell, j) => (
+                          <th key={j} scope="col" style={{ textAlign: block.align[j] }}>
+                            {inline(cell)}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    {block.rows.length > 0 && (
+                      <tbody>
+                        {block.rows.map((row, r) => (
+                          <tr key={r}>
+                            {row.map((cell, j) => (
+                              <td key={j} style={{ textAlign: block.align[j] }}>
+                                {inline(cell)}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    )}
+                  </table>
+                </div>
+                {tail}
+              </Fragment>
+            );
           case "code":
             return (
               <Fragment key={key}>
-                <pre className="bp-md__pre">
+                {/* Focusable so the keyboard can scroll a long line sideways. */}
+                <pre className="bp-md__pre bp-md__scroll" tabIndex={0}>
                   <code>{block.text}</code>
                 </pre>
                 {tail}
