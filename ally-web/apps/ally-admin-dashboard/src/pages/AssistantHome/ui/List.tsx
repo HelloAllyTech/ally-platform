@@ -1,5 +1,7 @@
 import React, { useId, useState } from "react";
 
+import { X } from "lucide-react";
+
 import { Button, Input } from "@ally-ui-mono/design-system";
 
 /**
@@ -45,24 +47,16 @@ export const RemoveButton: React.FC<{
   onClick: () => void;
   disabled?: boolean;
 }> = ({ label, onClick, disabled }) => (
-  <button
-    type="button"
-    className="ally-icon-btn"
+  <Button
+    variant="ghost"
+    size="sm"
+    iconOnly
+    icon={<X aria-hidden />}
     aria-label={label}
     title={label}
     onClick={onClick}
     disabled={disabled}
-  >
-    <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
-      <path
-        d="M5 5l10 10M15 5L5 15"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        fill="none"
-      />
-    </svg>
-  </button>
+  />
 );
 
 /** An input and "Add" on one line; Enter adds too. Returns to empty once added. */
