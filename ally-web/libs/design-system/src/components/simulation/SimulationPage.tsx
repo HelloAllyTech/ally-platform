@@ -85,7 +85,6 @@ const useWakeLock = (sessionId: string | undefined) => {
 export const SimulationPage: FC<SimulationPageProps> = ({
   room,
   sidebarExtraTabs,
-  renderRichText,
   roomData = {},
   roomStatus,
   sessionId,
@@ -493,7 +492,6 @@ export const SimulationPage: FC<SimulationPageProps> = ({
           // only an explicit false hides the tab, so missing/undefined keeps it shown.
           liveTabEnabled={roomData?.liveTabEnabled !== false}
           sidebarExtraTabs={sidebarExtraTabs}
-          renderRichText={renderRichText}
           isMuted={isMuted}
           isFocusMode={isFocusMode}
           isPaused={isPaused}

@@ -7,6 +7,13 @@ import { ScenarioDetailsCardProps } from "../types";
 // --- Mocks Setup ---
 
 // Mock framer-motion
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: { content?: string | null }) => (
+    <div data-testid="rich-text-renderer">{content ?? ""}</div>
+  ),
+}));
+
 vi.mock("framer-motion", () => ({
   motion: {
     div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
@@ -59,9 +66,6 @@ vi.mock("@components", () => ({
 
 // Mock RichTextRenderer and FEATURE_FLAGS_MAP from ui-shared
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  RichTextRenderer: ({ content }: { content?: string | null }) => (
-    <div data-testid="rich-text-renderer">{content ?? ""}</div>
-  ),
   Loading: () => <div data-testid="loading-indicator" />,
   FEATURE_FLAGS_MAP: {},
 }));

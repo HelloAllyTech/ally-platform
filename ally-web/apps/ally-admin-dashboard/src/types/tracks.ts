@@ -1,4 +1,4 @@
-import type { ArtifactSwatch } from "@ally-ui-mono/ui-shared";
+import type { ArtifactSwatch } from "@ally-ui-mono/design-system";
 
 import { SimulationStatus } from "./createSimulation";
 import { AssignmentStatus } from "./organizationAccess";

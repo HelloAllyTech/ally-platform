@@ -4,7 +4,6 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { SimulationPage } from "@ally-ui-mono/design-system";
 import { getSimulationEvents } from "@ally-ui-mono/shared";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { ActionConfirmationPopup, InternalMonologuePanel } from "@components";
 import { ButtonVariant } from "@components/types";
 import { LOCAL_STORAGE_KEYS, en } from "@constants";
@@ -73,7 +72,6 @@ export const LiveSimulationPreview: React.FC = () => {
   return (
     <div className="h-full min-h-0">
       <SimulationPage
-        renderRichText={content => <RichTextRenderer content={content} />}
         room={room}
         roomData={roomData}
         roomStatus={roomStatus}

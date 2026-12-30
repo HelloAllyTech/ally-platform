@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, RichText } from "@ally-ui-mono/design-system";
 import { BlogPost, useLazyGetBlogQuery } from "@api";
 import { BlogShareReviewButton } from "@components/blog-share-review";
 import { en } from "@constants";
@@ -270,7 +269,9 @@ export const BlogPostPreview: React.FC<BlogPostPreviewProps> = ({
               />
             )}
 
-            <RichTextRenderer content={post.body ?? ""} allowImages className="bpp-body" />
+            <div className="bpp-body">
+              <RichText content={post.body ?? ""} allowImages variant="article" />
+            </div>
 
             {post.tags.length > 0 && (
               <div className="mt-12 flex flex-wrap gap-2 border-t border-ds-line pt-6">

@@ -1,7 +1,7 @@
 import { FC } from "react";
 
 import { Button, Input, Swatch } from "@ally-ui-mono/design-system";
-import { ARTIFACT_SWATCH_ORDER, ARTIFACT_SWATCHES } from "@ally-ui-mono/ui-shared";
+import { ARTIFACT_SWATCH_ORDER, ARTIFACT_SWATCHES } from "@ally-ui-mono/design-system";
 import { Plus, Trash } from "@assets";
 import { MAX_ANNOTATION_LABELS, MIN_ANNOTATION_LABELS } from "@constants";
 import { AnnotationLabelDef } from "@types";

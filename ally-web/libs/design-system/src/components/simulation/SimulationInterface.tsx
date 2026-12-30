@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, ReactNode, useEffect, useRef, useState, useMemo } from "react";
+import { FC, useEffect, useRef, useState, useMemo } from "react";
 
 import {
   RoomAudioRenderer,
@@ -74,7 +74,6 @@ export interface SimulationInterfaceProps {
   videoActorEnabled?: boolean;
   liveTabEnabled?: boolean;
   sidebarExtraTabs?: SessionSidebarExtraTab[];
-  renderRichText?: (content: string) => ReactNode;
   isFocusMode: boolean;
   isMuted: boolean;
   isPaused?: boolean;
@@ -131,7 +130,6 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
   videoActorEnabled = false,
   liveTabEnabled = true,
   sidebarExtraTabs,
-  renderRichText,
   isFocusMode,
   isMuted,
   isPaused = false,
@@ -331,7 +329,6 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
               supervisorNotesEnabled={supervisorNotesEnabled}
               liveTabEnabled={liveTabEnabled}
               extraTabs={sidebarExtraTabs}
-              renderRichText={renderRichText}
               translations={translations}
             />
           </div>

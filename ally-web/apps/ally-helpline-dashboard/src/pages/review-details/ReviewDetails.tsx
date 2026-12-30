@@ -6,8 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Image, SimulationDetailsDialog, Tag } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Image, SimulationDetailsDialog, Tag, RichText } from "@ally-ui-mono/design-system";
 import {
   useAddReactionMutation,
   useGetGeneralCommentsQuery,
@@ -686,7 +685,7 @@ export const ReviewDetails = () => {
         onClose={() => setShowSimulationDetailsModal(false)}
         heading={`${t("learn.details.modal.headerTitle")} ${t("learn.details.modal.headerSubtitle")}`}
         title={reviewDetails?.scenario?.title ?? ""}
-        description={<RichTextRenderer content={reviewDetails?.scenario?.description ?? ""} />}
+        description={<RichText content={reviewDetails?.scenario?.description ?? ""} />}
         coverImageUrl={reviewDetails?.scenario?.coverImageUrl}
         coverVideoUrl={reviewDetails?.scenario?.coverVideoUrl}
         scenarioLabel={t("common.scenario")}

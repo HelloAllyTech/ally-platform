@@ -3,7 +3,7 @@
  * roleplay/case/quiz/article/video/journal/annotation items).
  * Mirrors the ally-be `v1/learn/tracks` learner API contract.
  */
-import type { ArtifactSwatch } from "@ally-ui-mono/ui-shared";
+import type { ArtifactSwatch } from "@ally-ui-mono/design-system";
 
 export enum TrackItemType {
   ROLEPLAY = "ROLEPLAY",

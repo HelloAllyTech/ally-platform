@@ -225,3 +225,30 @@ export type {
   StateInstruction,
 } from "./components/simulation/types";
 export { StartSimulationSound, EndSimulationSound } from "./sounds";
+export {
+  RichText,
+  type RichTextProps,
+  type RichTextSize,
+  type RichTextTone,
+  type RichTextVariant,
+} from "./components/FormattedText";
+export {
+  ArtifactMarker,
+  markKey,
+  type ArtifactLabel,
+  type ArtifactMark,
+  type ArtifactMarkerProps,
+  type ArtifactUnit,
+  type ArtifactVerdict,
+} from "./components/artifact/ArtifactMarker";
+export {
+  ArtifactLabelPalette,
+  type ArtifactLabelPaletteProps,
+} from "./components/artifact/ArtifactLabelPalette";
+export {
+  ARTIFACT_SWATCHES,
+  ARTIFACT_SWATCH_ORDER,
+  ARTIFACT_VERDICT_TOKENS,
+  type ArtifactSwatch,
+  type SwatchTokens,
+} from "./components/artifact/artifactSwatches";

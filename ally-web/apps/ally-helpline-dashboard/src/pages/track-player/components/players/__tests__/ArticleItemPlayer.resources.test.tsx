@@ -11,6 +11,13 @@ import {
 let embeddability: ArticleResourceEmbeddabilityResponse | undefined;
 const embeddabilityQuery = vi.fn(() => ({ data: embeddability }));
 
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: { content: string }) => (
+    <div dangerouslySetInnerHTML={{ __html: content }} />
+  ),
+}));
+
 vi.mock("@api", () => ({
   useMarkArticleReadMutation: () => [vi.fn(), { isLoading: false }],
   useSubmitArticleQuestionAnswerMutation: () => [vi.fn(), { isLoading: false }],
@@ -21,12 +28,6 @@ vi.mock("@api", () => ({
 vi.mock("@assets", () => ({
   ArrowRight: () => <span />,
   TickGreenBackground: () => <span />,
-}));
-
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  RichTextRenderer: ({ content }: { content: string }) => (
-    <div dangerouslySetInnerHTML={{ __html: content }} />
-  ),
 }));
 
 vi.mock("../ExternalResourceModal", () => ({
@@ -55,7 +56,12 @@ const payload = (
 
 const renderPlayer = (p = payload()) =>
   render(
-    <ArticleItemPlayer payload={p} itemId="item-1" alreadyCompleted={false} onCompleted={vi.fn()} />,
+    <ArticleItemPlayer
+      payload={p}
+      itemId="item-1"
+      alreadyCompleted={false}
+      onCompleted={vi.fn()}
+    />,
   );
 
 describe("ArticleItemPlayer — resources", () => {

@@ -1,20 +1,2 @@
-import { RichTextRenderer } from "./lib/rich-text-renderer";
-
-export type {
-  ArtifactUnit,
-  ArtifactLabel,
-  ArtifactMark,
-  ArtifactVerdict,
-  ArtifactMarkerProps,
-} from "./lib/artifact-marker/ArtifactMarker";
-export type { ArtifactLabelPaletteProps } from "./lib/artifact-marker/ArtifactLabelPalette";
-export type { ArtifactSwatch, SwatchTokens } from "./lib/artifact-marker/artifactSwatches";
-export { ArtifactMarker, markKey } from "./lib/artifact-marker/ArtifactMarker";
-export { ArtifactLabelPalette } from "./lib/artifact-marker/ArtifactLabelPalette";
-export {
-  ARTIFACT_SWATCHES,
-  ARTIFACT_SWATCH_ORDER,
-  ARTIFACT_VERDICT_TOKENS,
-} from "./lib/artifact-marker/artifactSwatches";
-
-export { RichTextRenderer };
+// Intentionally empty: everything that lived here is in @ally-ui-mono/design-system and @ally-ui-mono/shared.
+export {};

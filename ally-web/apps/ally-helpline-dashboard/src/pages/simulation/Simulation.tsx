@@ -7,7 +7,6 @@ import { SimulationPage } from "@ally-ui-mono/design-system";
 import type { SimulationTranslations } from "@ally-ui-mono/design-system";
 import { logger } from "@ally-ui-mono/shared";
 import { getSimulationEvents } from "@ally-ui-mono/shared";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { useEndSimulationMutation, useGetLatestDebriefPointsQuery } from "@api";
 import { SimulationWarningIllustration } from "@assets";
 import { ButtonVariant, ConfirmationDialog } from "@components";
@@ -222,7 +221,6 @@ export const Simulation = () => {
   return (
     <ErrorBoundary variant="panel" resetKey={id}>
       <SimulationPage
-        renderRichText={content => <RichTextRenderer content={content} />}
         room={room}
         roomData={roomDataWithPoints}
         roomStatus={roomStatus}
