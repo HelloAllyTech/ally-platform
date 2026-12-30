@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { Button, Input } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
-import { errorMessage } from "./draftUtils";
 import { useRaiseRoadmapDraftIdeaCapMutation } from "../../../api/roadmapV2Flow";
-import { RoadmapDialog } from "../components/RoadmapDialog";
+import { RoadmapDialog } from "../../Opportunity/components/RoadmapDialog";
+import { errorMessage } from "../../Opportunity/utils/apiErrors";
 
 import type { RoadmapDraftDetail } from "../../../types/roadmapV2Flow";
 

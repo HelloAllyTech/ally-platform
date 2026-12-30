@@ -46,7 +46,7 @@ vi.mock("@api", () => ({
   useUpdatePmAgentSettingsMutation: h.noop,
 }));
 
-import { RoadmapRoleContext } from "../../Roadmap/roadmapRoleContext";
+import { RoadmapRoleContext } from "../../Opportunity/access/roadmapRoleContext";
 import { AgentView } from "../AgentView";
 import { ReviewView } from "../ReviewView";
 

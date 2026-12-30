@@ -40,7 +40,7 @@ vi.mock("../../../api/roadmapV2Flow", () => ({
   useRestoreRoadmapDraftMutation: () => [restore],
   useCreateRoadmapDraftMutation: () => [createDraft, { isLoading: false }],
 }));
-vi.mock("../components/TransferControls", () => ({
+vi.mock("../../Opportunity/components/TransferControls", () => ({
   TransferInbox: () => null,
   TransferMenu: () => null,
   TransferPending: () => null,
@@ -52,13 +52,15 @@ vi.mock("../components/QueueLeadTabs", () => ({
   QueueTabRow: ({ toolbar }: { toolbar?: unknown }) => <div>{toolbar as never}</div>,
 }));
 vi.mock("../components/QuickOpen", () => ({ QuickOpen: () => null }));
-vi.mock("../components/RoadmapTopNav", () => ({ RoadmapTopNav: () => null }));
-vi.mock("../components/RoadmapBottomBar", () => ({ RoadmapBottomBar: () => null }));
+vi.mock("../../Builder/roadmap/components/RoadmapTopNav", () => ({ RoadmapTopNav: () => null }));
+vi.mock("../../Builder/roadmap/components/RoadmapBottomBar", () => ({
+  RoadmapBottomBar: () => null,
+}));
 vi.mock("../components/IdeaView", () => ({
   IdeaView: ({ code }: { code?: string }) => <div data-testid="draft-pane">{code ?? "new"}</div>,
 }));
 vi.mock("../hooks/useCanFileIdeas", () => ({ useCanFileIdeas: () => true }));
-vi.mock("../hooks/useRoadmapBreakpoint", () => ({
+vi.mock("../../Opportunity/hooks/useRoadmapBreakpoint", () => ({
   useRoadmapBreakpoint: () => breakpoint,
   hasReadingPane: (bp: string) => bp === "laptop" || bp === "desktop",
 }));

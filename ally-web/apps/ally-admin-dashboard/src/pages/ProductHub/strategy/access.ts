@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { useGetRoadmapMeRoleQuery, useGetStrategyAgentMeQuery } from "@api";
 import { FeatureToggleKey, Permissions } from "@constants";
-import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
+import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
 import { hasFeature, hasPermissions } from "@utils";
 
 /** The old Strategy page's polling interval, repeated so the panel doesn't load that page. */

@@ -86,9 +86,9 @@ import { toast } from "sonner";
 
 import { setReduceMotionSwitch, __resetReduceMotionForTests } from "../../../motion/roadmapMotion";
 import { PrimaryAction } from "../components/IdeaControls";
-import { CommentBox } from "../session/CommentBox";
+import { CommentBox } from "../../Opportunity/session/CommentBox";
 import { DeclineDialog } from "../triage/DeclineDialog";
-import { LeadPicker } from "../triage/LeadPicker";
+import { LeadPicker } from "../../Opportunity/triage/LeadPicker";
 import { TriageView } from "../triage/TriageView";
 
 const row = (code: string, overrides: Partial<RoadmapItemRow> = {}): RoadmapItemRow => ({

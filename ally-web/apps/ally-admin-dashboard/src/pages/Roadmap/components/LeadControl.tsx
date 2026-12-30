@@ -4,7 +4,7 @@ import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
 import { leaderOf } from "./LeadChip";
-import { TransferMenu, TransferPending } from "./TransferControls";
+import { TransferMenu, TransferPending } from "../../Opportunity/components/TransferControls";
 
 /**
  * Who leads the card, and every way to change that, in one place: the name, and beside it the ⋯

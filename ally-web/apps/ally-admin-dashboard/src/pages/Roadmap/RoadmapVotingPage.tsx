@@ -16,16 +16,16 @@ import type { RoadmapPairIdea, RoadmapVotingPair } from "@types";
 
 import { IdeaView } from "./components/IdeaView";
 import { VOTING_TAB_ID, QueueTabRow } from "./components/QueueLeadTabs";
-import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
 import {
   ListBarFilter,
   ListBarSort,
   QuickSearchButton,
   RoadmapListBar,
 } from "./components/RoadmapListBar";
-import { RoadmapTopNav } from "./components/RoadmapTopNav";
-import { hasReadingPane, useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { useKeyboardInset } from "./hooks/useVisualViewport";
+import { RoadmapBottomBar } from "../Builder/roadmap/components/RoadmapBottomBar";
+import { RoadmapTopNav } from "../Builder/roadmap/components/RoadmapTopNav";
+import { hasReadingPane, useRoadmapBreakpoint } from "../Opportunity/hooks/useRoadmapBreakpoint";
 
 const copy = () => en.roadmapVoting;
 

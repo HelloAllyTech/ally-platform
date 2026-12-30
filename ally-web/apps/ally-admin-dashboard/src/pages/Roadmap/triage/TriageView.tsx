@@ -10,19 +10,23 @@ import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapItemsResponse } from "@types";
 
 import { DeclineDialog, DeclineTarget } from "./DeclineDialog";
-import { LeadPicker } from "./LeadPicker";
 import { TriageReviewMode } from "./TriageReviewMode";
 import { todoNextStep, workingDaysSince } from "./triageUtils";
-import { triageExit, undoLastReview, useReviewActions } from "./useReviewActions";
 import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { StageMenu } from "../../Opportunity/components/StageMenu";
+import { RoadmapBreakpoint, hasReadingPane } from "../../Opportunity/hooks/useRoadmapBreakpoint";
+import { useRoadmapJobTimer } from "../../Opportunity/hooks/useRoadmapJobTimer";
+import { LeadPicker } from "../../Opportunity/triage/LeadPicker";
+import {
+  triageExit,
+  undoLastReview,
+  useReviewActions,
+} from "../../Opportunity/triage/useReviewActions";
+import { shortDate } from "../../Opportunity/utils/copy";
+import { isTypingTarget } from "../../Opportunity/utils/keyboard";
 import { IdeaView } from "../components/IdeaView";
 import { LeadControl } from "../components/LeadControl";
-import { StageMenu } from "../components/StageMenu";
-import { RoadmapBreakpoint, hasReadingPane } from "../hooks/useRoadmapBreakpoint";
-import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
-import { shortDate } from "../utils/copy";
-import { isTypingTarget } from "../utils/keyboard";
 import { showsRank } from "../utils/stageStrip";
 
 /** Waiting more than this many working days turns the age amber (§4.6). */

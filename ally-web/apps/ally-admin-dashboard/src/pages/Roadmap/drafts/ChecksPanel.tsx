@@ -7,7 +7,12 @@ import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
-import { DrawnCheck, RingOnce, RollingNumber, SheenOnce } from "../components/FlowMotion";
+import {
+  DrawnCheck,
+  RingOnce,
+  RollingNumber,
+  SheenOnce,
+} from "../../Opportunity/components/FlowMotion";
 
 import type { RoadmapDraftCheck, RoadmapDraftDetail } from "../../../types/roadmapV2Flow";
 

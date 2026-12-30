@@ -12,7 +12,7 @@ import { useSpeechCapture } from "@hooks/useSpeechCapture";
 
 import { MicBulbIcon } from "./MicBulbIcon";
 import { useCreateRoadmapDraftMutation, useRoadmapDictateMutation } from "../../api/roadmapV2Flow";
-import { canFileIdeas } from "../../pages/Roadmap/utils/access";
+import { canFileIdeas } from "../../pages/Opportunity/access/access";
 import { ROADMAP_IDEA_TEXT_MAX } from "../../types/roadmapV2Flow";
 
 const UNSENT_KEY = "ally-admin-idea-capture-unsent";

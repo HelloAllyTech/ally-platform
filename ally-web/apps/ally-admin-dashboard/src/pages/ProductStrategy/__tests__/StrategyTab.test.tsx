@@ -26,8 +26,8 @@ vi.mock("@api", async importOriginal => ({
   },
 }));
 
-import { MoreSheetContent } from "../../Roadmap/components/RoadmapAreaNav";
-import { RoadmapTopNav, tabFor } from "../../Roadmap/components/RoadmapTopNav";
+import { MoreSheetContent } from "../../Builder/roadmap/components/RoadmapAreaNav";
+import { RoadmapTopNav, tabFor } from "../../Builder/roadmap/components/RoadmapTopNav";
 import { copy } from "../copy";
 
 const withStore = (features: string[], node: React.ReactNode, path: string = ROUTES.ROADMAP) => {

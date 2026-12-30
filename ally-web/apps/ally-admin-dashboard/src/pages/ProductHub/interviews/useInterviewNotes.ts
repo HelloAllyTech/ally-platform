@@ -3,8 +3,8 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useGetRoadmapInterviewNotesQuery } from "@api";
 import { useGetRoadmapPeopleQuery } from "@api/roadmapTransfers";
 import { FeatureToggleKey, Permissions } from "@constants";
-import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
-import { canManageRoadmap } from "@pages/Roadmap/utils/access";
+import { canManageRoadmap } from "@pages/Opportunity/access/access";
+import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
 import type { RoadmapInterviewNote } from "@types";
 import { hasFeature, hasPermissions } from "@utils";
 

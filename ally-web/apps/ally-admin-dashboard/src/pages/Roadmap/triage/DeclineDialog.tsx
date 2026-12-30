@@ -4,7 +4,7 @@ import { Button as DsButton, Field, Textarea } from "@ally-ui-mono/design-system
 import { en } from "@constants";
 
 import { useGetRoadmapItemSimilarQuery } from "../../../api/roadmapV2Flow";
-import { RoadmapDialog } from "../components/RoadmapDialog";
+import { RoadmapDialog } from "../../Opportunity/components/RoadmapDialog";
 
 export const DECLINE_REASON_MAX = 300;
 

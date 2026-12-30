@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Input } from "@ally-ui-mono/design-system";
 import { type HubSearchResult, useSearchHubQuery } from "@api/productHubFrontDoor";
-import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
+import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
 
 import { canSeeHubBugs } from "./bugs/bugModel";
 import { searchCopy as c } from "./copy";

@@ -5,8 +5,8 @@ import { Navigate } from "react-router-dom";
 import { en } from "@constants";
 import { hubClosesOldRoadmap, oldRoadmapClosed } from "@utils";
 
+import { useRoadmapAccess } from "../Opportunity/access/useRoadmapAccess";
 import { hubPath } from "../ProductHub/hubRoutes";
-import { useRoadmapAccess } from "./hooks/useRoadmapAccess";
 
 /** For someone without the Hub: the old Roadmap moved, and who can let them in. */
 export const RoadmapMovedNotice: React.FC = () => {

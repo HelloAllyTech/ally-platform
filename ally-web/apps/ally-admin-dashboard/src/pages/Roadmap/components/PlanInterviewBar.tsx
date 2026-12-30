@@ -14,7 +14,7 @@ import {
   useTakeRoadmapPlanningMutation,
 } from "../../../api/roadmapV2Flow";
 import { haptic } from "../../../motion";
-import { errorMessage } from "../drafts/draftUtils";
+import { errorMessage } from "../../Opportunity/utils/apiErrors";
 
 const PLANNING_OVER_STAGES: readonly string[] = ["planned", "building", "released", "not_pursuing"];
 const PLANNING_OVER_SHOWN: readonly string[] = ["closed", "building", "shipped", "declined"];

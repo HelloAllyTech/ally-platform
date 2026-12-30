@@ -21,7 +21,6 @@ import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapItemDetail } from "@types";
 
-import { BottomSheet } from "./BottomSheet";
 import { Conversation } from "./Conversation";
 import { IdeaBannerControls } from "./IdeaBannerControls";
 import { CopyLinkButton, IdeaScore, IdeaTitle, PrimaryAction } from "./IdeaControls";
@@ -30,27 +29,28 @@ import { IdeaPanelContent } from "./IdeaPanels";
 import { BANNER_TONE, HeaderTracker, OpportunityHeader, useTrackerEdit } from "./OpportunityHeader";
 import { PeopleChips } from "./PeopleChips";
 import { PlanInterviewBar } from "./PlanInterviewBar";
-import { RoadmapIconButton } from "./RoadmapIconButton";
 import { ShippedCard } from "./ShippedCard";
 import { Tracker } from "./Tracker";
 import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, paneVariants, useReducedMotionPreference } from "../../../motion";
-import { DraftView } from "../drafts/DraftView";
-import { useKnownDraft } from "../hooks/useKnownDraft";
-import { RoadmapBreakpoint, sidePanelMode } from "../hooks/useRoadmapBreakpoint";
-import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
-import { PresenceEntry } from "../hooks/useRoadmapRealtime";
-import { useKeyboardInset } from "../hooks/useVisualViewport";
-import { CommentBox } from "../session/CommentBox";
-import { FirstSubmitNote } from "../session/FirstSubmitNote";
-import { useSessionAnswers } from "../session/useSessionAnswers";
+import { BottomSheet } from "../../Opportunity/components/BottomSheet";
+import { RoadmapIconButton } from "../../Opportunity/components/RoadmapIconButton";
+import { RoadmapBreakpoint, sidePanelMode } from "../../Opportunity/hooks/useRoadmapBreakpoint";
+import { useRoadmapJobTimer } from "../../Opportunity/hooks/useRoadmapJobTimer";
+import { PresenceEntry } from "../../Opportunity/hooks/useRoadmapRealtime";
+import { CommentBox } from "../../Opportunity/session/CommentBox";
+import { useSessionAnswers } from "../../Opportunity/session/useSessionAnswers";
 import {
   IDEA_PANEL_TABS,
   IdeaPanelTab,
   ideaStageOf,
   panelTabForStage,
   peopleLine,
-} from "../utils/copy";
+} from "../../Opportunity/utils/copy";
+import { DraftView } from "../drafts/DraftView";
+import { useKnownDraft } from "../hooks/useKnownDraft";
+import { useKeyboardInset } from "../hooks/useVisualViewport";
+import { FirstSubmitNote } from "../session/FirstSubmitNote";
 import {
   PANEL_WIDTH,
   ROADMAP_PREF_KEYS,

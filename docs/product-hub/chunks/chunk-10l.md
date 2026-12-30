@@ -109,7 +109,7 @@ Bug Hunter's own pages are unchanged. The sidebar has no Roadmap Bugs item, so n
 | `pages/ProductHub/home/BugReply.tsx`, `HubHome.tsx`, `composerSend.ts` | Home's bug reply, "It's an idea", Undo, the context sent |
 | `pages/ProductHub/settings/PeopleSettings.tsx` | The "Home reports bugs" switch |
 | `pages/ProductHub/report-bug/bugReportContext.ts`, `ReportBugModal.tsx` | The context collector, shared |
-| `pages/Roadmap/components/RoadmapTopNav.tsx`, `RoadmapBottomBar.tsx`, `RoadmapAreaPages.tsx`, `routes/RouteLayout.tsx` | The toggle-holder-only hiding and the redirect |
+| `pages/Builder/roadmap/components/RoadmapTopNav.tsx`, `RoadmapBottomBar.tsx`, `RoadmapAreaPages.tsx`, `routes/RouteLayout.tsx` | The toggle-holder-only hiding and the redirect |
 | `ally-be/src/product-hub/front-door/hub-bug-reports.ts` | The setting read and the call into the bug-reports service |
 | `ally-be/src/product-hub/front-door/front-door.service.ts`, `hub-classifier.ts`, `front-door.rules.ts` | The `broken` kind, the label list, switch and undo |
 

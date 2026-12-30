@@ -7,7 +7,7 @@ import type { RoadmapItemDetail } from "@types";
 
 import { useGetRoadmapItemSimilarQuery } from "../../../api/roadmapV2Flow";
 import { displayCode } from "../../../constants/ideaCode";
-import { CodeText } from "../components/CodeChip";
+import { CodeText } from "../../Opportunity/components/CodeChip";
 
 /** A short "who / pain / outcome" block from the idea's summary; the same in the pane and the card. */
 export const SummaryFacts: React.FC<{ item: RoadmapItemDetail; compact?: boolean }> = ({

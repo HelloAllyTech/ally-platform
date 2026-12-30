@@ -18,7 +18,6 @@ import type { RoadmapQueueSort, RoadmapSavedView } from "@types";
 
 import { useGetRoadmapDraftsQuery } from "../../api/roadmapV2Flow";
 import { useReducedMotionPreference } from "../../motion";
-import { BottomSheet } from "./components/BottomSheet";
 import {
   FilterButton,
   FilterChips,
@@ -32,27 +31,28 @@ import { QueueList } from "./components/QueueList";
 import { QueueSortSelect } from "./components/QueueSortSelect";
 import { QueueTab, QueueTabs } from "./components/QueueTabs";
 import { QuickOpen } from "./components/QuickOpen";
-import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
-import { RoadmapIconButton } from "./components/RoadmapIconButton";
 import { RoadmapListBar } from "./components/RoadmapListBar";
-import { RoadmapTopNav } from "./components/RoadmapTopNav";
 import { SavedViewControls } from "./components/SavedViewControls";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
-import { TransferInbox } from "./components/TransferControls";
 import { SearchButton } from "./components/ViewBar";
 import { ArchivedDrafts } from "./drafts/ArchivedDrafts";
 import { usePullToRefresh } from "./hooks/usePullToRefresh";
 import { useQueueSavedViews } from "./hooks/useQueueSavedViews";
 import { useQueueTabOrder } from "./hooks/useQueueTabOrder";
 import { useQueueViewSorts } from "./hooks/useQueueViewSorts";
-import { hasReadingPane, useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
-import { isRoadmapEntry, useRoadmapJobTimer } from "./hooks/useRoadmapJobTimer";
-import { useRoadmapNeedsYou } from "./hooks/useRoadmapNeedsYou";
-import { useRoadmapRealtime } from "./hooks/useRoadmapRealtime";
 import { useKeyboardInset } from "./hooks/useVisualViewport";
-import { useRoadmapRole } from "./RoadmapGate";
 import { TriageView } from "./triage/TriageView";
-import { queueKeyAction, stepSelection } from "./utils/keyboard";
+import { RoadmapBottomBar } from "../Builder/roadmap/components/RoadmapBottomBar";
+import { RoadmapTopNav } from "../Builder/roadmap/components/RoadmapTopNav";
+import { useRoadmapRole } from "../Opportunity/access/RoadmapGate";
+import { useRoadmapNeedsYou } from "../Opportunity/access/useRoadmapNeedsYou";
+import { BottomSheet } from "../Opportunity/components/BottomSheet";
+import { RoadmapIconButton } from "../Opportunity/components/RoadmapIconButton";
+import { TransferInbox } from "../Opportunity/components/TransferControls";
+import { hasReadingPane, useRoadmapBreakpoint } from "../Opportunity/hooks/useRoadmapBreakpoint";
+import { isRoadmapEntry, useRoadmapJobTimer } from "../Opportunity/hooks/useRoadmapJobTimer";
+import { useRoadmapRealtime } from "../Opportunity/hooks/useRoadmapRealtime";
+import { queueKeyAction, stepSelection } from "../Opportunity/utils/keyboard";
 import {
   DEFAULT_VIEWS,
   BEFORE_BUILDING,
@@ -69,7 +69,7 @@ import {
   removeChip,
   stateFromSavedView,
   toItemsQuery,
-} from "./utils/queueState";
+} from "../Opportunity/utils/queueState";
 
 /**
  * Roadmap → Queue (§4.3): the inbox. Role-scoped views, one Filter menu with chips, sorts, saved
