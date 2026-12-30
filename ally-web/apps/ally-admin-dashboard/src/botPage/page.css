@@ -381,6 +381,55 @@ body {
   /* A long unbroken word (a URL, an email) wraps inside the bubble instead of pushing it past the screen. */
   overflow-wrap: anywhere;
 }
+/* An assistant reply's formatting (components/ReplyText.tsx). The bubble keeps the line breaks of
+   plain text; the formatted reply sets its own. */
+.bp-md {
+  white-space: normal;
+}
+.bp-md > :first-child {
+  margin-top: 0;
+}
+.bp-md > :last-child {
+  margin-bottom: 0;
+}
+.bp-md__p {
+  margin: 0 0 0.6em;
+}
+.bp-md__list {
+  margin: 0 0 0.6em;
+  padding-inline-start: 1.4em;
+}
+.bp-md__list li {
+  margin: 0.15em 0;
+}
+.bp-md__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.bp-md__code,
+.bp-md__pre {
+  font-family: var(--ally-font-mono, ui-monospace, monospace);
+  background: var(--brand-tint, var(--brand-bg));
+  border: 1px solid var(--brand-line);
+}
+.bp-md__code {
+  padding: 0 0.3em;
+  border-radius: 6px;
+  font-size: 0.9em;
+}
+.bp-md__pre {
+  margin: 0 0 0.6em;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre;
+  overflow-x: auto;
+}
+.bp-md__pre code {
+  font: inherit;
+}
 .bp-bubble--assistant {
   background: var(--brand-surface);
   border: 1px solid var(--brand-line);

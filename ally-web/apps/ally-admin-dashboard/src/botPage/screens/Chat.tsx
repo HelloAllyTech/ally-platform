@@ -23,6 +23,7 @@ import {
   TextButton,
   TypingDots,
 } from "../components/parts";
+import { ReplyText } from "../components/ReplyText";
 import { fill, type BotPageCopy } from "../copy";
 import { safetyCopy } from "../copy/safety";
 import { doingLine, doneLines, shortWhen } from "../liveSteps";
@@ -342,7 +343,7 @@ export function Chat({
                     <AssistantAvatar branding={branding} />
                     <div className="bp-bubble bp-bubble--assistant">
                       <span className="ally-sr-only">{branding.assistantName}: </span>
-                      {m.text}
+                      <ReplyText text={m.text} />
                     </div>
                   </div>
                 )}
@@ -390,10 +391,10 @@ export function Chat({
             <li className="bp-msg">
               <div className="bp-bubble bp-bubble--assistant">
                 {pending.text ? (
-                  <>
-                    {pending.text}
-                    <span aria-hidden="true" className="ally-caret" />
-                  </>
+                  <ReplyText
+                    text={pending.text}
+                    trailing={<span aria-hidden="true" className="ally-caret" />}
+                  />
                 ) : stepText ? (
                   <StepLine text={stepText} />
                 ) : (
