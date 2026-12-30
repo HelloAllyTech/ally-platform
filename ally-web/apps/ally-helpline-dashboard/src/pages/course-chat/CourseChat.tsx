@@ -1,4 +1,13 @@
-import { FC, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FC,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
@@ -27,6 +36,10 @@ import { useCourseI18n } from "../track-player/useCourseI18n";
 
 /** The longest message a learner can send (the server enforces the same). */
 const MESSAGE_MAX = 1000;
+/** How long after a press new content still counts as what that press revealed (a graded quiz can take a while). */
+const REVEAL_WINDOW_MS = 20_000;
+/** How much of what came before stays above the newly revealed content. */
+const REVEAL_CONTEXT_PX = 24;
 
 const stepFor = (type: TrackItemType): FC<StepProps> => {
   switch (type) {
@@ -91,6 +104,12 @@ const CourseChat: FC = () => {
   const [pending, setPending] = useState<string | null>(null);
   const [askProblem, setAskProblem] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const positioned = useRef(false);
+  const partOnScreen = useRef<string | null>(null);
+  const lastPressAt = useRef(0);
+  const pressOffset = useRef<number | null>(null);
 
   // Pick up where the learner left off: the saved place if it is still to do, otherwise the next
   // open part after it, otherwise anything skipped earlier, otherwise (everything done) the end.
@@ -187,10 +206,50 @@ const CourseChat: FC = () => {
     [messagesHere],
   );
 
-  // Keep the newest thing in view as the conversation grows.
+  // A question to Ally and its answer are short: keep the end in view.
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
-  }, [currentId, messagesHere.length, pending]);
+  }, [messagesHere.length, pending]);
+
+  // Opening the chat lands on the latest thing shown. Moving to another part afterwards brings
+  // that part's opening line to the top, so the learner reads it from its start.
+  useLayoutEffect(() => {
+    if (!currentId) return;
+    partOnScreen.current = currentId;
+    if (!positioned.current) {
+      positioned.current = true;
+      endRef.current?.scrollIntoView?.({ block: "end" });
+      return;
+    }
+    scrollerRef.current
+      ?.querySelector('[data-testid="part-intro"]')
+      ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [currentId]);
+
+  // Pressing something (Continue, Next question, Submit) reveals more below. Bring the start of
+  // what it revealed into view, so the learner never has to scroll to find it. Only growth that
+  // follows a press counts: a picture finishing loading must not move someone who is reading,
+  // and scrolling by hand cancels it.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const content = contentRef.current;
+    if (!scroller || !content || typeof ResizeObserver === "undefined") return undefined;
+    let height = content.offsetHeight;
+    let part = partOnScreen.current;
+    const observer = new ResizeObserver(() => {
+      const before = height;
+      height = content.offsetHeight;
+      if (part !== partOnScreen.current) {
+        part = partOnScreen.current;
+        return;
+      }
+      if (height <= before || Date.now() - lastPressAt.current > REVEAL_WINDOW_MS) return;
+      const from = Math.min(before, pressOffset.current ?? before);
+      scroller.scrollTo?.({ top: Math.max(0, from - REVEAL_CONTEXT_PX), behavior: "smooth" });
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
   const send = async () => {
     const text = draft.trim();
@@ -260,8 +319,27 @@ const CourseChat: FC = () => {
           )}
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6">
+        <main
+          ref={scrollerRef}
+          className="min-h-0 flex-1 overflow-y-auto"
+          onClickCapture={event => {
+            lastPressAt.current = Date.now();
+            // Where the pressed button sat in the conversation: what it reveals starts there.
+            const content = contentRef.current;
+            const pressed = event.target instanceof Element ? event.target : null;
+            pressOffset.current =
+              content && pressed && content.contains(pressed)
+                ? pressed.getBoundingClientRect().top - content.getBoundingClientRect().top
+                : null;
+          }}
+          onWheel={() => {
+            lastPressAt.current = 0;
+          }}
+          onTouchMove={() => {
+            lastPressAt.current = 0;
+          }}
+        >
+          <div ref={contentRef} className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6">
             {isTrackLoading || isAccessLoading ? (
               <StepLoading />
             ) : !track ? (
