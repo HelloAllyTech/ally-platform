@@ -15,35 +15,17 @@ import { mockWaSetup, openSetup, setupOf, STEPS } from "./waSetup.fixture";
  */
 const SHOTS = path.resolve(__dirname, "../../../../docs/agents-v2/wa-g2/screens");
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-/** Choose a date in the v2 DatePicker: open it, page to the month, click the day. */
+/** Choose a date in the library's date field: open it, page forward to the month, click the day. */
 const pickDate = async (scope: Page | Locator, label: string, iso: string) => {
-  const [year, month, day] = iso.split("-").map(Number);
-  await scope.getByRole("button", { name: label }).click();
-  for (let step = 0; step < 48; step++) {
-    const shown = (await scope.getByRole("grid").getAttribute("aria-label")) ?? "";
-    const [name, shownYear] = shown.split(" ");
-    const gap = year * 12 + (month - 1) - (Number(shownYear) * 12 + MONTHS.indexOf(name));
-    if (gap === 0) break;
-    await scope.getByRole("button", { name: gap > 0 ? "Next month" : "Previous month" }).click();
-  }
+  const page = "goto" in scope ? scope : scope.page();
   await scope
-    .getByRole("button", { name: new RegExp(`(^|\\s)${day} ${MONTHS[month - 1]} ${year}$`) })
+    .getByRole("button", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })
     .click();
+  const day = page.locator(`[data-day="${iso}"]`);
+  for (let step = 0; step < 60 && (await day.count()) === 0; step++) {
+    await page.getByRole("button", { name: "Next month" }).click();
+  }
+  await day.click();
 };
 
 const shot = async (page: Page, name: string, project: string) => {
