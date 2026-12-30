@@ -441,7 +441,7 @@ export const SjtReport1: FC = () => {
           </div>
         </div>
 
-        <main className="wrap">
+        <div className="wrap">
           <section aria-labelledby="sjtr-h-skills">
             <h2 id="sjtr-h-skills">How teachers scored on each skill</h2>
             <p className="intro">
@@ -620,7 +620,7 @@ export const SjtReport1: FC = () => {
               </p>
             </div>
           </section>
-        </main>
+        </div>
 
         <footer className="wrap">
           Built for school leadership teams. Self-assessment results show how teachers say they

@@ -79,4 +79,24 @@ describe("PublicRouteLayout", () => {
     render(<PublicRouteLayout />);
     expect(screen.queryByTestId("public-color-mode-strip")).not.toBeInTheDocument();
   });
+
+  it("wraps every public page in the one main region, after a skip link", () => {
+    location.pathname = "/terms";
+    const { container } = render(<PublicRouteLayout />);
+    const main = screen.getByRole("main");
+    expect(main).toHaveAttribute("id", "main-content");
+    expect(main).toContainElement(screen.getByTestId("outlet"));
+    const skip = screen.getByRole("link", { name: "Skip to main content" });
+    expect(skip).toHaveAttribute("href", "#main-content");
+    // The skip link comes before the region it skips to.
+    expect(skip.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelectorAll("main")).toHaveLength(1);
+  });
+
+  it("leaves the Handbook's own skip link and main region alone", () => {
+    location.pathname = "/book/some-handbook/chapter-1";
+    render(<PublicRouteLayout />);
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Skip to main content" })).not.toBeInTheDocument();
+  });
 });
