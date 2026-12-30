@@ -169,6 +169,110 @@
   }
 }
 
+/* Look "good-bots": The Good Bots look: ivory ground, slate ink and one clay accent, in Newsreader. Put data-look="good-bots" on a screen's root; every library component then draws in it. Each value listed here replaces the default look's; the radii, spacing and everything not listed stay the system's. */
+[data-look="good-bots"] {
+  --ds-paper: #faf9f5;
+  --ds-surface: #ffffff;
+  --ds-sunken: #f0eee6;
+  --ds-line: #e3dacc;
+  --ds-line-strong: #8c8678;
+  --ds-ink: #141413;
+  --ds-ink-2: #4a4943;
+  --ds-muted: #5f5e57;
+  --ds-accent: #a5522f;
+  --ds-accent-hover: #8a4224;
+  --ds-accent-text: #a5522f;
+  --ds-accent-text-hover: #8a4224;
+  --ds-accent-soft: #f6e9e1;
+  --ds-on-accent: #ffffff;
+  --ds-success: #4e5f3a;
+  --ds-success-bg: #e8eedd;
+  --ds-warning: #8a3800;
+  --ds-warning-bg: #fbebe0;
+  --ds-danger: #b3261e;
+  --ds-danger-bg: #f9e3e1;
+  --ds-on-danger: #ffffff;
+  --ds-font-serif: "Newsreader", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Tamil", "Noto Serif Telugu", Georgia, serif;
+}
+
+@media not print {
+  html.dark [data-look="good-bots"],
+  [data-theme="dark"] [data-look="good-bots"],
+  [data-look="good-bots"][data-theme="dark"] {
+    --ds-paper: #181613;
+    --ds-surface: #221f1b;
+    --ds-sunken: #14120f;
+    --ds-line: #38332c;
+    --ds-line-strong: #7a7264;
+    --ds-ink: #f1ece3;
+    --ds-ink-2: #cfc7ba;
+    --ds-muted: #a89f90;
+    --ds-accent: #e8a07f;
+    --ds-accent-hover: #f0b79c;
+    --ds-accent-text: #e8a07f;
+    --ds-accent-text-hover: #f0b79c;
+    --ds-accent-soft: #3a2a21;
+    --ds-on-accent: #2a1308;
+    --ds-success: #7fd19a;
+    --ds-success-bg: #1d2e23;
+    --ds-warning: #f0c36a;
+    --ds-warning-bg: #33290f;
+    --ds-danger: #f2958f;
+    --ds-danger-bg: #3a1f1d;
+    --ds-on-danger: #2a0f0d;
+  }
+}
+
+/* Brand override: A visitor-facing page that wears its owner's brand. Put data-brand on the page root and set --brand-accent and --brand-on-accent inline from the owner's (contrast-corrected) colour; everything else follows the theme (data-theme light, dark or auto). Every library component then draws in the owner's colours. */
+[data-brand] {
+  --brand-accent: #3b3bd9;
+  --brand-on-accent: #ffffff;
+  --brand-bg: #fbfaf7;
+  --brand-surface: #ffffff;
+  --brand-ink: #17171c;
+  --brand-muted: #5f5e66;
+  --brand-line: #e6e3dc;
+  --brand-accent-soft: color-mix(in srgb, var(--brand-accent) 8%, transparent);
+  --ds-paper: var(--brand-bg);
+  --ds-surface: var(--brand-surface);
+  --ds-sunken: color-mix(in srgb, var(--brand-ink) 6%, var(--brand-surface));
+  --ds-line: var(--brand-line);
+  --ds-line-strong: color-mix(in srgb, var(--brand-ink) 16%, var(--brand-surface));
+  --ds-ink: var(--brand-ink);
+  --ds-ink-2: var(--brand-ink);
+  --ds-muted: var(--brand-muted);
+  --ds-accent: var(--brand-accent);
+  --ds-accent-hover: color-mix(in srgb, var(--brand-accent) 85%, var(--brand-ink));
+  --ds-accent-text: var(--brand-accent);
+  --ds-accent-text-hover: color-mix(in srgb, var(--brand-accent) 85%, var(--brand-ink));
+  --ds-accent-soft: var(--brand-accent-soft);
+  --ds-on-accent: var(--brand-on-accent);
+  --ds-danger: #a33a1f;
+  --ds-on-danger: #ffffff;
+}
+
+@media not print {
+  [data-brand][data-theme="dark"] {
+    --brand-bg: #111114;
+    --brand-surface: #1c1c21;
+    --brand-ink: #f4f3ef;
+    --brand-muted: #a3a2aa;
+    --brand-line: #2c2c33;
+    color-scheme: dark;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  [data-brand][data-theme="auto"] {
+    --brand-bg: #111114;
+    --brand-surface: #1c1c21;
+    --brand-ink: #f4f3ef;
+    --brand-muted: #a3a2aa;
+    --brand-line: #2c2c33;
+    color-scheme: dark;
+  }
+}
+
 :root {
   --ds-space-1: 4px;
   --ds-space-2: 8px;
