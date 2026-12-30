@@ -146,6 +146,15 @@ export const en = {
       roleplayLogDetail: "Session",
       todoTask: "Task",
       notFound: "Page not found",
+      // Browser-tab names for the pages outside the shell (StandaloneRouteTitle).
+      signIn: "Sign in",
+      invite: "Invitation",
+      terms: "Terms",
+      privacy: "Privacy",
+      evaluatorSignIn: "Evaluator sign in",
+      evaluatorRecords: "Evaluations",
+      evaluatorRecord: "Evaluation",
+      roleplayPreview: "Roleplay preview",
     },
     palette: {
       open: "Search pages (Ctrl+K)",
