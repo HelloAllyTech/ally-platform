@@ -69,6 +69,53 @@ export class HubMetricReadingsService {
     await this.store.done(id, now, problem);
   }
 
+  /**
+   * Who a value counts and how each stands, in words: counts and averages, no names. '' when there is
+   * nothing to add, or it can't be read: a PRD is written without it.
+   */
+  async madeOf(r: MetricReading, now = new Date()): Promise<string> {
+    try {
+      if (r.key === 'practice_rating') {
+        const orgs = await this.ratedOrgs(now);
+        return orgs.length
+          ? `The plain average of ${orgs.length} organisations, each counted once: ${orgs
+              .sort((a, b) => b.average - a.average)
+              .map((o) => `${o.average.toFixed(1)} (${o.ratings} ratings)`)
+              .join(
+                ', ',
+              )}. One organisation rising by 1 moves it by ${(1 / orgs.length).toFixed(2)}.`
+          : '';
+      }
+      if (r.key === 'learners_improving') {
+        const { trend } = await this.effectiveness.getFunnel({});
+        return trend.classifiable
+          ? `${trend.improving} of ${trend.classifiable} learners. One more learner moves it by ${(100 / trend.classifiable).toFixed(1)} points.`
+          : '';
+      }
+      if (r.key === 'active_orgs')
+        return 'A plain count of organisations: a change inside one that already counts does not move it.';
+      return '';
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_METRICS] ${r.key}: what it is made of was not read: ${(e as Error)?.message}`,
+      );
+      return '';
+    }
+  }
+
+  private async ratedOrgs(now: Date) {
+    const since = (days: number) => new Date(+now - days * DAY_MS);
+    return (await this.customers.getExtras(since(28), since(READ.RATING_DAYS)))
+      .filter(
+        (o) =>
+          o.ratingsCount90d >= READ.RATINGS_MIN && o.ratingsAverage90d !== null,
+      )
+      .map((o) => ({
+        average: o.ratingsAverage90d!,
+        ratings: o.ratingsCount90d,
+      }));
+  }
+
   /** Null: too few people or uses to say. */
   private async valueOf(r: MetricReading, now: Date): Promise<number | null> {
     const since = (days: number) => new Date(+now - days * DAY_MS);
@@ -83,17 +130,7 @@ export class HubMetricReadingsService {
       case 'learners_improving':
         return (await this.effectiveness.getFunnel({})).trend.improvingPct;
       case 'practice_rating': {
-        const rows = await this.customers.getExtras(
-          since(28),
-          since(READ.RATING_DAYS),
-        );
-        const averages = rows
-          .filter(
-            (o) =>
-              o.ratingsCount90d >= READ.RATINGS_MIN &&
-              o.ratingsAverage90d !== null,
-          )
-          .map((o) => o.ratingsAverage90d!);
+        const averages = (await this.ratedOrgs(now)).map((o) => o.average);
         return averages.length
           ? averages.reduce((a, b) => a + b, 0) / averages.length
           : null;

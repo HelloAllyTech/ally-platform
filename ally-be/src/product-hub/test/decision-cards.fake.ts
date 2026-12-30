@@ -65,6 +65,11 @@ export class MemoryCards implements DecisionCardStorePort {
       .filter((r) => r.recipientUserId === userId && r.status === 'answered')
       .slice(0, limit);
   }
+  async bySource(userId: number, source: string) {
+    return this.rows.filter(
+      (r) => r.recipientUserId === userId && r.source === source,
+    );
+  }
   async answer(id: string, userId: number, a: DecisionCardRow['answer']) {
     const r = this.rows.find(
       (x) => x.id === id && x.recipientUserId === userId && x.status === 'open',

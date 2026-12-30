@@ -78,14 +78,17 @@ from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.mini_prd import ITEMS_MAX, STORIES_MAX
 from app.core.product_hub.generator.one_page import (
     CRITIC_AGAIN,
+    DIRECT_CRITIC_ASK,
     ONE_PAGE_FIX,
-    ONE_PAGE_SCHEMA,
     critic_schema,
+    is_direct,
     metrics_shown,
     one_page_fault,
+    page_schema,
     past_shown,
     read_critique,
     read_one_page,
+    read_triage,
     today_utc,
 )
 from app.core.product_hub.generator.prompts import BORDERLINE_ASK, FIX, READ_ASK
@@ -228,14 +231,14 @@ def review_schema(
 
 
 def rewrite_schema(
-    keys: List[str], whole: bool = False, one_page: bool = False
+    keys: List[str], whole: bool = False, one_page: bool = False, direct: bool = False
 ) -> Dict[str, Any]:
     head = {
         "title": {"type": "string"},
         "summary": {"type": "string", "description": "At most two sentences."},
         "userStories": {"type": "array", "items": {"type": "string"}},
         "notIncluded": {"type": "array", "items": {"type": "string"}},
-        **({"onePage": ONE_PAGE_SCHEMA} if one_page else {}),
+        **({"onePage": page_schema(direct)} if one_page else {}),
     }
     return {
         "type": "object",
@@ -556,6 +559,18 @@ async def settled_first(
     return settled(idea, remembered_as(memory_themes, c.theme_key, theme["refs"]))
 
 
+def one_per_cause(verdicts: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """The passed drafts to drop: each has the root cause of an earlier one in this run
+    that passed too. The first of a chain has none before it, so one always stays."""
+    return {
+        k: {"passed": False, "reason": v["same_as"]["reason"]}
+        for k, v in verdicts.items()
+        if v.get("passed")
+        and v.get("same_as")
+        and (verdicts.get(v["same_as"]["key"]) or {}).get("passed")
+    }
+
+
 def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
     req = run.request
     case = list(req.case_criteria)
@@ -581,7 +596,9 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         keys = list(failing) or list(draft["prd"])
         role = run.roles["drafter"].model_copy(
             update={
-                "answer_schema": rewrite_schema(keys, whole, bool(req.metrics)),
+                "answer_schema": rewrite_schema(
+                    keys, whole, bool(req.metrics), is_direct(req)
+                ),
                 "schema_name": "submit_rewrite",
             }
         )
@@ -836,7 +853,16 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
 
     async def judge_it(state: ReviewState) -> Dict[str, Any]:
         key, remembered = state["key"], remembered_of(state)
-        wrong = one_page_fault(req, state["draft"].get("onePage"))
+        wrong = one_page_fault(
+            req,
+            state["draft"].get("onePage"),
+            # What exists, or what others did, is never how our users fare today.
+            said_by={
+                s["ref"]: shown(s)
+                for s in state["draft"]["signals"]
+                if s.get("source") not in CONTEXT_SOURCES
+            },
+        )
         if req.metrics and wrong:
             run.step(f"bet:{key}", "dropped", time.monotonic(), reason=wrong)
             verdict = {"passed": False, "failed": [BET], "reason": wrong}
@@ -1169,6 +1195,19 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         )
         return verdict
 
+    def also_waiting(key: str) -> Dict[str, Dict[str, Optional[str]]]:
+        """What this one may repeat: the PRDs that wait, and the ideas before it in this
+        run (only those, so two never drop each other). `key`: the idea's, or None."""
+        out: Dict[str, Dict[str, Optional[str]]] = {
+            f"w{i}": {"title": w.title, "about": w.summary, "key": None}
+            for i, w in enumerate(req.waiting_prds)
+        }
+        for i, c in enumerate(req.candidates):
+            if c.theme_key == key:
+                break
+            out[f"n{i}"] = {"title": c.title, "about": c.problem, "key": c.theme_key}
+        return out
+
     async def criticise(
         key: str,
         draft: Dict[str, Any],
@@ -1179,9 +1218,13 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         the version before this one, so a rewrite is not met with new points."""
         started = time.monotonic()
         wont_do = {g.id: g.statement for g in req.goal_spec.non_goals}
+        direct = is_direct(req)
+        waiting = also_waiting(key) if direct else {}
         role = run.roles["critic"].model_copy(
             update={
-                "answer_schema": critic_schema(list(wont_do)),
+                "answer_schema": critic_schema(
+                    list(wont_do), list(waiting) if direct else None
+                ),
                 "schema_name": "submit_critique",
             }
         )
@@ -1196,6 +1239,16 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             "wontDo": [{"id": i, "statement": s} for i, s in wont_do.items()],
             **past_shown(req.past_bets),
             **({"youAskedFor": asked} if asked else {}),
+            **(
+                {
+                    "alsoWaiting": [
+                        {"id": i, "title": w["title"], "about": w["about"]}
+                        for i, w in waiting.items()
+                    ]
+                }
+                if waiting
+                else {}
+            ),
             "signals": [
                 {"ref": s["ref"], "source": s.get("source"), "text": shown(s)}
                 for s in draft["signals"]
@@ -1206,6 +1259,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             role,
             "Criticise this proposal."
             + (f" {CRITIC_AGAIN}" if asked else "")
+            + (DIRECT_CRITIC_ASK if direct else "")
             + "\n\n"
             + json.dumps(body, ensure_ascii=False),
         )
@@ -1220,6 +1274,22 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         # Its doubts are shown, never a reason to hide the PRD: the product owner
         # weighs them (12-30). Only work we won't do, or already have, is dropped.
         said = read_critique(out.value, wont_do, last=False)
+        triage = read_triage(out.value, list(waiting) if direct else [])
+        wants = said.wants + ([triage.lost] if triage.lost else [])
+        # One a person asked for is never dropped for these: they read the doubt.
+        c = by_key.get(key)
+        asked_for = key in picked or bool(c and c.owner_comment)
+        same = waiting[triage.same_as] if triage.same_as else None
+        same_said = f"Same root cause as \u201c{same['title']}\u201d." if same else ""
+        doubts = list(verdict["doubts"])
+        if asked_for and direct:
+            has = {d["check"] for d in doubts}
+            if triage.bug and "not_good" not in has:
+                doubts.append(
+                    {"check": "not_good", "text": f"Only a bug fix: {triage.bug}"}
+                )
+            if same and "overlap" not in has:
+                doubts.append({"check": "overlap", "text": same_said})
         if said.broken:
             refusal = {
                 "failed": [WONT_DO],
@@ -1228,6 +1298,13 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         elif said.answers["not_built"] == "no":
             why = said.words["not_built"] or "the critic found it in the product."
             refusal = {"failed": [CRITIC], "reason": f"Ally already has this: {why}"}
+        elif triage.bug and not asked_for:
+            refusal = {
+                "failed": [WONT_DO],
+                "reason": f"This is only a bug fix, for Bug Hunter: {triage.bug}",
+            }
+        elif same and not same["key"] and not asked_for:
+            refusal = {"failed": [WONT_DO], "reason": same_said}
         else:
             refusal = None
         run.step(
@@ -1236,29 +1313,43 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             started,
             cost_usd=round(out.cost_usd, 4),
             model=out.model,
-            reason=refusal["reason"] if refusal else " ".join(said.wants)[:300] or None,
+            reason=refusal["reason"] if refusal else " ".join(wants)[:300] or None,
         )
         if refusal:
-            return {**verdict, "passed": False, "critic_asked": said.wants, **refusal}
+            return {**verdict, "passed": False, "critic_asked": wants, **refusal}
         return {
             **verdict,
-            "critic_asked": said.wants,
+            "doubts": doubts,
+            # Settled in `report`, once it is known whether that one passed.
+            **(
+                {"same_as": {"key": same["key"], "reason": same_said}}
+                if same and same["key"] and not asked_for
+                else {}
+            ),
+            "critic_asked": wants,
             "critic": {
                 "model": out.model,
                 **said.kept,
-                "open": said.wants,
+                "open": wants,
                 "doubted": said.answers["believable"] != "yes" or bool(said.stops),
             },
         }
 
     def report(state: SubagentState) -> Dict[str, Any]:
-        verdicts = state.get("verdicts") or {}
+        verdicts = dict(state.get("verdicts") or {})
+        repeats = one_per_cause(verdicts)
+        for k, v in repeats.items():
+            run.step(f"cause:{k}", "dropped", time.monotonic(), reason=v["reason"])
+        verdicts.update(repeats)
         lines: List[str] = [
             f"- {k}: " + ("passed" if v["passed"] else f"dropped ({v['reason']})")
             for k, v in verdicts.items()
         ]
         text = "Reviewed:\n" + "\n".join(lines) if lines else "Nothing to review."
-        return {"messages": [AIMessage(content=text)]}
+        return {
+            "messages": [AIMessage(content=text)],
+            **({"verdicts": repeats} if repeats else {}),
+        }
 
     one = StateGraph(ReviewState, output_schema=ReviewOut)
     # A step that keeps failing costs only its idea.

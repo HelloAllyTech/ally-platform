@@ -16,6 +16,7 @@ new model call.
   release on purpose [FP-2251]; a comparison group is better when there are enough people [FP-2606].
 
 ## The builder's report
+- 12-30: a PRD that bets on the number its own work moves (`bet.result`) is judged by this report alone.
 - The card "Did this solve the problem?" goes to the PRD's leader once the value is there, or two weeks late
   without one. It shows the bet and the numbers, and asks for a note.
 - The report sits beside the numbers and never changes them.

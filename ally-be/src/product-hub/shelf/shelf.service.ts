@@ -74,9 +74,9 @@ export type ShelfNext =
   | 'budget_spent';
 
 /**
- * 12-30 (owner): the shelf. At least ten PRDs wait for the product owner, and more when asked for:
- * people's own first, then the agent's strongest, then those the critic doubts. The next are written
- * after each decision. Everyone in the Hub sees it; only a product owner decides, edits, asks or
+ * 12-30 (owner): the shelf. Up to ten PRDs wait for the product owner, and more when asked for:
+ * people's own first, then the agent's strongest, then those that need work (the critic doubts them,
+ * or a question is open). The next are written after each decision. Everyone in the Hub sees it; only a product owner decides, edits, asks or
  * wants more.
  */
 @Injectable()
@@ -151,13 +151,15 @@ export class HubShelfService {
     )
       // One from before the shelf is on its way back through the checks.
       .filter(({ r, d }) => r.origin !== 'agent' || d?.onePage);
-    // People's own first, then the strongest, and those the critic doubts last.
-    const doubted = (d: GeneratedDraftRow | null) =>
-      Number(!!d?.onePage?.critic?.doubted);
+    // People's own first, then the strongest, and those that need work last.
+    const unanswered = (d: GeneratedDraftRow | null) =>
+      (d?.questions ?? []).filter((q) => q.status === 'asked').length;
+    const needsWork = (d: GeneratedDraftRow | null) =>
+      Number(!!d?.onePage?.critic?.doubted || unanswered(d) > 0);
     shown.sort(
       (a, b) =>
         Number(!!a.d) - Number(!!b.d) ||
-        doubted(a.d) - doubted(b.d) ||
+        needsWork(a.d) - needsWork(b.d) ||
         byStrength(place(a.r), place(b.r)),
     );
     const back = changed.map((c) => ({
@@ -216,6 +218,9 @@ export class HubShelfService {
         check: p.check.kind,
         /** What the critic doubts most, to weigh before opening it. */
         doubt: p.critic?.open[0] ?? null,
+        /** False: the critic doubts the bet, or a question about it has no answer yet. */
+        ready: !needsWork(d),
+        openQuestions: unanswered(d),
         since: r.submittedAt,
         sentBackWith: d.againComment ?? null,
         /** Sent back with an approval, so it covers what was read. */

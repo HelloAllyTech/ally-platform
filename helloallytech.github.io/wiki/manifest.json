@@ -25,8 +25,8 @@
         "cleanup",
         "ci"
       ],
-      "last_reconciled": "2026-12-09",
-      "words": 981,
+      "last_reconciled": "2026-12-30",
+      "words": 987,
       "url": "https://tech.helloally.ai/#/wiki/contributing/dead-code.md",
       "skip_reason": ""
     },
@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 16190,
+      "words": 16218,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },
@@ -346,7 +346,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-29",
-      "words": 25626,
+      "words": 25762,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -683,7 +683,7 @@
         "api"
       ],
       "last_reconciled": "2026-12-15",
-      "words": 9612,
+      "words": 9643,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-be.md",
       "skip_reason": ""
     },

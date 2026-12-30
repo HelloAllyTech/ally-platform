@@ -106,6 +106,7 @@ import { UxSignalsModule } from './ux-signals/ux-signals.module';
 import { FoundationalSkillsModule } from './foundational-skills/foundational-skills.module';
 import { MobileReleasesModule } from './mobile-releases/mobile-releases.module';
 import { HelplineModule } from './helpline/helpline.module';
+import { CodeCleanupModule } from './code-cleanup/code-cleanup.module';
 import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.module';
 // Last, on purpose: it imports BotDraftModule, ChatbotModule and AssistantCopilotModule, whose files
 // reach the Learn modules' own import cycle. Loaded first, that cycle resolves in an order that
@@ -229,6 +230,7 @@ import { ShelfModule } from './shelf/shelf.module';
     EmailLogModule,
     HelplineModule,
     DebriefFeedbackModule,
+    CodeCleanupModule,
   ],
   controllers: [],
   providers: [

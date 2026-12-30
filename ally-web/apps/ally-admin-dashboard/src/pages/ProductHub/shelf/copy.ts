@@ -24,7 +24,7 @@ export const checkLabel: Record<HubCheckKind, string> = {
 export const shelfCopy = {
   title: "PRDs to decide",
   about: (places: number) =>
-    `At least ${places} are kept ready. Decide one and the next is written.`,
+    `Up to ${places} wait here. Decide one and the next is written, if there is one worth writing.`,
   loadFailed: "The PRDs didn't load.",
   loading: "Loading the PRDs…",
   empty: "No PRD is waiting for a decision.",
@@ -33,7 +33,15 @@ export const shelfCopy = {
   effort: "Effort",
   check: "Checked by",
   metric: "Metric",
+  result: "Result",
+  helps: "Should help",
   doubt: "Weakest point",
+  questions: "Questions",
+  questionsOpen: (n: number) => (n === 1 ? "1 waits for an answer" : `${n} wait for an answer`),
+  needsWork: {
+    title: "Needs work",
+    about: "The critic doubts these, or a question about them has no answer yet.",
+  },
   more: "Write 5 more",
   moreAsked: "5 more are on the way.",
   moreFailed: "That didn't go through. Try again.",
@@ -162,6 +170,7 @@ export const prdCopy = {
     noValue: "Not measured yet",
     how: "How it's measured",
     collect: "How we'll get a first number",
+    helps: "Should help",
   },
   none: {
     problem: "Nothing was written about the problem.",
@@ -241,6 +250,7 @@ export const editCopy = {
     build: "If we build",
     who: "For",
     to: (metric: string) => `“${metric}” should get to`,
+    helps: "Metric it should help",
     toHint: (today: string, way: "up" | "down") => `${today} today. It should go ${way}.`,
     by: "By",
     because: "Because",
