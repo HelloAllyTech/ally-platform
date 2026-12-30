@@ -171,7 +171,9 @@
 
 /* Look "good-bots": The Good Bots look: ivory ground, slate ink and one clay accent, in Newsreader. In dark the look uses the system dark palette, accent included (blue), as the Good Bots screens always have. Put data-look="good-bots" on a screen's root; every library component then draws in it. Each value listed here replaces the default look's; the radii, spacing and everything not listed stay the system's. */
 [data-look="good-bots"],
-[data-look="good-bots"][data-density="compact"] {
+[data-look="good-bots"][data-density="compact"],
+.ally-gb,
+.ally-gb[data-density="compact"] {
   --ds-paper: #faf9f5;
   --ds-surface: #ffffff;
   --ds-sunken: #f0eee6;
@@ -200,7 +202,10 @@
 @media not print {
   html.dark [data-look="good-bots"],
   [data-theme="dark"] [data-look="good-bots"],
-  [data-look="good-bots"][data-theme="dark"] {
+  [data-look="good-bots"][data-theme="dark"],
+  html.dark .ally-gb,
+  [data-theme="dark"] .ally-gb,
+  .ally-gb[data-theme="dark"] {
     --ds-paper: #181613;
     --ds-surface: #221f1b;
     --ds-sunken: #14120f;
@@ -294,6 +299,80 @@
   box-shadow: none;
 }
 [data-look="good-bots"] [data-ds="option-row"][aria-checked="true"] [data-ds="option-key"] {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+/* Buttons draw as the old Good Bots buttons did: the primary is ink on paper (not the accent), the
+   danger button is outlined, labels are 500 at 15px, and the focus ring has the soft halo. A
+   visitor page's brand (data-brand) inside a look keeps its accent primary. */
+.ally-gb button[data-variant]:not([data-variant="link"]) {
+  font-weight: 500;
+}
+.ally-gb button[data-variant]:not([data-variant="link"])[data-size="md"],
+.ally-gb button[data-variant]:not([data-variant="link"])[data-size="lg"] {
+  font-size: 15px;
+}
+.ally-gb button[data-variant]:active {
+  transform: none;
+}
+.ally-gb button[data-variant]:disabled {
+  opacity: 0.45;
+}
+.ally-gb button[data-variant]:focus-visible {
+  box-shadow: 0 0 0 4px var(--ds-accent-soft);
+}
+.ally-gb button[data-variant="primary"],
+.ally-gb button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-ink);
+  color: var(--ds-surface);
+}
+.ally-gb [data-brand] button[data-variant="primary"] {
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+.ally-gb [data-brand] button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-accent-hover);
+}
+.ally-gb button[data-variant="danger"] {
+  background: var(--ds-surface);
+  color: var(--ds-danger);
+  border-color: color-mix(in srgb, var(--ds-danger) 40%, var(--ds-line-strong));
+}
+.ally-gb button[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-danger) 8%, var(--ds-surface));
+  opacity: 1;
+}
+.ally-gb button[data-variant="ghost"] {
+  color: var(--ds-ink-2);
+}
+/* The interview screens: a display-size question, and answer rows filled with the quiet tone, a
+   thin line, and the accent only on the chosen one (the key cap fills with it). */
+.ally-gb [data-ds="question-title"] {
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.ally-gb [data-ds="option-row"] {
+  background: var(--ds-sunken);
+  font-size: 16px;
+  line-height: 1.4;
+  padding-block: 12px;
+  padding-inline: 16px;
+  min-height: 56px;
+  align-items: center;
+}
+.ally-gb [data-ds="option-row"]:hover:not(:disabled) {
+  background: var(--ds-sunken);
+  border-color: var(--ds-ink-2);
+}
+.ally-gb [data-ds="option-row"][aria-checked="true"] {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  box-shadow: none;
+}
+.ally-gb [data-ds="option-row"][aria-checked="true"] [data-ds="option-key"] {
   background: var(--ds-accent);
   border-color: var(--ds-accent);
   color: var(--ds-on-accent);
