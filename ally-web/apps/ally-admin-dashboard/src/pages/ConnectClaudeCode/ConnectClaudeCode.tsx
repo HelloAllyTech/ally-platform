@@ -11,6 +11,7 @@ import {
 } from "@api";
 import type { AllyMcpKey, AllyMcpToolsetId } from "@api";
 import { ApiEndpoints, en } from "@constants";
+import { useDocumentTitle } from "@routes/useDocumentTitle";
 import { formatDate, formatRelativeTime } from "@utils";
 
 import { ALLY_CONNECT_TARGETS, connectSnippet, KEY_PLACEHOLDER } from "./connectSnippets";
@@ -44,6 +45,7 @@ const stepTitle = "text-sm font-semibold text-typography-900";
  * Replaces making a key on each of the Context Library, Product Manual, Roleplay Lab and Blog.
  */
 export const ConnectClaudeCode: React.FC = () => {
+  useDocumentTitle(en.nav.pages.connectClaudeCode);
   const t = en.allyMcp;
   const { data, isLoading, isError, refetch } = useGetAllyMcpToolsetsQuery();
   const toolsets = useMemo(() => data?.toolsets ?? [], [data]);

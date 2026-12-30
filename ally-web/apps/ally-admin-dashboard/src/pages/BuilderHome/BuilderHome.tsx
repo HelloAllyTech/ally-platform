@@ -3,7 +3,7 @@ import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState } 
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Input } from "@ally-ui-mono/design-system";
+import { Input, useScrollFade } from "@ally-ui-mono/design-system";
 import {
   useGetArchivedChatbotsQuery,
   useGetChatbotsQuery,
@@ -343,9 +343,14 @@ function TabStrip<T extends string>({
     onChange(next);
     document.getElementById(`${idPrefix}-${next}`)?.focus();
   };
+  // A row that clips at phone width fades the clipped edge, so it reads as "scroll for more".
+  const fade = useScrollFade<HTMLDivElement>();
   // The second row wears the template gallery's category tabs (label, count, accent underline).
   const row = (
     <div
+      ref={fade.ref}
+      onScroll={fade.onScroll}
+      style={fade.style}
       className={sub ? "ally-landing__tabs" : "ally-list-page__tabs"}
       role="tablist"
       aria-label={label}
