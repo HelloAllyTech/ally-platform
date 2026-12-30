@@ -62,6 +62,7 @@ export function Question({
       <Heading
         ref={headingRef}
         tabIndex={-1}
+        data-ds="question-title"
         className={cx("ds-type-h1 m-0 text-ds-ink outline-none")}
       >
         {title}
