@@ -9,7 +9,7 @@ import { setTitlePage } from "../../branding/documentTitle";
 
 /**
  * Address → the translation key of the page's name. Pages that write their own title (blog,
- * self-checks, the Handbook, course and landing pages, the text-helpline talker page) are left
+ * self-checks, course and landing pages, the text-helpline talker page) are left
  * out. Built on use, so a test that mocks `@constants` with only a few routes still loads.
  */
 const titleKeys = (): [string | undefined, string][] => [

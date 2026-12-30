@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, Dropdown, Field, Tabs } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, Input, Tabs } from "@ally-ui-mono/design-system";
 import { useEnterDemoMutation, useGetDemosQuery, useMakeDemoMutation } from "@api";
 import type { DemoRow } from "@api";
-import { Input } from "@components/v2";
 
 import "../../components/v2/core/tokens.css";
 import "./demos.css";
@@ -215,7 +214,7 @@ export const Demos: React.FC = () => {
   );
 
   return (
-    <main className="ally-v2 ally-gb demos" data-testid="demos-page">
+    <main data-look="good-bots" className="ally-v2 ally-gb demos" data-testid="demos-page">
       <header className="demos__head">
         <div>
           <h1 className="demos__title ds-type-h1">Demos</h1>

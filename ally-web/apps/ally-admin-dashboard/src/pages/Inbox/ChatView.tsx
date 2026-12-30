@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetInboxThreadQuery,
   useHandBackMutation,
@@ -10,7 +11,7 @@ import {
   useReportSafetyReplyMutation,
 } from "@api";
 import type { InboxThread, SafetyReportReason } from "@api";
-import { Button, ChoiceRows, Textarea } from "@components/v2";
+import { ChoiceRows } from "@components/v2";
 
 import { channelLabel, fill, INBOX } from "./copy";
 import { MemoryPanel } from "./MemoryPanel";
@@ -67,11 +68,7 @@ const SafetyReport: React.FC<{ chatbotId: string; id: string; messageId: string 
     );
   if (!open)
     return (
-      <Button
-        variant="bare"
-        className="ally-link ally-small ally-inbox__add-checkup"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="link" onClick={() => setOpen(true)}>
         {C.open}
       </Button>
     );
@@ -293,12 +290,7 @@ export const ChatView: React.FC<{
           {thread.safety && <span className="ally-badge ally-inbox__safety">{INBOX.safety}</span>}
         </p>
         {memory && (
-          <Button
-            variant="bare"
-            type="button"
-            className="ally-link ally-link--inline ally-small ally-inbox__memory-toggle"
-            onClick={() => setMemoryOpen(true)}
-          >
+          <Button variant="link" type="button" onClick={() => setMemoryOpen(true)}>
             {memoryTitle}
           </Button>
         )}
@@ -329,12 +321,7 @@ export const ChatView: React.FC<{
           <ul>
             {thread.otherChats!.map(other => (
               <li key={other.id}>
-                <Button
-                  variant="bare"
-                  type="button"
-                  className="ally-link ally-link--inline"
-                  onClick={() => onOpenConversation?.(other.id)}
-                >
+                <Button variant="link" type="button" onClick={() => onOpenConversation?.(other.id)}>
                   {time(other.lastMessageAt)}
                 </Button>{" "}
                 {other.preview}
@@ -455,9 +442,8 @@ export const ChatView: React.FC<{
         <p className="ally-small" role="note" data-testid="inbox-newer-chat">
           {TF1_COPY.inbox.newerChat}{" "}
           <Button
-            variant="bare"
+            variant="link"
             type="button"
-            className="ally-link ally-link--inline"
             onClick={() => onOpenConversation?.(thread.newerChatId!)}
           >
             {TF1_COPY.inbox.openNewer}

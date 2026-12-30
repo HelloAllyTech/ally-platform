@@ -10,13 +10,5 @@
   },
   "components/input/Input.tsx": {
     "raw-<input>": 1
-  },
-  "pages/book/book.css": {
-    "custom-radius": 1,
-    "custom-shadow": 11,
-    "font-family": 33,
-    "hex-colour": 42,
-    "pixel-text-size": 77,
-    "rgb-hsl-colour": 6
   }
 }

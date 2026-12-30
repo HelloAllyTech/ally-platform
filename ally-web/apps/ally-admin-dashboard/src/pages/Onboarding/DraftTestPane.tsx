@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { Bot } from "lucide-react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
 import { useWorkspaceShell } from "@components/assistant-workspace/shell";
-import { Button, Chip, HelpTip, Input, Orb, Segmented } from "@components/v2";
+import { Chip, HelpTip, Orb, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type { WhatsAppPreview } from "@types";
@@ -777,7 +778,7 @@ export const DraftTestPane: React.FC<{
       >
         <div className="ally-dt__scroll" ref={scroller}>
           {likelyRun > 0 && (
-            <div className="ally-v2 ally-gb ally-dt__builder">
+            <div data-look="good-bots" className="ally-v2 ally-gb ally-dt__builder">
               <LikelyQuestions
                 key={likelyRun}
                 draftId={draftId}
@@ -806,6 +807,7 @@ export const DraftTestPane: React.FC<{
             !suggestions.length && (
               // Nothing to show yet (a blank chatbot): say what this pane is for, not a blank box.
               <div
+                data-look="good-bots"
                 className="ally-v2 ally-gb ally-dt__builder ally-dt__empty"
                 data-testid="draft-test-empty"
               >
@@ -931,7 +933,7 @@ export const DraftTestPane: React.FC<{
                         )}
                       </div>
                     )}
-                  <div className="ally-v2 ally-gb ally-dt__builder">
+                  <div data-look="good-bots" className="ally-v2 ally-gb ally-dt__builder">
                     {item.starter && (
                       <p className="ally-small" data-testid="draft-test-starter">
                         {BUILD_COPY.starter}
@@ -1057,7 +1059,11 @@ export const DraftTestPane: React.FC<{
             )}
           </ol>
           {failed && (
-            <div className="ally-v2 ally-gb ally-dt__builder ally-dt__failed" role="alert">
+            <div
+              data-look="good-bots"
+              className="ally-v2 ally-gb ally-dt__builder ally-dt__failed"
+              role="alert"
+            >
               <p>{T.failed}</p>
               <Button variant="secondary" onClick={() => void send(failed, "retry")}>
                 {T.tryAgain}
@@ -1079,7 +1085,6 @@ export const DraftTestPane: React.FC<{
           <form className="bp-composer ally-dt__composer" onSubmit={submit}>
             <div className="bp-composer__box">
               <Input
-                className="ally-dt__composer-input"
                 aria-label={T.inputLabel}
                 placeholder={T.inputPlaceholder}
                 value={text}

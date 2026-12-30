@@ -1,7 +1,8 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetChatbotWorkingCopyQuery } from "@api";
-import { Button, Orb } from "@components/v2";
+import { Orb } from "@components/v2";
 
 import { BuildScreen } from "./BuildScreen";
 import { CheckupUpFront } from "./CheckupUpFront";
@@ -26,6 +27,7 @@ export const ChatbotBuild: React.FC<{
   if (!wc.data) {
     return (
       <div
+        data-look="good-bots"
         className="ally-v2 ally-gb ally-build ally-build--loading"
         data-testid="chatbot-build-loading"
       >
@@ -44,7 +46,7 @@ export const ChatbotBuild: React.FC<{
   }
   if (part === "checkup") {
     return (
-      <div className="ally-v2 ally-gb ally-build">
+      <div data-look="good-bots" className="ally-v2 ally-gb ally-build">
         <CheckupUpFront
           chatbotId={chatbotId}
           draftId={wc.data.draftId}

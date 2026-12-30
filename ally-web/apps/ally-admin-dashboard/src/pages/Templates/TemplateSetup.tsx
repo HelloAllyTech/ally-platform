@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button as DsButton, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
-import { Button, PrimaryButton, Question } from "@components/v2";
+import { PrimaryButton, Question } from "@components/v2";
 import type {
   TemplateAnswers,
   TemplateCard,
@@ -123,9 +123,9 @@ export const TemplateSetup: React.FC<{
             </p>
           )}
           <div className="ally-templates__actions">
-            <Button variant="ghost" onClick={() => setChosen(null)} disabled={busy}>
+            <DsButton variant="ghost" onClick={() => setChosen(null)} disabled={busy}>
               {C.back}
-            </Button>
+            </DsButton>
             <PrimaryButton type="submit" disabled={busy} data-testid="template-set-up">
               {C.setUp}
             </PrimaryButton>
@@ -142,9 +142,9 @@ export const TemplateSetup: React.FC<{
         <div role="alert" className="ally-templates__failed">
           <p>{C.failed}</p>
           {onRetry && (
-            <Button variant="ghost" onClick={onRetry}>
+            <DsButton variant="ghost" onClick={onRetry}>
               {C.tryAgain}
-            </Button>
+            </DsButton>
           )}
         </div>
       )}
@@ -167,9 +167,9 @@ export const TemplateSetup: React.FC<{
         </section>
       ))}
       {onBack && (
-        <Button variant="ghost" onClick={onBack}>
+        <DsButton variant="ghost" onClick={onBack}>
           {C.back}
-        </Button>
+        </DsButton>
       )}
     </Question>
   );
@@ -354,9 +354,9 @@ export const TemplateResult: React.FC<{
       ) : null}
       <div className="ally-templates__actions">
         {onRunCheckup && result.checkups > 0 && (
-          <Button variant="ghost" onClick={onRunCheckup}>
+          <DsButton variant="ghost" onClick={onRunCheckup}>
             {C.result.runCheckup}
-          </Button>
+          </DsButton>
         )}
         <PrimaryButton onClick={onDone}>{C.result.done}</PrimaryButton>
       </div>

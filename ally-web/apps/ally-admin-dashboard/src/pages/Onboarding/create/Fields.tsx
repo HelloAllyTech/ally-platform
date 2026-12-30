@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
+import { Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { LANGUAGE_IDS, TONE_IDS, asList, asText, linesOf, sameValue } from "./logic";
@@ -147,7 +148,7 @@ export const TextInput: React.FC<
       {multiline ? (
         <Textarea {...common} rows={4} onChange={e => copy.type(name, e.target.value)} />
       ) : (
-        <Input {...common} onChange={e => copy.type(name, e.target.value)} />
+        <DsInput {...common} onChange={e => copy.type(name, e.target.value)} />
       )}
     </Shell>
   );
@@ -279,7 +280,7 @@ export const PurposeInput: React.FC<FieldCommon> = props => {
         ))}
       </div>
       {value === "custom" && (
-        <Input
+        <DsInput
           aria-label={P.purposeNote}
           placeholder={P.purposeNote}
           value={note}

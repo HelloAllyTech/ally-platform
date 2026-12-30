@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetGoLiveChecklistQuery,
   useGetLastLikelyBotDraftQuery,
   useRunCrisisCheckMutation,
 } from "@api";
 import type { GoLiveLanguageRow, LikelyQuestion, SafetyReply } from "@api";
-import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { isCreditsRequired } from "./logic";

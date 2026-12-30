@@ -1099,9 +1099,10 @@ export interface ActiveTrackContext {
   /**
    * Where the learner came from. Absent for the classic course player;
    * "guided" when Ally's journey (`/journey/:trackId`) launched the item, so
-   * the way back leads there instead.
+   * the way back leads there instead; "chat" when a chat course
+   * (`/course-chat/:trackId`) did.
    */
-  returnTo?: "guided";
+  returnTo?: "guided" | "chat";
   /** Guided only: the thread and the card that launched the item. */
   threadId?: string;
   cardId?: string;

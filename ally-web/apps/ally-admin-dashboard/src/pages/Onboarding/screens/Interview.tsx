@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
-import { AssistantLine, Button, PrimaryButton, Question, Textarea } from "@components/v2";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { AssistantLine, PrimaryButton, Question } from "@components/v2";
 
 import { COPY } from "../copy";
 

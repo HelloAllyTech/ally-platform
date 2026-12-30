@@ -176,10 +176,6 @@ const CourseLab = lazy(() =>
 const RoleplayLab = lazy(() =>
   import("../pages/RoleplayLab/RoleplayLab").then(module => ({ default: module.RoleplayLab })),
 );
-// Lazy-loaded: the Handbook staff screen (`handbook` toggle) is opened by a handful of people.
-const Handbook = lazy(() =>
-  import("../pages/Handbook/Handbook").then(module => ({ default: module.Handbook })),
-);
 // Lazy-loaded: To-do (`staff_todo` toggle) is a staff screen, switched on per person.
 const StaffTodo = lazy(() =>
   import("../pages/StaffTodo/StaffTodo").then(module => ({ default: module.StaffTodo })),
@@ -1002,15 +998,6 @@ export const RouteLayout: React.FC = () => {
                 ]}
               >
                 <ContextLibrary />
-              </PrivateLayout>
-            }
-          />
-          {/* The Handbook: documents in, a public handbook out. Its own toggle, nothing else. */}
-          <Route
-            path={ROUTES.HANDBOOK}
-            element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.HANDBOOK}>
-                <Handbook />
               </PrivateLayout>
             }
           />

@@ -18,6 +18,7 @@ import { OverviewTab } from "./OverviewTab";
 import { PlaygroundTab } from "./PlaygroundTab";
 import { ReleasesTab } from "./ReleasesTab";
 import { SettingsTab } from "./SettingsTab";
+import { ChatCourses } from "../ChatCourses";
 
 export enum AllyConsoleTab {
   OVERVIEW = "overview",
@@ -32,6 +33,9 @@ export enum AllyConsoleTab {
   ADVICE = "advice",
   SETTINGS = "settings",
   CRISIS_COPY = "crisis-copy",
+  // Chat courses are a separate feature from the guide; their access screen lives here so the
+  // people who run Ally have one place for who gets which course experience.
+  CHAT_COURSES = "chat-courses",
 }
 
 const ALL_TAB_ITEMS = [
@@ -47,13 +51,14 @@ const ALL_TAB_ITEMS = [
   { id: AllyConsoleTab.ADVICE, label: en.allyConsole.tabs.advice },
   { id: AllyConsoleTab.SETTINGS, label: en.allyConsole.tabs.settings },
   { id: AllyConsoleTab.CRISIS_COPY, label: en.allyConsole.tabs.crisisCopy },
+  { id: AllyConsoleTab.CHAT_COURSES, label: en.allyConsole.tabs.chatCourses },
 ];
 
 const VALID_TABS = new Set<string>(ALL_TAB_ITEMS.map(tab => tab.id));
 
 /**
- * The twelve tabs, grouped by what the operator is doing: watching, shipping a
- * change, or configuring. A flat row of twelve put "Crisis copy" beside
+ * The thirteen tabs, grouped by what the operator is doing: watching, shipping a
+ * change, or configuring. A flat row of them put "Crisis copy" beside
  * "Overview" with nothing to say they are different kinds of job. Every tab is
  * in exactly one group; a tab missing here would fall into the last.
  */
@@ -82,6 +87,7 @@ const TAB_GROUPS: Array<{ id: string; label: string; tabs: AllyConsoleTab[] }> =
       AllyConsoleTab.CRISIS_COPY,
       AllyConsoleTab.LIBRARY,
       AllyConsoleTab.ADVICE,
+      AllyConsoleTab.CHAT_COURSES,
     ],
   },
 ];
@@ -151,6 +157,8 @@ export const AllyConsole: React.FC = () => {
         return <SettingsTab />;
       case AllyConsoleTab.CRISIS_COPY:
         return <CrisisCopyTab />;
+      case AllyConsoleTab.CHAT_COURSES:
+        return <ChatCourses />;
       case AllyConsoleTab.OVERVIEW:
       default:
         return (

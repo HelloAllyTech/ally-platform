@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
 import { useAddCheckupCaseMutation } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
+import { Input } from "@components/v2";
 
 import { SPLIT_COPY, fill } from "./copy";
 import {
@@ -89,7 +90,7 @@ export const AddFactBox: React.FC<{
         </p>
       )}
       <div>
-        <Button type="submit" variant="secondary" disabled={busy || !answer.trim() || over > 0}>
+        <Button variant="secondary" type="submit" disabled={busy || !answer.trim() || over > 0}>
           {A.add}
         </Button>
       </div>
@@ -230,8 +231,8 @@ export const FixPanel: React.FC<{
               )}
               <div>
                 <Button
-                  type="submit"
                   variant="primary"
+                  type="submit"
                   disabled={busy || !factEdit.trim() || factOver}
                 >
                   {saveLabel}
@@ -257,7 +258,7 @@ export const FixPanel: React.FC<{
           <label className="ally-field__label" htmlFor={`fix-topic-${id}`}>
             {F.avoidLabel}
           </label>
-          <Input
+          <DsInput
             id={`fix-topic-${id}`}
             value={topic}
             maxLength={TOPIC_MAX_CHARS}
@@ -270,7 +271,7 @@ export const FixPanel: React.FC<{
             </p>
           )}
           <div>
-            <Button type="submit" variant="primary" disabled={busy || rulesFull || !topic.trim()}>
+            <Button variant="primary" type="submit" disabled={busy || rulesFull || !topic.trim()}>
               {saveLabel}
             </Button>
           </div>
@@ -299,7 +300,7 @@ export const FixPanel: React.FC<{
             ))}
           </div>
           <div>
-            <Button type="submit" variant="primary" disabled={busy}>
+            <Button variant="primary" type="submit" disabled={busy}>
               {saveLabel}
             </Button>
           </div>
@@ -324,8 +325,8 @@ export const FixPanel: React.FC<{
           />
           <div>
             <Button
-              type="button"
               variant="secondary"
+              type="button"
               disabled={busy}
               onClick={() => fileRef.current?.click()}
             >
