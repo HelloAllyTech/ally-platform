@@ -267,6 +267,37 @@
 [data-look="good-bots"] button[data-variant="ghost"] {
   color: var(--ds-ink-2);
 }
+/* The interview screens: a display-size question, and answer rows filled with the quiet tone, a
+   thin line, and the accent only on the chosen one (the key cap fills with it). */
+[data-look="good-bots"] [data-ds="question-title"] {
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+[data-look="good-bots"] [data-ds="option-row"] {
+  background: var(--ds-sunken);
+  font-size: 16px;
+  line-height: 1.4;
+  padding-block: 12px;
+  padding-inline: 16px;
+  min-height: 56px;
+  align-items: center;
+}
+[data-look="good-bots"] [data-ds="option-row"]:hover:not(:disabled) {
+  background: var(--ds-sunken);
+  border-color: var(--ds-ink-2);
+}
+[data-look="good-bots"] [data-ds="option-row"][aria-checked="true"] {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  box-shadow: none;
+}
+[data-look="good-bots"] [data-ds="option-row"][aria-checked="true"] [data-ds="option-key"] {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
 
 /* Brand override: A visitor-facing page that wears its owner's brand. Put data-brand on the page root and set --brand-accent and --brand-on-accent inline from the owner's (contrast-corrected) colour; everything else follows the theme (data-theme light, dark or auto). Every library component then draws in the owner's colours. */
 [data-brand] {
