@@ -125,6 +125,35 @@ describe("DropdownwithTag", () => {
     expect(screen.queryByText(/admin/i)).toBeNull();
   });
 
+  it("says there are no options when the list is empty", () => {
+    render(
+      <DropdownwithTag
+        label="Roles"
+        options={[]}
+        initialValue={[]}
+        required={false}
+        placeholder="Select roles"
+      />,
+    );
+    fireEvent.click(screen.getByText("Select roles"));
+    expect(screen.getByRole("status")).toHaveTextContent("No options available");
+  });
+
+  it("says Loading while the options are being fetched", () => {
+    render(
+      <DropdownwithTag
+        label="Roles"
+        options={[]}
+        initialValue={[]}
+        required={false}
+        placeholder="Select roles"
+        loading
+      />,
+    );
+    fireEvent.click(screen.getByText("Select roles"));
+    expect(screen.getByRole("status")).toHaveTextContent("Loading...");
+  });
+
   it("closes when clicking outside", () => {
     const { container } = render(
       <DropdownwithTag

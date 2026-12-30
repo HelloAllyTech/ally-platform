@@ -134,6 +134,7 @@ export const UserModal: React.FC<UserModalProps> = ({
             onChange={value => controllerField.onChange(value)}
             placeholder={en.userManagement.selectOrg}
             required={field.required}
+            loading={field.loading}
             verbatim
           />
         )}
@@ -184,6 +185,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                 }}
                 placeholder={field.placeholder}
                 required={field.required}
+                loading={field.loading}
               />
               {fieldState.error && (
                 <span className="text-destructive-500 text-xs">{fieldState.error.message}</span>
